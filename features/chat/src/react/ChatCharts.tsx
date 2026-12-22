@@ -16,6 +16,10 @@ const compareColor = palette[1];
 const axis = { fill: 'var(--muted)', fontSize: 12 };
 const tooltip = { background: 'var(--surface)', borderColor: 'var(--border-strong)', color: 'var(--fg)', borderRadius: 'var(--r-sm)' };
 
+function tooltipValue(ui: ChartUi, locale: string, unit?: string) {
+  return (value: unknown) => typeof value === 'number' ? ui.displayValue(value, locale, unit) : String(value ?? '');
+}
+
 function useChartWidth() {
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(320);
@@ -46,7 +50,7 @@ function CircularPlot({ chart, width, compact, ui }: { chart: Chart; width: numb
         innerRadius={style === 'donut' ? '57%' : 0} isAnimationActive={false}
         shape={(slice) => <Sector {...slice} aria-label={[slice.name, ui.displayValue(Number(slice.value), locale, unit)].join(' ')}
           fill={palette[slice.index % palette.length]} stroke="var(--surface)" />} />
-      {!compact && <Tooltip contentStyle={tooltip} itemStyle={{ color: 'var(--fg)' }} />}
+      {!compact && <Tooltip formatter={tooltipValue(ui, locale, unit)} contentStyle={tooltip} itemStyle={{ color: 'var(--fg)' }} />}
     </PieChart>
     {!compact && <ChartLegend items={rows.map(({ name, value }, index) => ({
       label: name, value: ui.displayValue(value, locale, unit), color: palette[index % palette.length]!,
@@ -136,7 +140,7 @@ function CartesianPlot({ chart, width, compact, ui }: { chart: Chart; width: num
       domain={style === 'bar' ? [(minimum) => Math.min(0, minimum), (maximum) => Math.max(0, maximum)] : ['auto', 'auto']}
       tick={axis} tickLine={false} axisLine={false}
       tickFormatter={(value: number) => number(value, { notation: 'compact', maximumFractionDigits: 1 })} />
-    <Tooltip formatter={(value) => typeof value === 'number' ? ui.displayValue(value, locale, unit) : String(value ?? '')} cursor={cursor} contentStyle={tooltip} labelStyle={{ color: 'var(--fg)' }} itemStyle={{ color: 'var(--fg)' }} />
+    <Tooltip formatter={tooltipValue(ui, locale, unit)} cursor={cursor} contentStyle={tooltip} labelStyle={{ color: 'var(--fg)' }} itemStyle={{ color: 'var(--fg)' }} />
   </>;
   return <>
     <div className="difm-chart-scroll" tabIndex={size.width > width ? 0 : undefined}

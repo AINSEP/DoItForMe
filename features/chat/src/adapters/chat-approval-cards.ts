@@ -21,7 +21,7 @@ const app = { appName: 'DoItForMe', appVersion: '1' };
 type RecordOutcome = (cardId: string, resource: UIResource) => void;
 
 type Text = (key: string, vars?: Record<string, string>) => string;
-type Pending = ApprovalNotice & { runId?: () => string; retry?: (again: boolean) => void; signal: AbortSignal; canRemember: boolean; title: string; choice?: true; selection?: (answer: ApprovalAnswer['answer']) => (() => void) | undefined };
+type Pending = ApprovalNotice & { runId?: () => string; retry?: (again: boolean) => void; refused?: ApprovalProposal['refused']; signal: AbortSignal; canRemember: boolean; title: string; choice?: true; selection?: (answer: ApprovalAnswer['answer']) => (() => void) | undefined };
 type Store = ReturnType<typeof createSurfaceExchangeStore>;
 type Ports = { grants: ReturnType<typeof chatApprovalGrants>; changed: () => void; locale: () => string; t: Text; surfaceExchanges: Store; pending: Map<string, Pending> };
 type Ask = { turn: ChatAgUiTurn; proposal: ApprovalProposal; record: RecordOutcome };
@@ -142,6 +142,8 @@ async function askApproval(input: Ask, ports: Ports): Promise<boolean> {
   while (!lifetime.aborted && !turn.terminal) {
     const result = await requestDecision(input, ports);
     if (typeof result === 'boolean') return result;
+    // A later Decline on the expired card replaces this reason.
+    proposal.refused?.('expired');
     if (!await offerRetry(input, ports, lifetime, result)) break;
   }
   return false;
@@ -164,7 +166,7 @@ async function offerRetry({ turn, proposal, record }: Ask, { pending, changed, t
     record(notice.cardId, closed);
     return await new Promise<boolean>((resolve) => {
       signal.addEventListener('abort', stop, { once: true });
-      pending.set(notice.cardId, { ...notice, title, signal, retry: resolve, canRemember: false });
+      pending.set(notice.cardId, { ...notice, title, signal, retry: resolve, refused: proposal.refused, canRemember: false });
       turn.approvalOpened(resource);
       changed();
     });
@@ -174,6 +176,11 @@ async function offerRetry({ turn, proposal, record }: Ask, { pending, changed, t
     turn.approvalClosed(closed);
     changed();
   }
+}
+
+function answered(proposal: ApprovalProposal, accepted: boolean, declined = !accepted) {
+  if (declined) proposal.refused?.('declined');
+  return accepted;
 }
 
 async function requestDecision({ turn, proposal, record }: Ask, ports: Ports) {
@@ -187,10 +194,11 @@ async function requestDecision({ turn, proposal, record }: Ask, ports: Ports) {
   const notice = choiceNotice(turn, signal, pending);
   if (!notice) return false;
   const known = grants.decision(turn.threadId, proposal);
-  if (known !== undefined) return known;
+  // A recorded false is the owner leaving this exact action unchecked.
+  if (known !== undefined) return answered(proposal, known);
   const result = await confirmApproval({ turn, proposal, record, notice, signal, selection, remember, timeoutMs }, ports);
   if (result === 'expired' || (result === unavailable && timeout.aborted)) return notice;
-  return result === 'Approval granted.';
+  return answered(proposal, result === 'Approval granted.', result === 'Approval declined.');
 }
 
 async function confirmApproval({ turn, proposal, record, notice, signal, selection, remember, timeoutMs }: Ask & {
@@ -259,6 +267,7 @@ function deliverDecision({ conversationId, answer }: ApprovalAnswer, { pending, 
 
 function retryDecision(entry: Pending, answer: ApprovalAnswer['answer'], t: Text) {
   if (!entry.retry || !('decision' in answer) || !['retry', 'cancel'].includes(answer.decision)) throw new Error(t(unavailable));
+  if (answer.decision === 'cancel') entry.refused?.('declined');
   entry.retry(answer.decision === 'retry');
   delete entry.retry;
   return { delivered: true };

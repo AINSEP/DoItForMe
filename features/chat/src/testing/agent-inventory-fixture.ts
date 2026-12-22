@@ -1,14 +1,85 @@
 import assert from 'node:assert/strict';
 import { it } from 'node:test';
 import { isPickerEngine } from '@difm/contracts';
-import { providerSelection } from '../core/open-code.ts';
+import { providerSelection, unchosenSelection } from '../core/open-code.ts';
 import { bindAgentScan } from '../adapters/desktop-agent-inventory.ts';
+import { chatPaneAgent, localSelection } from '../react/pane-selection.ts';
 
 const openCodeModels = [
   ...['default', 'opencode/beam-free', 'unknown/model', 'configured/beam-free', 'configured/router:free', 'configured/demo']
     .map((id) => ({ id, label: 'Model', reasoning: [] })),
   { id: 'configured/trial', label: 'Preview (Free)', reasoning: [] },
 ];
+
+// Configured non-free models come first, then free ones in discovery order. `unknown/model` and `default` stay hidden.
+const listedOpenCodeModels = [
+  { id: 'configured/demo', label: 'configured · Model', reasoning: [] },
+  { id: 'opencode/beam-free', label: 'opencode · Model (Free)', reasoning: [] },
+  { id: 'configured/beam-free', label: 'configured · Model (Free)', reasoning: [] },
+  { id: 'configured/router:free', label: 'configured · Model (Free)', reasoning: [] },
+  { id: 'configured/trial', label: 'configured · Preview (Free)', reasoning: [] },
+];
+
+function openCodeScan({ models, providers = [], source, preferred }: {
+  models: string[]; providers?: string[]; source?: 'cli' | 'cli-cache'; preferred?: string;
+}) {
+  const rows = models.map((id) => ({ id, label: id, reasoning: [], identityKind: 'concrete' as const }));
+  return bindAgentScan({
+    providers: async () => providers,
+    resolveLaunch: ({ def }) => ({ launchPath: def.id === 'opencode' ? '/test/bin/opencode' : null }),
+    probeModels: async () => ({
+      models: rows,
+      ...(source ? { catalog: {
+        models: rows, source, freshness: 'fresh' as const, coverage: 'account' as const,
+        launchFingerprint: 'fixture', fetchedAt: '', expiresAt: '', diagnostics: [],
+      } } : {}),
+      ...(preferred ? { defaultModelResolution: {
+        status: 'resolved' as const, id: preferred, selectionId: preferred,
+        source: 'config-file' as const, resolvedAt: '', launchFingerprint: 'fixture',
+      } } : {}),
+    }),
+  })({ rescan: false });
+}
+
+async function neverPicksFreeModelsAutomatically() {
+  const agents = await openCodeScan({ models: ['opencode/beam-free', 'opencode/lite-free'], source: 'cli' });
+  assert.deepEqual(agents[0]?.models, [
+    { id: 'opencode/beam-free', label: 'opencode · opencode/beam-free', identityKind: 'concrete', reasoning: [] },
+    { id: 'opencode/lite-free', label: 'opencode · opencode/lite-free', identityKind: 'concrete', reasoning: [] },
+  ]);
+  assert.equal(agents[0]?.available, true);
+  assert.equal(agents[0]?.requireExplicitModelChoice, true);
+  assert.equal(providerSelection({ agentId: 'opencode' }, agents), undefined);
+  assert.equal(providerSelection({ agentId: 'opencode', model: 'default' }, agents), undefined);
+  assert.equal(providerSelection({ agentId: 'opencode', model: 'opencode/gone-free' }, agents), undefined);
+  assert.equal(unchosenSelection({ agentId: 'opencode', model: 'opencode/gone-free' }, agents), undefined);
+  assert.deepEqual(unchosenSelection({ agentId: 'opencode', model: 'default' }, agents), { agentId: 'opencode' });
+  const chosen = { agentId: 'opencode', model: 'opencode/lite-free' };
+  assert.deepEqual(providerSelection(chosen, agents), chosen);
+  // The pane shows OpenCode with no model, both after picking it and as the only engine.
+  const pane = agents.map(chatPaneAgent);
+  assert.deepEqual(localSelection({ agentId: 'opencode' }, pane), { agentId: 'opencode' });
+  assert.deepEqual(localSelection(undefined, pane), { agentId: 'opencode' });
+  assert.deepEqual(localSelection(chosen, pane), chosen);
+}
+
+async function defaultsToTheNonFreeModel() {
+  const agents = await openCodeScan({
+    models: ['configured/beam-free', 'configured/demo', 'configured/other'],
+    providers: ['configured'], preferred: 'configured/beam-free',
+  });
+  assert.deepEqual(agents[0]?.models.map(({ id }) => id), ['configured/demo', 'configured/other', 'configured/beam-free']);
+  assert.equal(providerSelection({ agentId: 'opencode' }, agents)?.model, 'configured/demo');
+  assert.equal(localSelection({ agentId: 'opencode' }, agents.map(chatPaneAgent)).model, 'configured/demo');
+  assert.equal(localSelection(undefined, agents.map(chatPaneAgent)).model, 'configured/demo');
+}
+
+async function hidesUnconfiguredCachedModels() {
+  const agents = await openCodeScan({
+    models: ['cached/beam-free', 'configured/beam-free', 'configured/demo'], providers: ['configured'], source: 'cli-cache',
+  });
+  assert.deepEqual(agents[0]?.models.map(({ id }) => id), ['configured/demo', 'configured/beam-free']);
+}
 
 async function rejectsOfflineModels() {
   const models = [{ id: 'configured/demo', label: 'Demo', identityKind: 'concrete' as const }];
@@ -39,7 +110,7 @@ async function rejectsUnconfiguredRecentModel() {
     }),
   });
   const agents = await inventory({ rescan: false });
-  assert.deepEqual(agents[0]?.models.map(({ id }) => id), ['configured/demo']);
+  assert.deepEqual(agents[0]?.models, listedOpenCodeModels);
   assert.equal(providerSelection({ agentId: 'opencode' }, agents)?.model, 'configured/demo');
 }
 
@@ -77,7 +148,7 @@ export function registerAgentInventoryFixture() {
     assert.deepEqual(agents.map(({ id }) => id), expected);
     assert.deepEqual(new Set(probed), new Set(agents.map(({ id }) => id)));
     assert.deepEqual(new Set(resolved), new Set(expected));
-    assert.deepEqual(agents.find(({ id }) => id === 'opencode')?.models, [{ id: 'configured/demo', label: 'configured · Model', reasoning: [] }]);
+    assert.deepEqual(agents.find(({ id }) => id === 'opencode')?.models, listedOpenCodeModels);
     assert.equal(providerSelection({ agentId: 'opencode' }, agents)?.model, 'configured/demo');
     assert.equal(providerSelection({ agentId: 'opencode', model: 'default' }, []), undefined);
     assert.equal(isPickerEngine({ id: 'fast-api' }), false);
@@ -90,6 +161,13 @@ export function registerAgentInventoryFixture() {
     installed.add('kiro');
     assert.deepEqual((await inventory({ rescan: true })).map(({ id }) => id), ['codex', 'opencode', 'antigravity']);
   });
+  registerOpenCodeModelTests();
+}
+
+function registerOpenCodeModelTests() {
   it('offers no OpenCode default when discovery only returns offline guesses', rejectsOfflineModels);
   it('does not treat an OpenCode recent model as evidence that its provider is configured', rejectsUnconfiguredRecentModel);
+  it('lists free OpenCode models and leaves the choice to the person when there is nothing else', neverPicksFreeModelsAutomatically);
+  it('defaults to a configured non-free model even when the CLI prefers a free one', defaultsToTheNonFreeModel);
+  it('does not list unconfigured free models from the cached public catalog', hidesUnconfiguredCachedModels);
 }

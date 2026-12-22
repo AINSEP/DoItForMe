@@ -205,6 +205,8 @@ export type Approval = {
   preview?: ApprovalPreview;
   risk?: Risk;
   chooseBrowserAccess?: (value: BrowserAccess) => void;
+  /** Reports why a review was not accepted, before it resolves false. Sources that cannot know stay silent. */
+  refused?: (reason: 'declined' | 'expired') => void;
 };
 
 // Some integrations own confirmation only for specific callers, so resolve delegation on every invocation.
@@ -230,9 +232,16 @@ function undoFailure({ command, error, reported }: { command: string; error: unk
 /** An inverse refused to overwrite state that changed after the original command. */
 export class StaleInverseError extends Error {}
 
+const approvalFailures = {
+  declined: 'Command approval was declined, so nothing ran.',
+  expired: 'Command approval expired before anyone answered, so nothing ran.',
+  cancelled: 'Command approval was cancelled.',
+  'not-approved': 'Command approval was not given, so nothing ran.',
+};
+
 export class CommandApprovalError extends Error {
-  constructor(readonly status: 'declined' | 'cancelled') {
-    super(status === 'cancelled' ? 'Command approval was cancelled.' : 'Command approval was declined or expired.');
+  constructor(readonly status: keyof typeof approvalFailures) {
+    super(approvalFailures[status]);
   }
 }
 
@@ -408,11 +417,11 @@ export class CommandRegistry<C extends Caller> {
     };
   }
 
-  #recordApproval(entry: Operation, accepted: boolean, signal?: AbortSignal) {
+  #recordApproval(entry: Operation, { accepted, refusal, signal }: { accepted: boolean; refusal?: 'declined' | 'expired'; signal?: AbortSignal }) {
     entry.approvalDecision = accepted ? 'approved' : signal?.aborted ? 'cancelled' : 'declined';
     // Persist consent before any side effect, even if the command never finishes.
     this.#options.log({ ...entry });
-    if (!accepted || signal?.aborted) throw new CommandApprovalError(signal?.aborted ? 'cancelled' : 'declined');
+    if (!accepted || signal?.aborted) throw new CommandApprovalError(signal?.aborted ? 'cancelled' : refusal ?? 'not-approved');
   }
 
   async #requireApproval(entry: Operation, command: Command<C>, input: unknown, { readQuoteTargets, approval, approvalDetails: details, selectBrowserAccess, quote, risk }: ReturnType<Command<C>['prepare']>, caller: C) {
@@ -430,12 +439,14 @@ export class CommandRegistry<C extends Caller> {
     const review = approvalPayload(quoted, details, input);
     const preview = await approval?.();
     let browserAccess: BrowserAccess | undefined;
+    let refusal: 'declined' | 'expired' | undefined;
     const accepted = await this.#options.approve({
       id: this.#options.newId(), command: info.id, description: quoted?.description ?? info.description,
       payload: review, preview, risk,
+      refused: (reason) => { refusal = reason; },
       ...(selectBrowserAccess && preview?.browserAccess && { chooseBrowserAccess: (value: BrowserAccess) => { browserAccess = value; } }),
     }, caller);
-    this.#recordApproval(entry, accepted, caller.signal);
+    this.#recordApproval(entry, { accepted, refusal, signal: caller.signal });
     return async () => {
       let current: ApprovalBinding<C>;
       try { current = binding(); }

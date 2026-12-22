@@ -6,7 +6,7 @@ export const chatEs = {
   'Approval expired.': 'La aprobación ha caducado.',
   'Approval granted.': 'Solicitud aprobada.',
   'Approval declined.': 'Solicitud rechazada.',
-  'Choose a configured OpenCode model.': 'Elige un modelo configurado de OpenCode.',
+  'Choose an OpenCode model.': 'Elige un modelo de OpenCode.',
   'This approval is no longer available.': 'Esta aprobación ya no está disponible.',
   'This choice is no longer available.': 'Esta opción ya no está disponible.',
   'Response received.': 'Respuesta recibida.',

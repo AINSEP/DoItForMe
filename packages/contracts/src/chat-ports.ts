@@ -29,6 +29,8 @@ export interface DesktopAgentSummary extends AgentInventorySummary {
   readonly modelCatalog?: Omit<ModelCatalogSnapshot, 'models' | 'diagnostics' | 'defaultSelectionId'>;
   readonly defaultModelResolution?: Extract<DefaultModelResolution, { status: 'resolved' }>;
   readonly fullCliAccessNote?: string;
+  /** The picker must not choose a model for this engine by itself. */
+  readonly requireExplicitModelChoice?: boolean;
 }
 
 export type ChatSurfaceEvent = { readonly kind: 'ext'; readonly name: 'a2ui' | 'mcp-ui'; readonly data: unknown };

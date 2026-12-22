@@ -59,3 +59,11 @@ test('weekly input accepts an inclusive UTC date range and defaults to seven UTC
   assert.deepEqual(weekly(weeklyInput.parse({})), explicit);
   assert.deepEqual(weekly(weeklyInput.parse({ since: '2026-12-19', until: '2026-12-19' })).done.map(({ id }) => id), ['last']);
 });
+
+test('weekly input says why a reversed or too long date range is refused', () => {
+  for (const [since, until] of [['2026-12-19', '2026-12-18'], ['2026-11-01', '2026-12-19']] as const) {
+    assert.throws(() => weeklyCommand.prepare({ since, until }, caller), {
+      code: 'INPUT', message: '[INPUT] until: Choose a date window from 1 to 31 days.',
+    } satisfies Partial<CommandRefusal>);
+  }
+});

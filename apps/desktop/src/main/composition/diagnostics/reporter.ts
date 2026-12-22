@@ -26,7 +26,7 @@ function registeredTool(attributes: Record<string, unknown>, knownTool?: (id: st
 function operatorRecord(meta: unknown, knownTool?: (id: string) => boolean) {
   if (!meta || typeof meta !== 'object') return;
   const { errorId, time, attributes = {}, step, label } = meta as { step?: unknown; label?: unknown; errorId?: unknown; time?: unknown; attributes?: Record<string, unknown> };
-  const parsed = incidentRecord.safeParse({ id: errorId, time, operation: attributes['operation'],
+  const parsed = incidentRecord.safeParse({ ...processLabels(attributes), id: errorId, time, operation: attributes['operation'],
     tool: registeredTool(attributes, knownTool), step: incidentStep.safeParse(step).data, cause: incidentCause.safeParse(label).data,
     code: attributes['code'] ?? 'INCIDENT', screen: attributes['screen'] });
   return parsed.success ? parsed.data : undefined;
@@ -44,11 +44,19 @@ function safeException(error: unknown, exactSecrets: readonly string[] | undefin
   return safe;
 }
 
+function processLabels(attributes: Record<string, unknown>) {
+  const names = ['processType', 'reason', 'exitCode', 'runStartedAt', 'runVersion'] as const;
+  return Object.fromEntries(names.flatMap((name) => {
+    const { data } = incidentRecord.shape[name].safeParse(attributes[name]);
+    return data === undefined ? [] : [[name, data] as const];
+  }));
+}
+
 function approvedLabels(attributes: ErrorReport['context']['attributes']) {
   const { data: screen } = screenId.safeParse(attributes?.['screen']);
   const value = attributes?.['code'];
   const tool = attributes?.['tool.id'];
-  return { ...(typeof tool === 'string' ? { 'tool.id': tool } : {}), ...(screen ? { screen } : {}), ...(value === 'RENDER_CRASH' || value === 'TEST_ERROR' ? { code: value } : {}) };
+  return { ...processLabels(attributes ?? {}), ...(typeof tool === 'string' ? { 'tool.id': tool } : {}), ...(screen ? { screen } : {}), ...(value === 'RENDER_CRASH' || value === 'TEST_ERROR' ? { code: value } : {}) };
 }
 
 function sendReport({ error, context }: ErrorReport, port: ObservabilityPort) {

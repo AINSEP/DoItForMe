@@ -35,7 +35,7 @@ export async function createDiagnostics({ userData, version, ports = {}, isPacka
   } });
   const record = ({ operation, error }: { operation: string; error: unknown }) =>
     deps.reporter.record({ operation, step: operation, error });
-  const incident = ({ operation, attributes, id }: { operation: string; attributes?: Record<string, string>; id?: string }) => {
+  const incident = ({ operation, attributes, id }: { operation: string; attributes?: Record<string, string | number>; id?: string }) => {
     if (id && log.get(id)) return { errorId: id };
     const tracker = startOperation({ observability: deps.observability, name: operation, attributes });
     const result = deps.reporter.record({ operation, step: operation, error: new Error(operation), tracker }, { errorId: id, attributes });

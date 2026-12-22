@@ -1,6 +1,6 @@
 import { memorySnapshot } from '../../../contracts/diagnostics-memory.ts';
 import { z } from 'zod';
-import { incidentCause, issueId, type IncidentRecord, renderCrash } from '../../../contracts/diagnostics.ts';
+import { incidentCause, incidentRecord, issueId, type IncidentRecord, renderCrash } from '../../../contracts/diagnostics.ts';
 import { command, type DesktopRegistry } from '../../commands/service.ts';
 import { RequestRefusal } from './catalog.ts';
 import type { AppValues } from '../../app-values.ts';
@@ -13,6 +13,8 @@ const causes = {
 const publicIncident = z.strictObject({
   id: issueId, operation: z.string(), tool: z.string().nullable(), step: z.string(),
   cause: z.union([incidentCause, z.enum(Object.values(causes))]), time: z.string(),
+  processType: incidentRecord.shape.processType, reason: incidentRecord.shape.reason, exitCode: incidentRecord.shape.exitCode,
+  runStartedAt: incidentRecord.shape.runStartedAt, runVersion: incidentRecord.shape.runVersion,
 });
 const tracedIncident = publicIncident.extend({
   trace_id: z.string().regex(/^[a-f0-9]{32}$/u).optional(), span_id: z.string().regex(/^[a-f0-9]{16}$/u).optional(),
@@ -31,13 +33,14 @@ function bindIncidentReads({ registry, diagnostics, values }: IncidentPorts) {
   const requireAccess = () => {
     if (values.read({ key: 'aiErrorDetails' }) === false) throw new RequestRefusal('ERROR_DETAILS_OFF');
   };
-  const summarize = ({ id, operation, code, time, tool, step, cause }: IncidentRecord) => {
+  // What is left after the named fields are the optional process-exit labels.
+  const summarize = ({ id, operation, code, time, tool, step, cause, durationMs: _duration, screen: _screen, ...exit }: IncidentRecord) => {
     const span = diagnostics.incidentSpan(id);
-    return { id, operation, tool: tool ?? registry.describe(operation)?.id ?? null, step: step ?? operation,
+    return { ...exit, id, operation, tool: tool ?? registry.describe(operation)?.id ?? null, step: step ?? operation,
       cause: cause ?? causes[code], time, ...(span ? { trace_id: span.traceId, span_id: span.spanId } : {}) };
   };
   registry.register(command({
-    id: 'diagnostics.errors.list', risk: 'read', description: 'List recent redacted app error incidents with their ERR ID, operation, tool, failed step, safe cause, and timestamp.\nUse when: diagnosing recent failures, finding an ERR reference ID, or inspecting what failed in the app.\nDon\'t use when: fetching one specific error ID you already have — use diagnostics.errors.get instead; checking recent successful/failed tool attempts — use activity.list instead; checking CPU or RAM usage — use diagnostics.memory.get instead.\nArguments: optional limit (integer 1-100, default 25).\nReturns: array of incident summaries with id (ERR-...), operation, tool (string or null), step, cause, time, and optional trace_id/span_id when tracing is enabled; pass id to diagnostics.errors.get.\nSide effects: none (read-only); does NOT modify logs or settings.\nFails when: limit is out of 1-100 or unknown fields are passed (INPUT), or aiErrorDetails is turned off in Settings (ERROR_DETAILS_OFF / DIFM_ERROR_DETAILS_OFF).\nKeywords: list app errors, recent crashes, error log. Example requests: "Show me the latest errors in the app"; "Why did my last action fail?".',
+    id: 'diagnostics.errors.list', risk: 'read', description: 'List recent redacted app error incidents with their ERR ID, operation, tool, failed step, safe cause, and timestamp.\nUse when: diagnosing recent failures, finding an ERR reference ID, or inspecting what failed in the app.\nDon\'t use when: fetching one specific error ID you already have — use diagnostics.errors.get instead; checking recent successful/failed tool attempts — use activity.list instead; checking CPU or RAM usage — use diagnostics.memory.get instead.\nArguments: optional limit (integer 1-100, default 25).\nReturns: array of incident summaries with id (ERR-...), operation, tool (string or null), step, cause, time, and optional trace_id/span_id when tracing is enabled; process incidents (process.renderer_gone, process.child_gone) add reason, exitCode and processType, and process.unclean_exit (the previous run ended without a normal quit) adds runStartedAt and runVersion; pass id to diagnostics.errors.get.\nSide effects: none (read-only); does NOT modify logs or settings.\nFails when: limit is out of 1-100 or unknown fields are passed (INPUT), or aiErrorDetails is turned off in Settings (ERROR_DETAILS_OFF / DIFM_ERROR_DETAILS_OFF).\nKeywords: list app errors, recent crashes, error log. Example requests: "Show me the latest errors in the app"; "Why did my last action fail?".',
     input: z.strictObject({ limit: z.number().int().min(1).max(100).default(25) }),
     output: z.array(incidentSummary), apply: ({ limit }) => {
       requireAccess();
@@ -45,7 +48,7 @@ function bindIncidentReads({ registry, diagnostics, values }: IncidentPorts) {
     },
   }));
   registry.register(command({
-    id: 'diagnostics.errors.get', risk: 'read', description: 'Look up a single redacted error incident record by its ERR reference ID.\nUse when: the user shares an ERR-xxxx-xxxx-xxxx-xxxx code or you want full safe summary details for one ID from diagnostics.errors.list.\nDon\'t use when: browsing recent errors without an ID — use diagnostics.errors.list instead; checking general tool history — use activity.list instead.\nArguments: id (required ERR reference matching issueId, e.g. ERR-0000-0000-0000-0000).\nReturns: incident summary object with id, operation, tool (string or null), step, cause, time, and optional trace_id/span_id.\nSide effects: none (read-only); does NOT modify diagnostic logs.\nFails when: id has an invalid format (INPUT), aiErrorDetails is disabled in Settings (ERROR_DETAILS_OFF / DIFM_ERROR_DETAILS_OFF), or the ID is not in the local log (NOT_FOUND / DIFM_NOT_FOUND).\nKeywords: lookup error code, inspect ERR id, error details. Example requests: "Look up error ERR-1234-5678-90AB-CDEF"; "What happened on that error reference?".',
+    id: 'diagnostics.errors.get', risk: 'read', description: 'Look up a single redacted error incident record by its ERR reference ID.\nUse when: the user shares an ERR-xxxx-xxxx-xxxx-xxxx code or you want full safe summary details for one ID from diagnostics.errors.list.\nDon\'t use when: browsing recent errors without an ID — use diagnostics.errors.list instead; checking general tool history — use activity.list instead.\nArguments: id (required ERR reference matching issueId, e.g. ERR-0000-0000-0000-0000).\nReturns: incident summary object with id, operation, tool (string or null), step, cause, time, optional trace_id/span_id, and for process incidents the optional reason, exitCode, processType, runStartedAt, runVersion.\nSide effects: none (read-only); does NOT modify diagnostic logs.\nFails when: id has an invalid format (INPUT), aiErrorDetails is disabled in Settings (ERROR_DETAILS_OFF / DIFM_ERROR_DETAILS_OFF), or the ID is not in the local log (NOT_FOUND / DIFM_NOT_FOUND).\nKeywords: lookup error code, inspect ERR id, error details. Example requests: "Look up error ERR-1234-5678-90AB-CDEF"; "What happened on that error reference?".',
     input: reference, example: { id: 'ERR-0000-0000-0000-0000' }, output: incidentSummary, apply: ({ id }) => {
       requireAccess();
       const entry = log.get(id);

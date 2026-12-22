@@ -42,13 +42,20 @@ async function decodeTextFile({ item, files, maxChars }: { item: LibraryItem; fi
   const bytes = await files.read({ ...item, limit: Math.min(item.size, maxChars * 4) });
   try {
     const truncated = bytes.length < item.size;
-    const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes, { stream: truncated });
+    const text = new TextDecoder(textEncoding(bytes), { fatal: true }).decode(bytes, { stream: truncated });
     if (/[\u0000-\u0008\u000e-\u001f]/u.test(text)) return null;
     return { text: text.slice(0, maxChars), truncated: truncated || text.length > maxChars };
   } catch (error) {
     if (error instanceof TypeError) return null;
     throw error;
   }
+}
+
+// Spreadsheet and ad-report exports are often UTF-16, which a byte-order mark identifies.
+function textEncoding(bytes: Uint8Array) {
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return 'utf-16le';
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return 'utf-16be';
+  return 'utf-8';
 }
 
 function canDecodeText({ mime, name }: Pick<LibraryItem, 'mime' | 'name'>) {

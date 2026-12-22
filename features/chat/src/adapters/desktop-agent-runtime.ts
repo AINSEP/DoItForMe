@@ -7,7 +7,8 @@ import { listProcessSnapshots, stopProcesses, waitForProcessExit } from '@jini-a
 import { readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { bindAgentScan, isProviderModel, desktopAgentDef, scanSetupEngines, type ScanAgents } from './desktop-agent-inventory.ts';
+import { isProviderModel } from '../core/open-code.ts';
+import { bindAgentScan, desktopAgentDef, scanSetupEngines, type ScanAgents } from './desktop-agent-inventory.ts';
 import { bindDesktopCliCapabilities } from './cli-capabilities.js';
 
 import type { GeminiTools } from '@difm/contracts';
@@ -35,7 +36,7 @@ function bindDesktopModels({ runtime, models }: {
     resolveForLaunch: async (input: Parameters<typeof models.resolveForLaunch>[0], options?: Parameters<typeof models.resolveForLaunch>[1]) => {
       const { def, context, effort } = input;
       // Never let an empty or stale selection delegate to OpenCode's free default.
-      if (def.id === 'opencode' && !isProviderModel(context.model)) throw new Error('Choose a configured OpenCode model.');
+      if (def.id === 'opencode' && !isProviderModel(context.model)) throw new Error('Choose an OpenCode model.');
       if (context.model || (effort && effort !== 'default')) return models.resolveForLaunch(input, options);
       // Some adapters publish no concrete model. Their argv/ACP adapters accept "default" as a request to keep the CLI's choice.
       const catalog = await modelDiscoveryForDef(def).discoverModels({ context }, { ...options, deps, staleWhileRevalidate: true });

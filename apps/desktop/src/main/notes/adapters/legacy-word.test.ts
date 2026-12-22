@@ -3,6 +3,8 @@ import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { bindWordReader } from '@difm/notes-office/adapters';
 
+const damaged = 'Could not read this .doc file. It may be damaged. Open it in Word, save it as .docx, then import that file.';
+
 function bindWithoutHostProcess() {
   return bindWordReader({
     worker: 'unused',
@@ -23,5 +25,27 @@ test('rejects legacy Word when the declared FAT sector count includes the header
   bytes.writeUInt16LE(9, 30);
   bytes.writeUInt16LE(6, 32);
   bytes.writeUInt32LE(2, 44);
-  await assert.rejects(bindWithoutHostProcess()({ bytes, format: 'doc' }), /invalid OLE header or sector count/u);
+  await assert.rejects(bindWithoutHostProcess()({ bytes, format: 'doc' }), (error: Error) => {
+    assert.equal(error.message, damaged);
+    assert.match((error.cause as Error).message, /invalid OLE header or sector count/u);
+    return true;
+  });
+});
+
+test('explains a legacy Word body that cannot be decoded and keeps the library error', async () => {
+  // A valid OLE header over an empty directory passes the header guard and fails in the parser.
+  const bytes = Buffer.alloc(1_536);
+  Buffer.from('d0cf11e0a1b11ae1', 'hex').copy(bytes);
+  bytes.writeUInt16LE(9, 30);
+  bytes.writeUInt16LE(6, 32);
+  await assert.rejects(bindWithoutHostProcess()({ bytes, format: 'doc' }), (error: Error) => {
+    assert.equal(error.message, damaged);
+    assert.equal((error.cause as Error).message, 'Could not decode the doc Word document body.');
+    return true;
+  });
+});
+
+test('keeps the legacy Word size refusal apart from the damaged file message', async () => {
+  const bytes = Buffer.alloc(64 * 1024 * 1024 + 1);
+  await assert.rejects(bindWithoutHostProcess()({ bytes, format: 'doc' }), { message: 'The Word file exceeds the input byte limit.' });
 });
