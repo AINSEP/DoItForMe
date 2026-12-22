@@ -13,7 +13,6 @@ const catalogLoadFailure = 'Could not load MCP servers.';
 
 /** Drops the transport's own prefixes so the person reads the message, not the error class. */
 export function failureText(error: unknown) {
-  if (error instanceof SyntaxError) return 'Enter arguments as a JSON array of strings.';
   if (!(error instanceof Error)) return catalogLoadFailure;
   const message = error.message.replace(/^Error invoking remote method '[^']+': (?:\w*Error: )?/u, '');
   // The browser host sends the code beside the message; the desktop host already writes it into the message.

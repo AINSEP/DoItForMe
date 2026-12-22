@@ -58,7 +58,7 @@ function bindOAuthSessions({ vault, fetch, openBrowser, resolveClientField, egre
     } });
     const oauth = createOAuthSession({
       identity: { clientDisplayName: 'Do It For Me', softwareId: 'ai.difm.desktop' }, resourceUrl: endpoint, guard,
-      fetchFn: ({ url }, options) => requests.fetch(url, options),
+      fetchFn: ({ url }, options) => requests.fetch(url instanceof Request ? url.url : String(url), options),
       clock: createSystemClock(), randomBytesFn: ({ byteLength }) => randomBytes(byteLength),
       listen: startLoopbackAuthorizationReceiver, vault, openBrowser,
       ...(registration && { registration: {

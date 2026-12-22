@@ -1,4 +1,5 @@
 import { useComposerVoiceInput } from '@jini-ai/voice/react';
+import { useShownChat } from './chat-on-screen.js';
 import type { useI18n, useT } from '@jini-ai/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ComposerDiscoveryGroup, ComposerDiscoverySelection } from '@jini-ai/chat/react';
@@ -270,6 +271,7 @@ function AssistantChat<B extends ChatBridge, R>({ ui, useHistory, useLink, useSa
   useSample({ sample, session, busy });
   ui.useAgentPluginExclusions({ bridge, messages: session.messages });
   const chatId = session.active?.id;
+  useShownChat(audio.hidden || session.loading, chatId);
   const transport = useMemo(() => ui.createTransport({ bridge, threadId: chatId ?? '', copy: () => copy.current, onReply: (reply) => listen.current?.(reply) }), [bridge, chatId, ui]);
   const header = <ui.AssistantHeader dock={dock} session={session} busy={busy} history={dock ? undefined : view} search={bridge.history?.search} />;
   return <ui.DesktopChatSurfaces transport={transport} approvals={bridge.approvals} conversationId={chatId}>

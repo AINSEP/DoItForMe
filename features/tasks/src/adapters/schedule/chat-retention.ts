@@ -1,8 +1,8 @@
 import type { ChatRetentionPort, RetainedChat } from '@difm/scheduler';
 import type { DatabaseSync } from 'node:sqlite';
 
-export function bindChatRetention({ db, protectedChat, liveChat, owner, moveToTrash }: {
-  db: DatabaseSync; protectedChat: () => string | undefined; liveChat: string;
+export function bindChatRetention({ db, protectedChats, liveChat, owner, moveToTrash }: {
+  db: DatabaseSync; protectedChats: () => string[]; liveChat: string;
   owner: { scopeId: string; ownerKind: string; ownerId: string };
   moveToTrash: (id: string) => void;
 }): ChatRetentionPort {
@@ -14,7 +14,7 @@ export function bindChatRetention({ db, protectedChat, liveChat, owner, moveToTr
     WHERE c.scope_id = ? AND c.owner_kind = ? AND c.owner_id = ? AND ${liveChat}`);
   const oldest = db.prepare(`SELECT c.id, c.title FROM ai_chats c
     WHERE c.scope_id = ? AND c.owner_kind = ? AND c.owner_id = ? AND c.pinned_at IS NULL
-    AND ${liveChat} AND c.id IS NOT ? AND NOT EXISTS (
+    AND ${liveChat} AND c.id NOT IN (SELECT value FROM json_each(?)) AND NOT EXISTS (
       SELECT 1 FROM desktop_chat_runs r WHERE r.conversationId = c.id AND r.saved = 0
     ) AND NOT EXISTS (
       SELECT 1 FROM ai_chat_messages m WHERE m.conversation_id = c.id AND m.run_status IN ('queued', 'running')
@@ -23,7 +23,7 @@ export function bindChatRetention({ db, protectedChat, liveChat, owner, moveToTr
   return {
     occupiedBytes: () => Number(size.get(scopeId, ownerKind, ownerId)?.['bytes']),
     removeOldest: ({ beforeRemove }) => {
-      const chat = oldest.get(scopeId, ownerKind, ownerId, protectedChat() ?? null) as RetainedChat | undefined;
+      const chat = oldest.get(scopeId, ownerKind, ownerId, JSON.stringify(protectedChats())) as RetainedChat | undefined;
       if (!chat) return;
       beforeRemove(chat);
       moveToTrash(chat.id);

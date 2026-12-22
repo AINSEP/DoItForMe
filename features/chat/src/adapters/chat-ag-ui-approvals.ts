@@ -11,7 +11,8 @@ type ResumeRegistry = ReturnType<typeof createAgUiResumeRegistry<Pause>>;
 
 function approvalRegistry() {
   return createAgUiResumeRegistry<Pause>({
-    caps: { global: 1, perScope: 1 }, nowMs: Date.now,
+    // One waiting decision per chat; the session allows four chats at once.
+    caps: { global: 4, perScope: 1 }, nowMs: Date.now,
     schedule: ({ delayMs, callback }) => {
       const timer = setTimeout(callback, delayMs);
       return () => clearTimeout(timer);
@@ -42,7 +43,7 @@ export function createChatAgUiApprovals() {
         resolve(allow && !signal.aborted);
       };
       const { owner: ownerKey, threadId, segmentId: parentRunId } = turn;
-      const address = { ownerKey, scopeKey: ownerKey, threadId, parentRunId };
+      const address = { ownerKey, scopeKey: JSON.stringify([ownerKey, threadId]), threadId, parentRunId };
       // Only the separate retry token survives expiry. Redeeming it parks a new
       // confirmation for the held invocation and cannot grant the old one.
       const expire = () => {

@@ -27,13 +27,19 @@ function InstalledSkills({ ui, useInstalledPackagesHook = useInstalledPackages }
   </>;
   if (!skills) return <p role="status">{t('Loading skills…')}</p>;
   if (!skills.length) return <div className="difm-card"><ui.EmptyState title={t('No skills from enabled plugins')}
-    hint={t('Install and enable an agent plugin that contains skills.')} action={<a className="difm-button" href={`#${addPlugin}`}>{t('Add an agent plugin')}</a>} /></div>;
+    hint={t('Install and enable an agent plugin that contains skills.')} /></div>;
   return <ul className="difm-package-list">{skills.map(({ plugin, skill }) => <SkillRow ui={ui} key={`${plugin.id}/${skill.file}`} {...{ plugin, skill }} />)}</ul>;
 }
 
 function SkillInventory({ ui }: { ui: ExtensionUi }) {
   const bridge = ui.readBridge()?.skills;
-  return <>{bridge && <SkillLearning ui={ui} bridge={bridge} />}<InstalledSkills ui={ui} /></>;
+  const t = ui.useT();
+  // Skills only come from agent plugins, so adding one is a link to that page and not a tab of its own.
+  // An old ?tab=add address names no tab here and therefore opens Skills, where this is.
+  return <>
+    <a className="difm-button difm-skill-add" href={`#${addPlugin}`}><ui.Glyph name="add-line" />{t('Add a skill')}</a>
+    {bridge && <SkillLearning ui={ui} bridge={bridge} />}<InstalledSkills ui={ui} />
+  </>;
 }
 
 export function Skills({ ui }: { ui: ExtensionUi }) {
@@ -44,7 +50,5 @@ export function Skills({ ui }: { ui: ExtensionUi }) {
     { id: 'skills', label: 'Skills', icon: <Icon name="document-marked" size={16} />, ...shared, panel: <SkillInventory ui={ui} /> },
     { id: 'import', label: 'Import from Hermes', icon: <ui.Glyph name="download-line" />,
       title: 'Import from Hermes', subtitle: 'Choose workflows to add to your assistant.', panel: <SkillImport ui={ui} /> },
-    { id: 'add', label: 'Add a skill', icon: <ui.Glyph name="add-line" />, ...shared, panel: <div className="difm-card"><ui.EmptyState title={t('Add skills through an agent plugin')}
-      action={<a className="difm-button" href={`#${addPlugin}`}>{t('Add an agent plugin')}</a>} /></div> },
   ]} />;
 }
