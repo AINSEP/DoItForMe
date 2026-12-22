@@ -91,7 +91,9 @@ async function sourceRows({ source, data, bridge, headers }: {
   return combine(tables, headers);
 }
 
+/** A blank cell is a gap in the chart; text that is not a number is a mistake (NaN). */
 function numeric(value: SheetValue | undefined) {
+  if (value === undefined || value === null || (typeof value === 'string' && !value.trim())) return null;
   if (typeof value === 'number') return value;
   if (typeof value === 'string' && /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/iu.test(value.trim())) return Number(value);
   return NaN;
@@ -101,7 +103,8 @@ function valuesForChart(data: Table, hasComparison: boolean) {
   const rows = data.map(([name, value, comparison]) => ({
     name: String(name ?? '').trim(), value: numeric(value), ...(hasComparison ? { comparison: numeric(comparison) } : {}),
   }));
-  if (rows.some(({ name, value, comparison }) => !name || !Number.isFinite(value) || (hasComparison && !Number.isFinite(comparison)))) {
+  const wrong = (value: number | null | undefined) => typeof value === 'number' && !Number.isFinite(value);
+  if (rows.some(({ name, value, comparison }) => !name || wrong(value) || wrong(comparison)) || rows.every(({ value }) => value === null)) {
     throw new Error('Give each row a label and a number in every value column.');
   }
   return rows;
