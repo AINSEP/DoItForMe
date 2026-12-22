@@ -10,6 +10,7 @@ type Modal = { bridge: SkillReviewActions; close: () => void };
 
 export function useSkillsQuery<T>({ bridge, request }: { bridge: SkillReviewActions; request: Request }) {
   const [state, setState] = useState<{ request: Request; value?: T; error?: string }>();
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let open = true;
     let sequence = 0;
@@ -22,8 +23,9 @@ export function useSkillsQuery<T>({ bridge, request }: { bridge: SkillReviewActi
     const unsubscribe = bridge.onChanged({ listener: load });
     load();
     return () => { open = false; unsubscribe(); };
-  }, [bridge, request]);
-  return state && { ...state, current: state.request === request };
+  }, [bridge, request, attempt]);
+  const retry = () => { setState(undefined); setAttempt((value) => value + 1); };
+  return state && { ...state, current: state.request === request, retry };
 }
 
 function useSkillAction({ bridge }: Pick<Modal, 'bridge'>) {
@@ -38,10 +40,13 @@ function useSkillAction({ bridge }: Pick<Modal, 'bridge'>) {
   return { busy, error, apply };
 }
 
-function QueryFeedback({ ui, error, loading }: { error?: string; loading: boolean } & { ui: ExtensionUi }) {
+function QueryFeedback({ ui, error, loading, retry }: { error?: string; loading: boolean; retry?: () => void } & { ui: ExtensionUi }) {
   const { useT } = ui;
   const t = useT();
-  if (error) return <p role="alert">{t(error)}</p>;
+  if (error) return <>
+    <p role="alert">{t(error)}</p>
+    <button className="difm-button" type="button" onClick={retry}>{t('Retry')}</button>
+  </>;
   if (loading) return <p role="status">{t('Loading skill…')}</p>;
   return null;
 }
@@ -65,7 +70,7 @@ export function SkillReviewDialog({ useSkillsQueryHook = useSkillsQuery, ui, use
   const { apply, busy, error } = useSkillActionHook({ bridge });
   const review = state?.value;
   return <ui.WorkspaceDialog title={review ? t('Review {name}', { name: review.name }) : t('Review skill proposal')} size="large" onClose={close} pending={busy}>
-    <QueryFeedback ui={ui} error={state?.error} loading={!state} />
+    <QueryFeedback ui={ui} error={state?.error} loading={!state} retry={state?.retry} />
     {review && <>
       <p>{review.before === null ? t('New SKILL.md') : t('Changes to SKILL.md')}</p>
       <MarkdownDiff ui={ui} review={review} />
@@ -132,7 +137,7 @@ export function SkillHistoryDialog({ useSkillsQueryHook = useSkillsQuery, ui, us
   const t = ui.useT();
   const title = state?.value ? t('{name} · Version history', { name: state.value.skill.name }) : t('Version history');
   return <ui.WorkspaceDialog title={title} size="large" onClose={close} pending={action.busy}>
-    <QueryFeedback ui={ui} error={state?.error} loading={!state} />
+    <QueryFeedback ui={ui} error={state?.error} loading={!state} retry={state?.retry} />
     {state?.value && <HistoryContent ui={ui} history={state.value} selected={versionId} choose={choose} action={action}
       close={close} current={state.current} />}
     {action.error && <p role="alert">{t(action.error)}</p>}

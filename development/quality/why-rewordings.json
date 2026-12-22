@@ -43,5 +43,10 @@
     "file": "features/learning/src/adapters/review.ts",
     "from": "drafts a skill change from a corrected reply. it only proposes: the person still accepts it.",
     "to": "drafts a skill change from a corrected reply. the learning rules decide whether it applies or waits for the person."
+  },
+  {
+    "file": "features/extensions/src/react/packages.css",
+    "from": "in a narrow page column the status pill, which only repeats the checkbox beside it, cut plugin names and descriptions to half; drop it there and let the description take a second line.",
+    "to": "in a narrow page column plugin names and descriptions were cut to half; let the description take a second line."
   }
 ]

@@ -23,7 +23,7 @@ export type MessagingUi = Translation & {
   useMessaging: (input: { bridge: MessagingControls; id: string }) => {
     status: MessagingSettings | undefined; error: string; busy: boolean; run: (input: Exclude<MessagingAction, { action: 'status' }>) => Promise<void>;
   };
-  useMessagingList: (bridge?: MessagingControls) => { channels: MessagingChannelView[] | undefined; error: string };
+  useMessagingList: (bridge?: MessagingControls) => { channels: MessagingChannelView[] | undefined; error: string; retry: () => void };
   openSetupLink: (url: string) => void;
   WorkspaceDialog: ComponentType<{ title: string; onClose: () => void; pending: boolean; children: ReactNode }>;
   VaultSecretInput: ComponentType<ComponentPropsWithRef<'input'> & { label: string; toggleLabels: { show: string; hide: string } }>;
@@ -31,7 +31,7 @@ export type MessagingUi = Translation & {
 
 export type NotificationSettingsUi = Translation & {
   useDesktopPermission: (ui: Pick<NotificationSettingsUi, 'permission' | 'errorText'>) => { state: NotificationPermission | undefined; error: string };
-  usePreferences: (reads: PreferenceReads | undefined, errorText: ErrorText) => { initial: DesktopNotificationPreferences | undefined; error: string };
+  usePreferences: (reads: PreferenceReads | undefined, errorText: ErrorText) => { initial: DesktopNotificationPreferences | undefined; error: string; retry: () => void };
   errorText: ErrorText;
   permission: () => Promise<NotificationPermission>;
   openSettings: () => Promise<{ opened: boolean }>;
