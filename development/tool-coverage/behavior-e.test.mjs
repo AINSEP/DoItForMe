@@ -657,6 +657,30 @@ test('Saved skill versions are listed, rolled back, archived and restored with a
     assert.equal((await saved()).archived, false);
   }));
 
+test('A pending skill proposal is read in full and left for the user to decide',
+  ['skill.review'], () => fixture.turn(async (turn) => {
+    const { read } = commands(turn);
+    const [id, runId] = [randomUUID(), randomUUID()];
+    const proposal = { id, key: 'learned:coverage-proposal', name: 'coverage-proposal', before: 'Old steps.', after: 'New steps.' };
+    // Only the background reviewer creates proposals, so seed one the way it stores them.
+    const write = (sql, params) => {
+      const connection = new DatabaseSync(join(fixture.host.profile, 'app.db'), { timeout: 5000 });
+      try { connection.prepare(sql).run(...params); }
+      finally { connection.close(); }
+    };
+    write("INSERT INTO skill_learning_runs (run_id, status) VALUES (?, 'proposal')", [runId]);
+    try {
+      write(`INSERT INTO skill_reviews (id, run_id, skill_key, name, plugin, before_text, after_text)
+        VALUES (?, ?, ?, ?, ?, ?, ?)`, [id, runId, proposal.key, proposal.name, 'coverage', proposal.before, proposal.after]);
+      assert.ok((await read('skill.list', {})).proposals.some((item) => item.id === id));
+      assert.deepEqual(await read('skill.review', { id }), proposal);
+      assert.equal(db('SELECT status FROM skill_reviews WHERE id=?', [id]).status, 'pending');
+    } finally {
+      write('DELETE FROM skill_reviews WHERE id=?', [id]);
+      write('DELETE FROM skill_learning_runs WHERE run_id=?', [runId]);
+    }
+  }));
+
 test('The skill catalog identifies compatibility and imports only the approved source skill',
   ['skill.catalog', 'skill.import'], () => fixture.turn(async (turn) => {
     const { act, read } = commands(turn);
