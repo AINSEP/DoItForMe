@@ -10,7 +10,7 @@ async function settle(act: (input: { cards: Cards; id: string; stop: () => void 
   const controller = new AbortController();
   const states: string[] = [];
   const result = await cards.ask({
-    request: { form: { title: 'Test key', fields: [tokenField] }, save: async () => 'saved-id' },
+    request: { form: { title: 'Test key', fields: [tokenField], submitLabel: 'Save key' }, save: async () => 'saved-id' },
     context: { executionId: 'execution', principal: { id: credentialPrincipalId, roles: ['owner'] }, run: { id: 'run' }, input: {}, signal: controller.signal },
     options: { emitSurface: async ({ payload }) => {
       const { difmSecretCard } = payload['resource'] as { difmSecretCard: { id: string; status: string } };
