@@ -313,4 +313,6 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'computer.available_apps': 'List desktop apps the user could grant. It refuses while computer control is off or a session is active.',
   'plugin.controlSettings.get': 'Read whether a plugin with scoped controls is connected and to which endpoint. The token is never returned.',
   'plugin.controlSettings.inventory': 'List the devices a connected plugin can control and which are granted. Get connectionId from plugin.controlSettings.get; the user changes grants.',
+  'workspace.setup.read': 'Read whether first-run setup is finished.',
+  'workspace.setup.complete': 'Finish first-run setup when the user asks. It only hides onboarding and grants nothing.',
 };

@@ -1908,9 +1908,9 @@
       "note": "Owner rotates a saved value."
     },
     "ipc difm:setup:complete": {
-      "reason": "gap",
-      "issue": "DIFM-AI-SETUP-COMPLETE",
-      "note": "First-run setup wizard state."
+      "tools": [
+        "workspace.setup.complete"
+      ]
     },
     "ipc difm:setup:engines": {
       "tools": [
@@ -1919,9 +1919,9 @@
       "note": "Settings and first-run setup share the same local engine status check."
     },
     "ipc difm:setup:read": {
-      "reason": "gap",
-      "issue": "DIFM-AI-SETUP-READ",
-      "note": "First-run setup wizard state."
+      "tools": [
+        "workspace.setup.read"
+      ]
     },
     "ipc difm:sheets:request/list": {
       "note": "Searches shared or current-chat spreadsheets.",

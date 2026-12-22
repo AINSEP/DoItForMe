@@ -226,4 +226,6 @@ export const authoredCommandExamples: Readonly<Record<string, unknown>> = {
   "computer.available_apps": {},
   "plugin.controlSettings.get": {"type":"get","id":"home-assistant"},
   "plugin.controlSettings.inventory": {"type":"inventory","id":"home-assistant","connectionId":"00000000-0000-4000-8000-000000000001","offset":0},
+  "workspace.setup.read": {},
+  "workspace.setup.complete": {},
 };

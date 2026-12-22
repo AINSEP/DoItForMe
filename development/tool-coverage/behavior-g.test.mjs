@@ -813,6 +813,13 @@ test('Read every API key slot and its status without receiving any key material'
     }
   }));
 
+test('Read first-run setup progress and finish it without changing anything else',
+  ['workspace.setup.read', 'workspace.setup.complete'], () => fixture.turn(async (turn) => {
+    const { invoke, get } = subject(turn);
+    await invoke('workspace.setup.complete');
+    assert.deepEqual(await get('workspace.setup.read'), { complete: true });
+  }));
+
 test('Retry only the approved failed desktop delivery and preserve its neighbor',
   ['notification.retry'], () => withApprovals(async (turn) => {
     const { invoke, get } = subject(turn);
