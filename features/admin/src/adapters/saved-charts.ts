@@ -1,4 +1,5 @@
 import { transaction } from '@difm/storage/transaction';
+import { CommandRefusal, StaleInverseError, withCommandUndo } from '@difm/commands';
 import type { DatabaseSync } from 'node:sqlite';
 import { chartData, chartSpec, type ChartChange, type ChartNotes, type ChartSearch, type ChartSpec, type SavedChart } from '@difm/contracts';
 
@@ -72,6 +73,27 @@ function pinChart({ db, views }: Pick<Ports, 'db' | 'views'>, record: Record, ch
   }, 'deferred');
 }
 
+/** Edits the data in place, so the same chart and its linked cards survive. Name, notes and pinned views are left alone. */
+function updateData({ db, changed }: Pick<Ports, 'db' | 'changed'>, record: Record, chart: ReturnType<typeof chartData>) {
+  const next = chartSpec.safeParse({ chart });
+  if (!next.success) throw new CommandRefusal('INPUT', next.error.issues[0]?.message ?? 'The chart data is invalid.');
+  const spec = JSON.stringify(next.data);
+  const cards = db.prepare('SELECT id, spec FROM playground_canvas WHERE saved_id = ?').all(record.id) as { id: string; spec: string }[];
+  const saved = db.prepare('UPDATE saved_visualizations SET spec = ? WHERE id = ? AND spec = ?');
+  const card = db.prepare('UPDATE playground_canvas SET spec = ? WHERE id = ? AND spec = ?');
+  transaction(db, () => {
+    saved.run(spec, record.id, record.spec);
+    for (const previous of cards) card.run(spec, previous.id, previous.spec);
+  }, 'deferred');
+  return withCommandUndo({ id: record.id }, () => {
+    transaction(db, () => {
+      if (!saved.run(record.spec, record.id, spec).changes) throw new StaleInverseError();
+      for (const previous of cards) card.run(previous.spec, previous.id, spec);
+    }, 'deferred');
+    changed();
+  });
+}
+
 function changeChart(ports: Ports, records: ReturnType<typeof prepareRecords>, input: ChartChange) {
   const { db } = ports;
   const { id, action } = input;
@@ -80,6 +102,7 @@ function changeChart(ports: Ports, records: ReturnType<typeof prepareRecords>, i
     writeNotes(db, id, input);
     return { id };
   }
+  if (action === 'update') return updateData(ports, record, input.chart);
   if (action === 'trash' || action === 'restore') {
     db.prepare('UPDATE saved_visualizations SET trashed_at = ? WHERE id = ?').run(action === 'trash' ? Date.now() : null, id);
     return { id };

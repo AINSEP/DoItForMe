@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
+import { recordedInverse, StaleInverseError } from '@difm/commands';
 import { createPlaygroundCanvas, createSavedCharts, nextSlot, searchCharts } from '@difm/admin/adapters';
 import { boardRows, clampPlace, dragPlace, freePlace, keyPlace } from '@difm/views-design';
 import { migrateAppStorage } from './app-storage-migrations.ts';
@@ -55,6 +56,24 @@ test('canvas cards move, leave, come back, and save into searchable named charts
     charts.change({ action: 'trash', id: saved.id });
     throws(() => canvas.open({ id: saved.id }), /unavailable/u);
     equal(changes() > 8, true);
+  } finally { close(); }
+});
+
+test('chart data is edited in place on the saved chart and its card, then undone once', async () => {
+  const { close, charts, canvas } = await open();
+  try {
+    const card = canvas.add({ spec });
+    const { id } = canvas.save({ cardId: card.id, name: 'Visits', notes: 'From the harbor log' });
+    const chart = { ...spec.chart, rows: [{ name: 'Mon', value: 9 }] };
+    const result = charts.change({ action: 'update', id, chart });
+    deepStrictEqual(canvas.list().cards.map((item) => item.spec), [{ chart }]);
+    deepStrictEqual(charts.list(), [{ id, spec: { chart }, name: 'Visits', notes: 'From the harbor log' }]);
+    const undo = recordedInverse()(undefined, result)!;
+    await undo();
+    deepStrictEqual(canvas.list().cards.map((item) => item.spec), [spec]);
+    deepStrictEqual(charts.list(), [{ id, spec, name: 'Visits', notes: 'From the harbor log' }]);
+    throws(() => undo(), StaleInverseError);
+    throws(() => charts.change({ action: 'update', id, chart: { style: 'pie', title: 'x', rows: [{ name: 'a', value: -1 }] } }), /nonnegative/u);
   } finally { close(); }
 });
 

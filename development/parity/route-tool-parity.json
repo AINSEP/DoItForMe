@@ -300,6 +300,11 @@
         "visualization.change"
       ]
     },
+    "ipc difm:app:change-chart/update": {
+      "tools": [
+        "visualization.change"
+      ]
+    },
     "ipc difm:app:change-sidebar/move/item": {
       "tools": [
         "sidebar.move"

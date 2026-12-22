@@ -45,6 +45,7 @@ export const chartChanges = z.discriminatedUnion('action', [
   z.strictObject({ action: z.literal('pin'), id: z.uuid(), title: viewLabel }),
   z.strictObject({ action: z.literal('trash'), id: z.uuid() }),
   z.strictObject({ action: z.literal('restore'), id: z.uuid() }),
+  z.strictObject({ action: z.literal('update'), id: z.uuid(), chart: viewChart }),
   z.strictObject({ action: z.literal('edit'), id: z.uuid(), name: chartName, ...chartDetails }),
 ]);
 export type ChartChange = z.infer<typeof chartChanges>;
