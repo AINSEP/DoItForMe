@@ -77,7 +77,11 @@ export async function bindLearning({ db, file, memory, registry, loadMessages, c
         exchange: async (turn) => readExchange(await Promise.resolve(loadMessages({ conversationId: turn.conversationId })), turn),
         models: async (agentId) => engineModels(next.agents(), agentId, next.selection()), run: next.run, proposeSkill: next.proposeSkill });
     },
-    onSettled: (turn: SettledTurn) => { reviewer?.onSettled(turn); },
+    onSettled: (turn: SettledTurn) => {
+      reviewer?.onSettled(turn);
+      // Tidying learned skills must never fail the finished turn.
+      try { service.curateIfDue(); } catch (error) { console.warn('[difm] Skill tidy-up failed.', error instanceof Error ? error.message : 'error'); }
+    },
     drain: async () => { await reviewer?.drain(); },
   };
 }

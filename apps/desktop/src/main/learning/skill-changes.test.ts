@@ -53,7 +53,8 @@ function setup(context: TestContext) {
     await skillLearning.drain();
     return service.feed({ runId: run }).events[0];
   };
-  return { service, skills, prompts, correct };
+  const later = (days: number) => { tick = Date.now() + days * 86_400_000; return tick; };
+  return { service, skills, prompts, correct, later };
 }
 const facts = { learned: false, nameTaken: false, activeLearnedSkills: 0, undoneBefore: false };
 const reasons = (after: string, extra: Partial<typeof facts> = {}, before: string | null = null) =>
@@ -169,4 +170,66 @@ test('only the person can accept a skill change', async (context) => {
   assert.equal(skills.head('learned:trim-drafts'), undefined);
   await service.decide(input);
   assert.ok(skills.head('learned:trim-drafts'));
+});
+
+const named = (name: string, description: string, body: string) => `---\nname: ${name}\ndescription: ${description}\n---\n\n${body}\n`;
+const read = (skills: ReturnType<typeof setup>['skills'], name: string) => {
+  const head = skills.head(`learned:${name}`);
+  return head && { archived: Boolean(head.archived), text: skills.read(head) };
+};
+
+test('tidy-up archives only an unused learned skill, once, and undo brings back the same text', async (context) => {
+  const { correct, service, skills, later } = setup(context);
+  const used = named('group-notes', 'Group notes by topic.', 'Put meeting notes under short headings for each topic.');
+  const byHand = named('by-hand', 'My own routine.', 'Write the weekly summary as three short points.');
+  await correct(safe);
+  await correct(used);
+  skills.create({ key: 'learned:by-hand', name: 'by-hand', plugin: 'learned-skills', content: byHand });
+  const now = later(200);
+  context.mock.method(Date, 'now', () => now);
+  skills.usage.used({ key: 'learned:group-notes', runId: 'run-used' });
+
+  service.saveSettings({ paused: true });
+  service.curateIfDue();
+  assert.equal(read(skills, 'trim-drafts')?.archived, false);
+  service.saveSettings({ paused: false });
+  service.curateIfDue();
+  assert.deepEqual(read(skills, 'trim-drafts'), { archived: true, text: safe });
+  assert.deepEqual(read(skills, 'group-notes'), { archived: false, text: used });
+  assert.deepEqual(read(skills, 'by-hand'), { archived: false, text: byHand });
+
+  assert.deepEqual(service.curate(), { archived: [], waiting: [] });
+  const [entry, ...others] = service.feed({ kind: 'curator' }).events;
+  assert.equal(others.length, 0);
+  assert.deepEqual([entry?.status, entry?.action, entry?.riskReasons, entry?.beforeText, entry?.canUndo], ['applied', 'archived', ['unused'], safe, true]);
+
+  service.undo({ id: entry?.id ?? '' });
+  assert.deepEqual(read(skills, 'trim-drafts'), { archived: false, text: safe });
+  assert.deepEqual(service.curate(), { archived: [], waiting: [] });
+});
+
+test('an overlap waits for the person and nothing is merged', async (context) => {
+  const { correct, service, skills } = setup(context);
+  const body = 'Remove filler words and repeated phrases from every long draft.';
+  const first = named('trim-drafts', 'Shorten drafts by cutting filler.', body);
+  const second = named('cut-filler', 'Shorten drafts by cutting filler.', body);
+  await correct(first);
+  await correct(second);
+
+  assert.deepEqual(service.curate(), { archived: [], waiting: ['trim-drafts'] });
+  assert.deepEqual(service.curate(), { archived: [], waiting: [] });
+  assert.deepEqual(read(skills, 'trim-drafts'), { archived: false, text: first });
+  const [entry] = service.feed({ kind: 'curator' }).events;
+  assert.deepEqual([entry?.status, entry?.riskReasons], ['pending', ['overlap:learned:cut-filler']]);
+  const registry = new CommandRegistry<CommandCaller>({
+    newId: randomUUID, now: Date.now, log: () => {},
+    approve: async () => assert.fail('Accepting a tidy-up from chat should be refused before approval'),
+  });
+  for (const command of buildLearningCommands({ service, reviewModel: () => null })) registry.register(command);
+  await assert.rejects(registry.invoke('learning.decide', { id: entry?.id ?? '', accept: true },
+    { scope: 'test', turn: 'tidy-up', actor: 'agent', origin: 'ai-run' }), /Only you can accept/u);
+
+  await service.decide({ id: entry?.id ?? '', accept: true });
+  assert.deepEqual(read(skills, 'trim-drafts'), { archived: true, text: first });
+  assert.deepEqual(read(skills, 'cut-filler'), { archived: false, text: second });
 });

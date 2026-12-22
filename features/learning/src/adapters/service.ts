@@ -1,11 +1,13 @@
 import type { LearningEvent, LearningFeedPage, LearningSettings } from '@difm/contracts/learning';
 import { decideEvent, editEvent, undoEvent, undoGroup, withUndoAvailability } from './changes.js';
+import { curateSkills } from './curator.js';
 import { eventOf, type LearningContext, type LearningSkills } from './context.js';
 import { applyProposal, backfill } from './proposals.js';
 import { isLearnedText, recordSkillProposal, settleSkillReview, type SkillProposed } from './skill-changes.js';
 
 export { LearningError, type LearningMemory, type LearningSkills } from './context.js';
 export type { SkillProposed } from './skill-changes.js';
+export type { CuratorResult } from './curator.js';
 export type { ProposalResult } from './proposals.js';
 
 function receiptStatus(ctx: LearningContext, event: LearningEvent): LearningEvent {
@@ -24,6 +26,19 @@ function skillService(ctx: LearningContext) {
     learnedText: (key: string, text: string) => isLearnedText(ctx, key, text),
     typedMessage: (messageId: string) => { ctx.store.addTyped(messageId); },
     wasTyped: (messageId: string) => ctx.store.typed(messageId),
+  };
+}
+
+function curatorService(ctx: LearningContext) {
+  let lastPass = -Infinity;
+  return {
+    curate: () => curateSkills(ctx),
+    /** The background pass: once a day while the app is used, and not while learning is paused. */
+    curateIfDue: () => {
+      if (!ctx.skills || ctx.store.settings().paused || ctx.now() - lastPass < 86_400_000) return;
+      lastPass = ctx.now();
+      curateSkills(ctx);
+    },
   };
 }
 
@@ -52,6 +67,7 @@ export function createLearningService(ctx: LearningContext) {
     alreadyLearned: (runId: string) => store.handledInRun(runId),
     countReview: () => { store.countReview(day()); },
     ...skillService(ctx),
+    ...curatorService(ctx),
   };
 }
 export type LearningService = ReturnType<typeof createLearningService>;

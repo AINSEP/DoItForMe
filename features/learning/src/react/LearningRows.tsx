@@ -11,7 +11,7 @@ export function LearningRow({ ui, event, selected, onSelect }: { ui: LearningUi;
   return <li>
     <button type="button" className="difm-learning-row" aria-pressed={selected} onClick={onSelect}>
       <span className={`difm-learning-status is-${event.status}`}>{t(statusLabels[event.status])}</span>
-      <span className="difm-learning-text">{event.kind === 'skill' ? skillTitle(event) : event.afterText ?? event.beforeText ?? t('Blocked by the memory rules')}</span>
+      <span className="difm-learning-text">{event.kind !== 'memory' ? skillTitle(event) : event.afterText ?? event.beforeText ?? t('Blocked by the memory rules')}</span>
       <span className="difm-learning-meta">{t(actionLabels[event.action])} · {date(event.createdAt, shortDate)}</span>
     </button>
   </li>;

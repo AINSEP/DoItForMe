@@ -197,6 +197,7 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'learning.get': 'Inspect one learning entry and its origin. Use the entry ID from learning.feed.',
   'learning.undo': 'Reverse a learned addition or restore the previous text of an edit. Use the learning entry ID.',
   'learning.undo_group': 'Reverse everything learned from one reply. Use the ID of any entry from that reply.',
+  'learning.curate': 'Start the tidy-up of learned skills and report it. Read earlier results with learning.feed, kind curator.',
   'learning.edit': 'Correct an applied or pending entry. Keep replacement text within 500 characters.',
   'learning.decide': 'Request confirmation to accept or reject a pending entry. Look up pending IDs with learning.feed.',
   'learning.settings.get': 'Check automatic learning, review usage and limits before changing settings.',
