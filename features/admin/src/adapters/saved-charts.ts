@@ -12,6 +12,8 @@ export type NamedChart = { spec: ChartSpec; name: string; description?: string; 
 export type ChartViews = {
   pinExisting: (id: string) => void;
   createPinned: (title: string, chart: ReturnType<typeof chartData>) => { id: string };
+  /** Puts edited data into an already pinned view. The view keeps the name it was pinned under. */
+  show: (id: string, chart: ReturnType<typeof chartData>) => void;
 };
 type Ports = { db: DatabaseSync; changed: () => void; newId: () => string; views: ChartViews };
 
@@ -77,8 +79,8 @@ function pinChart({ db, views }: Pick<Ports, 'db' | 'views'>, record: Record, ch
   }, 'deferred');
 }
 
-/** Edits the data in place, so the same chart and its linked cards survive. Name, notes and pinned views are left alone. */
-function updateData({ db, changed }: Pick<Ports, 'db' | 'changed'>, record: Record, { revision, chart }: Extract<ChartChange, { action: 'update' }>) {
+/** Edits the data in place, so the same chart, its linked cards and its pinned view survive. Name and notes are left alone. */
+function updateData({ db, changed, views }: Pick<Ports, 'db' | 'changed' | 'views'>, record: Record, { revision, chart }: Extract<ChartChange, { action: 'update' }>) {
   if (revision !== dataRevision(record.spec)) throw new CommandRefusal('CHANGED', 'This chart changed since it was read. Read it again before editing.');
   const next = chartSpec.safeParse({ chart });
   if (!next.success) throw new CommandRefusal('INPUT', next.error.issues[0]?.message ?? 'The chart data is invalid.');
@@ -89,11 +91,13 @@ function updateData({ db, changed }: Pick<Ports, 'db' | 'changed'>, record: Reco
   transaction(db, () => {
     saved.run(spec, record.id, record.spec);
     for (const previous of cards) card.run(spec, previous.id, previous.spec);
+    if (record.view_id) views.show(record.view_id, chartData(next.data));
   }, 'deferred');
   return withCommandUndo({ id: record.id }, () => {
     transaction(db, () => {
       if (!saved.run(record.spec, record.id, spec).changes) throw new StaleInverseError();
       for (const previous of cards) card.run(previous.spec, previous.id, spec);
+      if (record.view_id) views.show(record.view_id, chartData(chartSpec.parse(JSON.parse(record.spec))));
     }, 'deferred');
     changed();
   });

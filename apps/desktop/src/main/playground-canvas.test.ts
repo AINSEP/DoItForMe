@@ -8,7 +8,9 @@ import { test } from 'node:test';
 import { recordedInverse, StaleInverseError } from '@difm/commands';
 import { createPlaygroundCanvas, createSavedCharts, nextSlot, searchCharts } from '@difm/admin/adapters';
 import { boardRows, clampPlace, dragPlace, freePlace, keyPlace } from '@difm/views-design';
+import { createViewStore } from '@difm/views-design/adapters';
 import { migrateAppStorage } from './app-storage-migrations.ts';
+import { bindAdminCharts } from './composition/bridges/admin-charts.ts';
 
 const spec = { chart: { style: 'bar' as const, title: 'Dock visits', rows: [{ name: 'Mon', value: 3 }] } };
 
@@ -19,7 +21,7 @@ async function open() {
   await migrateAppStorage({ db, file });
   let changes = 0;
   const ports = { db, newId: randomUUID, changed: () => { changes += 1; } };
-  const charts = createSavedCharts({ ...ports, views: { pinExisting: () => {}, createPinned: () => ({ id: 'view' }) } });
+  const charts = createSavedCharts({ ...ports, views: { pinExisting: () => {}, createPinned: () => ({ id: 'view' }), show: () => {} } });
   const close = () => { db.close(); rmSync(folder, { recursive: true, force: true }); };
   return { close, charts, canvas: createPlaygroundCanvas({ ...ports, charts }), changes: () => changes };
 }
@@ -108,4 +110,27 @@ test('canvas drags snap to whole cells, stay on the board, and slide off other c
   deepStrictEqual(freePlace({ x: 4, y: 2, w: 8, h: 6 }, others), { x: 4, y: 12, w: 8, h: 6 });
   deepStrictEqual(freePlace({ x: 12, y: 2, w: 8, h: 6 }, others), { x: 12, y: 2, w: 8, h: 6 });
   equal(boardRows([{ x: 0, y: 10, w: 4, h: 6 }]), 20);
+});
+
+test('a pinned view shows the edited chart, and the old one again after undo', async () => {
+  const folder = mkdtempSync(path.join(tmpdir(), 'difm-pinned-chart-test-'));
+  const file = path.join(folder, 'app.db');
+  const db = new DatabaseSync(file);
+  try {
+    await migrateAppStorage({ db, file });
+    const changed = () => {};
+    // Nothing here is trashed, so the Trash port only has to report every view as live.
+    const trash = { initialize: () => {}, live: () => '1', move: () => {}, idFor: () => undefined, restore: () => ({ failed: [] }) };
+    const views = createViewStore({ db, changed, trash: trash as unknown as Parameters<typeof createViewStore>[0]['trash'] });
+    const charts = bindAdminCharts({ db, newId: randomUUID, changed, views });
+    const { id } = charts.save(spec);
+    charts.change({ action: 'pin', id, title: 'My docks' });
+    const viewId = charts.list()[0]!.viewId!;
+    const shown = () => views.get({ id: viewId }).view.spec.nodes[0]!.props;
+    const rows = [{ name: 'Mon', value: 9 }];
+    const result = charts.change({ action: 'update', id, revision: charts.list()[0]!.revision!, chart: { ...spec.chart, rows } });
+    deepStrictEqual([shown()['title'], shown()['rows']], ['My docks', rows]);
+    await recordedInverse()(undefined, result)!();
+    deepStrictEqual([shown()['title'], shown()['rows']], ['My docks', spec.chart.rows]);
+  } finally { db.close(); rmSync(folder, { recursive: true, force: true }); }
 });
