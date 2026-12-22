@@ -129,6 +129,18 @@ function turnContext(store: Store, { conversationId, query, turn, signal }: Turn
   };
 }
 
+/** Jini hands the cause to `reporter` and only user copy to `warn`, so the incident is recorded from the reporter. */
+export function guidanceFailurePorts(report: Ports['report']) {
+  return {
+    reporter: { record: ({ error }: { error: unknown }) => {
+      report?.({ operation: 'extensions.guidance.prepare', error });
+      return { errorId: '' };
+    } },
+    // The reporter above already recorded this failure.
+    warn: () => undefined,
+  };
+}
+
 function buildRuns({ packages, readMode, writeMode, list, rank, askAgentPluginChoice, report }: Omit<Ports, 'db'> & Pick<RunDeps, 'list' | 'rank'> & {
   askAgentPluginChoice: AskAgentPluginChoice;
 }) {
@@ -139,7 +151,7 @@ function buildRuns({ packages, readMode, writeMode, list, rank, askAgentPluginCh
     catalog: loadAgentPluginCatalog, metadata: {}, derivedRisk: new Map([[loadAgentPluginToolId, 'none']]),
     catalogModule: 'features/extensions/src/adapters/plugins/auto-plugin-runs.ts',
     copy: loadCopy,
-    warn: (error) => report?.({ operation: 'extensions.guidance.catalog', error }),
+    ...guidanceFailurePorts(report),
   }, surfaces: {} as ChatDeleteSurfaceDeps, askAgentPluginChoice });
 }
 

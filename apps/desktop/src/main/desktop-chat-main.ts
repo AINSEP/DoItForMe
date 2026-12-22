@@ -287,7 +287,7 @@ function startHost({ routing, registry, bindCommands, runtime, workDir, appVersi
     app: bindAssistantBridge(surfaceAudit(audit, stdioRoutes), { describe: startup.bridgeDescribe, run: diagnostics.dispatch,
       readContext: readBridgeContext(scopeOf), readRun: (input) => lifecycle?.get(input) }),
     identity: { principal: { id: 'desktop-operator', roles: ['owner'] }, contextRef: 'desktop-chat', auditWorkspaceId: 'difm' },
-    run: hostRunPorts({ runtime, workDir, eventLog: diagnostics.traceEvents(activityLog.log), isolateBrowser: Boolean(evalBrowser), usesScopedChatMcp, requireGeminiTools }),
+    run: hostRunPorts({ runtime, workDir, eventLog: diagnostics.traceEvents(activityLog.log), isolateBrowser: Boolean(evalBrowser), usesScopedChatMcp, requireGeminiTools, reporter: diagnostics.reporter }),
     tools, credentials: desktopCredentials(),
     // Startup state belongs to this host. Persisting it as usage would keep resolved gaps after a restart.
     conversations: { ...conversations, listToolGaps: async (input, options) =>
