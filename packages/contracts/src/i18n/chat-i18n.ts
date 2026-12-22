@@ -180,4 +180,7 @@ export const chatEs = {
   'Open Secrets': 'Abrir Secretos',
   'Credential request': 'Solicitud de credenciales',
   'Load guidance from the matching Agent Plugins for this reply? Decline to answer without it.': '¿Cargar la guía de los complementos de agente adecuados para esta respuesta? Rechaza para responder sin ella.',
+  '{completed} of {total} steps done': '{completed} de {total} pasos hechos',
+  '{completed} of {total} steps done, then stopped': '{completed} de {total} pasos hechos; después se detuvo',
+  '{completed} of {total} steps done. Now: {step}': '{completed} de {total} pasos hechos. Ahora: {step}',
 };
