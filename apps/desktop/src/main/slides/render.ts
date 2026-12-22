@@ -33,6 +33,8 @@ function decoded(data: unknown) {
 export const openSlideCapture: OpenSlideCapture = async ({ scale, signal }) => {
   if (process.versions['electron']) {
     const { BrowserWindow } = await import('electron');
+    // The shared capture keeps CSS at 960 × 540 while drawing at the export resolution, waits for a fresh
+    // offscreen frame, and injects documents over Chromium's 2 MiB navigation limit into the same window.
     return createElectronSlideCapture(BrowserWindow)({ scale, signal });
   }
   const { send, close } = await browserPage();

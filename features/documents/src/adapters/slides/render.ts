@@ -1,3 +1,4 @@
+// The shared PowerPoint writer absorbs the interop difference between Node ESM and the explicit TS loader.
 import { createSlideRenderer as createOfficeRenderer } from '@jini-ai/office/slides/pptx';
 import { PDFDocument } from 'pdf-lib';
 import { maxDeckExportBytes, slideSize, type SlideDeck } from '@difm/contracts';
