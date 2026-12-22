@@ -9,7 +9,9 @@ const files = 'The file could not be read or saved. Check that it still exists a
 const raw: readonly (readonly [RegExp, string | null])[] = [
   [/^(Failed to fetch|fetch failed|Load failed|NetworkError when attempting to fetch resource\.?|net::ERR_[A-Z_]+)$/, offline],
   [/^(connect|getaddrinfo|read|write) (ECONNREFUSED|ECONNRESET|ENOTFOUND|ETIMEDOUT|EAI_AGAIN|EPIPE)\b/, offline],
-  [/^(This operation was aborted|The operation was aborted( due to timeout)?|The user aborted a request|signal is aborted without reason|signal timed out)\.?$/, slow],
+  [/^(The operation was aborted due to timeout|signal timed out)\.?$/, slow],
+  // Cancelled, not slow: only say what failed.
+  [/^(This operation was aborted|The operation was aborted|The user aborted a request|signal is aborted without reason)\.?$/, null],
   [/^(ENOENT|EACCES|EPERM|ENOSPC|EEXIST|EISDIR|ENOTDIR|EMFILE|EBUSY|EROFS): /, files],
   [/^Cannot (read|set) propert(y|ies) .*of (undefined|null)|^[\w$.]+ is (not a function|not defined|not iterable|undefined|null)$/, null],
   [/^Unexpected (token|end of JSON input|non-whitespace character after JSON)|is not valid JSON$/, null],
