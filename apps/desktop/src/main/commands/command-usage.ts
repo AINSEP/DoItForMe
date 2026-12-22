@@ -1,5 +1,11 @@
 // Model guidance stays in English alongside the examples because sample IDs and revisions are never live targets.
 export const commandUsage: Readonly<Record<string, string>> = {
+  'skill.list': 'List saved skills with keys and version IDs, plus pending proposals.',
+  'skill.review': 'Read what a pending skill proposal would change. The user accepts or rejects it.',
+  'skill.history': 'Read the versions of a saved skill by its key from skill.list.',
+  'skill.rollback': 'Request approval to bring back an earlier skill version from skill.history.',
+  'skill.archive': 'Request approval to retire a saved skill; skill.restore brings it back.',
+  'skill.restore': 'Request approval to bring an archived skill back.',
   'task.list': 'Find matching tasks before choosing an ID. The open filter excludes done, skipped and submitted tasks.',
   'task.get': 'Inspect one task before editing its steps or drafts. Use the task ID from task.list.',
   'task.open': 'Show the user a task or filtered board. Use task.get for the underlying details.',
@@ -225,6 +231,7 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'plugin.trashData': 'Move tasks and saved answers to Trash after the owner explicitly asks to remove plugin data.',
   'plugin.removeImprovement': 'Request approval to remove a single file improvement while keeping the plugin installed.',
 
+  'integration.add': 'Request approval to add an MCP server by URL or local command. Never pass keys; request them with secrets.requestCredential afterwards.',
   'integration.check': 'Request approval to check a configured MCP server. Use integration.list to find its ID.',
   'integration.grant': 'Request approval to set read or write access for one advertised tool. Pass null to revoke access.',
   'integration.call': 'Invoke a granted tool using the server ID, name and arguments from integration.listTools. Writes require review.',
