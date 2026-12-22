@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { CommandRegistry, type RunCommandOperation } from '@difm/commands';
 import { z } from 'zod';
-import { command, type CommandCaller } from './service.ts';
+import { command, createDesktopCommands, type CommandCaller } from './service.ts';
 
 test('a command that applied still succeeds and stays undoable when the ledger cannot record the result', async () => {
   let value = 'before';
@@ -45,4 +46,16 @@ void test('an undo that ran is still reported done when the ledger cannot record
   await registry.invoke('sample.set', {}, caller);
   assert.deepEqual((await registry.undo(caller)).undone, ['sample.set']);
   assert.equal(value, 'before');
+});
+
+void test('every ledger write is measured under its command and phase', async (t) => {
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  const measured: string[] = [];
+  const { registry } = createDesktopCommands({ db, changed: () => {},
+    measure: (operation, work) => { measured.push(operation); return work(); } });
+  registry.register(command({ id: 'sample.read', description: 'Read the sample value.', risk: 'read',
+    input: z.strictObject({}), output: z.string(), apply: () => 'value' }));
+  await registry.invoke('sample.read', {}, { actor: 'user', origin: 'renderer', scope: 'desktop', turn: 'turn' });
+  assert.deepEqual(measured, ['sample.read.ledger_started', 'sample.read.ledger_applied']);
 });
