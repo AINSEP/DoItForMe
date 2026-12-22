@@ -212,7 +212,7 @@ export function ExternalMcpPanel({ ui, useMcpSourcesHook = useMcpSources, bridge
   const { useT } = ui;
   const t = useT();
   const { sources, busy, notice, run } = useMcpSourcesHook({ bridge });
-  if (!bridge) return <div className="difm-card"><ui.EmptyState title={t('Open Do It For Me in Electron to manage MCP servers')} /></div>;
+  if (!bridge) return <div className="difm-card"><ui.EmptyState title={t('Open Do It For Me in the desktop app to manage MCP servers')} /></div>;
   const rows = visibleSources({ sources, grantsOnly });
   return <div className="difm-mcp-layout" aria-busy={busy}>
     <McpCatalogStatus ui={ui} loaded={sources !== undefined} busy={busy} notice={notice} retry={() => run(async () => {})} />

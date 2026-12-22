@@ -138,7 +138,7 @@ export const shellEs = {
   'Loading chats…': 'Cargando chats…',
   'Loading agent selection…': 'Cargando la selección del agente…',
   'Could not save your agent selection.': 'No se pudo guardar la selección del agente.',
-  'Open Do It For Me in Electron to chat.': 'Abre Do It For Me en Electron para chatear.',
+  'Open Do It For Me in the desktop app to chat.': 'Abre Do It For Me en la aplicación de escritorio para chatear.',
   'Open PDF library': 'Abrir biblioteca de archivos PDF',
   'Browse skills': 'Explorar habilidades',
   'Browse integrations': 'Explorar integraciones',
@@ -172,7 +172,7 @@ export const shellEs = {
   'No action items to review': 'No hay acciones pendientes de revisión',
   'Copy a document reference from Library and ask the assistant to extract action items.':
     'Copia la referencia de un documento de la biblioteca y pide al asistente que extraiga las acciones pendientes.',
-  'Open Do It For Me in Electron to review action items': 'Abre Do It For Me en Electron para revisar las acciones pendientes.',
+  'Open Do It For Me in the desktop app to review action items': 'Abre Do It For Me en la aplicación de escritorio para revisar las acciones pendientes.',
   'Loading PDF library…': 'Cargando la biblioteca de archivos PDF…',
   'Loading Sheets…': 'Cargando hojas de cálculo…',
   'Loading Library…': 'Cargando la biblioteca…',

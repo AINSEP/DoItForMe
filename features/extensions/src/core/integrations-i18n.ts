@@ -31,7 +31,7 @@ export const integrationsEs = {
   'No tools are always allowed': 'Ninguna herramienta tiene permiso permanente',
   'No MCP servers configured': 'No hay servidores MCP configurados',
   'Use External MCP to manage connections and choose which tools to grant.': 'Usa MCP externo para gestionar conexiones y elegir qué herramientas autorizar.',
-  'Open Do It For Me in Electron to manage MCP servers': 'Abre Do It For Me en Electron para gestionar los servidores MCP',
+  'Open Do It For Me in the desktop app to manage MCP servers': 'Abre Do It For Me en la aplicación de escritorio para gestionar los servidores MCP',
   'Updating MCP connections…': 'Actualizando conexiones MCP…',
   'Ready': 'Listo',
   'Plugin disabled': 'Plugin desactivado',

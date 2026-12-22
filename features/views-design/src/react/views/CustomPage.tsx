@@ -74,10 +74,10 @@ function SavedPageList({ pages, ui }: { pages: ViewSummary[]; ui: CustomPageUi }
           break;
         case 'reorder':
           if (updated.revision !== input.revision) setMove(updated);
-          report('Page order updated.');
+          report(t('Page order updated.'));
           break;
-        case 'undoReorder': report('Previous order restored.'); break;
-        case 'duplicate': report('A copy was added to your saved pages.'); break;
+        case 'undoReorder': report(t('Previous order restored.')); break;
+        case 'duplicate': report(t('A copy was added to your saved pages.')); break;
       }
       return updated;
     } catch (error) { report(describeError(error, 'Could not update the page.')); }

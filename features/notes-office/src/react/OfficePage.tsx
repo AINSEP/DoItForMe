@@ -27,14 +27,14 @@ function OfficeDialog({ dialog, kind, close, request, ui }: { dialog: Dialog; ki
     } catch (problem) { report(describeError(problem, 'Could not save the Office item.')); }
     finally { setBusy(false); }
   };
-  return <PageDialog title={title} close={close}>
+  return <PageDialog title={t(title)} close={close}>
     <form className="difm-office-form" onSubmit={(event) => { event.preventDefault(); void submit(new FormData(event.currentTarget)); }}>
       {dialog.type === 'trash' ? <p>{t('Move “')}{dialog.item.title}{t('” to Office Trash?')}</p> :
         <label>{t('Name')} <input {...agentControl('office-name', t('Name'))} name="title" maxLength={120} required autoFocus defaultValue={creation ? '' : dialog.item.title} /></label>}
       {creation && kind === 'Document' && <label><input type="checkbox" name="quickNote" /> {t('Quick note')}</label>}
       {error && <p role="alert">{error}</p>}
       <footer><IconButton className="difm-button" label={t('Cancel')} {...agentControl('office-dialog-cancel', t('Cancel'))} icon="close-line" onClick={close} />
-        <button className="difm-button is-primary" type="submit" disabled={busy}>{creation ? t('Create') : title}</button></footer>
+        <button className="difm-button is-primary" type="submit" disabled={busy}>{t(creation ? 'Create' : title)}</button></footer>
     </form>
   </PageDialog>;
 }
@@ -137,12 +137,14 @@ function OfficeDropStatus({ drop, kind, ui }: { drop: OfficeDrop; kind: OfficeKi
   </>;
 }
 
+const emptyHints = { recent: 'Files you open show up here.', trash: 'Files you move to Trash show up here.' };
+
 function OfficeResults({ items, failed, retry, choose, request, mode, ui }: { failed: boolean; retry: () => void; items?: OfficeItem[]; choose: (value: Dialog) => void; request: (command: Mutation) => void; mode: OfficeMode; ui: OfficeUi }) {
   const { useT, EmptyState } = ui;
   const t = useT();
   if (!items) return failed ? <button type="button" className="difm-button" onClick={retry}>{t('Retry')}</button>
     : <p role="status">{t('Loading Office files…')}</p>;
   if (!items.length) return <EmptyState title={mode === 'trash' ? t('Trash is empty') : t('No files found')}
-    hint={mode === 'all' ? t('Create a file or change your search.') : ''} />;
+    hint={t(mode === 'all' ? 'Create a file or change your search.' : emptyHints[mode])} />;
   return <ul className="difm-office-rows">{items.map((item) => <OfficeRow ui={ui} key={item.id} single={items.length === 1} item={item} choose={choose} request={request} />)}</ul>;
 }

@@ -191,6 +191,6 @@ export function TasksPage({ ui, bridge, ...props }: Omit<Props, 'bridge'> & { br
   const t = useT();
   const phoneRun = useNotificationParameter({ key: 'phoneRun' });
   if (props.phoneRuns && phoneRun && !props.typeId) return <PhoneRunPage ui={ui} key={phoneRun} bridge={props.phoneRuns} id={phoneRun} />;
-  if (!bridge) return <div className="difm-card"><EmptyState title={t('Open Do It For Me in Electron to manage tasks')} /></div>;
+  if (!bridge) return <div className="difm-card"><EmptyState title={t('Open Do It For Me in the desktop app to manage tasks')} /></div>;
   return <TaskView ui={ui} bridge={bridge} {...props} />;
 }

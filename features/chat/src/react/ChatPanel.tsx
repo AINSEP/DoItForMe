@@ -301,7 +301,7 @@ export function ChatPanel<B extends ChatBridge, R>({ ui, bridge, inventory, hidd
       agentPluginsMode={agentPluginsMode} meetingReview={meetingReview} meeting={meeting} approvalSlot={approvalSlot} /> : <div className="difm-chat-conversation">
       {dock && <header className="difm-chat-head"><strong>{t('Assistant')}</strong>
         <ui.IconButton label={t('Close assistant')} icon="close-line" onClick={dock.onClose} /></header>}
-      <p className="difm-chat-note">{t('Open Do It For Me in Electron to chat.')}</p>
+      <p className="difm-chat-note">{t('Open Do It For Me in the desktop app to chat.')}</p>
     </div>}
   </section>;
 }

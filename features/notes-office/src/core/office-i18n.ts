@@ -22,6 +22,8 @@ export const officeEs = {
   'Opening Office file…': 'Abriendo archivo de Office…',
   'Opening editor…': 'Abriendo editor…',
   'New document': 'Nuevo documento',
+  'Files you open show up here.': 'Aquí aparecen los archivos que abres.',
+  'Files you move to Trash show up here.': 'Aquí aparecen los archivos que mueves a la papelera.',
   'New workbook': 'Nuevo libro de cálculo',
   'Office list': 'Lista de Office',
   'All files': 'Todos los archivos',
@@ -34,5 +36,6 @@ export const officeEs = {
   'Note links and tags': 'Enlaces y etiquetas de la nota',
   'Opening note details…': 'Abriendo detalles de la nota…',
   'Save details': 'Guardar detalles',
+  'Note details saved.': 'Detalles de la nota guardados.',
   'Opening Office…': 'Abriendo Office…',
 };

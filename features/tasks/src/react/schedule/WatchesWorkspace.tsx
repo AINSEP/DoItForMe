@@ -220,7 +220,7 @@ function WatchListView({ ui, bridge, workspace }: { bridge: SchedulesBridge; wor
   const t = useT();
   const { snapshot, error, selection, select, revision, editor, busy, act, setEditor, offset, setOffset } = workspace;
   if (!snapshot) return error ? null : <p role="status">{t('Loading watches…')}</p>;
-  if (!snapshot.total) return <EmptyState title={t('No watches yet.')} />;
+  if (!snapshot.total) return <EmptyState title={t('No watches yet.')} hint={t('Choose New watch to follow a feed or page.')} />;
   const selected = snapshot.watches.find(({ id }) => id === selection);
   const active = editor && editor !== 'new' ? editor.id : selection;
   return <div className={selected ? 'difm-schedules-layout' : undefined}>
