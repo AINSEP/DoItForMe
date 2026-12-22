@@ -38,7 +38,7 @@ async function fingerprint(file: string) {
   return { size, sha256: hash.digest('hex'), head: Buffer.concat(head) };
 }
 
-const unavailable = () => new CommandRefusal('INPUT', 'That downloaded file was moved or removed. Download it again.');
+const unavailable = (cause?: unknown) => new CommandRefusal('INPUT', 'That downloaded file was moved or removed. Download it again.', { cause });
 const changed = () => new CommandRefusal('INPUT', 'That downloaded file changed after it was downloaded. Download it again.');
 
 async function readExactly(file: FileHandle, size: number) {
@@ -55,7 +55,7 @@ async function readExactly(file: FileHandle, size: number) {
 
 /** Read once and check those exact bytes. Callers use the returned buffer, never the path. */
 async function readVerified(receipt: DownloadReceipt): Promise<DownloadedFile> {
-  const file = await open(receipt.path, 'r').catch(() => { throw unavailable(); });
+  const file = await open(receipt.path, 'r').catch((error: unknown) => { throw unavailable(error); });
   try {
     const stat = await file.stat();
     if (!stat.isFile()) throw unavailable();
