@@ -8,7 +8,7 @@ import type { RunLifecycle } from '@jini-ai/daemon';
 import { z } from 'zod';
 import { dataViewComponentId } from '../../contracts/chat-ui.ts';
 import { emitChatSurface } from '../chat-render-tool.ts';
-import type { CommandCaller, CommandContributionRegistry } from '@difm/contracts';
+import type { ChatFailureReporter, CommandCaller, CommandContributionRegistry } from '@difm/contracts';
 import {
   type LocalPluginMcp, fields, maxText, textFields, type PluginRecord, type PluginPackages,
 } from '../composition/bridges/extensions-adapters.ts';
@@ -69,7 +69,7 @@ function enabledBundles(packages: PluginPackages) {
   return packages.listBundled().filter(({ enabled, contributions }) => enabled && contributions?.postWrite);
 }
 
-type HookPorts = Ports & { audit?: ReturnType<typeof bindPluginAudit> };
+type HookPorts = Ports & { audit?: ReturnType<typeof bindPluginAudit>; report?: ChatFailureReporter };
 
 async function inspectWrite({ packages, call, input, plugin }: HookPorts & { input: Inspect; plugin: PluginRecord }) {
   const { id, mcpServers, contributions, root } = plugin;
@@ -110,17 +110,21 @@ export function bindPostWrite(ports: HookPorts) {
         if (!result) continue;
         const messages = advisory({ audit: ports.audit, plugin: plugin.id, input, result });
         if (messages.length) notes.push(plugin.name + ' · ' + messages.join(' '));
-      } catch { /* Advisory hooks leave the result of a completed write intact. */ }
+      } catch (error) {
+        /* Advisory hooks leave the result of a completed write intact. */
+        // The check that did not run is recorded.
+        if (!input.signal?.aborted) ports.report?.({ operation: 'plugins.post_write', error });
+      }
     }
     return notes.length ? notes.join(' ') : undefined;
   };
 }
 export type PostWrite = ReturnType<typeof bindPostWrite>;
-export async function showPostWriteWarning(emit: SurfaceEmitter | undefined, warning: string) {
+export async function showPostWriteWarning(emit: SurfaceEmitter | undefined, warning: string, report?: ChatFailureReporter) {
   if (!emit) return;
   await emitChatSurface({ emit, surfaceId: randomUUID(), create: true, root: {
     id: 'root', component: dataViewComponentId, blocks: [{ type: 'card', text: warning.slice(0, 1200) }],
-  } }).catch(() => {});
+  } }).catch((error: unknown) => { report?.({ operation: 'plugins.post_write_card', error }); });
 }
 
 
@@ -164,7 +168,9 @@ function rememberNativeUse(calls: NativeRun['calls'], payload: { id: string; nam
   calls.set(payload.id, { name: payload.name, input: payload.input });
 }
 
-export function inspectNativeWrites(lifecycle: RunLifecycle, inspect: PostWrite, runs: Map<string, NativeRun>): RunLifecycle {
+export function inspectNativeWrites(
+  lifecycle: RunLifecycle, inspect: PostWrite, runs: Map<string, NativeRun>, report?: ChatFailureReporter,
+): RunLifecycle {
   return {
     ...lifecycle,
     emit: (event: DriverEvent) => {
@@ -177,14 +183,15 @@ export function inspectNativeWrites(lifecycle: RunLifecycle, inspect: PostWrite,
       run.calls.delete(payload.toolUseId);
       if (!previous || payload.isError || payload.outcome === 'unknown') return lifecycle.emit(event);
       const operation = previous.name.toLowerCase().replace(/[- ]/gu, '_');
-      const pending = inspect({ runId: event.runId, operation, input: previous.input, cwd: run.cwd }).catch(() => undefined)
+      const pending = inspect({ runId: event.runId, operation, input: previous.input, cwd: run.cwd })
+        .catch((error: unknown) => { report?.({ operation: 'plugins.post_write', error }); return undefined; })
         .then(async (warning) => {
           if (!warning) return lifecycle.emit(event);
           const { runId } = event;
           const receipt = await lifecycle.emit({ runId, input: { event: 'agent', data: { ...payload, content: payload.content + '\n\n' + warning } } });
           await showPostWriteWarning(async ({ payload }) => {
             await lifecycle.emit({ runId, input: { event: 'agent', data: { type: 'a2ui', message: payload['message'] } } });
-          }, warning);
+          }, warning, report);
           return receipt;
         });
       run.pending.add(pending);

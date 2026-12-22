@@ -317,7 +317,7 @@ function startHost({ routing, registry, bindCommands, runtime, workDir, appVersi
   }, { makeAgentExecutor: bindChatExecutor({ commandTools, startupToolIds, startup, usesScopedChatMcp, runMcp,
     onRunSettled: bindRunEnd(browser, endComputerRun),
     openFast: fastApi && bindFastApiExecutor && (({ lifecycle, bridge }) => bindFastApiExecutor({ keys: fastApi, lifecycle, bridge, catalog: fastTools, executeCommand, report: ({ operation, error }) => { diagnostics.reporter.record({ operation, step: operation, error }); } })),
-    observeNative: postWrite && ((observed, runs) => inspectNativeWrites(observed, postWrite, runs)),
+    observeNative: postWrite && ((observed, runs) => inspectNativeWrites(observed, postWrite, runs, report)),
     hasReplyText: activityLog.hasReplyText, onLifecycle: (value) => { lifecycle = value; } }) })
     .then((host) => {
       if (!lifecycle) throw new Error('The assistant run lifecycle is unavailable.');
