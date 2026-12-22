@@ -109,7 +109,6 @@ export const schedulesEs = {
   'Saved schedules': 'Programaciones guardadas',
   'No schedules yet.': 'Aún no hay programaciones.',
   'Choose New schedule, or start from a recipe.': 'Elige Nueva programación o empieza con una receta.',
-  'No watches yet.': 'Aún no hay seguimientos.',
   'Choose New watch to follow a feed or page.': 'Elige Nuevo seguimiento para seguir un canal o una página.',
   'Chat retention': 'Conservación de chats',
   'URL watch': 'Seguimiento de URL',
