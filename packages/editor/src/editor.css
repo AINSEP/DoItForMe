@@ -103,7 +103,7 @@
 .difm-simple-tool:disabled { opacity: .35; cursor: default; }
 .difm-font-icon { font: var(--weight-semibold, 600) var(--text-md, var(--difm-editor-default-icon-text-size))/1 var(--font-ui); }
 .difm-simple-menu { position: relative; }
-.difm-simple-menu-panel, .difm-slash-menu { display: grid; min-width: 170px; padding: 5px; max-height: 20rem; overflow: auto; }
+.difm-simple-menu-panel, .difm-slash-menu { display: grid; min-width: 170px; padding: 5px; max-width: calc(100vw - 16px); max-height: min(20rem, 60vh); overflow: auto; }
 .difm-slash-menu { z-index: 40; width: 240px; max-height: 296px; }
 .difm-simple-menu-panel { position: absolute; z-index: 30; inset-block-start: calc(100% + 5px); inset-inline-start: 0;
   border: var(--border-width, 1px) solid var(--border, color-mix(in srgb, var(--difm-editor-default-canvas-text) 14%, transparent)); border-radius: var(--r-md, 10px); background: var(--surface, var(--difm-editor-default-canvas));
@@ -139,7 +139,7 @@
 .difm-word-tools { min-width: 0; }
 .difm-tool-overflow { display: grid; gap: 6px; padding: 3px; }
 .difm-tool-overflow > .tiptap-toolbar-group { border: 0; padding: 0; }
-.difm-simple-menu-panel:has(> .difm-tool-overflow) { overflow: visible; }
+.difm-simple-menu-panel:has(> .difm-tool-overflow) { overflow: visible; max-height: none; }
 .difm-simple-menu-panel:has(> .difm-tool-overflow), .difm-tool-overflow .difm-simple-menu-panel { inset-inline-start: auto; inset-inline-end: 0; }
 .difm-character-menu { width: min(225px, 63vw); }
 .difm-character-menu > div { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
