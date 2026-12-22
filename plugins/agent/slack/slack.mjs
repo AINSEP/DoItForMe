@@ -149,6 +149,7 @@ export async function deliver({ credential, peer, text, context }, signal) {
   if (!userId(peer?.userId) || (!dmId(peer.chatId) && !config.channelIds.includes(peer.chatId)) ||
       typeof text !== 'string' || !text.trim() || text.length > 1800 ||
       (context !== undefined && !timestamp(context))) return { kind: 'permanent-failure' };
+  let failure = '';
   try {
     const { status, data } = await request({ method: 'chat.postMessage', token: config.botToken, signal, body: {
       channel: peer.chatId, text, thread_ts: context, mrkdwn: false, unfurl_links: false, unfurl_media: false,
@@ -158,6 +159,8 @@ export async function deliver({ credential, peer, text, context }, signal) {
     if (data?.ok === true && data.channel === peer.chatId && timestamp(data.ts)) {
       return { kind: 'delivered', messageId: data.ts, confirmation: 'accepted' };
     }
-  } catch {}
+  } catch (error) { failure = error instanceof Error ? error.name : 'Error'; }
+  // The app records a thrown send and reports it as uncertain. Only the error's class leaves the plugin.
+  if (failure) throw new Error(`Slack send got no usable answer (${failure}).`);
   return { kind: 'uncertain' };
 }

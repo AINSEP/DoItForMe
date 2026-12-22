@@ -99,6 +99,7 @@ export async function deliver({ credential, peer, text }, signal) {
   try { config = configFor(credential); } catch { return { kind: 'permanent-failure' }; }
   if ((!phone(peer?.chatId) && !aci(peer?.chatId)) || peer.userId !== peer.chatId ||
       typeof text !== 'string' || !text.trim() || text.length > 1800) return { kind: 'permanent-failure' };
+  let failure = '';
   try {
     const { status, data } = await request({ config, path: '/v2/send', signal, body: {
       number: config.number, recipients: [peer.chatId], message: text, text_mode: 'normal', notify_self: false,
@@ -109,6 +110,8 @@ export async function deliver({ credential, peer, text }, signal) {
     if (status === 201 && typeof receipt?.timestamp === 'string' && /^[1-9]\d{8,15}$/u.test(receipt.timestamp)) {
       return { kind: 'delivered', messageId: receipt.timestamp, confirmation: 'accepted' };
     }
-  } catch {}
+  } catch (error) { failure = error instanceof Error ? error.name : 'Error'; }
+  // The app records a thrown send and reports it as uncertain. Only the error's class leaves the plugin.
+  if (failure) throw new Error(`Signal send got no usable answer (${failure}).`);
   return { kind: 'uncertain' };
 }

@@ -1,5 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { IpcMain, IpcMainInvokeEvent, WebContents } from 'electron';
+import type { ChatFailureReporter } from '@difm/contracts';
 import { z } from 'zod';
 import { bindAudioOperations, validateAudioPreferences } from '@difm/messaging-notify';
 import { audioCancelled, audioChannels, audioData, audioPreferences, audioRequest, audioVoice, type AudioPreferences, type AudioSettings } from '../contracts/audio.ts';
@@ -18,7 +19,7 @@ const defaults: AudioPreferences = { microphone: null, replies: null, voiceNotes
 type Request = z.infer<typeof audioRequest>;
 type Save = Extract<Request, { action: 'save' }>;
 type Ports = { db: DatabaseSync; values: AppValues; packages: PluginPackages; call: LocalPluginMcp;
-  refs: PluginSecretRefs; secrets: VaultStatusUse; changed: () => void };
+  refs: PluginSecretRefs; secrets: VaultStatusUse; changed: () => void; report?: ChatFailureReporter };
 
 // The vault has no AbortSignal port. Let its I/O settle, then honor cancellation before using its result or error.
 async function finishVaultRead<T>(signal: AbortSignal, read: () => Promise<T>) {
@@ -57,19 +58,23 @@ function bindSettings({ db, values, packages, refs, secrets, changed }: Ports) {
   return { preferences, read, save };
 }
 
-async function providerCredential({ id, label, refs, secrets, signal }: {
-  id: string; label?: string; refs: PluginSecretRefs; secrets: VaultStatusUse; signal: AbortSignal;
+async function providerCredential({ id, label, refs, secrets, signal, report }: {
+  id: string; label?: string; refs: PluginSecretRefs; secrets: VaultStatusUse; signal: AbortSignal; report?: ChatFailureReporter;
 }) {
   if (!label) return;
   const reference = { pluginId: id, target };
   const secretId = refs.get(reference);
-  const credential = secretId ? await secrets.resolve({ id: secretId }).catch(() => undefined) : undefined;
+  // The person only sees "select a secret", so a vault that cannot read the selected one is recorded.
+  const credential = secretId ? await secrets.resolve({ id: secretId }).catch((error: unknown) => {
+    if (!signal.aborted) report?.({ operation: 'audio.credential', error });
+    return undefined;
+  }) : undefined;
   signal.throwIfAborted();
   if (!credential || refs.get(reference) !== secretId) throw new Error('Select a saved vault secret for this provider in Voice settings.');
   return credential;
 }
 
-function bindProviderCall({ packages, call, refs, secrets }: Ports) {
+function bindProviderCall({ packages, call, refs, secrets, report }: Ports) {
   return async ({ id, capability, args, signal }: {
     id: string; capability: 'transcribe' | 'synthesize'; args: Record<string, unknown>; signal: AbortSignal;
   }) => {
@@ -78,7 +83,7 @@ function bindProviderCall({ packages, call, refs, secrets }: Ports) {
     if (!plugin.enabled || !plugin.bundled || audio?.kind !== 'server') throw new Error('Enable the selected voice plugin.');
     const tool = audio[capability];
     if (!tool) throw new Error('Choose a provider that supports this voice operation.');
-    const credential = await providerCredential({ id, label: audio.credentialLabel, refs, secrets, signal });
+    const credential = await providerCredential({ id, label: audio.credentialLabel, refs, secrets, signal, report });
     signal.throwIfAborted();
     try {
       const result = await call({ id, server: audio.server, tool, args, credential, expectedRoot: plugin.root, signal,

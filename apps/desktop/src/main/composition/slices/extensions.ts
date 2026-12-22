@@ -46,15 +46,15 @@ export function bindAutoPlugins({ db, packages, values, publishChange }: {
 }
 
 /** Security guidance reviews successful writes and returns its advisory with the command result. */
-export function wirePostWrite({ db, registry, packages, call }: { db: ReturnType<typeof openDesktopDatabase>['db']; packages: ReturnType<typeof createPluginPackages> } & {
-  registry: DesktopRegistry; call: Parameters<typeof bindPostWrite>[0]['call'];
+export function wirePostWrite({ db, registry, packages, call, report }: { db: ReturnType<typeof openDesktopDatabase>['db']; packages: ReturnType<typeof createPluginPackages> } & {
+  registry: DesktopRegistry; call: Parameters<typeof bindPostWrite>[0]['call']; report?: Parameters<typeof bindPostWrite>[0]['report'];
 }) {
-  const postWrite = bindPostWrite({ packages, call, audit: bindPluginAudit(db) });
+  const postWrite = bindPostWrite({ packages, call, audit: bindPluginAudit(db), report });
   registry.observeResults(async ({ id, input, caller, output }) => {
     if (registry.describe(id)?.risk === 'secret') return output;
     const warning = await postWrite({ operation: id, input, runId: caller.turn, signal: caller.signal });
     if (!warning) return output;
-    await showPostWriteWarning(caller.tool?.options?.emitSurface, warning);
+    await showPostWriteWarning(caller.tool?.options?.emitSurface, warning, report);
     return output && typeof output === 'object' && !Array.isArray(output) ? { ...output, warning } : { result: output, warning };
   });
   return postWrite;
