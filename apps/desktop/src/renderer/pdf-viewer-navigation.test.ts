@@ -36,7 +36,7 @@ test('the PDFs Viewer back arrow requests workspace history with the default Fol
     ui: ui as DocumentsUi,
     pdf: pdf as PdfBridge,
     library: {} as Parameters<typeof PdfsPage>[0]['library'],
-    usePdfListHook: () => ({ entries: [], error: '' }),
+    usePdfListHook: () => ({ entries: [], error: '', retry: () => {} }),
     usePageActionHook: () => ({ status: '', error: '', busy: false, run: async () => {} }),
     useImportsHook: () => ({ importing: false, pick: () => undefined, drop: () => {} }),
   })));
