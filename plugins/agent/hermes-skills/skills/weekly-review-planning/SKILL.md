@@ -13,7 +13,7 @@ metadata:
 
 # Weekly Review and Planning
 
-For current DIFM tasks call `actionItems.weeklyTasks` or work from commitments supplied in chat. Use `note.create` if the user asks for a saved review. If calendar or task sources are unavailable, state which input the plan uses.
+For current Do It For Me tasks call `actionItems.weeklyTasks` or work from commitments supplied in chat. Use `note.create` if the user asks for a saved review. If calendar or task sources are unavailable, state which input the plan uses.
 
 Run a bounded weekly reset across the user's chosen systems. This is a concrete recurring task, not a generic productivity methodology — the `weekly-review` Automation Blueprint schedules it as a cron job.
 

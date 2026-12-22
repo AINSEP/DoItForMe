@@ -42,7 +42,7 @@ function scopedRoute(modes: ActionModes, input: z.output<typeof actionRoute>, ca
 function proposedRoute(modes: ActionModes, input: z.output<typeof actionRoute>, caller: CommandCaller) {
   const route = scopedRoute(modes, input, caller);
   if (!route && input.site && caller.actor === 'agent' && caller.chatScope?.browserControl === 'playwright') {
-    return { choice: null, browser: 'playwright' as const, announcement: 'Switching to the DIFM built-in browser…' };
+    return { choice: null, browser: 'playwright' as const, announcement: 'Switching to the Do It For Me built-in browser…' };
   }
   return proposed(route);
 }
@@ -79,7 +79,7 @@ export function bindActionModeCommands<C extends CommandCaller>({ registry, mode
       return JSON.stringify([modes.state().enabled[input.mode], plugin && modes.pluginEnabled({ id: plugin })]);
     }),
     input: actionModeRequest, output: z.unknown(), risk: 'local-reversible',
-    approvalCopy: { title: 'Enable browser access?', summary: 'Allow the DIFM Chrome extension to be used from chat.', actionVerb: 'Enable browser' },
+    approvalCopy: { title: 'Enable browser access?', summary: 'Allow the Do It For Me Chrome extension to be used from chat.', actionVerb: 'Enable browser' },
     riskFor: (input) => input.action === 'toggle' && input.enabled ? 'external'
       : ['state', 'audit', 'preview', 'runtime'].includes(input.action) ? 'read' : 'local-reversible',
     apply: async (input, caller) => {

@@ -2,7 +2,7 @@ import { bindAudio } from './audio.mjs';
 import { parseUpdate, record, telegramId } from './telegram-message.mjs';
 const messages = {
     token: 'Enter a valid Telegram bot token from BotFather.',
-    conflict: 'Telegram polling is in use. Use a bot dedicated to this DIFM installation.',
+    conflict: 'Telegram polling is in use. Use a bot dedicated to this Do It For Me installation.',
     webhook: 'This bot has a webhook configured. Use a dedicated polling bot.',
     unavailable: 'Telegram is unavailable. Check the connection and try again.',
     invalid: 'Telegram returned an unexpected response.',

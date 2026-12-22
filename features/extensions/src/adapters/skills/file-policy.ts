@@ -11,7 +11,7 @@ export class SkillFileError extends Error {}
 
 export function fileFailure(error: unknown): never {
   if (error instanceof SkillFileError) throw error;
-  throw new SkillFileError('DIFM could not access the local file or folder. Check that it exists and is accessible.');
+  throw new SkillFileError('Do It For Me could not access the local file or folder. Check that it exists and is accessible.');
 }
 
 function windowsSegment(name: string) {

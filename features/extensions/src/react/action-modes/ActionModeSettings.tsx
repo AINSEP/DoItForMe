@@ -80,7 +80,7 @@ function ModeCard({ ui, mode, state, bridge, update, toggle }: { mode: ActionMod
     <p>{t(example)}</p>
     {mode === 'browser-tab' && <p>{state.active[mode]
       ? t('Chrome extension connected to {site}', { site: state.active[mode] })
-      : t('Open a website in Chrome, choose Share this tab in the DIFM extension, then approve in Do It For Me.')}</p>}
+      : t('Open a website in Chrome, choose Share this tab in the Do It For Me extension, then approve in Do It For Me.')}</p>}
     <Permissions ui={ui} mode={mode} values={state.permissions[mode]} change={(target, allowed) => update(bridge.run({ action: 'permission', mode, target, allowed }))} />
     {computer && <><RuntimeControls ui={ui} id="computer-use" /><ComputerUseSettings ui={ui} bridge={computer} /></>}
   </section>;
