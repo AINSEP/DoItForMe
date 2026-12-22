@@ -53,7 +53,6 @@
     {"rule":"errors/catch-uses-error","file":"apps/desktop/src/main/app-values.ts","key":"readLegacySetting:2c10f662a2c4fb833005","related":[],"value":1},
     {"rule":"errors/catch-uses-error","file":"apps/desktop/src/main/background-residency.ts","key":"bindBackgroundResidency/attach/save:f7b6353a5675ff77c731","related":[],"value":1},
     {"rule":"errors/catch-uses-error","file":"apps/desktop/src/main/background-residency.ts","key":"bindBackgroundResidency/attach:d0998f45267cadf8bb9c","related":[],"value":1},
-    {"rule":"errors/catch-uses-error","file":"apps/desktop/src/main/commands/mcp.ts","key":"withGuidance/guidance().catch:b1f7303dc5ce75f2b496:f8b72ee319a9facb034e","related":[],"value":1},
     {"rule":"errors/catch-uses-error","file":"apps/desktop/src/main/computer-use/wiring.ts","key":"b4aed106c65a1a28922a:d7ea4ccde18e79809d6f","related":[],"value":1},
     {"rule":"errors/catch-uses-error","file":"apps/desktop/src/main/plugins/post-write.ts","key":"advisory:e272ae9e6a21b4428d5e","related":[],"value":1},
     {"rule":"errors/catch-uses-error","file":"apps/desktop/src/main/plugins/post-write.ts","key":"writtenFile:92e38fa28759b6b33409","related":[],"value":1},

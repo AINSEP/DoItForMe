@@ -247,3 +247,24 @@ test('a published plugin tool is discoverable across callers and reaches the act
   assert.deepEqual(JSON.parse(z.string().parse(reply.content)), { record: 'fixture' });
   assert.deepEqual(calls, [{ toolId: id, input: {}, readOnly: true }]);
 });
+
+for (const aborted of [false, true]) {
+  test(`failed plugin guidance keeps the result and is ${aborted ? 'not reported after an abort' : 'reported'}`, async () => {
+    const registry = new CommandRegistry<CommandCaller>({ newId: randomUUID, now: Date.now, log: () => {}, approve: async () => false });
+    registry.register(command({ id: 'sample.guided', description: 'Read a guided sample.', risk: 'read', guidanceCapabilities: ['sample'],
+      input: z.strictObject({}), output: z.json(), apply: () => ({ sample: 'value' }) }));
+    const stop = new AbortController();
+    const failure = new Error('guidance failed');
+    const reported: unknown[] = [];
+    const mount = bindCommandSurface({ registry, keywords: () => ({}), report: (entry) => reported.push(entry),
+      scopeOf: () => ({ libraryChatId: 'chat', toolProfile: 'full' }),
+      guidance: async () => { if (aborted) stop.abort(); throw failure; } });
+    const runId = 'run';
+    const reply = await mount.executeTool({ runId, commit: (data) => mount.bridge.handler({ executionId: randomUUID(),
+      principal: { id: 'desktop-operator', roles: ['owner'] }, run: { id: runId }, input: data, signal: stop.signal }),
+    }, { name: 'execute_readonly_delegated_tool', input: { toolId: 'sample.guided', input: {} } });
+    assert.notEqual(reply.isError, true);
+    assert.match(String(reply.content), /value/u);
+    assert.deepEqual(reported, aborted ? [] : [{ operation: 'commands.guidance', step: 'commands.guidance', error: failure }]);
+  });
+}

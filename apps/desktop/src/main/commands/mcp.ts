@@ -41,16 +41,18 @@ export function listCommandAvailability(registry: DesktopRegistry, scope: Scoped
 /** Agent-plugin guidance for a command whose info lists guidanceCapabilities. Fail-open: no guidance on error. */
 export type CommandGuidance = (input: { runId: string; command: string; capabilities: readonly string[]; signal?: AbortSignal }) => Promise<string>;
 
-async function withGuidance(result: unknown, guidance: () => Promise<string>) {
+type ReportFailure = (failure: { operation: string; step: string; error: unknown }) => unknown;
+
+async function withGuidance(result: unknown, guidance: () => Promise<string>, failed: (error: unknown) => void) {
   const output: unknown = await result;
-  const text = await guidance().catch(() => '');
+  const text = await guidance().catch((error: unknown) => { failed(error); return ''; });
   if (!text) return output;
   return output && typeof output === 'object' && !Array.isArray(output) ? { ...output, agentPluginGuidance: text } : { result: output, agentPluginGuidance: text };
 }
 
-function session({ scopeOf, registry, context, options, guidance }: {
+function session({ scopeOf, registry, context, options, guidance, report }: {
   scopeOf: Scope; registry: DesktopRegistry; context: ToolExecutionContext; options?: ToolExecutionOptions;
-  guidance?: CommandGuidance;
+  guidance?: CommandGuidance; report?: ReportFailure;
 }) {
   const scope = scopeOf({ runId: context.run.id });
   const permitted = (id: string) => {
@@ -70,8 +72,11 @@ function session({ scopeOf, registry, context, options, guidance }: {
     scope?.reportCommand?.(id);
     const output = registry.invoke(id, normalizeCommandInput(id, input), caller);
     const capabilities = info.guidanceCapabilities;
+    const failed = (error: unknown) => {
+      if (!context.signal.aborted) report?.({ operation: 'commands.guidance', step: 'commands.guidance', error });
+    };
     return guidance && capabilities?.length
-      ? withGuidance(output, () => guidance({ runId: context.run.id, command: id, capabilities, signal: context.signal }))
+      ? withGuidance(output, () => guidance({ runId: context.run.id, command: id, capabilities, signal: context.signal }), failed)
       : output;
   };
 }
@@ -224,8 +229,8 @@ function dispatchRefusal(error: unknown): DispatchReply {
   const code = error instanceof RegistryRefusal ? error.code : 'command_failed';
   return { ok: false, code, message: error instanceof Error ? error.message : 'The command failed.' };
 }
-function makeDispatchBridge({ registry, scopeOf, guidance }: {
-  registry: DesktopRegistry; scopeOf: Scope; guidance?: CommandGuidance;
+function makeDispatchBridge({ registry, scopeOf, guidance, report }: {
+  registry: DesktopRegistry; scopeOf: Scope; guidance?: CommandGuidance; report?: ReportFailure;
 }) {
   const pending = new Map<string, { runId: string; id: string }>();
   const tool: ToolRegistration = {
@@ -238,7 +243,7 @@ function makeDispatchBridge({ registry, scopeOf, guidance }: {
       if (ticket?.runId !== context.run.id || ticket.id !== toolId) return { ok: false, code: 'unavailable', message: 'Command unavailable.' };
       pending.delete(token);
       try {
-        return { ok: true, output: await session({ registry, scopeOf, context, options, guidance })(toolId, input) };
+        return { ok: true, output: await session({ registry, scopeOf, context, options, guidance, report })(toolId, input) };
       } catch (error) { return dispatchRefusal(error); }
     },
   };
@@ -332,13 +337,13 @@ async function inspectRanking(call: ReturnType<typeof createCommandSurface<Surfa
   return { sqlite: [...rankedIds].sort(), described: described.flat().sort() };
 }
 
-export function bindCommandSurface({ registry, scopeOf, guidance, keywords, catalog, observe }: {
-  registry: DesktopRegistry; scopeOf: Scope; guidance?: CommandGuidance;
+export function bindCommandSurface({ registry, scopeOf, guidance, report, keywords, catalog, observe }: {
+  registry: DesktopRegistry; scopeOf: Scope; guidance?: CommandGuidance; report?: ReportFailure;
   keywords: () => Record<string, string>;
   catalog?: (source: () => readonly ToolDescriptor[], revision: () => string, vocabulary: () => Record<string, string>) => ReturnType<typeof import('./catalog.ts').rankDesktopCommands>;
   observe?: (event: { name: string; runId: string }) => void;
 }) {
-  const bridge = makeDispatchBridge({ registry, scopeOf, guidance });
+  const bridge = makeDispatchBridge({ registry, scopeOf, guidance, report });
   const live = liveCommands(registry, keywords);
   const ranker = catalog?.(live.listRanked, live.revision, live.vocabulary);
   const surface = createCommandSurface<SurfaceContext, ReturnType<typeof live.list>[number]>({
