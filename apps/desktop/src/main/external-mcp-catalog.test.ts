@@ -69,7 +69,8 @@ test('lists the address of an owner-added HTTP server and signs in to it only on
   store.add({ id: 'plugin', pluginId: 'bundled', config: { transport: 'http', url: 'https://plugin.example.com/mcp', label: 'Plugin' } });
   const signedIn: string[] = [];
   const mcp = createExternalMcp({ store, connect: async () => ({ listTools: async () => [], close: async () => {}, callTool: async () => ({ content: [] }) }),
-    adapter: { authorize: async ({ id }) => { signedIn.push(id); } } });
+    adapter: { authorize: async ({ id }) => { signedIn.push(id); }, bearerFor: () => undefined, forget: () => {}, cancel: () => {},
+      requiresWrite: () => false, policy: () => ({}), close: async () => {} } });
   t.after(async () => { await mcp.close(); db.close(); });
   assert.deepEqual(mcp.list().map(({ url }) => url), ['https://example.com/mcp', undefined]);
   await mcp.signIn({ id: source.id });
