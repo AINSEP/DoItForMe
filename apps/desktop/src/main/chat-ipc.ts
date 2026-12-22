@@ -62,6 +62,9 @@ async function prepareChatAttachments({ input, conversationId, files, approved }
 
 type ChatTurnPorts = Pick<ChatPorts, 'conversations' | 'runs' | 'files' | 'references' | 'typed'>;
 
+/** Typed means written in the app's own composer: the mark alone is not enough from a phone or channel. */
+const typedByPerson = (input: ChatStart, owner: string) => owner === 'app' && input.typed === true;
+
 async function prepareConversationTurn({ input, conversations, files, references, typed, byPerson }: ChatTurnPorts & { input: ChatStart; byPerson: boolean }) {
   const conversationId = input.conversationId ?? (await conversations.create({})).id;
   const messageId = input.messageId ?? randomUUID();
@@ -313,7 +316,7 @@ async function executeChat({ ports, input, turn, signal, ask, choose }: { ports:
   const { agentPlugins, forgetPlugins } = pluginTurn({ chat, turn, ask, signal });
   let prepared: PreparedTurn | undefined;
   try {
-    prepared = await prepareConversationTurn({ input, ...ports, byPerson: turn.owner === 'app' });
+    prepared = await prepareConversationTurn({ input, ...ports, byPerson: typedByPerson(input, turn.owner) });
     const attempt = { chat, input, ports, turn, signal, agentPlugins, ask, choose, prepared };
     const binding = await resumeFor(attempt);
     const outcome = await runChatAttempt({ ...attempt, ...binding }, receivedAt);
@@ -339,7 +342,7 @@ async function executeCredentialTurn({ ports, input, turn, signal }: {
   await ports.runs?.drain();
   signal.throwIfAborted();
   const { conversationId, agentId } = input;
-  const { prepared } = await prepareConversationTurn({ input, ...ports, byPerson: true });
+  const { prepared } = await prepareConversationTurn({ input, ...ports, byPerson: false });
   const reply: Reply = { content: input.secretRedaction
     ? 'I removed a credential from your message. Enter the value in the secure card to save it.' : '', events: [], status: 'succeeded' };
   if (reply.content) turn.project({ kind: 'text', text: reply.content });

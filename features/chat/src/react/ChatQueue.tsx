@@ -6,6 +6,7 @@ import { redactUserText } from '@difm/contracts';
 import { createContext, useEffect, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useChatPane, type UseChatPaneOptions, type UseChatPaneResult } from '@jini-ai/chat/react/chat-pane';
 import { groupSurfaceUpdates } from '@difm/contracts';
+import { noteComposerSend } from './typed-mark.js';
 import { MAX_CHAT_PROMPT_LENGTH } from '@difm/contracts';
 
 export type HeldMessage = { id: string; text: string };
@@ -49,7 +50,7 @@ function useQueueControls({ messages, update, redact, readContext, goals, conver
     try {
       await current.conversation.sendMessage(user.content, {
         agentId, attachments: user.attachments, secretRedaction: user.secretRedaction,
-        context: { model, reasoning, ...readContext() },
+        context: { model, reasoning, ...readContext(), appWritten: true },
       });
     } finally {
       submitting.current = false;
@@ -64,7 +65,9 @@ function useQueueControls({ messages, update, redact, readContext, goals, conver
     setSending(true);
     const { agentId, model, reasoning } = current.selection;
     try {
-      await current.conversation.sendMessage(message.text, { agentId, context: { model, reasoning, ...readContext() },
+      // A held message keeps the mark it got when the person typed it; a goal follow-up never gets one.
+      const context = { model, reasoning, ...readContext(), ...(message.id === 'goal-follow-up' && { appWritten: true }) };
+      await current.conversation.sendMessage(message.text, { agentId, context,
         onAccepted: () => discard(message) });
     } finally {
       submitting.current = false;
@@ -91,20 +94,30 @@ function turnSize({ pane }: { pane: UseChatPaneResult }) {
   return joined.length;
 }
 
-function useProtectedSend(pane: UseChatPaneResult, redact: RedactDraft | undefined, conversationId: UseChatPaneOptions['conversationId']) {
+type Scrub = NonNullable<UseChatPaneOptions['redactUserText']>;
+
+/** A retry resends an old turn, so only a fresh composer send is noted as typed. */
+function noteSend({ method, draft, conversationId, scrub }: { method: string; draft: string; conversationId: UseChatPaneOptions['conversationId']; scrub: Scrub }) {
+  if (method === 'retrySend' || !conversationId) return;
+  noteComposerSend({ conversationId, draft, sent: scrub({ text: draft.trim() }, {}).text });
+}
+
+function useProtectedSend(pane: UseChatPaneResult, redact: RedactDraft | undefined, conversationId: UseChatPaneOptions['conversationId'], scrub: Scrub) {
   const latest = useRef({ pane, conversationId });
   latest.current = { pane, conversationId };
   const preparing = useRef(false);
   return async (method: 'send' | 'sendAsNewMessage' | 'retrySend') => {
     if (preparing.current) return;
     const draft = pane.composer.draft;
-    if (!draft.trim() || !redact) return pane[method]();
+    const note = (sent: string) => noteSend({ method, draft: sent, conversationId, scrub });
+    if (!draft.trim() || !redact) { note(draft); return pane[method](); }
     preparing.current = true;
     try {
       const safe = await redact(draft);
       const current = latest.current;
       if (current.conversationId !== conversationId || current.pane.composer.draft !== draft) return;
       if (safe !== draft) flushSync(() => current.pane.composer.setDraft(safe));
+      note(safe);
       await latest.current.pane[method]();
     } catch (error) {
       // The draft remains available for a retry if the local bridge was interrupted.
@@ -134,7 +147,7 @@ export function useDesktopChatPane(options: UseChatPaneOptions): UseChatPaneResu
   const size = turnSize({ pane });
   const setDraftSize = queue?.setDraftSize;
   useEffect(() => { setDraftSize?.(size); }, [size, setDraftSize]);
-  const protectedSend = useProtectedSend(pane, queue?.redact, options.conversationId);
+  const protectedSend = useProtectedSend(pane, queue?.redact, options.conversationId, redact);
   const messages = useMemo(() => groupSurfaceUpdates({ messages: pane.conversation.messages }), [pane.conversation.messages]);
   if (!queue) return { ...pane, conversation: { ...pane.conversation, messages } };
   queue.pane.current = pane;
