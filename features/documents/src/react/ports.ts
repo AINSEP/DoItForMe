@@ -55,6 +55,7 @@ export interface DocumentsUi extends SlideExportControls {
   trashLibraryFile(id: string): Promise<unknown>;
   exportLibraryFile(id: string): Promise<boolean>;
   createDeck(title: string): Promise<SlideDeck>;
+  importDeck(source: `LIB:${string}`): Promise<SlideDeck>;
   editDeck(request: DeckEditRequest): Promise<SlideDeck>;
   invoke<Key extends keyof RenderActions>(key: Key, input: RenderActions[Key][0]): Promise<RenderActions[Key][1]>;
   useT(): Translate;

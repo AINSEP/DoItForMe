@@ -4280,6 +4280,11 @@
         "deck.create"
       ]
     },
+    "ipc difm:commands:invoke/deck.import": {
+      "tools": [
+        "deck.import"
+      ]
+    },
     "ipc difm:commands:invoke/deck.export": {
       "tools": [
         "deck.export"

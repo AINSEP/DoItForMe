@@ -34,14 +34,24 @@ function ImportedPresentations({ ui, library }: { library: LibraryBridge } & { u
   </section>;
 }
 
+/** Each dropped presentation becomes a deck. A single one opens straight away. */
+async function openImportedDecks(importDeck: DocumentsUi['importDeck'], ids: readonly string[]) {
+  const decks = [];
+  for (const id of ids) decks.push(await importDeck(`LIB:${id}`));
+  const [only] = decks;
+  if (only && decks.length === 1) location.hash = slidesHash(only.slug ?? only.id);
+}
+
 function usePresentationDrop(ui: DocumentsUi, library?: LibraryBridge) {
-  const { useFormats, useLibraryAction, useFileDrop, importMessage, dropLibraryFiles } = ui;
+  const { useFormats, useLibraryAction, useFileDrop, importMessage, dropLibraryFiles, importDeck } = ui;
   const { t, locale } = useFormats();
   const action = useLibraryAction();
   const receive = (files: File[]) => void action.run({ work: async () => {
     const accepted = files.filter(({ name }) => /\.pptx$/iu.test(name));
     if (!accepted.length) throw new Error('Drop PowerPoint (.pptx) files');
-    const summary = importMessage(await dropLibraryFiles(library!, accepted), t, locale);
+    const result = await dropLibraryFiles(library!, accepted);
+    await openImportedDecks(importDeck, result.ids ?? []);
+    const summary = importMessage(result, t, locale);
     return [summary, accepted.length !== files.length ? t('Skipped unsupported files.') : ''].filter(Boolean).join(' ');
   } });
   const drop = useFileDrop(receive, !library || action.busy);

@@ -80,6 +80,7 @@ export const deckCreate = z.strictObject({
   title: deckTitle, theme: deckTheme.optional(), style: deckStylePatch.optional(),
   slides: z.array(slideContent).min(1).max(maxDeckSlides).optional(),
 });
+export const deckImport = z.strictObject({ source: libraryAsset });
 export const deckAddSlide = z.strictObject({ ...target, slide: slideContent, afterSlideId: id.optional(),
   position: z.number().int().min(1).max(maxDeckSlides).optional() });
 export const deckUpdateSlide = z.strictObject({ ...target, ...slideId, patch: slidePatch });

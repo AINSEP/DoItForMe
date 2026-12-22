@@ -39,6 +39,7 @@ test('registered deck reads and navigation resolve UUIDs, current slugs and reta
     registry, store, navigate: (route) => routes.push(route), setWorkspace: unexpected,
     assets: { authorize: unexpected, chart: unexpected, image: unexpected }, documents: unexpected,
     renderer: { render: unexpected, capture: unexpected }, exportFile: unexpected,
+    presentations: { open: unexpected, read: unexpected },
   });
   const actor: CommandCaller = { actor: 'agent', origin: 'ai-run', scope: randomUUID(), turn: randomUUID() };
   const invoke = async (name: string, id: string) => await registry.invoke(name, { id }, actor) as

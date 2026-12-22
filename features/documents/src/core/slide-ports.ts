@@ -14,6 +14,16 @@ export type SlideCapture = {
 };
 export type OpenSlideCapture = (input: { scale: number; signal?: AbortSignal }) => Promise<SlideCapture>;
 export type PdfMerger = (input: { title: string; pages: AsyncIterable<Uint8Array> }) => Promise<Uint8Array>;
+export type PresentationFile = { name: string; bytes: Uint8Array };
+/** `saveImage` keeps one picture from the file and returns its `LIB:` reference. */
+export type PresentationReader = (input: {
+  file: PresentationFile; saveImage: (image: PresentationFile & { mime: string }) => Promise<string>; signal?: AbortSignal;
+}) => Promise<{ title: string; slides: SlideContent[]; notice?: string }>;
+export type Presentations = {
+  /** Reads a Library file. With a chatId, only a file that chat may see. */
+  open(input: { reference: string; chatId?: string; approved?: readonly string[] }): Promise<PresentationFile>;
+  read: PresentationReader;
+};
 export type SlideRenderer = {
   capture(html: string, signal?: AbortSignal): Promise<string>;
   render(deck: SlideDeck, documents: SlideDocuments, format: DeckExportFormat, index: number, signal?: AbortSignal): Promise<Uint8Array>;

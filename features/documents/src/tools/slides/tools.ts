@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { command, type CommandCaller, type DesktopRegistry } from '../command.js';
 import { emptyInput, nativeOutput } from '../command.js';
 import {
-  chartSource, chatDeckComponentId, deckAddSlide, deckAddress, deckApplyTheme, deckCreate, deckExport, deckExportMime, deckExportName, deckGet, deckSaved, deckRename, deckMoveSlide,
+  chartSource, chatDeckComponentId, deckAddSlide, deckAddress, deckApplyTheme, deckCreate, deckImport, deckExport, deckExportMime, deckExportName, deckGet, deckSaved, deckRename, deckMoveSlide,
   deckRemoveSlide, deckUndo, deckUpdateSlide, deckTheme, deckStyle, deckSetStyle, deckMoveTo, deckDuplicateSlide, deckPresent,
   isHtmlDeck, libraryAsset, slideContent, slideLayout, type DeckStyle, type SlideContent, type SlideDeck,
 } from '@difm/contracts';
@@ -20,9 +20,10 @@ import type { DocumentFailure, FileExporter } from '../../core/library-ports.js'
 import { officeExportFile } from '@difm/contracts';
 import { designedDeckGuidance } from './guidance.js';
 import type { SlideDocuments } from '../../core/slide-ports.js';
-import type { SlideRenderer } from '../../core/slide-ports.js';
+import type { Presentations, SlideRenderer } from '../../core/slide-ports.js';
 
 export const deckGuidance = designedDeckGuidance + ' For structured outline decks, use deck.create with title, bullets, two-column, chart or image slides. ' +
+  'To edit a PowerPoint file from the Library as a deck, use deck.import. ' +
   'For existing decks use deck.list by title, or use the open record ID on the Slides page. Read slide IDs and revision with deck.get, ' +
   'then use deck.rename to rename the deck itself, deck.move_slide to reorder existing slides one position at a time, or deck.remove_slide to remove a slide by ID. Keep the existing deck and slides when revising its order. Use the revision returned by each edit for the next one. Use deck.add_slide, deck.update_slide, deck.apply_theme or deck.undo for other edits. Read a specific slide with deck.get and its slideId. ' +
   'To use a chart or image, use a Library reference shared with this chat. For charts, the range has a label column followed by numeric values. ' +
@@ -31,7 +32,7 @@ export const deckGuidance = designedDeckGuidance + ' For structured outline deck
   'Use deck.export for a full-deck PDF or PPTX, or for a single-slide PNG with slideId, and include its returned path as a Markdown link. ';
 
 type Ports = { store: DeckStore; assets: SlideAssets; documents: SlideDocuments;
-  exportFile: FileExporter; renderer: SlideRenderer; navigate: (page: string) => void; report?: DocumentFailure;
+  exportFile: FileExporter; renderer: SlideRenderer; presentations: Presentations; navigate: (page: string) => void; report?: DocumentFailure;
   setWorkspace: (caller: CommandCaller, workspace: WorkspaceContext) => void; };
 const catalogId = createLabCatalog({}).catalogId;
 
@@ -84,6 +85,13 @@ async function emitDeck(emit: SurfaceEmitter, deck: SlideDeck) {
     await emit({ channel: 'a2ui', payload: { message } });
   }
   return surfaceId;
+}
+
+async function previewDeck(caller: CommandCaller, deck: SlideDeck, report?: DocumentFailure) {
+  const emit = caller.tool?.options?.emitSurface;
+  if (!emit) return outline(deck);
+  try { return { ...outline(deck), surfaceId: await emitDeck(emit, deck) }; }
+  catch (error) { report?.({ operation: 'deck.create', error }); return { ...outline(deck), notice: 'The deck was saved in Office → Slides. The chat preview could not be displayed.' }; }
 }
 
 const summarySchema = deckUndo.extend({ slug: z.string().optional(), title: z.string(), theme: deckTheme, slideCount: z.number().int() });
@@ -220,11 +228,7 @@ function registerDeckWrites({ registry, store, assets, report }: Ports & { regis
         for (const { content } of draft.slides) authorizeSlide(assets, caller, content);
         authorizeStyle(assets, caller, draft.style);
       });
-      if (caller.actor === 'user') return deck;
-      const emit = caller.tool?.options?.emitSurface;
-      if (!emit) return outline(deck);
-      try { return { ...outline(deck), surfaceId: await emitDeck(emit, deck) }; }
-      catch (error) { report?.({ operation: 'deck.create', error }); return { ...outline(deck), notice: 'The deck was saved in Office → Slides. The chat preview could not be displayed.' }; }
+      return caller.actor === 'user' ? deck : previewDeck(caller, deck, report);
     } }));
   registry.register(command({ id: 'deck.add_slide', description: 'Add a new structured or HTML slide to an existing deck.\nUse when: Appending or inserting a new slide into a deck at the end, at a 1-based position, or immediately after another slide.\nDon\'t use when: Creating a new deck — use deck.create instead; editing an existing slide — use deck.update_slide instead; copying an existing slide — use deck.duplicate_slide instead.\nArguments: id (required deck UUID from deck.list/deck.get), revision (required latest positive integer revision), slide (required slideContent object), position (optional 1-based index, 1–60), afterSlideId (optional slide UUID; mutually exclusive with position; omit both to append).\nReturns: Updated deck outline with incremented revision and updated slides list (full SlideDeck for user callers).\nSide effects: Inserts and saves the new slide in the deck store and records an undo snapshot.\nFails when: Throws CommandRefusal with code INPUT if deck or afterSlideId is unavailable, both position and afterSlideId are supplied, position is out of range, deck already has 60 slides, or Library assets are unauthorized; Error on stale revision; BUSY while undoing; or UNAVAILABLE if disabled.\nKeywords: add slide, insert slide, append presentation page. Examples: "Add a summary slide at the end of my deck"; "Insert a chart slide after slide 2".',
     input: deckAddSlide, output: editReply, risk: 'local-reversible', guidanceCapabilities: ['slide-design'], apply: (data, caller) => {
@@ -267,10 +271,28 @@ function registerDesignedDeckWrites({ registry, store, assets }: Ports & { regis
       (next, previous) => authorizeStyle(assets, caller, next.style, previous.style)), caller) }));
 }
 
+function registerDeckImport({ registry, store, presentations, exportFile, report }: Ports & { registry: DesktopRegistry }) {
+  registry.register(command({ id: 'deck.import', description: 'Open a PowerPoint (.pptx) file from the Library as a new editable slide deck.\nUse when: The user asks to open, edit or convert an uploaded or dropped PowerPoint presentation.\nDon\'t use when: Creating a deck from scratch — use deck.create instead; opening an existing deck — use deck.open instead.\nArguments: source (required LIB file reference of a .pptx file).\nReturns: The new deck outline (full SlideDeck for user callers), with a notice when some content could not be imported.\nSide effects: Creates a deck and saves the pictures inside the file to the Library. The original file is unchanged.\nFails when: Throws CommandRefusal with code INPUT if the file is unavailable, is not a PowerPoint file, or has no slides or more than 60; or UNAVAILABLE if disabled.\nKeywords: import powerpoint, open pptx, convert presentation to deck. Examples: "Open this PowerPoint so we can edit it"; "Turn the attached pptx into slides".',
+    input: deckImport, output: z.union([fullDeck, outlineSchema.extend({ surfaceId: z.uuid().optional(), notice: z.string().optional() })]),
+    risk: 'local-reversible', apply: async ({ source }, caller) => {
+      const chatId = caller.chatScope?.libraryChatId;
+      if (caller.actor !== 'user' && !chatId) throw new CommandRefusal('INPUT', 'Deck commands require an active chat.');
+      const file = await presentations.open({ reference: source,
+        ...(caller.actor !== 'user' && { chatId, approved: workspaceFileGrants(caller.chatScope) }) });
+      const { title, slides, notice } = await presentations.read({ file, signal: caller.signal,
+        saveImage: async (image) => (await exportFile(image, { chatId, signal: caller.signal })).reference });
+      const deck = store.create({ title, slides });
+      if (caller.actor === 'user') return deck;
+      const preview = await previewDeck(caller, deck, report);
+      return { ...preview, ...(notice && { notice }) };
+    } }));
+}
+
 export function registerDeckCommands(ports: Ports & { registry: DesktopRegistry }) {
   registerDeckReads(ports);
   registerDeckNavigation(ports);
   registerDeckExport(ports);
   registerDeckWrites(ports);
   registerDesignedDeckWrites(ports);
+  registerDeckImport(ports);
 }
