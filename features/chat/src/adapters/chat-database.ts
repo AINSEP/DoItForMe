@@ -16,6 +16,7 @@ import { createSystemClock } from '@jini-ai/platform/system';
 import { chatOwner, migrateLegacyChats } from './chat-migration.ts';
 import { bindChatSurfaceUpgrades } from './surface-upgrades.ts';
 import { bindChatSearch } from './chat-search.ts';
+import { bindChatUsage } from './chat-usage.ts';
 
 const schema = `
   CREATE TABLE IF NOT EXISTS desktop_chat_migrations (id TEXT PRIMARY KEY) STRICT;
@@ -125,7 +126,7 @@ export function openChatDatabase({ userData, db, client, upgrades, liveChat, isB
     const conversations = bindConversations({ db, store, migrationError, upgrades, liveChat, isBrowserTool });
     const sessions = createSqliteAgentSessionStore({ kernel, clock });
     const eventLog = createKernelSqliteEventLog({ kernel, clock });
-    return { db, conversations, sessions, eventLog, migrationError, search: bindChatSearch({ db, sqliteTransaction }), pinning: { list: conversations.list, setPinned: async (input: { id: string; pinned: boolean }) => {
+    return { db, conversations, sessions, eventLog, migrationError, search: bindChatSearch({ db, sqliteTransaction }), usage: bindChatUsage({ db, liveChat }), pinning: { list: conversations.list, setPinned: async (input: { id: string; pinned: boolean }) => {
       if (db.prepare("SELECT 1 FROM trash_items WHERE collection = 'chat' AND record_id = ?").get(input.id)) return false;
       return store.setPinned(input);
     } } };

@@ -76,6 +76,7 @@ const agentSettingsUi: Omit<views.AgentSettingsUi, 'usePicker' | 'openKeys'> = {
   readEngines: (engineId) => invoke('workspace.setup.engines', { engineId }),
   readGemini: () => invoke('agent.geminiToolsStatus', {}),
   setupGemini: () => invoke('agent.setupGeminiTools', {}),
+  readUsage: () => invoke('chat.usage', {}),
 };
 export function AgentSettings(props: Omit<ComponentProps<typeof views.AgentSettings>, 'ui'>) {
   const bridge = readBridge({ win: window });

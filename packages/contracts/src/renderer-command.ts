@@ -28,6 +28,7 @@ import type { NotificationPermission, notificationId, testNotificationInput, not
 import type { dashboardInput, DashboardSummary } from './dashboard.ts';
 import type { GeminiToolStatus } from './gemini-tools.ts';
 import type { setupEngineQuery } from './chat-engines.ts';
+import type { ChatUsage } from './chat-usage.ts';
 import type { SetupEngine } from './chat-ports.ts';
 import { openKeysToolId } from './api-keys.ts';
 import type { mcpSourceId } from './external-mcp.ts';
@@ -69,6 +70,7 @@ type RendererCommands = {
   'navigation.forward': [Record<string, never>, unknown];
   'chat.saveReferences': Operation<ChatFilesBridge['saveReferences']>;
   'chat.answerChoice': [ChoiceAnswer, { delivered: true }];
+  'chat.usage': [{ conversationId?: string }, ChatUsage];
   'doc.import_files': [{ mode: 'create'; sources: string[] } | { mode: 'append'; sources: string[]; target: { id: string; node?: string; revision: number } }, unknown];
   'deck.open': [z.input<typeof deckGet>, SlideDeck];
   'deck.present': [z.input<typeof deckPresent>, { route: string }];
@@ -218,6 +220,7 @@ export const rendererCommandId = z.enum({
   'navigation.back': 'navigation.back',
   'navigation.forward': 'navigation.forward',
   'chat.saveReferences': 'chat.saveReferences',
+  'chat.usage': 'chat.usage',
   'chat.answerChoice': 'chat.answerChoice',
   'deck.open': 'deck.open',
   'deck.present': 'deck.present',

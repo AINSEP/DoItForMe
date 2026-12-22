@@ -188,6 +188,17 @@ test('The live chat returns its user message, search link and only its granted r
     assert.notEqual(decoy.id, note.id);
   }));
 
+test('Chat usage counts finished replies and agrees between its periods',
+  ['chat.usage'], () => fixture.turn(async (turn) => {
+    const { act, read } = commands(turn);
+    const usage = await read('chat.usage');
+    assert.ok(usage.thirtyDays.turns >= 1);
+    assert.ok(usage.today.turns <= usage.sevenDays.turns && usage.sevenDays.turns <= usage.thirtyDays.turns);
+    assert.equal(usage.thirtyDays.engines.reduce((total, row) => total + row.turns, 0), usage.thirtyDays.turns);
+    const empty = await act('chat.create');
+    assert.deepEqual((await read('chat.usage', { conversationId: empty.id })).chats, []);
+  }));
+
 test('Chat plugin exclusions replace just the target conversation’s exclusions, including reset',
   ['chat.excludeAgentPlugins'], () => fixture.turn(async (turn) => {
     const { act } = commands(turn);
