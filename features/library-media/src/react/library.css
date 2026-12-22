@@ -64,3 +64,7 @@
 .difm-library-table thead th { color: var(--muted); font-size: var(--text-xs); font-weight: var(--weight-medium); background: var(--surface-2); text-align: start; }
 .difm-library-table tbody tr:hover td { background: var(--hover-bg); }
 .difm-library-table tr:last-child td { border-block-end: 0; }
+/* Imported files often share a long prefix, so a name cut to one line could not be told apart. */
+.difm-library-tile .difm-library-filename {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere;
+}

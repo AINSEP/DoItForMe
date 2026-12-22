@@ -47,8 +47,8 @@ function PageRow({ page, run, busy, up, down, t }: { page: ViewSummary; run: Run
         onClick={() => void run({ type: 'pin', ...target, pinned: !pinned })}>{pinned ? t('Unpin') : t('Pin')}</button>
       <button className="difm-button" type="button" disabled={busy || renaming} onClick={() => setRenaming(true)}>{t('Rename')}</button>
       <button className="difm-button" type="button" disabled={busy} onClick={() => void run({ type: 'duplicate', ...target })}>{t('Duplicate')}</button>
-      <button className="difm-button" type="button" disabled={busy || !up} onClick={() => void run({ type: 'reorder', ...target, direction: 'up' })}>{t('Move up')}</button>
-      <button className="difm-button" type="button" disabled={busy || !down} onClick={() => void run({ type: 'reorder', ...target, direction: 'down' })}>{t('Move down')}</button>
+      {up && <button className="difm-button" type="button" disabled={busy} onClick={() => void run({ type: 'reorder', ...target, direction: 'up' })}>{t('Move up')}</button>}
+      {down && <button className="difm-button" type="button" disabled={busy} onClick={() => void run({ type: 'reorder', ...target, direction: 'down' })}>{t('Move down')}</button>}
       <button className="difm-button" type="button" disabled={busy} onClick={() => void run({ type: 'trash', ...target, trashed: true })}>{t('Move to Trash')}</button>
     </div>
   </li>;

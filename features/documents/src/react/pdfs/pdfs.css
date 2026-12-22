@@ -48,3 +48,5 @@
 .difm-pdfs-form footer { display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-3); }
 .difm-pdfs-form .is-danger { background: var(--danger-fill); border-color: var(--danger-fill); color: var(--danger-fill-ink); }
 .difm-pdfs-form .is-danger:hover:not(:disabled) { background: var(--danger-fill-hover); }
+/* Row actions stay at the right edge when a signing badge pushes them onto their own line. */
+.difm-pdfs-row-name ~ :last-child { margin-inline-start: auto; }

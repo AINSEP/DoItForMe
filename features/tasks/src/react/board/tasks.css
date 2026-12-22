@@ -147,3 +147,7 @@
   .difm-task-list tbody td:empty { display: none; }
   .difm-task-list tbody td:last-child { margin-inline-start: auto; font-size: var(--text-xs); }
 }
+/* Board names get a second line: cut to one, tasks that start alike looked identical. */
+.difm-task-column .difm-task-name {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal;
+}

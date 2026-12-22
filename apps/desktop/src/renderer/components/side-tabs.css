@@ -13,7 +13,7 @@
   font-size: var(--jini-font-size-xs); font-weight: var(--jini-font-weight-medium);
 }
 .difm-side-tabs button {
-  display: flex; align-items: center; gap: var(--jini-space-2); inline-size: 100%; min-inline-size: 0;
+  display: flex; align-items: center; justify-content: flex-start; gap: var(--jini-space-2); inline-size: 100%; min-inline-size: 0;
   min-block-size: var(--control-size); padding: var(--jini-space-1) var(--jini-space-3);
   border: 0; border-radius: var(--jini-radius-sm); background: transparent; color: var(--jini-text);
   font-size: var(--jini-font-size-sm); text-align: start; cursor: pointer;
