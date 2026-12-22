@@ -257,7 +257,7 @@ for (const aborted of [false, true]) {
     const failure = new Error('guidance failed');
     const reported: unknown[] = [];
     const mount = bindCommandSurface({ registry, keywords: () => ({}), report: (entry) => reported.push(entry),
-      scopeOf: () => ({ libraryChatId: 'chat', toolProfile: 'full' }),
+      scopeOf: () => ({ libraryChatId: 'chat', toolProfile: 'full', externalWritesAllowed: true }),
       guidance: async () => { if (aborted) stop.abort(); throw failure; } });
     const runId = 'run';
     const reply = await mount.executeTool({ runId, commit: (data) => mount.bridge.handler({ executionId: randomUUID(),
