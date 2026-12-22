@@ -6,6 +6,7 @@ import { viewRevisionChanged } from '@difm/contracts';
 import { isAudioCancelled } from '@difm/contracts/audio';
 import type { LibraryBridge } from '../contracts/library.ts';
 import type { NotesBridge } from '../contracts/notes.ts';
+import { passwordExportName } from '../contracts/downloads.ts';
 import { createCommandPort } from './composition/typed-invoke.ts';
 
 export function readBridge({ win }: { win: Window }): DifmBridge | undefined {
@@ -55,7 +56,7 @@ export function vaultLoginActions(bridge: NonNullable<DifmBridge['logins']>) {
       const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
       const link = document.createElement('a');
       link.href = url;
-      link.download = 'doitforme-passwords.csv';
+      link.download = passwordExportName;
       link.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     },

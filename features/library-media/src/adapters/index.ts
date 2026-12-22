@@ -1,4 +1,5 @@
 export { createLibraryFiles } from './blob-files.js';
+export { identifyLibraryFile } from './file-kind.js';
 export { createImageRaster, createImageThumbnail, renderLocalSvg, imageProcessor } from './sharp.js';
 export { createVideoPreview } from './ffmpeg.js';
 
