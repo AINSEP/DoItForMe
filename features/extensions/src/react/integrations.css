@@ -55,3 +55,7 @@
 .difm-mcp-form :is(input, select) { width: 100%; }
 .difm-mcp-form :is(input, select):focus-visible, .difm-mcp-grant select:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: 1px; }
 .difm-mcp-grant select { max-width: 100%; }
+
+/* One row that scrolls sideways, like the Files tabs, whatever the wrap-tabs setting says. */
+.difm-page-integrations > .difm-tab-bar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.difm-page-integrations > .difm-tab-bar button { flex-shrink: 0; white-space: nowrap; }
