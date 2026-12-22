@@ -882,3 +882,17 @@ test('fill_and_sign fills a pending signing date itself and keeps a supplied one
     assert.equal(dateText(s.state().fields[1]!.value), expected);
   }
 });
+
+test('fill_and_sign dates the signing date when every mark was already placed by hand', async (t) => {
+  const s = await setup(t, [{ kind: 'date' }, { kind: 'signature' }]);
+  s.signing.adopt({ appearance: saved });
+  const placed = await s.signing.update({ ...s.target, change: { action: 'apply', fieldId: s.draft.fields[1]!.id } });
+  assert.equal(s.state().fields[0]!.value, undefined);
+  const run = s.registry.invoke('pdf.fill_and_sign', { id: s.target.id, revision: placed.revision }, agent);
+  const { preview } = await s.review.promise;
+  assert.ok(JSON.stringify(preview?.rows).includes(signingDay()), 'the approval card lists the date it will write');
+  s.decision.resolve(true);
+  await run;
+  assert.equal(dateText(s.state().fields[0]!.value), signingDay());
+  assert.ok(s.state().signedCopy?.signed);
+});

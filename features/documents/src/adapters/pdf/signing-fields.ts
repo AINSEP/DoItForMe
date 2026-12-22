@@ -211,7 +211,7 @@ function isOwnersBox(signer: string, fields: PdfSigningField[], saved: PdfSignat
   return signer ? onlyOne : named.length === 0;
 }
 
-/** When a batch signs, date every pending signing date that day, so the owner never has to type it. The approval rows list each one. */
+/** When a batch signs or finishes the document, date every pending signing date that day, so the owner never has to type it. The approval rows list each one. */
 function planSigningDates({ draft, saved, at, updates, locale }: {
   draft: PdfSigningDraft; saved: PdfSignatureAppearance | null; at: string; updates: SigningFieldUpdates; locale?: string;
 }) {
@@ -243,7 +243,7 @@ export function planSigningBatch(current: PdfSigningDraft, saved: PdfSignatureAp
   const updates = planValues(current.fields, batch.values, at, locale);
   planMarks({ draft, saved, marks: batch.marks, at, updates });
   const signs = [...updates.values()].some(({ after }) => isMark(after.kind));
-  if (signs) planSigningDates({ draft, saved, at, updates, locale });
+  if (batch.finish || signs) planSigningDates({ draft, saved, at, updates, locale });
   draft.fields = draft.fields.map((field) => updates.get(field.id)?.after ?? field);
   return { draft: withUsedAppearances(draft), updates, created: new Map(draft.fields.slice(current.fields.length).map((field) => [field.id, field])) };
 }
