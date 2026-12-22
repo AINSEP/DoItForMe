@@ -95,7 +95,7 @@
 .difm-past-chats-scroll { display: grid; align-content: start; gap: var(--space-3-5); min-width: 0; min-height: 0; overflow-x: hidden; overflow-y: auto; margin-inline: -4px; padding-inline: var(--space-1); }
 .difm-past-chats-list { display: grid; gap: var(--space-0-5); min-width: 0; margin: 0; padding: 0; list-style: none; }
 .difm-past-chats-list li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; min-width: 0; border-radius: var(--r-sm); }
-.difm-past-chats-list li:hover, .difm-past-chats-list li:focus-within { background: var(--surface-3); }
+.difm-past-chats-list li:hover, .difm-past-chats-list li:focus-within { background: var(--surface-2); }
 .difm-past-chats-list li[data-current] { background: var(--accent-dim); }
 .difm-past-chat-open { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); min-width: 0; width: 100%; padding: var(--space-2) var(--space-2-5); color: var(--fg-2); background: transparent; border: 0; border-radius: var(--r-sm); font: inherit; font-size: var(--text-sm); text-align: start; cursor: pointer; }
 .difm-past-chat-open { color: var(--fg); }
@@ -103,8 +103,8 @@
 .difm-past-chat-open:disabled { cursor: default; opacity: 1; }
 .difm-past-chat-open span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .difm-past-chat-open small { flex: none; color: var(--fg-2); font-size: var(--text-2xs); font-weight: 400; }
-.difm-past-chat-actions { position: absolute; inset-block: 0; inset-inline-end: 4px; display: none; align-items: center; gap: var(--space-0-5); padding-inline-start: var(--space-3); background: linear-gradient(to right, transparent, var(--surface-3) 12px); border-radius: var(--r-sm); }
-.difm-past-chats-list li[data-current] .difm-past-chat-actions { background: linear-gradient(to right, transparent, var(--surface-3) 12px); }
+.difm-past-chat-actions { position: absolute; inset-block: 0; inset-inline-end: 4px; display: none; align-items: center; gap: var(--space-0-5); padding-inline-start: var(--space-3); background: linear-gradient(to right, transparent, var(--surface-2) 12px); border-radius: var(--r-sm); }
+.difm-past-chats-list li[data-current] .difm-past-chat-actions { background: linear-gradient(to right, transparent, var(--surface-2) 12px); }
 .difm-past-chats-list li:hover .difm-past-chat-actions, .difm-past-chats-list li:focus-within .difm-past-chat-actions { display: flex; }
 .difm-past-chat-actions .difm-icon-button, .difm-past-chat-rename .difm-icon-button { width: 26px; height: 26px; padding: 0; color: var(--muted); background: transparent; border: 0; border-radius: var(--r-sm); }
 .difm-past-chat-actions .difm-icon-button:hover, .difm-past-chat-rename .difm-icon-button:hover { color: var(--fg); background: var(--surface); }
