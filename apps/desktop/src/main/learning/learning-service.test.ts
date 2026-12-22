@@ -159,14 +159,15 @@ test('settings persist and count reviews per day', () => {
   assert.deepEqual(service.settings(), { autoApply: true, paused: true, dailyCap: 5, reviewModel: null, reviewReasoning: null, reviewsToday: 1 });
 });
 
-function reviewer({ reply, userText, successfulTurns = 1, fastApiOnly = false }: { reply: string; userText: string; successfulTurns?: number; fastApiOnly?: boolean }) {
+function reviewer({ reply, userText, successfulTurns = 1, fastApiOnly = false, typed = true }: { reply: string; userText: string; successfulTurns?: number; fastApiOnly?: boolean; typed?: boolean }) {
   const env = setup();
+  if (typed) env.service.typedMessage('user-r');
   const prompts: { model: string | null; reasoning: string | null; prompt: string }[] = [];
   const errors: unknown[] = [];
   const drafted: string[] = [];
   const review = createReviewer({ service: env.service,
     proposeSkill: async ({ runId }) => { drafted.push(runId); },
-    exchange: async () => ({ user: userText, assistant: 'ok', successfulTurns }),
+    exchange: async () => ({ userMessageId: 'user-r', user: userText, assistant: 'the reply', successfulTurns }),
     models: async () => ({ models: [{ id: 'sonnet' }, { id: 'haiku' }], reasoningOptions: [], selectedModel: 'sonnet', fastApiOnly }),
     run: async ({ model, reasoning, prompt }) => { prompts.push({ model, reasoning, prompt }); return reply; }, report: (error) => errors.push(error) });
   const settle = async (status = 'succeeded') => { review.onSettled({ runId: 'run-r', conversationId: 'chat-r', messageId: 'msg-r', agentId: 'claude', status }); await review.drain(); };
@@ -189,6 +190,20 @@ test('a correction also drafts a skill change, inside the daily limit', async ()
   await capped.settle();
   assert.deepEqual(capped.drafted, []);
   assert.deepEqual([...corrected.errors, ...capped.errors], []);
+});
+
+test('a review applies by itself only from words the person typed, and reads nothing else then', async () => {
+  const cases = [
+    { userText: 'I prefer short replies, remember that', typed: true, states: ['accepted', 'candidate'], readsReply: false },
+    { userText: 'I prefer short replies, remember that', typed: false, states: ['candidate', 'candidate'], readsReply: true },
+    { userText: 'remember this https://example.test/page', typed: true, states: ['candidate', 'candidate'], readsReply: true },
+  ];
+  for (const { userText, typed, states, readsReply } of cases) {
+    const { settle, prompts, texts } = reviewer({ reply: memoriesReply, userText, typed });
+    await settle();
+    assert.deepEqual(texts().map(({ state }) => state), states);
+    assert.equal(prompts[0]?.prompt.includes('the reply'), readsReply);
+  }
 });
 
 test('a due turn is reviewed on the cheap model, applies safe items and holds risky ones', async () => {

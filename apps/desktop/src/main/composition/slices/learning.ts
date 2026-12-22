@@ -21,7 +21,7 @@ export type LearningEngine = {
 
 const clip = (text: string) => redactSecrets({ input: text }).slice(0, 4_000);
 
-export function readExchange(messages: readonly Message[], turn: Pick<SettledTurn, 'messageId' | 'runId'>): (ReviewExchange & { successfulTurns: number }) | undefined {
+export function readExchange(messages: readonly Message[], turn: Pick<SettledTurn, 'messageId' | 'runId'>): (ReviewExchange & { successfulTurns: number; userMessageId: string }) | undefined {
   const index = messages.findIndex((message) => message.role === 'assistant' && (message.id === turn.messageId || message.runId === turn.runId));
   const reply = messages[index];
   if (!reply) return undefined;
@@ -29,7 +29,7 @@ export function readExchange(messages: readonly Message[], turn: Pick<SettledTur
   const user = before.findLast(({ role }) => role === 'user');
   if (!user) return undefined;
   const previous = before.slice(0, before.lastIndexOf(user)).findLast(({ role }) => role === 'assistant');
-  return { user: clip(user.content), assistant: clip(reply.content), ...(previous ? { previousAssistant: clip(previous.content) } : {}),
+  return { userMessageId: user.id, user: clip(user.content), assistant: clip(reply.content), ...(previous ? { previousAssistant: clip(previous.content) } : {}),
     successfulTurns: messages.filter(({ role, runStatus }) => role === 'assistant' && runStatus === 'succeeded').length };
 }
 

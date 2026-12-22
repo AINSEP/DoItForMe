@@ -16,10 +16,16 @@ function blocked(ctx: LearningContext, { error, runId, trigger }: { error: unkno
   return { status: 'blocked', learningId: event.id, reason: memoryWriteMessage(error, 'Not allowed by the memory write policy.') };
 }
 
-export function applyProposal(ctx: LearningContext, { draft, runId, trigger = 'ai', alreadyApplied }: { draft: Draft; runId: string; trigger?: LearningTrigger; alreadyApplied?: number }): ProposalResult {
+const mayApply = (store: LearningContext['store'], held?: boolean) => !held && store.settings().autoApply;
+
+export function applyProposal(ctx: LearningContext, { draft, runId, trigger = 'ai', alreadyApplied, held }: {
+  draft: Draft; runId: string; trigger?: LearningTrigger; alreadyApplied?: number;
+  /** The draft did not come only from words the person typed, so it waits in Needs review. */
+  held?: boolean;
+}): ProposalResult {
   const { store, memory } = ctx;
   const verdict = classifyMemory(draft);
-  const [plan] = planApplies({ items: [verdict], autoApply: store.settings().autoApply, alreadyApplied: alreadyApplied ?? store.appliedInRun(runId) });
+  const [plan] = planApplies({ items: [verdict], autoApply: mayApply(store, held), alreadyApplied: alreadyApplied ?? store.appliedInRun(runId) });
   let proposed: ReturnType<LearningMemory['propose']>;
   try { proposed = memory.propose({ runId, draft }); } catch (error) { return blocked(ctx, { error, runId, trigger }); }
   if (proposed.status === 'duplicate') return { status: 'duplicate' };
