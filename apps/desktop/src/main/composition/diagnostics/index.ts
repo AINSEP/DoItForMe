@@ -49,6 +49,8 @@ export async function createDiagnostics({ userData, version, ports = {}, isPacka
     reporter: deps.reporter, dispatch, log, record, incident,
     renderCrash: ({ id, screen, code }: RenderCrash) => incident({ operation: 'difm.render_crash', attributes: { screen, code }, id }),
     traceFile: traces?.file,
+    /** Present only while trace recording is on. */
+    queryObservability: traces?.port,
     incidentSpan: (id: string) => traces?.incidentSpan(id),
     closeTraces: () => traces?.close() ?? Promise.resolve(),
   };

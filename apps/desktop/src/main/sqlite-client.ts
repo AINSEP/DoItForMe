@@ -1,6 +1,7 @@
 import { transaction } from '@difm/storage/transaction';
 import { backup, type DatabaseSync, type SQLInputValue, type StatementSync } from 'node:sqlite';
 import type { SqliteClient, SqliteStatement } from '@jini-ai/core/contracts/storage';
+import { nativeDatabase } from './desktop-database.ts';
 
 function bindings({ values }: { values: unknown[] }) {
   const parameters = values.length === 1 && Array.isArray(values[0]) ? values[0] : values;
@@ -24,7 +25,7 @@ export function sqliteClient({ db, file }: { db: DatabaseSync; file: string }): 
     exec: (source) => db.exec(source),
     prepare: (source) => adaptStatement({ statement: db.prepare(source) }),
     pragma: (source) => db.prepare(`PRAGMA ${source}`).all(),
-    backup: (destination) => backup(db, destination),
+    backup: (destination) => backup(nativeDatabase(db), destination),
     close: () => db.close(),
   };
 }
