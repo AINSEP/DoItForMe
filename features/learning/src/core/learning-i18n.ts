@@ -86,5 +86,7 @@ export const learningEs = {
   'Your message held pasted or very long text': 'Tu mensaje tenía texto pegado o muy largo',
   'The chat did not come only from this app': 'El chat no vino solo de esta app',
   'This engine cannot review your words on their own': 'Este motor no puede revisar solo tus palabras',
+  'Not used for a long time': 'No se usa desde hace mucho',
+  'Does much the same as the skill "{name}"': 'Hace casi lo mismo que la habilidad «{name}»',
   'Memory suggestions and skill changes that need your decision.': 'Sugerencias de memoria y cambios de habilidades que esperan tu decisión.',
 } as const;
