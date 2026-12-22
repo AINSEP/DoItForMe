@@ -1,5 +1,5 @@
 import { useT } from '@jini-ai/ui';
-import type { ComponentProps } from 'react';
+import { createContext, useContext, type ComponentProps } from 'react';
 import type { OfficeKind } from '@difm/contracts';
 import { CollectionView as Collection, EmbeddedSource as Source, PageDialog as Dialog,
   ViewEditor as Editor, ViewTable as Table } from '@difm/views-design/react';
@@ -10,8 +10,10 @@ import { requestViewEffect } from './command-effects.ts';
 import { useFormats } from '../i18n/index.ts';
 import { DialogForm, DialogX, WorkspaceDialog } from '../shared/WorkspaceDialog.tsx';
 
+export const ViewTargetRow = createContext<string | undefined>(undefined);
+
 export function CollectionView(props: Omit<ComponentProps<typeof Collection>, 't' | 'DialogX'>) {
-  return <Collection {...props} t={useT()} DialogX={DialogX} />;
+  return <Collection {...props} target={useContext(ViewTargetRow)} t={useT()} DialogX={DialogX} />;
 }
 
 export function PageDialog({ close, ...props }: Omit<ComponentProps<typeof Dialog>, 'DialogX'>) {
