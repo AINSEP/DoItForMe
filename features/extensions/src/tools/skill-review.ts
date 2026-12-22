@@ -7,6 +7,7 @@ type Learning = {
   status: (request: Extract<z.output<typeof skillRequest>, { action: 'status' }>) => unknown;
   mark: (request: Extract<z.output<typeof skillRequest>, { action: 'mark' }>) => unknown;
   accept: (id: string) => Promise<unknown>;
+  reject: (id: string) => void;
 };
 
 export function bindSkillReview({ skills, learning, changed }: { skills: Skills; learning: Learning; changed: () => void }) {

@@ -2,7 +2,7 @@ import type { LearningEvent, LearningTrigger } from '@difm/contracts/learning';
 import { planApplies } from '../core/policy.js';
 import { classifySkill, type SkillSource } from '../core/skill-policy.js';
 import type { SkillReason } from '../core/skill-rules.js';
-import { eventOf, LearningError, recordEvent, type LearningContext, type LearningSkills } from './context.js';
+import { eventOf, LearningError, recordEvent, type LearningContext, type LearningSkills, type UndoPlan } from './context.js';
 
 export type SkillProposed = {
   reviewId: string; runId: string; conversationId: string; messageId: string; key: string; name: string;
@@ -88,7 +88,7 @@ function changedSince(ctx: LearningContext, event: LearningEvent, text: string |
     : `The skill "${name}" has changed since this entry. Its History on the Skills page has every version.` };
 }
 
-export function skillUndoPlan(ctx: LearningContext, event: LearningEvent) {
+export function skillUndoPlan(ctx: LearningContext, event: LearningEvent): UndoPlan {
   const skills = ctx.skills;
   if (!skills) return { refusal: 'Skills are unavailable.' };
   const head = skills.current(event.targetKey);

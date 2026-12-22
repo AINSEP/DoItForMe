@@ -28,6 +28,9 @@ export interface LearningSkills {
 }
 export type LearningContext = { store: LearningStore; memory: LearningMemory; now: () => number; newId: () => string; changed: () => void; skills?: LearningSkills };
 
+/** Either how to undo a change, or why it cannot be undone. */
+export type UndoPlan = { apply: () => void; refusal?: undefined } | { refusal: string; apply?: undefined };
+
 export function eventOf({ store }: LearningContext, id: string) {
   const event = store.get(id);
   if (!event) throw new LearningError('That learning entry no longer exists.');

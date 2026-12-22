@@ -1,15 +1,15 @@
 import type { LearningEvent } from '@difm/contracts/learning';
-import { eventOf, guarded, LearningError, recordEvent, type LearningContext } from './context.js';
+import { eventOf, guarded, LearningError, recordEvent, type LearningContext, type UndoPlan } from './context.js';
 import { decideSkill, skillUndoPlan } from './skill-changes.js';
 
 const originalText = (text: string | null) => text?.replace(/\r\n?/gu, '\n').trim();
 
-function undoPlan(ctx: LearningContext, event: LearningEvent) {
+function undoPlan(ctx: LearningContext, event: LearningEvent): UndoPlan {
   if (event.status !== 'applied' || event.kind === 'curator') return { refusal: 'Only an applied change can be undone.' };
   return event.kind === 'skill' ? skillUndoPlan(ctx, event) : memoryUndoPlan(ctx, event);
 }
 
-function memoryUndoPlan(ctx: LearningContext, event: LearningEvent) {
+function memoryUndoPlan(ctx: LearningContext, event: LearningEvent): UndoPlan {
   const current = ctx.store.memory(event.targetKey);
   if (!current || current.state !== 'accepted' || current.text !== originalText(event.afterText) || ctx.store.hasLaterEdit(event.id)) {
     return { refusal: 'This memory has changed since this entry. You can edit the current memory.' };
