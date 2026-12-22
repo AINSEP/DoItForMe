@@ -42,6 +42,7 @@
 
 /* Canvas: a free board of chart cards on a 24-column grid with 40px rows. Cards snap to whole cells. */
 .difm-playground-canvas { display: grid; gap: var(--space-4); min-width: 0; }
+.difm-canvas-history { display: flex; justify-content: flex-end; gap: var(--space-1); }
 .difm-canvas-board {
   position: relative; min-width: 0; border: 1px dashed var(--border); border-radius: var(--r-lg);
   background-color: var(--surface-2);

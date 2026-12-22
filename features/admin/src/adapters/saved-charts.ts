@@ -1,3 +1,4 @@
+import { createCanvasHistory } from './canvas-history.ts';
 import { createHash } from 'node:crypto';
 import { transaction } from '@difm/storage/transaction';
 import { CommandRefusal, StaleInverseError, withCommandUndo } from '@difm/commands';
@@ -15,6 +16,7 @@ export type ChartViews = {
   /** Puts edited data into an already pinned view. The view keeps the name it was pinned under. */
   show: (id: string, chart: ReturnType<typeof chartData>) => void;
 };
+type CanvasHistory = ReturnType<typeof createCanvasHistory>;
 type Ports = { db: DatabaseSync; changed: () => void; newId: () => string; views: ChartViews };
 
 function prepareRecords({ db, newId }: Pick<Ports, 'db' | 'newId'>) {
@@ -80,7 +82,7 @@ function pinChart({ db, views }: Pick<Ports, 'db' | 'views'>, record: Record, ch
 }
 
 /** Edits the data in place, so the same chart, its linked cards and its pinned view survive. Name and notes are left alone. */
-function updateData({ db, changed, views }: Pick<Ports, 'db' | 'changed' | 'views'>, record: Record, { revision, chart }: Extract<ChartChange, { action: 'update' }>) {
+function updateData({ db, changed, views, history }: Pick<Ports, 'db' | 'changed' | 'views'> & { history: CanvasHistory }, record: Record, { revision, chart }: Extract<ChartChange, { action: 'update' }>) {
   if (revision !== dataRevision(record.spec)) throw new CommandRefusal('CHANGED', 'This chart changed since it was read. Read it again before editing.');
   const next = chartSpec.safeParse({ chart });
   if (!next.success) throw new CommandRefusal('INPUT', next.error.issues[0]?.message ?? 'The chart data is invalid.');
@@ -93,17 +95,31 @@ function updateData({ db, changed, views }: Pick<Ports, 'db' | 'changed' | 'view
     for (const previous of cards) card.run(spec, previous.id, previous.spec);
     if (record.view_id) views.show(record.view_id, chartData(next.data));
   }, 'deferred');
-  return withCommandUndo({ id: record.id }, () => {
-    transaction(db, () => {
-      if (!saved.run(record.spec, record.id, spec).changes) throw new StaleInverseError();
-      for (const previous of cards) card.run(previous.spec, previous.id, spec);
-      if (record.view_id) views.show(record.view_id, chartData(chartSpec.parse(JSON.parse(record.spec))));
-    }, 'deferred');
+  /** Puts the saved chart back to one side of this edit, unless something else changed it since. */
+  const swap = (undoing: boolean) => () => {
+    const [from, to] = undoing ? [spec, record.spec] : [record.spec, spec];
+    try {
+      transaction(db, () => {
+        if (!saved.run(to, record.id, from).changes) throw new StaleInverseError();
+        for (const previous of cards) card.run(undoing ? previous.spec : spec, previous.id, undoing ? spec : previous.spec);
+        if (record.view_id) views.show(record.view_id, chartData(chartSpec.parse(JSON.parse(to))));
+      }, 'deferred');
+    } catch (error) {
+      if (error instanceof StaleInverseError) return false;
+      throw error;
+    }
     changed();
+    return true;
+  };
+  // Only an edit that reached the canvas is a canvas step.
+  const step = cards.length ? history.record('edit', swap(true), swap(false)) : undefined;
+  return withCommandUndo({ id: record.id }, () => {
+    if (step) history.take(step, 'undo');
+    else if (!swap(true)()) throw new StaleInverseError();
   });
 }
 
-function changeChart(ports: Ports, records: ReturnType<typeof prepareRecords>, input: ChartChange) {
+function changeChart(ports: Ports & { history: CanvasHistory }, records: ReturnType<typeof prepareRecords>, input: ChartChange) {
   const { db } = ports;
   const { id, action } = input;
   const record = records.get(id, action);
@@ -126,7 +142,10 @@ function changeChart(ports: Ports, records: ReturnType<typeof prepareRecords>, i
 
 export function createSavedCharts(ports: Ports) {
   const records = prepareRecords(ports);
+  const history = createCanvasHistory(ports.newId);
   return {
+    /** Canvas cards are copies of saved charts, so data edits and card moves share one history. */
+    history,
     list: records.list,
     save: (input: ChartSpec) => {
       const spec = JSON.stringify(input);
@@ -145,7 +164,7 @@ export function createSavedCharts(ports: Ports) {
       return result;
     },
     change: (input: ChartChange) => {
-      const result = changeChart(ports, records, input);
+      const result = changeChart({ ...ports, history }, records, input);
       ports.changed();
       return result;
     },

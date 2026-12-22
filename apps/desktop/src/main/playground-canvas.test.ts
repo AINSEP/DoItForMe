@@ -87,6 +87,77 @@ test('chart data is edited in place on the saved chart and its card, then undone
   } finally { close(); }
 });
 
+const places = (canvas: Awaited<ReturnType<typeof open>>['canvas']) => canvas.list().cards.map(({ x, y, w, h }) => ({ x, y, w, h }));
+
+test('a move, a resize and a removal are each one undo step, and redo brings them back', async () => {
+  const { close, canvas } = await open();
+  try {
+    const card = canvas.add({ spec });
+    canvas.move({ id: card.id, x: 4, y: 2 });
+    canvas.move({ id: card.id, x: 4, y: 2 });
+    canvas.move({ id: card.id, x: 4, y: 2, h: 6 });
+    canvas.remove({ id: card.id });
+    equal((await canvas.undo()).status, 'undone');
+    deepStrictEqual(places(canvas), [{ x: 4, y: 2, w: 12, h: 6 }]);
+    await canvas.undo();
+    deepStrictEqual(places(canvas), [{ x: 4, y: 2, w: 12, h: 10 }]);
+    await canvas.undo();
+    deepStrictEqual(places(canvas), [{ x: 0, y: 0, w: 12, h: 10 }], 'dropping a card where it was is not a step');
+    await canvas.undo();
+    deepStrictEqual(places(canvas), [], 'the first step was adding the card');
+    equal((await canvas.undo()).status, 'empty');
+    for (let step = 0; step < 4; step += 1) equal((await canvas.redo()).status, 'redone');
+    deepStrictEqual(places(canvas), []);
+    equal((await canvas.redo()).status, 'empty');
+    canvas.restore({ id: card.id });
+    deepStrictEqual(places(canvas), [{ x: 4, y: 2, w: 12, h: 6 }]);
+  } finally { close(); }
+});
+
+test('restoring the card just removed counts as an undo, so redo removes it again', async () => {
+  const { close, canvas } = await open();
+  try {
+    const card = canvas.add({ spec });
+    canvas.remove({ id: card.id });
+    canvas.restore({ id: card.id });
+    equal((await canvas.redo()).status, 'redone');
+    deepStrictEqual(places(canvas), []);
+  } finally { close(); }
+});
+
+test('canvas undo covers edited chart data and refuses to overwrite a later change', async () => {
+  const { close, charts, canvas } = await open();
+  try {
+    const card = canvas.add({ spec });
+    canvas.move({ id: card.id, x: 3, y: 0 });
+    const { id } = canvas.save({ cardId: card.id, name: 'Visits' });
+    const chart = { ...spec.chart, rows: [{ name: 'Mon', value: 9 }] };
+    charts.change({ action: 'update', id, revision: charts.list()[0]!.revision!, chart });
+    await canvas.undo();
+    deepStrictEqual(canvas.list().cards.map((item) => item.spec), [spec]);
+    await canvas.redo();
+    deepStrictEqual(canvas.list().cards.map((item) => item.spec), [{ chart }]);
+    charts.change({ action: 'rename', id, title: 'Renamed since' });
+    equal((await canvas.undo()).status, 'changed');
+    equal(charts.list()[0]!.spec.chart.title, 'Renamed since');
+    equal((await canvas.undo()).status, 'undone', 'the step that could not apply does not block the earlier move');
+    deepStrictEqual(places(canvas), [{ x: 0, y: 0, w: 12, h: 10 }]);
+  } finally { close(); }
+});
+
+test('the assistant\'s turn undo reverses a canvas move, but not one already undone', async () => {
+  const { close, canvas } = await open();
+  try {
+    const card = canvas.add({ spec });
+    const undo = recordedInverse()(undefined, canvas.move({ id: card.id, x: 4, y: 0 }))!;
+    await undo();
+    deepStrictEqual(places(canvas), [{ x: 0, y: 0, w: 12, h: 10 }]);
+    throws(() => undo(), StaleInverseError);
+    await canvas.redo();
+    deepStrictEqual(places(canvas), [{ x: 4, y: 0, w: 12, h: 10 }]);
+  } finally { close(); }
+});
+
 test('search matches every word across name, description, notes and chart title', () => {
   const chart = (id: string, title: string, notes?: { name?: string; notes?: string }) => ({ id, spec: { chart: { ...spec.chart, title } }, ...notes });
   const all = [chart('a', 'Ferry fares', { name: 'Fares', notes: 'Summer' }), chart('b', 'Ferry riders'), chart('c', 'Bus fares')];

@@ -291,6 +291,8 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'playground.canvas.move': 'Reposition or resize an existing card. Supply its card ID and both grid coordinates.',
   'playground.canvas.remove': 'Remove one card from the canvas. Keep its card ID for restoration.',
   'playground.canvas.restore': 'Return a removed card to the canvas by its original card ID.',
+  'playground.canvas.undo': 'Undo the latest canvas change, by the user or the assistant.',
+  'playground.canvas.redo': 'Redo the latest undone canvas change.',
 
   'navigation.open': 'Navigate to a specific page or item. Use either item or entity for a target.',
   'navigation.reload': 'Refresh the current page without choosing a new destination.',

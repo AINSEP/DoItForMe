@@ -14,6 +14,8 @@ export type CanvasCommands = {
   move(input: CanvasMove): Promise<CanvasPlacement>;
   remove(input: { id: string }): Promise<{ id: string }>;
   restore(input: { id: string }): Promise<{ id: string }>;
+  undo(): Promise<{ status: 'undone' | 'redone' | 'empty' | 'changed' }>;
+  redo(): Promise<{ status: 'undone' | 'redone' | 'empty' | 'changed' }>;
   save(input: ChartSave): Promise<{ id: string; cardId: string }>;
   search(input: ChartSearch): Promise<SavedChart[]>;
   open(input: ChartOpen): Promise<CanvasPlacement & { savedId: string }>;

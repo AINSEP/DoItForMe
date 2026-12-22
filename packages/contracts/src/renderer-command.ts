@@ -142,6 +142,8 @@ type RendererCommands = {
   'playground.canvas.move': [z.input<typeof canvasMove>, CanvasPlacement];
   'playground.canvas.remove': [z.input<typeof canvasCardId>, { id: string }];
   'playground.canvas.restore': [z.input<typeof canvasCardId>, { id: string }];
+  'playground.canvas.undo': [Record<string, never>, { status: 'undone' | 'redone' | 'empty' | 'changed' }];
+  'playground.canvas.redo': [Record<string, never>, { status: 'undone' | 'redone' | 'empty' | 'changed' }];
   'visualization.saveCard': [z.input<typeof chartSaveInput>, { id: string; cardId: string }];
   'visualization.search': [z.input<typeof chartSearchInput>, SavedChart[]];
   'visualization.open': [z.input<typeof chartOpenInput>, CanvasPlacement & { savedId: string }];
@@ -293,6 +295,8 @@ export const rendererCommandId = z.enum({
   'playground.canvas.move': 'playground.canvas.move',
   'playground.canvas.remove': 'playground.canvas.remove',
   'playground.canvas.restore': 'playground.canvas.restore',
+  'playground.canvas.undo': 'playground.canvas.undo',
+  'playground.canvas.redo': 'playground.canvas.redo',
   'visualization.saveCard': 'visualization.saveCard',
   'visualization.search': 'visualization.search',
   'visualization.open': 'visualization.open',

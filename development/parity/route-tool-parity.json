@@ -758,11 +758,17 @@
     "ipc difm:commands:invoke/playground.canvas.move": {
       "tools": ["playground.canvas.move"]
     },
+    "ipc difm:commands:invoke/playground.canvas.redo": {
+      "tools": ["playground.canvas.redo"]
+    },
     "ipc difm:commands:invoke/playground.canvas.remove": {
       "tools": ["playground.canvas.remove"]
     },
     "ipc difm:commands:invoke/playground.canvas.restore": {
       "tools": ["playground.canvas.restore"]
+    },
+    "ipc difm:commands:invoke/playground.canvas.undo": {
+      "tools": ["playground.canvas.undo"]
     },
     "ipc difm:commands:invoke/visualization.open": {
       "tools": ["visualization.open"]
@@ -3174,6 +3180,8 @@
         "playground.canvas.move",
         "playground.canvas.remove",
         "playground.canvas.restore",
+        "playground.canvas.undo",
+        "playground.canvas.redo",
         "visualization.saveCard"
       ]
     },

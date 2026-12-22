@@ -123,6 +123,8 @@ const desktopKeywords = { get_page_context: 'current workspace route tab visible
   'playground.canvas.move': 'move drag resize arrange snap chart card playground canvas board grid position',
   'playground.canvas.remove': 'remove delete trash clear chart card off playground canvas board',
   'playground.canvas.restore': 'undo restore bring back removed chart card playground canvas board',
+  'playground.canvas.undo': 'undo revert go back last move resize remove add edit chart card playground canvas board',
+  'playground.canvas.redo': 'redo reapply undone chart card change playground canvas board',
   'schedule.openRun': 'open exact schedule result run history cursor detail',
   'trash.list': 'trash recycle bin recently deleted yesterday find lost file',
   'trash.restore': 'undelete recover restore bring back deleted doc note task chat',
