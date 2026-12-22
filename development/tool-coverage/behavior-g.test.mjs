@@ -461,10 +461,15 @@ test('Send synthetic notifications, navigate the bell, mark one read and retain 
     assert.equal(permission.host, 'browser');
     assert.equal(permission.settingsAvailable, false);
     assert.deepEqual(await invoke('notification.openSettings'), { opened: false });
+    // Quiet hours hold delivery back, so the result would depend on the time of day the test runs.
+    await invoke('notification.save', { preferences: { quietHours: null } });
     const current = await invoke('notification.test', { title: 'Coverage check arrived', body: 'Inventory is ready' });
     const decoy = await invoke('notification.test', { title: 'Coverage backup arrived', body: 'Leave this unread' });
-    const inbox = await get('notification.inbox');
     const matching = (result, id) => result.entries.find(({ event }) => event.id === id);
+    // Delivery can still rewrite an event (the browser host marks it inboxOnly), so snapshot only after both are delivered.
+    const inbox = await eventually(() => get('notification.inbox'), (result) => {
+      for (const { id } of [current, decoy]) assert.equal(matching(result, id)?.status, 'delivered');
+    }, 15_000);
     assert.equal(matching(inbox, current.id).event.body, 'Inventory is ready');
     assert.equal(matching(inbox, decoy.id).event.title, 'Coverage backup arrived');
     assert.ok(inbox.unread >= 2);
