@@ -5,6 +5,11 @@
     "to": "jini looks for own keys and keeps tokens whose values are missing or nullish."
   },
   {
+    "file": "features/views-design/src/core/errors.ts",
+    "from": "failure copy for a caught error: its own message when it has one, otherwise the catalog line.",
+    "to": "failure copy for a caught error: its own message when that is already plain, otherwise what failed or the catalog line."
+  },
+  {
     "file": "features/extensions/src/adapters/plugins/search-index.ts",
     "from": "jini's published catalog and difm's bundled plugins can ship the same product under two ids (for example `ainsep-browser` and `ainsep`). list it once: an installed copy wins, otherwise the first id in sort order.",
     "to": "jini and difm may ship separate ids for the same product. keep both selectable because installation and direct lookup resolve a package id."
@@ -28,5 +33,20 @@
     "file": "apps/desktop/src/renderer/App.tsx",
     "from": "the translated sidebar section label of the open page, used as its heading eyebrow.",
     "to": "the sidebar names the open page's section; the page heading never repeats it above the title."
+  },
+  {
+    "file": "features/documents/src/adapters/slides/render.ts",
+    "from": "node esm and the explicit ts loader expose the same package through different interop wrappers.",
+    "to": "the shared powerpoint writer absorbs the interop difference between node esm and the explicit ts loader."
+  },
+  {
+    "file": "features/learning/src/adapters/review.ts",
+    "from": "drafts a skill change from a corrected reply. it only proposes: the person still accepts it.",
+    "to": "drafts a skill change from a corrected reply. the learning rules decide whether it applies or waits for the person."
+  },
+  {
+    "file": "features/extensions/src/react/packages.css",
+    "from": "in a narrow page column the status pill, which only repeats the checkbox beside it, cut plugin names and descriptions to half; drop it there and let the description take a second line.",
+    "to": "in a narrow page column plugin names and descriptions were cut to half; let the description take a second line."
   }
 ]

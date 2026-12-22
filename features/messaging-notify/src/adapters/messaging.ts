@@ -2,13 +2,14 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { redactSecrets, type ChatFailureReporter, type MessagingRequest, type PhoneRunIngress, type PluginCatalogs, type PluginChannel } from '@difm/contracts';
 import { createMessaging } from '../core/messaging/service.ts';
-import type { ApprovalTarget, ApprovalsPort, ChannelAdapter, ChannelVault, Decision } from '../core/messaging/ports.ts';
+import type { ApprovalTarget, ApprovalsPort, ChannelAdapter, ChannelAttachment, ChannelVault, Decision } from '../core/messaging/ports.ts';
 import type { IncomingText } from '../core/index.ts';
 import { createSqliteMessagingStore, migrateMessaging } from './messaging/sqlite.ts';
 import { bindMessagingVoice, type NoteAudio, type VoiceAudio } from './messaging-voice.ts';
 import { createMessagingEvents } from './messaging-events.ts';
 import { bindMessagingNotifications } from './messaging-notifications.ts';
 import { bindWebhookListener } from './messaging-webhook.ts';
+import { createMessageDrafts } from './messaging/drafts.ts';
 
 type Messaging = ReturnType<typeof createMessaging>;
 type Channel = { id: string; name: string; config: PluginChannel; i18n?: PluginCatalogs };
@@ -101,6 +102,7 @@ function openChannel<Audio extends NoteAudio>({ db, openVault, openPlugin, taskA
   const receiver = webhook ? bindWebhookListener({ id, config: webhook, active: connected,
     receive: messaging.webhook, signal, report }) : bindPolling({ messaging, enabled: connected, signal, report });
   return { view: { id, name, i18n: channel.i18n, ...labels }, enabled, receiver, messaging, events, voice, last4: vault.last4, close: vault.close,
+    attaches: Boolean(attachments),
     notifications: bindMessagingNotifications({ db, messaging, now, channel: id, legacyEvents: legacyAccounts, enabled }) };
 }
 
@@ -177,9 +179,12 @@ export function startDesktopMessaging<Audio extends NoteAudio>(ports: Ports<Audi
       const channel = find(id);
       const peer = channel?.messaging.pairing();
       const account = channel?.messaging.status().account;
-      if (channel && peer && account) return { name: channel.view.name, peer, account: account.label };
+      if (channel && peer && account) return { name: channel.view.name, peer, account: account.label, attaches: channel.attaches };
     },
     send: bindChannelSend(find, ports.report),
+    drafts: createMessageDrafts({ db }),
+    attach: async ({ id, ...input }: { id: string; pairingId: string; attachment: ChannelAttachment; signal: AbortSignal }) =>
+      await find(id)?.messaging.attach(input) ?? { kind: 'permanent-failure' as const },
     receipt: ({ id, messageId }: { id: string; messageId: string }) => {
       const channel = find(id);
       const peer = channel?.messaging.pairing();

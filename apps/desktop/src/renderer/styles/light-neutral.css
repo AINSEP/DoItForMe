@@ -24,5 +24,4 @@
 
 /* Purple text and borders stay; purple fills do not (the sidebar's active item is the one exception). */
 :root[data-theme='light'] .difm-button.is-tonal { background: var(--surface); border-color: var(--border-strong); }
-:root[data-theme='light'] .difm-status-pill[data-on='true'] { background: var(--surface); }
 :root[data-theme='light'] { --jini-chat-accent-soft: var(--surface-2); }

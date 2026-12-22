@@ -2,13 +2,11 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { MessagingAction, MessagingChannelView, MessagingSettings as Status } from '@difm/contracts';
 import type { MessagingControls, MessagingUi } from '../ports.ts';
 import { ChannelSetupHelp } from './ChannelSetupHelp.tsx';
+import { MessageDrafts } from './MessageDrafts.tsx';
+import { messagingError, unavailable } from './messaging-error.ts';
 import './messaging.css';
 
 type Change = Exclude<MessagingAction, { action: 'status' }>;
-const unavailable = 'Messaging settings are unavailable.';
-function messagingError(error: unknown) {
-  return error instanceof Error ? error.message.replace(/^.*?Error: /u, '') : unavailable;
-}
 
 export function useMessaging({ bridge, id }: { bridge: MessagingControls; id: string }) {
   const [status, setStatus] = useState<Status>();
@@ -135,20 +133,29 @@ function ChannelSettings({ ui, bridge, channel }: { ui: MessagingUi; bridge: Mes
 export function useMessagingList(bridge: MessagingControls | undefined) {
   const [channels, setChannels] = useState<MessagingChannelView[]>();
   const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let active = true;
     void bridge?.list().then((value) => { if (active) setChannels(value); })
       .catch((error: unknown) => { if (active) setError(messagingError(error)); });
     return () => { active = false; };
-  }, [bridge]);
-  return { channels, error };
+  }, [bridge, attempt]);
+  const retry = () => { setError(''); setAttempt((value) => value + 1); };
+  return { channels, error, retry };
 }
 
 export function MessagingSettings({ bridge, ui }: { bridge: MessagingControls | undefined; ui: MessagingUi }) {
   const t = ui.useT();
-  const { channels, error } = ui.useMessagingList(bridge);
-  if (!bridge || error) return <p role="status">{t(error || unavailable)}</p>;
+  const { channels, error, retry } = ui.useMessagingList(bridge);
+  if (!bridge) return <p role="status">{t(unavailable)}</p>;
+  if (error) return <>
+    <p role="status">{t(error)}</p>
+    {!channels && <button className="difm-button" type="button" onClick={retry}>{t('Retry')}</button>}
+  </>;
   if (!channels) return <p role="status">{t('Loading messaging settings…')}</p>;
   if (!channels.length) return <p>{t('Enable a channel plugin in Agent Plugins to manage its connection here.')}</p>;
-  return channels.map((channel) => <ChannelSettings key={channel.id} ui={ui} bridge={bridge} channel={channel} />);
+  return <>
+    {channels.map((channel) => <ChannelSettings key={channel.id} ui={ui} bridge={bridge} channel={channel} />)}
+    <MessageDrafts ui={ui} controls={bridge.drafts} channels={channels} />
+  </>;
 }

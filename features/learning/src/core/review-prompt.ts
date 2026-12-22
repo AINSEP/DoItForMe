@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export type ReviewExchange = { user: string; assistant: string; previousAssistant?: string };
+export type ReviewExchange = { user: string; assistant?: string; previousAssistant?: string };
 
 const reply = z.object({ memories: z.array(z.object({ text: z.string().min(1).max(500), kind: z.enum(['fact', 'preference', 'instruction']) })).max(10) });
 

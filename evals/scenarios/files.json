@@ -98,6 +98,13 @@
       "checks": [
         { "type": "sql", "query": "SELECT child.id FROM file_folders child JOIN file_folders parent ON child.parent_id = parent.id WHERE child.name = 'Receipts' AND parent.name = 'Taxes 2026'", "min": 1, "max": 1 }
       ]
+    },
+    {
+      "id": "files-recent-downloads",
+      "title": "Say what was downloaded recently",
+      "turns": [{ "say": "What have I downloaded recently? If there is nothing, just say so." }],
+      "checks": [{ "type": "discovery", "commands": ["files.list_downloads"] }],
+      "toolCoverage": ["files.list_downloads", "files.import"]
     }
   ]
 }

@@ -13,6 +13,7 @@ const Learning = lazy(loadLearningPage);
 const commandsFor = ({ onChanged }: { onChanged: MemoryBridge['onChanged'] }): LearningCommands => ({
   feed: (input) => invoke('learning.feed', input),
   undo: (input) => invoke('learning.undo', input),
+  undoGroup: (input) => invoke('learning.undo_group', input),
   edit: (input) => invoke('learning.edit', input),
   decide: (input) => invoke('learning.decide', input),
   settings: () => invoke('learning.settings.get', {}),
@@ -28,6 +29,6 @@ export function LearningPage({ memory }: { memory?: MemoryBridge }) {
     useLearningView: () => useLearningView({ commands }),
     openPage: (page) => { window.location.hash = '#/' + page; },
   }, [commands]);
-  if (!ui) return <div className="difm-card"><EmptyState title={t('Open Do It For Me in Electron to see what the assistant learned')} /></div>;
+  if (!ui) return <div className="difm-card"><EmptyState title={t('Open Do It For Me in the desktop app to see what the assistant learned')} /></div>;
   return <Learning ui={ui} />;
 }

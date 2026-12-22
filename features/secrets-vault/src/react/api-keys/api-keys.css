@@ -35,6 +35,12 @@
   font-weight: var(--weight-semibold);
 }
 
+/* Light theme chips are white with a hairline; the coloured states below keep their soft fill. */
+:root[data-theme='light'] .difm-key-status:not([data-status='connected'], [data-status='saved'], [data-status='invalid']) {
+  background: var(--surface);
+  border: var(--border-width) solid var(--border);
+}
+
 .difm-key-status[data-status='connected'],
 .difm-key-status[data-status='saved'] {
   color: var(--success);

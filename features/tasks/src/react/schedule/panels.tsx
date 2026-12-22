@@ -2,32 +2,9 @@ import { browserAccessInput, type BrowserAccess } from '@difm/contracts';
 import { browserAccessLabel, RecipeTag } from './RecipePicker.tsx';
 import { BrowserAccessField } from './BrowserAccessField.tsx';
 import type { TaskUi } from '../ui.ts';
-import { type Translate } from '../ui.ts';
 import { useState } from 'react';
-import type { Timing } from '@difm/scheduler';
+import { repeat, when } from './timing-text.ts';
 import type { DesktopScheduleInput, ScheduleContext, ScheduleDelivery, ScheduleHistory, ScheduleProposal } from '@difm/contracts';
-
-const dailyCadence = {
-  daily: { compact: 'Daily · {time}', full: 'Daily at {time}' },
-  weekdays: { compact: 'Weekdays · {time}', full: 'Weekdays at {time}' },
-};
-
-export function when(locale: string, { at, timezone }: { at: number | null; timezone?: string }) {
-  if (at === null) return '—';
-  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: timezone }).format(at);
-}
-
-export function repeat(locale: string, t: Translate, { timing, timezone }: { timing: Timing; timezone?: string }, compact = false) {
-  if (timing.kind === 'once') return compact ? t('Once') : t('Once · {date}', { date: when(locale, { at: timing.at, timezone }) });
-  if (timing.kind === 'cron') return timing.expression;
-  if (timing.kind === 'hourly') return t('Hourly at minute {minute}', { minute: timing.minute.toLocaleString(locale) });
-  const time = new Intl.DateTimeFormat(locale, { timeStyle: 'short', timeZone: 'UTC' }).format(new Date(`2000-01-01T${timing.time}:00Z`));
-  if (timing.kind === 'weekly') {
-    const day = new Intl.DateTimeFormat(locale, { weekday: compact ? 'short' : 'long', timeZone: 'UTC' }).format(Date.UTC(2026, 0, 4 + timing.weekday));
-    return t('{day} at {time}', { day, time });
-  }
-  return t(dailyCadence[timing.kind][compact ? 'compact' : 'full'], { time });
-}
 
 export function deliveryLabel(delivery: ScheduleDelivery, targets: ScheduleContext['deliveryTargets']) {
   if (delivery.kind === 'desktop') return 'Desktop notification';

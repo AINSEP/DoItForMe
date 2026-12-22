@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { redactSecrets, fastApiId, type AgentSelection, type DesktopAgentSummary } from '@difm/contracts';
-import { pickReviewModel, type ReviewExchange } from '@difm/learning';
+import { groundedInTypedMessage, pickReviewModel, userWords, type ReviewExchange } from '@difm/learning';
 import { createLearningService, createLearningStore, createReviewer, migrateLearning, type EngineModels, type LearningMemory, type Reviewer, type SettledTurn } from '@difm/learning/adapters';
 import { buildLearningCommands } from '@difm/learning/tools';
 import { sqliteKernel } from '@jini-ai/db/kernel/sqlite';
@@ -9,17 +9,19 @@ import { sqliteClient } from '../../sqlite-client.ts';
 import type { DesktopRegistry } from '../../commands/service.ts';
 import type { MemoryProposalPolicy } from '@difm/chat/tools';
 
-type Message = { id: string; role: string; content: string; runId?: string; runStatus?: string };
+type Message = { id: string; role: string; content: string; runId?: string; runStatus?: string; attachments?: readonly unknown[] };
 export type LearningEngine = {
   /** Runs one cheap review turn on the same engine and returns the reply text. */
   run: (input: { agentId: string; model: string | null; reasoning: string | null; prompt: string }) => Promise<string>;
   agents: () => readonly DesktopAgentSummary[];
   selection: () => AgentSelection | null;
+  /** Starts the skill review the person can also start from a reply. */
+  proposeSkill?: (turn: SettledTurn) => Promise<unknown>;
 };
 
 const clip = (text: string) => redactSecrets({ input: text }).slice(0, 4_000);
 
-export function readExchange(messages: readonly Message[], turn: Pick<SettledTurn, 'messageId' | 'runId'>): (ReviewExchange & { successfulTurns: number }) | undefined {
+export function readExchange(messages: readonly Message[], turn: Pick<SettledTurn, 'messageId' | 'runId'>): (ReviewExchange & { successfulTurns: number; userMessageId: string }) | undefined {
   const index = messages.findIndex((message) => message.role === 'assistant' && (message.id === turn.messageId || message.runId === turn.runId));
   const reply = messages[index];
   if (!reply) return undefined;
@@ -27,8 +29,15 @@ export function readExchange(messages: readonly Message[], turn: Pick<SettledTur
   const user = before.findLast(({ role }) => role === 'user');
   if (!user) return undefined;
   const previous = before.slice(0, before.lastIndexOf(user)).findLast(({ role }) => role === 'assistant');
-  return { user: clip(user.content), assistant: clip(reply.content), ...(previous ? { previousAssistant: clip(previous.content) } : {}),
+  return { userMessageId: user.id, user: clip(user.content), assistant: clip(reply.content), ...(previous ? { previousAssistant: clip(previous.content) } : {}),
     successfulTurns: messages.filter(({ role, runStatus }) => role === 'assistant' && runStatus === 'succeeded').length };
+}
+
+/** This turn's message when the person typed it, with nothing pasted or attached. */
+export function typedTurnMessage(messages: readonly Message[], typed: (id: string) => boolean) {
+  const message = messages.findLast(({ role }) => role === 'user');
+  if (!message || message.attachments?.length) return undefined;
+  return userWords({ messages: [message], typed }).held ? undefined : message.content;
 }
 
 export function engineModels(agents: readonly DesktopAgentSummary[], agentId: string, selection: AgentSelection | null): EngineModels | undefined {
@@ -54,7 +63,11 @@ export async function bindLearning({ db, file, memory, registry, loadMessages, c
       overrideReasoning: settings.reviewReasoning, selectedModel: picked.selectedModel }).model;
   };
   for (const command of buildLearningCommands({ service, reviewModel })) registry.register(command);
-  const policy: MemoryProposalPolicy = ({ draft, runId }) => service.applyProposal({ draft, runId });
+  const policy: MemoryProposalPolicy = async ({ draft, runId, chatId }) => {
+    const messages = chatId ? await loadMessages({ conversationId: chatId }) : [];
+    const typedMessage = typedTurnMessage(messages, service.wasTyped);
+    return service.applyProposal({ draft, runId, held: !groundedInTypedMessage({ proposal: draft.text, typedMessage }) });
+  };
   return {
     service, policy,
     /** Called once the chat engine is ready. Reviews only start after this. */
@@ -62,7 +75,7 @@ export async function bindLearning({ db, file, memory, registry, loadMessages, c
       engine = next;
       reviewer = createReviewer({ service, report: (error) => { console.warn('[difm] Learning review failed.', error instanceof Error ? error.message : 'error'); },
         exchange: async (turn) => readExchange(await Promise.resolve(loadMessages({ conversationId: turn.conversationId })), turn),
-        models: async (agentId) => engineModels(next.agents(), agentId, next.selection()), run: next.run });
+        models: async (agentId) => engineModels(next.agents(), agentId, next.selection()), run: next.run, proposeSkill: next.proposeSkill });
     },
     onSettled: (turn: SettledTurn) => { reviewer?.onSettled(turn); },
     drain: async () => { await reviewer?.drain(); },

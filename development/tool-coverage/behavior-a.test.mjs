@@ -4,6 +4,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { after, before } from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
 import { createFixture, waitForRecordHref, expectRecordHref } from './fixture.mjs';
 import { coverageTests } from './record.mjs';
 
@@ -17,6 +18,16 @@ function sql(query, params = [], mode = 'get') {
   const db = new DatabaseSync(join(fixture.host.profile, 'app.db'), { readOnly: mode !== 'run', timeout: 5000 });
   try { return db.prepare(query)[mode](...params); }
   finally { db.close(); }
+}
+
+// The page saves an opened file's tab after the address changes.
+async function waitForSavedFileTab(key) {
+  const deadline = Date.now() + 10_000;
+  const saved = () => JSON.parse(sql('SELECT state FROM file_view_preferences WHERE id=1')?.state ?? '{}').openFiles ?? [];
+  while (!saved().includes(key)) {
+    assert.ok(Date.now() < deadline, 'The opened file never got a saved tab');
+    await delay(50);
+  }
 }
 
 const subject = ({ call }) => ({
@@ -154,6 +165,7 @@ test('Folder paths, labels and placements follow the chosen file, including the 
     const exact = '#/folders?' + new URLSearchParams({ folder: folder.id, item: item.key, tab: 'viewer' });
     expectRecordHref(fixture, opened.href, exact);
     await waitForRecordHref(fixture, exact);
+    await waitForSavedFileTab(item.key);
     const read = await get('files.read', { key: item.key });
     assert.equal(read.key, item.key);
     assert.equal(read.text, content);

@@ -29,6 +29,10 @@
 
 .difm-sidebar-scroll { position: relative; }
 
+/* How many learned items wait for review. */
+.difm-sidebar-scroll a.cms-item[data-count]::after { content: attr(data-count); margin-inline-start: auto; font-size: var(--text-sm, 0.875rem); color: var(--muted); }
+.cms-nav.is-rail .difm-sidebar-scroll a.cms-item[data-count]::after { display: none; }
+
 /* Each page is a one-row Jini nav; only the section around it should space the rows. */
 .difm-sidebar-scroll .jini-sortable-item > .cms-section { margin: 0; padding: 0; border: 0; }
 .difm-sidebar-scroll .jini-sortable-item .cms-section-items { margin: 0; padding: 0; }

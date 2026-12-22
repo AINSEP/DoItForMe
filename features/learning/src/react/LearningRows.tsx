@@ -1,5 +1,6 @@
 import type { LearningEvent } from '@difm/contracts/learning';
 import type { LearningUi } from './learning-ui.js';
+import { skillTitle } from './skill-view.js';
 
 const statusLabels = { applied: 'Applied', pending: 'Needs review', rejected: 'Not saved', undone: 'Undone' } as const;
 const actionLabels = { added: 'Learned', edited: 'Edited', archived: 'Archived', restored: 'Restored', blocked: 'Blocked' } as const;
@@ -10,7 +11,7 @@ export function LearningRow({ ui, event, selected, onSelect }: { ui: LearningUi;
   return <li>
     <button type="button" className="difm-learning-row" aria-pressed={selected} onClick={onSelect}>
       <span className={`difm-learning-status is-${event.status}`}>{t(statusLabels[event.status])}</span>
-      <span className="difm-learning-text">{event.afterText ?? event.beforeText ?? t('Blocked by the memory rules')}</span>
+      <span className="difm-learning-text">{event.kind === 'skill' ? skillTitle(event) : event.afterText ?? event.beforeText ?? t('Blocked by the memory rules')}</span>
       <span className="difm-learning-meta">{t(actionLabels[event.action])} · {date(event.createdAt, shortDate)}</span>
     </button>
   </li>;

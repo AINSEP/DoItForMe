@@ -324,7 +324,7 @@ export function PdfViewer({ ui, usePdfDocumentHook = usePdfDocument, bytes, view
   const { useT, diagnostic } = ui;
   const t = useT();
   const loaded = usePdfDocumentHook({ bytes, viewer });
-  if (!loaded) return <p role="status">{t('Opening PDF…')}</p>;
+  if (!loaded) return <p className="difm-pdf-opening" role="status">{t('Opening PDF…')}</p>;
   if (loaded.kind !== 'ok') return <p role="alert">{diagnostic(loaded.message, t)}</p>;
   return <PdfPages key={props.id} ui={ui} {...props} doc={loaded.value} {...navigation} />;
 }

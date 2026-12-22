@@ -196,6 +196,31 @@ function planMarks({ draft, saved, marks, at, updates }: {
   }
 }
 
+const signingDateLabel = /^(today[’']?s )?date( signed| of signing| of signature)?\s*:?$/iu;
+
+/** A "date signed" box the owner fills in: never another date (birth, start, expiry) or another signer's date. */
+export function isOwnSigningDate(field: PdfSigningField, fields: PdfSigningField[], saved: PdfSignatureAppearance | null) {
+  if (field.kind !== 'date' || field.value || (field.label && !signingDateLabel.test(field.label))) return false;
+  return isOwnersBox(field.signer, fields, saved);
+}
+
+function isOwnersBox(signer: string, fields: PdfSigningField[], saved: PdfSignatureAppearance | null) {
+  const named = fields.map((field) => field.signer).filter(Boolean);
+  const onlyOne = named.every((name) => sameSigner(name, named[0]!));
+  if (saved) return signer ? sameSigner(signer, saved.name) : named.every((name) => sameSigner(name, saved.name));
+  return signer ? onlyOne : named.length === 0;
+}
+
+/** When a batch signs or finishes the document, date every pending signing date that day, so the owner never has to type it. The approval rows list each one. */
+function planSigningDates({ draft, saved, at, updates, locale }: {
+  draft: PdfSigningDraft; saved: PdfSignatureAppearance | null; at: string; updates: SigningFieldUpdates; locale?: string;
+}) {
+  for (const before of draft.fields) {
+    if (updates.has(before.id) || !isOwnSigningDate(before, draft.fields, saved)) continue;
+    updates.set(before.id, { before, after: { ...before, value: fieldValue(before, localSigningDate(at), at, locale) } });
+  }
+}
+
 /** Build a single draft revision, without persisting a partial batch if any field fails validation. */
 export function planSigningBatch(current: PdfSigningDraft, saved: PdfSignatureAppearance | null, batch: SigningBatch, at: string, locale?: string): SigningBatchPlan {
   if (current.signedCopy) throw new CommandRefusal('INPUT', 'This signing draft has been finished.');
@@ -217,6 +242,8 @@ export function planSigningBatch(current: PdfSigningDraft, saved: PdfSignatureAp
   draft.fields = [...current.fields, ...placed];
   const updates = planValues(current.fields, batch.values, at, locale);
   planMarks({ draft, saved, marks: batch.marks, at, updates });
+  const signs = [...updates.values()].some(({ after }) => isMark(after.kind));
+  if (batch.finish || signs) planSigningDates({ draft, saved, at, updates, locale });
   draft.fields = draft.fields.map((field) => updates.get(field.id)?.after ?? field);
   return { draft: withUsedAppearances(draft), updates, created: new Map(draft.fields.slice(current.fields.length).map((field) => [field.id, field])) };
 }

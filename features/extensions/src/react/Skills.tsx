@@ -17,10 +17,14 @@ function InstalledSkills({ ui, useInstalledPackagesHook = useInstalledPackages }
   const { useT } = ui;
   const t = useT();
   const bridge = ui.readBridge()?.plugins;
-  const { packages, error } = useInstalledPackagesHook({ bridge });
+  const { packages, error, retry } = useInstalledPackagesHook({ bridge });
   const skills = packages?.filter(({ enabled }) => enabled).flatMap((plugin) => plugin.skills.map((skill) => ({ skill, plugin })));
-  if (!bridge) return <div className="difm-card"><ui.EmptyState title={t('Open Do It For Me in Electron to see installed skills')} /></div>;
-  if (error) return <p role="alert">{t(error)}</p>;
+  if (!bridge) return <div className="difm-card"><ui.EmptyState title={t('Open Do It For Me in the desktop app to see installed skills')} /></div>;
+  // A failed load hides the list, so Retry stays available even if a later refresh filled it behind the message.
+  if (error) return <>
+    <p role="alert">{t(error)}</p>
+    <button className="difm-button" type="button" onClick={retry}>{t('Retry')}</button>
+  </>;
   if (!skills) return <p role="status">{t('Loading skills…')}</p>;
   if (!skills.length) return <div className="difm-card"><ui.EmptyState title={t('No skills from enabled plugins')}
     hint={t('Install and enable an agent plugin that contains skills.')} action={<a className="difm-button" href={`#${addPlugin}`}>{t('Add an agent plugin')}</a>} /></div>;

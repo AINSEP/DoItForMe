@@ -124,6 +124,7 @@ function DesktopPermission({ ui }: { ui: NotificationSettingsUi }) {
 export function usePreferences(reads: PreferenceReads | undefined, errorText: NotificationSettingsUi['errorText']) {
   const [initial, setInitial] = useState<Preferences>();
   const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let current = true;
     let sequence = 0;
@@ -138,15 +139,19 @@ export function usePreferences(reads: PreferenceReads | undefined, errorText: No
     refresh();
     const unsubscribe = reads?.onChanged({ listener: refresh });
     return () => { current = false; unsubscribe?.(); };
-  }, [reads, errorText]);
-  return { initial, error };
+  }, [reads, errorText, attempt]);
+  const retry = () => { setError(''); setAttempt((value) => value + 1); };
+  return { initial, error, retry };
 }
 
 export function NotificationSettings({ reads, ui }: { reads: PreferenceReads | undefined; ui: NotificationSettingsUi }) {
   const t = ui.useT();
-  const { initial, error } = ui.usePreferences(reads, ui.errorText);
-  if (!reads) return <p>{t('Open Do It For Me in Electron to manage notification preferences.')}</p>;
-  if (error) return <p role="alert">{t(error)}</p>;
+  const { initial, error, retry } = ui.usePreferences(reads, ui.errorText);
+  if (!reads) return <p>{t('Open Do It For Me in the desktop app to manage notification preferences.')}</p>;
+  if (error) return <>
+    <p role="alert">{t(error)}</p>
+    {!initial && <button className="difm-button" type="button" onClick={retry}>{t('Retry')}</button>}
+  </>;
   if (!initial) return <p role="status">{t('Loading notification preferences…')}</p>;
   return <><DesktopPermission ui={ui} /><PreferencesForm initial={initial} ui={ui} /></>;
 }

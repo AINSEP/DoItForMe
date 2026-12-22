@@ -12,7 +12,21 @@ export interface LearningMemory {
   edit(input: Draft & { id: string }): void;
   delete(input: { id: string }): void;
 }
-export type LearningContext = { store: LearningStore; memory: LearningMemory; now: () => number; newId: () => string; changed: () => void };
+/** The slice of the skill store learning needs. */
+export interface LearningSkills {
+  /** Undefined when there is no saved version or the skill is archived. */
+  current(key: string): { versionId: string; name: string; text: string } | undefined;
+  /** True when any skill, installed or learned, already has this name. */
+  taken(name: string): boolean;
+  /** Saves the proposal and returns the version it replaced, or null for a new skill. */
+  accept(reviewId: string): { previousVersionId: string | null };
+  /** The same, after the checks an installed skill needs before the person accepts a change to it. */
+  acceptReviewed(reviewId: string): Promise<{ previousVersionId: string | null }>;
+  reject(reviewId: string): void;
+  restore(input: { key: string; versionId: string; expectedVersionId: string }): void;
+  archive(input: { key: string; expectedVersionId: string }): void;
+}
+export type LearningContext = { store: LearningStore; memory: LearningMemory; now: () => number; newId: () => string; changed: () => void; skills?: LearningSkills };
 
 export function eventOf({ store }: LearningContext, id: string) {
   const event = store.get(id);

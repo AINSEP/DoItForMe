@@ -8,6 +8,7 @@ import { DeckTitleDialog } from './DeckTitleDialog.js';
 import { useDeckList } from './live-decks.js';
 import { deckIdFromHash, presentationFromHash, slidesHash } from '@difm/contracts';
 import { themes } from './slide-design.js';
+import { openPresentations, presentationNotes } from './presentation-import.js';
 import './slides.css';
 
 function DeckTile({ ui, deck }: { deck: DeckSummary } & { ui: DocumentsUi }) {
@@ -35,14 +36,19 @@ function ImportedPresentations({ ui, library }: { library: LibraryBridge } & { u
 }
 
 function usePresentationDrop(ui: DocumentsUi, library?: LibraryBridge) {
-  const { useFormats, useLibraryAction, useFileDrop, importMessage, dropLibraryFiles } = ui;
-  const { t, locale } = useFormats();
+  const { useFormats, useLibraryAction, useFileDrop, importMessage, dropLibraryFiles, importDeck, libraryError } = ui;
+  const { t, locale, number } = useFormats();
   const action = useLibraryAction();
   const receive = (files: File[]) => void action.run({ work: async () => {
     const accepted = files.filter(({ name }) => /\.pptx$/iu.test(name));
     if (!accepted.length) throw new Error('Drop PowerPoint (.pptx) files');
-    const summary = importMessage(await dropLibraryFiles(library!, accepted), t, locale);
-    return [summary, accepted.length !== files.length ? t('Skipped unsupported files.') : ''].filter(Boolean).join(' ');
+    const outcome = await openPresentations({ drop: (file) => dropLibraryFiles(library!, [file]), importDeck, describe: libraryError }, accepted);
+    const notes = presentationNotes(outcome, { t, number });
+    const [only] = outcome.decks;
+    // A single deck opens straight away, unless there is something to read on this page first.
+    if (only && accepted.length === 1 && !notes.length) location.hash = slidesHash(only.slug ?? only.id);
+    const skipped = accepted.length !== files.length ? t('Skipped unsupported files.') : '';
+    return [importMessage(outcome.result, t, locale), ...notes, skipped].filter(Boolean).join(' ');
   } });
   const drop = useFileDrop(receive, !library || action.busy);
   return { ...drop, ...action, receive };
@@ -69,16 +75,26 @@ function DeckListHeading({ ui, drop, library, create }: { ui: DocumentsUi; drop:
   </>;
 }
 
+function DeckListError({ ui, error, loaded, retry }: { ui: DocumentsUi; error: string; loaded: boolean; retry: () => void }) {
+  const { useT } = ui;
+  const t = useT();
+  if (!error) return null;
+  return <>
+    <p role="alert">{t(error)}</p>
+    {!loaded && <button type="button" className="difm-button" onClick={retry}>{t('Retry')}</button>}
+  </>;
+}
+
 function DeckList({ ui, useDeckListHook = useDeckList, usePresentationDropHook = usePresentationDrop, bridge }: { bridge: OfficeBridge } & { ui: DocumentsUi; useDeckListHook?: typeof useDeckList; usePresentationDropHook?: typeof usePresentationDrop }) {
   const { useT, EmptyState } = ui;
   const t = useT();
-  const { value: decks, error } = useDeckListHook(bridge.decks);
+  const { value: decks, error, retry } = useDeckListHook(bridge.decks);
   const { library } = bridge;
   const drop = usePresentationDropHook(ui, library);
   const [creating, setCreating] = useState(false);
   return <section className="difm-deck-list" {...drop.handlers}>
     <DeckListHeading ui={ui} drop={drop} library={library} create={() => setCreating(true)} />
-    {error && <p role="alert">{t(error)}</p>}
+    <DeckListError ui={ui} error={error} loaded={decks !== undefined} retry={retry} />
     <PresentationDropStatus ui={ui} drop={drop} />
     {library && <ImportedPresentations ui={ui} library={library} />}
     {decks ? (decks.length ? <ul>{decks.map((deck) => <DeckTile ui={ui} key={deck.id} deck={deck} />)}</ul>

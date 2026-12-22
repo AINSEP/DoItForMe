@@ -38,10 +38,10 @@ function MemoryItem({ entry, chats, ui, ...actions }: EntryActions & { chats: Me
   const { t, date } = ui.useFormats();
   const created = date(entry.createdAt, timestamp);
   const chat = chats.find(({ id }) => id === entry.conversationId);
-  const scope = entry.conversationId ? chat ? chat.title ?? t('Untitled chat') : t('Unavailable chat') : t('All runs');
+  const scope = chat ? chat.title ?? t('Untitled chat') : t('Unavailable chat');
   return <li className="difm-card difm-memory-item">
     <p className="difm-memory-meta">{t(kindLabels[entry.kind])}{entry.pinned && t(' · Pinned')} · {entry.source === 'user' ? t('Added by you') : t('Proposed by assistant')}</p>
-    <p className="difm-memory-meta">{t('Scope ·')} {scope}</p>
+    {entry.conversationId && <p className="difm-memory-meta">{t('Scope ·')} {scope}</p>}
     <p className="difm-memory-text">{entry.text}</p>
     <p className="difm-memory-meta">{t('Created {date}', { date: created })}{entry.usedAt !== null && <> · {t('Last used {date}', { date: date(entry.usedAt, timestamp) })}</>}</p>
     <MemoryActions ui={ui} entry={entry} {...actions} />
@@ -51,7 +51,11 @@ function MemoryItem({ entry, chats, ui, ...actions }: EntryActions & { chats: Me
 export function MemoryEntries({ view, onEdit, chats, ui }: { ui: MemoryUi; view: MemoryView; onEdit: EntryActions['onEdit']; chats: MemoryChats }) {
   const t = ui.useT();
   const { EmptyState } = ui;
-  if (view.readError) return <p role="alert">{t(view.readError)}</p>;
+  // A new filter object reads the same page again.
+  if (view.readError) return <>
+    <p role="alert">{t(view.readError)}</p>
+    <button type="button" className="difm-button" onClick={() => view.setFilter({ ...view.filter })}>{t('Retry')}</button>
+  </>;
   if (!view.data) return <p role="status">{t('Loading memory…')}</p>;
   const { entries, nextOffset } = view.data;
   const { filter, setFilter } = view;

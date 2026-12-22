@@ -141,7 +141,7 @@ test('the three recorded first guesses dispatch the exact deck, task and Memory 
     lookupEntity: () => ({ type, id }) => (type === 'deck' && id === deck || type === 'task' && id === task) ? { params: { id } } : null,
   });
   const published = registry.describe('navigation.open')?.inputSchema;
-  assert.deepEqual(Object.keys(published?.properties ?? {}), ['page', 'item', 'tab']);
+  assert.deepEqual(Object.keys(published?.properties ?? {}), ['page', 'item', 'tab', 'row']);
   const runId = 'navigation-regression';
   const mount = bindCommandSurface({ registry, keywords: () => ({}),
     scopeOf: () => ({ toolProfile: 'full', externalWritesAllowed: false, openPage: (page: string) => opened.push(page) }) });

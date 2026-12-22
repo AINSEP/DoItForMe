@@ -1,10 +1,9 @@
 import type { AdminUi } from './ports.ts';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { trashRetentionOptions, type TrashActor, type TrashAudit, type TrashBridge, type TrashItem, type TrashResult, type TrashRetention } from '@difm/contracts';
+import { trashRetentionOptions, type TrashActor, type TrashAudit, type TrashBridge, type TrashItem, type TrashResult, type TrashRetention, operationError } from '@difm/contracts';
 import type { I18nContextValue } from '@jini-ai/ui';
 import './trash.css';
 type Translate = I18nContextValue['t'];
-const describeError = (error: unknown, fallback: string) => error instanceof Error ? error.message : fallback;
 
 export interface TrashControls {
   readItems: TrashBridge['list'];
@@ -38,7 +37,7 @@ export function useTrashData(bridge: TrashControls | undefined) {
       const [items, retention] = await Promise.all([bridge.readItems(), bridge.readRetention()]);
       if (request === sequence.current) { setData({ items, retention }); setError(''); }
     } catch (problem) {
-      if (request === sequence.current) setError(describeError(problem, 'Could not load Trash.'));
+      if (request === sequence.current) setError(operationError({ error: problem, fallback: 'Could not load Trash.' }));
     } finally {
       if (request === sequence.current) setRefreshing(false);
     }
@@ -69,16 +68,16 @@ function TrashTable({ ui, items, ids, toggle, selectAll, openAudit }: {
   return <div className="difm-trash-table difm-card">
     <table aria-label={t('Trash items')}>
       <thead><tr>
-        <th scope="col"><SelectAll ui={ui} all={ids.size === items.length} some={ids.size > 0} onToggle={selectAll} /></th>
+        <th scope="col" data-label={t('Select all items')}><SelectAll ui={ui} all={ids.size === items.length} some={ids.size > 0} onToggle={selectAll} /></th>
         <th scope="col">{t('Title')}</th><th scope="col">{t('Kind')}</th><th scope="col">{t('Deleted at')}</th><th scope="col">{t('Deleted by')}</th><th scope="col">{t('Days left')}</th>
       </tr></thead>
       <tbody>{items.map((item) => <tr key={item.id}>
         <td><input type="checkbox" aria-label={t('Select {title}', { title: item.title })} checked={ids.has(item.id)} onChange={() => toggle(item.id)} /></td>
         <th scope="row"><span>{item.title}</span></th>
-        <td>{t(item.kind)}</td>
-        <td><TrashTime ui={ui} value={item.deletedAt} /></td>
-        <td><button type="button" className="difm-trash-audit-link" title={t('View deletion audit entry')} onClick={() => openAudit(item)}>{t(actorText(item.deletedBy))}</button></td>
-        <td>{item.purgeAt === null ? t('Never') : <span title={t('Purge date: {value1}', { value1: date(item.purgeAt, timestamp) })}>{item.daysLeft !== null && number(item.daysLeft)}</span>}</td>
+        <td data-label={t('Kind')}>{t(item.kind)}</td>
+        <td data-label={t('Deleted at')}><TrashTime ui={ui} value={item.deletedAt} /></td>
+        <td data-label={t('Deleted by')}><button type="button" className="difm-trash-audit-link" title={t('View deletion audit entry')} onClick={() => openAudit(item)}>{t(actorText(item.deletedBy))}</button></td>
+        <td data-label={t('Days left')}>{item.purgeAt === null ? t('Never') : <span title={t('Purge date: {value1}', { value1: date(item.purgeAt, timestamp) })}>{item.daysLeft !== null && number(item.daysLeft)}</span>}</td>
       </tr>)}</tbody>
     </table>
   </div>;
@@ -144,7 +143,7 @@ export function useTrashActions(bridge: TrashControls | undefined, items: TrashI
       }).join('\n'));
       setSelected(new Set(result.failed.map(({ id }) => id)));
     } catch (problem) {
-      setFailure(describeError(problem, 'The Trash action could not be completed.'));
+      setFailure(operationError({ error: problem, fallback: 'The Trash action could not be completed.' }));
     } finally { setBusy(false); void load(); }
   };
   return { ids, toggle, selectAll, act, busy, status, failure };
@@ -227,7 +226,7 @@ export function TrashSettings({ ui, bridge, useData }: { bridge?: TrashControls;
       await load();
       setSaved(true);
     } catch (problem) {
-      setSaveError(describeError(problem, 'Could not save Trash retention.'));
+      setSaveError(operationError({ error: problem, fallback: 'Could not save Trash retention.' }));
     } finally { setBusy(false); }
   };
   return <section className="difm-card difm-interface-row">
