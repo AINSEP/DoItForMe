@@ -30,6 +30,16 @@ export function undoEvent(ctx: LearningContext, { id }: { id: string }) {
   return withUndoAvailability(ctx, eventOf(ctx, id));
 }
 
+/** Everything learned from one reply shares its run id. Entries that can no longer be undone are left alone. */
+export function undoGroup(ctx: LearningContext, { id }: { id: string }) {
+  const { sourceRunId } = eventOf(ctx, id);
+  const group = sourceRunId ? ctx.store.feed({ runId: sourceRunId, kind: 'memory', status: 'applied' }).events : [eventOf(ctx, id)];
+  const undoable = group.filter((event) => undoPlan(ctx, event).apply);
+  if (!undoable.length) throw new LearningError('Nothing from this reply can be undone.');
+  for (const event of undoable) undoEvent(ctx, { id: event.id });
+  return { undone: undoable.length };
+}
+
 export function decideEvent(ctx: LearningContext, { id, accept }: { id: string; accept: boolean }) {
   const event = eventOf(ctx, id);
   if (event.status !== 'pending') throw new LearningError('This entry is not waiting for review.');

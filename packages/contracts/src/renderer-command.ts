@@ -75,6 +75,7 @@ type RendererCommands = {
   'learning.feed': [z.input<typeof learningFeedInput>, LearningFeedPage];
   'learning.get': [z.input<typeof learningEventId>, LearningEvent];
   'learning.undo': [z.input<typeof learningEventId>, LearningEvent];
+  'learning.undo_group': [z.input<typeof learningEventId>, { undone: number }];
   'learning.edit': [z.input<typeof learningEditInput>, LearningEvent];
   'learning.decide': [z.input<typeof learningDecideInput>, LearningEvent];
   'settings.local_access.get': [Record<string, never>, { localAccess: 'open' | 'locked'; mcpToken?: string }];
@@ -217,6 +218,7 @@ export const rendererCommandId = z.enum({
   'learning.feed': 'learning.feed',
   'learning.get': 'learning.get',
   'learning.undo': 'learning.undo',
+  'learning.undo_group': 'learning.undo_group',
   'learning.edit': 'learning.edit',
   'learning.decide': 'learning.decide',
   'settings.local_access.get': 'settings.local_access.get',

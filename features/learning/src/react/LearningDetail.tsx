@@ -9,6 +9,14 @@ const triggerLabels = { 'thumbs-up': 'You liked a reply', correction: 'You corre
 const reasonLabels: Record<string, string> = { 'outside-effect': 'Could send or change something outside the app', 'approval-change': 'Changes when the assistant asks you first',
   credentials: 'Mentions logins or keys', money: 'Mentions money', 'contact-details': 'Contains contact details', 'sensitive-id': 'Mentions sensitive personal details', 'write-policy': 'Not allowed by the memory rules' };
 
+function SourceChat({ ui, event }: { ui: LearningUi; event: LearningEvent }) {
+  const t = ui.useT();
+  const { sourceConversationId, sourceMessageId } = event;
+  if (!sourceConversationId) return null;
+  const message = sourceMessageId ? '&message=' + encodeURIComponent(sourceMessageId) : '';
+  return <><dt>{t('From')}</dt><dd><a href={'#/chat?conversation=' + encodeURIComponent(sourceConversationId) + message}>{t('Open the chat')}</a></dd></>;
+}
+
 function Facts({ ui, event }: { ui: LearningUi; event: LearningEvent }) {
   const { t, date } = ui.useFormats();
   return <dl className="difm-learning-facts">
@@ -16,6 +24,7 @@ function Facts({ ui, event }: { ui: LearningUi; event: LearningEvent }) {
     <dt>{t('When')}</dt><dd>{date(event.createdAt, shortDate)}</dd>
     {event.riskReasons.length > 0 && <><dt>{t('Needs your OK because')}</dt><dd>{event.riskReasons.map((reason) => t(reasonLabels[reason] ?? reason)).join(', ')}</dd></>}
     {event.beforeText && <><dt>{t('Before')}</dt><dd className="difm-learning-text-full">{event.beforeText}</dd></>}
+    <SourceChat ui={ui} event={event} />
   </dl>;
 }
 
@@ -33,6 +42,16 @@ function Editor({ ui, event, view, onDone }: { ui: LearningUi; event: LearningEv
   </div>;
 }
 
+/** Offered only when the reply taught more than one thing that can still be undone. */
+function UndoGroup({ ui, event, view }: { ui: LearningUi; event: LearningEvent; view: LearningView }) {
+  const t = ui.useT();
+  const { IconButton } = ui;
+  const group = view.page?.events.filter(({ canUndo, sourceRunId }) => canUndo && sourceRunId === event.sourceRunId) ?? [];
+  if (!event.canUndo || !event.sourceRunId || group.length < 2) return null;
+  return <IconButton className="difm-button" icon="arrow-go-back-line" label={t('Undo all from this reply')} disabled={view.busy}
+    onClick={() => { void view.undoGroup(event.id); }}>{t('Undo all from this reply')}</IconButton>;
+}
+
 function Actions({ ui, event, view, onEdit }: { ui: LearningUi; event: LearningEvent; view: LearningView; onEdit: () => void }) {
   const t = ui.useT();
   const { IconButton } = ui;
@@ -44,6 +63,7 @@ function Actions({ ui, event, view, onEdit }: { ui: LearningUi; event: LearningE
     </>}
     {event.canUndo && <IconButton className="difm-button" icon="arrow-go-back-line" label={t('Undo')} disabled={view.busy}
       onClick={() => { void view.undo(event.id); }}>{t('Undo')}</IconButton>}
+    <UndoGroup ui={ui} event={event} view={view} />
     {editable && <IconButton className="difm-button" icon="edit-line" label={t('Edit')} disabled={view.busy} onClick={onEdit}>{t('Edit')}</IconButton>}
   </div>;
 }

@@ -44,6 +44,7 @@ export default function LearningPage({ ui }: { ui: LearningUi }) {
   return <div className="difm-page difm-learning-page">
     <PageHeading title={t('Learning')} description={t('What the assistant learned from your chats. Undo or edit anything; risky things wait here for your OK.')} />
     {view.error && <p role="alert">{t(view.error)}</p>}
+    {view.targetKey && <p className="difm-learning-meta">{t('History of one memory.')} <a href="#/learning">{t('Show everything')}</a></p>}
     <Tabs ui={ui} view={view} />
     <input type="search" aria-label={t('Search learning')} placeholder={t('Search learning')} value={view.query} maxLength={240} onChange={(event) => view.setQuery(event.target.value)} />
     {view.tab === 'needs-review' && <p className="difm-learning-meta">{t('Memory suggestions and skill proposals that need your decision.')}

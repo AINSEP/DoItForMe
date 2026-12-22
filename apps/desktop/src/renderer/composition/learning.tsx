@@ -6,6 +6,7 @@ import { invoke } from '../bridge.ts';
 import { IconButton } from '../shared/IconButton.tsx';
 import { EmptyState, PageHeading } from '../shared/PageLayout.tsx';
 import { useFormats } from '../i18n/index.ts';
+import { usePageHash } from '../shared/page-hash.ts';
 
 const Learning = lazy(loadLearningPage);
 
@@ -13,6 +14,7 @@ const Learning = lazy(loadLearningPage);
 const commandsFor = ({ onChanged }: { onChanged: MemoryBridge['onChanged'] }): LearningCommands => ({
   feed: (input) => invoke('learning.feed', input),
   undo: (input) => invoke('learning.undo', input),
+  undoGroup: (input) => invoke('learning.undo_group', input),
   edit: (input) => invoke('learning.edit', input),
   decide: (input) => invoke('learning.decide', input),
   settings: () => invoke('learning.settings.get', {}),
@@ -22,12 +24,13 @@ const commandsFor = ({ onChanged }: { onChanged: MemoryBridge['onChanged'] }): L
 
 export function LearningPage({ memory }: { memory?: MemoryBridge }) {
   const t = useT();
+  const targetKey = new URLSearchParams(usePageHash().split('?')[1] ?? '').get('target') ?? undefined;
   const commands = useMemo(() => memory && commandsFor({ onChanged: memory.onChanged }), [memory]);
   const ui = useMemo<LearningUi | undefined>(() => commands && {
     useT, useFormats, IconButton, EmptyState, PageHeading,
-    useLearningView: () => useLearningView({ commands }),
+    useLearningView: () => useLearningView({ commands, targetKey }),
     openPage: (page) => { window.location.hash = '#/' + page; },
-  }, [commands]);
+  }, [commands, targetKey]);
   if (!ui) return <div className="difm-card"><EmptyState title={t('Open Do It For Me in Electron to see what the assistant learned')} /></div>;
-  return <Learning ui={ui} />;
+  return <Learning key={targetKey ?? ''} ui={ui} />;
 }

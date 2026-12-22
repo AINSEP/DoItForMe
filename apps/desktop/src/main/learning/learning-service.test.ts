@@ -254,3 +254,22 @@ test('the account summary counts all records and previews three safe saved entri
     saved: 6, pending: 1, previews: ['Prefers tea', 'Prefers jazz', 'Prefers short answers'],
   });
 });
+
+test('undo for a group reverses everything from one reply and leaves other replies alone', () => {
+  const { service, texts } = setup();
+  for (const word of ['tea', 'coffee']) service.applyProposal({ draft: preference(`The user likes ${word}.`), runId: 'run-group' });
+  service.applyProposal({ draft: preference('The user likes juice.'), runId: 'run-other' });
+  const id = service.feed({ runId: 'run-group' }).events[0]?.id ?? '';
+  assert.deepEqual(service.undoGroup({ id }), { undone: 2 });
+  assert.deepEqual(texts(), [{ text: 'The user likes juice.', state: 'accepted' }]);
+  assert.throws(() => service.undoGroup({ id }), LearningError);
+});
+
+test('the feed can be narrowed to the history of one memory', () => {
+  const { service } = setup();
+  service.applyProposal({ draft: preference('The user likes tea.'), runId: 'run-a' });
+  service.applyProposal({ draft: preference('The user likes juice.'), runId: 'run-b' });
+  const targetKey = service.feed({ runId: 'run-a' }).events[0]?.targetKey ?? '';
+  const page = service.feed({ targetKey });
+  assert.deepEqual(page.events.map(({ afterText }) => afterText), ['The user likes tea.']);
+});
