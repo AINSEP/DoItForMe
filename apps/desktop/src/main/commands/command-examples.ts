@@ -228,4 +228,6 @@ export const authoredCommandExamples: Readonly<Record<string, unknown>> = {
   "plugin.controlSettings.inventory": {"type":"inventory","id":"home-assistant","connectionId":"00000000-0000-4000-8000-000000000001","offset":0},
   "workspace.setup.read": {},
   "workspace.setup.complete": {},
+  "skill.status": {"conversationId":"Example","runId":"Example"},
+  "skill.mark": {"conversationId":"Example","runId":"Example"},
 };

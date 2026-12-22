@@ -24,8 +24,6 @@
   "ipc difm:secrets:delete": "DIFM-AI-SECRETS-DELETE",
   "ipc difm:secrets:list": "DIFM-AI-SECRETS-LIST",
   "ipc difm:skills:request/list": "DIFM-AI-SKILLS-REQUEST-LIST",
-  "ipc difm:skills:request/mark": "DIFM-AI-SKILLS-REQUEST-MARK",
-  "ipc difm:skills:request/status": "DIFM-AI-SKILLS-REQUEST-STATUS",
   "ipc difm:trash:request/retention": "DIFM-AI-TRASH-REQUEST-RETENTION",
   "ipc difm:trash:request/setRetention": "DIFM-AI-TRASH-REQUEST-SETRETENTION",
   "ipc difm:views:request/action": "DIFM-AI-VIEWS-REQUEST-ACTION",

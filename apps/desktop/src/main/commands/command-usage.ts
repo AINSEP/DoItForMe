@@ -315,4 +315,6 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'plugin.controlSettings.inventory': 'List the devices a connected plugin can control and which are granted. Get connectionId from plugin.controlSettings.get; the user changes grants.',
   'workspace.setup.read': 'Read whether first-run setup is finished.',
   'workspace.setup.complete': 'Finish first-run setup when the user asks. It only hides onboarding and grants nothing.',
+  'skill.status': 'Needs the current conversation and the reply runId from chat.history.',
+  'skill.mark': 'Marks an earlier completed reply of this chat; the user still decides on the proposal.',
 };

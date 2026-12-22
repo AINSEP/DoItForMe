@@ -706,6 +706,18 @@ test('A pending skill proposal is read in full and left for the user to decide',
     }
   }));
 
+test('A reply of the current chat is checked and marked for skill learning, never one of another chat',
+  ['skill.status', 'skill.mark'], () => fixture.turn(async (turn) => {
+    const { act, read } = commands(turn);
+    const conversationId = await latestThread();
+    const runId = 'coverage-missing-run';
+    assert.equal(await read('skill.status', { conversationId, runId }), null);
+    await assert.rejects(act('skill.mark', { conversationId, runId }), /Choose a completed assistant reply/u);
+    await assert.rejects(read('skill.status', { conversationId: 'another-chat', runId }), /DIFM_INPUT/u);
+    await assert.rejects(act('skill.mark', { conversationId: 'another-chat', runId }), /DIFM_INPUT/u);
+    assert.equal(db('SELECT run_id FROM skill_learning_runs WHERE run_id=?', [runId]), undefined);
+  }));
+
 test('The skill catalog identifies compatibility and imports only the approved source skill',
   ['skill.catalog', 'skill.import'], () => fixture.turn(async (turn) => {
     const { act, read } = commands(turn);

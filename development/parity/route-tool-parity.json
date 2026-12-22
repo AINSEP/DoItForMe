@@ -1985,9 +1985,9 @@
       "note": "Lists saved skill names and their enabled state."
     },
     "ipc difm:skills:request/mark": {
-      "reason": "gap",
-      "issue": "DIFM-AI-SKILLS-REQUEST-MARK",
-      "note": "This reviewed skill workflow action is available to the owner in Chat or Skills."
+      "tools": [
+        "skill.mark"
+      ]
     },
     "ipc difm:skills:request/reject": {
       "reason": "human-decision",
@@ -2012,9 +2012,9 @@
       "note": "Brings back an earlier version after the owner approves it."
     },
     "ipc difm:skills:request/status": {
-      "reason": "gap",
-      "issue": "DIFM-AI-SKILLS-REQUEST-STATUS",
-      "note": "This reviewed skill workflow action is available to the owner in Chat or Skills."
+      "tools": [
+        "skill.status"
+      ]
     },
     "ipc difm:stickies:window-changed": {
       "reason": "transport",
