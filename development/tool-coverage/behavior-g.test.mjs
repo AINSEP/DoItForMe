@@ -923,7 +923,7 @@ async function startReceiptServer() {
 }
 
 test('Check a real loopback integration, grant one read, call only that tool and trash only that source',
-  ['integration.add', 'integration.list', 'integration.check', 'integration.grant', 'integration.listTools', 'integration.call', 'integration.remove'], async () => {
+  ['integration.add', 'integration.signIn', 'integration.list', 'integration.check', 'integration.grant', 'integration.listTools', 'integration.call', 'integration.remove'], async () => {
     const server = await startReceiptServer();
     try {
       const [target, decoy] = await fixture.page.evaluate(async (url) => {
@@ -969,6 +969,10 @@ test('Check a real loopback integration, grant one read, call only that tool and
           assert.ok(card.includes(server.url));
         });
         assert.equal((await get('integration.list')).find(({ id }) => id === added.id).label, 'Coverage added by assistant');
+        // A loopback HTTP server has no browser sign-in, so the approved command stops before opening one.
+        await assert.rejects(approvalCall(invoke('integration.signIn', { id: added.id }), 'confirm', (card) => {
+          assert.ok(card.includes(added.id));
+        }));
         await invoke('integration.remove', { id: added.id });
         await assert.rejects(invoke('integration.add', { transport: 'stdio', command: 'node', args: ['--api-key=sk-proj-abcdefghijklmnopqrstuvwxyz0123456789'], label: 'Coverage key' }));
         await invoke('integration.remove', { id: target });
