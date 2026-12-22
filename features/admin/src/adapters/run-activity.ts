@@ -151,6 +151,23 @@ function safeText(run?: LiveRun) {
   return run.overflow ? 'The reply exceeded the display limit.' : redactSecrets({ input: run.text });
 }
 
+/** A failed run is stored with Jini's evidence: exit code, signal, vendor message and a bounded, redacted
+ *  stderr tail, never the raw output. Those lines can quote an account or a number, so both are removed too. */
+function scrubFailure<T>(value: T) {
+  return redactData(value, { redactPii: true });
+}
+
+function scrubEnd(data: object, run?: LiveRun) {
+  const { failure, reason } = data as { failure?: unknown; reason?: unknown };
+  return { ...redactData(data), ...(failure === undefined ? {} : { failure: scrubFailure(failure) }),
+    ...(reason === undefined ? {} : { reason: scrubFailure(reason) }), ...(run && { difmReply: safeText(run) }) };
+}
+
+function scrubOutcome(event: string, data: unknown, run?: LiveRun) {
+  if (event === 'end') return scrubEnd(data as object, run);
+  return event === 'error' ? scrubFailure(data) : redactData(data);
+}
+
 type TraceEvent = { runId: string; event: string; data: unknown };
 export type ObserveEvalEvent = (event: TraceEvent) => void;
 const evalAgentEvents = new Set(['tool_use', 'tool_result', 'thinking_start', 'thinking_delta', 'text_delta', 'status', 'agent_plugins']);
@@ -199,11 +216,7 @@ export function bindRunActivity({ eventLog, activity, observeResult, observePhon
       return scrubAgent(payload, run, isStepPayload);
     }
     if (rawEvents.has(event)) return { chunk: omitted };
-    if (event === 'end' && run) {
-      const text = safeText(run);
-      return { ...redactData(data as object), difmReply: text };
-    }
-    return redactData(data);
+    return scrubOutcome(event, data, run);
   };
   const log: EventLog = {
     ...eventLog,
