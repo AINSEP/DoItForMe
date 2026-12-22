@@ -11,15 +11,17 @@ const periods = [['today', 'Usage today'], ['sevenDays', 'Usage in the last 7 da
 
 function useUsage(readUsage: ChatUsageUi['readUsage']) {
   const [state, setState] = useState<{ usage?: ChatUsage; failed?: boolean }>({});
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let active = true;
+    setState({});
     void readUsage().then((usage) => { if (active) setState({ usage }); }, (error: unknown) => {
       reportSettingsFailure(error, 'Read chat usage');
       if (active) setState({ failed: true });
     });
     return () => { active = false; };
-  }, [readUsage]);
-  return state;
+  }, [readUsage, attempt]);
+  return { ...state, retry: () => setAttempt((value) => value + 1) };
 }
 
 function Totals({ label, totals, ui }: { label: string; totals: ChatUsageTotals; ui: ChatUsageUi }) {
@@ -48,8 +50,12 @@ function Group({ label, group, ui }: { label: string; group: ChatUsageGroup; ui:
 
 function UsageBody({ ui, useLoad = useUsage }: { ui: ChatUsageUi; useLoad?: typeof useUsage }) {
   const t = ui.useT();
-  const { usage, failed } = useLoad(ui.readUsage);
-  if (!usage) return <p role="status">{t(failed ? 'Could not read chat usage.' : 'Reading chat usage…')}</p>;
+  const { usage, failed, retry } = useLoad(ui.readUsage);
+  if (failed) return <>
+    <p role="alert">{t('Could not read chat usage.')}</p>
+    <button className="difm-button" type="button" onClick={retry}>{t('Retry')}</button>
+  </>;
+  if (!usage) return <p role="status">{t('Reading chat usage…')}</p>;
   return <>
     <ul>{periods.map(([key, label]) => <Group key={key} label={t(label)} group={usage[key]} ui={ui} />)}</ul>
     {usage.chats.length > 0 && <>

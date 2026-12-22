@@ -93,6 +93,7 @@ export function LearningDetail({ ui, event, view, onClose }: { ui: LearningUi; e
     {event.kind === 'skill' ? <SkillDiff event={event} label={t('Skill changes')} />
       : <p className="difm-learning-text-full">{(event.kind === 'curator' ? event.beforeText : event.afterText) ?? t('Blocked by the memory rules')}</p>}
     <Facts ui={ui} event={event} />
+    {event.kind === 'curator' && event.status === 'pending' && <p>{t('Accept to archive this skill. You can undo it.')}</p>}
     {editing ? <Editor ui={ui} event={event} view={view} onDone={() => setEditing(false)} /> : <Actions ui={ui} event={event} view={view} onEdit={() => setEditing(true)} />}
   </aside>;
 }

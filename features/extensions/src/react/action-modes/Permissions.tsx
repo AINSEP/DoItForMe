@@ -26,13 +26,15 @@ const connectionApp = ({ id, label, pluginManaged }: McpSourceView): AllowableAp
 export function useConnections({ bridge }: { bridge: IntegrationActions | undefined }) {
   const [sources, setSources] = useState<readonly McpSourceView[]>();
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!bridge) return;
     let current = true;
     void bridge.list().then((rows) => { if (current) setSources(rows); }, () => { if (current) setFailed(true); });
     return () => { current = false; };
-  }, [bridge]);
-  return { sources, failed: failed || !bridge };
+  }, [bridge, attempt]);
+  const retry = () => { setFailed(false); setAttempt((value) => value + 1); };
+  return { sources, failed: failed || !bridge, retry };
 }
 
 const isLoading = (list: unknown, failed: boolean) => !list && !failed;
@@ -43,13 +45,14 @@ export function useAllowableApps({ ui, useInstalledPackagesHook = useInstalledPa
 }) {
   const bridge = ui.readBridge();
   const plugins = bridge?.plugins;
-  const { packages, error } = useInstalledPackagesHook({ bridge: plugins });
-  const { sources, failed } = useConnectionsHook({ bridge: bridge?.mcp });
+  const { packages, error, retry: retryPlugins } = useInstalledPackagesHook({ bridge: plugins });
+  const { sources, failed, retry: retryConnections } = useConnectionsHook({ bridge: bridge?.mcp });
   const pluginsFailed = Boolean(error) || !plugins;
   return {
     apps: [...(packages ?? []).map(pluginApp), ...(sources ?? []).map(connectionApp)],
     loading: isLoading(packages, pluginsFailed) || isLoading(sources, failed),
     failed: pluginsFailed || failed,
+    retry: () => { retryPlugins(); retryConnections(); },
   };
 }
 
@@ -128,12 +131,15 @@ export function PluginPermissions({ ui, values, change, useAllowableAppsHook = u
 } & { ui: ExtensionUi }) {
   const { useT } = ui;
   const t = useT();
-  const { apps, loading, failed } = useAllowableAppsHook({ ui });
+  const { apps, loading, failed, retry } = useAllowableAppsHook({ ui });
   const choices = apps.filter(({ id, pickable }) => pickable && !values.includes(id));
   return <div>
     <Permissions ui={ui} mode="plugin" values={values} change={change} apps={apps} />
     {loading && <p role="status">{t('Loading plugins and integrations…')}</p>}
-    {failed && <p role="alert">{t('Could not load the list of plugins and integrations.')}</p>}
+    {failed && <>
+      <p role="alert">{t('Could not load the list of plugins and integrations.')}</p>
+      <button className="difm-button" type="button" onClick={retry}>{t('Retry')}</button>
+    </>}
     {!loading && !failed && !choices.length && <p>{t('Nothing else to choose from the list.')}</p>}
     <AllowAppForm ui={ui} apps={choices} change={change} />
   </div>;
