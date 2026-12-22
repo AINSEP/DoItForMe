@@ -1,6 +1,6 @@
 import { revisionBinding, CommandRefusal } from '@difm/commands';
 import { defineCommand, jsonOutput } from '@difm/commands';
-import { notificationRequest, testNotificationInput, type ChatRunCaller } from '@difm/contracts';
+import { notificationRequest, testNotificationInput, type ChatRunCaller, redactSecrets } from '@difm/contracts';
 import { z } from 'zod';
 import type { createDesktopNotifications } from '../adapters/notifications.ts';
 
@@ -55,6 +55,14 @@ function notificationViewCommands(notifications: Notifications) {
 function notificationDeliveryCommands(notifications: Notifications) {
   const { service, navigation, wake, changed } = notifications;
   const [, , , read, retry, acknowledge] = notificationRequest.options;
+  const retryCard = (id: string) => {
+    const entry = service.find({ channel, id });
+    if (!entry) throw new CommandRefusal('INPUT', 'Notification not found.');
+    return { title: 'Retry delivery', confirmLabel: 'Retry delivery', detail: redactSecrets({ input: entry.title }), rows: [
+      { label: 'Delivers to', value: 'Desktop notification' },
+      { label: 'Message', value: redactSecrets({ input: entry.body }) },
+    ] };
+  };
   return [
     command({ output: jsonOutput, id: 'notification.read',
       description: 'Mark one desktop notification read, or mark all desktop notifications read when id is omitted.\nUse when: Clearing the unread badge for a single notification or marking the entire notification inbox read.\nDon\'t use when: Opening the notification target in the app — use notification.open instead.\nArguments: Optional id (string, 1-100 chars; from notification.inbox). Omit id to mark every desktop notification read.\nReturns: Nothing (void).\nSide effects: Marks the matching notification(s) as read and notifies listeners if any state changed. Does not delete notifications.\nFails when: Throws CommandRefusal with code INPUT on invalid id format, BUSY while undoing, or UNAVAILABLE if disabled.\nKeywords: mark read, clear unread notifications, dismiss badge, mark all read. Examples: "Mark all my notifications as read"; "Clear that unread alert".',
@@ -63,7 +71,8 @@ function notificationDeliveryCommands(notifications: Notifications) {
     command({ output: jsonOutput, id: 'notification.retry',
       description: 'Retry delivery of a failed desktop notification.\nUse when: Re-attempting delivery for a notification whose previous delivery failed.\nDon\'t use when: Sending a new sample alert — use notification.test instead; opening an existing notification — use notification.open instead.\nArguments: id (required string, 1-100 chars; obtain from notification.inbox).\nReturns: Nothing (void).\nSide effects: Requeues the notification for delivery, notifies listeners, and wakes the notification pump. Requires user approval when invoked by the agent (external risk).\nFails when: Throws CommandRefusal with code INPUT on invalid id, CHANGED if the notification changed during approval, CommandApprovalError if declined or cancelled, BUSY while undoing, or UNAVAILABLE if disabled.\nKeywords: retry notification, resend alert, failed delivery, redeliver notification. Examples: "Retry that failed notification"; "Try delivering that alert again".',
     approvalCopy: { title: 'Retry delivery', summary: 'Review the details before allowing this action.', actionVerb: 'Retry delivery' }, input: retry.omit({ action: true }),
-    risk: 'external', approvalBinding: revisionBinding('1', 'notification.retry', retry.omit({ action: true }), ({ id }) => JSON.stringify(service.find({ channel, id }) ?? null)), apply: ({ id }) => { if (service.retry({ channel, id })) { changed(); wake(); } } }),
+    risk: 'external', approvalBinding: revisionBinding('1', 'notification.retry', retry.omit({ action: true }), ({ id }) => JSON.stringify(service.find({ channel, id }) ?? null)),
+    approval: ({ id }) => retryCard(id), apply: ({ id }) => { if (service.retry({ channel, id })) { changed(); wake(); } } }),
     command({ output: jsonOutput, id: 'notification.acknowledge',
       description: 'Acknowledge a pending desktop notification navigation request from the renderer UI.\nUse when: Called by the desktop UI to clear a handled notification navigation token.\nDon\'t use when: Acting as the chat assistant — this command is UI-only; use notification.open or notification.setOpen instead.\nArguments: action ("acknowledge") and token (required UUID from notification.inbox open state).\nReturns: Nothing (void).\nSide effects: Clears the pending notification navigation token if it matches. Does not change read state.\nFails when: Throws CommandRefusal with code HUMAN_REQUIRED if called by the agent, INPUT on invalid token, BUSY while undoing, or UNAVAILABLE if disabled.\nKeywords: acknowledge notification navigation, clear navigation token, ui notification ack. Examples: "Acknowledge handled notification navigation"; "Clear the active notification redirect token".',
     input: acknowledge, risk: 'local-reversible', uiOnly: true, apply: navigation.acknowledge }),

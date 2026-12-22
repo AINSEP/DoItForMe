@@ -21,11 +21,15 @@ export interface ScheduleSkills {
   list(): readonly { key: string; name: string; archived: boolean }[];
   usage: { used(input: { key: string; runId: string }): unknown };
 }
+/** A stored delivery as written; a row without a field reads as null. */
+export type SentDelivery = { title: string | null; body: string | null; label: string | null };
 export interface ScheduleDeliveryPort {
   record(input: { run: Run; schedule: DesktopSchedule; text?: string; label: string; posts?: WatchPost[] }): void;
   status(run: Run): ScheduleHistory['delivery'];
   revision(input: { id: string }): string;
   retry(input: { id: string }): void;
+  /** The stored message a retry would send again. */
+  preview(input: { id: string }): SentDelivery | undefined;
 }
 export interface ScheduleTrashPort {
   /** Host-owned SQL visibility expression for the original table. */
