@@ -22,6 +22,8 @@ jobs:
       - name: Build unpacked desktop app
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-        run: pnpm --filter difm-desktop run package --linux --dir --publish never
+        run: pnpm --filter difm-desktop run package --linux --dir --publish never -c.linux.executableName=difm-smoke
       - name: Check packaged runtime dependencies
         run: node development/scripts/check-asar-deps.mjs apps/desktop/release/linux-unpacked/resources/app.asar
+      - name: Boot the packaged app
+        run: xvfb-run -a node development/scripts/boot-packaged-app.mjs apps/desktop/release/linux-unpacked/difm-smoke
