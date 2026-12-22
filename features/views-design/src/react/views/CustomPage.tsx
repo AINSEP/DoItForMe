@@ -23,10 +23,11 @@ export type CustomPageUi = {
   ImportPage: ComponentType<{ bridge: ViewsBridge; close(): void }>;
   PluginPageAccess: ComponentType<{ page: PluginPageEntry; bridge: ViewsBridge }>;
   PageDialog: PageDialog;
+  IconButton: ComponentType<{ className: string; icon: string; label: string; disabled: boolean; onClick: () => void }>;
   ViewCanvas: ComponentType<{ bridge: ViewsBridge; view: PersistedView; visible: boolean; fixture: boolean; preview: boolean }>;
 };
 
-function PageRow({ page, run, busy, up, down, t }: { page: ViewSummary; run: Run; busy: boolean; up: boolean; down: boolean; t: Translate }) {
+function PageRow({ page, run, busy, up, down, t, IconButton }: { page: ViewSummary; run: Run; busy: boolean; up: boolean; down: boolean; t: Translate; IconButton: CustomPageUi['IconButton'] }) {
 
   const [renaming, setRenaming] = useState(false);
   const { id, revision, title, pinned } = page;
@@ -47,9 +48,12 @@ function PageRow({ page, run, busy, up, down, t }: { page: ViewSummary; run: Run
         onClick={() => void run({ type: 'pin', ...target, pinned: !pinned })}>{pinned ? t('Unpin') : t('Pin')}</button>
       <button className="difm-button" type="button" disabled={busy || renaming} onClick={() => setRenaming(true)}>{t('Rename')}</button>
       <button className="difm-button" type="button" disabled={busy} onClick={() => void run({ type: 'duplicate', ...target })}>{t('Duplicate')}</button>
-      {up && <button className="difm-button" type="button" disabled={busy} onClick={() => void run({ type: 'reorder', ...target, direction: 'up' })}>{t('Move up')}</button>}
-      {down && <button className="difm-button" type="button" disabled={busy} onClick={() => void run({ type: 'reorder', ...target, direction: 'down' })}>{t('Move down')}</button>}
-      <button className="difm-button" type="button" disabled={busy} onClick={() => void run({ type: 'trash', ...target, trashed: true })}>{t('Move to Trash')}</button>
+      {up && <IconButton className="difm-button is-ghost" icon="arrow-up-line" label={t('Move up')} disabled={busy}
+        onClick={() => void run({ type: 'reorder', ...target, direction: 'up' })} />}
+      {down && <IconButton className="difm-button is-ghost" icon="arrow-down-line" label={t('Move down')} disabled={busy}
+        onClick={() => void run({ type: 'reorder', ...target, direction: 'down' })} />}
+      <IconButton className="difm-button is-ghost" icon="delete-bin-line" label={t('Move to Trash')} disabled={busy}
+        onClick={() => void run({ type: 'trash', ...target, trashed: true })} />
     </div>
   </li>;
 }
@@ -88,7 +92,7 @@ function SavedPageList({ pages, ui }: { pages: ViewSummary[]; ui: CustomPageUi }
     {notice && <p role="status">{notice} {move && <button className="difm-button" type="button" disabled={busy}
       onClick={() => void run({ type: 'undoReorder', id: move.id, revision: move.revision })}>{t('Undo move')}</button>} {undo && <button className="difm-button" type="button" disabled={busy}
       onClick={() => void run({ type: 'trash', id: undo.id, revision: undo.revision, trashed: false })}>{t('Undo trash')}</button>}</p>}
-    {pages.length ? <ul className="difm-custom-list">{pages.map((page, index) => <PageRow t={t} key={page.id} page={page}
+    {pages.length ? <ul className="difm-custom-list">{pages.map((page, index) => <PageRow t={t} IconButton={ui.IconButton} key={page.id} page={page}
       run={run} busy={busy} up={page.pinned && index > 0} down={page.pinned && index < pinCount - 1} />)}</ul>
       : <EmptyState title={t('No saved pages yet')} hint={t('Save a page from chat or add a template to get started.')} />}
   </>;
