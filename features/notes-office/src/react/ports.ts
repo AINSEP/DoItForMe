@@ -29,7 +29,7 @@ export type NotesUi = {
 };
 
 export type OfficeMode = 'all' | 'recent' | 'trash';
-export type OfficeDrop = { over: boolean; busy: boolean; error: string; status: string; handlers: DOMAttributes<HTMLElement> };
+export type OfficeDrop = { over: boolean; busy: boolean; error: string; status: string; receive: (files: File[]) => void; handlers: DOMAttributes<HTMLElement> };
 export type OfficeListInput = { bridge: OfficeCatalogPort; kind: OfficeKind; mode: OfficeMode; search: string; revision: number };
 export type OfficeOpenInput = { id: string; libraryId?: string; onOpen: (id: string) => void };
 export type OfficeUi = NotesUi & {
@@ -41,4 +41,5 @@ export type OfficeUi = NotesUi & {
   useOpenOffice: (input: OfficeOpenInput) => { item?: OfficeItem; error?: string } | undefined;
   useOfficeDrop: (input: { kind: OfficeKind; changed: () => void }) => OfficeDrop;
   FileDropHint: ComponentType<{ label: string; over: boolean; busy: boolean }>;
+  ImportButton: ComponentType<{ label: string; accept: string; busy?: boolean; onFiles: (files: File[]) => void }>;
 };

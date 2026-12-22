@@ -102,7 +102,7 @@ function fileAsBase64(file: File) {
   });
 }
 
-function DocumentActions({ snapshot, editor, draft, ui }: { ui: EditorUi; snapshot: DocumentSnapshot; editor: Controls; draft: React.RefObject<string> }) {
+function DocumentActions({ snapshot, editor, draft, section, ui }: { ui: EditorUi; snapshot: DocumentSnapshot; editor: Controls; draft: React.RefObject<string>; section: React.RefObject<HTMLElement | null> }) {
   const { t, IconButton, Glyph } = ui;
   const file = useRef<HTMLInputElement>(null);
   const [review, setReview] = useState(false);
@@ -128,7 +128,7 @@ function DocumentActions({ snapshot, editor, draft, ui }: { ui: EditorUi; snapsh
         <MenuAction name="Export PDF" run={() => void editor.exportFile('pdf')} />
         <MenuAction name="Export Markdown" run={() => void editor.exportFile('md')} />
         <MenuAction name="Export HTML" run={() => void editor.exportFile('html')} />
-        <MenuAction name="Print preview" run={() => printDocument(file.current?.closest('section') ?? null)} />
+        <MenuAction name="Print preview" run={() => printDocument(section.current)} />
       </>}
     </ToolMenu>
     <input ref={file} type="file" hidden accept=".docx" aria-label={t('Choose DOCX')} onChange={(event) => {
@@ -238,15 +238,19 @@ function editorContext({ id, node, fullScreen, ui }: Props, snapshot?: EditorSna
 }
 
 export default function EmbeddedEditor(props: Props) {
-  return <EditorScreen {...props} useEditor={useEditor} />;
+  return <EditorScreen {...props} useEditor={useEditor} useSaveOnLeaveHook={useSaveOnLeave} />;
 }
 
-function EditorScreen({ useEditor: useModel, ...props }: Props & { useEditor: typeof useEditor }) {
+function EditorScreen({ useEditor: useModel, useSaveOnLeaveHook, ...props }: Props & {
+  useEditor: typeof useEditor; useSaveOnLeaveHook: typeof useSaveOnLeave;
+}) {
   const { ui } = props;
   const { t } = ui;
   const editor = useModel(props);
   const { snapshot } = editor;
   const draft = useRef('');
+  const section = useRef<HTMLElement>(null);
+  useSaveOnLeaveHook(editor, draft);
   const { id, node, readOnly } = props;
   const kind = snapshot?.kind;
   const drop = ui.useFileDrop({ id, node, snapshot, enabled: Boolean(props.fullScreen && !readOnly), blocked: blocksFileDrop(editor) });
@@ -256,13 +260,23 @@ function EditorScreen({ useEditor: useModel, ...props }: Props & { useEditor: ty
     if (!node) ui.selectObject({ id, kind: object, title: snapshot.title });
     return () => ui.clearObject(id, object, node);
   }, [id, node, kind, readOnly, snapshot?.title]);
-  return <section className="difm-embedded-editor" {...editorContext(props, snapshot)} {...drop.handlers} data-office={props.fullScreen} aria-label={props.title}>
-    <EditorHeader props={props} editor={editor} draft={draft} />
+  return <section ref={section} className="difm-embedded-editor" {...editorContext(props, snapshot)} {...drop.handlers} data-office={props.fullScreen} aria-label={props.title}>
+    <EditorHeader props={props} editor={editor} draft={draft} section={section} />
     <EditorDropStatus ui={ui} drop={drop} />
-    <EditorNotices t={t} editor={editor} />
-    {snapshot ? <EditorContent ui={ui} snapshot={snapshot} editor={editor} readOnly={props.readOnly || drop.busy} draft={draft} address={{ id, node }} />
+    <EditorNotices t={t} editor={editor} quiet={props.fullScreen} />
+    {snapshot ? <EditorContent ui={ui} snapshot={snapshot} editor={editor} readOnly={props.readOnly || drop.busy} draft={draft} address={{ id, node }} fullScreen={props.fullScreen} />
       : !editor.error && <p role="status">{t('Opening editor…')}</p>}
   </section>;
+}
+
+/** Switching file tabs unmounts the editor, so an unsaved document is saved first. Undo still reverses it. */
+function useSaveOnLeave(editor: Controls, draft: React.RefObject<string>) {
+  const leave = useRef(() => {});
+  leave.current = () => {
+    if (editor.snapshot?.kind !== 'Document' || !editor.unsaved.current || editor.incoming) return;
+    void editor.patch({ op: 'doc.edit', html: draft.current, review: false });
+  };
+  useEffect(() => () => leave.current(), []);
 }
 
 function blocksFileDrop({ snapshot, busy, dirty, incoming }: Controls) {
@@ -272,34 +286,44 @@ function blocksFileDrop({ snapshot, busy, dirty, incoming }: Controls) {
 function EditorDropStatus({ drop, ui }: { ui: EditorUi; drop: ReturnType<EditorUi['useFileDrop']> }) {
   const { FileDropHint } = ui;
   return <>
-    {drop.visible && <FileDropHint label={drop.label} over={drop.over} busy={drop.busy} />}
+    {drop.visible && (drop.over || drop.busy) && <FileDropHint label={drop.label} over={drop.over} busy={drop.busy} />}
     {drop.error && <p role="alert">{drop.error}</p>}
     {drop.status && <p role="status">{drop.status}</p>}
   </>;
 }
 
-function EditorNotices({ editor: { incoming, dirty, reload, error, status }, t }: { editor: Controls; t: EditorUi['t'] }) {
+function EditorNotices({ editor: { incoming, dirty, reload, error, status }, quiet, t }: { editor: Controls; quiet?: boolean; t: EditorUi['t'] }) {
   return <>
     {incoming && dirty && <div role="status">{t('A newer revision is available.')} <button type="button" onClick={reload}>{t('Load latest and discard unsaved changes')}</button></div>}
     {error && <p role="alert">{error}</p>}
-    {status && <p role="status">{status}</p>}
+    {status && !quiet && <p role="status">{status}</p>}
   </>;
 }
 
-function EditorContent({ snapshot, editor, readOnly, draft, address, ui }: { ui: EditorUi; snapshot: EditorSnapshot; editor: Controls; readOnly: boolean; draft: React.RefObject<string>; address: EditorAddress }) {
+function EditorContent({ snapshot, editor, readOnly, draft, address, fullScreen, ui }: { ui: EditorUi; fullScreen?: boolean; snapshot: EditorSnapshot; editor: Controls; readOnly: boolean; draft: React.RefObject<string>; address: EditorAddress }) {
   const { t, Workbook } = ui;
   return snapshot.kind === 'Document' ? <EmbeddedDocument ui={ui} editor={editor} snapshot={snapshot} readOnly={readOnly} draft={draft} address={address} />
-    : <Suspense fallback={<p role="status">{t('Loading workbook controls…')}</p>}><Workbook ui={ui} editor={editor} snapshot={snapshot} readOnly={readOnly} address={address} /></Suspense>;
+    : <Suspense fallback={<p role="status">{t('Loading workbook controls…')}</p>}><Workbook ui={ui} editor={editor} snapshot={snapshot} readOnly={readOnly} address={address} fullScreen={fullScreen} /></Suspense>;
 }
 
-function EditorHeader({ props, editor, draft }: { props: Props; editor: Controls; draft: React.RefObject<string> }) {
-  const { snapshot } = editor;
-  const { ui } = props;
-  const { Glyph } = ui;
-  return <header><h3><Glyph name={snapshot?.kind === 'Spreadsheet' ? 'table-line' : 'file-text-line'} size={20} /> {snapshot?.title ?? props.title}</h3>
-    {snapshot && !props.readOnly && <div className="difm-editor-file-actions">
-      {props.extra}<HistoryActions ui={ui} snapshot={snapshot} editor={editor} />
-      {snapshot.kind === 'Document' && <DocumentActions ui={ui} snapshot={snapshot} editor={editor} draft={draft} />}
-    </div>}
+type HeaderProps = { props: Props; editor: Controls; draft: React.RefObject<string>; section: React.RefObject<HTMLElement | null> };
+
+function EditorActions({ props, editor, draft, section }: HeaderProps) {
+  const { snapshot, status, dirty } = editor;
+  const { ui, fullScreen } = props;
+  if (!snapshot || props.readOnly) return null;
+  return <div className="difm-editor-file-actions">
+    {fullScreen && status && !dirty && <span className="difm-editor-status" role="status">{status}</span>}
+    {props.extra}<HistoryActions ui={ui} snapshot={snapshot} editor={editor} />
+    {snapshot.kind === 'Document' && <DocumentActions ui={ui} snapshot={snapshot} editor={editor} draft={draft} section={section} />}
+  </div>;
+}
+
+function EditorHeader(header: HeaderProps) {
+  const { props: { ui, title, fullScreen }, editor: { snapshot } } = header;
+  const { Glyph, FileTools } = ui;
+  if (fullScreen) return <FileTools><EditorActions {...header} /></FileTools>;
+  return <header><h3><Glyph name={snapshot?.kind === 'Spreadsheet' ? 'table-line' : 'file-text-line'} size={20} /> {snapshot?.title ?? title}</h3>
+    <EditorActions {...header} />
   </header>;
 }

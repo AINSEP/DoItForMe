@@ -19,13 +19,26 @@
   background: var(--surface); border-block-end: 1px solid var(--border);
 }
 .difm-native-workbook { position: relative; }
+/* The app gives every text field a control height and padding, which pushed the cell name (A1) out of its box. */
+:where(input, select, textarea):where([class*='univer-'], .difm-native-grid *) {
+  min-block-size: 0; padding: 0; border: 0 solid; border-radius: 0; background-color: transparent;
+}
 .difm-native-grid { position: relative; isolation: isolate; width: 100%; height: clamp(410px, 60vh, 680px); background: var(--surface); }
 .difm-univer-surface { position: absolute; inset: 0; min-width: 0; overflow: hidden; }
 .difm-sheet-message { margin: 0; padding: var(--space-2) var(--space-4); }
-.difm-embedded-editor[data-office='true'] .difm-native-grid { height: calc(100dvh - 258px); min-height: 430px; }
+/* A full-page file: the tab row already names it, so the editor is only its toolbar and the content. */
+.difm-embedded-editor[data-office='true'] {
+  flex: 1 0 auto; display: flex; flex-direction: column; position: relative; border: 0; border-radius: 0; box-shadow: none;
+}
+.difm-embedded-editor[data-office='true'] > .difm-file-drop-hint { position: absolute; inset: var(--space-3); z-index: 30; margin: 0; }
+.difm-embedded-editor[data-office='true'] > .difm-native-workbook { flex: 1; display: flex; flex-direction: column; }
+.difm-embedded-editor[data-office='true'] .difm-native-grid { flex: 1 0 430px; height: auto; }
+.difm-file-tools .difm-sheet-actions { padding: 0; border: 0; }
+.difm-editor-status { font-size: var(--text-xs); color: var(--muted); white-space: nowrap; }
+.difm-file-tools :is(.difm-editor-file-actions, .difm-editor-history, .difm-sheet-actions) { flex-wrap: nowrap; }
 .difm-embedded-editor[data-office='true'] .difm-word-processor .tiptap { min-height: 740px; }
-.difm-sheet-charts { display: grid; gap: var(--space-3); padding: var(--space-4); background: var(--surface); }
-.difm-embedded-chart { margin: 0; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); }
+.difm-sheet-charts { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); padding: var(--space-4); background: var(--surface); }
+.difm-embedded-chart { min-width: 0; margin: 0; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); }
 .difm-embedded-chart figcaption { font-weight: var(--weight-medium); }
 .difm-embedded-chart small { font-weight: 400; color: var(--fg-2); }
 

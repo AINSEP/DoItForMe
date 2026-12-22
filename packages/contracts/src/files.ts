@@ -25,12 +25,16 @@ const folderId = z.uuid();
 const parentId = folderId.nullable();
 export const itemKeyInput = z.strictObject({ key: fileItemKey });
 const folderSortColumn = z.enum(['name', 'count', 'labels', 'kind', 'modified']);
+/** Older file tabs close when more files are opened. */
+export const maxOpenFiles = 30;
 export const filesViewInput = z.strictObject({
   sort: folderSortColumn.optional(), direction: z.enum(['asc', 'desc']).optional(),
   inspector: z.enum([...fileDetailsTabs, 'hidden']).optional().describe('Expand the non-PDF Viewer bottom sheet to Details, Labels (tags), or Actions, or collapse it with hidden.'),
   sheetHeight: z.number().int().min(viewerSheetSizing.min).max(viewerSheetSizing.max).optional()
     .describe('Remember the non-PDF Viewer sheet height as a percentage.'),
   panel: z.enum(['library', 'media', 'hidden']).optional(),
+  openFiles: z.array(fileItemKey).max(maxOpenFiles).optional()
+    .describe('File tabs open beside Folders and Add, in order. Leave a key out to close its tab; closing never deletes the file.'),
 });
 export type FilesView = Required<z.output<typeof filesViewInput>>;
 export const fileLabel = z.string().trim().min(1).max(48);
@@ -43,7 +47,7 @@ export const searchInput = z.strictObject({
   everywhere: z.boolean().optional(), includeLoose: z.boolean().optional(),
 });
 export const openFileInput = z.strictObject({ key: fileItemKey.optional(), folderId: parentId.optional(),
-  target: z.enum(['files', 'editor', 'app', 'folder', 'viewer', 'all']).optional() });
+  target: z.enum(['files', 'editor', 'app', 'folder', 'viewer', 'add', 'all']).optional() });
 export const getFileInput = itemKeyInput.extend({ folderId: parentId.optional() });
 export const backInput = z.strictObject({ folderId: parentId.optional(), key: fileItemKey.optional(),
   fromViewer: z.boolean().optional().describe('Go back to the preceding workspace page, using the folder as the fallback.'),
@@ -120,11 +124,12 @@ export const filesCommandIds = {
   'label-remove': 'files.label.remove', search: 'files.search', back: 'files.back',
 } as const satisfies Record<FilesRequest['type'], string>;
 
-export function filesHash({ folder, item, viewer }: { folder?: string | null; item?: string; viewer?: boolean } = {}) {
+export function filesHash({ folder, item, viewer, add }: { folder?: string | null; item?: string; viewer?: boolean; add?: boolean } = {}) {
   const query = new QueryParams();
   if (folder) query.set('folder', folder);
   if (item) query.set('item', item);
   if (viewer) query.set('tab', 'viewer');
+  else if (add) query.set('tab', 'add');
   const text = query.toString();
   return `#/${FILES_PANEL_ID}${text ? `?${text}` : ''}`;
 }
@@ -134,7 +139,7 @@ export function filesRoute(hash: string) {
   if (path !== FILES_PANEL_ID && path !== 'files') return;
   const params = new QueryParams(query);
   return { folder: folderId.safeParse(params.get('folder')).data ?? null,
-    item: fileItemKey.safeParse(params.get('item')).data, viewer: params.get('tab') === 'viewer' };
+    item: fileItemKey.safeParse(params.get('item')).data, viewer: params.get('tab') === 'viewer', add: params.get('tab') === 'add' };
 }
 
 export const viewerItem = z.strictObject({

@@ -1,9 +1,10 @@
 import { RemixIcon, useT } from '@jini-ai/ui';
 import { TabBar } from '@jini-ai/ui/tab-strip';
-import { useId, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from 'react';
 import { viewerSheetSizing } from '@difm/contracts';
 
 export type ViewerSheetProps = {
+  /** Overlay sheets keep their bar on the page. Others take no room until a control outside opens them. */
   overlay?: boolean;
   open: boolean;
   height: number;
@@ -20,9 +21,21 @@ export type ViewerSheetProps = {
 
 const clamp = (percent: number) => Math.max(viewerSheetSizing.min, Math.min(viewerSheetSizing.max, Math.round(percent)));
 
-function useSheetHandle({ open, height, layout, sheet, onOpen, close, onResize }: Pick<ViewerSheetProps, 'open' | 'height' | 'onOpen' | 'onResize'> & {
-  layout: RefObject<HTMLDivElement | null>; sheet: RefObject<HTMLElement | null>; close: () => void;
-}) {
+type SheetFrame = { layout: RefObject<HTMLDivElement | null>; grip: RefObject<HTMLButtonElement | null> };
+
+function useSheetClose({ overlay, open, layout, grip, onClose }: Pick<ViewerSheetProps, 'overlay' | 'open' | 'onClose'> & SheetFrame) {
+  const opener = useRef<Element | null>(null);
+  useEffect(() => { if (open) opener.current = layout.current?.ownerDocument.activeElement ?? null; }, [open, layout]);
+  // Only an overlay's handle outlives closing. Otherwise focus goes back to the control that opened the sheet.
+  return () => {
+    onClose();
+    const target = overlay ? grip.current : opener.current;
+    if (target && 'focus' in target) (target as HTMLElement).focus({ preventScroll: true });
+  };
+}
+
+function useSheetHandle({ overlay, open, height, layout, sheet, grip, onOpen, onClose, onResize }: Pick<ViewerSheetProps, 'overlay' | 'open' | 'height' | 'onOpen' | 'onClose' | 'onResize'> & SheetFrame & { sheet: RefObject<HTMLElement | null> }) {
+  const close = useSheetClose({ overlay, open, layout, grip, onClose });
   const drag = useRef<{ y: number; start: number; total: number; moved: boolean } | null>(null);
   const [live, setLive] = useState<number>();
   const toggle = open ? close : onOpen;
@@ -61,7 +74,28 @@ function useSheetHandle({ open, height, layout, sheet, onOpen, close, onResize }
     onPointerCancel: reset,
     onLostPointerCapture: reset,
   };
-  return { handle, live, toggle };
+  const expanded = open || live !== undefined;
+  return { handle, live, toggle, close, expanded, shown: overlay || expanded };
+}
+
+/** Keys pressed in the page or the sheet: Escape closes an open sheet first. */
+function closeOnEscape(open: boolean, close: () => void) {
+  return (event: KeyboardEvent) => {
+    if (event.key !== 'Escape' || event.defaultPrevented || !open) return;
+    event.stopPropagation();
+    close();
+  };
+}
+
+function SheetBody({ id, expanded, active, tabs, content, tabBar }: Pick<ViewerSheetProps, 'active' | 'tabs' | 'content'> & {
+  id: string; expanded: boolean; tabBar?: ReactNode;
+}) {
+  return <div id={id} className="difm-viewer-sheet-body" hidden={!expanded}>
+    {expanded && <>
+      {tabBar}
+      <div className="difm-viewer-sheet-tab" role="tabpanel" aria-label={tabs.find((tab) => tab.id === active)?.label}>{content}</div>
+    </>}
+  </div>;
 }
 
 export function ViewerSheet({ overlay, open, height, active, tabs, onClose, onOpen, onResize, onSelect, summary, content, children,
@@ -71,18 +105,14 @@ export function ViewerSheet({ overlay, open, height, active, tabs, onClose, onOp
   const layout = useRef<HTMLDivElement>(null);
   const sheet = useRef<HTMLElement>(null);
   const handle = useRef<HTMLButtonElement>(null);
-  const close = () => { onClose(); handle.current?.focus({ preventScroll: true }); };
-  const { handle: gestures, live, toggle } = useSheetHandleHook({ open, height, layout, sheet, onOpen, close, onResize });
-  const expanded = live === undefined ? open : true;
+  const { handle: gestures, live, toggle, close, expanded, shown } = useSheetHandleHook({ overlay, open, height, layout, sheet, grip: handle, onOpen, onClose, onResize });
   const toggleLabel = t(expanded ? 'Collapse viewer sheet' : 'Expand viewer sheet');
   const size = { '--viewer-sheet-size': (live ?? height) + '%' } as CSSProperties;
-  return <div ref={layout} className="difm-viewer-sheet-layout" data-overlay={overlay} style={size} onKeyDown={(event) => {
-    if (event.key !== 'Escape' || event.defaultPrevented || !open) return;
-    event.stopPropagation();
-    close();
-  }}>
+  // An overlay's bar stays on the page with its own actions. Otherwise the tabs share the row with the arrow.
+  const tabBar = <TabBar tabs={[...tabs]} activeId={active} ariaLabel={t('Viewer tools')} onChange={onSelect} />;
+  return <div ref={layout} className="difm-viewer-sheet-layout" data-overlay={overlay} style={size} onKeyDown={closeOnEscape(open, close)}>
     {children}
-    <section ref={sheet} className="difm-viewer-sheet" aria-label={t('Viewer tools')} data-open={expanded}>
+    {shown && <section ref={sheet} className="difm-viewer-sheet" aria-label={t('Viewer tools')} data-open={expanded}>
       <div className="difm-viewer-sheet-bar">
         <button type="button" ref={handle} className="difm-icon-button difm-viewer-sheet-handle"
           title={toggleLabel} aria-label={toggleLabel} aria-expanded={expanded} aria-controls={body}
@@ -90,14 +120,9 @@ export function ViewerSheet({ overlay, open, height, active, tabs, onClose, onOp
           {...gestures}>
           <RemixIcon name={expanded ? 'arrow-down-s-line' : 'arrow-up-s-line'} size={18} />
         </button>
-        <div className="difm-viewer-sheet-summary">{summary}</div>
+        <div className="difm-viewer-sheet-summary">{overlay ? summary : tabBar}</div>
       </div>
-      <div id={body} className="difm-viewer-sheet-body" hidden={!expanded}>
-        {expanded && <>
-          <TabBar tabs={[...tabs]} activeId={active} ariaLabel={t('Viewer tools')} onChange={onSelect} />
-          <div className="difm-viewer-sheet-tab" role="tabpanel" aria-label={tabs.find(({ id }) => id === active)?.label}>{content}</div>
-        </>}
-      </div>
-    </section>
+      <SheetBody {...{ id: body, expanded, active, tabs, content }} tabBar={overlay && tabBar} />
+    </section>}
   </div>;
 }

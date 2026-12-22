@@ -2,7 +2,7 @@ import type { DocumentsUi } from '../ports.js';
 import { lazy, Suspense, useEffect, useRef, useState, type DragEvent } from 'react';
 import type { LibraryBridge } from '../ports.js';
 import type { PdfBridge, PdfListEntry } from '@difm/contracts';
-import { pdfIdFromHash, pdfsHash } from '@difm/contracts';
+import { pdfIdFromHash, pdfsHash, pdfsTabFromHash, pdfsTabHash, type PdfsTab } from '@difm/contracts';
 import './pdfs.css';
 
 const PdfFile = lazy(() => import('../pdf/PdfFile.js'));
@@ -54,7 +54,6 @@ function StatusBadges({ ui, entry }: { entry: PdfListEntry } & { ui: DocumentsUi
     {entry.signed && <span className="difm-pdfs-badge" data-tone="success"><Glyph name="quill-pen-line" size={14} />{t('Signed copy')}</span>}
     <SigningBadge ui={ui} signing={entry.signing} />
     {entry.status === 'draft' && <span className="difm-pdfs-badge"><Glyph name="draft-line" size={14} />{t('Assistant draft')}</span>}
-    {entry.status === 'shared' && <span className="difm-pdfs-badge" data-tone="accent"><Glyph name="sparkling-2-line" size={14} />{t('Shared with the assistant')}</span>}
   </span>;
 }
 
@@ -225,7 +224,7 @@ function PdfResults({ ui, entries, query, ...tools }: { entries?: PdfListEntry[]
   const needle = query.trim().toLowerCase();
   const shown = needle ? entries.filter(({ name }) => name.toLowerCase().includes(needle)) : entries;
   if (!shown.length) return <EmptyState title={entries.length ? t('No PDFs match your search') : t('No PDFs yet')}
-    hint={entries.length ? t('Try another name.') : t('Drop a PDF above to read, fill or sign it.')} />;
+    hint={entries.length ? t('Try another name.') : t('Open Add PDF to bring one in.')} />;
   return <ul className="difm-pdfs-rows" aria-label={t('PDFs')}>
     {shown.map((entry) => <PdfRow ui={ui} key={entry.id} entry={entry} {...tools} />)}
   </ul>;
@@ -262,17 +261,45 @@ function PdfOpen({ ui, id, signRoute, entry, notices, ...tools }: { id: string; 
   </section>;
 }
 
+/** The list and the drop zone, one tab each. A file dropped anywhere on the page still imports. */
+function PdfsHome({ ui, tab, entries, notices, imports, ...tools }: { ui: DocumentsUi; tab: PdfsTab; entries?: PdfListEntry[]; notices: string[]; imports: ReturnType<typeof useImports> } & Omit<Parameters<typeof EntryTools>[0], 'entry'>) {
+  const { useT, PageHeading, TabBar, TabPanel, Glyph, pageTab } = ui;
+  const t = useT();
+  const [query, setQuery] = useState('');
+  return <section className="difm-pdfs-list" {...pageTab(tab)}>
+    <PageHeading title={t('PDFs')} showCaption={false} />
+    <TabBar label="PDFs" group="difm-pdfs" active={tab} select={(next) => { location.hash = pdfsTabHash(next === 'add' ? 'add' : 'list'); }}
+      tabs={[{ id: 'list', label: 'PDFs', icon: <Glyph name="file-pdf-2-line" size={16} /> }, { id: 'add', label: 'Add PDF', icon: <Glyph name="add-line" size={16} /> }]} />
+    <PageNotices ui={ui} notices={notices} />
+    <TabPanel group="difm-pdfs" active={tab}>
+      {tab === 'add' ? <div className="difm-pdfs-tab">
+        <p className="difm-pdfs-intro">{t('Drop in PDFs to read, fill and sign them.')}</p>
+        <DropZone ui={ui} busy={tools.action.busy} importing={imports.importing} pick={imports.pick} drop={imports.drop} />
+      </div> : <div className="difm-pdfs-tab">
+        <div className="difm-pdfs-filters">
+          <Glyph name="search-line" size={16} />
+          <input type="search" aria-label={t('Search PDFs')} placeholder={t('Search by name')} maxLength={240} value={query}
+            onChange={(event) => setQuery(event.target.value)} />
+        </div>
+        <PdfResults ui={ui} entries={entries} query={query} {...tools} />
+      </div>}
+    </TabPanel>
+  </section>;
+}
+
 export default function PdfsPage(ports: Ports & { ui: DocumentsUi; usePdfListHook?: typeof usePdfList; usePageActionHook?: typeof usePageAction; useImportsHook?: typeof useImports }) {
   const { ui, usePdfListHook = usePdfList, usePageActionHook = usePageAction, useImportsHook = useImports } = ports;
-  const { useT, usePageHash, PageHeading, IconButton, Glyph } = ui;
-  const t = useT();
+  const { usePageHash } = ui;
   const hash = usePageHash();
   const id = pdfIdFromHash(hash);
   const [revision, setRevision] = useState(0);
   const { entries, error } = usePdfListHook(ui, ports, revision);
   const action = usePageActionHook(ui, id);
-  const imports = useImportsHook(ui, ports, action, () => setRevision((current) => current + 1));
-  const [query, setQuery] = useState('');
+  const imports = useImportsHook(ui, ports, action, () => {
+    setRevision((current) => current + 1);
+    // Show the new files in the list, unless the user is reading a PDF.
+    if (!id) location.hash = pdfsTabHash('list');
+  });
   const [dialog, choose] = useState<Dialog>();
   const tools = { ports, action, choose };
   /** Dialog results share the action status line, so the newest message always wins. */
@@ -288,19 +315,8 @@ export default function PdfsPage(ports: Ports & { ui: DocumentsUi; usePdfListHoo
       event.preventDefault();
       if (!action.busy) imports.drop(Array.from(event.dataTransfer.files));
     }}>
-    {id ? <PdfOpen ui={ui} id={id} signRoute={hash.split('?')[0]?.endsWith('/sign') === true} entry={entries?.find((entry) => entry.id === id)} notices={notices} {...tools} /> : <section className="difm-pdfs-list">
-      <PageHeading title={t('PDFs')} description={t('Drop in PDFs to read, fill and sign them.')}
-        actions={<IconButton className="difm-button is-primary difm-pdfs-pick" label={t('Choose PDFs to import')} icon="add-line"
-          disabled={action.busy} onClick={imports.pick} />} />
-      <PageNotices ui={ui} notices={notices} />
-      <DropZone ui={ui} busy={action.busy} importing={imports.importing} pick={imports.pick} drop={imports.drop} />
-      <div className="difm-pdfs-filters">
-        <Glyph name="search-line" size={16} />
-        <input type="search" aria-label={t('Search PDFs')} placeholder={t('Search by name')} maxLength={240} value={query}
-          onChange={(event) => setQuery(event.target.value)} />
-      </div>
-      <PdfResults ui={ui} entries={entries} query={query} {...tools} />
-    </section>}
+    {id ? <PdfOpen ui={ui} id={id} signRoute={hash.split('?')[0]?.endsWith('/sign') === true} entry={entries?.find((entry) => entry.id === id)} notices={notices} {...tools} />
+      : <PdfsHome ui={ui} tab={pdfsTabFromHash(hash)} entries={entries} notices={notices} imports={imports} {...tools} />}
     {dialog && <EntryDialog ui={ui} dialog={dialog} ports={ports} close={() => choose(undefined)} done={done} />}
   </div>;
 }

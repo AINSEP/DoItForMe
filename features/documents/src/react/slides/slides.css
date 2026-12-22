@@ -27,6 +27,8 @@
 
 .difm-page-content:has(.difm-slides-editor):not([data-file-workspace='true']) { padding: 0; }
 .difm-file-viewer-content > .difm-slides-editor:has(.difm-slide-toolbar[data-fullscreen]) { margin-inline: 0; }
+/* The file's tab already shows the deck name. */
+.difm-file-viewer-content .difm-slide-toolbar:not([data-fullscreen]) .difm-slide-toolbar-title { display: none; }
 .difm-shell:has(.difm-slide-toolbar[data-fullscreen]) .cms-nav { display: none; }
 .difm-slides-editor {
   display: flex; flex-direction: column; height: 100%; min-height: 0; background: var(--surface);
