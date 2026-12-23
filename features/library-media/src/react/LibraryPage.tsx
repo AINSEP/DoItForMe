@@ -1,16 +1,17 @@
 import { RemixIcon as Glyph, useI18n, useT } from '@jini-ai/ui';
 import type { ComponentType, DragEventHandler } from 'react';
 import { LIBRARY_PANEL_ID, MEDIA_PANEL_ID, type ContextEntity, type LibraryFilters as FilterSnapshot, type LibraryImport } from '@difm/contracts';
-import { useCallback, useId, useState } from 'react';
+import { lazy, Suspense, useCallback, useId, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { LibraryItem, LibraryKind } from '@difm/contracts';
 import type { LibraryBridge, LibraryViewActions } from './library-state.js';
 import { MediaThumbnail } from './MediaPreview.js';
 import { formatSize, useLibraryAction, useLibraryQuery } from './library-state.js';
-import { CardActionButtons, CardDialog, type CardFileActions, type CardRequest, type FileDialogPort, type IconButtonPort } from './files/CardActions.js';
+import { CardActionButtons, CardDialog, InlineCardRename, type CardFileActions, type CardRequest, type FileDialogPort, type IconButtonPort } from './files/CardActions.js';
 import './library.css';
 
 const pageSize = 24;
+const LibraryLightbox = lazy(() => import('./LibraryLightbox.js'));
 
 const tabs = [
   { id: 'all', label: 'All', icon: <Glyph name="apps-line" />, kinds: undefined },
@@ -35,7 +36,7 @@ function libraryRoute({ hash, navigate }: { hash: string; navigate: (hash: strin
   return { tab, open };
 }
 
-type CardPorts = { IconButton: IconButtonPort; request: (request: CardRequest) => void };
+type CardPorts = { IconButton: IconButtonPort; request: (request: CardRequest) => void; renameFor: (item: LibraryItem) => ReactNode };
 type ItemList = { items: LibraryItem[]; onOpen: (id: string) => void; libraryEntity: (id: string) => Record<string, string>; card?: CardPorts };
 
 const libraryCard = (item: LibraryItem) => ({ key: 'library:' + item.id, name: item.name, keepExtension: true, canRename: true, canDelete: true });
@@ -52,22 +53,21 @@ function DocumentList({ items, onOpen, libraryEntity, card, useI18nHook = useI18
     <thead><tr><th scope="col">{t('Name')}</th><th scope="col">{t('Tags')}</th><th scope="col">{t('Size')}</th>
       {card && <th scope="col"><span className="difm-visually-hidden">{t('Actions')}</span></th>}</tr></thead>
     <tbody>{items.map((item) => <tr key={item.id} {...libraryEntity(item.id)}>
-      <td><button className="difm-library-document" onClick={() => onOpen(item.id)}>{item.name}</button>
-</td>
+      <td>{card?.renameFor(item) ?? <button className="difm-library-document" onClick={() => onOpen(item.id)}>{item.name}</button>}</td>
       <td>{item.tags.join(' · ')}</td><td>{formatSize(item, locale)}</td>
       {card && <td className="difm-library-row-actions"><ItemActions item={item} card={card} /></td>}
     </tr>)}</tbody>
   </table>;
 }
 
-function FileTile({ item, library, onOpen, useI18nHook = useI18n }: { item: LibraryItem; library: LibraryBridge; onOpen: (id: string) => void } & { useI18nHook?: typeof useI18n }) {
+function FileTile({ item, library, onOpen, editing, useI18nHook = useI18n }: { item: LibraryItem; library: LibraryBridge; onOpen: (id: string) => void; editing?: boolean } & { useI18nHook?: typeof useI18n }) {
   const { locale } = useI18nHook();
   const media = item.kind === 'image' || item.kind === 'video';
-  return <button type="button" className="difm-card difm-library-tile" onClick={() => onOpen(item.id)}>
+  return <button type="button" className="difm-card difm-library-tile" aria-label={editing ? item.name : undefined} onClick={() => onOpen(item.id)}>
     {media ? <MediaThumbnail item={item} library={library} /> : <div className="difm-library-thumbnail difm-library-file-icon">
       <Glyph name={item.mime === 'application/pdf' ? 'file-pdf-2-line' : 'file-text-line'} />
     </div>}
-    <span className="difm-library-filename" title={item.name}>{item.name}</span>
+    {!editing && <span className="difm-library-filename" title={item.name}>{item.name}</span>}
     <small>{item.tags.length ? item.tags.join(' · ') : formatSize(item, locale)}</small>
   </button>;
 }
@@ -102,16 +102,18 @@ function LibraryFilters({ state, useTHook = useT }: { state: ReturnType<typeof u
   </div>;
 }
 
-function LibraryResults({ state, documents, library, onOpen, libraryEntity, card, EmptyState, showEmpty, useTHook = useT }: {
+function LibraryResults({ state, documents, library, onOpen, libraryEntity, card, EmptyState, showEmpty, actions, readImage, useTHook = useT }: {
   state: ReturnType<typeof useFilters>; documents: boolean; library: LibraryBridge; onOpen: ItemList['onOpen']; card?: CardPorts;
   libraryEntity: ItemList['libraryEntity']; EmptyState: LibraryPagePorts['EmptyState']; showEmpty: boolean;
+  actions: LibraryViewActions; readImage?: LibraryPagePorts['readImage'];
 } & { useTHook?: typeof useT }) {
   const t = useTHook();
   if (state.result?.error) return <p role="alert">{t(state.result.error)}</p>;
   const page = state.result?.data;
   if (!page) return <p role="status">{t('Loading files…')}</p>;
   return <>
-    {page.items.length ? <FileResults items={page.items} documents={documents} library={library} onOpen={onOpen} libraryEntity={libraryEntity} card={card} />
+    {page.items.length ? <FileResults items={page.items} documents={documents} library={library} actions={actions} readImage={readImage}
+      onOpen={onOpen} libraryEntity={libraryEntity} card={card} />
       : showEmpty && <EmptyState title={t('No files found')} hint={t('Import a file or clear your filters.')} />}
     {(state.offset > 0 || page.more) && <nav className="difm-library-controls" aria-label={t('Library pages')}>
       <button className="difm-button" disabled={state.offset === 0} onClick={() => state.move(-1)}>{t('Previous')}</button>
@@ -120,12 +122,32 @@ function LibraryResults({ state, documents, library, onOpen, libraryEntity, card
   </>;
 }
 
-function FileResults({ documents, library, ...props }: ItemList & { documents: boolean; library: LibraryBridge }) {
+function FileResults({ documents, library, actions, readImage, ...props }: ItemList & {
+  documents: boolean; library: LibraryBridge; actions: LibraryViewActions; readImage?: LibraryPagePorts['readImage'];
+}) {
+  const [gallery, setGallery] = useState<{ items: LibraryItem[]; index: number; open: boolean }>();
   if (documents) return <DocumentList {...props} />;
-  return <ul className="difm-card-list difm-library-grid">{props.items.map((item) => <li key={item.id} className="difm-library-card" {...props.libraryEntity(item.id)}>
-    <FileTile item={item} library={library} onOpen={props.onOpen} />
-    <ItemActions item={item} card={props.card} />
-  </li>)}</ul>;
+  const open = (id: string) => {
+    const items = props.items.filter(({ kind }) => kind === 'image' || kind === 'video');
+    const index = items.findIndex((item) => item.id === id);
+    if (index < 0) props.onOpen(id);
+    else setGallery({ items, index, open: true });
+  };
+  return <>
+    <ul className="difm-card-list difm-library-grid">{props.items.map((item) => {
+      const rename = props.card?.renameFor(item);
+      return <li key={item.id} className="difm-library-card" {...props.libraryEntity(item.id)}>
+        <FileTile item={item} library={library} onOpen={open} editing={Boolean(rename)} />
+        {rename}
+        <ItemActions item={item} card={props.card} />
+      </li>;
+    })}</ul>
+    {gallery && <Suspense fallback={null}>
+      <LibraryLightbox item={gallery.items[gallery.index]!} library={library} actions={actions} readImage={readImage}
+        open={gallery.open} index={gallery.index} count={gallery.items.length} edit={props.onOpen}
+        close={() => setGallery({ ...gallery, open: false })} navigate={(index) => setGallery({ ...gallery, index })} />
+    </Suspense>}
+  </>;
 }
 
 type FormatImport = (result: LibraryImport, t: ReturnType<typeof useT>, locale: string) => string;
@@ -134,6 +156,7 @@ export type LibraryPagePorts = {
   StickySearch?: ComponentType<{ query: string; children: (showEmpty: boolean) => ReactNode }>;
   navigate: (hash: string) => void;
   openFile: (id: string) => void;
+  readImage?: (id: string) => Promise<Uint8Array | undefined>;
   pageEntity: (entity: ContextEntity) => Record<string, string>;
   pageLibraryFilters: (filters: FilterSnapshot) => Record<string, string>;
   importMessage: FormatImport;
@@ -161,7 +184,7 @@ function ImportHint({ Hint, label, over, busy }: { Hint: LibraryPagePorts['FileD
   return over || busy ? <Hint label={label} over={over} busy={busy} /> : null;
 }
 
-/** Edit and Trash on Library cards: the open dialog, plus a status line once a file moves to Trash. */
+/** Library cards use an inline rename form and show a status line after a file moves to Trash. */
 function useLibraryCards(cards: LibraryPagePorts['cards'], action: ReturnType<typeof useLibraryAction>, t: ReturnType<typeof useI18n>['t']) {
   const [request, setRequest] = useState<CardRequest>();
   if (!cards) return { card: undefined, dialog: null };
@@ -172,11 +195,17 @@ function useLibraryCards(cards: LibraryPagePorts['cards'], action: ReturnType<ty
       void action.run({ work: async () => t('Moved {name} to Trash.', { name: file.name }) });
     },
   };
-  const dialog = <CardDialog request={request} actions={cardActions} Dialog={cards.Dialog} t={t} close={() => setRequest(undefined)} />;
-  return { card: { IconButton: cards.IconButton, request: setRequest }, dialog };
+  const close = () => {
+    setRequest((current) => current === request ? undefined : current);
+    request?.opener?.focus();
+  };
+  const renameFor = (item: LibraryItem) => request?.mode === 'edit' && request.file.key === libraryCard(item).key
+    ? <InlineCardRename file={request.file} rename={cardActions.rename} close={close} t={t} IconButton={cards.IconButton} /> : null;
+  const dialog = <CardDialog request={request} actions={cardActions} Dialog={cards.Dialog} t={t} close={close} />;
+  return { card: { IconButton: cards.IconButton, request: setRequest, renameFor }, dialog };
 }
 
-export function LibraryPage({ library, actions, usePageHash, useFileDrop, navigate, openFile, pageEntity, pageLibraryFilters,
+export function LibraryPage({ library, actions, usePageHash, useFileDrop, navigate, openFile, readImage, pageEntity, pageLibraryFilters,
   importMessage, PageHeading, EmptyState, FileDropHint, StickySearch, TabBar, TabPanel, cards, useI18nHook = useI18n, useFiltersHook = useFilters, useLibraryActionHook = useLibraryAction, useCardsHook = useLibraryCards }: LibraryPagePorts & { library: LibraryBridge; actions: LibraryViewActions } & { useI18nHook?: typeof useI18n; useFiltersHook?: typeof useFilters; useLibraryActionHook?: typeof useLibraryAction; useCardsHook?: typeof useLibraryCards }) {
   const { t, locale } = useI18nHook();
   const route = libraryRoute({ hash: usePageHash(), navigate });
@@ -208,7 +237,7 @@ export function LibraryPage({ library, actions, usePageHash, useFileDrop, naviga
     <LibraryFilters state={state} />
     <TabPanel group={id} active={route.tab.id}>
       <StickyMatches Search={StickySearch} query={state.query} tag={state.tag} tab={route.tab.id}>
-        {(showEmpty) => <LibraryResults state={state} documents={route.tab.id === 'documents'} library={library} onOpen={openFile}
+        {(showEmpty) => <LibraryResults state={state} documents={route.tab.id === 'documents'} library={library} actions={actions} readImage={readImage} onOpen={openFile}
           libraryEntity={libraryEntity} card={card} EmptyState={EmptyState} showEmpty={showEmpty} />}
       </StickyMatches>
     </TabPanel>

@@ -87,6 +87,7 @@ export interface TaskUi {
   reviewReference: (input: { id: string }) => string;
   Glyph: typeof RemixIcon;
   IconButton: ComponentType<IconButtonProps>;
+  DatePicker: ComponentType<{ date: string; onSelect: (date: string) => void; disabled?: boolean }>;
   ActionRunModes: ComponentType;
   StickiesBoard: ComponentType<{ focusId?: string }>;
   TabBar: ComponentType<{ tabs: readonly { id: string; label: string }[]; active: string;

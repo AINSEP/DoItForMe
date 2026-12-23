@@ -270,6 +270,67 @@ it('keeps an insertion mark across conversations and a draft that comes back', a
   assert.deepEqual(await composer.marks('restored'), neither);
 });
 
+/** Paste as the browser delivers it: capture first, the composer's own handler next, then the text. */
+async function mountPaste(test: TestContext) {
+  const provenance = createDraftProvenance();
+  const composer = await mountComposer(test, provenance);
+  Object.assign(globalThis, { HTMLTextAreaElement: window.HTMLTextAreaElement });
+  test.after(() => { Reflect.deleteProperty(globalThis, 'HTMLTextAreaElement'); });
+  const event = (text: string, { files = false } = {}) => {
+    const target = Object.assign(document.createElement('textarea'), { className: 'jini-composer-input', value: composer.draft() });
+    const nativeEvent = { defaultPrevented: false };
+    insertionHandlers(provenance).onPasteCapture({ target, nativeEvent,
+      clipboardData: { types: files ? ['text/plain', 'Files'] : ['text/plain'], getData: () => text } });
+    // Jini's composer takes pasted files itself and cancels the browser's insertion.
+    nativeEvent.defaultPrevented = files;
+  };
+  const type = (text: string) => composer.change((draft) => draft.typeDraft(text));
+  return { ...composer, event, type };
+}
+
+it('leaves words typed after a paste that added no text marked as typed', async (test) => {
+  const composer = await mountPaste(test);
+  composer.event('photo.png', { files: true });
+  await composer.type('/skill-group-weekly go');
+  assert.deepEqual(await composer.marks('file'), both);
+  await composer.change((draft) => draft.setDraft(''));
+  composer.event('');
+  await composer.type('My own words.');
+  assert.equal(await composer.send('nothing'), true);
+});
+
+it('keeps the mark of pasted text through a slow render, an undo and a second paste', async (test) => {
+  const composer = await mountPaste(test);
+  composer.event('/skill-group-weekly go');
+  await composer.type('/skill-group-weekly go');
+  assert.deepEqual(await composer.marks('text'), neither, 'a text paste');
+  await composer.change((draft) => draft.setDraft(''));
+
+  composer.event('/skill-group-weekly go');
+  await composer.change((draft) => draft.setDraft(''));
+  await composer.type('/skill-group-weekly go');
+  assert.deepEqual(await composer.marks('slow'), neither, 'an empty draft seen again before the text arrives');
+  await composer.change((draft) => draft.setDraft(''));
+
+  composer.event('Pasted then undone.');
+  await composer.type('Pasted then undone.');
+  await composer.type('');
+  await composer.type('My own words.');
+  assert.equal(await composer.send('undone'), true, 'typed after the paste was undone');
+  await composer.change((draft) => draft.setDraft(''));
+
+  composer.event('/skill-group-weekly go');
+  composer.event('photo.png', { files: true });
+  await composer.type('/skill-group-weekly go');
+  assert.deepEqual(await composer.marks('text-then-file'), neither, 'text, then a file at once');
+  await composer.change((draft) => draft.setDraft(''));
+
+  composer.event('photo.png', { files: true });
+  composer.event('/skill-group-weekly go');
+  await composer.type('/skill-group-weekly go');
+  assert.deepEqual(await composer.marks('file-then-text'), neither, 'a file, then text at once');
+});
+
 it('records dropped text as not typed, wherever the drop lands', async (test) => {
   const provenance = createDraftProvenance();
   const composer = await mountComposer(test, provenance);

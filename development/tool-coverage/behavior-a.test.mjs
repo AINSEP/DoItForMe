@@ -466,7 +466,7 @@ test('Trash preserves group-specific deletion audits, restores selected data and
   });
 
 test('Media previews and applies image geometry and metadata, then undoes the exact revision',
-  ['media.read', 'media.crop', 'media.rotate', 'media.resize', 'media.convert', 'media.rename', 'media.tag', 'media.undo'],
+  ['media.read', 'media.crop', 'media.rotate', 'media.resize', 'media.convert', 'media.rename', 'media.tag', 'media.undo', 'library.mediaReview'],
   async () => {
     const png = await fixture.page.evaluate(() => {
       const canvas = document.createElement('canvas');
@@ -501,10 +501,18 @@ test('Media previews and applies image geometry and metadata, then undoes the ex
         for (const [key, value] of Object.entries(expected)) assert.deepEqual(preview[key], value);
         assert.deepEqual(libraryRow(id), before);
         assert.equal((await read()).pending, operation);
-        await fixture.page.evaluate(async (id) => {
-          const media = await window.difm.library.request({ type: 'mediaState', id });
-          return window.difm.library.request({ type: 'mediaReview', id, token: media.preview.token, accept: true });
-        }, id);
+        if (operation === 'rename') {
+          assert.equal((await read()).pendingPreviewId, preview.previewId);
+          await Promise.all([
+            invoke('library.mediaReview', { id, previewId: preview.previewId, accept: true }),
+            turn.approve(['Apply the image edit?', state.name]),
+          ]);
+        } else {
+          await fixture.page.evaluate(async (id) => {
+            const media = await window.difm.library.request({ type: 'mediaState', id });
+            return window.difm.library.request({ type: 'mediaReview', id, previewId: media.preview.previewId, accept: true });
+          }, id);
+        }
         const current = await read();
         assert.notEqual(current.revision, state.revision);
         assert.equal(current.pending, undefined);

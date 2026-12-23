@@ -51,6 +51,7 @@
     "exceljs": "4.4.0",
     "mammoth": "1.13.1",
     "unpdf": "1.9.1",
+    "wavesurfer.js": "7.9.9",
     "yauzl": "3.4.0",
     "@jini-ai/chat": "0.7.49",
     "@jini-ai/db": "0.7.49",

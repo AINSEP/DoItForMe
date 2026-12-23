@@ -13,6 +13,14 @@ export const sheetLimits = {
   sqlChars: 8_000,
 } as const;
 
+export const workbookTooLargeMessage = 'This workbook is too large to save. Delete rows or columns you do not need, or split it into smaller files.';
+
+/** Refuse, in plain words, a grid that is too large to store. */
+export function checkGridSize(grid: string) {
+  if (grid.length > sheetLimits.gridChars) throw new Error(workbookTooLargeMessage);
+  return grid;
+}
+
 export function sheetFormat({ name, mime }: { name: string; mime: string }) {
   if (mime === 'text/csv' || (mime === 'text/plain' && /\.csv$/iu.test(name))) return 'csv';
   if (mime === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') return 'xlsx';
