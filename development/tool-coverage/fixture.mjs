@@ -106,7 +106,7 @@ export async function createFixture(directory, label = 'fixture', { withCompanio
     await page.route('**/*', (route) => new URL(route.request().url()).origin === host.url ? route.continue() : route.abort());
     await page.goto(host.url);
     await page.getByRole('button', { name: 'Set up later', exact: true }).click({ timeout: 35_000 });
-    return { page, host, close, phoneTurn: (send, work) => runPhoneTurn({ host, root, send, work }), taskTurn: (input, work) => runTaskTurn({ page, host, root, input, work }), turn: (work, context, says) => runTurn({ page, host, root, work, context, says }) };
+    return { page, host, close, phoneTurn: (send, work) => runPhoneTurn({ host, root, send, work }), scheduleTurn: (work) => runScheduleTurn({ page, host, root, work }), taskTurn: (input, work) => runTaskTurn({ page, host, root, input, work }), turn: (work, context, says) => runTurn({ page, host, root, work, context, says }) };
   } catch (error) {
     await captureFailure(page, directory, label + '-setup');
     await close();
@@ -193,6 +193,20 @@ async function runPhoneTurn({ host, root, send, work }) {
   const dir = join(root, marker);
   await mkdir(dir);
   await send('tool-coverage fixture ' + marker);
+  return connectTurn({ dir, root, host, work });
+}
+
+async function runScheduleTurn({ page, host, root, work }) {
+  const marker = randomUUID();
+  const dir = join(root, marker);
+  await mkdir(dir);
+  await runTurn({ page, host, root, work: async ({ call, approve }) => {
+    const invoke = (toolId, input) => call('execute_delegated_tool', { toolId, input });
+    const saved = await invoke('schedule.create', { input: { name: 'Coverage run', enabled: true, catchUp: false, limits: { timeMs: 120_000, tokens: 10_000, costMicros: 0 },
+      job: { kind: 'agent', handler: 'run-prompt', input: { engine: 'claude', prompt: 'tool-coverage fixture ' + marker } },
+      timing: { kind: 'once', at: Date.now() + 3_600_000 } } });
+    await Promise.all([invoke('schedule.run', { id: saved.id }), approve([])]);
+  } });
   return connectTurn({ dir, root, host, work });
 }
 

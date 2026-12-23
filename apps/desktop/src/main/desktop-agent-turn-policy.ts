@@ -114,13 +114,20 @@ type TurnPolicy = AssistantHostRequired<DesktopRunScope, null, never>['turn'];
 type ChatPlan = Pick<Parameters<TurnPolicy['plan']>[0], 'input' | 'workDir' | 'scope'> & { path?: string };
 type ChatPlanPorts = { routing: TurnGuidance; evalBrowser?: EvalBrowser; toolIds: readonly string[]; pluginGuidance: (scope: DesktopRunScope) => string };
 
+/** What an unattended run needs besides its request: the current time, calendar use and public sources. */
+function backgroundGuidance(scope: DesktopRunScope, routing: TurnGuidance) {
+  return [routing.background, routing.calendar({ timeZone: scope.workspace?.timeZone }),
+    // The phone system prompt already names the source reader, and only a schedule leaves out scheduling.
+    !scope.phone && routing.sourceRead, !scope.scheduled && routing.schedule].filter(Boolean).join(' ');
+}
+
 /** Scoped schedules and paired messages may invoke background plugin actions. Paid actions still ask the owner. */
 function withBackgroundTools({ plan, scope, pluginGuidance, routing }: Omit<ChatPlanPorts, 'toolIds'> & { plan: TurnPlan; scope: DesktopRunScope }): TurnPlan {
   const background = (scope.scheduled || scope.channelMessage) && scope.toolProfile === 'full';
   if (!background && !scope.phone) return plan;
   return { ...plan, runOptions: { ...plan.runOptions,
     ...(background ? { allowedTools: ['mcp__jini__*'] } : {}),
-    systemPromptOverlay: plan.runOptions?.systemPromptOverlay + routing.background + (scope.scheduled ? '' : routing.schedule) + pluginGuidance(scope) } };
+    systemPromptOverlay: plan.runOptions?.systemPromptOverlay + backgroundGuidance(scope, routing) + pluginGuidance(scope) } };
 }
 
 function refreshInPrompt(agentId: string, scope: DesktopRunScope | null) {
