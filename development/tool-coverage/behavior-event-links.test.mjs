@@ -82,7 +82,7 @@ function assertMarked(toolId, result) {
 
 test('Every assistant command that returns a task title or details marks text from an event link', [
   'task.list', 'task.get', 'task.create', 'task.update', 'task.delete', 'note.links', 'schedule.context',
-  'actionItems.weeklyTasks', 'dashboard.get', 'calendar.read', 'trash.list', 'notification.inbox',
+  'actionItems.weeklyTasks', 'dashboard.get', 'calendar.read', 'trash.list', 'notification.inbox', 'view.place', 'view.inspect',
 ], async () => {
   const due = new Date().toISOString().slice(0, 10);
   await fixture.turn(async ({ call, approve }) => {
@@ -111,6 +111,15 @@ test('Every assistant command that returns a task title or details marks text fr
       if (toolId === 'calendar.read') assert.ok(result.entries.some(({ taskId }) => taskId === task.id), 'calendar.read has no task entry');
       if (toolId === 'actionItems.weeklyTasks') assert.ok(result.waiting.some(({ id }) => id === task.id), 'weekly report has no task');
     }
+    const page = await command(call, 'view.place', {
+      spec: { title: 'Waiting tasks', root: 'tasks', nodes: [{ id: 'tasks', component: 'DataTable', label: 'Tasks', props: { title: 'Tasks', columns: ['Task'], rows: [] } }] },
+      bindings: [{ node: 'tasks', slot: 'rows', select: ['rows'], refresh: { mode: 'onOpen' },
+        source: { kind: 'query', command: 'tasks.list', args: { query: 'Zebra', format: 'table', fields: ['title'] } } }],
+      params: {},
+    });
+    const inspected = await command(call, 'view.inspect', { id: page.id, revision: page.revision });
+    assertMarked('view.inspect', inspected);
+    assert.deepEqual(inspected.components[0].sampleRows, [['Task from an event link']]);
     // Notifications are written by a background pump.
     let inbox = await command(call, 'notification.inbox');
     for (let tries = 0; tries < 40 && !inbox.entries.some(({ event }) => event.target.id === task.id); tries++) {
