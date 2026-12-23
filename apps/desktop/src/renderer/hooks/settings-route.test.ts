@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { legacySettingsRoute, readWorkspaceContext, sectionsFor } from './workspace-context.ts';
+import { legacySettingsRoute, readWorkspaceContext, sectionsFor } from '@difm/contracts';
 
 test('retired Settings links redirect without advertising either tab to the assistant', () => {
   assert.equal(legacySettingsRoute('#/settings?tab=memory'), '#/memory');

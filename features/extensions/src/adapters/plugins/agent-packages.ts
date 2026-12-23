@@ -25,7 +25,7 @@ export function bindAgentPackages({ userData }: { userData: string }) {
     formatPluginToolPointer: ({ pluginId, skill }) => `Use read_installed_plugin with id ${pluginId}${skill ? ` and skill ${skill}` : ''}.`,
     fetch: unbound, outboundGuard: { assertAllowed: unbound },
     mcpProvisioning: { provision: unbound, setEnabled: unbound, remove: unbound, notifyRosterChanged: unbound },
-  });
+  }, { includeLoginProxyServers: true });
   const bundledReader = lifecycle.createBundledSourceArchiveReader({});
   return {
     rank: lifecycle.rankInstalledAgentPlugins,

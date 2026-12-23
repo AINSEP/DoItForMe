@@ -114,7 +114,7 @@ test('undo.apply: a declined assistant undo of a duplicate names the copy and ke
   let trashed = 0;
   const { registry, cards } = setup({ id: 'doc.duplicate', title: '', name: /./u, input: {},
     bind: (sink) => office(sink, () => { trashed += 1; }, 'doc.duplicate') });
-  registerActivityHistory(ports({ registry, list: () => [], listForChat: () => [], redactTool: (value: unknown) => value }));
+  registerActivityHistory<CalendarCaller>(ports({ registry, list: () => [], listForChat: () => [], redactTool: (value: unknown) => value }));
   const caller: CalendarCaller = ports({ actor: 'agent', origin: 'ai-run', scope: 'other', turn: 'turn', historyAccess: () => true });
   await registry.invoke('doc.duplicate', { officeId: uuid, revision: 1 }, caller);
   await assert.rejects(registry.invoke('undo.apply', {}, caller));
@@ -132,7 +132,7 @@ test('visualization.change: the card for a chart with no name or title uses the 
     JSON.stringify({ chart: { style: 'bar', rows: [{ name: 'Jan', value: 12 }, { name: 'Feb', value: 18 }] } }));
   const charts = createSavedCharts({ db, changed: () => {}, newId: randomUUID, views: ports({}) });
   const { registry, cards } = setup({ id: 'visualization.change', title: '', name: /./u, input: {},
-    bind: (sink) => registerSavedChartCommands(ports(sink), charts) });
+    bind: (sink) => registerSavedChartCommands<CalendarCaller>(ports(sink), charts) });
   await assert.rejects(registry.invoke('visualization.change', { action: 'trash', id: uuid },
     ports({ actor: 'agent', origin: 'ai-run', scope: 'other', turn: 'turn' })));
   assert.match(cards[0]?.detail ?? '', /^Jan, Feb\n/u);

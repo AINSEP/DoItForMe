@@ -79,12 +79,12 @@ function useCatalogApp(ui: ExtensionUi, target?: string) {
   return match?.id === target ? match : undefined;
 }
 
-function PermissionRow({ ui, target, app, missing, change, useAppNameHook = useAppName }: {
-  target: string; app?: AllowableApp; missing: boolean; change: Change; useAppNameHook?: typeof useAppName;
+function PermissionRow({ ui, target, app, missing, change, useAppNameHook = useAppName, useCatalogAppHook = useCatalogApp }: {
+  target: string; app?: AllowableApp; missing: boolean; change: Change; useAppNameHook?: typeof useAppName; useCatalogAppHook?: typeof useCatalogApp;
 } & { ui: ExtensionUi }) {
   const { useT } = ui;
   const t = useT();
-  const catalog = useCatalogApp(ui, missing ? target : undefined);
+  const catalog = useCatalogAppHook(ui, missing ? target : undefined);
   const label = useAppNameHook({ ui, app: app ?? catalog, fallback: target });
   const name = missing ? t('{name} (Not installed)', { name: label }) : label;
   return <li>
