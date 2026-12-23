@@ -1,6 +1,7 @@
 import type { TaskUi } from '../ui.ts';
-import { useState, type FormEvent } from 'react';
-import { taskStatuses, todoTypeId, type ListedTaskType, type Task, type TaskStatus, type TasksBridge } from '@difm/contracts';
+import { useState, type FormEvent, type ReactNode } from 'react';
+import { taskStatuses, todoTypeId, type ListedTaskType, type Task, type TaskDependency, type TaskStatus, type TasksBridge } from '@difm/contracts';
+import { TaskDependencies } from './TaskDependencies.tsx';
 import { displayStatus } from './TaskBoard.tsx';
 
 type EditorProps = { bridge: TasksBridge; types: readonly ListedTaskType[]; task?: Task | undefined; onClose: () => void; onSave: (id: string) => void };
@@ -41,8 +42,8 @@ function StatusEvidence({ ui, status, task }: { status: TaskStatus; task: Task |
 
 const essentialFieldKeys = new Set(['priority', 'due-date']);
 
-function TaskEditorFields({ ui, type, task, status, onStatus }: {
-  type: ListedTaskType; task: Task | undefined; status: TaskStatus; onStatus: (status: TaskStatus) => void;
+function TaskEditorFields({ ui, type, task, status, onStatus, dependenciesField }: {
+  type: ListedTaskType; task: Task | undefined; status: TaskStatus; onStatus: (status: TaskStatus) => void; dependenciesField: ReactNode;
 } & { ui: TaskUi }) {
   const { Disclosure, usePluginText, useT } = ui;
   const t = useT();
@@ -53,6 +54,7 @@ function TaskEditorFields({ ui, type, task, status, onStatus }: {
   return <>
     <label className="difm-task-wide">{t('Title')}<input name="title" required maxLength={120} data-jini-autofocus defaultValue={task?.title} /></label>
     {essential.map((field) => <CustomField ui={ui} key={field.key} field={field} task={task} type={type} />)}
+    {dependenciesField}
     <Disclosure defaultOpen={filled || status !== 'new'}>
       <label>{t('Status')}<select value={status} onChange={(event) => onStatus(event.target.value as TaskStatus)}>
         {taskStatuses.map((status) => <option key={status} value={status}>{typeText(displayStatus({ status, type }))}</option>)}
@@ -77,6 +79,14 @@ export function TaskEditor({ ui, bridge, types, task, onClose, onSave }: EditorP
     onType={setType} onStatus={setStatus} onClose={onClose} onSave={onSave} />;
 }
 
+function EditorDependencies({ ui, bridge, task, dependencies, onChange, busy }: {
+  ui: TaskUi; bridge: TasksBridge; task: Task | undefined; dependencies: TaskDependency[] | undefined;
+  onChange: (dependencies: TaskDependency[]) => void; busy: boolean;
+}) {
+  return <TaskDependencies ui={ui} bridge={bridge} taskId={task?.id}
+    value={dependencies ?? task?.waitsFor ?? []} onChange={onChange} disabled={busy} />;
+}
+
 function TaskEditorForm({ ui, bridge, types, task, type, status, onType, onStatus, onClose, onSave }: Omit<EditorProps, 'task'> & {
   task: Task | undefined; type: ListedTaskType; status: TaskStatus; onType: (id: string) => void; onStatus: (status: TaskStatus) => void;
 } & { ui: TaskUi }) {
@@ -84,9 +94,11 @@ function TaskEditorForm({ ui, bridge, types, task, type, status, onType, onStatu
   const i18n = useI18n();
   const { t } = i18n;
   const { error, busy, run } = useTaskAction();
+  const [dependencies, setDependencies] = useState<TaskDependency[]>();
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const input = readForm({ form: new FormData(event.currentTarget), type, status });
+    const input = { ...readForm({ form: new FormData(event.currentTarget), type, status }),
+      dependencyIds: dependencies?.map(({ id }) => id) };
     run({ work: async () => {
       const saved = task ? await ui.invoke('task.update', { id: task.id, ...input }) : await ui.invoke('task.create', { ...input, typeId: type.id });
       onSave(saved.id);
@@ -101,7 +113,8 @@ function TaskEditorForm({ ui, bridge, types, task, type, status, onType, onStatu
         {!task && types.length > 1 && <label>{t('Type')}<select value={type.id} onChange={(event) => onType(event.target.value)}>
           {types.map((type) => <option key={type.id} value={type.id}>{pluginTranslator(type.i18n, i18n)(type.name)}</option>)}
         </select></label>}
-        <TaskEditorFields ui={ui} type={type} task={task} status={status} onStatus={onStatus} />
+        <TaskEditorFields ui={ui} type={type} task={task} status={status} onStatus={onStatus}
+          dependenciesField={<EditorDependencies {...{ ui, bridge, task, dependencies, busy }} onChange={setDependencies} />} />
       </fieldset>
       {error && <p role="alert">{error}</p>}
     </DialogForm>

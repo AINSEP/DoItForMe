@@ -254,6 +254,23 @@ test('Find, open, edit, undo and trash a specific to-do without touching its nei
     }, { workspace: { page: 'tasks', recordId: picked.id } });
   });
 
+test('Set, read, filter and clear prerequisites through the existing task commands',
+  ['task.create', 'task.update', 'task.get', 'task.list', 'task.run'],
+  () => fixture.turn(async (turn) => {
+    const { get, invoke } = mcp(turn);
+    const title = 'Coverage binding';
+    const first = await invoke('task.create', { title: title + ' prerequisite' });
+    const second = await invoke('task.create', { title: title + ' dependent' });
+    await invoke('task.update', { id: second.id, dependencyIds: [first.id] });
+    assert.deepEqual((await get('task.get', task(second.id))).task.waitsFor.map(({ id }) => id), [first.id]);
+    assert.deepEqual((await get('task.list', { query: title, readiness: 'waiting' })).rows.map(({ id }) => id), [second.id]);
+    await assert.rejects(invoke('task.run', { id: second.id }), (error) =>
+      error.message.includes(first.id) && error.message.includes('unfinished'));
+    assert.equal(row('SELECT id FROM task_attempts WHERE task_id=?', second.id), undefined);
+    await invoke('task.update', { id: second.id, dependencyIds: [] });
+    assert.equal((await get('task.list', { query: title, readiness: 'ready' })).total, 2);
+  }));
+
 test('Keep application steps, draft revisions, activity and human status tied to one job',
   ['task.setStep', 'task.saveDraft', 'task.editDraft', 'task.log', 'task.approveDraft', 'task.confirmStatus'],
   () => fixture.turn(async (turn) => {

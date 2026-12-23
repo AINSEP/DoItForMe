@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import type { AttemptState, Definition, TaskWorkspace } from '../core/index.ts';
 import type { Task, TaskType } from '@difm/contracts';
+import type { TaskStatusChanged } from './tasks/dependency-activity.ts';
 import type { createTaskActivity } from './tasks/activity.ts';
 import type { createTaskRecords } from './tasks/records.ts';
 import type { createTaskTypes } from './tasks/types.ts';
@@ -13,6 +14,7 @@ type Ports = {
   types: ReturnType<typeof createTaskTypes>;
   pluginState: Parameters<typeof createTaskTypes>[0]['pluginState'];
   now: () => string;
+  afterStatus: TaskStatusChanged;
 };
 
 const finalStatuses = new Set<Task['status']>(['skipped', 'ready-to-submit', 'submitted', 'follow-up', 'done']);
@@ -41,7 +43,7 @@ function bindTaskSnapshots({ activity, records, types, pluginState }: Ports): Ta
     const type = types.get({ id: task.typeId });
     const plugin = pluginState({ id: type.pluginId });
     return {
-      id, steps: playbookSteps({ type }), drafts: activity.artifacts.list({ id }),
+      id, waitsFor: task.waitsFor, steps: playbookSteps({ type }), drafts: activity.artifacts.list({ id }),
       runnable: plugin?.enabled === true && plugin.taskTypeIds?.includes(type.id) === true &&
         !finalStatuses.has(task.status) && !type.humanStatuses.includes(task.status),
       revision: taskDigest({ text: JSON.stringify([type, plugin?.digest, task.title, task.sourceUrl, task.fields]) }),
@@ -49,11 +51,27 @@ function bindTaskSnapshots({ activity, records, types, pluginState }: Ports): Ta
   };
 }
 
+const restartStatuses: readonly Task['status'][] = ['drafting', 'new', 'screening', 'waiting-on-you'];
+
+function bindTaskStatus({ db, types, now, afterStatus }: Pick<Ports, 'db' | 'types' | 'now' | 'afterStatus'>): TaskWorkspace['status'] {
+  const stored = db.prepare('SELECT type_id AS typeId, status FROM tasks WHERE id = ?');
+  const update = db.prepare('UPDATE tasks SET status = coalesce(?, status), reason = coalesce(?, reason), updated_at = ? WHERE id = ?');
+  return ({ id, state, reason }) => {
+    const task = stored.get(id) as Pick<Task, 'typeId' | 'status'> | undefined;
+    if (!task) throw new Error('This task is unavailable.');
+    const { humanStatuses } = types.get({ id: task.typeId });
+    if (state === 'interrupted' && task.status !== 'in-progress') return;
+    const status = state === 'interrupted' ? restartStatuses.find((candidate) => !humanStatuses.includes(candidate)) : statuses[state];
+    if (status && humanStatuses.includes(status)) throw new Error('This status requires you.');
+    update.run(status ?? null, reason, now(), id);
+    afterStatus({ id, before: task.status, after: status, actor: 'agent' });
+  };
+}
+
 export function bindTaskWorkspace(ports: Ports): TaskWorkspace {
-  const { db, activity, records, types, now } = ports;
+  const { db, activity, records, types } = ports;
   const edit = db.prepare("UPDATE task_artifacts SET content = ? WHERE task_id = ? AND id = ? AND state = 'draft'");
   const approve = db.prepare("UPDATE task_artifacts SET state = 'approved' WHERE task_id = ? AND id = ? AND state = 'draft'");
-  const update = db.prepare('UPDATE tasks SET status = coalesce(?, status), reason = coalesce(?, reason), updated_at = ? WHERE id = ?');
   return {
     read: bindTaskSnapshots(ports),
     save: ({ id, kind, content }) => {
@@ -63,13 +81,7 @@ export function bindTaskWorkspace(ports: Ports): TaskWorkspace {
     },
     edit: ({ id, edits }) => { for (const draft of edits) edit.run(draft.content, id, draft.id); },
     approve: ({ id, draftIds }) => { for (const draftId of draftIds) approve.run(id, draftId); },
-    status: ({ id, state, reason }) => {
-      const task = records.get({ id });
-      const type = types.get({ id: task.typeId });
-      const status = statuses[state];
-      if (status && type.humanStatuses.includes(status)) throw new Error('This status requires you.');
-      update.run(status ?? null, reason, now(), id);
-    },
+    status: bindTaskStatus(ports),
     evidence: (input) => { activity.log(input); },
   };
 }

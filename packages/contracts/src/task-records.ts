@@ -16,8 +16,11 @@ const taskValues = z.strictObject({
   title: label, status: taskStatus, fields: taskFields, sourceUrl: url.nullable(),
   reason: text.nullable(), evidence: text.nullable(),
 });
-export const taskCreateInput = taskValues.partial().required({ title: true }).extend({ typeId: pluginId.default(todoTypeId), due: z.iso.date().optional(), priority: taskPriority.optional() });
-export const taskUpdateInput = taskValues.partial().extend(taskIdInput.shape);
+const dependencyIds = z.array(z.uuid()).optional();
+export const taskDependency = z.strictObject({ id: z.uuid(), title: z.string().nullable(), status: taskStatus.nullable() });
+export type TaskDependency = z.infer<typeof taskDependency>;
+export const taskCreateInput = taskValues.partial().required({ title: true }).extend({ typeId: pluginId.default(todoTypeId), due: z.iso.date().optional(), priority: taskPriority.optional(), dependencyIds });
+export const taskUpdateInput = taskValues.partial().extend({ ...taskIdInput.shape, dependencyIds });
 export const stepInput = taskIdInput.extend({ key: pluginId, state: stepState, notes: text.nullable().optional(), retry: z.boolean().optional() });
 export const draftInput = taskIdInput.extend({ kind: label, content: text, fileRef: text.optional() });
 export const eventInput = taskIdInput.extend({ message: text, evidence: text.optional() });
@@ -30,7 +33,7 @@ export const referenceWriteInput = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('fact'), key: label, value: text, source: label }),
 ]);
 
-export const taskRecord = taskValues.extend({ browserAccess: browserAccessInput.optional(), id: z.uuid(), typeId: pluginId, createdAt: z.string(), updatedAt: z.string() });
+export const taskRecord = taskValues.extend({ browserAccess: browserAccessInput.optional(), waitsFor: z.array(taskDependency).optional(), id: z.uuid(), typeId: pluginId, createdAt: z.string(), updatedAt: z.string() });
 export type Task = z.infer<typeof taskRecord>;
 export type TaskStep = { key: string; state: z.infer<typeof stepState>; attempt: number; notes: string | null };
 export type TaskArtifact = { id: string; kind: string; state: 'draft' | 'approved'; content: string; fileRef: string | null; createdAt: string };

@@ -161,3 +161,19 @@ export const tasksEs = {
   'Set a goal': 'Fijar una meta',
   '{used} of {max} tries': '{used} de {max} intentos',
 };
+
+export const taskDependencyCopy = {
+  label: 'Waits for',
+  add: 'Add prerequisite',
+  remove: 'Remove prerequisite',
+  search: 'Search tasks',
+  unavailable: 'Prerequisite unavailable',
+  loadError: 'The prerequisite list could not load.',
+  noMatches: 'No matching tasks',
+  waiting: 'Waiting for prerequisites',
+  becameReady: 'All prerequisites are done. This task is ready.',
+  linkToSelf: (id: string) => `Task ${id} cannot wait for itself.`,
+  missingLink: (id: string, dependencyId: string) => `Task ${id} cannot wait for unavailable task ${dependencyId}.`,
+  cyclicLink: (id: string, dependencyId: string) => `Task ${id} cannot wait for task ${dependencyId}: that would create a loop.`,
+  blockedRun: (ids: readonly string[]) => 'This task is waiting for unfinished tasks: ' + ids.join(', ') + '.',
+} as const;

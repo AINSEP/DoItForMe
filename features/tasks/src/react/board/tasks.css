@@ -152,3 +152,21 @@
 .difm-task-column .difm-task-name {
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal;
 }
+
+.difm-task-dependencies { min-inline-size: 0; }
+.difm-task-dependency-row, .difm-task-dependency-row ul {
+  display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-1-5); min-inline-size: 0;
+}
+.difm-task-dependency-row > span { color: var(--muted); font-size: var(--text-xs); }
+.difm-task-dependency-row ul { list-style: none; margin: 0; padding: 0; }
+.difm-task-dependency-chip {
+  display: inline-flex; align-items: center; gap: var(--space-1); min-inline-size: 0; max-inline-size: 100%;
+  padding-inline-start: var(--space-2); border-radius: var(--r-pill); border: var(--border-width) solid var(--border);
+  background: var(--surface-2); font-size: var(--text-xs);
+}
+.difm-task-dependency-chip :is(a, span) { min-inline-size: 0; overflow-wrap: anywhere; }
+.difm-task-dependency-chip button { flex: none; }
+.difm-task-dependency-picker { display: grid; max-inline-size: 28rem; gap: var(--space-1); }
+.difm-task-dependency-options { max-block-size: 12rem; overflow-y: auto; }
+.difm-task-dependency-options button { inline-size: 100%; text-align: start; }
+.difm-task-waiting-icon { margin-inline-end: var(--space-1); color: var(--warning); }

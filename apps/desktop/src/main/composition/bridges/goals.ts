@@ -53,6 +53,7 @@ function buildEngine(deps: Deps, launchTask: (input: { id: string; prompt: strin
     changed: () => publishChange({ channel: TASK_CHANNELS.changed }), notify: notifyBlocked(deps),
     subjectExists: (subject) => subject.kind === 'chat' || taskExists(tasks, subject.taskId, deps.report),
     pendingApproval: (subject) => subject.kind === 'task' && tasks.detail({ id: subject.taskId }).execution?.review ? 'approval' : null,
+    interruptedTaskAttempt: (taskId) => tasks.runner.view({ id: taskId }).attempt?.state === 'interrupted',
     runningTaskAttempt: (taskId) => {
       const attempt = tasks.runner.view({ id: taskId }).attempt;
       return attempt?.state === 'running' ? attempt.id : undefined;
@@ -81,7 +82,11 @@ export function bindGoals(deps: Deps) {
   timer.unref();
   return {
     engine,
-    afterRun: ({ id, attemptId }: { id: string; attemptId: string }) => { void engine.settled({ kind: 'task', taskId: id }, attemptId).catch(guard('goals.settle')); },
+    afterRun: ({ id, attemptId }: { id: string; attemptId: string }) => {
+      const attempt = deps.tasks.runner.view({ id }).attempt;
+      if (attempt?.attemptId === attemptId && attempt.state === 'interrupted') engine.interruptTask(id);
+      else void engine.settled({ kind: 'task', taskId: id }, attemptId).catch(guard('goals.settle'));
+    },
     exposeContinue: (run: ContinueRun) => { continueRun = run; void engine.recover().catch(guard('goals.recover')); },
     chatSettled: ({ conversationId }: { conversationId: string }) => { void engine.settled({ kind: 'chat', conversationId }).catch(guard('goals.chat')); },
     stop: () => { clearInterval(timer); },

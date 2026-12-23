@@ -13,7 +13,7 @@ const taskId = '00000000-0000-4000-8000-000000000001';
 const task = { kind: 'task' as const, taskId };
 const cmdCheck = { kind: 'command' as const, commandId: 'pdf.signing_state', input: {}, expect: { path: 'signedCopy', op: 'truthy' as const }, label: 'Signed' };
 
-function setup(over: { facts?: () => { status: string; steps: { state: string }[]; drafts: { state: string }[] } | null; pending?: EnginePorts['pendingApproval']; describe?: CheckPorts['describe']; invoke?: CheckPorts['invoke']; running?: EnginePorts['runningTaskAttempt'] } = {}) {
+function setup(over: { facts?: () => { status: string; steps: { state: string }[]; drafts: { state: string }[] } | null; pending?: EnginePorts['pendingApproval']; describe?: CheckPorts['describe']; invoke?: CheckPorts['invoke']; running?: EnginePorts['runningTaskAttempt']; interrupted?: EnginePorts['interruptedTaskAttempt'] } = {}) {
   const db = new DatabaseSync(':memory:');
   db.exec(goalsDdl);
   let clock = 1_000;
@@ -24,6 +24,7 @@ function setup(over: { facts?: () => { status: string; steps: { state: string }[
   const checks = createGoalChecks({ task: over.facts ?? (() => ({ status: 'new', steps: [{ state: 'todo' }], drafts: [] })),
     describe: over.describe ?? (() => ({ risk: 'read' })), invoke: over.invoke ?? (async (_id, _input, creator) => { callers.push(creator); return { signedCopy: null }; }) });
   const engine = createGoalEngine({ store, checks, now: () => clock, newId: () => `00000000-0000-4000-8000-0000000001${String(++n).padStart(2, '0')}`, changed: () => {},
+    ...(over.interrupted && { interruptedTaskAttempt: over.interrupted }),
     pendingApproval: over.pending ?? (() => null), subjectExists: () => true, runningTaskAttempt: over.running ?? (() => 'attempt-1'), timeoutMs: 50,
     launch: { task: async ({ attemptNo, prompt }) => { launches.push({ attemptNo, prompt }); return { taskAttemptId: `attempt-${attemptNo}` }; } } });
   return { db, engine, store, launches, callers, tick: (ms: number) => { clock += ms; } };
@@ -67,6 +68,27 @@ test('restart: recover launches a reserved attempt exactly once', async () => {
   await engine.recover();
   await engine.recover();
   assert.equal(launches.length, 1);
+});
+
+test('restart blocks a reserved continuation when its task has an interrupted run', async () => {
+  const { engine, store, launches } = setup({ running: () => undefined, interrupted: () => true });
+  const { id } = engine.set(spec(), { caller: 'agent', scope: 's' });
+  store.update(store.get(id)!, { state: 'continuing', attemptsUsed: 2 });
+  store.reserve(id, 2);
+  await engine.recover();
+  await engine.recover();
+  assert.equal(launches.length, 0);
+  const view = engine.view(id);
+  assert.equal(view.stopReason, 'blocked:uncertain-write');
+  assert.equal(view.attempts.at(-1)?.outcome, 'interrupted');
+});
+
+test('interrupting a live task goal does not launch its next attempt', () => {
+  const { engine, launches } = setup();
+  const { id } = engine.set(spec(), { caller: 'agent', scope: 's' });
+  engine.interruptTask(taskId);
+  assert.equal(engine.view(id).stopReason, 'blocked:uncertain-write');
+  assert.equal(launches.length, 0);
 });
 
 test('stale evidence is stored but changes nothing', async () => {

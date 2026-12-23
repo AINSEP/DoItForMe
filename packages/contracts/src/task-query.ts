@@ -8,6 +8,7 @@ export const workspaceTimeZone = z.string().max(80).refine((timeZone) => {
 
 export const taskQueryInput = taskListInput.extend({
   status: taskStatus.or(z.literal('open')).optional().describe('An exact status, or open to exclude done, skipped and submitted tasks.'),
+  readiness: z.enum(['ready', 'waiting']).optional().describe('Filter by whether all prerequisite tasks are done.'),
   timeZone: workspaceTimeZone.optional(),
 });
 export type TaskQuery = z.infer<typeof taskQueryInput>;
