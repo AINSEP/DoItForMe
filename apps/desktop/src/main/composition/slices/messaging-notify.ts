@@ -1,3 +1,4 @@
+import { bindLoopbackWebhook } from '../transport/loopback-webhook.ts';
 import { wirePhoneRuns } from '../bridges/phone-chat.ts';
 import { phoneArtifactCommand } from '@difm/chat/tools';
 import { vaultStatusUse } from '../bridges/vault-ports.ts';
@@ -66,7 +67,7 @@ export function bindMessagingNotify({ ports, integrations, values, conversations
   const { phone, phoneArtifacts } = wirePhoneRuns({ ports, ...phonePorts });
   const audio = wireAudio({ report, registry, db, values, ipcMain, assertSender, packages, call: mcp.callPlugin, refs: pluginRefs, secrets: vaultStatusUse(secrets),
     changed: () => { publishChange({ channel: audioChannels.changed }); publishChange({ channel: PLUGIN_CHANNELS.changed }); } });
-  const messaging = startDesktopMessaging({ db, audio, report,
+  const messaging = startDesktopMessaging({ db, audio, report, openListener: bindLoopbackWebhook,
     listChannels: () => packages.list().flatMap(({ id, name, bundled, contributions, i18n }) => bundled && contributions?.channel
       ? [{ id, name, config: contributions.channel, i18n }] : []),
     channelEnabled: (id) => packages.enabled({ id }),

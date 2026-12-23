@@ -96,6 +96,7 @@
     "@jini-ai/db": "0.7.47",
     "@jini-ai/desktop-host": "0.7.47",
     "@jini-ai/diagnostics": "0.7.47",
+    "@jini-ai/http-kit": "0.7.47",
     "@jini-ai/infra": "0.7.47",
     "@jini-ai/integrations": "0.7.47",
     "@jini-ai/mcp": "0.7.47",
