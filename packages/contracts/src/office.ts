@@ -4,7 +4,9 @@ import { QueryParams } from './query-params.js';
 import type { LibraryItem } from './library-model.js';
 
 export const officeKind = z.enum(['Document', 'Spreadsheet']);
-export const officeTitle = z.string().trim().min(1).max(120);
+/** As long as a note title, because a quick note shares its title with the Notes page. */
+export const officeTitleLimit = 160;
+export const officeTitle = z.string().trim().min(1).max(officeTitleLimit);
 const id = z.uuid();
 const target = z.strictObject({ id, revision: z.number().int().positive() });
 export const officeCommand = z.discriminatedUnion('type', [

@@ -199,4 +199,13 @@ test('undoing a quick note keeps the title the owner gave it on the Notes page',
   const undone = ports<{ undone: string[]; skipped: unknown[] }>(await registry.invoke('undo.apply', {}, { ...caller, turn: 'undo-rename' }));
   assert.deepEqual([undone.undone, undone.skipped.length], [[], 1]);
   assert.equal(titleOf(renamed.id), 'Owner edit');
+
+  // The Notes page allows longer titles than Office used to.
+  const long = await create('write-long');
+  const longTitle = 'Long '.repeat(32).trim();
+  notes.mutate({ id: long.id, title: longTitle });
+  assert.equal(catalog.get(long.id).title, longTitle);
+  await registry.invoke('doc.rename', { id: long.id, revision: long.revision, title: 'Short' }, { ...caller, turn: 'rename-long' });
+  await registry.invoke('undo.apply', {}, { ...caller, turn: 'undo-long' });
+  assert.equal(titleOf(long.id), longTitle);
 });
