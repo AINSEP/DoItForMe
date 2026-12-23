@@ -5,7 +5,7 @@ const field = (markdown: string, name: string) => new RegExp(`^${name}:[ \\t]*["
 
 /** A skill row reads as its name and description, not as the raw file. */
 export function skillTitle(event: LearningEvent) {
-  const description = field(event.afterText ?? '', 'description');
+  const description = field(event.afterText ?? event.beforeText ?? '', 'description');
   const name = event.targetKey.replace(/^[a-z-]+:/u, '');
   return description ? `${name}: ${description}` : name;
 }

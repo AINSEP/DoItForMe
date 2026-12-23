@@ -493,6 +493,7 @@ test('Views samples list the built-in samples and load fresh editable copies, sa
 
 test('Playground canvas places, moves, removes and restores a card, then saves, finds, edits and reopens it by notes',
   ['playground.canvas.list', 'playground.canvas.add', 'playground.canvas.move', 'playground.canvas.remove', 'playground.canvas.restore',
+    'playground.canvas.undo', 'playground.canvas.redo',
     'visualization.saveCard', 'visualization.search', 'visualization.open'], () => fixture.turn(async (turn) => {
     const { invoke, get } = tools(turn);
     const spec = { chart: { style: 'bar', title: 'Pier tickets', rows: [{ name: 'Mon', value: 4 }, { name: 'Tue', value: 9 }] } };
@@ -507,6 +508,13 @@ test('Playground canvas places, moves, removes and restores a card, then saves, 
     const board = await get('playground.canvas.list');
     assert.equal(board.columns, 24);
     assert.deepEqual(board.cards.find((card) => card.id === first.id), { id: first.id, spec, x: 2, y: 9, w: 10, h: 10 });
+    const place = () => ({ ...row('SELECT x, y, w, h FROM playground_canvas WHERE id = ?', first.id) });
+    await invoke('playground.canvas.move', { id: first.id, x: 0, y: 30 });
+    assert.equal((await invoke('playground.canvas.undo', {})).status, 'undone');
+    assert.deepEqual(place(), { x: 2, y: 9, w: 10, h: 10 });
+    assert.equal((await invoke('playground.canvas.redo', {})).status, 'redone');
+    assert.deepEqual(place(), { x: 0, y: 30, w: 10, h: 10 });
+    await invoke('playground.canvas.undo', {});
     await invoke('playground.canvas.remove', { id: decoy.id });
     assert.equal((await get('playground.canvas.list')).cards.some((card) => card.id === decoy.id), false);
     await invoke('playground.canvas.restore', { id: decoy.id });

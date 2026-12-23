@@ -758,11 +758,17 @@
     "ipc difm:commands:invoke/playground.canvas.move": {
       "tools": ["playground.canvas.move"]
     },
+    "ipc difm:commands:invoke/playground.canvas.redo": {
+      "tools": ["playground.canvas.redo"]
+    },
     "ipc difm:commands:invoke/playground.canvas.remove": {
       "tools": ["playground.canvas.remove"]
     },
     "ipc difm:commands:invoke/playground.canvas.restore": {
       "tools": ["playground.canvas.restore"]
+    },
+    "ipc difm:commands:invoke/playground.canvas.undo": {
+      "tools": ["playground.canvas.undo"]
     },
     "ipc difm:commands:invoke/visualization.open": {
       "tools": ["visualization.open"]
@@ -1985,6 +1991,12 @@
       ],
       "note": "Retires a saved skill after the owner approves it."
     },
+    "ipc difm:skills:request/export": {
+      "tools": [
+        "skill.export"
+      ],
+      "note": "Share as a file, on a learned skill's version history."
+    },
     "ipc difm:skills:request/history": {
       "tools": [
         "skill.history"
@@ -2888,6 +2900,7 @@
         "learning.get",
         "learning.undo",
         "learning.undo_group",
+        "learning.curate",
         "learning.edit",
         "learning.decide",
         "learning.settings.get",
@@ -3167,6 +3180,8 @@
         "playground.canvas.move",
         "playground.canvas.remove",
         "playground.canvas.restore",
+        "playground.canvas.undo",
+        "playground.canvas.redo",
         "visualization.saveCard"
       ]
     },
@@ -4415,6 +4430,12 @@
       "tools": [
         "deck.undo"
       ]
+    },
+    "ipc difm:commands:invoke/chat.usage": {
+      "tools": [
+        "chat.usage"
+      ],
+      "note": "Settings, AI agent: the closed Chat usage section reads the same totals."
     },
     "ipc difm:commands:invoke/diagnostics.memory.get": {
       "tools": ["diagnostics.memory.get"],

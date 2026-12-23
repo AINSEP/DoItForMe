@@ -19,6 +19,12 @@ export type LearningEngine = {
   proposeSkill?: (turn: SettledTurn) => Promise<unknown>;
 };
 
+const reviewNotice = '[difm] Learning review failed.';
+const tidyNotice = '[difm] Skill tidy-up failed.';
+function logLearning(notice: string, error: unknown) {
+  console.warn(notice, error instanceof Error ? error.message : 'error');
+}
+
 const clip = (text: string) => redactSecrets({ input: text }).slice(0, 4_000);
 
 export function readExchange(messages: readonly Message[], turn: Pick<SettledTurn, 'messageId' | 'runId'>): (ReviewExchange & { successfulTurns: number; userMessageId: string }) | undefined {
@@ -73,11 +79,15 @@ export async function bindLearning({ db, file, memory, registry, loadMessages, c
     /** Called once the chat engine is ready. Reviews only start after this. */
     attachEngine: (next: LearningEngine) => {
       engine = next;
-      reviewer = createReviewer({ service, report: (error) => { console.warn('[difm] Learning review failed.', error instanceof Error ? error.message : 'error'); },
+      reviewer = createReviewer({ service, report: (error) => logLearning(reviewNotice, error),
         exchange: async (turn) => readExchange(await Promise.resolve(loadMessages({ conversationId: turn.conversationId })), turn),
         models: async (agentId) => engineModels(next.agents(), agentId, next.selection()), run: next.run, proposeSkill: next.proposeSkill });
     },
-    onSettled: (turn: SettledTurn) => { reviewer?.onSettled(turn); },
+    onSettled: (turn: SettledTurn) => {
+      reviewer?.onSettled(turn);
+      // Tidying learned skills must never fail the finished turn.
+      try { service.curateIfDue(); } catch (error) { logLearning(tidyNotice, error); }
+    },
     drain: async () => { await reviewer?.drain(); },
   };
 }

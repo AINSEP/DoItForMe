@@ -14,7 +14,7 @@ import { redactChatCredentials } from '@difm/contracts';
 import type { createChatTransport } from './chat-transport.js';
 import type { useAgentInventory } from './use-agent-inventory.js';
 import type { useAgentPicker } from './use-agent-picker.js';
-import type { useSessionChats } from './use-session-chats.js';
+import { sampleStep, type useSessionChats } from './use-session-chats.js';
 import { focusMessage } from './ChatHistorySearch.js';
 import type { HistoryUi } from './PastChats.js';
 import type { RedactDraft } from './chat-actions.js';
@@ -23,6 +23,7 @@ import type { ChatApprovalNotice } from './ChatApproval.js';
 import { noteInsertedText, notingInsertions, useNotingAgentControl } from './typed-mark.js';
 import type { ChatProgressLine } from './ChatProgress.js';
 import { LIBRARY_PANEL_ID } from '@difm/contracts';
+import { ChatSteps, ChatStepsStatus } from './ChatSteps.js';
 import './chat-agent-picker.css';
 
 const discovery = [
@@ -71,7 +72,7 @@ export type ChatPanelUi<B extends ChatBridge, R> = PanelRoom & {
   ChatApprovalNotice: ComponentType<Omit<Parameters<typeof ChatApprovalNotice>[0], 'useTranslate' | 'Glyph'>>;
   ChatQueueBoundary: ComponentType<Omit<Parameters<typeof import('./ChatQueue.js').ChatQueueBoundary>[0], 'readContext'>>;
   ChatQueueFooter: ComponentType<{ busy: boolean }>;
-  ChatRetry: ComponentType<{ busy: boolean }>;
+  ChatRetry: ComponentType<{ busy: boolean; failure?: Transport['failure'] }>;
   DesktopChatSurfaces: ComponentType<{ transport: Transport; children: ReactNode; approvals?: ChatBridge['approvals']; conversationId?: string }>;
 };
 
@@ -106,8 +107,8 @@ function useChatDiscovery({ meeting, canChooseReferences, useT, openPage }: { me
     referencesOpen, closeReferences: () => setReferencesOpen(false) };
 }
 
-function ChatTurnStatus<B extends ChatBridge, R>({ transport, busy, ui }: { transport: Transport; busy: boolean; ui: ChatPanelUi<B, R> }) {
-  return <><ui.ChatProgressLine progress={transport.progress} busy={busy} /><ui.ChatRetry busy={busy} /></>;
+function ChatTurnStatus<B extends ChatBridge, R>({ transport, busy, messages, ui }: { transport: Transport; busy: boolean; messages: Session['messages']; ui: ChatPanelUi<B, R> }) {
+  return <><ui.ChatProgressLine progress={transport.progress} busy={busy} /><ui.ChatRetry busy={busy} failure={transport.failure} /><ChatStepsStatus messages={messages} useT={ui.useT} /></>;
 }
 
 /** Pages such as Design prepare a request and drop it in the composer for the owner to review and send. */
@@ -157,13 +158,13 @@ function AssistantPane<B extends ChatBridge, R>({ ui, useDiscovery, useCompose, 
       agentPluginsMode={agentPluginsMode} toolCallDisplay="collapsed" showUsageLine={false} header={header}
       placeholder={t('Ask the assistant to do something…')}
       emptyState={<h1 className="difm-chat-welcome">{t('What can I help you with?')}</h1>}
-      {...fileAccess} composerHandle={composer}
+      {...fileAccess} composerHandle={composer} leadingAccessory={<ChatSteps messages={session.messages} busy={busy} useT={ui.useT} />}
       composerSlots={{ discoveryGroups, onDiscoverySelect,
         footerLeadingAccessory: <>{meeting?.indicator}{voice.controls}<ui.ChatSkillMark busy={busy} messages={session.messages} conversationId={conversationId} /></> }}
       footer={<div className="difm-chat-notices">
         {voice.status}
         {meeting?.message}
-        <ChatTurnStatus ui={ui} transport={transport} busy={busy} />
+        <ChatTurnStatus ui={ui} transport={transport} busy={busy} messages={session.messages} />
         {ui.ChatMemoryReceipt && <ui.ChatMemoryReceipt messages={session.messages} />}
         <ui.ChatQueueFooter busy={busy} />
         <ChatNotices ui={ui} notices={[reviewError, inventory.error, session.error, picker.saveError ? t('Could not save your agent selection.') : null]} />
@@ -214,9 +215,11 @@ type Sample = { prompt: string };
 function useSampleChat({ sample, session, busy }: { sample?: Sample; session: Session; busy: boolean }) {
   const handled = useRef<Sample | undefined>(undefined);
   useEffect(() => {
-    if (!sample || handled.current === sample || busy || session.loading) return;
+    if (!sample || handled.current === sample) return;
+    const step = sampleStep({ prompt: sample.prompt, busy, loading: session.loading, empty: !session.messages.length });
+    if (step === 'wait') return;
     handled.current = sample;
-    session.createSample(sample.prompt);
+    if (step === 'create') session.createSample(sample.prompt);
   }, [sample, busy, session]);
 }
 

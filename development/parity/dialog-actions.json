@@ -141,6 +141,11 @@
       "reason": "transport",
       "note": "Shared dialog frame; the components that use it are listed with their own actions."
     },
+    "dialog features/extensions/src/react/Connectors.tsx#AddConnector": {
+      "tools": [
+        "integration.remove"
+      ]
+    },
     "dialog features/extensions/src/react/ExternalMcpPanel.tsx#RemoveMcpSource": {
       "tools": [
         "integration.remove"
@@ -173,7 +178,8 @@
     "dialog features/extensions/src/react/skills/SkillDialogs.tsx#SkillHistoryDialog": {
       "tools": [
         "skill.history",
-        "skill.rollback"
+        "skill.rollback",
+        "skill.export"
       ]
     },
     "dialog features/library-media/src/react/files/CardActions.tsx#TrashDialog": {

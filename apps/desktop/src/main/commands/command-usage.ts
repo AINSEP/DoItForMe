@@ -8,6 +8,7 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'skill.rollback': 'Request approval to bring back an earlier skill version from skill.history.',
   'skill.archive': 'Request approval to retire a saved skill; skill.restore brings it back.',
   'skill.restore': 'Request approval to bring an archived skill back.',
+  'skill.export': 'Save a skill made from chat as a file in Library, to give to a teammate. They add it with "Add a skill".',
   'task.list': 'Find matching tasks before choosing an ID. The open filter excludes done, skipped and submitted tasks.',
   'task.get': 'Inspect one task before editing its steps or drafts. Use the task ID from task.list.',
   'task.open': 'Show the user a task or filtered board. Use task.get for the underlying details.',
@@ -180,6 +181,7 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'calendar.moveTask': 'Change a task due date on the calendar. Supply the task UUID and an ISO date.',
 
   'chat.history': 'Load the current conversation transcript. An agent cannot read another conversation by ID here.',
+  'chat.usage': 'Totals of tokens and engine-reported cost. Always say when turnsWithoutTokens is above zero, and never present costUsd as a bill.',
   'chat.rename': 'Change one conversation title using its chat ID. Supply a nonblank title.',
   'chat.delete': 'Move a conversation and its transcript to Trash by chat ID.',
   'chat.excludeAgentPlugins': 'Change plugin exclusions for one chat. Send the full list or an empty array to re-enable all.',
@@ -197,6 +199,7 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'learning.get': 'Inspect one learning entry and its origin. Use the entry ID from learning.feed.',
   'learning.undo': 'Reverse a learned addition or restore the previous text of an edit. Use the learning entry ID.',
   'learning.undo_group': 'Reverse everything learned from one reply. Use the ID of any entry from that reply.',
+  'learning.curate': 'Start the tidy-up of learned skills and report it. Read earlier results with learning.feed, kind curator.',
   'learning.edit': 'Correct an applied or pending entry. Keep replacement text within 500 characters.',
   'learning.decide': 'Request confirmation to accept or reject a pending entry. Look up pending IDs with learning.feed.',
   'learning.settings.get': 'Check automatic learning, review usage and limits before changing settings.',
@@ -288,6 +291,8 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'playground.canvas.move': 'Reposition or resize an existing card. Supply its card ID and both grid coordinates.',
   'playground.canvas.remove': 'Remove one card from the canvas. Keep its card ID for restoration.',
   'playground.canvas.restore': 'Return a removed card to the canvas by its original card ID.',
+  'playground.canvas.undo': 'Undo the latest canvas change, by the user or the assistant.',
+  'playground.canvas.redo': 'Redo the latest undone canvas change.',
 
   'navigation.open': 'Navigate to a specific page or item. Use either item or entity for a target.',
   'navigation.reload': 'Refresh the current page without choosing a new destination.',

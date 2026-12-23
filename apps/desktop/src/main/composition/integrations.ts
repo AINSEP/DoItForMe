@@ -27,7 +27,7 @@ import { measureMainWork } from './diagnostics/stall-watchdog.ts';
 export async function createDesktopIntegrations({ env, approve, approveActive, ...ports }: ServicePorts & { approve: ChatAgUi['approve']; approveActive: ActiveChatApproval }) {
   const { userData, appVersion, shell, window, fetch } = ports;
   registerAppVersionIpc({ ipcMain: ports.ipcMain, app: { getVersion: () => appVersion }, isTrustedFrame: ports.sender.isTrustedFrame });
-  const { db, file } = openDesktopDatabase({ userData, name: 'app.db' });
+  const { db, file } = openDesktopDatabase({ userData, name: 'app.db' }, { diagnostics: ports.diagnostics });
   await initializeAppStorage({ db, file, report: ports.diagnostics?.record });
   await removeLeftoverWorkFolders({ userData, report: ports.diagnostics?.record });
   const values = createAppValues({ db });

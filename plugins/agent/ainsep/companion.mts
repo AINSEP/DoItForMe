@@ -55,7 +55,9 @@ export async function readCompanion(evalRoot?: string) {
     const available = await Promise.all([access(launch.command, constants.X_OK), access(launch.args[0], constants.R_OK)]).then(() => true, () => false);
     return { installed: true, bridgeVersion, launch: available ? launch : undefined };
   } catch (error) {
-    return { installed: (error as NodeJS.ErrnoException).code !== 'ENOENT', bridgeVersion: null };
+    const installed = (error as NodeJS.ErrnoException).code !== 'ENOENT';
+    // The error is returned only when a companion is there and could not be read, so the caller can record it.
+    return { installed, bridgeVersion: null, ...(installed && { error }) };
   }
 }
 

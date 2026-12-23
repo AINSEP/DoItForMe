@@ -21,6 +21,8 @@ export function bindSkillReview({ skills, learning, changed }: { skills: Skills;
         return { id, key, name, before, after } satisfies SkillReview;
       }
       case 'history': return skills.history(request.key, request.versionId);
+      // Registered on its own as skill.export, because saving the file needs the caller.
+      case 'export': throw new Error('Skill export runs as skill.export.');
       default: await changeSkill({ request, skills, learning }); changed();
     }
   };

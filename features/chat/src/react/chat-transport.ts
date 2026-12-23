@@ -2,6 +2,7 @@ import { interpolate } from '@jini-ai/core/text';
 import { pageReloadEvent, renderRecoveryEvent } from '@difm/contracts';
 import { isAgentPageDestination } from '@difm/contracts';
 import { createChatProgress } from './chat-progress.js';
+import { createEngineFailure } from './engine-failure.js';
 import { takeTyped } from './typed-mark.js';
 import { mayMovePage } from './chat-on-screen.js';
 
@@ -274,11 +275,13 @@ export function createChatTransport({ bridge, threadId, onReply, answer, failed,
 }) {
   const { cancel } = bridge;
   const progress = createChatProgress();
+  const failure = createEngineFailure();
   let stopWork: Promise<void> | undefined;
   let spoken: ReturnType<typeof trackReply> | undefined;
   const segment = (params: SegmentInput): Promise<{ runId: string }> =>
     observeSegment({ bridge, answer, failed, t: copy().t, ...params, observeReply: (event) => {
       progress.observe(event);
+      failure.observe(event);
       params.frame?.(event);
       if (shouldTrackReply(params.wire)) spoken?.(event);
       if (completedReply(event) || event.type === EventType.RUN_ERROR) spoken = undefined;
@@ -297,6 +300,7 @@ export function createChatTransport({ bridge, threadId, onReply, answer, failed,
       await stopWork;
       const wire = startInput({ input, threadId: input.conversationId ?? threadId, copy: copy() });
       spoken = onReply ? trackReply(wire, onReply) : undefined;
+      failure.start(input.agentId ?? '');
       const stop = () => { void stopRun(wire.runId).catch((error: unknown) => { failed?.(error); }); };
       return startRecoverableTurn({ segment, wire, input, handlers, stop, replay: () => {
         spoken = onReply ? trackReply(wire, onReply) : undefined;
@@ -313,5 +317,5 @@ export function createChatTransport({ bridge, threadId, onReply, answer, failed,
     fetchRunStatus: async () => null,
   };
 
-  return Object.assign(transport, { progress });
+  return Object.assign(transport, { progress, failure });
 }

@@ -1,11 +1,13 @@
 import type { LearningEvent } from '@difm/contracts/learning';
+import { curatorUndoPlan, decideCurator } from './curator.js';
 import { eventOf, guarded, LearningError, recordEvent, type LearningContext, type UndoPlan } from './context.js';
 import { decideSkill, skillUndoPlan } from './skill-changes.js';
 
 const originalText = (text: string | null) => text?.replace(/\r\n?/gu, '\n').trim();
 
 function undoPlan(ctx: LearningContext, event: LearningEvent): UndoPlan {
-  if (event.status !== 'applied' || event.kind === 'curator') return { refusal: 'Only an applied change can be undone.' };
+  if (event.status !== 'applied') return { refusal: 'Only an applied change can be undone.' };
+  if (event.kind === 'curator') return curatorUndoPlan(ctx, event);
   return event.kind === 'skill' ? skillUndoPlan(ctx, event) : memoryUndoPlan(ctx, event);
 }
 
@@ -61,6 +63,7 @@ export function decideEvent(ctx: LearningContext, { id, accept }: { id: string; 
   const event = eventOf(ctx, id);
   if (event.status !== 'pending') throw new LearningError('This entry is not waiting for review.');
   if (event.kind === 'skill') return decideSkill(ctx, event, accept);
+  if (event.kind === 'curator') return decideCurator(ctx, event, accept);
   const current = ctx.store.memory(event.targetKey);
   if (!current || current.state !== 'candidate') throw new LearningError('The memory behind this entry is gone.');
   guarded(() => ctx.memory.decide({ id: current.id, accept }));

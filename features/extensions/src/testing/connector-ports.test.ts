@@ -8,11 +8,12 @@ import type { IntegrationActions } from '../react/ui-actions.ts';
 const entry = { id: 'directory:example', name: 'example', publisher: 'Example', title: 'Example', description: 'An example.', version: '1',
   transport: 'remote', remoteUrl: 'https://mcp.example.com/mcp', auth: 'oauth', requiredHeaders: [], verifiedPublisher: true, source: 'curated' } as const;
 
-function store({ signInFails = false } = {}) {
+function store({ signInFails = false, agree = true } = {}) {
   const sources: McpSourceView[] = [];
   const added: McpSourceInput[] = [];
   const signIns: string[] = [];
   const messages: string[] = [];
+  const asked: string[] = [];
   const bridge = {
     list: async () => [...sources],
     runSearch: async () => ({ listings: [entry], nextCursor: null, problems: [] }),
@@ -27,9 +28,11 @@ function store({ signInFails = false } = {}) {
       const at = sources.findIndex((source) => source.id === id);
       sources[at] = { ...sources[at]!, status: 'ready' };
     },
+    runRemove: async ({ id }: { id: string }) => { sources.splice(sources.findIndex((source) => source.id === id), 1); },
   } as unknown as IntegrationActions;
-  const ports = createConnectorPorts({ bridge, report: (message) => { messages.push(message); } });
-  return { ...ports, added, signIns, messages };
+  const ports = createConnectorPorts({ bridge, report: (message) => { messages.push(message); },
+    confirmRemove: async ({ label }) => { asked.push(label); return agree; } });
+  return { ...ports, added, signIns, messages, asked };
 }
 
 it('adds a directory card to the server store, signs in, and matches it to the card', async () => {
@@ -54,6 +57,16 @@ it('signs in to a pasted address that requires it, and reports needs_auth when t
   assert.deepEqual(signIns, ['source-1']);
   assert.deepEqual(messages.map(Boolean), [false, true], 'clears the old message, then shows one reason');
   assert.equal((await installer.list())[0]?.status, 'needs_auth');
+});
+
+it('asks before a card removes a server, and keeps it when the answer is no', async () => {
+  for (const agree of [false, true]) {
+    const { installer, asked } = store({ agree });
+    await installer.connect({ listing: entry });
+    await installer.disconnect('source-1');
+    assert.deepEqual(asked, ['Example']);
+    assert.equal((await installer.list()).length, agree ? 0 : 1);
+  }
 });
 
 it('refuses an address that is not https without saving anything', async () => {

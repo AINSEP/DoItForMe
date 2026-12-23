@@ -28,6 +28,15 @@ function learningSkills({ skills, skillLearning, packages, changed }: Ports): Le
     reject: (reviewId) => { skillLearning.reject(reviewId); changed(); },
     restore: (input) => { skills.rollback(input); changed(); },
     archive: ({ key, expectedVersionId }) => { skills.archive(key, expectedVersionId, true); changed(); },
+    unarchive: ({ key, expectedVersionId }) => { skills.archive(key, expectedVersionId, false); changed(); },
+    find: (key) => {
+      const head = skills.head(key);
+      return head && { versionId: head.versionId, text: skills.read(head), archived: Boolean(head.archived) };
+    },
+    learned: () => skills.list().filter(({ key, archived }) => key.startsWith('learned:') && !archived).map(({ key, lastUsedAt, useCount }) => {
+      const { content, versions } = skills.history(key);
+      return { key, text: content, useCount, lastActiveAt: Math.max(lastUsedAt ?? 0, versions[0]?.createdAt ?? 0) };
+    }),
   };
 }
 

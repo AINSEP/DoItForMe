@@ -2,12 +2,14 @@ import { registerPluginActions } from '../../plugins/actions.ts';
 import {
   registerPluginInvocationCommands, buildPluginLayerTools, buildPluginTool, buildAutoPluginTools,
   buildLearnedSkillTool, registerLearnedSkillList, registerSkillCreate,
+  registerSkillExport, type SaveSharedSkill,
 } from '@difm/extensions/tools';
 import type { ChatScopeReader, CommandContribution, CommandRegistrar, PluginDiscoveryGrant } from '@difm/contracts';
 import type { CommandCaller } from '../../commands/service.ts';
 import { APP_DATA_CHANNELS } from '../../../contracts/app-data.ts';
 import { type DesktopRegistry } from '../../commands/service.ts';
 import { skillsChangedChannel } from '../../../contracts/skills.ts';
+import type { DesktopLibrary } from '../bridges/library-resources.ts';
 import { bindSkillLearning } from '../../plugins/skill-learning.ts';
 import { registerSkillLearningIpc } from '../../plugins/skill-learning-ipc.ts';
 import { createPluginPackages, createDesktopAutoPlugins } from '../bridges/extensions-adapters.ts';
@@ -23,10 +25,20 @@ export function bindExtensions(ports: Parameters<typeof registerPluginIpc>[0]) {
   registerSkillImports(ports);
 }
 
-export function wireSkillLearning({ ipcMain, assertSender, registry, publishChange, pluginsChanged, ...ports }:
+/** A shared skill lands in Library like other exports, linked to the chat that asked for it. */
+function saveSharedSkill({ library, files }: DesktopLibrary): SaveSharedSkill {
+  return async ({ name, bytes }, caller) => {
+    const item = await library.save({ name, source: 'artifact',
+      ...(caller.origin === 'renderer' ? {} : { link: { kind: 'chat', targetId: caller.scope } }),
+      stage: ({ name: staged }) => files.stageBytes({ name: staged, bytes }) });
+    return { name: item.name, reference: `LIB:${item.id}`, page: `#/library/${item.id}` };
+  };
+}
+
+export function wireSkillLearning({ ipcMain, assertSender, registry, publishChange, pluginsChanged, sharedFiles, ...ports }:
   Omit<Parameters<typeof registerSkillLearningIpc>[0], 'changed' | 'learning'> &
   Omit<Parameters<typeof bindSkillLearning>[0], 'changed'> & {
-    publishChange: ServicePorts['publishChange']; pluginsChanged: () => void;
+    publishChange: ServicePorts['publishChange']; pluginsChanged: () => void; sharedFiles: DesktopLibrary;
   }) {
   const changed = () => publishChange({ channel: skillsChangedChannel });
   const learning = bindSkillLearning({ ...ports, changed });
@@ -34,6 +46,7 @@ export function wireSkillLearning({ ipcMain, assertSender, registry, publishChan
     changed: () => { changed(); pluginsChanged(); } });
   registerSkillCreate({ registry, skills: ports.skills, changed });
   registerLearnedSkillList(registry, ports.skills);
+  registerSkillExport({ registry, skills: ports.skills, save: saveSharedSkill(sharedFiles) });
   return learning;
 }
 
@@ -46,15 +59,15 @@ export function bindAutoPlugins({ db, packages, values, publishChange }: {
 }
 
 /** Security guidance reviews successful writes and returns its advisory with the command result. */
-export function wirePostWrite({ db, registry, packages, call }: { db: ReturnType<typeof openDesktopDatabase>['db']; packages: ReturnType<typeof createPluginPackages> } & {
-  registry: DesktopRegistry; call: Parameters<typeof bindPostWrite>[0]['call'];
+export function wirePostWrite({ db, registry, packages, call, report }: { db: ReturnType<typeof openDesktopDatabase>['db']; packages: ReturnType<typeof createPluginPackages> } & {
+  registry: DesktopRegistry; call: Parameters<typeof bindPostWrite>[0]['call']; report?: Parameters<typeof bindPostWrite>[0]['report'];
 }) {
-  const postWrite = bindPostWrite({ packages, call, audit: bindPluginAudit(db) });
+  const postWrite = bindPostWrite({ packages, call, audit: bindPluginAudit(db), report });
   registry.observeResults(async ({ id, input, caller, output }) => {
     if (registry.describe(id)?.risk === 'secret') return output;
     const warning = await postWrite({ operation: id, input, runId: caller.turn, signal: caller.signal });
     if (!warning) return output;
-    await showPostWriteWarning(caller.tool?.options?.emitSurface, warning);
+    await showPostWriteWarning(caller.tool?.options?.emitSurface, warning, report);
     return output && typeof output === 'object' && !Array.isArray(output) ? { ...output, warning } : { result: output, warning };
   });
   return postWrite;

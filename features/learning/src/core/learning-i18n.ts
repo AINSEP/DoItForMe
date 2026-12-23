@@ -7,6 +7,7 @@ export const learningEs = {
   'Learned': 'Aprendido',
   'Edited': 'Editado',
   'Archived': 'Archivado',
+  'Archive suggested': 'Se sugiere archivar',
   'Restored': 'Restaurado',
   'Blocked': 'Bloqueado',
   'Blocked by the memory rules': 'Bloqueado por las reglas de memoria',
@@ -15,6 +16,7 @@ export const learningEs = {
   'You asked it to remember': 'Le pediste que lo recordara',
   'Routine review': 'Revisión rutinaria',
   'Tidy-up': 'Limpieza',
+  'Accept to archive this skill. You can undo it.': 'Acepta para archivar esta habilidad. Puedes deshacerlo.',
   'You made this change': 'Hiciste este cambio',
   'The assistant suggested it': 'Lo sugirió el asistente',
   'Could send or change something outside the app': 'Podría enviar o cambiar algo fuera de la app',
@@ -84,5 +86,7 @@ export const learningEs = {
   'Your message held pasted or very long text': 'Tu mensaje tenía texto pegado o muy largo',
   'The chat did not come only from this app': 'El chat no vino solo de esta app',
   'This engine cannot review your words on their own': 'Este motor no puede revisar solo tus palabras',
+  'Not used for a long time': 'No se usa desde hace mucho',
+  'Does much the same as the skill "{name}"': 'Hace casi lo mismo que la habilidad «{name}»',
   'Memory suggestions and skill changes that need your decision.': 'Sugerencias de memoria y cambios de habilidades que esperan tu decisión.',
 } as const;

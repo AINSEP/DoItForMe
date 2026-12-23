@@ -1,4 +1,5 @@
 import { reportSettingsFailure } from './failures.js';
+import { ChatUsagePanel, type ChatUsageUi } from './ChatUsagePanel.js';
 import { AgentIcon } from '@jini-ai/ui';
 import type { useT } from '@jini-ai/ui';
 import { useEffect, useId, useRef, useState } from 'react';
@@ -16,6 +17,7 @@ export type AgentSettingsUi = {
   readGemini: () => Promise<GeminiToolStatus>;
   setupGemini: () => Promise<GeminiToolStatus>;
   openKeys?: () => Promise<unknown>;
+  readUsage: ChatUsageUi['readUsage'];
   mark: (id: `settings-cli-help-${'claude' | 'codex' | 'antigravity'}` | 'settings-execution-local' | 'settings-execution-byok', label: string) => Record<string, string>;
   Glyph: React.ComponentType<{ name: string }>;
 };
@@ -241,5 +243,6 @@ export function AgentSettings(props: AgentSettingsProps) {
     {mode === 'byok' ? <ApiEngineSettings inventory={props.inventory} ui={ui} />
       : ui.usePicker ? <CliInventory {...props} usePicker={ui.usePicker} />
         : <p className="difm-settings-note" role="status">{t('Local CLI settings are unavailable.')}</p>}
+    <ChatUsagePanel ui={ui} />
   </div>;
 }

@@ -21,6 +21,7 @@ export function registerSkillLearningIpc({ registry, ipcMain, assertSender, skil
   const apply = bindSkillReview({ skills, learning, changed });
   for (const input of skillRequest.options) {
     for (const id of actionIds(input.shape.action)) {
+      if (id === 'export') continue; // registerSkillExport owns it.
       if (isAgentSkillAction(id)) {
         registry.register(agentSkillCommand({ id, option: input, skills, apply }));
         continue;

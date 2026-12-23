@@ -99,6 +99,7 @@ function createSkillStore({ db }: { db: DatabaseSync }) {
     },
     /** Newest first. */
     skillEvents: (key: string) => db.prepare("SELECT * FROM learning_events WHERE kind = 'skill' AND target_key = ? ORDER BY rowid DESC").all(key).map(toEvent),
+    curatorEvents: () => db.prepare("SELECT * FROM learning_events WHERE kind = 'curator'").all().map(toEvent),
     /** Skills that were created without the person, so their number can be capped. */
     autoSkillKeys: () => db.prepare("SELECT DISTINCT target_key AS key FROM learning_events WHERE kind = 'skill' AND action = 'added' AND status = 'applied' AND risk = 'safe'")
       .all().map((row) => String(row['key'])),

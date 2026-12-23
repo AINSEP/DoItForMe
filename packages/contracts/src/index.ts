@@ -58,6 +58,7 @@ export * from './chat-choice.js';
 export * from './chat-credentials.js';
 export * from './chat-files.js';
 export * from './chat-search.js';
+export * from './chat-usage.js';
 export * from './phone-runs.js';
 export * from './memory.js';
 export * from './learning.ts';

@@ -92,3 +92,28 @@ export function useChartSearch(canvas: CanvasCommands, query: string, charts?: S
   }, [canvas, text, charts]);
   return { charts: text ? found : charts, failed: Boolean(text) && failed };
 }
+
+export type HistoryDirection = 'undo' | 'redo';
+
+/** Cmd or Ctrl with Z undoes; with Shift as well, or Ctrl+Y, redoes. */
+function historyKey({ metaKey, ctrlKey, altKey, shiftKey, key }: globalThis.KeyboardEvent): HistoryDirection | undefined {
+  if (altKey || !(metaKey || ctrlKey)) return undefined;
+  if (key.toLowerCase() === 'z') return shiftKey ? 'redo' : 'undo';
+  return ctrlKey && !shiftKey && key.toLowerCase() === 'y' ? 'redo' : undefined;
+}
+
+/** Typing fields, dialogs and the developer canvas keep their own undo. */
+const ownUndo = 'input, textarea, select, [contenteditable]:not([contenteditable="false"]), dialog, [role="dialog"], details';
+
+export function useHistoryKeys(run: (direction: HistoryDirection) => void) {
+  useEffect(() => {
+    const down = (event: globalThis.KeyboardEvent) => {
+      const direction = historyKey(event);
+      if (!direction || event.defaultPrevented || (event.target as Partial<Element> | null)?.closest?.(ownUndo)) return;
+      event.preventDefault();
+      run(direction);
+    };
+    window.addEventListener('keydown', down);
+    return () => window.removeEventListener('keydown', down);
+  }, [run]);
+}

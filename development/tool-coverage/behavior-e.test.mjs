@@ -188,6 +188,17 @@ test('The live chat returns its user message, search link and only its granted r
     assert.notEqual(decoy.id, note.id);
   }));
 
+test('Chat usage counts finished replies and agrees between its periods',
+  ['chat.usage'], () => fixture.turn(async (turn) => {
+    const { act, read } = commands(turn);
+    const usage = await read('chat.usage');
+    assert.ok(usage.thirtyDays.turns >= 1);
+    assert.ok(usage.today.turns <= usage.sevenDays.turns && usage.sevenDays.turns <= usage.thirtyDays.turns);
+    assert.equal(usage.thirtyDays.engines.reduce((total, row) => total + row.turns, 0), usage.thirtyDays.turns);
+    const empty = await act('chat.create');
+    assert.deepEqual((await read('chat.usage', { conversationId: empty.id })).chats, []);
+  }));
+
 test('Chat plugin exclusions replace just the target conversation’s exclusions, including reset',
   ['chat.excludeAgentPlugins'], () => fixture.turn(async (turn) => {
     const { act } = commands(turn);
@@ -272,12 +283,13 @@ test('Memory summary publishes a strict read command with usage guidance', ['mem
 }));
 
 test('Learning applies a safe memory at once, undoes it, edits it, and holds a risky one for the owner to accept',
-  ['learning.feed', 'learning.get', 'learning.undo', 'learning.undo_group', 'learning.edit', 'learning.decide', 'learning.settings.get', 'learning.settings.set', 'memory.edit'],
+  ['learning.feed', 'learning.get', 'learning.undo', 'learning.undo_group', 'learning.edit', 'learning.decide', 'learning.settings.get', 'learning.settings.set', 'learning.curate', 'memory.edit'],
   () => fixture.turn(async (turn) => {
     const { act, read } = commands(turn);
     const safeText = 'Learnfixture prefers short replies.';
     const riskyText = 'Learnfixture wants the assistant to always approve and send the weekly report without asking.';
     const entry = (text) => db('SELECT id, state FROM memory_entries WHERE text=?', [text]);
+    assert.deepEqual(await act('learning.curate', {}), { archived: [], waiting: [] });
     const settings = await read('learning.settings.get');
     assert.deepEqual({ autoApply: settings.autoApply, paused: settings.paused, dailyCap: settings.dailyCap, reviewsToday: settings.reviewsToday }, { autoApply: true, paused: false, dailyCap: 20, reviewsToday: 0 });
     const applied = await act('memory.propose', { text: safeText, kind: 'preference' });
@@ -699,6 +711,16 @@ test('Saved skill versions are listed, rolled back, archived and restored with a
     assert.equal((await saved()).archived, true);
     await change('skill.restore', {}, /Restore the skill.*coverage-versions/u);
     assert.equal((await saved()).archived, false);
+  }));
+
+test('A saved skill is exported to Library as a file for a teammate',
+  ['skill.export'], () => fixture.turn(async (turn) => {
+    const { act } = commands(turn);
+    const name = 'coverage-share';
+    await review(act('skill.create', { name, description: 'Share me.', instructions: 'Shared steps.' }), { detail: /Shared steps/u });
+    const file = await act('skill.export', { key: 'learned:' + name });
+    assert.equal(file.name, name + '.skill.zip');
+    assert.match(file.page, /^#\/library\//u);
   }));
 
 test('A pending skill proposal is read in full and left for the user to decide',

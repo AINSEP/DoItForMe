@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react';
+import { useCallback, useId, useMemo, useState } from 'react';
 import { ConnectorsPage } from '@jini-ai/connectors/react';
 import type { ConnectorsCopy } from '@jini-ai/connectors/ports';
 import { createConnectorPorts } from './connector-ports.ts';
@@ -28,18 +28,35 @@ function connectorCopy(t: (text: string) => string): ConnectorsCopy {
 }
 
 /** The package's hooks reload whenever a port object changes, so the ports live as long as the bridge. */
-function useConnectorPorts({ bridge, report }: { bridge: IntegrationActions | undefined; report: (message: string) => void }) {
-  return useMemo(() => bridge && createConnectorPorts({ bridge, report }), [bridge, report]);
+function useConnectorPorts({ bridge, report, confirmRemove }: { bridge: IntegrationActions | undefined;
+  report: (message: string) => void; confirmRemove: Parameters<typeof createConnectorPorts>[0]['confirmRemove'] }) {
+  return useMemo(() => bridge && createConnectorPorts({ bridge, report, confirmRemove }), [bridge, report, confirmRemove]);
 }
 
-function AddConnector({ ui, useConnectorPortsHook = useConnectorPorts }: { ui: ExtensionUi; useConnectorPortsHook?: typeof useConnectorPorts }) {
+type Question = { name: string; answer: (agreed: boolean) => void };
+
+function useRemoveQuestion() {
+  const [question, setQuestion] = useState<Question>();
+  const confirmRemove = useCallback(({ label }: { label: string }) => new Promise<boolean>((resolve) => {
+    setQuestion({ name: label, answer: (agreed) => { setQuestion(undefined); resolve(agreed); } });
+  }), []);
+  return { question, confirmRemove };
+}
+
+function AddConnector({ ui, useConnectorPortsHook = useConnectorPorts, useRemoveQuestionHook = useRemoveQuestion }: {
+  ui: ExtensionUi; useConnectorPortsHook?: typeof useConnectorPorts; useRemoveQuestionHook?: typeof useRemoveQuestion;
+}) {
   const t = ui.useT();
   const [problem, setProblem] = useState('');
-  const ports = useConnectorPortsHook({ bridge: ui.readBridge()?.mcp, report: setProblem });
+  const { question, confirmRemove } = useRemoveQuestionHook();
+  const ports = useConnectorPortsHook({ bridge: ui.readBridge()?.mcp, report: setProblem, confirmRemove });
   if (!ports) return <div className="difm-card"><ui.EmptyState title={t('Open Do It For Me in the desktop app to manage MCP servers')} /></div>;
   return <>
     {problem && <p className="difm-connectors-problem" role="alert">{t(problem)}</p>}
     <ConnectorsPage catalog={ports.catalog} installer={ports.installer} marketplace={{ registry: ports.registry }} copy={connectorCopy(t)} />
+    <ui.ConfirmDialog open={Boolean(question)} title={t('Move “{name}” to Trash?', { name: question?.name ?? '' })}
+      confirmLabel={t('Move to Trash')} cancelLabel={t('Cancel')}
+      onCancel={() => question?.answer(false)} onConfirm={() => question?.answer(true)} />
   </>;
 }
 

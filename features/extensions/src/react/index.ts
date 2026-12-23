@@ -27,3 +27,4 @@ export type { ExtensionBridge, ExtensionUi } from './ui.ts';
 export type { ActionModeActions, ComputerActions, IntegrationActions, PackageActions, SkillReviewActions } from './ui-actions.ts';
 
 export { AgentSettings, type AgentSettingsUi } from './AgentSettings.js';
+export { ChatUsagePanel, type ChatUsageUi } from './ChatUsagePanel.js';
