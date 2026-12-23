@@ -96,12 +96,16 @@ type ApprovalDelegation<C extends Caller> = true | ((caller: C) => boolean);
 
 type SerializeCommand = <T>(run: () => Promise<T>) => Promise<T>;
 
+type PlannedEffect<O extends z.ZodType> = {
+  risk: Risk;
+  approval?: () => ApprovalPreview;
+  apply: () => z.input<O> | Promise<z.input<O>>;
+};
+
 type CommandSpec<C extends Caller, I extends z.ZodType, O extends z.ZodType> = {
   id: string; description: string; risk: Risk;
   input: I; output: O;
   inputSchema?: Schema; outputSchema?: Schema; usageNotes?: string; uiOnly?: boolean; humanStep?: HumanStep; example?: z.input<I>; background?: boolean; guidanceCapabilities?: readonly string[];
-  /** Use reviewed target IDs for actions whose targets are resolved from changing application state. */
-  apply: (input: z.output<I>, caller: C, reviewedTargets?: readonly Target[]) => z.input<O> | Promise<z.input<O>>;
   inverse?: (input: z.output<I>, caller: C) => (output: z.output<O>, raw: z.input<O>) => Inverse | undefined;
   approvalBinding?: ApprovalBinding<C>;
   serialize?: SerializeCommand;
@@ -116,25 +120,43 @@ type CommandSpec<C extends Caller, I extends z.ZodType, O extends z.ZodType> = {
   agentNeedsPerson?: true | ((input: z.output<I>) => boolean);
   handlesApproval?: ApprovalDelegation<C>;
   localRiskFor?: (input: z.output<I>, caller: C) => Exclude<Risk, 'external' | 'destructive'>;
-};
+} & ({
+  /** Use reviewed target IDs for actions whose targets are resolved from changing application state. */
+  apply: (input: z.output<I>, caller: C, reviewedTargets?: readonly Target[]) => z.input<O> | Promise<z.input<O>>;
+  plan?: never;
+} | {
+  /** Plan cards and effects from the same state at preparation time. */
+  plan: (input: z.output<I>, caller: C) => PlannedEffect<O>;
+  apply?: never;
+});
 
 function prepareCommand<C extends Caller, I extends z.ZodType, O extends z.ZodType>(spec: CommandSpec<C, I, O>, raw: unknown, caller: C): ReturnType<Command<C>['prepare']> {
   let input = parseInput(spec.input, raw);
+  const plan = spec.plan?.(input, caller);
+  const approval = plan?.approval ?? (spec.approval && (() => spec.approval!(input, caller)));
   return {
-    risk: spec.riskFor?.(input, caller) ?? spec.localRiskFor?.(input, caller) ?? spec.risk,
+    risk: plan?.risk ?? commandRisk(spec, input, caller),
     serialize: spec.serialize,
     approvalDetails: spec.approvalDetails ? () => spec.approvalDetails!(input, caller) : undefined,
     selectBrowserAccess: spec.selectBrowserAccess ? (value) => { input = parseInput(spec.input, spec.selectBrowserAccess!(input, value, caller)); } : undefined,
     needsApprovalForInput: typeof spec.agentNeedsPerson === 'function' && spec.agentNeedsPerson(input),
     requiresRendererApproval: spec.requiresRendererApproval,
-    ...(spec.approval ? { approval: () => spec.approval!(input, caller) } : {}),
+    approval,
     apply: async (reviewedTargets) => {
       const undo = spec.inverse?.(input, caller);
-      const raw = await spec.apply(input, caller, reviewedTargets);
+      const raw = await (plan ? plan.apply() : spec.apply!(input, caller, reviewedTargets));
       const output = parseOutput(spec.output, raw);
       return { output, inverse: undo?.(output, raw) };
     },
   };
+}
+
+function commandRisk<C extends Caller, I extends z.ZodType, O extends z.ZodType>(spec: CommandSpec<C, I, O>, input: z.output<I>, caller: C) {
+  return spec.riskFor?.(input, caller) ?? spec.localRiskFor?.(input, caller) ?? spec.risk;
+}
+
+function commandMayPrompt<C extends Caller, I extends z.ZodType, O extends z.ZodType>(spec: CommandSpec<C, I, O>) {
+  return Boolean(spec.plan || spec.riskFor || spec.agentNeedsPerson);
 }
 
 function approvalMetadata<C extends Caller, I extends z.ZodType, O extends z.ZodType>(spec: CommandSpec<C, I, O>) {
@@ -149,6 +171,7 @@ export function defineCommand<C extends Caller>() {
   return <I extends z.ZodType, O extends z.ZodType>(spec: CommandSpec<C, I, O>): Command<C> => {
     const inputSchema = spec.inputSchema ?? z.toJSONSchema(spec.input, { io: 'input' });
     const inputIssues = (raw: unknown) => spec.input.safeParse(raw).error;
+    const mayPrompt = commandMayPrompt(spec);
     if (spec.example !== undefined && inputIssues(spec.example)) throw new Error(`Invalid example for ${spec.id}.`);
     return {
       info: {
@@ -161,7 +184,7 @@ export function defineCommand<C extends Caller>() {
         get example() { return spec.uiOnly ? undefined : spec.example ?? minimalExample(inputSchema, (raw) => !inputIssues(raw)); },
         outputSchema: spec.outputSchema ?? z.toJSONSchema(spec.output),
       },
-      inputIssues, approvalBinding: spec.approvalBinding, mayPrompt: Boolean(spec.riskFor || spec.agentNeedsPerson),
+      inputIssues, approvalBinding: spec.approvalBinding, mayPrompt,
       requiresRendererApproval: spec.requiresRendererApproval, oncePerAgentTurn: spec.oncePerAgentTurn, handlesApproval: spec.handlesApproval,
       prepare: (raw, caller) => prepareCommand(spec, raw, caller),
     };
@@ -220,6 +243,18 @@ type ResultObserver<C> = (input: { id: string; input: unknown; caller: C; output
 
 type UndoIssue = { command: string; status: 'unavailable' | 'stale' | 'skipped'; reason: string };
 type Applied = Operation & { inverse?: Inverse; inverseFailure?: UndoIssue };
+type UndoPlan = { turn: string | null; entries: Applied[] };
+
+function undoPlanIdentity({ turn, entries }: UndoPlan) {
+  return JSON.stringify([turn, entries.map(({ id }) => id)]);
+}
+
+function plannedTrashes({ entries }: UndoPlan, allowed: (id: string) => boolean) {
+  return entries.flatMap((operation) => {
+    const name = !undoIssue(operation, allowed) && operation.inverse && inverseTrashes(operation.inverse);
+    return name ? [{ operation: operation.id, name }] : [];
+  });
+}
 
 function undoIssue({ command, inverse }: Applied, allowed: (id: string) => boolean): UndoIssue | undefined {
   if (!allowed(command)) return { command, status: 'skipped', reason: 'This command is unavailable in this chat.' };
@@ -480,7 +515,7 @@ export class CommandRegistry<C extends Caller> {
     finally { this.#writes--; }
   }
 
-  #undoPlan({ scope, actor }: C) {
+  #undoPlan({ scope, actor }: C): UndoPlan {
     const operations = this.#history.filter((item) => item.scope === scope && item.actor === actor);
     const turn = operations.at(-1)?.turn ?? null;
     return { turn, entries: operations.filter((item) => item.turn === turn).reverse() };
@@ -495,26 +530,36 @@ export class CommandRegistry<C extends Caller> {
 
   /** The items that undoing this caller's latest turn would leave in Trash. */
   undoTrashes(caller: C, commandAllowed: (id: string) => boolean = () => true) {
-    return this.#undoPlan(caller).entries.flatMap((operation) => {
-      const name = !undoIssue(operation, commandAllowed) && operation.inverse && inverseTrashes(operation.inverse);
-      return name ? [{ operation: operation.id, name }] : [];
-    });
+    return plannedTrashes(this.#undoPlan(caller), commandAllowed);
+  }
+
+  prepareUndo(caller: C, commandAllowed: (id: string) => boolean = () => true) {
+    const plan = this.#undoPlan(caller);
+    return {
+      trashes: plannedTrashes(plan, commandAllowed),
+      apply: () => this.#runUndo(caller, commandAllowed, plan),
+    };
   }
 
   async undo(caller: C, commandAllowed: (id: string) => boolean = () => true) {
-    const work = () => this.#undo(caller, commandAllowed);
+    return this.#runUndo(caller, commandAllowed, this.#undoPlan(caller));
+  }
+
+  #runUndo(caller: C, commandAllowed: (id: string) => boolean, plan: UndoPlan) {
+    const work = () => this.#undo(caller, commandAllowed, plan);
     return this.#options.run ? this.#options.run('commands.undo', work) : work();
   }
 
-  async #undo(caller: C, commandAllowed: (id: string) => boolean) {
+  async #undo(caller: C, commandAllowed: (id: string) => boolean, plan: UndoPlan) {
     if (this.#writes || this.#undoing) throw new CommandRefusal('BUSY');
-    const { turn: target, entries } = this.#undoPlan(caller);
+    if (undoPlanIdentity(plan) !== undoPlanIdentity(this.#undoPlan(caller))) throw new ApprovalChanged();
+    const { turn: target, entries } = plan;
     const result = { turn: target, undone: [] as string[], skipped: [] as UndoIssue[] };
     if (target === null) return result;
     const entry = this.#operation({ command: 'undo', caller, risk: 'local-reversible' });
-    this.#options.log(entry);
     this.#undoing = true;
     try {
+      this.#options.log(entry);
       for (const operation of entries) {
         const issue = await this.#undoOne(operation, commandAllowed);
         if (issue) result.skipped.push(issue);

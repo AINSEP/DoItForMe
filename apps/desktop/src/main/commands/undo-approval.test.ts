@@ -2,13 +2,22 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { test, type TestContext } from 'node:test';
 import { createChatApprovalCards } from '@difm/chat/adapters';
-import { trashingInverse } from '@difm/commands';
+import { CHANGED, trashingInverse } from '@difm/commands';
 import { registerActivityHistory } from '@difm/admin/tools';
 import type { ApprovalProposal, CommandCaller } from '@difm/contracts';
 import { z } from 'zod';
 import { command, createDesktopCommands } from './service.ts';
 
-function undoFixture(t: TestContext) {
+type ApprovalAnswer = { decision: 'confirm' } | { selected: string[] };
+
+async function answerReview(reviews: ReturnType<typeof createChatApprovalCards>, conversationId: string, runId: string, answer: ApprovalAnswer) {
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  const pending = reviews.pendingForRun(runId);
+  assert.ok(pending, 'A card must await a new decision');
+  reviews.answer({ conversationId, answer: { __exchangeId: pending.__exchangeId, ...answer } });
+}
+
+function undoFixture(t: TestContext, actor: CommandCaller['actor'] = 'agent', beforeUndo?: () => Promise<void>) {
   const db = new DatabaseSync(':memory:');
   t.after(() => db.close());
   const visible = new Set<string>();
@@ -21,11 +30,18 @@ function undoFixture(t: TestContext) {
   const turn = { owner: 'app', threadId: scope, runId: 'run', daemonRunId: 'run', messageId: 'reply', lifetime: signal,
     terminal: false, approvalOpened: () => {}, approvalClosed: () => {} };
   const ask = (proposal: ApprovalProposal) => reviews.ask({ turn, proposal, record: () => {} });
-  const { registry } = createDesktopCommands({ db, changed: () => {}, approve: async ({ proposal }) => {
-    assert.ok(proposal);
-    cards.push(proposal);
-    return ask(proposal);
-  } });
+  const { registry } = createDesktopCommands({
+    db, changed: () => {},
+    runOperation: async (id, work) => {
+      if (id === 'commands.undo') await beforeUndo?.();
+      return work();
+    },
+    approve: async ({ proposal }) => {
+      assert.ok(proposal);
+      cards.push(proposal);
+      return ask(proposal);
+    },
+  });
   registerActivityHistory({ registry, list: () => assert.fail('Unexpected history read.'),
     listForChat: async () => ({ rows: [] }), redactTool: (id) => id });
   registry.register(command({
@@ -34,16 +50,14 @@ function undoFixture(t: TestContext) {
     apply: ({ name }) => { visible.add(name); return name; },
     inverse: () => (name) => trashingInverse(name, () => { visible.delete(name); }),
   }));
-  const caller: CommandCaller = { actor: 'agent', origin: 'ai-run', scope, turn: 'undo',
+  const identity = actor === 'agent'
+    ? { actor, origin: 'ai-run' } as const
+    : { actor, origin: 'renderer' } as const;
+  const caller: CommandCaller = { ...identity, scope, turn: 'undo',
     signal, historyAccess: () => true };
   return {
     cards, visible,
-    approve: async (answer: { decision: 'confirm' } | { selected: string[] }) => {
-      await new Promise<void>((resolve) => setImmediate(resolve));
-      const pending = reviews.pendingForRun(turn.daemonRunId);
-      assert.ok(pending, 'A card must await a new decision');
-      reviews.answer({ conversationId: scope, answer: { __exchangeId: pending.__exchangeId, ...answer } });
-    },
+    approve: (answer: ApprovalAnswer) => answerReview(reviews, scope, turn.daemonRunId, answer),
     approveChecklist: () => ask({ signal, descriptor: { id: 'chat.reviewActions' }, batch: {
       actions: [{ tool: 'undo.apply', target: {}, recommended: true }], accepted: () => {},
     } }),
@@ -67,3 +81,32 @@ test('a checklist grant for one undo cannot approve undoing a different item', a
   await second;
   assert.deepEqual([...visible], []);
 });
+
+function deferred() {
+  let resolve!: () => void;
+  const promise = new Promise<void>((done) => { resolve = done; });
+  return { promise, resolve };
+}
+
+for (const actor of ['agent', 'user'] as const) {
+  test(`an empty undo plan cannot pick up a concurrent create for the ${actor}`, async (t) => {
+    const started = deferred();
+    const resume = deferred();
+    const { cards, create, undo, visible } = undoFixture(t, actor, () => {
+      started.resolve();
+      return resume.promise;
+    });
+    const refused = assert.rejects(undo(), { code: CHANGED });
+    await started.promise;
+    await create('New item', 'create');
+    resume.resolve();
+    await refused;
+    assert.deepEqual([...visible], ['New item']);
+    assert.equal(cards.length, 0);
+    if (actor === 'user') {
+      await undo();
+      assert.deepEqual([...visible], []);
+      assert.equal(cards.length, 0);
+    }
+  });
+}
