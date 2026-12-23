@@ -75,6 +75,8 @@ export const skillGroupText = {
   disabled: 'This skill is disabled.',
   archived: 'This skill is archived.',
   grants: 'This skill needs permission.',
+  engine: 'Select Claude Code or Codex to use this skill’s Do It For Me commands.',
+  unreadable: 'This skill could not be read.',
   unavailableGroup: 'This skill group is unavailable.',
   duplicateName: 'A skill group already uses this name.',
   limit: 'You can save up to 30 skill groups.',

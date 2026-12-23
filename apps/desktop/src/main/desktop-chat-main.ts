@@ -326,7 +326,7 @@ function startHost({ routing, registry, bindCommands, runtime, workDir, appVersi
     turn: bindDesktopTurnPolicy({ routing, readPath: runtime.readPath, taskTurnPlan: taskRuns.plan, toolIds, evalBrowser, memoryDigest: memory.digest, allowExternalWrites: externalWritesAllowed,
       browserAvailability: desktopBrowserAvailability({ ainsep, browser, runtime }),
       agentPluginGuidance, skillInventory: () => describeLearnedSkills({ skills }),
-      skillInstructions: (prompt, scopedTools) => selectedSkillInstructions(packages, prompt, scopedTools),
+      skillInstructions: (selection) => selectedSkillInstructions(packages, selection),
       isPdfShared, pluginGuidance: (scope) => pluginDiscoveryGuidance
         + (scope.scheduled || scope.channelMessage || scope.phone ? describeLearnedSkills({ skills }) : taskGuidance(scope) + (scope.browserFixture && browser ? ' ' + browser.guidance() + ' ' : '') + embeddedGuidance + (libraryGuidance + sheetGuidance + scanGuidance) + ' ' + deckGuidance + ' ' + (featureGuidance?.prompt ?? '')) }),
     diagnostics: {

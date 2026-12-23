@@ -57,3 +57,16 @@ test('an open chat plans each message with the current skill inventory', async (
   assert.doesNotMatch(next.prompt, /Current approved skills: weekly-review\./u);
   assert.match(first.prompt, /Current approved skills: weekly-review\./u);
 });
+
+test('group instructions require a composer command and receive its engine and run id', async () => {
+  const calls: unknown[] = [];
+  const policy = bindDesktopTurnPolicy({ routing: collectTurnGuidance(), readPath: () => undefined, taskTurnPlan: () => {
+    throw new Error('Not a task turn');
+  }, skillInstructions: async (input) => { calls.push(input); return 'Group instructions.'; } });
+  const prompt = '/skill-group-example Write my plan';
+  const args = { input: { agentId: 'codex', prompt }, signals: null, workDir: '.', runId: 'selected-run' };
+  const scope: DesktopRunScope = { externalWritesAllowed: false, memoryQuery: prompt };
+  assert.doesNotMatch((await policy.plan({ ...args, scope })).prompt, /Group instructions/u);
+  assert.match((await policy.plan({ ...args, scope: { ...scope, skillGroupFromComposer: true } })).prompt, /Group instructions/u);
+  assert.deepEqual(calls, [{ prompt, runId: 'selected-run', scopedTools: true, allowGroup: true }]);
+});

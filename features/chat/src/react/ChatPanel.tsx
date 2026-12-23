@@ -20,7 +20,7 @@ import type { HistoryUi } from './PastChats.js';
 import type { RedactDraft } from './chat-actions.js';
 import { useDesktopChatPane, type HeldMessage } from './ChatQueue.js';
 import type { ChatApprovalNotice } from './ChatApproval.js';
-import { noteInsertedText, notingInsertions, useNotingAgentControl } from './typed-mark.js';
+import { noteComposerPaste, noteInsertedText, notingInsertions, useNotingAgentControl } from './typed-mark.js';
 import type { ChatProgressLine } from './ChatProgress.js';
 import { LIBRARY_PANEL_ID } from '@difm/contracts';
 import { ChatSteps, ChatStepsStatus } from './ChatSteps.js';
@@ -285,7 +285,11 @@ function AssistantChat<B extends ChatBridge, R>({ ui, useHistory, useLink, useSa
   const header = <ui.AssistantHeader dock={dock} session={session} busy={busy} history={dock ? undefined : view} search={bridge.history?.search} />;
   return <ui.DesktopChatSurfaces transport={transport} approvals={bridge.approvals} conversationId={chatId}>
     <ui.ChatApprovalNotice approvals={bridge.approvals} visibleConversation={visibleConversation(audio.hidden, chatId)} slot={approvalSlot} />
-    <div className="difm-chat-conversation" ref={transcript}>
+    <div className="difm-chat-conversation" ref={transcript} onPasteCapture={({ target, clipboardData }) => {
+      if (target instanceof HTMLTextAreaElement && target.classList.contains('jini-composer-input') && clipboardData.types.includes('text/plain')) {
+        noteComposerPaste({ draft: target.value, start: target.selectionStart });
+      }
+    }}>
       {picker.selection && chatId
         ? <ui.ChatQueueBoundary key={chatId + '/' + session.transcriptRevision} conversationId={chatId} redact={bridge.redact} messages={held.get(chatId) ?? []} update={(apply) => setHeld((current) => {
           const next = new Map(current);

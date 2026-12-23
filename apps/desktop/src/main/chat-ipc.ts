@@ -113,7 +113,8 @@ function chatTurnOptions({ input, conversationId, prepared, surfaces, priorAttac
   const selectWorkspaceSection = (section: string) => turn.selectSection(section);
   return { conversationId, ...(model === undefined ? {} : { model }), ...(reasoning === undefined ? {} : { reasoning }),
     attachments: prepared?.attachments, scope: { externalWritesAllowed: false, browserChat, approveInChat: ask, chooseInChat: choose, assistantContext: input.assistantContext, activeOfficeId: input.activeOfficeId, workspace: input.workspace, selectWorkspaceSection, openPage: (page: string) => turn.openPage(canonicalPage?.(page) ?? page), reportCommand, resumeSessionId, ...(turn.owner === 'app' && { liveDocument: turn.liveDocument.request, saveLiveDocument: turn.liveDocument.save, renderDeck: turn.liveDocument.renderDeck, pageControl: turn.liveDocument.pageControl, reloadPage: () => turn.reloadPage() }), ...(input.activeViewId ? { activeViewId: input.activeViewId } : {}), libraryChatId: conversationId, pdfFileIds, attachedFileIds, approvedFileIds, activeFileIds: activeFiles.library, surfaces, documentRefs: [...approved.documentRefs, ...documentReferences({ prompt: input.prompt }),
-      ...libraryReferences({ prompt: input.prompt }), ...selected.map(({ reference }) => reference), ...approved.files], memoryQuery: input.prompt, toolProfile: desktopToolProfile({ id: input.agentId }), ...(agentPlugins ? { agentPlugins } : {}) } };
+      ...libraryReferences({ prompt: input.prompt }), ...selected.map(({ reference }) => reference), ...approved.files], memoryQuery: input.prompt,
+      skillGroupFromComposer: typedByPerson(input, turn.owner), toolProfile: desktopToolProfile({ id: input.agentId }), ...(agentPlugins ? { agentPlugins } : {}) } };
 }
 
 async function saveReply({ link, reply, runs, conversations, sessionId }: Pick<ChatTurnPorts, 'conversations' | 'runs'> & {

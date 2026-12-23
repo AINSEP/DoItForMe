@@ -24,17 +24,18 @@ export function skillSourceCatalog({ bundledDir, source }: { bundledDir: string;
   return { root, name, entries };
 }
 
-export function readSourceSkill({ bundledDir, source, root, row, deadline }: {
-  bundledDir: string; source: string; root: string; row: z.output<typeof entry>; deadline?: number;
+export function readSourceSkill({ bundledDir, source, root, row }: {
+  bundledDir: string; source: string; root: string; row: z.output<typeof entry>;
 }) {
   const directory = row.bundled ? path.join(bundledDir, row.bundled, 'skills', row.skill) : path.join(root, row.skill);
-  const skill = parseSkillDocument({ source, text: readText(directory, 'SKILL.md') });
+  const sourceText = readText(directory, 'SKILL.md');
+  const skill = parseSkillDocument({ source, text: sourceText });
   if (skill.name !== row.skill) throw new Error('The skill name differs from its catalog entry.');
   skill.category ||= row.category;
   const translation = translateSkill(skill.body);
   const capabilities = [...new Set([...row.capabilities, ...translation.capabilities, ...(skill.prerequisites.commands.length ? ['terminal' as const] : [])])];
   skill.prerequisites.commands = [...new Set([...skill.prerequisites.commands, ...row.commands])];
-  return { skill, capabilities, findings: inspectSkillFolder(directory, deadline, row.bundled ? bundledDir : root), body: translation.body, row, notices: {
+  return { skill, sourceText, capabilities, findings: inspectSkillFolder(directory, row.bundled ? bundledDir : root), body: translation.body, row, notices: {
     'LICENSE': readText(root, 'LICENSE'), 'SKILL-LICENSE': readText(directory, 'LICENSE'),
   } };
 }

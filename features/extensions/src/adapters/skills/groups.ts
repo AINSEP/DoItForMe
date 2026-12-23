@@ -5,6 +5,7 @@ import { installedSkillKey, isLearnedSkill } from '../plugins/learned-skill-file
 import type { SkillLearningStore } from '../plugins/skill-learning-store.ts';
 import type { PluginRecord } from '../plugins/registry.ts';
 
+import { installedSkillIssue } from './compatibility.ts';
 import { bindSkillGroupStorage } from './group-storage.ts';
 
 type Inventory = SkillGroupInventory['skills'];
@@ -12,19 +13,13 @@ type AvailableSkill = Inventory[number] & { id?: string; file?: string };
 type StoragePorts = Parameters<typeof bindSkillGroupStorage>[0];
 type Ports = StoragePorts & {
   records: () => readonly PluginRecord[];
-  effectiveFile: (input: { id: string; file: string }) => Promise<string>;
+  effectiveFile: (input: { id: string; file: string; runId?: string }) => Promise<string>;
   skills?: SkillLearningStore;
 };
 
-function installedIssue(record: PluginRecord) {
-  const imported = record.importedSkill;
-  if (!record.enabled) return text.disabled;
-  if (imported?.capabilities.some((access) => !imported.grants.includes(access))) return text.grants;
-}
-
-function listSkills({ records, skills }: Pick<Ports, 'records' | 'skills'>): AvailableSkill[] {
+function listSkills({ records, skills }: Pick<Ports, 'records' | 'skills'>, scopedTools = true): AvailableSkill[] {
   const installed = records().flatMap((record) => {
-    const issue = installedIssue(record);
+    const issue = installedSkillIssue(record, scopedTools);
     return record.skills.map(({ name, file }) => {
       const key = installedSkillKey({ id: record.id, file });
       const reason = skills?.head(key)?.archived ? text.archived : issue;
@@ -51,35 +46,46 @@ function listGroups(groups: SkillGroup[], skills: Inventory): SkillGroupInventor
   }) })) };
 }
 
-async function readMember(ports: Ports, member: AvailableSkill) {
+async function readMember(ports: Ports, member: AvailableSkill, runId: string) {
   try {
-    if (member.id && member.file) return await ports.effectiveFile({ id: member.id, file: member.file });
+    if (member.id && member.file) return await ports.effectiveFile({ id: member.id, file: member.file, runId });
     const head = ports.skills?.head(member.key);
-    return head && !head.archived ? ports.skills?.read(head) : undefined;
+    if (!head || head.archived || !ports.skills) return undefined;
+    const content = ports.skills.read(head);
+    ports.skills.usage.used({ key: member.key, runId });
+    return content;
   } catch (error) {
-    ports.report?.({ operation: 'extensions.skill.group.read', error });
+    const message = error instanceof Error ? 'Skill group file could not be read.' : 'Skill group read failed.';
+    ports.report?.({ operation: 'extensions.skill.group.read', error: new Error(message) });
     return undefined;
   }
 }
 
 function groupText(loaded: string[], skipped: string[]) {
-  const note = skipped.length ? `Tell the user these skill group members were unavailable and skipped: ${skipped.join(', ')}.` : '';
+  const note = skipped.length ? 'Tell the user these skill group members were unavailable and skipped:\n- ' + skipped.join('\n- ') : '';
   return ['The user selected a skill group for this request. Apply all listed skills subject to the current chat permissions and available tools. File and terminal grants scoped to one imported skill require a separate /skill selection in chat.',
     note, ...loaded].filter(Boolean).join('\n\n');
 }
 
-async function groupInstructions(ports: Ports, group: SkillGroup) {
-  const available = new Map(listSkills(ports).map((skill) => [skill.key, skill]));
+function skippedMember(key: string, member?: AvailableSkill) {
+  if (!member) return `${key}: ${text.missing}`;
+  return `${member.name}: ${member.reason ?? text.unreadable}`;
+}
+
+async function groupInstructions(ports: Ports, group: SkillGroup, { scopedTools, runId }: Selection) {
+  const available = new Map(listSkills(ports, scopedTools).map((skill) => [skill.key, skill]));
   const loaded: string[] = [];
   const skipped: string[] = [];
   for (const key of group.members) {
     const member = available.get(key);
-    const content = member?.enabled ? await readMember(ports, member) : undefined;
+    const content = member?.enabled ? await readMember(ports, member, runId) : undefined;
     if (content && member) loaded.push(`Skill ${member.name}\n<skill>\n${content}\n</skill>`);
-    else skipped.push(member?.name ?? key);
+    else skipped.push(skippedMember(key, member));
   }
   return groupText(loaded, skipped);
 }
+
+type Selection = { scopedTools: boolean; runId: string };
 
 export function bindSkillGroups(ports: Ports) {
   const store = bindSkillGroupStorage(ports);
@@ -87,13 +93,13 @@ export function bindSkillGroups(ports: Ports) {
     ...store,
     list: () => listGroups(store.list(), listSkills(ports).map(({ id: _id, file: _file, ...skill }) => skill)),
     save: (input: SkillGroupSave) => store.save(input, (previous) => checkMembers(input.members, listSkills(ports), previous)),
-    instructions: (id: string) => {
+    instructions: (id: string, selection: Selection) => {
       const group = store.find(id);
-      return group ? groupInstructions(ports, group) : 'Tell the user the selected skill group is unavailable.';
+      return group ? groupInstructions(ports, group, selection) : 'Tell the user the selected skill group is unavailable.';
     },
   };
 }
 
 export function selectedSkillGroup(prompt: string) {
-  return /^\/skill-group-([a-z0-9][a-z0-9-]{0,63})(?=\s|$)/mu.exec(prompt)?.[1];
+  return /^\/skill-group-([a-z0-9][a-z0-9-]{0,63})(?=\s|$)/u.exec(prompt)?.[1];
 }

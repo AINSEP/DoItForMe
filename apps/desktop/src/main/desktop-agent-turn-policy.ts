@@ -187,10 +187,15 @@ function bindChatPlan({ toolIds, pluginGuidance, skillInventory, evalBrowser, ro
   };
 }
 
-function withSelectedSkill(plan: TurnPlan, request: string | undefined, agentId: string, read?: (prompt: string, scopedTools: boolean) => Promise<string>) {
-  if (!read || !request || !(selectedSkillName(request) || selectedSkillGroup(request))) return plan;
-  return read(request, usesScopedChatMcp({ id: agentId }))
-    .then((instructions) => ({ ...plan, prompt: instructions + '\n\nUser request:\n' + plan.prompt }));
+type SkillSelection = { prompt: string; scopedTools: boolean; runId: string; allowGroup: boolean };
+type SkillInstructions = (selection: SkillSelection) => Promise<string>;
+
+function withSelectedSkill(plan: TurnPlan, { scope, agentId, runId }: { scope: DesktopRunScope | null; agentId: string; runId: string }, read?: SkillInstructions) {
+  const prompt = scope?.memoryQuery;
+  const allowGroup = scope?.skillGroupFromComposer === true;
+  if (!read || !prompt || !(selectedSkillName(prompt) || (allowGroup && selectedSkillGroup(prompt)))) return plan;
+  return read({ prompt, scopedTools: usesScopedChatMcp({ id: agentId }), runId, allowGroup })
+    .then((instructions) => instructions ? { ...plan, prompt: instructions + '\n\nUser request:\n' + plan.prompt } : plan);
 }
 
 type AgentPluginGuidance = (input: { scope: Pick<DesktopRunScope, 'agentPlugins' | 'libraryChatId'>; query: string; agentId: string }) => Promise<string>;
@@ -291,7 +296,7 @@ export function bindDesktopTurnPolicy({ routing, readPath, taskTurnPlan, toolIds
   memoryDigest?: (input: { query: string; conversationId?: string }) => string;
   evalBrowser?: EvalBrowser;
   browserAvailability?: BrowserAvailability;
-  skillInstructions?: (prompt: string, scopedTools: boolean) => Promise<string>;
+  skillInstructions?: SkillInstructions;
 }): TurnPolicy {
   const chatPlan = bindChatPlan({ toolIds, pluginGuidance, skillInventory, evalBrowser, routing });
   return {
@@ -304,7 +309,7 @@ export function bindDesktopTurnPolicy({ routing, readPath, taskTurnPlan, toolIds
       ...sharedPdfIds({ scope, isPdfShared }),
     }),
     readSignals: () => null,
-    plan: async ({ input, workDir, scope }) => {
+    plan: async ({ input, workDir, scope, runId }) => {
       assertEvalEngine(evalBrowser, input.agentId);
       const path = readPath();
       const browserGuidance = await prepareBackgroundBrowser({ scope, agentId: input.agentId, evalBrowser, browserAvailability });
@@ -320,7 +325,7 @@ export function bindDesktopTurnPolicy({ routing, readPath, taskTurnPlan, toolIds
       // Jini plans before it prepares the run's catalog. Both receive this same scope.
       if (scope?.browserChat && !evalBrowser) scope.browserControl = await selectBrowserControl(input.agentId, scope.libraryChatId, browserAvailability);
       const plan = addMemory({ plan: chatPlan({ input, workDir, scope, path }), scope, prompt: input.prompt, memoryDigest });
-      return withAgentPlugins({ planned: withSelectedSkill(plan, scope?.memoryQuery, input.agentId, skillInstructions), scope, agentId: input.agentId }, agentPluginGuidance);
+      return withAgentPlugins({ planned: withSelectedSkill(plan, { scope, agentId: input.agentId, runId }, skillInstructions), scope, agentId: input.agentId }, agentPluginGuidance);
     },
   };
 }

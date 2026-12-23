@@ -1,4 +1,5 @@
-import { revisionBinding } from '@difm/commands';
+import { createHash } from 'node:crypto';
+import { CommandRefusal, revisionBinding } from '@difm/commands';
 import { z } from 'zod';
 import { skillCatalogEntry, skillCatalogQuery, skillEnable, skillKey } from '@difm/contracts';
 import { jsonOutput, command, type DesktopRegistry } from '../commands.ts';
@@ -21,15 +22,22 @@ function registerSkillSearch({ registry, packages }: Ports) {
     } }));
 }
 
+function skillImportRevision({ title, selected }: ReturnType<ReturnType<typeof bindSkillImports>['load']>, installed: string | undefined) {
+  const { findings: _findings, ...content } = selected;
+  return createHash('sha256').update(JSON.stringify([title, content, installed])).digest('hex');
+}
+
 export function bindSkillImportCommands(ports: Ports) {
   const { registry, packages, changed } = ports;
   const imports = bindSkillImports(packages);
+  const revision = (input: z.output<typeof skillKey>, source: ReturnType<typeof imports.load>) =>
+    skillImportRevision(source, packages.find({ id: importedId(input) })?.digest);
   registry.register(command({ id: 'skill.catalog', description: 'List or search external importable skills from a catalog source such as hermes.\nUse when: discovering external skills to import, checking compatibility, and seeing whether a skill is already installed.\nDon\'t use when: searching skills already installed in plugins — use skill.search instead; or importing a chosen skill — use skill.import instead.\nArguments: skillCatalogQuery fields (source, query, etc.).\nReturns: Array of skillCatalogEntry objects including compatibility and installed status.\nSide effects: None; read-only.\nFails when: Input fails validation (INPUT) or the command is unavailable (UNAVAILABLE).\nKeywords: browse skills, skill store, hermes catalog.\nExamples: "Search the hermes catalog for invoice skills"; "Show available skills I can import."',
     input: skillCatalogQuery, output: z.array(skillCatalogEntry), risk: 'read', apply: async (input) => { await packages.ready; return imports.catalog(input); } }));
   registry.register(command({ output: jsonOutput, id: 'skill.import', input: skillKey, risk: 'external',
-    approvalBinding: revisionBinding('1', 'skill.import', skillKey, async (input) => {
+    approvalBinding: revisionBinding('2', 'skill.import', skillKey, async (input) => {
       await packages.ready;
-      return JSON.stringify([imports.load(input), packages.find({ id: importedId(input) })?.digest]);
+      return revision(input, imports.load(input));
     }),
     approvalDetails: (input) => {
       const { findings } = imports.load(input).selected;
@@ -37,9 +45,13 @@ export function bindSkillImportCommands(ports: Ports) {
     },
     riskFor: (_, caller) => caller.actor === 'agent' ? 'external' : 'local-reversible',
     description: 'Import a skill from an external source as an agent plugin.\nUse when: installing a skill found via skill.catalog into the local plugin packages.\nDon\'t use when: browsing importable skills — use skill.catalog instead; or confirming terminal/file access to enable a restricted imported skill — use skill.enable instead.\nArguments: skillKey ({source, skill} identifying a skill from skill.catalog).\nReturns: Installed skill result object with id, findings, and enabled boolean (skills requiring terminal or file access start disabled until approved on the Skills page).\nSide effects: Prompts for external approval for agent callers, installs the imported skill package, and updates plugin state.\nFails when: Skill key is unknown or invalid (INPUT), approval is declined/stale (CommandApprovalError / CHANGED), or undo is running (BUSY).\nKeywords: import skill, install external skill, add hermes skill.\nExamples: "Import that skill from hermes"; "Install this catalog skill as a plugin."',
-    apply: async (input) => {
+    apply: async (input, _caller, reviewed) => {
       await packages.ready;
-      const result = await imports.install(input);
+      const selected = imports.load(input);
+      if (reviewed?.some((target) => target.kind === 'skill.import' && target.version !== revision(input, selected))) {
+        throw new CommandRefusal('CHANGED');
+      }
+      const result = await imports.install(input, selected);
       changed();
       return { ...result, enabled: packages.enabled(result) };
     } }));

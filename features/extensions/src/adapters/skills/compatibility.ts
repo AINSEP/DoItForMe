@@ -1,3 +1,5 @@
+import { skillGroupText as copy } from '../../core/skills-i18n.ts';
+import type { ImportedSkill } from './package.ts';
 import { filesystemProbeFailed } from '../failures.ts';
 import { constants, statSync, accessSync } from 'node:fs';
 import path from 'node:path';
@@ -53,4 +55,14 @@ export function checkSkill({ skill, unsupported, capabilities, granted = false }
   return capabilities.length && !granted
     ? { status: 'needs capability', reasons: [`Grant ${capabilities.join(' and ')} access to enable this skill.`] }
     : { status: 'works', reasons: [] };
+}
+
+export function installedSkillIssue(record: { enabled: boolean; importedSkill?: ImportedSkill }, scopedTools = true) {
+  if (!record.enabled) return copy.disabled;
+  const skill = record.importedSkill;
+  if (!skill) return undefined;
+  if (skill.capabilities.some((access) => !skill.grants.includes(access))) return copy.grants;
+  if (skill.capabilities.length && !scopedTools) return copy.engine;
+  const result = checkSkill({ skill: { ...skill, body: '' }, capabilities: skill.capabilities, granted: true });
+  return result.reasons.join(' ') || undefined;
 }

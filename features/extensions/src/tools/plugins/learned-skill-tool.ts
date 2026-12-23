@@ -15,11 +15,22 @@ export function registerLearnedSkillList(registry: DesktopRegistry, skills: Skil
       .slice(0, 50).map(({ key, name, version, archived }) => ({ key, name, version, enabled: !archived })) }));
 }
 
+const skillInventoryCharacters = 1_300;
+const skillInventoryPrefix = ' Current user-approved skills: ';
+const skillInventoryFollowup = '. This list supersedes earlier turns. Use skill.learned to check names and enabled status, and skill.read to read one by name.';
+
 export function describeLearnedSkills({ skills }: { skills?: SkillLearningStore }) {
-  const names = skills?.list().filter(({ key, archived }) => isLearnedSkill(key) && !archived).slice(0, 30).map(({ name }) => name);
-  if (!names) return '';
-  const listed = names.length ? names.join(', ') : 'none';
-  return ` Current user-approved skills: ${listed}. This list supersedes earlier turns. Use skill.learned to check names and enabled status, and skill.read to read one by name.`;
+  if (!skills) return '';
+  const names: string[] = [];
+  let remaining = skillInventoryCharacters - skillInventoryPrefix.length - skillInventoryFollowup.length;
+  for (const { name, key, archived } of skills.list()) {
+    if (archived || !isLearnedSkill(key)) continue;
+    const length = name.length + (names.length ? 2 : 0);
+    if (length > remaining || names.length === 30) break;
+    remaining -= length;
+    names.push(name);
+  }
+  return skillInventoryPrefix + (names.join(', ') || 'none') + skillInventoryFollowup;
 }
 
 export function buildLearnedSkillTool({ skills }: { skills: SkillLearningStore }) {

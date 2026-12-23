@@ -14,6 +14,12 @@ let sentByCode: string[] = [];
 /** Code put text in the draft. The draft stays not typed until the composer is emptied, even if edited.
  * One flag is enough: the app has one composer. */
 let filledByCode = false;
+let pastedAtStart = false;
+
+export function noteComposerPaste({ draft, start }: { draft: string; start: number }) {
+  const firstWordEnd = draft.search(/\s/u);
+  if (start <= (firstWordEnd < 0 ? draft.length : firstWordEnd)) pastedAtStart = true;
+}
 
 /** Call wherever code, not the person, puts text in the draft. Dictation is the person's own words. */
 export function noteInsertedText(text: string) {
@@ -22,7 +28,10 @@ export function noteInsertedText(text: string) {
 
 /** Call with every composer draft. */
 export function noteComposerDraft(draft: string) {
-  if (!draft.trim()) filledByCode = false;
+  if (!draft.trim()) {
+    filledByCode = false;
+    pastedAtStart = false;
+  }
 }
 
 function noteSentByCode(prompt: string) {
@@ -33,6 +42,7 @@ function noteSentByCode(prompt: string) {
 export function noteComposerSend({ conversationId, draft, sent }: { conversationId: string; draft: string; sent: string }) {
   const text = sent.trim();
   if (filledByCode) return noteSentByCode(text);
+  if (text.startsWith('/skill-group-') && (pastedAtStart || !draft.startsWith('/skill-group-'))) return;
   if (!text || sentByCode.some((part) => draft.includes(part))) return;
   sends.set(conversationId, [...(sends.get(conversationId) ?? []), text].slice(-sendCap));
 }

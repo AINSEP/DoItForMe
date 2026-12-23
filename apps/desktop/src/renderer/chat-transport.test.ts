@@ -4,7 +4,7 @@ import { EventType } from '@ag-ui/core';
 import { JSDOM } from 'jsdom';
 import type { ChatAgUiFrame } from '../contracts/chat-ag-ui.ts';
 import type { ChatBridge } from '../contracts/bridge.ts';
-import { noteComposerDraft, noteComposerSend, noteInsertedText, notingInsertions, notingPane } from '@difm/chat/react';
+import { noteComposerDraft, noteComposerPaste, noteComposerSend, noteInsertedText, notingInsertions, notingPane } from '@difm/chat/react';
 import { createChatTransport } from './chat-transport.ts';
 
 it('listens before IPC start resolves and delivers only the matching AG-UI reply', async (test) => {
@@ -164,4 +164,23 @@ it('marks only what the composer sent, once', async (test) => {
   noteInsertedText('');
   send('empty', 'Plain words.');
   assert.equal(await marked('Plain words.', 'empty'), true);
+});
+
+it('does not mark pasted or trimmed leading skill group commands as typed', async (test) => {
+  const dom = new JSDOM('', { url: 'http://localhost/#/chat' });
+  Object.assign(globalThis, { location: dom.window.location });
+  test.after(() => { Reflect.deleteProperty(globalThis, 'location'); dom.window.close(); });
+  const command = '/skill-group-weekly Write the plan';
+  const send = (draft: string) => noteComposerSend({ conversationId: 'skill-example', draft, sent: draft.trim() });
+  noteComposerDraft('');
+  noteComposerPaste({ draft: '', start: 0 });
+  send(command);
+  assert.equal(await marked(command, 'skill-example'), false);
+  noteComposerDraft('');
+  send('\n' + command);
+  assert.equal(await marked(command, 'skill-example'), false);
+  noteComposerDraft('');
+  noteComposerPaste({ draft: '/skill-group-weekly ', start: 20 });
+  send(command);
+  assert.equal(await marked(command, 'skill-example'), true);
 });

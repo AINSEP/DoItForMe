@@ -23,7 +23,7 @@ export function useSkillGroupDiscovery() {
     label: t(skillGroupText.groups),
     items: inventory.groups.map(({ id, name }) => ({
       id: `group:${id}`, kind: 'skill-group', label: name, keywords: [`skill-group-${id}`],
-      insertText: `\n/skill-group-${id}\n`,
+      insertText: `/skill-group-${id} `,
     })),
   };
 }
