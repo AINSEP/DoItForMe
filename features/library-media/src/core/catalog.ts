@@ -1,3 +1,4 @@
+import { operationError } from '@difm/contracts';
 export const libraryEs = {
   'Release to import files': 'Suelta para importar los archivos',
   'Drop files to add them to this folder': 'Suelta archivos para añadirlos a esta carpeta',
@@ -168,9 +169,9 @@ export const libraryEs = {
 
 export const catalogLibraryOperationFailure = () => 'The Library operation could not be completed. Check that the item is still available and try again.';
 
-/** Failure copy for a caught file action: the error's own message when it has one, otherwise the catalog line. */
+/** Failure copy for a caught file action: the error's own message when it is plain, otherwise the catalog line. */
 export function catalogFileActionFailure(error: unknown, fallback: string) {
-  return error instanceof Error && error.message ? error.message : fallback;
+  return operationError({ error, fallback });
 }
 
 export function catalogScanFormFailure(error: unknown) {

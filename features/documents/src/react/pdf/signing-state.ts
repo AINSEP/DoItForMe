@@ -1,4 +1,5 @@
 import type { DocumentsUi } from '../ports.js';
+import { operationError } from '@difm/contracts';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PdfSignatureAppearance, PdfSigningField, PdfValue, PdfBridge, PdfSigningChange, PdfSigningDraft } from '@jini-ai/office/pdf';
 
@@ -6,8 +7,7 @@ import type { PdfSignatureAppearance, PdfSigningField, PdfValue, PdfBridge, PdfS
 type SigningState = Awaited<ReturnType<PdfBridge['signing']['state']>>;
 
 export function signingError(error: unknown) {
-  if (error instanceof Error) return error.message.replace(/^Error invoking remote method '[^']+': Error: /u, '');
-  return 'The PDF signing operation failed.';
+  return operationError({ error, fallback: 'The PDF signing operation failed.' });
 }
 
 function useSigningOperation() {

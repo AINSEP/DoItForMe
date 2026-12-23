@@ -14,7 +14,7 @@
     "build": "pnpm run build:main && pnpm run build:renderer && tsc -p tsconfig.main.json",
     "build:main": "pnpm run prebuild:main && node --disable-warning=ExperimentalWarning scripts/clean.ts dist/main dist/contracts dist/features dist/agent-plugins && node scripts/bundle-agent-plugins.ts && node scripts/bundle-browser-companion.ts && tsc -p tsconfig.main.json && node scripts/build-preload.ts",
     "build:renderer": "pnpm --workspace-root run build:workspaces && vite build",
-    "typecheck": "pnpm run pretypecheck && tsc -p tsconfig.main.json --noEmit && tsc -p tsconfig.web.json --noEmit && tsc -p tsconfig.preload.json --noEmit && tsc -p tsconfig.renderer.json && tsc -p tsconfig.scripts.json",
+    "typecheck": "pnpm run pretypecheck && node ../../scripts/tsrs.mjs tsconfig.main.json tsconfig.web.json tsconfig.preload.json tsconfig.renderer.json tsconfig.scripts.json",
     "package": "pnpm run build && electron-builder",
     "gates": "pnpm run typecheck && pnpm run build",
     "prebuild:main": "pnpm --workspace-root run build:workspaces && pnpm --filter @difm/mcp-oauth run build && pnpm --filter @difm/memory run build && pnpm --filter @difm/sheets run build && pnpm --filter @difm/scheduler run build",

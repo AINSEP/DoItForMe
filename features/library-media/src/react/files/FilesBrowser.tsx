@@ -40,8 +40,8 @@ export function VirtualRows<T extends { id: string }>({ useVirtualizerHook = use
   }}>
     <div role="list" style={{ height: virtual.getTotalSize(), position: 'relative' }}>
       {visible.map((item) => <div role="listitem" aria-posinset={item.index + 1} aria-setsize={rows.length}
-        className="difm-folders-virtual-row" data-row-index={item.index} key={item.key}
-        style={{ height: item.size, transform: `translateY(${item.start}px)` }}>{children(rows[item.index]!)}</div>)}
+        className="difm-folders-virtual-row" data-row-index={item.index} data-index={item.index} key={item.key} ref={virtual.measureElement}
+        style={{ minHeight: rowHeight, transform: `translateY(${item.start}px)` }}>{children(rows[item.index]!)}</div>)}
     </div>
   </div>;
 }
