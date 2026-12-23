@@ -5,8 +5,11 @@ import type { TaskService } from '../tasks/service.ts';
 import { validateFields } from '../tasks/types.ts';
 
 export class EventTaskRefusal extends Error {
-  constructor(readonly reason: 'target-unavailable' | 'unusable-fields') {
+  readonly reason: 'target-unavailable' | 'unusable-fields';
+
+  constructor(reason: EventTaskRefusal['reason']) {
     super(reason);
+    this.reason = reason;
   }
 }
 

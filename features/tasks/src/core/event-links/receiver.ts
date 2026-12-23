@@ -10,17 +10,22 @@ function readField(payload: object, key: string, limit: number) {
   return typeof value === 'string' ? value.trim().slice(0, limit) || undefined : undefined;
 }
 
-function mapFields(body: Uint8Array, map: EventLink['fields']): MappedEvent['fields'] {
+function decodePayload(body: Uint8Array): object | null {
   try {
     const payload: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(body));
-    if (payload === null || typeof payload !== 'object' || Array.isArray(payload)) return null;
-    const title = readField(payload, map.title, 120) ?? map.fallbackTitle.trim().slice(0, 120);
-    const details = map.details && readField(payload, map.details, 4_000);
-    return title ? { title, ...(details && { details }) } : null;
+    return payload !== null && typeof payload === 'object' && !Array.isArray(payload) ? payload : null;
   } catch (error) {
     if (error instanceof SyntaxError || error instanceof TypeError) return null;
     throw error;
   }
+}
+
+function mapFields(body: Uint8Array, map: EventLink['fields']): MappedEvent['fields'] {
+  const payload = decodePayload(body);
+  if (!payload) return null;
+  const title = readField(payload, map.title, 120) ?? map.fallbackTitle.trim().slice(0, 120);
+  const details = map.details && readField(payload, map.details, 4_000);
+  return title ? { title, ...(details && { details }) } : null;
 }
 
 function authenticate({ link, body, proof, keys, now }: {
