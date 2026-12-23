@@ -1,6 +1,7 @@
 import { globSync } from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
+import { addPdfCommandIds } from './lib/pdf-command-ids.ts';
 import { walk } from './parity-inventory.ts';
 
 const root = path.resolve(import.meta.dirname, '../..');
@@ -82,6 +83,7 @@ function commandIds() {
     if (!fields.has('risk') || !fields.has('input')) return;
     for (const id of values(fields.get('id'))) found.add(id);
   });
+  addPdfCommandIds({ visible: found, hidden: found });
   return found;
 }
 
