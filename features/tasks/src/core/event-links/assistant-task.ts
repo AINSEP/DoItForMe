@@ -8,13 +8,19 @@ export type EventTaskRecord = EventTaskSource & { personTitle: string | null; pe
 
 export type AssistantTaskInput = { id: string; title: string | null; reason?: string | null; waitsFor?: Task['waitsFor'] };
 
+/** Form inputs drop or change line breaks when saved, so whitespace alone never means the person rewrote the text. */
+export function sameText(left: string | null | undefined, right: string | null | undefined) {
+  const bare = (text: string | null | undefined) => text?.replace(/\s+/gu, '') ?? '';
+  return bare(left) === bare(right);
+}
+
 type SourceOf = (taskId: string) => EventTaskRecord | undefined;
 
-// Who wrote the text decides: a title or details stay quoted outside content unless they are exactly what the
+// Who wrote the text decides: a title or details stay quoted outside content unless they are what the
 // person last wrote. The assistant's rewrite keeps the mark, because it may quote what it read.
 function outsideFields(task: AssistantTaskInput, source: EventTaskRecord) {
-  const title = task.title !== null && task.title !== source.personTitle ? task.title : undefined;
-  const details = task.reason && task.reason !== source.personReason ? task.reason : undefined;
+  const title = task.title !== null && !sameText(task.title, source.personTitle) ? task.title : undefined;
+  const details = task.reason && !sameText(task.reason, source.personReason) ? task.reason : undefined;
   if (title === undefined && details === undefined) return;
   return { ...(title !== undefined && { title }), ...(details !== undefined && { details }) };
 }

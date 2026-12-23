@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { Task } from '@difm/contracts';
-import type { EventTaskRecord } from '../../core/event-links/assistant-task.ts';
+import { sameText, type EventTaskRecord } from '../../core/event-links/assistant-task.ts';
 import type { EventTaskSource as Source } from '../../core/event-links/types.ts';
 
 type SourceRow = Omit<EventTaskRecord, 'labels'> & { labels: string };
@@ -24,8 +24,8 @@ export function bindEventTaskSource(db: DatabaseSync) {
       return row && { linkId: row.linkId, linkName: row.linkName, labels: row.labels };
     },
     personWrote: (before: Text, after: Text) => {
-      write.run(after.title === before.title ? null : after.title,
-        after.reason === before.reason ? null : after.reason, after.id);
+      write.run(sameText(after.title, before.title) ? null : after.title,
+        sameText(after.reason, before.reason) ? null : after.reason, after.id);
     },
     /** A task made from an event task carries the same outside text. */
     copy: (fromId: string, toId: string) => { copy.run(toId, fromId); },

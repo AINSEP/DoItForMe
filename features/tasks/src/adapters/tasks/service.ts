@@ -1,4 +1,3 @@
-import { migrateTaskEventLinks } from '../event-links/migration.ts';
 import { bindEventTaskSource } from '../event-links/source.ts';
 import { bindAssistantTask } from '../../core/event-links/assistant-task.ts';
 import { randomUUID } from 'node:crypto';
@@ -133,7 +132,6 @@ function bindTaskTransaction({ db, changed }: Pick<Ports, 'db' | 'changed'>) {
 
 export function createTaskService({ db, pluginState, changed, liveTask, purgedTask }: Ports, { newId = randomUUID, now = () => new Date().toISOString() } = {}) {
   initializeTasks({ db });
-  migrateTaskEventLinks({ db });
   const sources = bindEventTaskSource(db);
   const eventSource = sources.source;
   const assistant = bindAssistantTask(sources.record, UNTRUSTED_NOTICE);

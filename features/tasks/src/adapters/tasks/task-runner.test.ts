@@ -3,11 +3,13 @@ import { DatabaseSync } from 'node:sqlite';
 import test, { type TestContext } from 'node:test';
 import { taskTypeDefinition } from '@difm/contracts';
 import { taskInterruptionCopy } from '../../core/task-runner-i18n.ts';
+import { eventLinksDdl } from '../event-links/testing/event-links-ddl.ts';
 import { createTaskService } from './service.ts';
 
 function fixture(t: TestContext, workOnly = false, protectedRestarts = false) {
   const db = new DatabaseSync(':memory:');
   t.after(() => db.close());
+  db.exec(eventLinksDdl);
   let now = Date.parse('2026-12-19T12:00:00Z');
   const open = () => createTaskService({
     db, liveTask: '1', changed: () => {},

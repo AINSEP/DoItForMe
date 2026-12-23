@@ -3,10 +3,15 @@ import type { EventLink, EventProof, EventReceiverPorts, MappedEvent } from './t
 type Delivery = { linkId: string; body: Uint8Array; proof: EventProof };
 type Outcome = 'accepted' | 'missing' | 'unauthenticated' | 'unavailable';
 
-function readField(payload: object, key: string, limit: number) {
+function readField(payload: object, key: string) {
   const value: unknown = Object.hasOwn(payload, key) && Reflect.get(payload, key);
-  return typeof value === 'string' ? value.trim().slice(0, limit) || undefined : undefined;
+  return typeof value === 'string' ? value : '';
 }
+
+const clip = (text: string, limit: number) => text.trim().slice(0, limit).trimEnd();
+/** A title is one line, as the task form shows it. */
+const titleLine = (text: string) => clip(text.replace(/\s+/gu, ' '), 120);
+const detailLines = (text: string) => clip(text.replace(/\r\n?/gu, '\n'), 4_000);
 
 function decodePayload(body: Uint8Array): object | null {
   try {
@@ -21,8 +26,8 @@ function decodePayload(body: Uint8Array): object | null {
 function mapFields(body: Uint8Array, map: EventLink['fields']): MappedEvent['fields'] {
   const payload = decodePayload(body);
   if (!payload) return null;
-  const title = readField(payload, map.title, 120) ?? map.fallbackTitle.trim().slice(0, 120);
-  const details = map.details && readField(payload, map.details, 4_000);
+  const title = titleLine(readField(payload, map.title)) || titleLine(map.fallbackTitle);
+  const details = map.details && detailLines(readField(payload, map.details));
   return title ? { title, ...(details && { details }) } : null;
 }
 

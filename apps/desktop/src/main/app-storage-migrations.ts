@@ -5,7 +5,7 @@ import { sqliteHasColumn, sqliteKernel } from '@jini-ai/db/kernel/sqlite';
 import { executeDdl, migrate, sourceChecksum } from '@jini-ai/db/migrate';
 import { migrateNotifications } from '@difm/notifications/sqlite';
 import { migrateSkillGroups } from './composition/bridges/extensions-adapters.ts';
-import { migrateGoals } from './composition/bridges/goals-storage.ts';
+import { migrateGoals, migrateTaskEventLinks } from './composition/bridges/goals-storage.ts';
 import { prepareDesktopFilesStorage } from './composition/bridges/library-files-storage.ts';
 import { sqliteClient } from './sqlite-client.ts';
 import { migrateSlideSlugs } from './slide-slug-migration.ts';
@@ -125,33 +125,25 @@ export function migrateAppStorage({ db, file }: { db: DatabaseSync; file: string
 export async function initializeAppStorage({ db, file, report }: {
   db: DatabaseSync; file: string; report?: (failure: { operation: string; error: unknown }) => void;
 }) {
-  try {
-    await migrateAppStorage({ db, file });
-    await migrateScheduleBrowser({ db, file });
-    await migrateSlideSlugs({ db, file });
-    await migrateSkillGroups({ kernel: sqliteKernel({ source: sqliteClient({ db, file }) }) });
-  }
-  catch (error) {
-    report?.({ operation: 'storage.app.migrate', error });
-    db.close();
-    throw error;
-  }
-  try { await prepareDesktopFilesStorage({ db, file }); }
-  catch (error) {
-    report?.({ operation: 'storage.files.migrate', error });
-    db.close();
-    throw error;
-  }
-  try { await migrateGoals({ kernel: sqliteKernel({ source: sqliteClient({ db, file }) }) }); }
-  catch (error) {
-    report?.({ operation: 'storage.goals.migrate', error });
-    db.close();
-    throw error;
-  }
-  try { await migrateNotifications({ db, kernel: sqliteKernel({ source: sqliteClient({ db, file }) }) }); }
-  catch (error) {
-    report?.({ operation: 'storage.notifications.migrate', error });
-    db.close();
-    throw error;
+  const kernel = () => sqliteKernel({ source: sqliteClient({ db, file }) });
+  const steps: [operation: string, run: () => Promise<unknown>][] = [
+    ['storage.app.migrate', async () => {
+      await migrateAppStorage({ db, file });
+      await migrateScheduleBrowser({ db, file });
+      await migrateSlideSlugs({ db, file });
+      await migrateSkillGroups({ kernel: kernel() });
+    }],
+    ['storage.files.migrate', async () => prepareDesktopFilesStorage({ db, file })],
+    ['storage.goals.migrate', async () => migrateGoals({ kernel: kernel() })],
+    ['storage.eventLinks.migrate', async () => migrateTaskEventLinks({ kernel: kernel() })],
+    ['storage.notifications.migrate', async () => migrateNotifications({ db, kernel: kernel() })],
+  ];
+  for (const [operation, run] of steps) {
+    try { await run(); }
+    catch (error) {
+      report?.({ operation, error });
+      db.close();
+      throw error;
+    }
   }
 }

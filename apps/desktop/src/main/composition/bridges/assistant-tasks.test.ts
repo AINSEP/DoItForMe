@@ -1,0 +1,41 @@
+import { deepStrictEqual, equal, ok } from 'node:assert/strict';
+import { test } from 'node:test';
+import type { PageContextSnapshot } from '@difm/contracts';
+import { assistantPage, assistantSlugTitle } from './assistant-tasks.ts';
+
+const plain = 'Task from an event link';
+const tasks = {
+  forAssistant: <T>(task: T) => task,
+  assistantTitle: ({ id, title }: { id: string; title: string }) => id === 'event' ? plain : title,
+} as unknown as Parameters<typeof assistantPage>[0];
+
+test('the assistant sees the open page without text from an event link', () => {
+  const task = { kind: 'task', id: 'event', title: 'Zebra outside' };
+  const own = { kind: 'task', id: 'own', title: 'My own task' };
+  const note = { kind: 'note', id: 'event', title: 'My note' };
+  const href = '#/tasks?task=event';
+  const items = [{ id: 'event', title: 'Zebra outside', kind: 'task', href }];
+  const surface = { route: href, visibleEntities: [task, own, note], selection: task };
+  const page = { ...surface, previousWorkspace: surface, dashboard: {
+    notifications: { count: 1, items: [{ id: 'n', title: 'A task needs you', detail: 'Zebra outside', kind: 'notification', href }] },
+    todos: { overdue: { count: 1, items }, dueToday: { count: 1, items } }, calendar: { count: 1, items }, inbox: { count: 1, items },
+  } } as unknown as PageContextSnapshot;
+  const seen = assistantPage(tasks)(page);
+  ok(!JSON.stringify(seen).includes('Zebra'), JSON.stringify(seen));
+  deepStrictEqual(seen.visibleEntities.map(({ title }) => title), [plain, 'My own task', 'My note']);
+  equal(seen.selection?.title, plain);
+  equal(page.selection?.title, 'Zebra outside', 'the page the person sees is unchanged');
+});
+
+test('a page without a selection or dashboard gains no empty fields', () => {
+  const page = { route: '#/tasks', visibleEntities: [] } as unknown as PageContextSnapshot;
+  deepStrictEqual(assistantPage(tasks)(page), page);
+});
+
+test('only an event link title is left out of a readable address', () => {
+  const title = assistantSlugTitle(tasks);
+  equal(title('task', 'event', 'Zebra outside'), null);
+  equal(title('task', 'own', 'My own task'), 'My own task');
+  equal(title('note', 'event', 'My note'), 'My note');
+  equal(title('task', 'event', null), null);
+});

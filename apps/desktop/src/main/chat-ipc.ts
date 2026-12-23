@@ -13,7 +13,7 @@ import { geminiSetupError, requireGeminiTools } from './commands/gemini-tools.ts
 import { randomUUID } from 'node:crypto';
 import type { RunProtocolEvent } from '@jini-ai/protocol';
 import { translateRunAgentPayload } from '@jini-ai/chat/core/run-events';
-import type { AskChatApproval, AskChatChoice, ChatFailureReporter } from '@difm/contracts';
+import type { AskChatApproval, AskChatChoice, ChatFailureReporter, PageContextSnapshot } from '@difm/contracts';
 import { previousMessages, sessionKey, existingSurfaceContext, recentAttachmentRefs, turnPrompt, canRetryResume, runWithResume } from '@difm/chat';
 import type { AgentSelection } from '../contracts/bridge.ts';
 import { documentReferences } from '../contracts/notes.ts';
@@ -34,6 +34,8 @@ import { engineGoneNotice } from './composition/bridges/chat-adapters.ts';
 export interface ChatPorts {
   report?: ChatFailureReporter;
   canonicalPage?: (page: string) => string;
+  /** The page as the assistant may see it; text from outside the app is left out. */
+  assistantPage?: (page: PageContextSnapshot) => PageContextSnapshot;
   registry?: Pick<DesktopRegistry, 'invoke'>;
   ready: Promise<DesktopChat>;
   files?: ChatFiles;
@@ -97,9 +99,21 @@ function chatCanShareTab(turn: ChatAgUiTurn, agentId: string): true | undefined 
   if (turn.owner === 'app' && usesDesktopBrowser({ id: agentId })) return true;
 }
 
-function chatTurnOptions({ input, conversationId, prepared, surfaces, priorAttachments, approved, turn, agentPlugins, ask, choose, resumeSessionId, reportCommand, canonicalPage }: {
+function pageForAssistant(assistantPage: ChatPorts['assistantPage'], page: PageContextSnapshot | undefined) {
+  return page && assistantPage ? assistantPage(page) : page;
+}
+
+/** The live page can show text from outside the app, so its reply is projected before the assistant reads it. */
+function assistantPageControl({ liveDocument }: ChatAgUiTurn, assistantPage: ChatPorts['assistantPage']): ChatAgUiTurn['liveDocument']['pageControl'] {
+  return async (input, signal) => {
+    const reply = await liveDocument.pageControl(input, signal);
+    return { ...reply, snapshot: pageForAssistant(assistantPage, reply.snapshot) };
+  };
+}
+
+function chatTurnOptions({ input, conversationId, prepared, surfaces, priorAttachments, approved, turn, agentPlugins, ask, choose, resumeSessionId, reportCommand, canonicalPage, assistantPage }: {
   input: ChatStart; turn: ChatAgUiTurn; agentPlugins?: AutoPluginTurn; ask?: AskChatApproval; choose?: AskChatChoice;
-  canonicalPage?: ChatPorts['canonicalPage'];
+  canonicalPage?: ChatPorts['canonicalPage']; assistantPage?: ChatPorts['assistantPage'];
   resumeSessionId?: string; reportCommand: (id: string) => void;
 } & PreparedTurn) {
   const { model, reasoning } = input;
@@ -112,7 +126,7 @@ function chatTurnOptions({ input, conversationId, prepared, surfaces, priorAttac
   const browserChat = chatCanShareTab(turn, input.agentId);
   const selectWorkspaceSection = (section: string) => turn.selectSection(section);
   return { conversationId, ...(model === undefined ? {} : { model }), ...(reasoning === undefined ? {} : { reasoning }),
-    attachments: prepared?.attachments, scope: { externalWritesAllowed: false, browserChat, approveInChat: ask, chooseInChat: choose, assistantContext: input.assistantContext, activeOfficeId: input.activeOfficeId, workspace: input.workspace, selectWorkspaceSection, openPage: (page: string) => turn.openPage(canonicalPage?.(page) ?? page), reportCommand, resumeSessionId, ...(turn.owner === 'app' && { liveDocument: turn.liveDocument.request, saveLiveDocument: turn.liveDocument.save, renderDeck: turn.liveDocument.renderDeck, pageControl: turn.liveDocument.pageControl, reloadPage: () => turn.reloadPage() }), ...(input.activeViewId ? { activeViewId: input.activeViewId } : {}), libraryChatId: conversationId, pdfFileIds, attachedFileIds, approvedFileIds, activeFileIds: activeFiles.library, surfaces, documentRefs: [...approved.documentRefs, ...documentReferences({ prompt: input.prompt }),
+    attachments: prepared?.attachments, scope: { externalWritesAllowed: false, browserChat, approveInChat: ask, chooseInChat: choose, assistantContext: input.assistantContext, activeOfficeId: input.activeOfficeId, workspace: input.workspace, selectWorkspaceSection, openPage: (page: string) => turn.openPage(canonicalPage?.(page) ?? page), reportCommand, resumeSessionId, ...(turn.owner === 'app' && { liveDocument: turn.liveDocument.request, saveLiveDocument: turn.liveDocument.save, renderDeck: turn.liveDocument.renderDeck, pageControl: assistantPageControl(turn, assistantPage), reloadPage: () => turn.reloadPage() }), ...(input.activeViewId ? { activeViewId: input.activeViewId } : {}), libraryChatId: conversationId, pdfFileIds, attachedFileIds, approvedFileIds, activeFileIds: activeFiles.library, surfaces, documentRefs: [...approved.documentRefs, ...documentReferences({ prompt: input.prompt }),
       ...libraryReferences({ prompt: input.prompt }), ...selected.map(({ reference }) => reference), ...approved.files], memoryQuery: input.prompt,
       skillGroupFromComposer: commandByPerson(input, turn.owner), toolProfile: desktopToolProfile({ id: input.agentId }), ...(agentPlugins ? { agentPlugins } : {}) } };
 }
@@ -180,8 +194,9 @@ async function launchChatTurn(attempt: ChatAttempt, reportCommand: (id: string) 
     signal.throwIfAborted();
     await prepareGeminiTurn(attempt);
     signal.throwIfAborted();
-    const { runId } = await chat.host.startTurn({ prompt: turnPrompt(input, prepared, renderTurnHistory, resumeSessionId), agentId },
-      chatTurnOptions({ ...attempt, ...prepared, reportCommand, canonicalPage: ports.canonicalPage }));
+    const pageContext = pageForAssistant(ports.assistantPage, input.pageContext);
+    const { runId } = await chat.host.startTurn({ prompt: turnPrompt({ ...input, pageContext }, prepared, renderTurnHistory, resumeSessionId), agentId },
+      chatTurnOptions({ ...attempt, ...prepared, reportCommand, canonicalPage: ports.canonicalPage, assistantPage: ports.assistantPage }));
     try { ports.runs?.bind({ pendingId, runId }); }
     catch (error) { logChatWriteError(ports)(error); }
     return { ...draft, runId, pendingId };

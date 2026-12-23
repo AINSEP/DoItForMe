@@ -121,3 +121,27 @@ test('Every assistant command that returns a task title or details marks text fr
     assertMarked('notification.inbox', inbox);
   });
 });
+
+test('The open page and its address keep event link text away from the assistant', [
+  'task.create', 'task.update', 'task.open', 'page.context', 'get_page_context',
+], async () => {
+  await fixture.turn(async ({ call }) => {
+    const task = await command(call, 'task.create', { title: 'Before the event', status: 'waiting-on-you' });
+    fromEventLink(task.id);
+    // A new title gives the task a new readable address.
+    await command(call, 'task.update', { id: task.id, title: outsideTitle + ' on screen', reason: outsideDetails });
+    assertMarked('task.open', await command(call, 'task.open', { id: task.id }));
+    let page;
+    for (let tries = 0; tries < 40 && page?.openRecord?.id !== task.id; tries++) {
+      if (tries) await delay(250);
+      page = await command(call, 'page.context');
+    }
+    assert.equal(page.openRecord?.id, task.id, 'the task did not open');
+    assertMarked('page.context', page);
+    // Control labels come from the page itself and are marked untrusted as a whole.
+    const { elements, ...snapshot } = await command(call, 'get_page_context');
+    assert.ok(Array.isArray(elements), 'the page controls moved to another field');
+    assert.ok(snapshot.visibleEntities.some(({ id }) => id === task.id), 'the open task is not in the page context');
+    assertMarked('get_page_context', snapshot);
+  });
+});
