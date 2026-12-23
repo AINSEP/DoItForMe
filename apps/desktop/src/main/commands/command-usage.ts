@@ -192,7 +192,7 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'memory.search': 'Recall up to six accepted memories by keyword. Use the returned IDs for memory changes.',
   'memory.propose': 'Offer one lasting fact or preference for storage. Set scope to this-chat to avoid the global default.',
   'memory.edit': 'Revise an existing memory using its ID from memory.search. Use memory.propose for new information.',
-  'memory.delete': 'Move a saved memory to Trash using its memory.search ID. Use learning.undo to reverse a learning entry.',
+  'memory.delete': 'Move a saved memory to Trash using its memory.search ID. Requires approval. Use learning.undo to reverse a learning entry.',
   'memory.pin': 'Pin or unpin an accepted memory without editing the text. Use the ID from memory.search.',
 
   'learning.feed': 'Find recent learning entries before editing or deciding. Filter by pending for items awaiting review.',
