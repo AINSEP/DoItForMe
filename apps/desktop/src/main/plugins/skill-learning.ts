@@ -11,7 +11,7 @@ async function reviewTurn({ host, agentId, model, prompt }: { host: DesktopChat[
     await streamChatRun({ lifecycle: host.lifecycle, runId, agentId, finish });
     await host.lifecycle.waitForTerminal({ runId }, { signal });
     const result = await reply;
-    if (result.status !== 'succeeded') throw new Error('The skill review turn failed.');
+    if (result.status !== 'succeeded' || result.cutOff) throw new Error('The skill review turn failed.');
     return result;
   } catch (error) {
     await cancelReview(host, runId);

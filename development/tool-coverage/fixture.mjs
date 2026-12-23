@@ -106,7 +106,7 @@ export async function createFixture(directory, label = 'fixture', { withCompanio
     await page.route('**/*', (route) => new URL(route.request().url()).origin === host.url ? route.continue() : route.abort());
     await page.goto(host.url);
     await page.getByRole('button', { name: 'Set up later', exact: true }).click({ timeout: 35_000 });
-    return { page, host, close, phoneTurn: (send, work) => runPhoneTurn({ host, root, send, work }), scheduleTurn: (work) => runScheduleTurn({ page, host, root, work }), taskTurn: (input, work) => runTaskTurn({ page, host, root, input, work }), turn: (work, context, says) => runTurn({ page, host, root, work, context, says }) };
+    return { page, host, root, close, phoneTurn: (send, work) => runPhoneTurn({ host, root, send, work }), scheduleTurn: (work) => runScheduleTurn({ page, host, root, work }), taskTurn: (input, work) => runTaskTurn({ page, host, root, input, work }), turn: (work, context, says) => runTurn({ page, host, root, work, context, says }) };
   } catch (error) {
     await captureFailure(page, directory, label + '-setup');
     await close();
@@ -162,10 +162,10 @@ async function runTurn({ page, host, root, work, context = {}, says = '' }) {
       window.coverageApproval = { exchange, threadId, text };
     }
   }, { id, context, says });
-  return connectTurn({ dir, root, host, work: (turn) => work({ ...turn, approve: (expected) => approve(page, expected) }), finished });
+  return connectTurn({ dir, root, host, work: (turn) => work({ ...turn, approve: (expected, decision) => approve(page, expected, decision) }), finished });
 }
 
-async function approve(page, expected) {
+async function approve(page, expected, answer = 'confirm') {
   await (await page.waitForFunction(() => Boolean(window.coverageApproval), null, { timeout: 7000 })).dispose();
   // Take the card, so a second approval in the same turn waits for its own card.
   const card = await page.evaluate(() => {
@@ -179,7 +179,7 @@ async function approve(page, expected) {
     await decide('cancel');
     throw error;
   }
-  await decide('confirm');
+  await decide(answer);
 
   async function decide(decision) {
     await page.evaluate(({ exchange, threadId, decision }) => window.difm.chat.approvals.recordDecision({

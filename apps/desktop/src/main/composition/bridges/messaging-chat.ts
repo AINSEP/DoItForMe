@@ -37,9 +37,11 @@ function bindAnswer({ conversations, selection, chat, report }: Ports) {
       await streamChatRun({ lifecycle: host.lifecycle, runId, agentId, stopSignal: deadline, finish });
       await host.lifecycle.waitForTerminal({ runId }, { signal: deadline });
       deadline.throwIfAborted();
-      const { content, status, events } = await result;
+      const { content, status, events, cutOff } = await result;
       await conversations.saveMessage({ conversationId, message: { id: runId, runId, role: 'assistant', content, runStatus: status, agentId, events } });
-      return status === 'succeeded' ? content.trim() : undefined;
+      if (status !== 'succeeded') return undefined;
+      // Channel replies are shortened from the end, so the cut-off notice has to lead.
+      return cutOff ? `${cutOff}\n\n${content.trim()}` : content.trim();
     } catch (error) {
       cancel();
       throw error;

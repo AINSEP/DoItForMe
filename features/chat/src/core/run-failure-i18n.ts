@@ -16,6 +16,7 @@ export const failureCopy = {
   uploadLost: 'An attachment did not finish uploading. Add it again.',
   uploadPending: 'Still uploading an attachment.',
   stepLimit: 'This reply stopped at its step limit. Continue to let it finish.',
+  outputLimit: 'This reply was cut off at its output limit, so it is incomplete. Continue to get the rest.',
 };
 
 export function nativeToolApprovalText(details: unknown) {

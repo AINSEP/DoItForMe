@@ -62,7 +62,7 @@ function bindExecution({ store, selection, chat, history, usesScopedChatMcp, rep
     try {
       store.link(runId, agentId, run.id);
       const result = await collectReply({ host, run, runId, agentId, progress });
-      return { status: result.status === 'succeeded' ? 'completed' as const : 'failed' as const, text: lineFor(result) };
+      return { status: result.status === 'succeeded' && !result.cutOff ? 'completed' as const : 'failed' as const, text: lineFor(result) };
     } catch (error) {
       await cancel();
       if (!run.signal.aborted) throw error;

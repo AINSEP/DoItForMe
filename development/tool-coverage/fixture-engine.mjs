@@ -37,10 +37,32 @@ async function connect() {
   return rpc;
 }
 
+const textReply = (sessionId, text) => send({ type: 'assistant', session_id: sessionId,
+  message: { id: randomUUID(), role: 'assistant', model, content: [{ type: 'text', text }] } });
+const succeed = (sessionId, result) => send({ type: 'result', subtype: 'success', is_error: false, session_id: sessionId, result,
+  usage: { input_tokens: 1, output_tokens: 1 }, stop_reason: 'end_turn' });
+
+/** A chat typed in the page: a long answer that never ends by itself, or an ordinary next one. */
+async function chatTurn(kind, prompt) {
+  const sessionId = randomUUID();
+  send({ type: 'system', subtype: 'init', session_id: sessionId });
+  if (kind === 'long answer') {
+    textReply(sessionId, 'Long answer, part one of many. ' + 'The harbour goes on and on. '.repeat(8));
+    return new Promise((resolve) => setTimeout(resolve, 60_000));
+  }
+  await publish(join(root, 'next-prompt.json'), { prompt });
+  textReply(sessionId, 'Only the new question is answered.');
+  succeed(sessionId, 'Only the new question is answered.');
+}
+
 async function run() {
   for await (const line of createInterface({ input: process.stdin })) {
     const frame = JSON.parse(line);
     if (frame.type !== 'user') continue;
+    const prompt = [frame.message.content].flat().map((part) => part.text ?? part).join('\n');
+    // The newest request comes last; anything before it is quoted history.
+    const typed = [...prompt.matchAll(/tool-coverage (fixture|long answer|next question)/gu)].at(-1)?.[1];
+    if (typed && typed !== 'fixture') { await chatTurn(typed, prompt); break; }
     const request = /tool-coverage fixture ([a-f0-9-]{36})/u.exec(JSON.stringify(frame.message.content));
     assert(request, 'Expected a tool coverage fixture turn');
     const dir = join(root, request[1]);
@@ -70,9 +92,8 @@ async function run() {
       throw error;
     }
     const text = 'Synthetic tool coverage fixture finished.';
-    send({ type: 'assistant', session_id: sessionId, message: { id: randomUUID(), role: 'assistant', model, content: [{ type: 'text', text }] } });
-    send({ type: 'result', subtype: 'success', is_error: false, session_id: sessionId, result: text,
-      usage: { input_tokens: 1, output_tokens: 1 }, stop_reason: 'end_turn' });
+    textReply(sessionId, text);
+    succeed(sessionId, text);
     break;
   }
 }
