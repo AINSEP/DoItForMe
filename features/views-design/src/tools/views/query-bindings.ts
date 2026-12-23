@@ -9,6 +9,8 @@ type Query = Extract<ViewBinding['source'], { kind: 'query' }>;
 const noArgs = z.strictObject({});
 const sampleId = '00000000-0000-4000-8000-000000000001';
 const sampleDate = '2030-05-12';
+// Stands for text the user types. It can hold a date, a link or a reference, so no slot type is checked against it.
+const freeText = 'Free text sample';
 
 function exampleResult(source: Query, args: ViewDraft['params'], draftParams: ViewDraft['params'], records: ViewRecords, path: NonNullable<ViewBinding['select']>) {
   if (source.command === 'view.params') {
@@ -23,7 +25,7 @@ function exampleResult(source: Query, args: ViewDraft['params'], draftParams: Vi
     const query = collectionQuery.parse(args);
     records.query({ ...query, limit: 1 });
     const schema = records.get(query.collection);
-    const samples = { text: 'Value', date: sampleDate, number: 1, boolean: true };
+    const samples = { text: freeText, date: sampleDate, number: 1, boolean: true };
     const values = Object.fromEntries(schema.fields.map(({ id, type, options }) =>
       [id, type === 'status' ? options?.[0] : samples[type]]));
     if (query.format === 'table') return [(query.fields ?? Object.keys(values).slice(0, 20)).map((id) => values[id])];
@@ -37,18 +39,38 @@ function exampleTasks(args: ViewDraft['params'], path: NonNullable<ViewBinding['
   const query = viewTaskQuery.parse(args);
   if (query.format === 'table') return { rows: [(query.fields ?? ['title', 'due-date']).map((field) => field === 'due-date' ? sampleDate : 'Value')], total: 1, more: false };
   // Installed task types define their own field keys. Only the string value shape is stable here.
-  const field = path[0] === 0 && path[1] === 'fields' && typeof path[2] === 'string' ? path[2] : undefined;
-  const fields = field ? { [field]: field === 'due-date' ? sampleDate : 'Value' } : {};
+  const field = isIndex(path[0]) && path[1] === 'fields' && typeof path[2] === 'string' ? path[2] : undefined;
+  const fields = field ? { [field]: field === 'due-date' ? sampleDate : freeText } : {};
   const task = taskRecord.parse({ id: sampleId, title: 'Task', typeId: 'to-do', status: 'new',
     createdAt: '2030-05-12T00:00:00Z', updatedAt: '2030-05-12T00:00:00Z', fields, reason: 'Reason', evidence: 'Evidence',
     sourceUrl: 'https://example.com', browserAccess: 'read-only', waitsFor: [{ id: sampleId, title: 'Task', status: 'new' }] });
   return [task];
 }
 
-function samplePath(path: NonNullable<ViewBinding['select']>) {
-  // Samples represent the shape of each row. A valid row index can be absent in a particular result.
-  const row = /^(0|[1-9]\d*)$/u.test(String(path[0])) ? 0 : ['rows', 'deleted'].includes(String(path[0])) ? 1 : -1;
-  return path.map((part, index) => index === row && /^(0|[1-9]\d*)$/u.test(String(part)) ? 0 : part);
+const isIndex = (part: string | number | undefined) => /^(0|[1-9]\d*)$/u.test(String(part));
+
+// Samples represent the shape of each row. A valid row index can be absent in a particular result,
+// so any index into a list stands for its one sample. Row cells and the stored schema are exact.
+function samplePath(result: unknown, path: NonNullable<ViewBinding['select']>) {
+  let value = result;
+  return path.map((part) => {
+    const list = path[0] !== 'schema' && Array.isArray(value) && typeof value[0] === 'object';
+    const key = list && isIndex(part) ? 0 : part;
+    value = (value as Record<string | number, unknown> | undefined)?.[key];
+    return key;
+  });
+}
+
+function checkLimit(path: NonNullable<ViewBinding['select']>, limit: unknown) {
+  const row = path[0] === 'rows' ? path[1] : path[0];
+  if (typeof limit === 'number' && isIndex(row) && Number(row) >= limit) throw new Error('Select a row within the query limit.');
+}
+
+function sampleValue(source: Query, args: ViewDraft['params'], params: ViewDraft['params'], records: ViewRecords, path: NonNullable<ViewBinding['select']>) {
+  const result = exampleResult(source, args, params, records, path);
+  if (source.command === 'view.params') return selectViewData(result, path);
+  checkLimit(path, args['limit']);
+  return selectViewData(result, samplePath(result, path));
 }
 
 function checkQuery(records: ViewRecords, node: ViewDraft['spec']['nodes'][number], binding: ViewBinding & { source: Query }, params: ViewDraft['params']) {
@@ -57,11 +79,9 @@ function checkQuery(records: ViewRecords, node: ViewDraft['spec']['nodes'][numbe
     checkCollectionSource(node, slot, source);
     const args = viewArguments(source.args, params);
     const path = bindingPath(source, args, select) ?? [];
-    const resultPath = source.command === 'view.params' ? path : samplePath(path);
-    const result = exampleResult(source, args, params, records, resultPath);
-    const value = selectViewData(result, resultPath);
+    const value = sampleValue(source, args, params, records, path);
     const schema = componentSlots(node.component)[slot];
-    if (schema && !schema.safeParse(value).success) throw new Error('Select a result compatible with this slot.');
+    if (schema && value !== freeText && !schema.safeParse(value).success) throw new Error('Select a result compatible with this slot.');
   } catch (error) {
     const details = error instanceof z.ZodError ? z.prettifyError(error) : error instanceof Error ? error.message : 'Check the arguments and select path.';
     throw new CommandRefusal('INPUT', `Fix the ${source.command} binding for ${node.id}.${slot} (select ${JSON.stringify(select ?? [])}): ${details}`);
