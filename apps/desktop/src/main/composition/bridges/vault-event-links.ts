@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import type { VaultContext } from '@jini-ai/core/contracts/vault';
+import type { VaultContext, VaultQuery } from '@jini-ai/core/contracts/vault';
 import { createDesktopVault } from '@difm/secrets-vault/adapters';
 import { rememberSecret } from '../../../contracts/redaction.ts';
 import { openDesktopDatabase } from '../../desktop-database.ts';
@@ -11,9 +11,9 @@ const overlapMs = 24 * 60 * 60 * 1000;
 type Profile = 'standard' | 'github';
 type State = { current: string; unseen: boolean; previous: string | null; expiresAt: number; revision: number };
 
-function authorized(context: VaultContext) {
+function authorized(context: VaultContext | VaultQuery) {
   return context.workspaceId === scope.workspaceId && context.kind === scope.kind && context.ownerKey === scope.ownerKey
-    && context.principalId === null && context.binding === scope.binding;
+    && context.principalId === null && 'binding' in context && context.binding === scope.binding;
 }
 
 function openVault(userData: string) {
