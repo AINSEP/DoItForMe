@@ -61,7 +61,7 @@ function useFolderCreate({ create, onChange, t }: Pick<PickerProps, 'create' | '
       setMade(folder);
       onChange(folder.id);
       done();
-    } catch (cause) { setError(catalogFileActionFailure(cause, t('The folder could not be created.'))); }
+    } catch (cause) { setError(t(catalogFileActionFailure(cause, 'The folder could not be created.'))); }
     finally { setPending(false); }
   };
   return { pending, error, setError, made, makeFolder };
