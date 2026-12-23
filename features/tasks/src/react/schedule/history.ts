@@ -1,3 +1,4 @@
+import { operationError } from '@difm/contracts';
 import type { TaskUi } from '../ui.ts';
 import { useEffect, useState } from 'react';
 import type { ScheduleHistory, SchedulesBridge } from '@difm/contracts';
@@ -15,7 +16,7 @@ export function useScheduleHistory({ ui, bridge, id, revision, before }: {
     setError('');
     void bridge.request<ScheduleHistory[]>({ action: 'history', id, before }).then((incoming) => {
       if (current) setLoaded({ before, items: incoming });
-    }).catch((error: unknown) => { if (current) setError(taskError({ error })); });
+    }).catch((error: unknown) => { if (current) setError(operationError({ error, fallback: 'The task operation could not finish.' })); });
     return () => { current = false; };
   }, [bridge, id, revision, before]);
   const items = loaded?.before === before ? loaded?.items : undefined;

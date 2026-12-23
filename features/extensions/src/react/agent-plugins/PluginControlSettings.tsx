@@ -1,9 +1,9 @@
+import { operationError } from '@difm/contracts';
 import type { PackageActions } from '../ui-actions.ts';
 import type { ExtensionUi } from '../ui.ts';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { PluginControlConnection, PluginControlInventory } from '@difm/contracts';
 import type { PluginContributions } from '@difm/contracts';
-import { packageError } from '../PackageInstall.tsx';
 
 type Declaration = NonNullable<PluginContributions['scopedControls']>;
 type Props = { id: string; enabled: boolean; controls: Declaration; bridge: PackageActions };
@@ -18,7 +18,7 @@ function useSettingsAction() {
     setBusy(true);
     setError('');
     try { await action(); }
-    catch (error) { setError(packageError({ error })); }
+    catch (error) { setError(operationError({ error, fallback: 'The package operation could not finish.' })); }
     finally { pending.current = false; setBusy(false); }
   };
   return { busy, error, run };
@@ -133,7 +133,7 @@ export function PluginControlSettings({ ui, ...props }: Props & { ui: ExtensionU
   useEffect(() => {
     let mounted = true;
     void bridge.runControlSettings({ type: 'get', id }).then((value) => { if (mounted) setConnection(value); })
-      .catch((error: unknown) => { if (mounted) setError(packageError({ error })); });
+      .catch((error: unknown) => { if (mounted) setError(operationError({ error, fallback: 'The package operation could not finish.' })); });
     return () => { mounted = false; };
   }, [id, bridge]);
   return <div className="difm-plugin-layer difm-plugin-control-settings">

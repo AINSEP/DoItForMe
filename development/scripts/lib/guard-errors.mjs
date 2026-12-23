@@ -11,7 +11,7 @@ export function errorSource(file) {
 }
 
 function walk(node, visit) {
-  visit(node);
+  if (visit(node) === false) return;
   ts.forEachChild(node, (child) => walk(child, visit));
 }
 
@@ -40,31 +40,49 @@ function calleeLabel(node) {
   return ts.isPropertyAccessExpression(node) ? node.name.text : ts.isIdentifier(node) ? node.text : '';
 }
 
-function sourcedCopy(node, caught) {
-  if (ts.isCallExpression(node) && trustedCall.test(node.expression.getText())) return true;
-  if (ts.isStringLiteralLike(node) || ts.isTemplateExpression(node)) return false;
-  if (ts.isIdentifier(node) && caught.includes(node.text)) return false;
-  if (ts.isPropertyAccessExpression(node)) return sourcedCopy(node.expression, caught);
-  if (ts.isConditionalExpression(node)) return sourcedCopy(node.whenTrue, caught) && sourcedCopy(node.whenFalse, caught);
-  return ts.forEachChild(node, (child) => sourcedCopy(child, caught) ? undefined : false) !== false;
+function contractCalls(ast) {
+  const imports = ast.statements.filter((node) => ts.isImportDeclaration(node) &&
+    node.moduleSpecifier.text === '@difm/contracts' && !node.importClause?.isTypeOnly);
+  const names = imports.flatMap(({ importClause }) => {
+    const bindings = importClause?.namedBindings;
+    return bindings && ts.isNamedImports(bindings) ? [...bindings.elements] : [];
+  }).filter((item) => !item.isTypeOnly && ['operationError', 'redactError', 'redactSecrets'].includes((item.propertyName ?? item.name).text));
+  if (!names.length) return () => false;
+  const options = { noLib: true, noResolve: true };
+  const host = { ...ts.createCompilerHost(options), getSourceFile: () => ast };
+  const checker = ts.createProgram([ast.fileName], options, host).getTypeChecker();
+  const bindings = new Set(names.map(({ name }) => checker.getSymbolAtLocation(name)));
+  return (node) => ts.isIdentifier(node) && bindings.has(checker.getSymbolAtLocation(node));
 }
 
-function printedCopy(node, caught) {
+function sourcedCopy(node, caught, contractCall) {
+  if (ts.isCallExpression(node) && (contractCall(node.expression) || trustedCall.test(node.expression.getText()))) return true;
+  if (ts.isStringLiteralLike(node) || ts.isTemplateExpression(node)) return false;
+  if (ts.isIdentifier(node) && caught.includes(node.text)) return false;
+  if (ts.isPropertyAccessExpression(node)) return sourcedCopy(node.expression, caught, contractCall);
+  if (ts.isConditionalExpression(node)) return sourcedCopy(node.whenTrue, caught, contractCall) && sourcedCopy(node.whenFalse, caught, contractCall);
+  const children = [];
+  ts.forEachChild(node, (child) => { children.push(child); });
+  return children.every((child) => sourcedCopy(child, caught, contractCall));
+}
+
+function printedCopy(node, caught, contractCall) {
   if (ts.isThrowStatement(node) && node.expression && ts.isNewExpression(node.expression)) {
     const source = calleeLabel(node.expression.expression);
     if (source === 'Error' || source === 'TypeError' || source === 'RangeError') return node.expression.arguments?.[0];
   }
   if (ts.isPropertyAssignment(node) && copyKeys.has(node.name.getText().replace(/^['"]|['"]$/gu, ''))) return node.initializer;
   if (ts.isCallExpression(node) && copySinks.test(calleeLabel(node.expression))) {
-    return node.arguments.find((value) => !sourcedCopy(value, caught));
+    return node.arguments.find((value) => !sourcedCopy(value, caught, contractCall));
   }
 }
 
-function inspectCatch({ node, body, names, emit }) {
+function inspectCatch({ node, body, names, emit, contractCall }) {
   if (!names.length || !usedIn(body, names)) emit('catch-uses-error', node, 'Use the caught error to handle, classify or report the failure.');
   walk(body, (candidate) => {
-    const copy = printedCopy(candidate, names);
-    if (copy && !sourcedCopy(copy, names)) emit('catch-reporter-copy', copy, 'Use catalog or reporter words for a failure in a catch.');
+    if (ts.isCallExpression(candidate) && contractCall(candidate.expression)) return false;
+    const copy = printedCopy(candidate, names, contractCall);
+    if (copy && !sourcedCopy(copy, names, contractCall)) emit('catch-reporter-copy', copy, 'Use catalog or reporter words for a failure in a catch.');
   });
 }
 
@@ -77,6 +95,7 @@ function promiseCatch(node) {
 export function scanErrorSource(file, source) {
   const ast = parseSource(file, source);
   const rows = [];
+  const contractCall = contractCalls(ast);
   const emit = (rule, node, message) => {
     const symbol = symbolAt(node);
     const key = `${symbol.length <= 120 ? symbol : fingerprint(symbol)}:${fingerprint(node.getText(ast))}`;
@@ -86,9 +105,9 @@ export function scanErrorSource(file, source) {
     if ((ts.isStringLiteralLike(node) || ts.isJsxText(node)) && vague.test(node.text.trim())) {
       emit('specific-copy', node, 'Name what failed and give the caller a next step.');
     }
-    if (ts.isCatchClause(node)) inspectCatch({ node, body: node.block, names: identifierNames(node.variableDeclaration?.name), emit });
+    if (ts.isCatchClause(node)) inspectCatch({ node, body: node.block, names: identifierNames(node.variableDeclaration?.name), emit, contractCall });
     const handler = promiseCatch(node);
-    if (handler) inspectCatch({ node: handler, body: handler.body, names: identifierNames(handler.parameters[0]?.name), emit });
+    if (handler) inspectCatch({ node: handler, body: handler.body, names: identifierNames(handler.parameters[0]?.name), emit, contractCall });
   });
   return rows;
 }

@@ -289,6 +289,8 @@ function errorCopy() {
     'errors/catch-reporter-copy', 'errors/catch-uses-error',
   ]);
   assert.deepEqual(scan('try { work(); } catch (error) { setError(error.message); }'), ['errors/catch-reporter-copy']);
+  assert.deepEqual(scan('try { work(); } catch (error) { setError(String(error)); }'), ['errors/catch-reporter-copy']);
+  assert.deepEqual(scan("try { work(); } catch (error) { report(error); setError(foo('Raw words')); }"), ['errors/catch-reporter-copy']);
   const old = scanErrorSource(file, 'try { work(); } catch { return null; }');
   const fixed = scanErrorSource(file, good);
   assert.equal(compareDebt({ actual: fixed, proposed: old, trusted: old }).stale.length, 1);

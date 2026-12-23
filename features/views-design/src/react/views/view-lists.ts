@@ -1,6 +1,6 @@
+import { operationError } from '@difm/contracts';
 import { useEffect, useState } from 'react';
 import type { PluginPageEntry, ViewSummary, ViewsBridge } from '@difm/contracts';
-import { describeError } from '../../core/errors.ts';
 
 
 export function useSavedViews(bridge?: ViewsBridge) {
@@ -15,7 +15,7 @@ export function useSavedViews(bridge?: ViewsBridge) {
       void bridge.request({ type: 'list' }).then((items) => {
         if (active && request === sequence) { setViews(items); setError(''); }
       }).catch((problem: unknown) => {
-        if (active && request === sequence) setError(describeError(problem, 'Could not load saved views.'));
+        if (active && request === sequence) setError(operationError({ error: problem, fallback: 'Could not load saved views.' }));
       });
     };
     const off = bridge.onChanged({ listener: read });

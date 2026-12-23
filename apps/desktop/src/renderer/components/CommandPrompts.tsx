@@ -61,6 +61,8 @@ export function CommandPrompts({ bridge, logins, showAssistant, useTHook = useT 
   </>;
 }
 
+const proposalUnavailable = 'This proposal is no longer available.';
+
 function CommandApproval({ proposal, invokeCommand = invoke, useTHook = useT }: {
   proposal: CommandUiState['approvals'][number]; invokeCommand?: typeof invoke; useTHook?: typeof useT;
 }) {
@@ -73,7 +75,11 @@ function CommandApproval({ proposal, invokeCommand = invoke, useTHook = useT }: 
     setBusy(true);
     setError('');
     try { await invokeCommand('commands.answer', { id: proposal.id, approved, ...(approved && browserAccess ? { browserAccess } : {}) }); }
-    catch { setError(t('This proposal is no longer available.')); }
+    catch (error) {
+      // The command records the failure. Keep the same copy even if its transport supplied a diagnostic.
+      const message = error instanceof Error && error.message === proposalUnavailable ? error.message : proposalUnavailable;
+      setError(t(message));
+    }
     finally { setBusy(false); }
   };
   return isMeetingApproval(proposal.command)

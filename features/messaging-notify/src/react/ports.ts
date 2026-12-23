@@ -42,7 +42,7 @@ export type MessagingUi = Translation & {
 
 export type NotificationSettingsUi = Translation & {
   useDesktopPermission: (ui: Pick<NotificationSettingsUi, 'permission' | 'errorText'>) => { state: NotificationPermission | undefined; error: string };
-  usePreferences: (reads: PreferenceReads | undefined, errorText: ErrorText) => { initial: DesktopNotificationPreferences | undefined; error: string; retry: () => void };
+  usePreferences: (reads: PreferenceReads | undefined) => { initial: DesktopNotificationPreferences | undefined; error: string; retry: () => void };
   errorText: ErrorText;
   permission: () => Promise<NotificationPermission>;
   openSettings: () => Promise<{ opened: boolean }>;

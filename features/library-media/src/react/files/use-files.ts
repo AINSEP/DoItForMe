@@ -35,7 +35,7 @@ export function useFilesSnapshot({ files, library, views, decks }: FilesPorts) {
       const value = await files.run({ type: 'snapshot' });
       if (ticket === pending.current) { setSnapshot(value); setError(''); }
     } catch (failure) {
-      if (ticket === pending.current) setError(errorText(failure));
+      if (ticket === pending.current) setError(operationError({ error: failure, fallback: 'Files is unavailable.' }));
     }
   }, [files]);
   useEffect(() => {

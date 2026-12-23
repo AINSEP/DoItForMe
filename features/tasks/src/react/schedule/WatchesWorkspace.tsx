@@ -1,3 +1,4 @@
+import { operationError } from '@difm/contracts';
 import type { TaskUi } from '../ui.ts';
 import { useEffect, useState } from 'react';
 import type { FeedWatchSchedule, SchedulesBridge, WatchList } from '@difm/contracts';
@@ -89,7 +90,7 @@ function WatchDialog({ ui, initial, onClose }: { initial?: FeedWatchSchedule; on
         const result = await invoke('watch.create', { ...input, runNow });
         onClose(result?.runError);
       }
-    } catch (error) { setError(taskError({ error })); }
+    } catch (error) { setError(operationError({ error, fallback: 'The task operation could not finish.' })); }
     finally { setBusy(false); }
   };
 
@@ -185,7 +186,7 @@ function useWatchWorkspace({ ui, bridge }: { bridge: SchedulesBridge } & { ui: T
       if (!current) return;
       if (offset && result.total <= offset) setOffset(Math.max(0, offset - pageSize));
       else setSnapshot(result);
-    }).catch((error: unknown) => { if (current) setError(taskError({ error })); });
+    }).catch((error: unknown) => { if (current) setError(operationError({ error, fallback: 'The task operation could not finish.' })); });
     return () => { current = false; };
   }, [revision, offset]);
   const act = async (watch: FeedWatchSchedule, request: 'run' | 'toggle' | 'delete') => {
@@ -196,7 +197,7 @@ function useWatchWorkspace({ ui, bridge }: { bridge: SchedulesBridge } & { ui: T
       if (request === 'run') await invoke('watch.run_now', { id });
       else if (request === 'toggle') await invoke('watch.pause', { id, paused: watch.enabled });
       else await invoke('watch.delete', { id });
-    } catch (error) { setError(taskError({ error })); }
+    } catch (error) { setError(operationError({ error, fallback: 'The task operation could not finish.' })); }
     finally { setBusy(undefined); }
   };
   return { editor, setEditor, selection, select, snapshot, revision, offset, setOffset, error, setError, busy, act };

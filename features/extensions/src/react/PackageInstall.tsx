@@ -1,3 +1,4 @@
+import { operationError } from '@difm/contracts';
 import type { PackageActions } from './ui-actions.ts';
 import type { ExtensionUi } from './ui.ts';
 import { useId, useRef, useState, type DragEvent } from 'react';
@@ -18,7 +19,7 @@ export function usePackageInstall({ bridge, family }: { bridge: PackageActions; 
     pending.current = true;
     setState(keep ?? { phase: 'busy' });
     try { setState(await operation()); }
-    catch (error) { setState({ phase: 'error', message: packageError({ error }) }); }
+    catch (error) { setState({ phase: 'error', message: operationError({ error, fallback: 'The package operation could not finish.' }) }); }
     finally { pending.current = false; }
   }
   const upload = async (bytes: Uint8Array): Promise<InstallState> => ({ phase: 'review', preview: await bridge.preview({ family, bytes }) });

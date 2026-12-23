@@ -97,7 +97,7 @@ function useSkillImport({ ui }: { ui: ExtensionUi }) {
       setNotice(t(enabledAfterAction(item, result) ? '{name} is enabled. Start a chat request with /skill {name}.'
         : '{name} was imported. Review its access to enable it.', { name: item.name }));
       reload();
-    } catch (reason) { setError(errorText(reason)); }
+    } catch (reason) { setError(operationError({ error: reason, fallback: 'The skill request failed.' })); }
     finally { setBusy(false); }
   };
   const choose = (item?: string) => { setError(''); setPending(item); };
