@@ -117,19 +117,26 @@ test('approval decisions persist separately from the initiator and preserve exis
     turn TEXT NOT NULL, risk TEXT NOT NULL, at INTEGER NOT NULL, state TEXT NOT NULL
   ) STRICT;
   INSERT INTO command_operations VALUES ('prior', 'sample.audit', 'agent', 'test', 'prior', 'local-reversible', 0, 'applied');`);
-  let approved = false;
+  let decision: 'approved' | 'declined' | 'expired' = 'approved';
   const desktop = createDesktopCommands({ db, changed: () => {}, approve: async ({ refused }) => {
-    if (!approved) refused?.('declined');
-    return approved;
+    if (decision !== 'approved') refused?.(decision);
+    return decision === 'approved';
   } });
   desktop.registry.register(command({ id: 'sample.audit', description: 'Update a sample.', risk: 'local-reversible',
     agentNeedsPerson: true, approvalBinding: { definitionVersion: '1', freshness: { kind: 'stateless', reason: 'The fixture tests the audit log.' } },
     input: z.strictObject({}), output: z.null(), apply: () => null }));
   const signal = new AbortController().signal;
-  approved = true;
   assert.equal(await desktop.registry.invoke('sample.audit', {}, { ...agent, turn: 'accepted', signal }), null);
-  approved = false;
+  decision = 'declined';
   await assert.rejects(desktop.registry.invoke('sample.audit', {}, { ...agent, turn: 'denied', signal }), { status: 'declined' });
+  decision = 'expired';
+  const observed: unknown[] = [];
+  const tool = { context: { executionId: 'expired', principal: { id: 'owner', roles: [] },
+    run: { id: 'expired' }, input: {}, signal },
+  options: { onApprovalStateChange: (state: unknown) => { observed.push(state); } } };
+  await assert.rejects(desktop.registry.invoke('sample.audit', {}, { ...agent, turn: 'expired', signal, tool }), { status: 'expired' });
+  desktop.close();
+  createDesktopCommands({ db, changed: () => {} }).close();
   await desktop.registry.invoke('sample.audit', {}, person);
   const entries = db.prepare(`
     SELECT turn, actor, state, approval_decision FROM command_operations WHERE command = 'sample.audit' ORDER BY turn
@@ -138,8 +145,10 @@ test('approval decisions persist separately from the initiator and preserve exis
     { turn: 'accepted', actor: 'agent', state: 'applied', approval_decision: 'approved' },
     { turn: 'click', actor: 'user', state: 'applied', approval_decision: null },
     { turn: 'denied', actor: 'agent', state: 'failed', approval_decision: 'declined' },
+    { turn: 'expired', actor: 'agent', state: 'failed', approval_decision: 'expired' },
     { turn: 'prior', actor: 'agent', state: 'applied', approval_decision: null },
   ]);
+  assert.deepEqual(observed, [{ pending: true }, { pending: false, decision: 'expired' }]);
 });
 
 test('draft approval records local risk and asks a person even on a new agent transport', async () => {

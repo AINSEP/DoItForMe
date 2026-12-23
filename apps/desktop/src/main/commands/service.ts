@@ -26,12 +26,11 @@ function phoneApproval(proposal: Approval, caller: CommandCaller) {
   const phone = caller.chatScope?.phone;
   if (!phone || proposal.risk !== 'destructive' || !caller.signal) return;
   const args = z.record(z.string(), z.unknown()).parse(proposal.payload);
-  const approval = phone.confirmReview({ connectionLabel: 'Do It For Me', remoteName: proposal.command,
+  return phone.confirmReview({ connectionLabel: 'Do It For Me', remoteName: proposal.command,
     arguments: args, destructive: true }, caller.signal).then((decision) => {
     if (!decision.confirmed) reportPhoneRefusal(decision.result.reason, proposal.refused);
     return decision.confirmed;
   });
-  return trackApproval(approval, caller);
 }
 
 function reviewDetails(preview: Approval['preview']) {
@@ -63,10 +62,9 @@ function relayApproval(relay: ApprovalRelay | undefined, proposal: Approval, cal
   const { signal, turn: daemonRunId } = caller;
   if (!signal || caller.actor !== 'agent') return;
   const card = commandCard(proposal, signal, info);
-  const approval = caller.chatScope?.approveInChat?.(card) ?? relay?.({
+  return caller.chatScope?.approveInChat?.(card) ?? relay?.({
     daemonRunId, proposal: card, signal, refused: proposal.refused, ...legacyReview(proposal),
   });
-  if (approval) return trackApproval(approval, caller);
 }
 
 function legacyReview(proposal: Approval) {
@@ -78,34 +76,45 @@ function legacyReview(proposal: Approval) {
   };
 }
 
-async function trackApproval(approval: Promise<boolean>, caller: CommandCaller) {
+type Refusal = Parameters<NonNullable<Approval['refused']>>[0];
+
+function trackApproval(proposal: Approval, caller: CommandCaller, request: (review: Approval) => Promise<boolean> | undefined) {
+  let refusal: Refusal | undefined;
+  const approval = request({ ...proposal, refused: (reason) => {
+    refusal = reason;
+    proposal.refused?.(reason);
+  } });
+  return approval && reportApproval(approval, caller, () => refusal);
+}
+
+async function reportApproval(approval: Promise<boolean>, caller: CommandCaller, refusal: () => Refusal | undefined) {
   const report = caller.tool?.options?.onApprovalStateChange;
   report?.({ pending: true });
   let approved = false;
   try { return approved = await approval; }
-  finally { report?.({ pending: false, decision: approved ? 'approved' : caller.signal?.aborted ? 'abandoned' : 'declined' }); }
+  finally { report?.({ pending: false, decision: approved ? 'approved' : caller.signal?.aborted ? 'abandoned' : refusal() ?? 'declined' }); }
 }
 
 function approvalQueue(changed: () => void) {
   const pending = new Map<string, { proposal: Approval; turn: string; finish: (approved: boolean) => void }>();
   const queue = (proposal: Approval, caller: CommandCaller) => new Promise<boolean>((resolve) => {
     if (caller.signal?.aborted) { resolve(false); return; }
-    const expire = () => finish(false, 'expired');
-    // The abort listener shares expire; only the deadline means nobody answered.
-    const timer = setTimeout(() => { proposal.refused?.('expired'); expire(); }, approvalLifetimeMs);
+    const abort = () => finish(false, 'abandoned');
+    // Only the deadline means nobody answered.
+    const timer = setTimeout(() => { proposal.refused?.('expired'); finish(false, 'expired'); }, approvalLifetimeMs);
     timer.unref();
     const report = caller.tool?.options?.onApprovalStateChange;
     const finish = (approved: boolean, decision: 'approved' | 'declined' | 'expired' | 'abandoned' = approved ? 'approved' as const : 'declined' as const) => {
       pending.delete(proposal.id);
       clearTimeout(timer);
-      caller.signal?.removeEventListener('abort', expire);
+      caller.signal?.removeEventListener('abort', abort);
       report?.({ pending: false, decision });
       resolve(approved);
       changed();
     };
     pending.set(proposal.id, { proposal, turn: caller.turn, finish });
     report?.({ pending: true });
-    caller.signal?.addEventListener('abort', expire, { once: true });
+    caller.signal?.addEventListener('abort', abort, { once: true });
     changed();
   });
   return {
@@ -178,8 +187,9 @@ export function createDesktopCommands({ db, changed, approve, navigationTarget, 
   const registry: DesktopRegistry = new CommandRegistry<CommandCaller>({
     decorate: (entry) => addressableCommand(entry, () => addresses),
     newId: randomUUID, now: Date.now, log: operationLog(db, measure), run: runOperation,
-    approve: (proposal, caller) => phoneApproval(proposal, caller) ??
-      relayApproval(approve, proposal, caller, registry.describe(proposal.command)) ?? approvals.queue(proposal, caller),
+    approve: (proposal, caller) => trackApproval(proposal, caller, (review) =>
+      phoneApproval(review, caller) ?? relayApproval(approve, review, caller, registry.describe(review.command))) ??
+      approvals.queue(proposal, caller),
   });
   registry.register(command({
     id: 'commands.answer', description: 'Record an approval or refusal for a pending workspace command.\nUse when: The owner answers a queued workspace card in the renderer, or the requesting run answers with the explicit test switch enabled.\nDon\'t use when: answering a choice card — use chat.answerChoice instead; asking to approve a browser action — use action.reviewBrowser instead.\nArguments: id (required UUID of the pending approval proposal), approved (required boolean: true to approve, false to decline), browserAccess (optional browserAccessInput value when the approval card allows choosing browser access).\nReturns: Nothing (void).\nSide effects: Resolves the pending approval promise, updates approval queue state, and notifies UI listeners so the waiting command either runs or fails with CommandApprovalError.\nFails when: Throws CommandRefusal with code HUMAN_REQUIRED if agent response is disabled, INPUT if the proposal expired, belongs to another run, browserAccess is passed when the approval does not support it, or arguments are invalid, BUSY while undoing, or UNAVAILABLE if disabled.\nKeywords: approve command card, decline pending approval, answer command request. Examples: "Approve the pending command request"; "Decline that command confirmation card".', uiOnly: !testAgentSelfApprove,

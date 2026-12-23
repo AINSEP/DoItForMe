@@ -222,8 +222,8 @@ export type Command<C extends Caller> = {
 export type Operation = {
   id: string; command: string; actor: Caller['actor']; scope: string; turn: string;
   risk: Risk; at: number; state: 'started' | 'applied' | 'failed' | 'undone';
-  /** Registry review only. The boolean approval port reports expiry as a decline. */
-  approvalDecision?: 'approved' | 'declined' | 'cancelled';
+  /** Decision for the registry review, when one was requested. */
+  approvalDecision?: 'approved' | 'declined' | 'expired' | 'cancelled';
 };
 export type ApprovalPreview = { title: string; detail: string; confirmLabel: string; rows?: { label: string; value: string }[]; browserAccess?: BrowserAccess };
 export type Approval = {
@@ -484,10 +484,11 @@ export class CommandRegistry<C extends Caller> {
   }
 
   #recordApproval(entry: Operation, { accepted, refusal, signal }: { accepted: boolean; refusal?: 'declined' | 'expired'; signal?: AbortSignal }) {
-    entry.approvalDecision = accepted ? 'approved' : signal?.aborted ? 'cancelled' : 'declined';
+    const aborted = signal?.aborted;
+    entry.approvalDecision = accepted ? 'approved' : aborted ? 'cancelled' : refusal ?? 'declined';
     // Persist consent before any side effect, even if the command never finishes.
     this.#options.log({ ...entry });
-    if (!accepted || signal?.aborted) throw new CommandApprovalError(signal?.aborted ? 'cancelled' : refusal ?? 'not-approved');
+    if (!accepted || aborted) throw new CommandApprovalError(aborted ? 'cancelled' : refusal ?? 'not-approved');
   }
 
   async #requireApproval(entry: Operation, command: Command<C>, input: unknown, { readQuoteTargets, approval, approvalDetails: details, selectBrowserAccess, quote, risk }: ReturnType<Command<C>['prepare']>, caller: C) {
