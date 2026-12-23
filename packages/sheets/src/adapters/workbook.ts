@@ -1,6 +1,7 @@
 import { CellValueType, type ICellData, type IWorkbookData, type IWorksheetData } from '@univerjs/core';
 import { checkSheetSize, sheetLimits } from '../limits.js';
 import type { SheetCell, SheetDocument, Worksheet } from '../ports.js';
+import { shareStyles } from './shared-styles.js';
 
 export function idFor({ index }: { index: number }) { return `sheet-${index}`; }
 
@@ -164,5 +165,5 @@ export function applyNumberFormat(document: SheetDocument, name: string, range: 
   const tab = id && grid.sheets?.[id];
   if (!tab) throw new Error('Choose an existing worksheet.');
   formatGridCells(tab, grid.styles, range, pattern);
-  return { ...document, grid: JSON.stringify(grid) };
+  return { ...document, grid: JSON.stringify(shareStyles(grid)) };
 }
