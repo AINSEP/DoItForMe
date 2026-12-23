@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { bindScheduledEngine } from '../../../../../../features/tasks/src/adapters/schedule/engine.ts';
+import { bindScheduledEngine } from '@difm/tasks/adapters';
 import { startSelfLearning } from '../../learning/engine.ts';
 import { streamChatRun } from './chat-adapters.ts';
 import { bindScanVision } from './library-vision.ts';
@@ -21,7 +21,7 @@ function chatEndingCutOff(text: string) {
 const page = '{"lines":[[{"text":"first","left":1,"top":1,"right":9,"bottom":9}]]}';
 
 test('a cut-off page of read text is refused, not saved as the whole page', async () => {
-  const vision = bindScanVision({ current: () => ({ agentId: 'claude', model: null, reasoning: null }),
+  const vision = bindScanVision({ current: () => ({ agentId: 'claude' }),
     chat: async () => chatEndingCutOff(page), userData: '/unused', report: () => {} });
   const scan = await vision.start({ signal: new AbortController().signal });
   await assert.rejects(scan.recognize({ bytes: new Uint8Array([1]) } as never), /cut off at the output limit.*not saved/u);

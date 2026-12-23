@@ -6,8 +6,7 @@ import { providerTurnAdapters, runProviderToolTurn } from '@jini-ai/agent-runtim
 import { createInMemoryEventLog, createRunLifecycle } from '@jini-ai/daemon';
 import { fastApiLabel, redactSecrets, rememberSecret } from '@difm/contracts';
 import { z } from 'zod';
-import type { Reply } from '../../../../features/chat/src/adapters/chat-run-projection.ts';
-import { streamChatRun } from '../../../../features/chat/src/adapters/chat-run-stream.ts';
+import { streamChatRun, type Reply } from './composition/bridges/chat-adapters.ts';
 import { bindFastApiRuntime } from '../../../../plugins/agent/fast-api/executor.mts';
 
 const chunk = (delta: object, finish: string | null = null) =>
