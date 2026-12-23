@@ -46,10 +46,10 @@ export function VirtualRows<T extends { id: string }>({ useVirtualizerHook = use
   </div>;
 }
 
-export function FilesBrowser({ ui, rows, label, preferences, folderOnly, sort, open, manage, request, drop, where, reveal }: {
+export function FilesBrowser({ ui, rows, label, preferences, folderOnly, sort, open, manage, request, drop, where, reveal, renameFor }: {
   rows: readonly Row[]; label: string; preferences: FilesView; folderOnly: boolean; sort: (value: FilesView['sort']) => void;
   open: (row: Row) => void; manage: (row: Row) => void; request?: (request: CardRequest) => void; drop: (event: DragEvent, id: string) => void;
-  where?: (row: Row) => string; reveal?: string;
+  where?: (row: Row) => string; reveal?: string; renameFor?: (row: Row) => ReactNode;
 } & { ui: FilesUi }) {
   const { useFormats } = ui;
   const { t, locale } = useFormats();
@@ -69,7 +69,7 @@ export function FilesBrowser({ ui, rows, label, preferences, folderOnly, sort, o
     </div>
     <VirtualRows rows={rows} label={label} reveal={reveal} rowHeight={34}>{(row) => <BrowserRow ui={ui}
       row={row} location={where?.(row)} reveal={reveal} open={open} manage={manage} request={request} drop={drop}
-      date={date} folderOnly={folderOnly} />}</VirtualRows>
+      date={date} folderOnly={folderOnly} rename={renameFor?.(row)} />}</VirtualRows>
   </>;
 }
 
@@ -80,22 +80,26 @@ function kindText(folder: Extract<Row, { type: 'folder' }>['folder'] | undefined
   return folderOnly ? count : `${t('Folder')} · ${count}`;
 }
 
-function BrowserRow({ ui, row, location, reveal, open, manage, request, drop, date, folderOnly }: {
+function RowName({ row, location, open, kind }: { row: Row; location?: string; open: (row: Row) => void; kind: string }) {
+  return <button type="button" className="difm-folders-name" data-virtual-focus onClick={() => open(row)} title={location ? `${row.name} · ${location}` : row.name}>
+    <Glyph name={kindIcon(kind)} size={16} /><span>{row.name}</span>
+    {location && <small>{location}</small>}
+  </button>;
+}
+
+function BrowserRow({ ui, row, location, reveal, open, manage, request, drop, date, folderOnly, rename }: {
   row: Row; location?: string; reveal?: string; open: (row: Row) => void; manage: (row: Row) => void; request?: (request: CardRequest) => void;
-  drop: (event: DragEvent, id: string) => void; date: Intl.DateTimeFormat; folderOnly: boolean;
+  drop: (event: DragEvent, id: string) => void; date: Intl.DateTimeFormat; folderOnly: boolean; rename?: ReactNode;
 } & { ui: FilesUi }) {
   const { IconButton, useFormats } = ui;
   const { t, number } = useFormats();
   const folder = row.type === 'folder' ? row.folder : undefined;
   const kind = rowKind(row);
-  return <div className="difm-folders-row" data-revealed={row.id.endsWith('/' + reveal) || undefined} draggable
+  return <div className="difm-folders-row" data-revealed={row.id.endsWith('/' + reveal) || undefined} draggable={!rename}
     onDragStart={(event) => startFolderDrag(event, row)}
     onDragOver={folder ? (event) => acceptFolderDrop(event) : undefined}
     onDrop={folder ? (event) => drop(event, folder.id) : undefined}>
-    <button type="button" className="difm-folders-name" data-virtual-focus onClick={() => open(row)} title={location ? `${row.name} · ${location}` : row.name}>
-      <Glyph name={kindIcon(kind)} size={16} /><span>{row.name}</span>
-      {location && <small>{location}</small>}
-    </button>
+    {rename ?? <RowName row={row} location={location} open={open} kind={kind} />}
     <span className="difm-folders-kind">{kindText(folder, kind, folderOnly, t, number)}</span>
     <RowLabels ui={ui} tags={row.tags} />
     <span className="difm-folders-date">{row.modified ? date.format(row.modified) : '—'}</span>

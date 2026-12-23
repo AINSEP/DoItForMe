@@ -1,4 +1,6 @@
 export const tasksEs = {
+  'Choose date': 'Elegir fecha',
+  'YYYY-MM-DD': 'AAAA-MM-DD',
   'Pagination': 'Paginación',
   'Page {page}': 'Página {page}',
   '{first}–{last} of {total}': '{first}–{last} de {total}',
@@ -49,6 +51,7 @@ export const tasksEs = {
   'Submission confirmation': 'Confirmación del envío',
   'Confirmation URL, reference number, or screenshot reference': 'URL de confirmación, número de referencia o referencia de captura',
   'No task type is available for creation.': 'No hay ningún tipo de tarea disponible para la creación.',
+  'Use a date like 2030-05-14, or a date and time like 2030-05-14T09:00-04:00.': 'Usa una fecha como 2030-05-14, o una fecha y hora como 2030-05-14T09:00-04:00.',
   'New task': 'Nueva tarea',
   'Create task': 'Crear tarea',
   'Saved answers': 'Respuestas guardadas',

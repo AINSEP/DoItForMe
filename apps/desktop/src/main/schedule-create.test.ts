@@ -31,7 +31,7 @@ function scheduleCreate() {
 test('an untimed prompt job asks when it should run once and saves nothing', async () => {
   const { create, saved } = scheduleCreate();
   for (const timing of [undefined, { kind: 'once' }]) {
-    await assert.rejects(create({ ...prompt, timing }), /What local date and time should this prompt run once\?/u);
+    await assert.rejects(create({ ...prompt, timing }), /input\.timing\.at needs an epoch timestamp in milliseconds\. What local date and time should this prompt run once\?/u);
   }
   assert.deepEqual(saved, []);
 });

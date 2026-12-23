@@ -96,6 +96,8 @@
 }
 .difm-folders-columns button:hover, .difm-folders-columns button[aria-pressed='true'] { color: var(--fg); }
 .difm-folders-row { height: 100%; color: var(--muted); }
+/* Each virtual row is its own layer, so the one showing a rename error is raised above the rows after it. */
+.difm-folders-virtual-row:has(.difm-card-details-error) { z-index: 1; }
 .difm-folders-row:is(:hover, :focus-within) { background: var(--hover-bg); }
 .difm-folders-row[data-revealed='true'] { background: var(--selected-bg); }
 .difm-folders-name {
