@@ -3,7 +3,7 @@ import { it } from 'node:test';
 import { JSDOM } from 'jsdom';
 import { act } from 'react';
 import * as React from 'react';
-import { loadOfficeFile, type OfficeUi } from '@difm/notes-office/react';
+import type { OfficeUi } from '@difm/notes-office/react';
 import type { Note, NotesOperations } from '@difm/contracts';
 import { useNotesRead } from './shared/notes.ts';
 
@@ -41,6 +41,8 @@ it('keeps unsaved tags when the note body is saved, and saves them on the new re
     mutateNote: async (input: unknown) => { saved.push(input); return note; },
     notesError: () => 'failed', linkHref: () => '#',
   } as unknown as OfficeUi;
+  // Imported after the DOM exists: the package also loads Jini's screens, and React picks its input events as it loads.
+  const { loadOfficeFile } = await import('@difm/notes-office/react');
   const { default: OfficeFileEditor } = await loadOfficeFile();
   await act(async () => root.render(<OfficeFileEditor id={id} notes={notes} ui={ui} onOpen={() => {}}
     editor={({ extra }) => <>{extra}</>} />));

@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
-import type { Note, NoteSummary, NotesOperations } from '@difm/contracts';
+import type { NotesOperations } from '@difm/contracts';
+import type { Note, NoteSummary } from '@jini-ai/office/notes';
 import { NoteEditor } from './NoteEditor.js';
 import type { NotesUi } from './ports.js';
 import './notes.css';
