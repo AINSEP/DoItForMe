@@ -54,6 +54,20 @@ function EditFieldActions({ t, IconButton, field, busy, close, change, completed
 
 type ApplyProps = BaseProps & { appearance?: PdfSignatureAppearance; apply: (change: PdfSigningChange) => void; adopt: () => void };
 
+function SigningDate({ ui, field, text, setText, busy }: { ui: DocumentsUi; field: PdfSigningField; text: string; setText: (text: string) => void; busy: boolean }) {
+  const { DatePicker, useT } = ui;
+  const t = useT();
+  const [date, setDate] = useState(() => new Date().toLocaleDateString('sv-SE'));
+  return <div className="difm-date-field">
+    <label>{t('Date signed')} <input required maxLength={100} value={text} disabled={busy}
+      onChange={(event) => setText(event.currentTarget.value)} /></label>
+    <DatePicker date={date} disabled={busy} onSelect={(day) => {
+      setDate(day);
+      setText(day ? formatPdfSigningDate(day, field.dateFormat) : '');
+    }} />
+  </div>;
+}
+
 function ApplyInput({ ui, field, appearance, adopt, text, checked, setText, setChecked, busy }: Pick<ApplyProps, 'field' | 'appearance' | 'adopt' | 'busy'> & {
   text: string; checked: boolean; setText: (text: string) => void; setChecked: (checked: boolean) => void;
 } & { ui: DocumentsUi }) {
@@ -71,7 +85,7 @@ function ApplyInput({ ui, field, appearance, adopt, text, checked, setText, setC
     case 'checkbox':
       return <label className="difm-sign-check"><input type="checkbox" checked={checked} onChange={(event) => setChecked(event.currentTarget.checked)} /> {t('Checked')}</label>;
     case 'date':
-      return <label>{t('Date signed')} <input required maxLength={100} value={text} onChange={(event) => setText(event.currentTarget.value)} /></label>;
+      return <SigningDate ui={ui} field={field} text={text} setText={setText} busy={busy} />;
     case 'name':
       return <p>{field.signer}</p>;
   }

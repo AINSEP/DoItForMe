@@ -55,6 +55,8 @@
 .difm-media-review { margin-block: var(--space-3); }
 /* Edit and Trash sit over the card's top corner so the card itself stays one button. */
 .difm-library-card { position: relative; }
+.difm-library-lightbox .jini-lightbox-stage { overflow: auto; align-items: safe center; justify-content: safe center; }
+.difm-library-lightbox-media { flex: none; }
 .difm-library-card > .difm-card-actions { position: absolute; top: var(--space-2); right: var(--space-2); }
 .difm-library-card > .difm-card-actions .difm-icon-button { background: var(--surface); border: var(--border-width) solid var(--border); }
 .difm-library-row-actions { width: 1%; white-space: nowrap; text-align: end; }

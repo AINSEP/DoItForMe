@@ -17,14 +17,29 @@ function readForm({ form, type, status }: { form: FormData; type: ListedTaskType
 }
 
 function CustomField({ ui, field, task, type }: { field: ListedTaskType['fields'][number]; task: Task | undefined; type: ListedTaskType } & { ui: TaskUi }) {
-  const { PriorityField, agentControl, usePluginText } = ui;
+  const { PriorityField, usePluginText } = ui;
   const t = usePluginText(type.i18n);
   const { key, label, required, multiline } = field;
   if (type.id === todoTypeId && key === 'priority') return <PriorityField name="field-priority" value={task?.fields.priority} />;
+  if (type.id === todoTypeId && key === 'due-date') return <TaskDueDate ui={ui} initial={task?.fields[key]} label={t(label)} required={required} />;
   const attributes = { name: `field-${key}`, maxLength: 4000, required, defaultValue: task?.fields[key] };
   return <label className={multiline ? 'difm-task-wide' : undefined}>
-    {t(label)}{multiline ? <textarea {...attributes} rows={6} /> : <input {...attributes} {...(type.id === todoTypeId && key === 'due-date' ? agentControl('task-due-date', t(label)) : {})} />}
+    {t(label)}{multiline ? <textarea {...attributes} rows={6} /> : <input {...attributes} />}
   </label>;
+}
+
+function TaskDueDate({ ui, initial = '', label, required }: { ui: TaskUi; initial?: string; label: string; required?: boolean }) {
+  const { DatePicker, agentControl } = ui;
+  const [value, setValue] = useState(initial);
+  const date = /^\d{4}-\d{2}-\d{2}/u.exec(value)?.[0] ?? '';
+  return <div className="difm-date-field">
+    <label>{label}<input name="field-due-date" value={value} onChange={(event) => setValue(event.currentTarget.value)} required={required}
+      maxLength={4000} placeholder="YYYY-MM-DD" {...agentControl('task-due-date', label)} /></label>
+    <DatePicker date={date} onSelect={(next) => {
+      // Preserve a due time and offset when the user changes only the day in the calendar.
+      setValue(next && /^T/u.test(value.slice(10)) ? next + value.slice(10) : next);
+    }} />
+  </div>;
 }
 
 function StatusEvidence({ ui, status, task }: { status: TaskStatus; task: Task | undefined } & { ui: TaskUi }) {

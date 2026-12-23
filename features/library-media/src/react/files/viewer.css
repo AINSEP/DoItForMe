@@ -34,3 +34,7 @@
 .difm-file-viewer-content .difm-media-review { margin-block-start: var(--space-3); }
 .difm-file-viewer-sheet-content form.difm-file-viewer-move { align-items: start; }
 .difm-file-viewer-move > button { margin-block-start: calc(var(--text-sm) * 1.5 + var(--space-1)); }
+.difm-audio-preview { display: grid; gap: var(--space-2); width: min(100%, 38rem); }
+.difm-audio-preview audio { width: 100%; }
+.difm-audio-waveform { color: var(--accent); min-width: 0; }
+.difm-audio-waveform p { color: var(--muted); }
