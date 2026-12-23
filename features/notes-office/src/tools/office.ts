@@ -1,4 +1,4 @@
-import { CommandRefusal, revisionBinding, revisionedInverses, trashingInverse, trashReview } from '@difm/commands';
+import { CommandRefusal, revisionBinding, revisionedInverses, StaleInverseError, trashingInverse, trashReview } from '@difm/commands';
 import { defineCommand, recordedInverse, withCommandUndo, type Caller, type Command } from '@difm/commands';
 import { editorRevision, officeCommand, officeHref, officePanel, officeTarget as target, officeTitle, parseOfficeTarget,
   type OfficeCommand, type OfficeItem, type OfficeKind, type OfficeSession } from '@difm/contracts';
@@ -35,6 +35,7 @@ function officeInverses<C extends Caller>({ editors }: RunPorts<C>, kind: Office
     return trashed ? trashingInverse(`${kind}: ${item.title}`, undo) : undo;
   };
   const rename = (item: OfficeItem, before: OfficeItem) => inverse(item, before.revision, async (revision) => {
+    if (editors.officeItem(item.id).title !== item.title) throw new StaleInverseError('This item was renamed since. Its newer title was kept.');
     const updated = await editors.officeRequest({ type: 'rename', id: item.id, revision, title: before.title }) as OfficeItem;
     return updated.revision;
   });

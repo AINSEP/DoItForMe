@@ -158,3 +158,45 @@ test('Office file creation can be undone after undoing a rename in the same turn
   assert.equal(catalog.get(id).trashed, true);
   assert.equal(catalog.get(id).title, 'First draft');
 });
+
+test('undoing a quick note keeps the title the owner gave it on the Notes page', async (t) => {
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  db.exec('CREATE TABLE notes (id TEXT, title TEXT, updated_at INTEGER); CREATE TABLE desktop_library_documents (id TEXT, title TEXT, body TEXT)');
+  const titleOf = (id: string) => (db.prepare('SELECT title FROM notes WHERE id=?').get(id) as { title: string }).title;
+  const notes = {
+    create: ({ title }: { title: string }) => {
+      const id = randomUUID();
+      db.prepare('INSERT INTO notes VALUES (?,?,0)').run(id, title);
+      return { id, title, revision: 1 };
+    },
+    notes: { get: ({ id }: { id: string }) => ({ id, title: titleOf(id), revision: 1, updatedAt: 0 }) },
+    mutate: ({ id, title }: { id: string; title: string }) => { db.prepare('UPDATE notes SET title=? WHERE id=?').run(title, id); },
+  };
+  const catalog = bindOfficeCatalog(ports<Parameters<typeof bindOfficeCatalog>[0]>({ db, notes, engine: { open: () => {} }, changed: () => {},
+    fromMarkdown: (text: string) => text, toMarkdown: (text: string) => text }));
+  const editors = { officeItem: catalog.get, createDocument: catalog.createDocument,
+    officeRequest: (request: Parameters<typeof catalog.request>[0]) => catalog.request(request, () => assert.fail('Unexpected content read')) };
+  const registry = new CommandRegistry<CalendarCaller>({ newId: randomUUID, now: Date.now, log: () => {}, approve: async () => true });
+  officeCatalog<CalendarCaller>(ports({ editors, chatRun: () => ({ runId: 'run', signal }), chatForRun: () => 'chat',
+    editorScope: () => undefined, undo: () => ({ info: { id: 'unused' } }) }))
+    .filter(({ info }) => ['doc.create', 'doc.rename'].includes(info.id)).forEach((entry) => registry.register(entry));
+  registerActivityHistory<CalendarCaller>(ports({ registry, list: () => [], listForChat: () => [], redactTool: (value: unknown) => value }));
+  const caller: CalendarCaller = ports({ actor: 'agent', origin: 'ai-run', scope: 'office', turn: 'write', historyAccess: () => true });
+  const create = async (turn: string) => ports<typeof lease>(await registry.invoke('doc.create',
+    { title: 'Original', markdown: 'Draft body', quickNote: true }, { ...caller, turn }));
+
+  const created = await create('write');
+  notes.mutate({ id: created.id, title: 'Owner edit' });
+  await registry.invoke('undo.apply', {}, { ...caller, turn: 'undo' });
+  assert.equal(catalog.get(created.id).trashed, true);
+  assert.equal(titleOf(created.id), 'Owner edit');
+
+  const renamed = await create('write-again');
+  await registry.invoke('doc.rename', { id: renamed.id, revision: renamed.revision, title: 'Renamed' }, { ...caller, turn: 'rename' });
+  assert.equal(titleOf(renamed.id), 'Renamed');
+  notes.mutate({ id: renamed.id, title: 'Owner edit' });
+  const undone = ports<{ undone: string[]; skipped: unknown[] }>(await registry.invoke('undo.apply', {}, { ...caller, turn: 'undo-rename' }));
+  assert.deepEqual([undone.undone, undone.skipped.length], [[], 1]);
+  assert.equal(titleOf(renamed.id), 'Owner edit');
+});
