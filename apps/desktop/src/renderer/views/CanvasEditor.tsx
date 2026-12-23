@@ -3,112 +3,59 @@ import { useT } from '@jini-ai/ui';
 import { selectAssistantObject } from '../assistant-context.ts';
 import { EmbeddedSource } from './EmbeddedSource.tsx';
 import { useState, type FormEvent } from 'react';
-import { hasUnparsedInput } from '@jini-ai/canvas/settings-form';
-import { blockProblems } from '@difm/views-design/react';
 import { componentName, componentSlots, viewContainers, type ViewComponent } from '../../contracts/view-catalog.ts';
 import { checkViewDraft, draftOf, type PersistedView, type ViewDraft, type ViewNode, type ViewsBridge } from '../../contracts/views.ts';
 import { addBlock, blockTree, changeBlock, moveBlock, parentOf, removeBlock } from './canvas-draft.ts';
 import { PageDialog } from './PageDialog.tsx';
 import { ViewCanvas } from './ViewCanvas.tsx';
-import { BlockFields, useBlockSources, ViewEditor } from './ViewEditor.tsx';
+import { ViewEditor } from './ViewEditor.tsx';
 import { describeError } from './live-data.ts';
 
 type DraftEdit = { draft: ViewDraft; base: ViewDraft; revision: number };
 type Selection = { dialog?: ViewNode; active: string };
 
-function BindingsInput({ node, value, change }: { node: ViewNode; value: string; change(value: string): void }) {
+function BindingsInput({ node, value }: { node: ViewNode; value: string }) {
   const t = useT();
   const slots = Object.keys(componentSlots(node.component)).filter((slot) => slot !== 'action' && slot !== 'onChange');
-  return <details><summary>{t('Bindings')}</summary>
-    <label>{t('Bindings')} <textarea name="bindings" rows={8} spellCheck={false} value={value}
-      onChange={(event) => change(event.currentTarget.value)} aria-describedby="difm-binding-slots" /></label>
-    <p id="difm-binding-slots">{node.component === 'Widget' ? t('Use the widget’s declared binding slots.') : t('Bindable slots include {value1}.', { value1: slots.join(', ') || 'no slots' })}</p>
-  </details>;
-}
-
-function parsedBindings(source: string): ViewDraft['bindings'] | undefined {
-  try {
-    const value: unknown = JSON.parse(source);
-    return Array.isArray(value) ? value as ViewDraft['bindings'] : undefined;
-  } catch { return undefined; }
-}
-
-/** The settings being edited. Bindings stay text, so what is typed there is never lost. */
-function useBlockDraft(draft: ViewDraft, node: ViewNode) {
-  const [props, setProps] = useState(node.props);
-  const [source, setSource] = useState(() => JSON.stringify(
-    draft.bindings.filter((binding) => binding.node === node.id).map(({ node: _node, ...binding }) => binding), null, 2));
-  const bindings = parsedBindings(source);
-  const change = (next: { props: ViewNode['props']; bindings: ViewDraft['bindings'] }) => {
-    setProps(next.props);
-    if (bindings) setSource(JSON.stringify(next.bindings.map(({ node: _node, ...binding }) => binding), null, 2));
-  };
-  return { props, source, setSource, bindings: bindings?.map((binding) => ({ ...binding, node: node.id })), change };
-}
-
-type BlockDraft = ReturnType<typeof useBlockDraft>;
-
-function PropertyFields({ draft, node, block, sources }: {
-  draft: ViewDraft; node: ViewNode; block: BlockDraft; sources: ReturnType<typeof useBlockSources>;
-}) {
   return <>
-    <BlockFields node={node} props={block.props} bindings={block.bindings ?? []} params={draft.params} sources={sources} change={block.change} />
-    <BindingsInput node={node} value={block.source} change={block.setSource} />
+    <label>{t('Bindings')} <textarea name="bindings" rows={8} spellCheck={false} defaultValue={value}
+      aria-describedby="difm-binding-slots" /></label>
+    <p id="difm-binding-slots">{node.component === 'Widget' ? t('Use the widget’s declared binding slots.') : t('Bindable slots include {value1}.', { value1: slots.join(', ') || 'no slots' })}</p>
   </>;
 }
 
-/** What Apply would save, or the reason it cannot. */
-function blockChange({ form, node, block, widgets }: {
-  form: HTMLFormElement; node: ViewNode; block: BlockDraft; widgets: ReturnType<typeof useBlockSources>['widgets'];
+function BlockSettings({ draft, node, close, apply, validation }: {
+  draft: ViewDraft; node: ViewNode; validation: string; close: () => void; apply: (edit: (next: ViewDraft) => void) => boolean;
 }) {
+  const t = useT();
+  const bindings = draft.bindings.filter((binding) => binding.node === node.id).map(({ node: _node, ...binding }) => binding);
   const embedded = editorComponent(node.component);
-  if (embedded) return { props: editorProperties(new FormData(form)), bindings: block.bindings ?? [] };
-  if (hasUnparsedInput({ element: form })) throw new Error('Finish the field that is not valid JSON.');
-  if (!block.bindings) throw new Error('Enter a JSON array of bindings.');
-  const problem = blockProblems({ component: node.component, props: block.props, bindings: block.bindings }, widgets)[0];
-  if (problem) throw new Error(`${problem.path.join('.')}: ${problem.message}`);
-  return { props: block.props, bindings: block.bindings };
-}
-
-function ContainerPicker({ draft, node, t }: { draft: ViewDraft; node: ViewNode; t: ReturnType<typeof useT> }) {
+  const [error, report] = useState('');
   const excluded = blockTree(draft, node.id);
   const containers = draft.spec.nodes.filter(({ id, component }) => !excluded.has(id) && viewContainers.has(component));
   const parent = parentOf(draft, node.id)?.id;
-  if (!parent) return null;
-  return <label>{t('Container')} <select name="parent" defaultValue={parent}>
-    {containers.map(({ id, label, component }) => <option key={id} value={id}>{label ?? id} ({component})</option>)}
-  </select></label>;
-}
-
-function EditorSettings({ node, kind, t }: { node: ViewNode; kind: 'Spreadsheet' | 'Document'; t: ReturnType<typeof useT> }) {
-  return <><label>{t('Editor title')} <input name="editorTitle" defaultValue={String(node.props['title'] ?? '')} maxLength={120} /></label>
-    <EmbeddedSource kind={kind} initial={String(node.props['reference'] ?? '')} /></>;
-}
-
-function BlockSettings({ draft, node, close, apply, validation, useDraftHook = useBlockDraft, useSourcesHook = useBlockSources }: {
-  draft: ViewDraft; node: ViewNode; validation: string; close: () => void; apply: (edit: (next: ViewDraft) => void) => boolean;
-  useDraftHook?: typeof useBlockDraft; useSourcesHook?: typeof useBlockSources;
-}) {
-  const t = useT();
-  const block = useDraftHook(draft, node);
-  const sources = useSourcesHook();
-  const embedded = editorComponent(node.component);
-  const [error, report] = useState('');
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const inputs = new FormData(event.currentTarget);
     const label = String(inputs.get('label') ?? '').trim() || undefined;
     try {
-      const { props, bindings } = blockChange({ form: event.currentTarget, node, block, widgets: sources.widgets });
-      if (apply((next) => changeBlock(next, { ...node, label, props }, bindings.map((source) => ({ ...source, node: node.id })),
+      const props = embedded ? editorProperties(inputs) : JSON.parse(String(inputs.get('props')));
+      const sources = embedded ? bindings : JSON.parse(String(inputs.get('bindings')));
+      if (!Array.isArray(sources)) throw new Error('Enter a JSON array of bindings.');
+      if (apply((next) => changeBlock(next, { ...node, label, props }, sources.map((source) => ({ ...source, node: node.id })),
         String(inputs.get('parent') ?? '')))) close();
     } catch (problem) { report(describeError(problem, 'Could not configure the component.')); }
   };
   return <PageDialog title={t('Configure {component}', { component: node.component })} close={close}>
     <form className="difm-block-settings" onSubmit={submit}>
       <label>{t('Component label')} <input name="label" defaultValue={node.label} maxLength={120} /></label>
-      <ContainerPicker draft={draft} node={node} t={t} />
-      {embedded ? <EditorSettings node={node} kind={embedded} t={t} /> : <PropertyFields draft={draft} node={node} block={block} sources={sources} />}
+      {parent && <label>{t('Container')} <select name="parent" defaultValue={parent}>
+        {containers.map(({ id, label, component }) => <option key={id} value={id}>{label ?? id} ({component})</option>)}
+      </select></label>}
+      {embedded ? <><label>{t('Editor title')} <input name="editorTitle" defaultValue={String(node.props['title'] ?? '')} maxLength={120} /></label>
+        <EmbeddedSource kind={embedded} initial={String(node.props['reference'] ?? '')} /></> : <>
+      <label>{t('Properties')} <textarea name="props" rows={7} spellCheck={false} defaultValue={JSON.stringify(node.props, null, 2)} /></label>
+      <BindingsInput node={node} value={JSON.stringify(bindings, null, 2)} /></>}
       {(error || validation) && <p role="alert">{error || validation}</p>}
       <div className="difm-view-controls"><button className="difm-button" type="submit">{t('Apply component changes')}</button>
         <button className="difm-button" type="button" onClick={close}>{t('Cancel')}</button></div>

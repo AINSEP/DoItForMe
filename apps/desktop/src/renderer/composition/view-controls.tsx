@@ -2,7 +2,7 @@ import { useT } from '@jini-ai/ui';
 import { createContext, useContext, useEffect, useState, type ComponentProps } from 'react';
 import type { OfficeKind } from '@difm/contracts';
 import { CollectionView as Collection, EmbeddedSource as Source, PageDialog as Dialog,
-  ViewEditor as Editor, ViewTable as Table, BlockFields as Fields, type BlockSources, type DataTool } from '@difm/views-design/react';
+  ViewEditor as Editor, ViewTable as Table, type BlockSources, type DataTool } from '@difm/views-design/react';
 import { useTaskTableWindow } from './page-check.ts';
 import { useDeckList } from '@difm/documents/react';
 import { readBridge } from '../bridge.ts';
@@ -44,7 +44,7 @@ async function listTools(): Promise<DataTool[]> {
     .map(({ name }) => ({ id, tool: name, label: `${label}: ${name}` })));
 }
 
-export function useBlockSources(): BlockSources {
+function useBlockSources(): BlockSources {
   const [widgets, setWidgets] = useState<BlockSources['widgets']>([]);
   useEffect(() => {
     // Without a widget's schema its settings stay a JSON box, and the main process still checks them on save.
@@ -52,10 +52,6 @@ export function useBlockSources(): BlockSources {
       .then(setWidgets, (error: unknown) => { console.warn('[difm]', 'widget.search', error instanceof Error ? 'error' : 'rejection'); });
   }, []);
   return { widgets, listTools };
-}
-
-export function BlockFields(props: Omit<ComponentProps<typeof Fields>, 't'>) {
-  return <Fields {...props} t={useT()} />;
 }
 
 export function ViewEditor(props: Omit<ComponentProps<typeof Editor>, 'ui'>) {
