@@ -289,6 +289,7 @@ async function inspectCommands(registry: DesktopRegistry, call: ReturnType<typeo
       };
     }));
     return { registered: registry.allInfos().length, exposed: commands.length, authored: commands.filter(({ example }) => example !== undefined).length,
+      checkedExamples: descriptions.filter(({ id, inputExample }) => id && !uiOnly.has(id) && inputExample !== undefined).length,
       nonEmptyExamples: commands.filter(({ example }) => example && Object.keys(example).length > 0).length,
       // Inline examples bypass the example table, so check the assembled catalog as well.
       invalidUsageNotes: commands.flatMap(({ id, example, usageNotes }) => {
@@ -297,8 +298,12 @@ async function inspectCommands(registry: DesktopRegistry, call: ReturnType<typeo
         return !note || note.startsWith('Illustrative only') ? [id] : [];
       }),
       quarantined: descriptions.flatMap((entry, index) => entry.unavailableReason || !entry.id ? [commands[index]!.id] : []),
-      invalid: descriptions.flatMap((entry) => entry.id && entry.inputExample !== undefined && !uiOnly.has(entry.id) &&
-        registry.inputIssues(entry.id, entry.inputExample) ? [entry.id] : []) };
+      invalid: descriptions.flatMap((entry, index) => {
+        const { id, example } = commands[index]!;
+        if (uiOnly.has(id)) return [];
+        if (entry.inputExample === undefined) return example === undefined ? [] : [id];
+        return registry.inputIssues(id, entry.inputExample) ? [id] : [];
+      }) };
 }
 
 function liveCommands(registry: DesktopRegistry, keywords: () => Record<string, string>) {

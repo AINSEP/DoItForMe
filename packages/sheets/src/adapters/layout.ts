@@ -4,6 +4,7 @@ import { sheetLimits } from '../limits.js';
 import { assertVisible } from '../merge.js';
 import type { SheetCell, Worksheet } from '../ports.js';
 import { toGridStyle, withGridStyle, withoutGridStyle } from './cell-style.js';
+import { shareStyles, stylesOmitted } from './shared-styles.js';
 import { idFor, initialWorkbook } from './workbook.js';
 
 // Set on a grid seeded from a file: its layout is then complete, so it replaces the file's on export.
@@ -80,7 +81,7 @@ function gridText(workbook: Workbook, worksheets: Worksheet[], styled: boolean) 
     seedSizes(tab, sheet);
     tab.mergeData = mergeRanges(sheet);
   }
-  return JSON.stringify(styled ? { ...grid, custom: { [seeded]: true } } : grid);
+  return JSON.stringify(shareStyles({ ...grid, custom: { [styled ? seeded : stylesOmitted]: true } }));
 }
 
 export function readLayout(grid?: string) {
