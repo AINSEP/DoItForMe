@@ -143,6 +143,16 @@ it('keeps exclusive dates and a two-day duration for an all-day move across DST'
   await verify(eventId, [tomorrow, lastDay], [dates[1], dates[3]], true);
 });
 
+it('keeps the next calendar date for a timed event that ends after midnight', async (test) => {
+  const { create, verify } = await calendarHarness(test);
+  const { eventId } = await create({ title: 'Overnight', start: day + 'T22:00', end: tomorrow + 'T02:00' });
+  const instants: [string, string] = berlin ? ['2026-03-29T20:00:00.000Z', '2026-03-30T00:00:00.000Z']
+    : ['2026-03-09T05:00:00.000Z', '2026-03-09T09:00:00.000Z'];
+  const details: [string, string] = berlin ? ['Mar 29, 2026, 10:00 PM', 'Mar 30, 2026, 2:00 AM']
+    : ['Mar 8, 2026, 10:00 PM', 'Mar 9, 2026, 2:00 AM'];
+  await verify(eventId, instants, details);
+});
+
 it('rejects nonexistent and ambiguous wall times rather than shifting them silently', async (test) => {
   const { create, db } = await calendarHarness(test);
   await assert.rejects(create({ title: 'In the DST gap', start: day + 'T02:30', end: day + 'T03:30' }), /does not exist/u);
