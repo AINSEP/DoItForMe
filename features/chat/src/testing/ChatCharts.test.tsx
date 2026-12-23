@@ -59,3 +59,10 @@ test('Slices past the eighth get their own shade', async () => {
   assert.equal(sliceColor(0), 'var(--chart-color-1)');
   assert.equal(new Set(Array.from({ length: 24 }, (_, index) => sliceColor(index))).size, 24);
 });
+
+test('the chat surfaces give cards a way to hear that a chart was drawn', async () => {
+  const { bindChatSurfaces } = await import('../react/ChatSurfaces.js');
+  const { ChartDrawReportContext } = await import('@jini-ai/ui/charts/react');
+  const { surfaces } = bindChatSurfaces({ entries: [] } as unknown as Parameters<typeof bindChatSurfaces>[0]);
+  assert.equal(surfaces.interactiveUi?.DrawReportProvider, ChartDrawReportContext.Provider);
+});

@@ -6,7 +6,7 @@ import { createNodeCredentialCrypto } from '@jini-ai/daemon/run-credentials';
 import type { ChatMessage } from '@jini-ai/chat';
 import type { ErrorReporter } from '@jini-ai/core/errors/reporter';
 import type { NativeCapabilities } from '@jini-ai/core/contracts/agents';
-import { fastApiId, redactSecrets, rememberSecret, type GeminiToolState, type ChatNativeRun } from '@difm/contracts';
+import { fastApiId, knownSecretValues, redactSecrets, rememberSecret, type GeminiToolState, type ChatNativeRun } from '@difm/contracts';
 import { withRunHttpMcp, type CommandMcpMount } from './chat-mcp-transport.js';
 import type { DesktopAgentRuntime } from './desktop-agent-runtime.js';
 import { observeReplyActivity } from './reply-activity.js';
@@ -150,7 +150,9 @@ export function hostRunPorts({ runtime, workDir, eventLog, isolateBrowser, usesS
   return {
     workDir,
     ensureDirectory: async ({ path }: { path: string }) => { await mkdir(path, { recursive: true }); },
-    eventLog, lifecycleOptions: {}, executorOptions: { reporter },
+    eventLog, executorOptions: { reporter },
+    // Saved values are masked before Jini cuts a failure text, so a cut cannot leave part of one behind.
+    lifecycleOptions: { readExactSecrets: () => knownSecretValues() },
     hostEnv: runtime.hostEnv, runtime: runtime.execution, agentRuntime,
   };
 }

@@ -8,7 +8,7 @@ import { IconButton } from '../shared/IconButton.tsx';
 import { isMac, runPageReload, runPageStep } from '../shared/ShellChrome.tsx';
 import { hasWorkspaceModal } from '../components/workspace-overlay-focus.ts';
 import { readPageHistory } from '../page-history.ts';
-import './command-palette.css';
+import '@jini-ai/ui/styles/command-palette.css';
 
 type Translate = ReturnType<typeof useT>;
 type Entry = CommandPaletteItem & { run: () => void };

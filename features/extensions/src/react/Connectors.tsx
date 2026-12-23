@@ -1,15 +1,16 @@
-import { useCallback, useId, useMemo, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { ConnectorsPage } from '@jini-ai/connectors/react';
-import type { ConnectorsCopy } from '@jini-ai/connectors/ports';
+import type { ConnectorCatalogPort, ConnectorListing, ConnectorsCopy } from '@jini-ai/connectors/ports';
+import { Dialog, Switch } from '@jini-ai/ui-kit/react';
 import { createConnectorPorts } from './connector-ports.ts';
 import { ExternalMcpPanel } from './ExternalMcpPanel.tsx';
 import type { IntegrationActions } from './ui-actions.ts';
 import type { ExtensionUi } from './ui.ts';
+import '@jini-ai/connectors/react/styles.css';
 import './integrations.css';
-import './connectors.css';
 
 const connectorTabs = (ui: ExtensionUi) => [
-  { id: 'add', label: 'Add connector', icon: <ui.Glyph name="add-line" /> },
+  { id: 'add', label: 'Your connectors', icon: <ui.Glyph name="add-line" /> },
   { id: 'external-mcp', label: 'External MCP', icon: <ui.Glyph name="plug-line" /> },
   { id: 'always-allow', label: 'Always allow', icon: <ui.Glyph name="shield-check-line" /> },
 ];
@@ -23,7 +24,16 @@ function connectorCopy(t: (text: string) => string): ConnectorsCopy {
     needsAuthStatus: t('Sign in'), disconnectAction: t('Remove'),
     verifiedBadge: t('Verified'), communityBadge: t('Community'),
     emptyState: t('No connectors found'), loadingState: t('Loading…'), errorState: t('Could not load connectors.'),
-    invalidUrl: t('Enter an https address.'), retryAction: t('Retry'),
+    invalidUrl: t('Enter an https address.'), retryAction: t('Retry'), ...addedCopy(t),
+  };
+}
+
+/** Words for the added list and the add dialog, which the package would otherwise show in English. */
+function addedCopy(t: (text: string) => string) {
+  return {
+    addConnectorAction: t('Add connector'), closeAction: t('Close'), noneAddedState: t('No connectors added yet'),
+    enabledLabel: t('Enabled'), disabledStatus: t('Turned off'), loadMoreAction: t('Load more'),
+    offlineStatus: t('Offline'), errorStatus: t('Error'), checkingStatus: t('Checking…'),
   };
 }
 
@@ -31,6 +41,16 @@ function connectorCopy(t: (text: string) => string): ConnectorsCopy {
 function useConnectorPorts({ bridge, report, confirmRemove }: { bridge: IntegrationActions | undefined;
   report: (message: string) => void; confirmRemove: Parameters<typeof createConnectorPorts>[0]['confirmRemove'] }) {
   return useMemo(() => bridge && createConnectorPorts({ bridge, report, confirmRemove }), [bridge, report, confirmRemove]);
+}
+
+/** The add dialog searches the public registry, so our own services reach it as curated entries. */
+function useCurated(catalog: ConnectorCatalogPort | undefined) {
+  const [curated, setCurated] = useState<readonly ConnectorListing[]>([]);
+  useEffect(() => {
+    // The catalog port has already shown the reason for a failed read on the page.
+    void catalog?.list().then(({ listings }) => setCurated(listings), () => undefined);
+  }, [catalog]);
+  return curated;
 }
 
 type Question = { name: string; answer: (agreed: boolean) => void };
@@ -50,10 +70,12 @@ function AddConnector({ ui, useConnectorPortsHook = useConnectorPorts, useRemove
   const [problem, setProblem] = useState('');
   const { question, confirmRemove } = useRemoveQuestionHook();
   const ports = useConnectorPortsHook({ bridge: ui.readBridge()?.mcp, report: setProblem, confirmRemove });
+  const curated = useCurated(ports?.catalog);
   if (!ports) return <div className="difm-card"><ui.EmptyState title={t('Open Do It For Me in the desktop app to manage MCP servers')} /></div>;
   return <>
     {problem && <p className="difm-connectors-problem" role="alert">{t(problem)}</p>}
-    <ConnectorsPage catalog={ports.catalog} installer={ports.installer} marketplace={{ registry: ports.registry }} copy={connectorCopy(t)} />
+    <ConnectorsPage catalog={ports.catalog} curated={curated} installer={ports.installer} marketplace={{ registry: ports.registry }}
+      copy={connectorCopy(t)} kit={{ Dialog, Switch }} showTitle={false} showSettingsLink={false} />
     <ui.ConfirmDialog open={Boolean(question)} title={t('Move “{name}” to Trash?', { name: question?.name ?? '' })}
       confirmLabel={t('Move to Trash')} cancelLabel={t('Cancel')}
       onCancel={() => question?.answer(false)} onConfirm={() => question?.answer(true)} />

@@ -41,7 +41,7 @@ async function mount(test: TestContext, props: Partial<CommandPaletteProps> = {}
     return event;
   };
   const shortcut = () => key(document.body, { key: 'P', metaKey: true, shiftKey: true });
-  const input = () => document.querySelector<HTMLInputElement>('.jini-command-palette__input');
+  const input = () => document.querySelector<HTMLInputElement>('[role="combobox"]');
   const names = () => [...document.querySelectorAll('.jini-command-palette-row__name')].map((row) => row.textContent);
   const pick = async (name: string) => {
     const row = [...document.querySelectorAll<HTMLElement>('[role="option"]')]

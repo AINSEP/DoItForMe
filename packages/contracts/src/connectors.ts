@@ -16,7 +16,7 @@ export type ConnectorMatch = {
   readonly version: string;
   readonly transport: 'remote';
   readonly remoteUrl: string;
-  readonly auth: 'oauth' | 'headers' | 'none';
+  readonly auth: 'oauth' | 'headers' | 'none' | 'unknown';
   readonly requiredHeaders: readonly string[];
   readonly verifiedPublisher: boolean;
   readonly source: 'registry' | 'curated';

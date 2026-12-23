@@ -151,23 +151,6 @@ function safeText(run?: LiveRun) {
   return run.overflow ? 'The reply exceeded the display limit.' : redactSecrets({ input: run.text });
 }
 
-const evidenceLimit = 2048;
-
-/** Jini cuts both texts at this length before it knows the saved secrets. The word at a cut can be part of one that
- *  no longer matches, so it is dropped here, also where the same text is repeated in the reason. */
-function dropCutWords<T>(value: T): T {
-  const cuts: { from: string; to: string }[] = [];
-  JSON.stringify(value, (key, text: unknown) => {
-    if (typeof text !== 'string' || text.length < evidenceLimit) return text;
-    if (key === 'stderrTail') cuts.push({ from: text, to: text.replace(/^\S+/u, '') });
-    if (key === 'vendorMessage') cuts.push({ from: text, to: text.replace(/\S+$/u, '') });
-    return text;
-  });
-  if (cuts.length === 0) return value;
-  return JSON.parse(JSON.stringify(value, (_key, text: unknown) => typeof text === 'string'
-    ? cuts.reduce((result, { from, to }) => result.replaceAll(from, () => to), text) : text)) as T;
-}
-
 /** A failed run is stored with Jini's evidence: exit code, signal, vendor message and a bounded, redacted
  *  stderr tail, never the raw output. Those lines can quote an account or a number, so both are removed too. */
 function scrubFailure<T>(value: T) {
@@ -181,8 +164,8 @@ function scrubEnd(data: object, run?: LiveRun) {
 }
 
 function scrubOutcome(event: string, data: unknown, run?: LiveRun) {
-  if (event === 'end') return scrubEnd(dropCutWords(data as object), run);
-  return event === 'error' ? scrubFailure(dropCutWords(data)) : redactData(data);
+  if (event === 'end') return scrubEnd(data as object, run);
+  return event === 'error' ? scrubFailure(data) : redactData(data);
 }
 
 type TraceEvent = { runId: string; event: string; data: unknown };
