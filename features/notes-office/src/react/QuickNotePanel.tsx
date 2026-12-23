@@ -37,8 +37,8 @@ function SidePanel({ title, close, children, useOpen = useOpenPanel }: Component
 function PanelButton(props: ComponentProps<NotesUi['IconButton']>) {
   const panel = useContext(PanelContext)!;
   const { IconButton } = panel.ui;
-  if (props.icon !== 'links-line') return <IconButton {...props} />;
-  return <IconButton {...props} aria-expanded={panel.open} onClick={(event) => { if (panel.open) panel.close(); else props.onClick?.(event); }} />;
+  if (props.icon !== 'links-line') return <IconButton {...props} label={props.label} />;
+  return <IconButton {...props} label={props.label} aria-expanded={panel.open} onClick={(event) => { if (panel.open) panel.close(); else props.onClick?.(event); }} />;
 }
 
 /**

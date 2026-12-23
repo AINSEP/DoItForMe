@@ -10,6 +10,7 @@ const problems = {
   unreachable: "Couldn't reach that address.",
 };
 const uploadLimit = 2_000_000;
+const imageReadFailed = 'Could not read the image address.';
 
 function dataBlob(dataUrl: string) {
   const comma = dataUrl.indexOf(',');
@@ -21,7 +22,8 @@ function linkReader(read: EditorUi['readImageUrl']) {
   return async (url: string) => {
     // The address stays out of logs and error text, so a failed call reads the same as an unreachable host.
     const result = await read(url).catch((error: unknown) => {
-      console.warn('Could not read the image address.', error instanceof Error ? error.name : typeof error);
+      const kind = error instanceof Error ? error.name : typeof error;
+      console.warn(imageReadFailed, kind);
       return { problem: 'unreachable' as const };
     });
     if ('problem' in result) throw new Error(problems[result.problem]);

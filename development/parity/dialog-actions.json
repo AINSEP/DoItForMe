@@ -211,11 +211,6 @@
         "messaging.connections"
       ]
     },
-    "dialog features/notes-office/src/react/NoteEditor.tsx#NoteActions": {
-      "tools": [
-        "note.remove"
-      ]
-    },
     "dialog features/notes-office/src/react/OfficePage.tsx#OfficeDialog": {
       "tools": [
         "doc.rename",
