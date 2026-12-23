@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises';
+import { createDeepgramTranscriptionProvider } from '@jini-ai/voice/providers/deepgram';
 import { workspaceFileGrants } from '../../workspace-files.ts';
 import { CommandRefusal } from '@difm/commands';
 import type { LibraryItem } from '@difm/library-media';
@@ -5,19 +7,18 @@ import type { CommandCaller, DesktopRegistry } from '../../commands/service.ts';
 import type { DesktopLibrary } from './library-resources.ts';
 import { maxDocumentText } from '@difm/notes-office';
 import { requirePluginCredential, type PluginToolCredentials } from '@difm/extensions/tools';
-import type { LocalPluginMcp, PluginPackages, PluginRecord } from './extensions-adapters.ts';
+import type { PluginPackages, PluginRecord } from './extensions-adapters.ts';
 import { transcriptionCommands, visibleItem, type TranscriptionInput } from '@difm/library-media/tools';
 
-type Ports = Pick<DesktopLibrary, 'library' | 'files'> & { packages: PluginPackages; call: LocalPluginMcp;
-  credentials: PluginToolCredentials;
+type Ports = Pick<DesktopLibrary, 'library' | 'files'> & { packages: PluginPackages;
+  credentials: PluginToolCredentials; fetch?: typeof globalThis.fetch;
   fixture?: (signal: AbortSignal) => Promise<unknown>;
 };
 const fixtureInfo = { id: 'eval-speech', name: 'Eval Speech', maxBytes: 8 * 1024 * 1024,
   origin: 'https://speech.eval.invalid', credentialTarget: 'eval-only', connected: true };
 
-function availableProvider(plugin: Pick<PluginRecord, 'contributions' | 'enabled' | 'bundled' | 'mcpServers'>) {
-  const provider = plugin.contributions?.speechToText;
-  if (plugin.enabled && plugin.bundled && provider && plugin.mcpServers.some(({ name, localEntry }) => name === provider.server && localEntry)) return provider;
+function availableProvider(plugin: Pick<PluginRecord, 'contributions' | 'enabled' | 'bundled'>) {
+  if (plugin.enabled && plugin.bundled) return plugin.contributions?.speechToText;
 }
 
 function assertMedia({ mime, size }: LibraryItem, maxBytes: number) {
@@ -67,17 +68,36 @@ function listProviders({ packages, credentials, fixture }: Ports) {
   });
 }
 
+// The host's long-standing limit on a transcript it will save.
+const maxTranscriptChars = 900_000;
+
+// Jini takes the transport from the host, so a connection failure gets the host's words.
+function reach(fetch: typeof globalThis.fetch): typeof globalThis.fetch {
+  return (input, init) => fetch(input, init).catch((error: unknown) => {
+    throw new Error(init?.signal?.aborted ? 'The transcription was cancelled or timed out.' : 'Could not reach the transcription service.', { cause: error });
+  });
+}
+
+export async function transcribeRecording({ path, item, credential, signal, fetch = globalThis.fetch }: {
+  path: string; item: Pick<LibraryItem, 'id' | 'mime' | 'size'>; credential: string; signal: AbortSignal; fetch?: typeof globalThis.fetch;
+}) {
+  const bytes = await readFile(path).catch(() => undefined);
+  if (!bytes || bytes.length !== item.size) throw new Error('The Library recording is unavailable or has changed.');
+  const provider = createDeepgramTranscriptionProvider({ resolveToken: async () => credential, fetch: reach(fetch) });
+  const result = await provider.transcribe({ bytes, mimeType: item.mime, connectionRef: item.id, signal });
+  if (JSON.stringify(result).length > maxTranscriptChars) throw new Error('The transcript response is too large.');
+  return result;
+}
+
 function bindUpload(ports: Ports, data: TranscriptionInput, caller: CommandCaller) {
   return async ({ signal, validate }: { signal: AbortSignal; validate: () => void }) => {
     if (ports.fixture) return ports.fixture(signal);
-    const { credentials, files, call } = ports;
-    const { item, plugin, provider, target } = currentRequest(ports, data, caller);
-    if (!target || !('root' in plugin) || !('server' in provider)) throw new Error('Invalid transcription provider.');
+    const { credentials, files, fetch } = ports;
+    const { item, target } = currentRequest(ports, data, caller);
+    if (!target) throw new Error('Invalid transcription provider.');
     const credential = await requirePluginCredential({ ...credentials, ...target });
     validate();
-    return call({ id: plugin.id, server: provider.server, tool: provider.tool, credential, expectedRoot: plugin.root,
-      args: { file: files.blobPath(item), name: item.name, mime: item.mime, size: item.size }, signal,
-      callTimeoutMs: 180_000, maxResultBytes: 4 * 1024 * 1024, maxResultChars: 900_000 });
+    return transcribeRecording({ path: files.blobPath(item), item, credential, signal, fetch });
   };
 }
 
