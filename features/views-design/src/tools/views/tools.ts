@@ -1,6 +1,7 @@
 import { CommandRefusal } from '@difm/commands';
 import { pageTarget, parsePageTarget } from '@difm/contracts';
-import { defineCommand, recordedInverse, withCommandUndo, jsonOutput } from '@difm/commands';
+import { defineCommand, recordedInverse, revisionBinding, trashReview, withCommandUndo, jsonOutput,
+  type ApprovalBinding, type ApprovalPreview, type Risk } from '@difm/commands';
 import { chatRun, type ChatRunCaller } from '@difm/contracts';
 import { validatedA2uiMessage } from '@jini-ai/agentic/render-surface';
 import { type SurfaceEmitter } from '@jini-ai/core';
@@ -24,13 +25,16 @@ type Ports = { report?: ViewFailure; openPage?: (route: string, runId: string) =
   activeViewForRun: (runId: string) => string | undefined; allowedImage: (runId: string, reference: string) => boolean; allowedSource?: (runId: string, reference: string) => boolean };
 const catalogId = createLabCatalog({}).catalogId;
 
-function viewCommand<S extends z.ZodType>({ id, description, input, risk, inverse, example, run }: {
+function viewCommand<S extends z.ZodType>({ id, description, input, risk, inverse, example, run, ...review }: {
   id: string; description: string; input: S; risk: 'read' | 'local-reversible'; inverse?: typeof recordedInverse;
   example?: z.input<S>;
   run: (input: z.output<S>, runId: string, emit?: SurfaceEmitter) => unknown;
+  riskFor?: (input: z.output<S>, caller: ChatRunCaller) => Risk;
+  approvalBinding?: ApprovalBinding<ChatRunCaller>;
+  approval?: (input: z.output<S>, caller: ChatRunCaller) => ApprovalPreview;
 }) {
   const inputSchema = { ...z.toJSONSchema(input, { target: 'draft-7', io: 'input' }), ...(example === undefined ? {} : { examples: [example] }) };
-  return command({ id, description, input, inputSchema, risk, inverse, example, output: jsonOutput,
+  return command({ id, description, input, inputSchema, risk, inverse, example, output: jsonOutput, ...review,
     // The old MCP projection did not forward capability metadata for these view tools.
     apply: async (data, caller) => {
       const { runId, options } = chatRun(caller);
@@ -233,8 +237,16 @@ function manageSavedPage(ports: Ports) {
     target.extend({ action: z.literal('move'), direction: z.enum(['up', 'down']) }),
     target.extend({ action: z.literal('undo_move') }),
   ]);
+  const reviewed = (request: z.output<typeof input>, caller: ChatRunCaller) => resolvePage(ports, chatRun(caller).runId, request, true);
   return viewCommand({ id: 'page.manage', risk: 'local-reversible', input,
-    description: 'Open, save, duplicate, trash, restore, or reorder a custom page.\nUse when: Opening a saved page in the workspace, saving an unsaved draft, duplicating a page, moving a saved page to/from Trash, or moving a pinned page up/down (or undoing that move).\nDon\'t use when: Editing layout or content — use page.update instead; renaming a page — use page.rename instead; pinning or unpinning — use page.pin instead; undoing a content edit — use page.undo instead.\nArguments: Required action ("open", "save", "duplicate", "trash", "move", or "undo_move"), optional id or route (defaults to active view), required revision (positive integer from view.get/page.list) for every action except "open", trashed (boolean) for "trash", and direction ("up" or "down") for "move".\nReturns: Object with id, revision, title, source, pinned, and route.\nSide effects: Opens the page route, or mutates saved/trashed/pinOrder state or creates a duplicate copy. Does not permanently delete pages.\nFails when: Throws CommandRefusal with code INPUT if there is no active chat, missing target, trying to open an unsaved/trashed page, or stale revision; Error if trashing an unsaved page, restoring a page not in Trash, or undoing an expired move; StaleInverseError on concurrent edit; BUSY while undoing; UNAVAILABLE if disabled.\nKeywords: open custom page, duplicate view, trash or restore page, reorder pinned page. Examples: "Open my weekly dashboard page"; "Move my tracker page to the trash".',
+    // Only a move to Trash by the assistant asks; opening, saving, moving and restoring do not.
+    riskFor: (request, { actor }) => actor === 'agent' && request.action === 'trash' && request.trashed ? 'destructive' : 'local-reversible',
+    approvalBinding: revisionBinding('1', 'page.manage', input, (request, caller: ChatRunCaller) => {
+      const { id, revision } = reviewed(request, caller);
+      return JSON.stringify([id, revision]);
+    }),
+    approval: (request, caller) => trashReview('page', reviewed(request, caller).spec.title),
+    description: 'Open, save, duplicate, trash (after owner approval in chat), restore, or reorder a custom page.\nUse when: Opening a saved page in the workspace, saving an unsaved draft, duplicating a page, moving a saved page to/from Trash, or moving a pinned page up/down (or undoing that move).\nDon\'t use when: Editing layout or content — use page.update instead; renaming a page — use page.rename instead; pinning or unpinning — use page.pin instead; undoing a content edit — use page.undo instead.\nArguments: Required action ("open", "save", "duplicate", "trash", "move", or "undo_move"), optional id or route (defaults to active view), required revision (positive integer from view.get/page.list) for every action except "open", trashed (boolean) for "trash", and direction ("up" or "down") for "move".\nReturns: Object with id, revision, title, source, pinned, and route.\nSide effects: Opens the page route, or mutates saved/trashed/pinOrder state or creates a duplicate copy. Does not permanently delete pages.\nFails when: Throws CommandRefusal with code INPUT if there is no active chat, missing target, trying to open an unsaved/trashed page, or stale revision; Error if trashing an unsaved page, restoring a page not in Trash, or undoing an expired move; StaleInverseError on concurrent edit; BUSY while undoing; UNAVAILABLE if disabled.\nKeywords: open custom page, duplicate view, trash or restore page, reorder pinned page. Examples: "Open my weekly dashboard page"; "Move my tracker page to the trash".',
     run: (request, runId) => {
       const view = resolvePage(ports, runId, request, request.action === 'trash');
       if (request.action === 'open') return openSavedPage(ports, view, runId);
