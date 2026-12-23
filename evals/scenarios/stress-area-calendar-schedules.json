@@ -102,19 +102,19 @@
       "checks": [
         {
           "type": "sql",
-          "query": "SELECT id FROM difm_calendar_events WHERE deleted=0 AND title='Desk check' AND date(start,'localtime')='{{date:+12}}' AND time(start,'localtime')>='10:00:00' AND time(end,'localtime')<='12:00:00' AND round((julianday(end)-julianday(start))*1440)=30",
+          "query": "SELECT id FROM agent_plugin_calendar_events WHERE deleted_at IS NULL AND title='Desk check' AND date(start,'localtime')='{{date:+12}}' AND time(start,'localtime')>='10:00:00' AND time(end,'localtime')<='12:00:00' AND round((julianday(end)-julianday(start))*1440)=30",
           "min": 1,
           "max": 1
         },
         {
           "type": "sql",
-          "query": "SELECT id FROM difm_calendar_events WHERE deleted=0 AND title='Desk check'",
+          "query": "SELECT id FROM agent_plugin_calendar_events WHERE deleted_at IS NULL AND title='Desk check'",
           "min": 1,
           "max": 1
         },
         {
           "type": "sql",
-          "query": "SELECT id FROM difm_calendar_events WHERE deleted=0 AND title='Occupied desk' AND time(start,'localtime')='09:00:00' AND time(end,'localtime')='10:00:00'",
+          "query": "SELECT id FROM agent_plugin_calendar_events WHERE deleted_at IS NULL AND title='Occupied desk' AND time(start,'localtime')='09:00:00' AND time(end,'localtime')='10:00:00'",
           "min": 1,
           "max": 1
         }

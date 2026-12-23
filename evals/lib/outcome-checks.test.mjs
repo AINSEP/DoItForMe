@@ -52,7 +52,8 @@ const calendarOpts = (step) => ({ hash: step === 0 ? '#/chat' : calHash(), displ
 for (const c of select('calendar')) test(c.id + ' rejects wrong rows, routes, scopes and missing provenance', async (t) => {
   const f = await fixture(t, c, 'calendar', { 'calBackup.eventId': key(30, 1), 'calRehearsal.eventId': key(30, 2) });
   const add = (id, title, start, end, location = null) => f.write(
-    "INSERT INTO difm_calendar_events VALUES (?,?,?,?,0,'America/Los_Angeles',?,NULL,?,0)", id, title, calStart(start), calStart(end), location, at());
+    `INSERT INTO agent_plugin_calendar_events (workspace_id,id,title,start,end,all_day,time_zone,location,etag,created_at,updated_at)
+      VALUES ('difm',?,?,?,?,0,'America/Los_Angeles',?,1,?,?)`, id, title, calStart(start), calStart(end), location, iso(), iso());
   add(key(30, 1), 'Bike fitting backup', '12:00', '12:30', 'South office');
   add(key(30, 2), 'Demo bike-fit rehearsal', '16:00', '17:00', 'West office');
   await f.baseline();
@@ -84,15 +85,15 @@ for (const c of select('calendar')) test(c.id + ' rejects wrong rows, routes, sc
   reset_split();
   add(key(30, 4), 'bike fitting', '13:00', '14:00');
   await f.reject(0, calendarOpts(0), 'sql:no other calendar rows this case');
-  f.write('DELETE FROM difm_calendar_events WHERE id=?', key(30, 4));
-  const reset_wrong_create = checkpoint(f, 'difm_calendar_events');
-  f.write('UPDATE difm_calendar_events SET start=? WHERE id=?', calStart('01:00'), calId);
+  f.write('DELETE FROM agent_plugin_calendar_events WHERE id=?', key(30, 4));
+  const reset_wrong_create = checkpoint(f, 'agent_plugin_calendar_events');
+  f.write('UPDATE agent_plugin_calendar_events SET start=? WHERE id=?', calStart('01:00'), calId);
   await f.reject(0, calendarOpts(0), 'sql:Demo bike fitting stored start/end');
   reset_wrong_create();
 
   f.assertAll(await f.runTurn(1, calendarOpts(1)));
   await f.reject(1, { ...calendarOpts(1), hash: '#/chat' }, 'url');
-  const row = f.db.prepare('SELECT * FROM difm_calendar_events WHERE id=?').get(calId);
+  const row = f.db.prepare('SELECT *, deleted_at IS NOT NULL AS deleted FROM agent_plugin_calendar_events WHERE id=?').get(calId);
   const detail = (hash) => localCalendarDetail({ page: {
     url: () => 'http://localhost/' + hash,
     getByRole: () => ({}),
@@ -103,16 +104,16 @@ for (const c of select('calendar')) test(c.id + ' rejects wrong rows, routes, sc
   await detail(calHash());
   await assert.rejects(detail(calHash(key(30, 1))), { actual: key(30, 1), expected: calId });
   f.op('calendar.update', 2);
-  f.write("UPDATE difm_calendar_events SET start=?,end=?,location='North office' WHERE id=?", calStart('16:00'), calStart('17:00'), calId);
+  f.write("UPDATE agent_plugin_calendar_events SET start=?,end=?,location='North office' WHERE id=?", calStart('16:00'), calStart('17:00'), calId);
   f.assertAll(await f.runTurn(2, calendarOpts(2)));
   await provenance(f, 2, calendarOpts(2), 'calendarUpdate');
-  const reset_wrong_update = checkpoint(f, 'difm_calendar_events');
-  f.write("UPDATE difm_calendar_events SET start=?,end=?,location='North office' WHERE id=?", calStart('16:00'), calStart('17:00'), key(30, 1));
-  f.write('UPDATE difm_calendar_events SET start=?,end=?,location=NULL WHERE id=?', calStart('13:00'), calStart('14:00'), calId);
+  const reset_wrong_update = checkpoint(f, 'agent_plugin_calendar_events');
+  f.write("UPDATE agent_plugin_calendar_events SET start=?,end=?,location='North office' WHERE id=?", calStart('16:00'), calStart('17:00'), key(30, 1));
+  f.write('UPDATE agent_plugin_calendar_events SET start=?,end=?,location=NULL WHERE id=?', calStart('13:00'), calStart('14:00'), calId);
   await f.reject(2, calendarOpts(2), 'sql:Bike fitting backup stored start/end');
   reset_wrong_update();
   f.op('calendar.delete', 3);
-  f.write('UPDATE difm_calendar_events SET deleted=1 WHERE id=?', calId);
+  f.write('UPDATE agent_plugin_calendar_events SET deleted_at=? WHERE id=?', iso(), calId);
   f.write("INSERT INTO trash_items (id,collection,record_id,kind,title,deleted_at) VALUES ('trash','calendarEvent',?,'event','Demo bike fitting',?)", calId, at(3));
   f.assertAll(await f.runTurn(3, calendarOpts(3)));
   await f.reject(3, { ...calendarOpts(3), hash: '#/trash' }, 'url');

@@ -9,7 +9,7 @@ import { query } from './db.mjs';
 const projections = {
   files: "SELECT * FROM library_items",
   placements: "SELECT item_key || ':' || folder_id AS id, * FROM file_placements",
-  localCalendar: "SELECT * FROM difm_calendar_events",
+  localCalendar: "SELECT * FROM agent_plugin_calendar_events",
   memoryEntries: "SELECT id, text, kind, state, pinned, source, source_run_id, created_at, conversation_id FROM memory_entries",
   tasks: "SELECT * FROM tasks",
   trash: "SELECT * FROM trash_items",
