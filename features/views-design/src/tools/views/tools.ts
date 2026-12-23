@@ -16,7 +16,7 @@ import { viewTaskQuery } from '@difm/contracts';
 import type { ContributionCatalog } from '../../adapters/views/contribution-catalog.ts';
 import type { TemplateService } from '../../adapters/views/templates.ts';
 import type { ViewFailure, ViewRecords } from '../../core/ports.ts';
-import { activeWidget } from '../../adapters/views/contribution-catalog.ts';
+import { activeWidget } from '../../core/views/active-widget.ts';
 import { type ViewStore } from '../../adapters/views/store.ts';
 import { checkPageQueries } from './query-bindings.ts';
 

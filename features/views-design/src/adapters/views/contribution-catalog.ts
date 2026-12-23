@@ -61,10 +61,6 @@ function matches<T extends { qualifiedId: string; title: string; description: st
     .slice(0, 60).map(({ entry }) => entry);
 }
 
-export function activeWidget(entry: WidgetEntry) {
-  return entry.compatible && entry.enabled && entry.trust === 'sandbox' && !entry.requires.length && !entry.capabilities.length;
-}
-
 export function bindContributionCatalog(packages: ViewPluginPackages, review?: PageReview) {
   const plugins = () => packages.list().filter(({ contributions }) => contributions?.ui).map(({ id }) => packages.get({ id }));
   const widgets = () => plugins().flatMap(widgetEntries);

@@ -1,4 +1,4 @@
-import { type ExtensionReporter } from './failures.ts';
+import { type ExtensionReporter } from '../core/tool-failure.ts';
 import { CommandRefusal } from '@difm/commands';
 import { createHash, randomUUID } from 'node:crypto';
 import { McpAuthFailedError, admitRemoteTools, type McpSessionPort, type RemoteToolDescriptor } from '@jini-ai/mcp/federation';
@@ -7,7 +7,8 @@ import { assertMcpCatalogBudget, assertMcpCatalogBytes, assertMcpCatalogCount, m
   type McpGrantInput, type McpSourceInput, type McpSourceView } from '@difm/contracts';
 import { McpLaunchUnavailableError } from '@jini-ai/mcp/federation/stdio';
 import { mcpFailure } from '../core/mcp-failure.ts';
-import { fingerprintTool, mcpLimits, readEligible, type bindMcpConnection } from './external-mcp-connection.ts';
+import { fingerprintTool, readEligible, type bindMcpConnection } from './external-mcp-connection.ts';
+import { mcpLimits } from '../core/mcp-limits.ts';
 import type { ExternalMcpStore, McpCredentials, McpSource as Source } from './external-mcp-store.ts';
 import type { McpConnectionAdapter } from './external-mcp-adapter.ts';
 import { idleSession } from './plugins/idle-session.ts';

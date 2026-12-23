@@ -6,7 +6,8 @@ import { test, type TestContext } from 'node:test';
 import { outsideTaskTitle } from '../../core/event-links/assistant-task.ts';
 import { bindEventReceiver } from '../../core/event-links/receiver.ts';
 import { bindTaskQuery, bindViewTaskQuery } from '../../core/page-query.ts';
-import { desktopTaskPluginId, desktopTaskState, todoDefinition } from '../action-items/todo.ts';
+import { desktopTaskState, todoDefinition } from '../action-items/todo.ts';
+import { desktopTaskPluginId } from '../../core/desktop-task.ts';
 import { createTaskService } from '../tasks/service.ts';
 import { bindEventTaskCreation } from './create-task.ts';
 import { bindIncomingEvents } from './events.ts';
@@ -81,7 +82,7 @@ void test('assistant task context carries incoming text only in the outside-cont
   assert.equal(await send(), 'accepted');
   const [task] = tasks.list({});
   assert.ok(task);
-  const { buildTaskPrompt } = await import('../task-runner-context.ts');
+  const { buildTaskPrompt } = await import('../../core/task-runner-context.ts');
   const prompt = await buildTaskPrompt({ id: task.id, tasks, packages: {} as Parameters<typeof buildTaskPrompt>[0]['packages'] });
   const { task: contextTask, externalContent } = JSON.parse(prompt.split('\n\n')[1]!);
   assert.equal(contextTask.title, 'Task from an event link');

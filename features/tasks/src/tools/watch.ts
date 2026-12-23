@@ -5,7 +5,7 @@ import type { ApprovalPreview } from '@difm/commands';
 import { z } from 'zod';
 import { createWatch, feedSource, feedWatchJobInput, listWatches, pauseWatch, updateWatch, watchId } from '@difm/contracts';
 import type { DesktopSchedule, DesktopScheduleInput, FeedWatchSchedule } from '@difm/contracts';
-import { FeedUnavailable } from '../adapters/schedule/feed-source.ts';
+import { FeedUnavailable } from '../core/feed-unavailable.ts';
 import type { createDesktopSchedules } from '../adapters/schedule/service.ts';
 import { cardText, scheduleCard } from './schedule-preview.ts';
 

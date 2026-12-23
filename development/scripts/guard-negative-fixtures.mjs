@@ -1,4 +1,4 @@
-import { appPrepareCalls } from './lib/guard-structure.mjs';
+import { appPrepareCalls, toolAdapterImports } from './lib/guard-structure.mjs';
 import { demoFixtureMetadata } from './lib/guard-demo-fixtures.mjs';
 import { scanStorageSource } from './lib/guard-storage.mjs';
 import { scanErrorSource } from './lib/guard-errors.mjs';
@@ -309,6 +309,14 @@ function appSql() {
   assert.deepEqual(appPrepareCalls('apps/desktop/src/main/example.test.ts', 'db.prepare("SELECT 1");'), []);
 }
 
+function toolsBoundary() {
+  const file = 'features/sample/src/tools/input.ts';
+  const source = 'import type { A } from "../adapters/a"; import { type B } from "../adapters/b"; import { type C, D } from "../adapters/c";';
+  const rows = toolAdapterImports(file, source);
+  assert.deepEqual(rows.map(({ key }) => key), ['../adapters/c']);
+  assert.equal(compareDebt({ actual: rows, proposed: [], trusted: [] }).regressions.length, 1);
+}
+
 try {
   await boundaries();
   const typeCycle = cycleFindings([{ from: 'a.ts', to: 'b.ts', kind: 'module' }, { from: 'b.ts', to: 'a.ts', kind: 'type' }]);
@@ -321,6 +329,7 @@ try {
   rationaleRewordings();
   errorCopy();
   appSql();
+  toolsBoundary();
   storage();
   await demoFixtureMetadata();
   console.log('Guard fixture diagnostics confirmed. Edge, bind, exact rename, moved and increased debt, CSS, feature TSX, rationale, and error handling.');

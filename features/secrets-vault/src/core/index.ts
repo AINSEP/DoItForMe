@@ -4,3 +4,5 @@ export { loginSites } from './login-sites.ts';
 export { secretsEs } from './secrets-i18n.ts';
 export { apiKeysEs } from './api-keys-i18n.ts';
 export { CredentialChanged, credentialChanged } from './vault-failure.ts';
+
+export { credentialPrincipalId, secretCardApp, tokenField } from './secret-card-fields.ts';

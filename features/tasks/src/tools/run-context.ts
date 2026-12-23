@@ -3,7 +3,7 @@ import type { Claim } from '@difm/contracts';
 import { ToolInputError } from '@jini-ai/core';
 import { z } from 'zod';
 import type { TaskPlugins } from '../core/ports.ts';
-import { readTaskProgress, taskPlaybook } from '../adapters/task-runner-context.ts';
+import { readTaskProgress, taskPlaybook } from '../core/task-runner-context.ts';
 import type { TaskService } from '../adapters/tasks/service.ts';
 
 export type TaskScopeLookup = (input: { runId: string }) => Claim | undefined;

@@ -6,7 +6,8 @@ import { loginDelete, loginFill, loginLookup, loginManage, loginRedact, loginSav
 import { defineCommand, jsonOutput, type Caller, type CommandRegistry } from '@difm/commands';
 import { exportLogins, planLoginImport } from './login-csv.ts';
 import { createLoginApprovals } from './login-approvals.ts';
-import { credentialPrincipalId, secretCardApp, type SecretCards } from '../adapters/secret-cards.ts';
+import { type SecretCards } from '../adapters/secret-cards.ts';
+import { credentialPrincipalId, secretCardApp } from '../core/secret-card-fields.ts';
 import type { DesktopSecrets } from '../adapters/secrets.ts';
 import { loginSites } from '../core/login-sites.ts';
 

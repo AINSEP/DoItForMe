@@ -1,4 +1,4 @@
-import { type ExtensionReporter } from '../failures.ts';
+import { type ExtensionReporter } from '../../core/tool-failure.ts';
 import type { McpSessionPort } from '@jini-ai/mcp/federation';
 
 export const pluginIdleMs = 5 * 60_000;

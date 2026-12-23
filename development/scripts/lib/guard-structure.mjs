@@ -30,8 +30,54 @@ export function appPrepareCalls(file, source) {
   })] : [];
 }
 
+function featureTools(file) {
+  return /^features\/[^/]+\/src\/tools\//u.test(file) && code.test(file) && !nonproduction.test(file);
+}
+
+function valueImport(node) {
+  const clause = node.importClause ?? node.exportClause;
+  if (node.isTypeOnly || clause?.isTypeOnly) return false;
+  const bindings = clause?.namedBindings ?? clause;
+  if (clause?.name || !bindings?.elements?.length) return true;
+  return bindings.elements.some((element) => !element.isTypeOnly);
+}
+
+function toolImport(node) {
+  if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
+    return valueImport(node) ? node.moduleSpecifier : undefined;
+  }
+  if (ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference)) {
+    return node.isTypeOnly ? undefined : node.moduleReference.expression;
+  }
+  if (ts.isCallExpression(node) && (node.expression.kind === ts.SyntaxKind.ImportKeyword || calledName(node.expression) === 'require')) {
+    return node.arguments[0];
+  }
+}
+
+export function toolAdapterImports(file, source) {
+  if (!featureTools(file)) return [];
+  const owner = file.split('/')[1];
+  const adapters = ['features/' + owner + '/src/adapters', '@difm/' + owner + '/adapters'];
+  const ast = parseSource(file, source);
+  const rows = [];
+  const visit = (node) => {
+    const specifier = toolImport(node);
+    if (specifier && ts.isStringLiteralLike(specifier)) {
+      const text = specifier.text;
+      const target = text.startsWith('.') ? path.posix.normalize(path.posix.join(path.posix.dirname(file), text)) : text;
+      if (adapters.some((entry) => target === entry || target.startsWith(entry + '/'))) {
+        rows.push(finding('structure/tool-adapter-import', file, text, { message: 'Import pure values from core and inject adapter I/O.' }));
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(ast);
+  return rows;
+}
+
 const rules = [
   { rule: 'structure/app-main-prepare', startedAt: '0635e010867e0de5ab1e4fcd1c860aee79ab5a0f', includes: appMain, scan: appPrepareCalls },
+  { rule: 'structure/tool-adapter-import', startedAt: '7cfb5f4313bc9daf5b28adee7adef8c05e5886cf', includes: featureTools, scan: toolAdapterImports },
 ];
 
 function fromRef(root, ref) {

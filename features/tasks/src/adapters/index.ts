@@ -6,7 +6,6 @@ export * from './action-items/todo.ts';
 export * from './action-items/review-store.ts';
 export * from './action-items/weekly.ts';
 export { bindTrackerImport } from './tasks/tracker.ts';
-export { taskSystemPrompt, buildTaskPrompt } from './task-runner-context.ts';
 export { createDesktopSchedules } from './schedule/service.ts';
 export type { ScheduledEngine } from './schedule/run-prompt.ts';
 export type { PublicWeb, ScheduleDeliveryPort, SentDelivery } from './schedule/ports.ts';

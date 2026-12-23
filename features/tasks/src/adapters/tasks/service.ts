@@ -6,11 +6,11 @@ import type { z } from 'zod';
 import type { TrackerTask } from '@difm/contracts';
 import type { draftInput, eventInput, stepInput, TaskQuery, Task } from '@difm/contracts';
 import { initializeTaskExecution } from '../task-runner-storage.ts';
-import { bindTaskWorkspace } from '../task-runner-workspace.ts';
+import { bindTaskWorkspace, taskDigest } from '../task-runner-workspace.ts';
 import { sqliteTransaction } from '../transaction.ts';
 import { bindDependencyActivity } from './dependency-activity.ts';
 import { createTaskDependencies } from './dependencies.ts';
-import { dependenciesOnly } from './dependency-edits.ts';
+import { dependenciesOnly } from '../../core/dependency-edits.ts';
 import { createTaskActivity, type Actor } from './activity.ts';
 import { bindTaskWrites, createTaskRecords } from './records.ts';
 import { filterTaskPage } from '../../core/query.ts';
@@ -152,6 +152,7 @@ export function createTaskService({ db, pluginState, changed, liveTask, purgedTa
   };
   return {
     runner,
+    digest: taskDigest,
     eventSource,
     forAssistant: assistant,
     /** For a list that can show only a title: the outside text is left out, not quoted. */

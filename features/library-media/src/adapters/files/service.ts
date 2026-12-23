@@ -1,3 +1,4 @@
+import { folderPath } from '../../core/file-folders.js';
 import { CommandRefusal } from '@difm/commands';
 import type { TrashActor } from '@difm/contracts';
 import type { FileRenames, FilesDatabase, FilesReporter, FilesTransaction } from './ports.js';
@@ -20,15 +21,6 @@ export type FilesPorts = {
 };
 
 /** "Work/Receipts" for a folder id; the top level is "Files". */
-export function folderPath(folders: readonly FileFolder[], id: string | null) {
-  const byId = new Map(folders.map((folder) => [folder.id, folder]));
-  const names: string[] = [];
-  for (let current = id ? byId.get(id) : undefined; current && names.length < 64; current = current.parentId ? byId.get(current.parentId) : undefined) {
-    names.unshift(current.name);
-  }
-  return names.join('/');
-}
-
 function copyName(name: string) {
   const dot = name.lastIndexOf('.');
   return dot > 0 ? `${name.slice(0, dot)} copy${name.slice(dot)}` : `${name} copy`;

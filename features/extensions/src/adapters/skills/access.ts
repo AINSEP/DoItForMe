@@ -7,7 +7,7 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import type { SkillCapability } from '@difm/contracts';
 import { skillAccessBytes as maxBytes, type SkillAccess, type SkillAccessCaller } from '../../core/skill-access.ts';
-import { describeFailure } from '../failures.ts';
+import { describeFailure } from '../../core/tool-failure.ts';
 import type { PluginPackages } from '../plugins/packages.ts';
 import { checkSkill, findSkillCommand } from './compatibility.ts';
 import { bindSkillFilePolicy, fileFailure, fileIdentity, isLocalPath, sameFile, SkillFileError, type SkillFileTarget } from './file-policy.ts';

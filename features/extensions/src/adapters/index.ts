@@ -13,7 +13,6 @@ export * from './external-mcp.ts';
 export * from './plugins/agent-packages.ts';
 export * from './plugins/archive.ts';
 export * from './plugins/auto-candidates.ts';
-export * from './plugins/auto-plugin-report.ts';
 export * from './plugins/auto-plugin-runs.ts';
 export * from './plugins/bundled-catalog.ts';
 export * from './plugins/bundled-stdio-oauth.ts';

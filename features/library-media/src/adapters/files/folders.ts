@@ -45,12 +45,6 @@ function visibleFolders(rows: Row[]): FileFolder[] {
   }));
 }
 
-export function uniqueFolderName(siblings: readonly Pick<FileFolder, 'name'>[], name: string) {
-  const taken = new Set(siblings.map((folder) => folder.name.toLowerCase()));
-  if (!taken.has(name.toLowerCase())) return name;
-  for (let index = 2; ; index++) if (!taken.has(`${name} ${index}`.toLowerCase())) return `${name} ${index}`;
-}
-
 function bindFolderWrites(sql: ReturnType<typeof statements>, list: () => FileFolder[], changed: () => void, now: () => number) {
   const folder = (id: string) => {
     const found = list().find((item) => item.id === id);
