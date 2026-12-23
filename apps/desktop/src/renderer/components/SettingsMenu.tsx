@@ -1,3 +1,4 @@
+import { operationError } from '@difm/contracts';
 import type { UpdateCheck } from '@difm/contracts/renderer-command';
 import { invoke } from '../bridge.ts';
 import { MemoryMenuEntry, MemoryUsage } from '@difm/admin/react';
@@ -67,18 +68,19 @@ export function SettingsMenu({ theme, font, locale, onThemeChange, onFontChange,
 
 function UpdateMenuEntry({ t, run }: { t: ReturnType<typeof useT>; run: typeof invoke }) {
   const [checking, setChecking] = useState(false);
-  const [result, setResult] = useState<UpdateCheck | 'failed'>();
+  const [result, setResult] = useState<UpdateCheck | { problem: string }>();
+  const showProblem = (error: unknown) => setResult({ problem: operationError({ error, fallback: updateProblems.unavailable }) });
   const check = async () => {
     if (checking) return;
     setChecking(true);
     setResult(undefined);
     try { setResult(await run('app.checkUpdates', {})); }
-    catch { setResult('failed'); }
+    catch (error) { showProblem(error); }
     finally { setChecking(false); }
   };
   const openRelease = () => {
     void run('chat.openPublicLink', { url: 'https://github.com/AINSEP/DoItForMe/releases/latest' })
-      .catch(() => setResult('failed'));
+      .catch(showProblem);
   };
   return <div className="difm-settings-update">
     <button className="difm-settings-all" type="button" aria-disabled={checking} onClick={() => void check()}>
@@ -92,11 +94,10 @@ const updateProblems = {
   unpublished: 'No releases have been published yet.',
   limited: 'GitHub is limiting requests. Try again later.',
   unavailable: 'Could not reach the release page. Try again later.',
-  failed: 'Could not reach the release page. Try again later.',
 } as const;
 
-function UpdateResult({ t, result, open }: { t: ReturnType<typeof useT>; result: UpdateCheck | 'failed'; open: () => void }) {
-  if (result === 'failed') return <>{t(updateProblems.failed)}</>;
+function UpdateResult({ t, result, open }: { t: ReturnType<typeof useT>; result: UpdateCheck | { problem: string }; open: () => void }) {
+  if ('problem' in result) return <>{t(result.problem)}</>;
   if (result.status === 'current') return <>{t('Version {version} is up to date.', { version: result.installed })}</>;
   if (result.status !== 'available') return <>{t(updateProblems[result.status])}</>;
   return <button type="button" className="jini-btn" onClick={open}>{t('View version {version} on GitHub', { version: result.latest! })}</button>;
