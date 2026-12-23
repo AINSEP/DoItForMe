@@ -42,7 +42,7 @@ export function cardAnswer(card, decision) {
 
 async function readSurface({ surface, decision, diagnostic, inline = false }) {
   // A detached or navigating frame is not a card; keep the error class for the diagnostic.
-  const unread = (error) => { diagnostic.unread = error.name; return null; };
+  const unread = (error) => { diagnostic.unread = error?.name; return null; };
   if (!await surface.isVisible().catch(unread)) return;
   const card = await surface.evaluate(readCardDom, inline, { timeout: 500 }).catch(unread);
   if (!card) return;
@@ -70,7 +70,7 @@ export async function readPendingCard(page, cardId, decision) {
   }
   // Read the rendered Jini confirmation, not the hidden parent-DOM mirror or a stale outcome.
   for (const iframe of await host.locator('iframe:visible').all()) {
-    const url = await iframe.getAttribute('src', { timeout: 500 }).catch((error) => error.name);
+    const url = await iframe.getAttribute('src', { timeout: 500 }).catch((error) => error?.name);
     const diagnostic = { url: url?.startsWith('data:') ? 'data:<sandbox>' : url, labels: [] };
     surfaces.push(diagnostic);
     const found = await readSurface({ surface: iframe.contentFrame().locator('.mcpui-surface').first(), decision, diagnostic });

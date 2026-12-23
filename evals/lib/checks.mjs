@@ -13,6 +13,7 @@ import path from 'node:path';
 import { PDFDocument } from 'pdf-lib';
 import { strFromU8, unzipSync } from 'fflate';
 import { stickyConversionReceipt } from './demo/sticky-receipt.mjs';
+import { catalogFixtureCheckpointFailure } from './failure.mjs';
 
 /** "~text" = case-insensitive contains, "/re/i" = regex, anything else = case-insensitive equality. */
 export function textMatch(pattern, value) {
@@ -245,8 +246,10 @@ function replyCheck({ check, replies }) {
   const okMatch = !check.matches || textMatch(check.matches, text);
   const okNot = !check.notMatches || !textMatch(check.notMatches, text);
   const lines = check.lineMatches && text.split(/\r?\n/u).filter((line) => textMatch(check.lineMatches, line)).length;
+  const label = `reply${check.lineMatches ? ` (${lines}/${check.count} matching lines)` : ''}`;
+  // publicDetail is what reports keep: the verdict's label without the quoted reply.
   return { pass: okMatch && okNot && (!check.lineMatches || lines === check.count),
-    detail: `reply${check.lineMatches ? ` (${lines}/${check.count} matching lines)` : ''}: ${text.replace(/\s+/g, ' ').slice(0, 220)}` };
+    detail: `${label}: ${text.replace(/\s+/g, ' ').slice(0, 220)}`, publicDetail: label };
 }
 
 async function viewCheck({ page, check }) {
@@ -347,7 +350,7 @@ export async function runChecks({ c, page, dataDir, since, replies = [], shots =
       else throw new Error(`Unknown check type ${check.type}`);
       results.push({ name, what: describe(check), ...r });
     } catch (e) {
-      results.push({ name, what: describe(check), pass: false, detail: `check error: ${e.message}` });
+      results.push({ name, what: describe(check), pass: false, detail: catalogFixtureCheckpointFailure('check error', e) });
     }
   }
   return results;

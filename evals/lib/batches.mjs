@@ -1,4 +1,5 @@
 import { bridge } from './drive.mjs';
+import { errorMessage } from './redact.mjs';
 
 export function parseBatchSize(value) {
   if (!/^(1[5-9]|2[0-9]|30)$/u.test(value)) throw new Error('--batch-size must be an integer from 15 to 30.');
@@ -83,7 +84,7 @@ export async function resetSession(session) {
     leftovers.push(...await restoreSession(session));
     await browserFixture?.reset();
   } catch (error) {
-    leftovers.push(error.message);
+    leftovers.push(errorMessage(error));
   }
   try {
     leftovers.push(...await host.command('check'));
@@ -93,7 +94,7 @@ export async function resetSession(session) {
     }
     if (!leftovers.length) await host.command('resume');
   } catch (error) {
-    leftovers.push(error.message);
+    leftovers.push(errorMessage(error));
   }
   return leftovers;
 }

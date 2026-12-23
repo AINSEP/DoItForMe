@@ -3,6 +3,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { chromium } from 'playwright-core';
+import { errorMessage } from './redact.mjs';
 
 function cacheDir() {
   if (process.env.PLAYWRIGHT_BROWSERS_PATH) return process.env.PLAYWRIGHT_BROWSERS_PATH;
@@ -47,9 +48,9 @@ export async function launchBrowser({ headless = true, executable, log = () => {
   // browser.close() alone leaves the launchServer Chromium running and node never exits; close() ends both.
   const close = async () => {
     // Already-closed browsers throw here; that is the expected end state, so record it and keep shutting down.
-    try { await browser.close(); } catch (err) { log(`browser close skipped: ${err.message.split('\n')[0]}`); }
-    try { await server.close(); } catch (err) { log(`server close skipped: ${err.message.split('\n')[0]}`); }
-    try { server.process().kill('SIGKILL'); } catch (err) { log(`server kill skipped (already gone?): ${err.message.split('\n')[0]}`); }
+    try { await browser.close(); } catch (err) { log(`browser close skipped: ${errorMessage(err).split('\n')[0]}`); }
+    try { await server.close(); } catch (err) { log(`server close skipped: ${errorMessage(err).split('\n')[0]}`); }
+    try { server.process().kill('SIGKILL'); } catch (err) { log(`server kill skipped (already gone?): ${errorMessage(err).split('\n')[0]}`); }
   };
   return { browser, server, pid, close };
 }
