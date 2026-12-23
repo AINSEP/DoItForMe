@@ -95,11 +95,15 @@ export type DesktopLearning = Awaited<ReturnType<typeof bindLearning>>;
 
 /** Opens the ledger and connects it to memory writes and to every saved chat turn. */
 export async function startLearning({ memory, runs, ...ports }: Omit<Parameters<typeof bindLearning>[0], 'memory'> & {
-  memory: { raw: LearningMemory; setProposalPolicy: (policy: MemoryProposalPolicy) => void };
+  memory: {
+    raw: LearningMemory; setProposalPolicy: (policy: MemoryProposalPolicy) => void;
+    setManualSaveHandler: (save: (id: string) => void) => void;
+  };
   runs: { onSettled: (listener: (turn: SettledTurn) => void) => void };
 }) {
   const learning = await bindLearning({ ...ports, memory: memory.raw });
   memory.setProposalPolicy(learning.policy);
+  memory.setManualSaveHandler(learning.service.memorySavedManually);
   runs.onSettled(learning.onSettled);
   return learning;
 }

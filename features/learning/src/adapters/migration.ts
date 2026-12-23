@@ -25,6 +25,8 @@ CREATE TABLE IF NOT EXISTS learning_review_days (day TEXT PRIMARY KEY, count INT
 ALTER TABLE learning_events ADD COLUMN base_version_id TEXT;
 CREATE TABLE IF NOT EXISTS learning_typed_messages (message_id TEXT PRIMARY KEY) STRICT;`;
   seen(skillDdl);
+  const manualDdl = `ALTER TABLE learning_events ADD COLUMN saved_manually INTEGER NOT NULL DEFAULT 0;`;
+  seen(manualDdl);
   return [
     { id: '0001_learning_ledger', checksum, up: async (target) => {
       if (sourceChecksum({ text: ddl }) !== checksum) throw new Error('Learning migration checksum changed.');
@@ -33,6 +35,9 @@ CREATE TABLE IF NOT EXISTS learning_typed_messages (message_id TEXT PRIMARY KEY)
     { id: '0002_skill_changes', checksum: skillChecksum, up: async (target) => {
       if (sourceChecksum({ text: skillDdl }) !== skillChecksum) throw new Error('Learning migration checksum changed.');
       await executeDdl({ kernel: target, ddl: skillDdl });
+    } },
+    { id: '0003_manual_memory_save', checksum: '308c988797c39737955bacaae879e55f32489b54e6a694458d6b46c435033542', up: async (target) => {
+      await executeDdl({ kernel: target, ddl: manualDdl });
     } },
   ];
 }

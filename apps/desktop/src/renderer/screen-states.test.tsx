@@ -113,3 +113,23 @@ it('shows archived skills and overlaps together with the actions for their statu
   });
   assert.deepEqual(actions, [{ id: 'two', accept: false }, 'one']);
 });
+
+it('suggests a Remember request when empty and labels recall as global', async (test) => {
+  const { default: MemoryPage } = await import('@difm/chat/react').then(({ loadMemoryPage }) => loadMemoryPage());
+  let saved = 0;
+  const ui = {
+    useT: () => (key: string, values: Record<string, string> = {}) => key.replace(/\{(\w+)\}/gu, (_, name) => values[name] ?? ''),
+    useMemoryView: () => ({ summary: { saved, pending: 0, recall: { used: 0, limit: 2200 } },
+      filter: { state: 'accepted', query: '', offset: 0 }, data: { entries: [], nextOffset: null } }),
+    useChatTitles: () => [],
+    PageHeading: ({ title }: { title: string }) => <h1>{title}</h1>,
+    EmptyState: ({ title }: { title: string }) => <p>{title}</p>,
+    IconButton: () => null,
+  } as unknown as ComponentProps<typeof MemoryPage>['ui'];
+  const bridge = {} as NonNullable<ComponentProps<typeof MemoryPage>['bridge']>;
+  const empty = await mount(test, <MemoryPage bridge={bridge} ui={ui} />);
+  assert.match(empty.host.textContent ?? '', /Remember I prefer short answers/u);
+  saved = 1;
+  const populated = await mount(test, <MemoryPage bridge={bridge} ui={ui} />);
+  assert.match(populated.host.textContent ?? '', /Global recall uses 0 of 2200 characters/u);
+});

@@ -31,6 +31,7 @@ export type LearningEvent = {
   undoOf: string | null;
   /** Computed from the current memory when reading the learning feed or an entry. */
   canUndo?: boolean;
+  undoReason?: string;
 };
 
 export type LearningFeedPage = { events: LearningEvent[]; nextOffset: number | null; pendingCount: number };

@@ -3,6 +3,8 @@ import { curatorUndoPlan, decideCurator } from './curator.js';
 import { eventOf, guarded, LearningError, recordEvent, type LearningContext, type UndoPlan } from './context.js';
 import { decideSkill, skillUndoPlan } from './skill-changes.js';
 
+import { manualMemoryUndoRefusal } from '../core/learning-i18n.js';
+
 const originalText = (text: string | null) => text?.replace(/\r\n?/gu, '\n').trim();
 
 function undoPlan(ctx: LearningContext, event: LearningEvent): UndoPlan {
@@ -12,6 +14,7 @@ function undoPlan(ctx: LearningContext, event: LearningEvent): UndoPlan {
 }
 
 function memoryUndoPlan(ctx: LearningContext, event: LearningEvent): UndoPlan {
+  if (ctx.store.wasSavedManually(event.id)) return { refusal: manualMemoryUndoRefusal };
   const current = ctx.store.memory(event.targetKey);
   if (!current || current.state !== 'accepted' || current.text !== originalText(event.afterText) || ctx.store.hasLaterEdit(event.id)) {
     return { refusal: 'This memory has changed since this entry. You can edit the current memory.' };
@@ -24,7 +27,10 @@ function memoryUndoPlan(ctx: LearningContext, event: LearningEvent): UndoPlan {
 
 export function withUndoAvailability(ctx: LearningContext, event: LearningEvent): LearningEvent {
   // A later edit may come from Memory or be outside the current feed filter and page.
-  return { ...event, canUndo: undoPlan(ctx, event).apply !== undefined };
+  const plan = undoPlan(ctx, event);
+  return plan.refusal === manualMemoryUndoRefusal
+    ? { ...event, canUndo: false, undoReason: plan.refusal }
+    : { ...event, canUndo: plan.apply !== undefined };
 }
 
 export function undoEvent(ctx: LearningContext, { id }: { id: string }) {

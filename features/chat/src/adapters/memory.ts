@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import { createMemory, createSqliteMemoryStorage, MemoryCredentialError, migrateMemory, type Memory } from '@difm/memory';
+import { createMemory, createSqliteMemoryStorage, recallCharacterLimit, MemoryCredentialError, migrateMemory, type Memory } from '@difm/memory';
 import { redactSecrets } from '@difm/contracts';
 import type { ChatSqliteTransaction } from './sqlite-port.js';
 import { memoryDuplicates, withMemoryDuplicateWrites } from './memory-duplicates.js';
@@ -11,9 +11,6 @@ function safeMemoryText(text: string) {
 function checkMemoryDraft({ text }: { text: string }) {
   if (safeMemoryText(text) !== text) throw new MemoryCredentialError();
 }
-
-// Keep the display in sync with the existing recall renderer until it exposes its budget.
-const recallCharacterLimit = 2200;
 
 function visibleDigest(text: string) {
   if (safeMemoryText(text) === text) return text;
@@ -40,7 +37,8 @@ function withVaultRedaction(memory: ReturnType<typeof withMemoryDuplicateWrites>
   };
 }
 
-export function openChatMemory({ db, now, newId, sqliteTransaction }: {
+export function openChatMemory({ db, now, newId, sqliteTransaction, onManualSave }: {
+  onManualSave?: (id: string) => void;
   db: DatabaseSync; now: () => number; newId: () => string; sqliteTransaction: ChatSqliteTransaction;
 }) {
   sqliteTransaction({ db, work: () => migrateMemory({ db }) });
@@ -51,5 +49,5 @@ export function openChatMemory({ db, now, newId, sqliteTransaction }: {
     insert: (entry) => entry.state === 'candidate' && duplicates.find(entry) ? 'duplicate' : storage.insert(entry),
   }, now, newId });
   const readOnly = createMemory({ storage: { ...storage, touch: () => {} }, now, newId });
-  return withVaultRedaction(withMemoryDuplicateWrites({ memory, duplicates, db, sqliteTransaction }), () => readOnly.digest({ query: '' }));
+  return withVaultRedaction(withMemoryDuplicateWrites({ memory, duplicates, db, sqliteTransaction, onManualSave }), () => readOnly.digest({ query: '' }));
 }

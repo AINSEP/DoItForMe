@@ -6,9 +6,8 @@ import type { ChatSqliteTransaction } from './sqlite-port.js';
 type Draft = Parameters<Memory['create']>[0];
 type Saved = { id: string; text: string; state: 'accepted' | 'candidate'; scope: string };
 
-// Keep word order and symbols. Treat punctuation between words as a separator.
 function wording(text: string) {
-  return text.toLowerCase().replace(/(?<=\p{L})['’](?=\p{L})/gu, '').replace(/[\p{P}\s]+/gu, ' ').trim();
+  return text.normalize('NFC').trim().replace(/\s+/gu, ' ');
 }
 
 export function memoryDuplicates(db: DatabaseSync) {
@@ -42,14 +41,18 @@ export function memoryDuplicates(db: DatabaseSync) {
   };
 }
 
-type Ports = { memory: Memory; duplicates: ReturnType<typeof memoryDuplicates>; db: DatabaseSync; sqliteTransaction: ChatSqliteTransaction };
+type Ports = {
+  memory: Memory; duplicates: ReturnType<typeof memoryDuplicates>; db: DatabaseSync;
+  sqliteTransaction: ChatSqliteTransaction; onManualSave?: ((id: string) => void) | undefined;
+};
 
-function saveExisting({ memory, duplicates }: Ports, draft: Draft) {
+function saveExisting({ memory, duplicates, onManualSave }: Ports, draft: Draft) {
   const text = draft.text.replace(/\r\n?/gu, '\n').trim();
   const existing = duplicates.find({ ...draft, text });
   if (!existing) return memory.create(draft);
   memory.edit({ ...draft, id: existing.id });
   if (existing.state === 'candidate') memory.decide({ id: existing.id, accept: true });
+  onManualSave?.(existing.id);
   return { id: existing.id };
 }
 

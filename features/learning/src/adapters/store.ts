@@ -17,6 +17,17 @@ function toEvent(row: Row): LearningEvent {
 
 export type MemoryRow = { id: string; text: string; kind: 'fact' | 'preference' | 'instruction'; state: 'accepted' | 'candidate'; source: 'user' | 'assistant'; conversationId: string; sourceRunId: string | null };
 
+function createManualSaveStore({ db }: { db: DatabaseSync }) {
+  const markManualSave = db.prepare(`UPDATE learning_events
+    SET saved_manually = 1, decided_at = CASE WHEN status = 'pending' THEN ? ELSE decided_at END, status = 'applied'
+    WHERE target_key = ? AND kind = 'memory' AND status IN ('pending', 'applied')`);
+  const manualSave = db.prepare('SELECT 1 FROM learning_events WHERE id = ? AND saved_manually = 1');
+  return {
+    markManualSave: (id: string, at: number) => { markManualSave.run(at, id); },
+    wasSavedManually: (id: string) => manualSave.get(id) !== undefined,
+  };
+}
+
 function createEventStore({ db }: { db: DatabaseSync }) {
   const insertEvent = db.prepare(`INSERT INTO learning_events (id, group_id, kind, action, target_key, before_text, after_text, risk, risk_reasons, status, cause,
     source_run_id, source_conversation_id, source_message_id, created_at, decided_at, undo_of) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
@@ -109,6 +120,6 @@ function createSkillStore({ db }: { db: DatabaseSync }) {
 }
 
 export function createLearningStore({ db }: { db: DatabaseSync }) {
-  return { ...createEventStore({ db }), ...createSettingsStore({ db }), ...createSkillStore({ db }) };
+  return { ...createEventStore({ db }), ...createManualSaveStore({ db }), ...createSettingsStore({ db }), ...createSkillStore({ db }) };
 }
 export type LearningStore = ReturnType<typeof createLearningStore>;

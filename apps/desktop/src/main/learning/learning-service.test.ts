@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { createMemory, createSqliteMemoryStorage, migrateMemory } from '@difm/memory';
+import { openChatMemory } from '../composition/bridges/chat-adapters.ts';
+import { sqliteTransaction } from '../sqlite-client.ts';
 import { learningDdl, createLearningService, createLearningStore, createReviewer, LearningError } from '@difm/learning/adapters';
 import { groundedInTypedMessage } from '@difm/learning';
 import { typedTurnMessage } from '../composition/slices/learning.ts';
@@ -348,4 +350,47 @@ test('undo for a group reaches entries past the first feed page', () => {
   const id = service.feed({ runId: 'run-long' }).events[0]?.id ?? '';
   assert.deepEqual(service.undoGroup({ id }), { undone: 35 });
   assert.deepEqual(texts(), []);
+});
+
+function manualMemory(db: DatabaseSync, service: ReturnType<typeof createLearningService>) {
+  return openChatMemory({ db, now: () => 42, newId: () => 'manual-id', sqliteTransaction, onManualSave: service.memorySavedManually });
+}
+
+test('manual save after accepting learning disables the older undo', () => {
+  const { db, service, texts } = setup();
+  const memory = manualMemory(db, service);
+  service.saveSettings({ autoApply: false });
+  const draft = preference('The user likes tea.');
+  service.applyProposal({ draft, runId: 'manual-save' });
+  const [event] = service.feed({ status: 'pending' }).events;
+  assert.ok(event);
+  service.decide({ id: event.id, accept: true });
+  assert.equal(service.get(event).canUndo, true);
+  memory.create(draft);
+  assert.equal(service.get(event).canUndo, false);
+  assert.match(service.get(event).undoReason ?? '', /saved this memory by hand/u);
+  assert.throws(() => service.undo(event), /saved this memory by hand/u);
+  assert.deepEqual(texts(), [{ text: draft.text, state: 'accepted' }]);
+});
+
+test('manual save settles the pending learning entry with the memory transaction', () => {
+  const { db, service, texts } = setup();
+  const memory = manualMemory(db, service);
+  service.saveSettings({ autoApply: false });
+  const draft = preference('The user likes tea.');
+  service.applyProposal({ draft, runId: 'manual-pending' });
+  const page = service.feed({ status: 'pending' });
+  const [event] = page.events;
+  assert.ok(event);
+  assert.equal(page.pendingCount, 1);
+  db.exec(`CREATE TEMP TRIGGER refuse_settlement BEFORE UPDATE ON learning_events
+    BEGIN SELECT RAISE(ABORT, 'Cannot settle'); END`);
+  assert.throws(() => memory.create(draft), /Cannot settle/u);
+  assert.equal(texts()[0]?.state, 'candidate');
+  assert.equal(service.feed({}).pendingCount, 1);
+  db.exec('DROP TRIGGER refuse_settlement');
+  assert.equal(memory.create(draft).id, event.targetKey);
+  assert.equal(service.feed({}).pendingCount, 0);
+  assert.equal(service.get(event).status, 'applied');
+  assert.equal(service.get(event).canUndo, false);
 });

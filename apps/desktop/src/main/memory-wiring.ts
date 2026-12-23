@@ -11,7 +11,8 @@ import { buildMemoryTools, type MemoryProposalPolicy } from '@difm/chat/tools';
 export function wireDesktopMemory({ db, now, newId, changed, trash }: {
   db: DatabaseSync; trash: TrashService; now: () => number; newId: () => string; changed: () => void;
 }) {
-  const memory = openChatMemory({ db, now, newId, sqliteTransaction });
+  let onManualSave: ((id: string) => void) | undefined;
+  const memory = openChatMemory({ db, now, newId, sqliteTransaction, onManualSave: (id) => onManualSave?.(id) });
   bindMemoryTrash({ db, trash, changed, prepareRestore: memory.prepareRestore });
   let policy: MemoryProposalPolicy | undefined;
   return {
@@ -19,6 +20,7 @@ export function wireDesktopMemory({ db, now, newId, changed, trash }: {
     /** The raw memory the learning ledger writes through. */
     raw: memory,
     /** Learning sets this so memory.propose applies safe items and records them in the ledger. */
+    setManualSaveHandler: (next: (id: string) => void) => { onManualSave = next; },
     setProposalPolicy: (next: MemoryProposalPolicy) => { policy = next; },
     tools: (conversationForRun?: (id: string) => string | undefined) => buildMemoryTools({ memory, changed, conversationForRun, policy: () => policy }),
     registerIpc: (ports: { registry: DesktopRegistry; ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void }) =>

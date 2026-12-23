@@ -32,6 +32,7 @@ function MemorySummary({ view, ui }: { view: MemoryView; ui: MemoryUi }) {
   if (view.summaryError) return <p role="status">{t(view.summaryError)}</p>;
   const data = view.summary;
   if (!data) return null;
+  if (data.saved + data.pending === 0) return <p className="difm-memory-summary">{t("Say 'Remember I prefer short answers'")}</p>;
   return <div>
     <p className="difm-memory-summary">{t('{saved} saved · {pending} awaiting review', { saved: String(data.saved), pending: String(data.pending) })}</p>
     <p className="difm-memory-meta">{t(memoryRecallUsage, { used: String(data.recall.used), limit: String(data.recall.limit) })}</p>

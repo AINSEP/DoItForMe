@@ -1,3 +1,5 @@
+export const manualMemoryUndoRefusal = 'You saved this memory by hand. You can edit or delete it in Memory.';
+
 export const learningEs = {
   'Learning': 'Aprendizaje',
   'Applied': 'Aplicado',
