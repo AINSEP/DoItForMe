@@ -28,7 +28,9 @@ const raw: readonly (readonly [RegExp, string | null])[] = [
  */
 export function operationError({ error, fallback }: { error: unknown; fallback: string }) {
   if (!(error instanceof Error)) return fallback;
-  const message = error.message.replace(/^Error invoking remote method '[^']+': (?:\w*Error: )?/u, '');
+  // An input refusal names the internal operation; show only the readable reason. Other codes stay: some screens show them on purpose.
+  const message = error.message.replace(/^Error invoking remote method '[^']+': (?:\w*Error: )?/u, '')
+    .replace(/^(?:\[DIFM_INPUT\] )?Cannot run operation [\w.-]+\. /u, '');
   const match = raw.find(([pattern]) => pattern.test(message));
   if (!match) return message || fallback;
   console.warn(fallback, redactSecrets({ input: error.message }));
