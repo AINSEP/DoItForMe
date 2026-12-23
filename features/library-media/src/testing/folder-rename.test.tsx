@@ -6,7 +6,7 @@ import { JSDOM } from 'jsdom';
 import { FolderResults } from '../react/files/FilesPage.js';
 import { itemRow } from '../react/files/files-model.js';
 
-test('a half-typed folder rename survives its row scrolling out of the list and back', async (context) => {
+async function mount(context: { after: (cleanup: () => Promise<void>) => void }) {
   const { window } = new JSDOM('<main></main>', { url: 'http://localhost' });
   Object.assign(globalThis, { React, window, document: window.document, HTMLElement: window.HTMLElement,
     Element: window.Element, Node: window.Node, IS_REACT_ACT_ENVIRONMENT: true });
@@ -20,6 +20,11 @@ test('a half-typed folder rename survives its row scrolling out of the list and 
     await act(async () => root.unmount());
     window.close();
   });
+  return { window, host, root };
+}
+
+test('a half-typed folder rename survives its row scrolling out of the list and back', async (context) => {
+  const { window, host, root } = await mount(context);
   const rows = Array.from({ length: 200 }, (_, index) => itemRow({ key: `library:${index}`, type: 'library', id: String(index),
     name: `File ${index}.txt`, kind: 'Text', preview: 'text', folderId: 'folder', href: '#', app: '#',
     can: { rename: true, duplicate: false, delete: false } }));

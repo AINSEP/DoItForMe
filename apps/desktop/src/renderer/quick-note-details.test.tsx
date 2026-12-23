@@ -9,7 +9,7 @@ import { useNotesRead } from './shared/notes.ts';
 
 const id = '3f0c9a4e-2b1d-4c8e-9a57-6d2f4b1e8c90';
 
-it('keeps unsaved tags when the note body is saved, and saves them on the new revision', async (test) => {
+async function mount(test: { after: (cleanup: () => Promise<void>) => void }) {
   const { window } = new JSDOM('<main></main>', { url: 'http://localhost' });
   Object.assign(globalThis, { React, window, document: window.document, HTMLElement: window.HTMLElement,
     Element: window.Element, Node: window.Node, IS_REACT_ACT_ENVIRONMENT: true });
@@ -20,6 +20,11 @@ it('keeps unsaved tags when the note body is saved, and saves them on the new re
     await act(async () => root.unmount());
     window.close();
   });
+  return { window, host, root };
+}
+
+it('keeps unsaved tags when the note body is saved, and saves them on the new revision', async (test) => {
+  const { window, host, root } = await mount(test);
   let note: Note = { id, title: 'Plan', body: 'first', tags: ['old'], links: [], revision: 1, updatedAt: 1 };
   const listeners = new Set<() => void>();
   const saved: unknown[] = [];
