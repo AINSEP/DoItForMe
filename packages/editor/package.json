@@ -17,7 +17,7 @@
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json && node scripts/copy-styles.mjs",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "node ../../scripts/tsrs.mjs tsconfig.json"
   },
   "dependencies": {
     "@jini-ai/core": "0.7.49",
