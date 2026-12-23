@@ -37,6 +37,7 @@ import { FILES_PANEL_ID } from '@difm/contracts/files';
 import { currentRouteHash, subscribeRouteAddress, useRouteAddress } from './shared/route-address.ts';
 import { useAudioSettings } from './audio/use-audio-settings.ts';
 import { useAppVersion } from './hooks/use-app-version.ts';
+import { useDockRequests } from './hooks/use-dock-requests.ts';
 import { useAgentInventory } from './hooks/use-agent-inventory.ts';
 import { useHashRoute } from './hooks/use-hash-route.ts';
 import { useInterfacePreferences } from './hooks/use-interface-preferences.ts';
@@ -116,9 +117,9 @@ export function App({ model: baseModel, bridge, slots, recovery = rendererRecove
   const audioState = useAudioSettings({ audio, plugins });
   const { setupModal, openSetup, sample, setSample } = useWorkspaceSetup({ bridge, presentation });
   const chatPage = activeId === HOME_PANEL_ID;
-  const dock = useChatDock(chatPage, fileViewer, commands);
+  const dock = useChatDock(chatPage, fileViewer, commands, presentation.preferences.stopOnExit);
   const placement = useAssistantCorner();
-  const showAssistant = useAssistantAction(chatPage, placement.apply, dock.setDockOpen);
+  const showAssistant = useAssistantAction(chatPage, placement.apply, dock);
   const drawerOpen = useNarrowWindow({ below: DRAWER_BELOW }) && dock.dockOpen;
   const [approvalSlot, setApprovalSlot] = useState<HTMLDivElement | null>(null);
   const [secretsVersion, refreshSecrets] = useState(0);
@@ -154,13 +155,14 @@ function useExampleDraft(chatPage: boolean, setOpen: ReturnType<typeof useChatDo
   return useCallback((prompt: string) => { setSample({ prompt }); if (!chatPage) setOpen(true); }, [chatPage, setOpen, setSample]);
 }
 
-function useAssistantAction(chatPage: boolean, move: ReturnType<typeof useAssistantCorner>['apply'], setOpen: ReturnType<typeof useChatDock>['setDockOpen']) {
+function useAssistantAction(chatPage: boolean, move: ReturnType<typeof useAssistantCorner>['apply'],
+  { showDock, flipDock }: Pick<ReturnType<typeof useChatDock>, 'showDock' | 'flipDock'>) {
   return useCallback((action: AssistantAction) => {
     if (chatPage) return;
     if (action.type === 'move') move(action.corner);
-    else if (action.type === 'toggle') setOpen((open) => !open);
-    else setOpen(action.type === 'open');
-  }, [chatPage, move, setOpen]);
+    else if (action.type === 'toggle') flipDock(action.byAgent);
+    else showDock(action.type === 'open', action.byAgent);
+  }, [chatPage, move, showDock, flipDock]);
 }
 
 // work-inbox: the old Inbox page; saved links open the Needs you tab on All Tasks.
@@ -176,7 +178,7 @@ function restoreChatDockFocus(returnToFab: boolean, fabButton: HTMLButtonElement
   (returnToFab ? fabButton ?? assistantButton : assistantButton)?.focus();
 }
 
-function useChatDock(chatPage: boolean, fileViewer: boolean, commands: DifmBridge['commands']) {
+function useChatDock(chatPage: boolean, fileViewer: boolean, commands: DifmBridge['commands'], stopOnExit?: boolean) {
   const assistantButton = useRef<HTMLButtonElement>(null);
   const fabButton = useRef<HTMLButtonElement>(null);
   const returnToFab = useRef(false);
@@ -184,7 +186,7 @@ function useChatDock(chatPage: boolean, fileViewer: boolean, commands: DifmBridg
   const [dockOpen, setDockOpen] = useState(() => sessionStorage.getItem(assistantDockSessionKey) === 'open');
   useAssistantOpenEvents(setDockOpen);
   useEffect(() => { if (fileViewer) setDockOpen(true); }, [fileViewer]);
-  const closeChat = useCallback(() => setDockOpen(false), []);
+  const { showDock, flipDock, closeChat } = useDockRequests({ open: dockOpen && !chatPage, setOpen: setDockOpen, stopOnExit });
   useEffect(() => {
     const open = !chatPage && dockOpen;
     if (chatPage) setDockOpen(false);
@@ -208,8 +210,8 @@ function useChatDock(chatPage: boolean, fileViewer: boolean, commands: DifmBridg
     if (chatPage) return;
     if (event || !dockOpen) returnToFab.current = Boolean(event && event.currentTarget === fabButton.current);
     if (commands) void invoke('assistant.toggle', {}).catch(() => {});
-    else setDockOpen((open) => !open);
-  }, [chatPage, commands, dockOpen]);
+    else flipDock();
+  }, [chatPage, commands, dockOpen, flipDock]);
   useEffect(() => {
     if (chatPage) return;
     const shortcut = (event: KeyboardEvent) => {
@@ -222,7 +224,7 @@ function useChatDock(chatPage: boolean, fileViewer: boolean, commands: DifmBridg
     return () => window.removeEventListener('keydown', shortcut);
   }, [chatPage, toggle]);
   const expandChat = () => { setDockOpen(false); showChat(commands); };
-  return { assistantButton, fabButton, dockOpen: dockOpen && !chatPage, toggle, closeChat, expandChat, setDockOpen };
+  return { assistantButton, fabButton, dockOpen: dockOpen && !chatPage, toggle, closeChat, expandChat, setDockOpen, showDock, flipDock };
 }
 
 function useAssistantOpenEvents(setOpen: (open: boolean) => void) {
