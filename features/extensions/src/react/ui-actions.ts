@@ -34,7 +34,7 @@ export type SkillReviewActions = Pick<SkillsBridge, 'onChanged'> & { run: Skills
 export type SkillGroupActions = {
   list: () => Promise<SkillGroupInventory>;
   save: (input: SkillGroupSave) => Promise<SkillGroup>;
-  remove: (id: string) => Promise<void>;
+  remove: (id: string) => Promise<{ id: string }>;
   subscribe: (listener: () => void) => () => void;
 };
 

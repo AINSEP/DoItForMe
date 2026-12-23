@@ -16,3 +16,5 @@
 - `pnpm run check:quick` passed for each part.
 - `node --conditions=@difm/source --import tsx development/scripts/check-route-tool-parity.ts` classified 824 entries with zero errors.
 - `DIFM_GUARD_BASE=origin/main node development/tool-coverage/allowlist.mjs` found no allowlist growth.
+- `pnpm --filter difm-desktop run build:web` built the web host for the synthetic browser fixture.
+- `node --disable-warning=ExperimentalWarning --test --test-name-pattern 'Skill groups save members|The skill catalog identifies compatibility' development/tool-coverage/behavior-e.test.mjs` passed both selected cases after fixes. It verified the import approval card, group commands, deletion approval, and keyboard selection in a narrow composer.

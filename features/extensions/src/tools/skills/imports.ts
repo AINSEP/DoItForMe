@@ -33,7 +33,7 @@ export function bindSkillImportCommands(ports: Ports) {
     }),
     approvalDetails: (input) => {
       const { findings } = imports.load(input).selected;
-      return { findings: findings.length ? findings.map((finding) => skillFindingText[finding]) : [noSkillFindings] };
+      return { source: input.source, skill: input.skill, findings: findings.length ? findings.map((finding) => skillFindingText[finding]) : [noSkillFindings] };
     },
     riskFor: (_, caller) => caller.actor === 'agent' ? 'external' : 'local-reversible',
     description: 'Import a skill from an external source as an agent plugin.\nUse when: installing a skill found via skill.catalog into the local plugin packages.\nDon\'t use when: browsing importable skills — use skill.catalog instead; or confirming terminal/file access to enable a restricted imported skill — use skill.enable instead.\nArguments: skillKey ({source, skill} identifying a skill from skill.catalog).\nReturns: Installed skill result object with id, findings, and enabled boolean (skills requiring terminal or file access start disabled until approved on the Skills page).\nSide effects: Prompts for external approval for agent callers, installs the imported skill package, and updates plugin state.\nFails when: Skill key is unknown or invalid (INPUT), approval is declined/stale (CommandApprovalError / CHANGED), or undo is running (BUSY).\nKeywords: import skill, install external skill, add hermes skill.\nExamples: "Import that skill from hermes"; "Install this catalog skill as a plugin."',

@@ -82,7 +82,7 @@ type RendererCommands = {
   'memory.summary': [Record<string, never>, MemorySummary];
   'skill.group.list': [Record<string, never>, SkillGroupInventory];
   'skill.group.save': [SkillGroupSave, SkillGroup];
-  'skill.group.delete': [{ id: string }, void];
+  'skill.group.delete': [{ id: string }, { id: string }];
   'learning.feed': [z.input<typeof learningFeedInput>, LearningFeedPage];
   'learning.get': [z.input<typeof learningEventId>, LearningEvent];
   'learning.undo': [z.input<typeof learningEventId>, LearningEvent];

@@ -921,20 +921,44 @@ test('Restore an unencrypted backup only after the owner approves replacing thei
     }
   }));
 
+async function chooseSkillGroupWithKeyboard({ id, name }) {
+  const { page } = fixture;
+  const previous = page.viewportSize();
+  await page.setViewportSize({ width: 375, height: 800 });
+  const draft = page.getByPlaceholder('Ask the assistant to do something…', { exact: true });
+  try {
+    await draft.fill('/skill-group-' + id);
+    await page.getByRole('option', { name }).waitFor();
+    await draft.press('Enter');
+    assert.equal((await draft.inputValue()).trim(), '/skill-group-' + id);
+    await draft.fill('');
+  } finally {
+    if (previous) await page.setViewportSize(previous);
+  }
+}
+
 test('Skill groups save members, keep their command after a rename, and require approval to delete',
-  ['skill.group.list', 'skill.group.save', 'skill.group.delete'], () => fixture.turn(async (turn) => {
-    const { read, act } = commands(turn);
-    const { skills } = await read('skill.group.list');
-    const members = skills.slice(0, 2).map(({ key }) => key);
-    assert.equal(members.length, 2);
-    const name = 'Review group ' + randomUUID().slice(0, 8);
-    const group = await act('skill.group.save', { name, members });
-    const renamed = await act('skill.group.save', { id: group.id, name: name + ' updated', members: members.slice(1) });
-    const entry = (await read('skill.group.list')).groups.find(({ id }) => id === group.id);
-    assert.deepEqual(entry, renamed);
-    assert.deepEqual(entry.members, members.slice(1));
-    await review(act('skill.group.delete', { id: group.id }));
-    const latest = await read('skill.group.list');
-    assert.ok(!latest.groups.some(({ id }) => id === group.id));
-    assert.ok(members.every((key) => latest.skills.some((skill) => skill.key === key)));
-  }));
+  ['skill.group.list', 'skill.group.save', 'skill.group.delete'], async () => {
+    const renamed = await fixture.turn(async (turn) => {
+      const { read, act } = commands(turn);
+      const { skills, nextOffset } = await read('skill.group.list', { limit: 2 });
+      const members = skills.map(({ key }) => key);
+      assert.equal(members.length, 2);
+      assert.equal(nextOffset, 2);
+      const name = 'Review group ' + randomUUID().slice(0, 8);
+      const group = await act('skill.group.save', { name, members });
+      const renamed = await act('skill.group.save', { id: group.id, name: name + ' updated', members: members.slice(1) });
+      const entry = (await read('skill.group.list', { limit: 2 })).groups.find(({ id }) => id === group.id);
+      assert.deepEqual(entry, renamed);
+      assert.deepEqual(entry.members, members.slice(1));
+      return renamed;
+    });
+    await chooseSkillGroupWithKeyboard(renamed);
+    await fixture.turn(async (turn) => {
+      const { read, act } = commands(turn);
+      assert.deepEqual(await review(act('skill.group.delete', { id: renamed.id })), { id: renamed.id });
+      const latest = await read('skill.group.list', { limit: 2 });
+      assert.ok(!latest.groups.some(({ id }) => id === renamed.id));
+      assert.ok(renamed.members.every((key) => latest.skills.some((skill) => skill.key === key)));
+    });
+  });
