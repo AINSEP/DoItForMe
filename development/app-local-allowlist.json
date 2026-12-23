@@ -240,11 +240,6 @@
     "jiniGap": ""
   },
   {
-    "path": "plugins/agent/telegram/rpc.mjs",
-    "reason": "pre-12-19, queued for Jini (see audit)",
-    "jiniGap": ""
-  },
-  {
     "path": "plugins/agent/video-gen",
     "reason": "pre-12-19, queued for Jini (see audit)",
     "jiniGap": ""
@@ -266,11 +261,6 @@
   },
   {
     "path": "plugins/agent/web-search",
-    "reason": "pre-12-19, queued for Jini (see audit)",
-    "jiniGap": ""
-  },
-  {
-    "path": "plugins/agent/web-search/rpc.mjs",
     "reason": "pre-12-19, queued for Jini (see audit)",
     "jiniGap": ""
   },

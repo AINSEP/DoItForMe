@@ -32,19 +32,29 @@ function CustomField({ ui, field, task, type }: { field: ListedTaskType['fields'
   </label>;
 }
 
+/** A stored date the way other dates read. Other text is shown as it is. */
+function shownDue(value: string, locale: string | undefined) {
+  if (dueDay.safeParse(value).success) return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(value));
+  if (!dueTime.safeParse(value).success) return value;
+  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
+}
+
 function TaskDueDate({ ui, initial = '', label, required }: { ui: TaskUi; initial?: string; label: string; required?: boolean }) {
-  const { DatePicker, agentControl, useT } = ui;
-  const t = useT();
+  const { DatePicker, agentControl, useI18n } = ui;
+  const { t, locale } = useI18n();
   const [value, setValue] = useState(initial);
+  // The field holds the stored text while it has focus, so typing edits exactly what is saved.
+  const [editing, setEditing] = useState(false);
   const date = /^\d{4}-\d{2}-\d{2}/u.exec(value)?.[0] ?? '';
   const typed = value.trim();
   // A task saved with other text can still be edited; only a changed value has to be a real date.
   const wrong = value !== initial && typed !== '' && !dueDay.safeParse(typed).success && !dueTime.safeParse(typed).success;
   const problem = wrong ? t('Use a date like 2030-05-14, or a date and time like 2030-05-14T09:00-04:00.') : '';
   return <div className="difm-date-field">
-    <label>{label}<input name="field-due-date" value={value} onChange={(event) => setValue(event.currentTarget.value)} required={required}
-      ref={(input) => input?.setCustomValidity(problem)}
+    <label>{label}<input value={editing ? value : shownDue(value, locale)} onChange={(event) => setValue(event.currentTarget.value)} required={required}
+      onFocus={() => setEditing(true)} onBlur={() => setEditing(false)} ref={(input) => input?.setCustomValidity(problem)}
       maxLength={4000} placeholder={t('YYYY-MM-DD')} {...agentControl('task-due-date', label)} /></label>
+    <input type="hidden" name="field-due-date" value={value} />
     <DatePicker date={date} onSelect={(next) => {
       // Preserve a due time and offset when the user changes only the day in the calendar.
       setValue(next && dueTime.safeParse(typed).success ? next + typed.slice(10) : next);

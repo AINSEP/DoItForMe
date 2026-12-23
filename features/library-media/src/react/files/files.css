@@ -83,7 +83,7 @@
 .difm-folders-drop, .difm-folders-list { margin-inline: var(--difm-compact-page-gutter, var(--jini-space-4)); }
 .difm-folders-list { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; }
 .difm-folders-scroll { flex: 1; min-height: 0; min-width: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
-.difm-folders-virtual-row { position: absolute; top: 0; left: 0; width: 100%; }
+.difm-folders-virtual-row { display: grid; position: absolute; top: 0; left: 0; width: 100%; }
 .difm-folders-columns, .difm-folders-row {
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(3.25rem, 5.5rem) minmax(4rem, 20%) minmax(5.5rem, 7rem) calc(32px * 3 + 4px);
   align-items: center; gap: var(--space-2); padding-inline: 0 var(--space-2); min-width: 0;
@@ -95,9 +95,7 @@
   align-items: center; gap: var(--space-1); border: 0; background: transparent; color: var(--faint); cursor: pointer; font-weight: var(--weight-medium);
 }
 .difm-folders-columns button:hover, .difm-folders-columns button[aria-pressed='true'] { color: var(--fg); }
-.difm-folders-row { height: 100%; color: var(--muted); }
-/* Each virtual row is its own layer, so the one showing a rename error is raised above the rows after it. */
-.difm-folders-virtual-row:has(.difm-card-details-error) { z-index: 1; }
+.difm-folders-row { color: var(--muted); }
 .difm-folders-row:is(:hover, :focus-within) { background: var(--hover-bg); }
 .difm-folders-row[data-revealed='true'] { background: var(--selected-bg); }
 .difm-folders-name {
@@ -145,7 +143,7 @@
 .difm-folders-panel-body > button { align-self: flex-start; }
 .difm-folders-panel-empty { margin: 0; padding: var(--space-3); color: var(--muted); flex: 1; }
 .difm-folders-picker-row {
-  display: flex; align-items: center; gap: var(--space-2); min-width: 0; height: 100%;
+  display: flex; align-items: center; gap: var(--space-2); min-width: 0;
   padding-inline: var(--space-3); border-bottom: 1px solid var(--border); font-size: var(--text-sm); cursor: pointer;
 }
 .difm-folders-picker-row:hover, .difm-folders-picker-row:focus-within { background: var(--hover-bg); }

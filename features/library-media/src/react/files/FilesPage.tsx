@@ -4,7 +4,8 @@ import { useMemo, useRef, useState, type DragEvent } from 'react';
 import { RemixIcon as Glyph } from '@jini-ai/ui';
 import type { FileFolder, FilesSnapshot, FilesView } from '@difm/contracts/files';
 import { FilesBrowser } from './FilesBrowser.js';
-import { CardDialog, InlineCardRename, cardFileActions, useHeldRenames, type CardRequest } from './CardActions.js';
+import { CardDialog, InlineCardRename, cardFileActions, type CardRequest } from './CardActions.js';
+import { useHeldRenames } from './held-renames.js';
 import { ItemPicker, ManageRow, NewFolder } from './FolderPanels.js';
 import { acceptFolderDrop, dropIntoFolder, uploadToFolder } from './folder-drag.js';
 import { directRows, folderPath, folderRow, itemRow, sortRows, type Row } from './files-model.js';
@@ -149,12 +150,11 @@ export function FolderResults({ useTHook = useT, useRenamesHook = useHeldRenames
   const t = useTHook();
   const { filtering: { rows, globalSearch, searching, loading }, view: { preferences, update }, run, files, open, drop, edit } = state;
   const [card, setCard] = useState<CardRequest>();
-  // Rows are virtual, so a half-typed name and a running save are held here.
+  // Rows are virtual, so a half-typed name and a running save are held outside them.
   const renames = useRenamesHook();
   // A row that scrolled away and back has a new Edit button, so its place in the list is kept too.
   const openerRow = useRef<string | null>(null);
   const openCard = (next: CardRequest) => {
-    renames.reset();
     openerRow.current = next.opener?.closest('[data-row-index]')?.getAttribute('data-row-index') ?? null;
     setCard(next);
   };
@@ -178,7 +178,7 @@ export function FolderResults({ useTHook = useT, useRenamesHook = useHeldRenames
     }}
     manage={(row) => edit(row, document.activeElement as HTMLElement)} request={openCard} drop={drop}
     renameFor={(row) => card?.mode === 'edit' && row.type === 'item' && row.entry.key === card.file.key
-      ? <InlineCardRename file={card.file} hold={renames.hold(card.file.key)} rename={cardActions.rename} close={closeCard} t={t} IconButton={ui.IconButton} /> : null} />
+      ? <InlineCardRename file={card.file} hold={renames(card.file.key)} rename={cardActions.rename} close={closeCard} t={t} IconButton={ui.IconButton} /> : null} />
     <CardDialog request={card} Dialog={ui.Dialog} t={t} close={closeCard} actions={{
       rename: cardActions.rename,
       trash: async (file) => { await cardActions.trash(file); run(async () => t('Moved {name} to Trash.', { name: file.name })); },

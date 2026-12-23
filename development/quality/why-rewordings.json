@@ -123,5 +123,20 @@
     "file": "features/views-design/src/adapters/views/embedded-exports.ts",
     "from": "keep the original entity bytes in downloaded html titles.",
     "to": "jini's print writer keeps the original entity bytes in downloaded html titles."
+  },
+  {
+    "file": "features/library-media/src/core/catalog.ts",
+    "from": "failure copy for a caught file action: the error's own message when it has one, otherwise the catalog line.",
+    "to": "failure copy for a caught file action: the error's own message when it is plain, otherwise the catalog line."
+  },
+  {
+    "file": "features/library-media/src/react/files/CardActions.tsx",
+    "from": "a new rename starts from the stored name. a save that is still running keeps its own.",
+    "to": "a new rename starts from the stored name. typed text stays until it is saved or cancelled, also while another item is open."
+  },
+  {
+    "file": "features/library-media/src/react/files/FilesPage.tsx",
+    "from": "rows are virtual, so a half-typed name and a running save are held here.",
+    "to": "rows are virtual, so a half-typed name and a running save are held outside them."
   }
 ]

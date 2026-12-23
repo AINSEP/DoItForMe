@@ -1,9 +1,10 @@
+import { operationError } from '@difm/contracts';
 import type { DocumentsUi } from '../ports.js';
 import { useCallback, useEffect, useState } from 'react';
 import type { DecksBridge, DeckSummary, SlideDeck } from '@difm/contracts';
 
 export function slideError(error: unknown, fallback: string) {
-  return error instanceof Error ? error.message.replace(/^Error invoking remote method '[^']+': Error: /u, '') : fallback;
+  return operationError({ error, fallback });
 }
 
 type ReadResult<T> = { value?: T; error: string };
