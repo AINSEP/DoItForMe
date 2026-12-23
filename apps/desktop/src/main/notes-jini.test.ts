@@ -115,22 +115,25 @@ test('moving to Trash, restoring and deleting for good each commit with the Tras
   const saved = await sticky('Pinned');
   await run('stickies.pin', { id: saved.id });
   const linked = await note('Linked', { links: [{ kind: 'note', id: saved.id }] });
-  const fail = (on: string) => db.exec(`CREATE TRIGGER fail BEFORE ${on} BEGIN SELECT RAISE(ABORT, 'forced'); END`);
   const incoming = () => db.prepare('SELECT count(*) AS total FROM notes_links WHERE note_id=?').get(linked.id)?.['total'];
   const pinned = () => db.prepare("SELECT json_extract(sticky, '$.pinned') AS pinned FROM notes WHERE id=?").get(saved.id)?.['pinned'];
 
-  fail('INSERT ON trash_items');
-  await assert.rejects(run('stickies.delete', { id: saved.id }), /forced/u);
+  // A second Trash entry of this kind is refused, so the insert fails after the sticky was unpinned.
+  db.exec(`CREATE UNIQUE INDEX one_kind ON trash_items(kind);
+    INSERT INTO trash_items (id, collection, record_id, kind, title, deleted_at) VALUES ('blocker', 'other', 'x', 'Sticky', 'x', 0)`);
+  await assert.rejects(run('stickies.delete', { id: saved.id }), /UNIQUE/u);
   assert.deepEqual([trash.list().length, pinned()], [0, 1]);
-  db.exec('DROP TRIGGER fail');
+  db.exec("DROP INDEX one_kind; DELETE FROM trash_items WHERE id = 'blocker'");
 
   await run('stickies.delete', { id: saved.id });
   const [entry] = trash.list();
   assert.deepEqual([entry?.kind, pinned()], ['Sticky', 0]);
-  fail('DELETE ON notes');
+  // A row that still references the note blocks its deletion, after the incoming links were cleared.
+  db.exec('CREATE TABLE holds (note_id TEXT REFERENCES notes(id))');
+  db.prepare('INSERT INTO holds VALUES (?)').run(saved.id);
   assert.equal(trash.purge([entry!.id]).failed.length, 1);
   assert.deepEqual([trash.list().length, incoming()], [1, 1]);
-  db.exec('DROP TRIGGER fail');
+  db.exec('DELETE FROM holds');
 
   assert.equal(trash.restore([entry!.id]).failed.length, 0);
   assert.equal((await run<{ total: number }>('stickies.list', {})).total, 1);

@@ -11,8 +11,8 @@ import { taskError } from '../shared/operation-error.ts';
 import { stickyDraftControl } from '../page-publication.ts';
 
 // Jini's screens name their buttons with their own classes; the app's button styles go by these.
-function StickyButton({ className, ...props }: ComponentPropsWithRef<typeof IconButton>) {
-  return <IconButton {...props} className={className?.replace(/jini-office-(?=button|icon-button)/gu, 'difm-')} />;
+function StickyButton({ className, label, icon, ...props }: ComponentPropsWithRef<typeof IconButton>) {
+  return <IconButton {...props} icon={icon} label={label} className={className?.replace(/jini-office-(?=button|icon-button)/gu, 'difm-')} />;
 }
 
 const editorUi = { useT, useNotesRead, IconButton: StickyButton, describeFailure: (error: unknown) => taskError({ error }) };
