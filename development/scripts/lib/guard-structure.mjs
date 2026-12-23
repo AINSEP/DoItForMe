@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
+import { cssEdges, sourceEdges } from './guard-edges.mjs';
 import { compareDebt, exactRenames, snapshot } from './guard-ratchet.mjs';
 import { code, finding, git, nonproduction, parseSource, readSource, sourceFiles } from './guard-source.mjs';
 
@@ -75,9 +76,27 @@ export function toolAdapterImports(file, source) {
   return rows;
 }
 
+function pluginSource(file) {
+  return file.startsWith('plugins/') && (code.test(file) || file.endsWith('.css'));
+}
+
+export function pluginAppImports(file, source) {
+  if (!pluginSource(file)) return [];
+  const edges = file.endsWith('.css') ? cssEdges(file, source) : sourceEdges(file, source);
+  return edges.flatMap(({ specifier, kind, line, column }) => {
+    if (!specifier) return [];
+    const target = specifier.startsWith('.') ? path.posix.normalize(path.posix.join(path.posix.dirname(file), specifier)) : specifier;
+    if (!/^(?:apps\/desktop|difm-desktop)\/src(?:\/|$)/u.test(target)) return [];
+    return [finding('structure/plugin-app-import', file, kind + ':' + specifier, {
+      line, column, related: [target], message: 'Plugins must use a shared contract instead of importing desktop app source.',
+    })];
+  });
+}
+
 const rules = [
-  { rule: 'structure/app-main-prepare', startedAt: '0635e010867e0de5ab1e4fcd1c860aee79ab5a0f', includes: appMain, scan: appPrepareCalls },
-  { rule: 'structure/tool-adapter-import', startedAt: '7cfb5f4313bc9daf5b28adee7adef8c05e5886cf', includes: featureTools, scan: toolAdapterImports },
+  { rule: 'structure/app-main-prepare', startedAt: '7cfb5f4313bc9daf5b28adee7adef8c05e5886cf', includes: appMain, scan: appPrepareCalls },
+  { rule: 'structure/tool-adapter-import', startedAt: '57494808cc723bbfccdaede653a48e8d19994174', includes: featureTools, scan: toolAdapterImports },
+  { rule: 'structure/plugin-app-import', startedAt: '802447b56ec79a5a5a7adaa367ffd38244758582', includes: pluginSource, scan: pluginAppImports },
 ];
 
 function fromRef(root, ref) {

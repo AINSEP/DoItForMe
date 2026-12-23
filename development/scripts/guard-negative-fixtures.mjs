@@ -1,4 +1,4 @@
-import { appPrepareCalls, toolAdapterImports } from './lib/guard-structure.mjs';
+import { appPrepareCalls, pluginAppImports, toolAdapterImports } from './lib/guard-structure.mjs';
 import { demoFixtureMetadata } from './lib/guard-demo-fixtures.mjs';
 import { scanStorageSource } from './lib/guard-storage.mjs';
 import { scanErrorSource } from './lib/guard-errors.mjs';
@@ -317,6 +317,16 @@ function toolsBoundary() {
   assert.equal(compareDebt({ actual: rows, proposed: [], trusted: [] }).regressions.length, 1);
 }
 
+function pluginBoundary() {
+  const file = 'plugins/regular/sample/index.ts';
+  const target = '../../../apps/desktop/src/renderer/page.ts';
+  const trusted = pluginAppImports(file, 'import type { Page } from "' + target + '";');
+  const actual = pluginAppImports(file, 'import { page } from "' + target + '";');
+  assert.equal(trusted.length, 1);
+  assert.equal(compareDebt({ actual, proposed: trusted, trusted }).regressions.length, 1);
+  assert.deepEqual(pluginAppImports(file, 'import { contract } from "@difm/contracts";'), []);
+}
+
 try {
   await boundaries();
   const typeCycle = cycleFindings([{ from: 'a.ts', to: 'b.ts', kind: 'module' }, { from: 'b.ts', to: 'a.ts', kind: 'type' }]);
@@ -330,6 +340,7 @@ try {
   errorCopy();
   appSql();
   toolsBoundary();
+  pluginBoundary();
   storage();
   await demoFixtureMetadata();
   console.log('Guard fixture diagnostics confirmed. Edge, bind, exact rename, moved and increased debt, CSS, feature TSX, rationale, and error handling.');

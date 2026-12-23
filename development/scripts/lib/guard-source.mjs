@@ -9,7 +9,7 @@ export const rendererSource = /^(?:apps\/desktop\/src\/(?:renderer|features\/[^/
 export const desktopRenderer = /^apps\/desktop\/src\/(?:renderer|features\/[^/]+\/renderer)\//u;
 export const nonproduction = /(?:^|\/)(?:testing|tests?|__tests__|__mocks__|fixtures)(?:\/|\.[cm]?[jt]sx?$)|\.(?:test|spec|stories)\.[cm]?[jt]sx?$/u;
 const generated = /(?:^|\/)(?:dist|node_modules|coverage|generated|vendor)(?:\/|$)|\.d\.[cm]?ts$/u;
-const maintained = /^(?:apps\/desktop\/(?:src\/|scripts\/|vite\.config\.mts$)|(?:packages|features|plugins\/agent)\/[^/]+\/|(?:scripts|evals|journeys)\/)/u;
+const maintained = /^(?:apps\/desktop\/(?:src\/|scripts\/|vite\.config\.mts$)|(?:packages|features|plugins)\/[^/]+\/|(?:scripts|evals|journeys)\/)/u;
 
 export function git(root, args, options = {}) {
   return execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, ...options });

@@ -1,7 +1,8 @@
 {
   "rules": [
     "structure/app-main-prepare",
-    "structure/tool-adapter-import"
+    "structure/tool-adapter-import",
+    "structure/plugin-app-import"
   ],
   "findings": [
     {
@@ -143,6 +144,51 @@
       "key": "prepare",
       "related": [],
       "value": 2
+    },
+    {
+      "rule": "structure/plugin-app-import",
+      "file": "plugins/agent/difm-calendar/src/react/calendar-page.tsx",
+      "key": "type:../../../../../apps/desktop/src/renderer/composition/calendar-ui.ts",
+      "related": [
+        "apps/desktop/src/renderer/composition/calendar-ui.ts"
+      ],
+      "value": 1
+    },
+    {
+      "rule": "structure/plugin-app-import",
+      "file": "plugins/agent/difm-calendar/src/react/editor.tsx",
+      "key": "type:../../../../../apps/desktop/src/renderer/composition/calendar-ui.ts",
+      "related": [
+        "apps/desktop/src/renderer/composition/calendar-ui.ts"
+      ],
+      "value": 1
+    },
+    {
+      "rule": "structure/plugin-app-import",
+      "file": "plugins/agent/difm-calendar/src/react/grid.tsx",
+      "key": "type:../../../../../apps/desktop/src/renderer/composition/calendar-ui.ts",
+      "related": [
+        "apps/desktop/src/renderer/composition/calendar-ui.ts"
+      ],
+      "value": 1
+    },
+    {
+      "rule": "structure/plugin-app-import",
+      "file": "plugins/agent/difm-calendar/src/react/side-panel.tsx",
+      "key": "type:../../../../../apps/desktop/src/renderer/composition/calendar-ui.ts",
+      "related": [
+        "apps/desktop/src/renderer/composition/calendar-ui.ts"
+      ],
+      "value": 1
+    },
+    {
+      "rule": "structure/plugin-app-import",
+      "file": "plugins/agent/difm-calendar/src/react/state.ts",
+      "key": "type:../../../../../apps/desktop/src/renderer/composition/calendar-ui.ts",
+      "related": [
+        "apps/desktop/src/renderer/composition/calendar-ui.ts"
+      ],
+      "value": 1
     },
     {
       "rule": "structure/tool-adapter-import",
