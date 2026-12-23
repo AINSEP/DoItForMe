@@ -1,0 +1,96 @@
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
+import { createServer, request, type IncomingHttpHeaders } from 'node:http';
+import { registerHooks } from 'node:module';
+import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import test, { type TestContext } from 'node:test';
+import { webBridge } from '../contracts/web-transport.ts';
+
+// The built pages must be served without Vite ever being loaded into the app process.
+registerHooks({ resolve(specifier, context, nextResolve) {
+  if (specifier === 'vite') throw new Error('Vite was loaded');
+  return nextResolve(specifier, context);
+} });
+const { createWebRenderer } = await import('./create-renderer.ts');
+
+const builtPage = `<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="default-src &#39;self&#39;; frame-src &#39;self&#39; https: difm-widget: difm-mcp-ui:; script-src &#39;self&#39;"></head><body></body></html>`;
+
+async function builtApp(t: TestContext) {
+  const appRoot = await mkdtemp(path.join(tmpdir(), 'difm-built-'));
+  t.after(() => rm(appRoot, { recursive: true, force: true }));
+  const folder = path.join(appRoot, 'dist', 'renderer');
+  await mkdir(path.join(folder, 'assets'), { recursive: true });
+  await writeFile(path.join(appRoot, 'dist', 'secret.txt'), 'outside');
+  await writeFile(path.join(folder, 'index.html'), builtPage);
+  const files = { 'app.js': 'text/javascript; charset=utf-8', 'app.css': 'text/css; charset=utf-8', 'face.woff2': 'font/woff2', 'mark.svg': 'image/svg+xml' };
+  for (const name of Object.keys(files)) await writeFile(path.join(folder, 'assets', name), 'inside ' + name);
+  await symlink(path.join(appRoot, 'dist', 'secret.txt'), path.join(folder, 'assets', 'link.txt'));
+  await symlink(path.join(appRoot, 'dist'), path.join(folder, 'assets', 'linked-folder'));
+  await symlink(path.join(folder, 'index.html'), path.join(folder, 'assets', 'page.html'));
+  return { appRoot, files };
+}
+
+async function host(t: TestContext) {
+  const { appRoot, files } = await builtApp(t);
+  const renderer = await createWebRenderer({ appRoot, userData: appRoot, port: '4321' });
+  const server = createServer((req, res) => {
+    void (req.url === '/' ? renderer.document({ req, res }) : renderer.assets(req, res));
+  }).listen(0, '127.0.0.1');
+  t.after(() => { server.close(); });
+  await once(server, 'listening');
+  // http.request sends the path as written; fetch would normalize `..` away.
+  const get = async (target: string) => {
+    const [res] = await once(request({ host: '127.0.0.1', port: (server.address() as AddressInfo).port, path: target }).end(), 'response');
+    const chunks: Buffer[] = await res.toArray();
+    return { status: res.statusCode as number, headers: res.headers as IncomingHttpHeaders, body: Buffer.concat(chunks).toString() };
+  };
+  return { get, files, renderer };
+}
+
+test('the built page carries the token tag, the policy and the sandbox frame source', async (t) => {
+  const { get, renderer } = await host(t);
+  const page = await get('/');
+  assert.equal(page.headers['content-type'], 'text/html; charset=utf-8');
+  assert.equal(page.headers['content-security-policy'], "script-src 'self' 'wasm-unsafe-eval'; frame-ancestors 'none'; form-action 'self'");
+  assert.match(page.body, new RegExp(`<meta name="${webBridge.token}" content="">\\s*</head>`, 'u'));
+  assert.match(page.body, /difm-mcp-ui: http:\/\/127\.0\.0\.1:4321;/u);
+  assert.equal(renderer.hmr, undefined);
+});
+
+test('built assets are served with their content types and missing ones are 404', async (t) => {
+  const { get, files } = await host(t);
+  for (const [name, type] of Object.entries(files)) {
+    const found = await get(`/assets/${name}?v=1`);
+    assert.deepEqual([found.status, found.headers['content-type'], found.body], [200, type, 'inside ' + name]);
+  }
+  for (const target of ['/assets/missing.js', '/assets', '/assets/app.js/x', '/%', '/%00', '/' + 'a'.repeat(5000)]) {
+    assert.equal((await get(target)).status, 404, target);
+  }
+});
+
+test('nothing outside the built folder and no raw page is served', async (t) => {
+  const { get } = await host(t);
+  const refused = ['/..%2fsecret.txt', '/assets/..%2f..%2fsecret.txt', '/../secret.txt', '/%2e%2e/secret.txt',
+    '/assets/link.txt', '/assets/linked-folder/secret.txt', '/index%2ehtml', '/./index.html', '//index.html', '/assets/page.html'];
+  for (const target of refused) {
+    const answer = await get(target);
+    assert.equal(answer.status, 404, target);
+    assert.equal(answer.body, '', target);
+  }
+});
+
+test('a missing build is a clear error', async (t) => {
+  const appRoot = await mkdtemp(path.join(tmpdir(), 'difm-unbuilt-'));
+  t.after(() => rm(appRoot, { recursive: true, force: true }));
+  const logged = t.mock.method(console, 'error', () => {});
+  await assert.rejects(createWebRenderer({ appRoot, userData: appRoot, port: '4321' }), /built pages are missing.*build:web/u);
+  assert.equal(logged.mock.callCount(), 1);
+});
+
+test('only live reload loads Vite', async (t) => {
+  const { appRoot } = await builtApp(t);
+  await assert.rejects(createWebRenderer({ appRoot, userData: appRoot, port: '4321', liveReload: true }), /Vite was loaded/u);
+});
