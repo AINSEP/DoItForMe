@@ -135,3 +135,25 @@ test('a checklist grant still approves the exact input of a fixed-target write',
   assert.equal(card, undefined);
   assert.equal(await invocation, target.id);
 });
+
+test('one undo card names both creations and one answer reverts the whole turn', { timeout: 2_000 }, async (t) => {
+  const { approve, cards, create, pending, undo, visible } = undoFixture(t);
+  await create('First draft', 'create-both');
+  await create('Second draft', 'create-both');
+  const invocation = undo();
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  assert.equal(cards.length, 1);
+  assert.ok(pending());
+  assert.deepEqual([...visible], ['First draft', 'Second draft']);
+  const review = cards[0]?.details?.find(({ label }) => label === 'Review')?.value;
+  assert.match(String(review), /Second draft\nFirst draft/u);
+
+  await approve({ decision: 'confirm' });
+  assert.deepEqual(await invocation, {
+    turn: 'create-both', undone: ['sample.create', 'sample.create'], skipped: [],
+  });
+  assert.deepEqual([...visible], []);
+  assert.deepEqual(await undo(), { turn: null, undone: [], skipped: [] });
+  assert.equal(cards.length, 1);
+  assert.equal(pending(), undefined);
+});
