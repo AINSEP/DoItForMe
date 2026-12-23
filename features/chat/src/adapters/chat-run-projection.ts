@@ -2,6 +2,7 @@ import { askChoiceToolId, choiceUriPrefix, geminiToolsSetupCode, redactSecrets }
 import { parseUIResource } from '@jini-ai/protocol/mcp-ui';
 import { viewRevisionPath } from '@difm/contracts';
 import { secretCard } from '@difm/contracts';
+import { describeFailureCause } from './chat-failure-causes.ts';
 import type { RunEndPayload, RunProtocolEvent } from '@jini-ai/protocol';
 import { classifyAgentServiceFailure } from '@jini-ai/agent-runtime';
 import { terminalReasonNotice } from '@jini-ai/chat/core/run-events';
@@ -71,9 +72,14 @@ const codeNotices: ReadonlyMap<string, string> = new Map([
   ['UPSTREAM_UNAVAILABLE', failureCopy.unavailable],
 ]);
 
-export function describeChatRunFailure({ code, details, message }: { code?: string; details?: unknown; message: string }) {
+/** Failures that are part of normal use, so they need no local diagnostic. */
+export function describeExpectedChatFailure({ code, details, message }: { code?: string; details?: unknown; message: string }) {
   if (code === 'NATIVE_TOOL_APPROVAL_REQUIRED') return nativeToolApprovalText(details);
   return codeNotices.get(code ?? '') ?? codeNotices.get(classifyAgentServiceFailure({ text: message }) ?? '');
+}
+
+export function describeChatRunFailure(failure: { code?: string; details?: unknown; message: string }) {
+  return describeExpectedChatFailure(failure) ?? describeFailureCause(failure);
 }
 
 function errorField(error: Error, field: 'code' | 'details') {

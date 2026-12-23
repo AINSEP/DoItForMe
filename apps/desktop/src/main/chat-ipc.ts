@@ -2,7 +2,7 @@ import { chatIdleEventName } from '@difm/contracts';
 import { EventType } from '@ag-ui/core';
 import {
   ChatSession, renderTurnHistory, type ChatStart, type ChatAgUiApprovals, type ChatFiles, sessionFromEvent,
-  type ChatRunStore, type RunLink, projectCredentialCard, type Reply, streamChatRun, chatAgentPluginTurn, describeChatLaunchFailure, describeChatRunFailure,
+  type ChatRunStore, type RunLink, projectCredentialCard, type Reply, streamChatRun, chatAgentPluginTurn, describeChatLaunchFailure, describeExpectedChatFailure,
 } from './composition/bridges/chat-adapters.ts';
 import type { DeckExportFormat, SlideDeck } from '../contracts/slides.ts';
 import type { ChatApprovalCards } from './composition/bridges/chat-adapters.ts';
@@ -141,8 +141,8 @@ function deliverAgentEvent({ event, turn }: { event: RunProtocolEvent; turn: Cha
 function reportEngineFailure(event: RunProtocolEvent, report?: ChatFailureReporter) {
   if (event.kind !== 'error') return;
   const { message, error, failure } = event.payload;
-  const known = describeChatRunFailure({ code: error?.code ?? failure?.code, details: error?.details, message });
-  if (message && !known) report?.({ operation: 'chat.run', error: new Error(message) });
+  const expected = describeExpectedChatFailure({ code: error?.code ?? failure?.code, details: error?.details, message });
+  if (message && !expected) report?.({ operation: 'chat.run', error: new Error(message) });
 }
 
 type ChatAttempt = {

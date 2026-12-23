@@ -7,6 +7,12 @@ export const failureCopy = {
   unavailable: 'The selected agent service is temporarily unavailable.',
   start: 'The assistant could not start. You can retry your message.',
   generic: 'The assistant could not finish the reply. You can retry your message.',
+  promptTooLong: 'This request is too long for the selected agent. Shorten the message, attach fewer files, or start a new chat.',
+  programNotFound: 'The selected agent program was not found. Install it or choose another agent, then send your message again.',
+  unsupportedChoice: 'The selected agent or model is not supported. Choose another agent or model, then send your message again.',
+  toolServer: 'The tools this chat needs did not start. Send your message again. If it keeps failing, restart Do It For Me.',
+  permissionRefused: 'The agent was refused permission for an action with no one able to approve it. Send your message again, or choose another agent.',
+  noReply: 'The agent returned no reply. Send your message again, or choose another agent or model.',
   stepLimit: 'This reply stopped at its step limit. Continue to let it finish.',
 };
 
