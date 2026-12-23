@@ -15,3 +15,6 @@
   position: absolute; z-index: 1; inset: 100% 0 auto; margin: 0; padding: var(--space-1);
   background: var(--surface); color: var(--danger); font-size: var(--text-sm);
 }
+/* A Folders row grows to hold its error, so no other row's name is hidden. */
+.difm-folders-row .difm-card-details-name { flex-wrap: wrap; }
+.difm-folders-row .difm-card-details-error { position: static; flex-basis: 100%; background: none; }
