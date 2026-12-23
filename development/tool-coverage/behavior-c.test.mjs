@@ -73,7 +73,9 @@ test('Docs lists, opens, renames, duplicates, and trashes a handoff without touc
     assert.notEqual(copy.id, original.officeId);
     assert.equal(officeRow(copy.id).title, 'Studio handoff final (copy)');
     assert.equal(editor(copy.id).content.html, editor(original.officeId).content.html);
-    const trashed = await invoke('doc.trash', { officeId: copy.id, revision: copy.revision, trashed: true });
+    const trashing = invoke('doc.trash', { officeId: copy.id, revision: copy.revision, trashed: true });
+    await turn.approve(['Move document to Trash?', 'Studio handoff final (copy)']);
+    const trashed = await trashing;
     assert.equal(officeRow(copy.id).trashed, 1);
     assert.deepEqual((await get('doc.list', { query: 'Studio handoff', trash: true })).map(({ id }) => id), [copy.id]);
     assert.equal(officeRow(original.officeId).trashed, 0);
@@ -225,7 +227,9 @@ test('Sheets builds a budget, checks formulas, formatting and a chart, then undo
     assert.notEqual(copy.id, book.id);
     assert.equal(officeRow(copy.id).title, 'Studio budget approved (copy)');
     assert.deepEqual((await read('A2:B4', 'Sheet1', copy.id)).values, (await read('A2:B4')).values);
-    await invoke('sheet.trash', { officeId: copy.id, revision: copy.revision, trashed: true });
+    const trashing = invoke('sheet.trash', { officeId: copy.id, revision: copy.revision, trashed: true });
+    await turn.approve(['Move spreadsheet to Trash?', 'Studio budget approved (copy)']);
+    await trashing;
     assert.deepEqual((await get('sheet.list', { trash: true, query: 'Studio budget' })).map(({ id }) => id), [copy.id]);
     assert.equal(officeRow(book.id).trashed, 0);
     assert.equal(officeRow(decoy.id).title, 'Studio budget backup');

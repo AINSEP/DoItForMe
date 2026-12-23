@@ -105,8 +105,9 @@ test('Activity identifies assistant writes and undo previews and reverses the ex
       const preview = await get('undo.target');
       assert.equal(preview.status, 'ready');
       assert.deepEqual(preview.operations, [{ command: 'note.append', status: 'available' }, { command: 'note.create', status: 'available' }]);
-      const result = await turn.call('execute_delegated_tool', { toolId: 'undo.apply', input: {} });
-      assert.deepEqual(result, { turn: preview.turn, undone: ['note.append', 'note.create'], skipped: [] });
+      const undoing = turn.call('execute_delegated_tool', { toolId: 'undo.apply', input: {} });
+      await turn.approve(['Undo and move to Trash?', 'Note: Undo subject']);
+      assert.deepEqual(await undoing, { turn: preview.turn, undone: ['note.append', 'note.create'], skipped: [] });
       assert.equal(trashed(row.id).record_id, row.id);
       assert.equal(trashed(decoy.id), undefined);
       assert.equal(note(decoy.id).body, 'Leave it');

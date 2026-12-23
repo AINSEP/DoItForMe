@@ -263,7 +263,7 @@ test('Memory proposes for review, recalls only accepted entries, pins and trashe
     assert.deepEqual((await search()).find((entry) => entry.text === text), { text, kind: 'preference', pinned: true });
     const [found] = (await read('memory.search', { query: 'paper checklist' })).entries.filter((entry) => entry.text === text);
     assert.equal(found.id, candidate.id);
-    await act('memory.delete', { action: 'delete', id: found.id });
+    await review(act('memory.delete', { action: 'delete', id: found.id }), { title: /Move memory to Trash\?/u, detail: /paper checklist/u });
     assert.equal(trash('memory', candidate.id), candidate.id);
     assert.deepEqual(await search(), [{ text: decoyText, kind: 'preference', pinned: false }]);
   }));
@@ -333,7 +333,7 @@ test('Learning applies a safe memory at once, undoes it, edits it, and holds a r
     assert.equal((await review(act('learning.decide', { id: manual.learningId, accept: true }),
       { title: /remember this/iu, detail: /likes tea/iu })).status, 'applied');
     await act('learning.settings.set', { autoApply: true, dailyCap: 20 });
-    const group = await act('learning.undo_group', { id: manual.learningId });
+    const group = await review(act('learning.undo_group', { id: manual.learningId }), { title: /Delete saved memory\?/u, detail: /likes tea/u });
     assert.ok(group.undone >= 1);
     assert.equal(entry('Learnfixture likes tea.'), undefined);
   }, { typed: true }, 'Learnfixture prefers short replies.'));
@@ -413,7 +413,7 @@ test('Custom pages create, preview, revise, rename, undo, pin, render and trash 
     await act('page.manage', { id: first.id, action: 'open' });
     await waitForRecordHref(fixture, '#/view-' + first.id);
     await fixture.page.getByText('First briefing', { exact: true }).waitFor();
-    await act('page.manage', { ...target(pinned), action: 'trash', trashed: true });
+    await review(act('page.manage', { ...target(pinned), action: 'trash', trashed: true }), { title: /Move page to Trash\?/u, detail: /Updated rehearsal/u });
     assert.equal(trash('view', first.id), first.id);
     assert.ok(!(await read('page.list')).some(({ id }) => id === first.id));
     assert.equal((await read('page.list', { trashed: true })).find(({ id }) => id === first.id).title, 'Updated rehearsal');
