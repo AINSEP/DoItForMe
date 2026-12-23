@@ -179,3 +179,5 @@ export const taskDependencyCopy = {
   cyclicLink: (id: string, dependencyId: string) => `Task ${id} cannot wait for task ${dependencyId}: that would create a loop.`,
   blockedRun: (ids: readonly string[]) => 'This task is waiting for unfinished tasks: ' + ids.join(', ') + '.',
 } as const;
+
+export const eventLinkTaskCopy = { source: 'Event link', details: 'Event details', labels: 'Labels' } as const;

@@ -31,3 +31,5 @@ export type EventReceiverPorts = {
   now: () => number;
   newId: () => string;
 };
+
+export type EventTaskSource = { linkId: string; linkName: string; labels: readonly string[] };

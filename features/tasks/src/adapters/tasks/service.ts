@@ -1,3 +1,5 @@
+import { migrateTaskEventLinks } from '../event-links/migration.ts';
+import { bindEventTaskSource } from '../event-links/source.ts';
 import { randomUUID } from 'node:crypto';
 import type { z } from 'zod';
 import type { TrackerTask } from '@difm/contracts';
@@ -123,6 +125,8 @@ function bindTaskTransaction({ db, changed }: Pick<Ports, 'db' | 'changed'>) {
 
 export function createTaskService({ db, pluginState, changed, liveTask, purgedTask }: Ports, { newId = randomUUID, now = () => new Date().toISOString() } = {}) {
   initializeTasks({ db });
+  migrateTaskEventLinks({ db });
+  const eventSource = bindEventTaskSource(db);
   const types = createTaskTypes({ db, pluginState });
   const dependencies = createTaskDependencies({ db, liveTask, ...(purgedTask && { purgedTask }) });
   const records = createTaskRecords({ db, liveTask, dependencies });
@@ -140,12 +144,13 @@ export function createTaskService({ db, pluginState, changed, liveTask, purgedTa
   };
   return {
     runner,
+    eventSource,
     importTrackerRows: ({ rows }: { rows: readonly TrackerTask[] }) => write({ work: () => importTrackerRows({ writes, activity, rows }) }),
     types,
     references,
     ...bindTaskQueries(records, dependencies, types),
     detail: ({ id }: Id) => ({
-      task: records.get({ id }), execution: runner.view({ id }), steps: activity.steps.list({ id }),
+      task: records.get({ id }), eventSource: eventSource(id), execution: runner.view({ id }), steps: activity.steps.list({ id }),
       artifacts: activity.artifacts.list({ id }), events: activity.events({ id }),
     }),
     typeFor,

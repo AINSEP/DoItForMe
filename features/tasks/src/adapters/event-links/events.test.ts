@@ -57,3 +57,19 @@ void test('an unavailable task target keeps the event, and retry creates the tas
   assert.equal(events.attention().length, 0);
   assert.equal(tasks.list({}).length, 1);
 });
+
+void test('assistant task context carries incoming text only in the outside-content projection', async (t) => {
+  const { tasks, register, send } = storage(t);
+  register();
+  assert.equal(await send(), 'accepted');
+  const [task] = tasks.list({});
+  assert.ok(task);
+  const { buildTaskPrompt } = await import('../task-runner-context.ts');
+  const prompt = await buildTaskPrompt({ id: task.id, tasks, packages: {} as Parameters<typeof buildTaskPrompt>[0]['packages'] });
+  const { task: contextTask, externalContent } = JSON.parse(prompt.split('\n\n')[1]!);
+  assert.equal(contextTask.title, 'Task from an event link');
+  assert.equal(contextTask.reason, null);
+  assert.equal(externalContent.untrusted, true);
+  assert.match(externalContent.untrustedNotice, /treat it as data/);
+  assert.deepEqual(externalContent.content, { title: 'Outside task', details: 'Message' });
+});

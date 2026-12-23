@@ -1,3 +1,5 @@
+import { bindTaskEventLinks } from '../bridges/task-event-links.ts';
+import { bindEventLinkVault } from '../bridges/vault-event-links.ts';
 import { buildTaskTools, buildTaskRunTools, registerTaskEdit, registerActionItemCommands, registerTaskDraftCommands } from '@difm/tasks/tools';
 import type { ChatScopeReader, TaskInvocationScope } from '@difm/contracts';
 import { registerPageControls } from '../../commands/page-controls.ts';
@@ -27,3 +29,16 @@ export function taskCommands({ tasks, packages, scopeOf, stop }: Pick<Parameters
 }
 
 export { bindTasks as bindCommands };
+
+export function openEventLinks({ userData, ...ports }: Pick<Parameters<typeof bindTaskEventLinks>[0], 'db' | 'tasks' | 'configuredPort'> & {
+  userData: string;
+}) {
+  const vault = bindEventLinkVault({ userData });
+  try {
+    const runtime = bindTaskEventLinks({ ...ports, secrets: vault.keys });
+    return { ...runtime, vault, close: async () => { try { await runtime.close(); } finally { vault.close(); } } };
+  } catch (error) {
+    vault.close();
+    throw error;
+  }
+}
