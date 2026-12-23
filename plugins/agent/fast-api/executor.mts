@@ -59,8 +59,16 @@ function bindProviderEvents({ lifecycle, runId, report }: {
 
 const turnFailed = 'The API turn could not finish. Check the provider key, model access and connection.';
 
-function apiFailure({ stopReason, successful }: { stopReason: string | null; successful: boolean }) {
-  if (successful && stopReason === 'stop') return;
+type TurnOutcome = { failure?: string; reason?: 'output_limit' };
+
+// A cut-off reply ends as succeeded with its reason, so chat can say it is incomplete.
+function turnOutcome({ stopReason, successful }: { stopReason: string | null; successful: boolean }): TurnOutcome {
+  if (successful && stopReason === 'stop') return {};
+  if (successful && stopReason === 'output_limit') return { reason: 'output_limit' };
+  return { failure: apiFailure(stopReason) };
+}
+
+function apiFailure(stopReason: string | null) {
   return stopReason === 'max_tool_turns' ? 'The API turn reached its tool limit.' : turnFailed;
 }
 
@@ -114,10 +122,10 @@ export function bindFastApiRuntime({ z, fastApiLabel, providerTurnAdapters, runP
   }
 
   function bindApiTurn({ keys, bridge, lifecycle, catalog, report, executeCommand }: Ports) {
-    return async ({ runId, prompt }: Parameters<Run>[0], options: Parameters<Run>[1], signal: AbortSignal) => {
+    return async ({ runId, prompt }: Parameters<Run>[0], options: Parameters<Run>[1], signal: AbortSignal): Promise<TurnOutcome> => {
       const provider = await keys.resolve(options?.model);
       const bearer = await bridge.credential?.({ runId });
-      if (!provider || !bearer) return 'Save an API key for the selected preset in API keys.';
+      if (!provider || !bearer) return { failure: 'Save an API key for the selected preset in API keys.' };
       signal.throwIfAborted();
       rememberSecret(bearer);
       const scrub = (text: string) => redactSecrets({ input: text }, { exactSecrets: [provider.apiKey, bearer] });
@@ -131,7 +139,7 @@ export function bindFastApiRuntime({ z, fastApiLabel, providerTurnAdapters, runP
           tools: snapshot(), executeTool: bindDelegatedCall({ runId, bearer, bridge, signal, scrub, report, executeCommand }),
           onEvent: events.onEvent,
         }, { signal, maxTokens: 2048, maxToolTurns: 6, getToolSnapshot: snapshot });
-        return apiFailure({ stopReason: result.stopReason, successful: await events.successful() });
+        return turnOutcome({ stopReason: result.stopReason, successful: await events.successful() });
       } finally {
         await events.successful();
       }
@@ -147,17 +155,18 @@ export function bindFastApiRuntime({ z, fastApiLabel, providerTurnAdapters, runP
       const unsubscribe = lifecycle.onCancelRequested({ runId, listener: () => controller.abort() });
       const timeout = AbortSignal.timeout(5 * 60_000);
       const signal = AbortSignal.any([controller.signal, timeout]);
-      let failure: string | undefined;
-      try { failure = await turn(input, options, signal); }
-      catch (error) { if (!signal.aborted) ports.report?.({ operation: 'extensions.fast_api.turn', error }); failure = turnFailed; }
+      let outcome: TurnOutcome = {};
+      try { outcome = await turn(input, options, signal); }
+      catch (error) { if (!signal.aborted) ports.report?.({ operation: 'extensions.fast_api.turn', error }); outcome = { failure: turnFailed }; }
       finally {
         unsubscribe();
-        if (timeout.aborted) failure = 'The API turn timed out.';
+        if (timeout.aborted) outcome = { failure: 'The API turn timed out.' };
+        const { failure, reason } = outcome;
         try {
           if (failure && !controller.signal.aborted) await lifecycle.emit({ runId, input: { event: 'error', data: { message: failure } } });
         } finally {
           await lifecycle.finish({ runId, status: controller.signal.aborted ? 'cancelled' : failure ? 'failed' : 'succeeded',
-            code: null, signal: null, resumable: false });
+            code: null, signal: null, resumable: false }, reason && !controller.signal.aborted ? { reason } : {});
         }
       }
     };

@@ -35,6 +35,12 @@ function lineFor(result: Reply) {
   return phoneText(result.content || result.events.find((event) => event.kind === 'status')?.label || '');
 }
 
+/** A reply cut off at the output limit is not a completed request. */
+function outcomeOf(result: Reply) {
+  const complete = result.status === 'succeeded' && !result.cutOff;
+  return { status: complete ? 'completed' as const : 'failed' as const, text: lineFor(result) };
+}
+
 function bindExecution({ store, selection, chat, history, usesScopedChatMcp, report }: Ports) {
   return async ({ run, scope, progress }: { run: Active; scope: PhoneScope; progress: (text: string) => void }) => {
     await history;
@@ -62,7 +68,7 @@ function bindExecution({ store, selection, chat, history, usesScopedChatMcp, rep
     try {
       store.link(runId, agentId, run.id);
       const result = await collectReply({ host, run, runId, agentId, progress });
-      return { status: result.status === 'succeeded' ? 'completed' as const : 'failed' as const, text: lineFor(result) };
+      return outcomeOf(result);
     } catch (error) {
       await cancel();
       if (!run.signal.aborted) throw error;

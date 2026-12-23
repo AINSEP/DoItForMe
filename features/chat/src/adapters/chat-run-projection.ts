@@ -12,7 +12,8 @@ import type { ChatReplyEvent, ChatSurfaceEvent } from '@difm/contracts';
 import { credentialCardDirective } from '@difm/contracts';
 
 type Status = NonNullable<RunEndPayload['status']>;
-export type Reply = { content: string; events: ChatReplyEvent[]; status: Status; credentialRequest?: string };
+/** `cutOff` is the notice for a reply that reached its output limit: whoever needs the whole text must refuse it. */
+export type Reply = { content: string; events: ChatReplyEvent[]; status: Status; credentialRequest?: string; cutOff?: string };
 type Event = Pick<Extract<RunProtocolEvent, { kind: 'agent' }>, 'kind' | 'payload'>
   | Pick<Extract<RunProtocolEvent, { kind: 'error' }>, 'kind' | 'payload'>;
 type StatusNotice = Extract<ChatReplyEvent, { kind: 'status' }>;
@@ -111,15 +112,16 @@ function persistentSurface(event: ChatSurfaceEvent) {
 }
 
 /** The run reports a reply cut off at its step limit as succeeded, so say it was cut off. */
-function stepLimited(reply: Reply, { reason, push }: { reason?: string; push?: Publish }): Reply {
-  const label = failureCopy.stepLimit;
+// The output limit ends the same way, with its own reason.
+function limited(reply: Reply, { reason, push }: { reason?: string; push?: Publish }): Reply {
+  const label = reason === 'output_limit' ? failureCopy.outputLimit : failureCopy.stepLimit;
   const stopped = reply.status === 'succeeded' && terminalReasonNotice({ reason: reason ?? '', notice: { kind: 'status', label } });
   if (!stopped) return reply;
-  const notice: StatusNotice = { kind: 'status', code: 'max_tool_turns', label };
+  const notice: StatusNotice = { kind: 'status', code: reason === 'output_limit' ? reason : 'max_tool_turns', label };
   const text = reply.content ? '\n\n' + label : label;
   push?.({ kind: 'text', text });
   push?.(notice);
-  return { ...reply, content: reply.content + text, events: [...reply.events, notice] };
+  return { ...reply, content: reply.content + text, events: [...reply.events, notice], ...(reason === 'output_limit' && { cutOff: label }) };
 }
 
 function couldBeCredentialDirective(text: string) {
@@ -179,7 +181,7 @@ export function createChatRunProjection({ agentId, push, allowCredentialDirectiv
     // Keep directives private even on failure, while still recording the terminal reason.
     if (status === 'failed') events.push(terminalFailure({ agentId, auth, notice: failureMessage ?? notice }));
     if (card) return card;
-    return stepLimited(finalText({ content, held, auth, push, status, events }), { reason: endReason, push });
+    return limited(finalText({ content, held, auth, push, status, events }), { reason: endReason, push });
   };
   const noteEnd = ({ reason }: Pick<RunEndPayload, 'reason'>) => { endReason = reason; };
   return { accept, noteEnd, awaitingChoice: () => [...choiceCalls.values()].includes(true), finish };

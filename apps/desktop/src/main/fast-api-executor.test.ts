@@ -1,0 +1,68 @@
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { test, type TestContext } from 'node:test';
+import { providerTurnAdapters, runProviderToolTurn } from '@jini-ai/agent-runtime/providers/tool-turn';
+import { createInMemoryEventLog, createRunLifecycle } from '@jini-ai/daemon';
+import { fastApiLabel, redactSecrets, rememberSecret } from '@difm/contracts';
+import { z } from 'zod';
+import { streamChatRun, type Reply } from './composition/bridges/chat-adapters.ts';
+import { bindFastApiRuntime } from '../../../../plugins/agent/fast-api/executor.mts';
+
+const chunk = (delta: object, finish: string | null = null) =>
+  `data: ${JSON.stringify({ choices: [{ index: 0, delta, finish_reason: finish }] })}\n\n`;
+const toolCall = { tool_calls: [{ index: 0, id: 'call', type: 'function', function: { name: 'notes_delete', arguments: '{"id":"a' } }] };
+
+/** A provider on loopback, so the real adapter's own transport reads the reply. */
+async function answer(t: TestContext, frames: string[], { drop = false } = {}) {
+  const server = createServer((_, response) => {
+    response.writeHead(200, { 'Content-Type': 'text/event-stream' });
+    for (const frame of frames) response.write(frame);
+    if (drop) setTimeout(() => response.destroy(), 20);
+    else response.end();
+  });
+  await new Promise<void>((resolve) => { server.listen(0, '127.0.0.1', resolve); });
+  t.after(() => { server.closeAllConnections(); server.close(); });
+  return `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+}
+
+/** The real provider turn, run lifecycle and chat projection; only the network is replaced. */
+async function turn(baseUrl: string) {
+  const lifecycle = createRunLifecycle({ eventLog: createInMemoryEventLog({}) });
+  const commands: string[] = [];
+  const run = bindFastApiRuntime({ z, fastApiLabel, providerTurnAdapters, runProviderToolTurn, redactSecrets, rememberSecret })({
+    lifecycle, keys: { resolve: async () => ({ protocol: 'openai', model: 'test-model', apiKey: 'test-key-value', baseUrl }) },
+    bridge: { daemonUrl: 'http://127.0.0.1:1', credential: async () => 'test-run-bearer' } as never,
+    catalog: () => [{ name: 'notes_delete', operation: { schema: { type: 'object', properties: {} } } }] as never,
+    executeCommand: (_, { name }) => { commands.push(name); return Promise.resolve({ content: 'done' }); },
+  });
+  const { run: status } = await lifecycle.start({ contextRef: 'test' }, { agentId: 'fast-api' });
+  const runId = status.id;
+  let reply: Reply | undefined;
+  const streaming = streamChatRun({ lifecycle, runId, agentId: 'fast-api', finish: (value) => { reply = value; } });
+  await run({ runId, agentId: 'fast-api', prompt: 'Write it all.', cwd: '/unused' });
+  await streaming;
+  const { state } = await lifecycle.waitForTerminal({ runId });
+  return { state, reply: reply!, commands };
+}
+
+test('a reply cut off at the output limit succeeds, says it is incomplete and runs no half-written call', async (t) => {
+  const { state, reply, commands } = await turn(await answer(t, [chunk({ content: 'Half of it.' }), chunk(toolCall), chunk({}, 'length'), 'data: [DONE]\n\n']));
+  assert.equal(state, 'succeeded');
+  assert.match(reply.cutOff ?? '', /cut off at its output limit/u);
+  assert.equal(reply.content, `Half of it.\n\n${reply.cutOff}`);
+  assert.deepEqual(reply.events, [{ kind: 'status', code: 'output_limit', label: reply.cutOff }]);
+  assert.deepEqual(commands, []);
+});
+
+test('a connection dropped mid-reply fails the run instead of saving the part as complete', async (t) => {
+  const { state, reply } = await turn(await answer(t, [chunk({ content: 'Half of' })], { drop: true }));
+  assert.equal(state, 'failed');
+  assert.equal(reply.status, 'failed');
+  assert.equal(reply.cutOff, undefined);
+});
+
+test('a finished reply has no cut-off notice', async (t) => {
+  const { state, reply } = await turn(await answer(t, [chunk({ content: 'All of it.' }), chunk({}, 'stop'), 'data: [DONE]\n\n']));
+  assert.deepEqual([state, reply.status, reply.content, reply.cutOff], ['succeeded', 'succeeded', 'All of it.', undefined]);
+});

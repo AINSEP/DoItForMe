@@ -20,7 +20,7 @@
     "typecheck": "node ../../scripts/tsrs.mjs tsconfig.json"
   },
   "dependencies": {
-    "@jini-ai/core": "0.7.48",
+    "@jini-ai/core": "0.7.49",
     "@tiptap/core": "3.35.1",
     "@tiptap/pm": "3.35.1",
     "@tiptap/react": "3.35.1",
