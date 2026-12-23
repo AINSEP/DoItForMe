@@ -225,11 +225,6 @@
         "doc.duplicate"
       ]
     },
-    "dialog features/notes-office/src/react/stickies/StickiesBoard.tsx#StickiesBoard": {
-      "tools": [
-        "stickies.delete"
-      ]
-    },
     "dialog features/secrets-vault/src/react/Secrets.tsx#SecretForm": {
       "reason": "human-secret",
       "note": "The owner types the credential value.",

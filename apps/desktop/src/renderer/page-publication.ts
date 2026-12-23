@@ -49,7 +49,7 @@ export function stickyDraftControl(control: keyof typeof stickyDraftControls, { 
 
 export function workspaceControlsFor(root: ParentNode) {
   const drafts: PublishedPageElement[] = [];
-  for (const element of root.querySelectorAll('.difm-stickies [data-agent-element]')) {
+  for (const element of root.querySelectorAll('.jini-office-stickies [data-agent-element]')) {
     const handle = element.getAttribute('data-agent-element') ?? '';
     const match = /^sticky-(text|discard)-(.+)$/u.exec(handle);
     if (!match || !stickyId.safeParse({ id: match[2] }).success) continue;

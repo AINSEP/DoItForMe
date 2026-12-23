@@ -1,7 +1,8 @@
 import type { useI18n, useT } from '@jini-ai/ui';
 import type { ComponentPropsWithRef, ComponentType, DOMAttributes, ReactNode } from 'react';
 import type { EditorImageSource } from '@difm/editor';
-import type { ContextEntity, NoteLink, NotesOperations, OfficeCatalogPort, OfficeCommand, OfficeReply, OfficeItem, OfficeKind, SourceRef } from '@difm/contracts';
+import type { ContextEntity, NotesOperations, OfficeCatalogPort, OfficeCommand, OfficeReply, OfficeItem, OfficeKind, SourceRef } from '@difm/contracts';
+import type { NoteLink } from '@jini-ai/office/notes';
 
 export type NotesUi = {
   useT: typeof useT;

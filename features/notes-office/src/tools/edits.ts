@@ -2,6 +2,7 @@ import { revisionBinding, revisionedInverses, trashingInverse, CommandRefusal } 
 import { stickyTrashPreview } from './stickies.js';
 import { defineCommand, type ApprovalPreview, type Caller, type Command } from '@difm/commands';
 import { noteDraft, noteUpdate } from '@difm/contracts';
+import { OfficeError } from '@jini-ai/office/storage';
 import { z } from 'zod';
 import type { DesktopNotes } from '../core/service.js';
 
@@ -44,8 +45,18 @@ export function noteEdits<C extends Caller>({ service, reviewTrash, isSticky }: 
   }), noteRemoval<C>({ service, reviewTrash, isSticky })];
 }
 
-function noteUndo({ notes, changed, mutate }: DesktopNotes) {
-  const revisioned = revisionedInverses((id) => notes.findById(id)?.revision);
+/** Undefined once the note is gone, so its undo is refused as stale rather than failing to read. */
+function currentRevision({ notes }: DesktopNotes, id: string) {
+  try { return notes.get({ id }).revision; }
+  catch (error) {
+    if (error instanceof OfficeError && error.code === 'not-found') return undefined;
+    throw error;
+  }
+}
+
+function noteUndo(service: DesktopNotes) {
+  const { notes, changed, mutate } = service;
+  const revisioned = revisionedInverses((id) => currentRevision(service, id));
   const undoCreate = (saved: z.output<typeof fullNote>, caller: Caller) => revisioned(saved, undefined, (revision) => {
     mutate({ operation: 'remove', id: saved.id, revision }, caller);
   });

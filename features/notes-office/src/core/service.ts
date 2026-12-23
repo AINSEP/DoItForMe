@@ -1,5 +1,5 @@
 import type { DocumentSourceRef, NotesLibraryPreview, LinkOption, NotesMutation, NoteDraft, NoteLink } from '@difm/contracts';
-import type { Notes } from './notes.js';
+import type { Notes } from './notes-ports.js';
 import { documentPreview, listLibrary, type Documents, type NotesPdfPort } from './document-port.js';
 
 type Actor = { actor: 'agent' | 'user' | 'system'; turn?: string; operationId?: string };
