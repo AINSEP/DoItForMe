@@ -24,7 +24,20 @@ type Ports = {
   port: number; active: () => boolean; signal: AbortSignal;
   dispatch: (request: WebhookRequest) => Promise<WebhookResponse>;
   report: (operation: 'receive' | 'listen', error: unknown) => void;
+  problemChanged?: () => void;
 };
+
+function bindProblem(changed?: () => void) {
+  let problem: string | null = null;
+  return {
+    read: () => problem,
+    set: (next: string | null) => {
+      if (next === problem) return;
+      problem = next;
+      changed?.();
+    },
+  };
+}
 
 function requestUrl(target: string | undefined) {
   return new URL('http://127.0.0.1' + (target?.startsWith('/') ? target : '/'));
@@ -65,18 +78,19 @@ export function bindLoopbackWebhook(ports: Ports) {
   const work = new Set<Promise<void>>();
   const listener = createNodeListener({ host: '127.0.0.1', port: ports.port, dispatcher: { handle: bindDispatcher(ports, work) },
     limits: { requestTimeout: 10_000, headersTimeout: 5_000, shutdownTimeoutMs: 0 } });
-  let problem: string | null = null;
+  const problem = bindProblem(ports.problemChanged);
   let transition: Promise<void> | undefined;
   let stopped = false;
   const sync = () => {
     if (transition) return;
     const enabled = !stopped && !ports.signal.aborted && ports.active();
-    if (enabled === Boolean(listener.origin())) return;
+    // Nothing to listen for, or already listening: an earlier failure no longer applies.
+    if (enabled === Boolean(listener.origin())) return problem.set(null);
     transition = (enabled ? listener.start() : listener.stop())
-      .then(() => { problem = null; })
+      .then(() => problem.set(null))
       .catch((error: unknown) => {
         ports.report('listen', error);
-        problem = `Could not open the webhook listener on port ${ports.port}.`;
+        problem.set(`Could not open the webhook listener on port ${ports.port}.`);
       }).finally(() => { transition = undefined; });
   };
   const timer = setInterval(sync, 2_000);
@@ -85,7 +99,7 @@ export function bindLoopbackWebhook(ports: Ports) {
   return {
     sync,
     origin: listener.origin,
-    problem: () => problem,
+    problem: problem.read,
     stop: () => { stopped = true; clearInterval(timer); sync(); },
     drain: async () => {
       await transition;

@@ -32,15 +32,17 @@ export type EventLinkDisposition = z.output<typeof eventLinkDisposition>;
 export type EventLinkTarget = { id: string; name: string; priority: boolean };
 export type EventLinkOverview = {
   targets: EventLinkTarget[];
-  links: (EventLink & { address: string; targetName: string; unseen: boolean; overlap: boolean })[];
+  links: (EventLink & { address: string; targetName: string; unseen: boolean; overlap: boolean; note?: string })[];
   attention: { id: string; linkId: string; title: string | null; receivedAt: number; reason: 'target-unavailable' | 'unusable-fields' }[];
   listenerUnavailable: boolean;
 };
+
+export type EventLinkDispositionResult = { id: string; action: EventLinkDisposition['action']; created?: boolean; message?: string };
 
 export type EventLinksUiBridge = {
   overview: () => Promise<EventLinkOverview>;
   create: (input: EventLinkConfig) => Promise<unknown>;
   change: (input: EventLinkChange) => Promise<unknown>;
-  event: (input: EventLinkDisposition) => Promise<unknown>;
+  event: (input: EventLinkDisposition) => Promise<EventLinkDispositionResult>;
   reveal?: (input: { id: string }) => Promise<string | null>;
 };

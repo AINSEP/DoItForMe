@@ -72,7 +72,8 @@ function bindCredentialStore(vault: ReturnType<typeof openVault>['vault']) {
         previous: previousKeys(payload), revision: record.summary.revision };
     },
     write: async (id: string, expectedRevision: number | null, payload: Omit<State, 'revision'>) => {
-      await vault.put({ ...scope, id, label: 'Event link', provider, expectedRevision,
+      // Vault labels are unique, so the link id keeps a second link's label apart.
+      await vault.put({ ...scope, id, label: `Event link ${id}`, provider, expectedRevision,
         meta: { credentialType: 'vendor', worksFor: [provider] }, payload });
     },
     remove: async (id: string, expectedRevision: number) => {

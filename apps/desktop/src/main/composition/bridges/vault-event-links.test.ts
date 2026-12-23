@@ -6,6 +6,15 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { verifyEventSignature } from '@difm/tasks/adapters';
 import { activeEventKeys, bindEventLinkVault } from './vault-event-links.ts';
+import { openDesktopDatabase } from '../../desktop-database.ts';
+
+/** Links saved by the first release all carried this label. */
+function relabelAsLegacy(userData: string, id: string) {
+  const { db } = openDesktopDatabase({ userData, name: 'app.db' });
+  try {
+    assert.equal(db.prepare("UPDATE secrets_vault SET label = 'Event link' WHERE id = ?").run(id).changes, 1);
+  } finally { db.close(); }
+}
 
 void test('the previous secret verifies during overlap and expires at the deadline', () => {
   const body = Buffer.from('{}');
@@ -35,4 +44,18 @@ void test('an encrypted signing secret can be revealed once and rotated without 
   assert.equal((await vault.keys({ id, profile: 'standard' })).length, 1);
   assert.ok(await vault.reveal(id) !== first);
   assert.ok(await vault.reveal(id) === undefined);
+});
+
+void test('a second link keeps its own secret, and a link saved under the old shared label still works', async (t) => {
+  const userData = mkdtempSync(join(tmpdir(), 'event-link-vault-'));
+  const vault = bindEventLinkVault({ userData });
+  t.after(() => { vault.close(); rmSync(userData, { recursive: true, force: true }); });
+  const [first, second] = [randomUUID(), randomUUID()];
+  await vault.create(first, 'github');
+  relabelAsLegacy(userData, first);
+  await vault.create(second, 'github');
+  assert.notEqual(await vault.reveal(first), await vault.reveal(second));
+  await vault.replace(first, 'github', false);
+  assert.equal((await vault.keys({ id: first, profile: 'github' })).length, 2);
+  assert.equal((await vault.keys({ id: second, profile: 'github' })).length, 1);
 });

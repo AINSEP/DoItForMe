@@ -30,6 +30,7 @@ export function bindTaskEventLinks({ db, tasks, configuredPort, secrets, changed
   const listener = bindLoopbackWebhook({ port, active: links.any, signal: stop.signal, dispatch,
     // Receipt failures use fixed HTTP responses. Request data stays out of diagnostics.
     report: () => {},
+    problemChanged: changed,
   });
   return {
     links, events, listener,

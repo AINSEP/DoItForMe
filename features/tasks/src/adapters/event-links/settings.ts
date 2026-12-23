@@ -1,6 +1,6 @@
 import { eventLinkCopy } from '../../core/tasks-i18n.ts';
 import { CommandRefusal } from '@difm/commands';
-import type { EventLinkChange, EventLinkConfig, EventLinkDisposition, EventLinkOverview, EventLinkTarget } from '../../core/event-links/settings.ts';
+import type { EventLinkChange, EventLinkConfig, EventLinkDisposition, EventLinkDispositionResult, EventLinkOverview, EventLinkTarget } from '../../core/event-links/settings.ts';
 import type { bindIncomingEvents } from './events.ts';
 import type { bindEventLinks, SavedEventLink } from './links.ts';
 
@@ -23,6 +23,15 @@ async function safe<T>(work: () => Promise<T>) {
     if (error instanceof CommandRefusal) throw error;
     throw new CommandRefusal('UNAVAILABLE');
   }
+}
+
+const retryFailures = {
+  'target-unavailable': eventLinkCopy.retryMissingTarget,
+  'unusable-fields': eventLinkCopy.retryInvalidFields,
+} as const;
+
+function retryResult(id: string, reason: keyof typeof retryFailures | undefined): EventLinkDispositionResult {
+  return { id, action: 'retry', created: !reason, ...(reason && { message: retryFailures[reason] }) };
 }
 
 function bindLinkManagement({ links, vault, newId, changed, targets }: Ports) {
@@ -74,15 +83,17 @@ export function bindEventLinkSettings(ports: Ports) {
     overview: (owner: boolean): Promise<EventLinkOverview> => safe(async () => {
       const saved = await Promise.all(links.list().map(async ({ revision: _revision, ...link }) => ({
         ...link, address: address(link.id), targetName: management.targetName(link.targetId), ...await vault.status(link.id),
+        // GitHub signs the body only, so its delivery id cannot be trusted to tell two deliveries apart.
+        ...(link.profile === 'github' && { note: eventLinkCopy.githubDuplicates }),
       })));
       const attention = events.attention().map(({ details: _details, title, ...event }) => ({ ...event, title: owner ? title : null }));
       return { links: saved, targets: targets(), attention, listenerUnavailable: unavailable() };
     }),
-    event: ({ id, action }: EventLinkDisposition) => safe(async () => {
+    event: ({ id, action }: EventLinkDisposition): Promise<EventLinkDispositionResult> => safe(async () => {
       const handled = action === 'retry' ? events.retry(id) : events.dismiss(id);
       if (!handled) throw new CommandRefusal('INPUT');
       changed();
-      return { id, action };
+      return action === 'retry' ? retryResult(id, events.failure(id)) : { id, action };
     }),
     reveal: (id: string) => safe(async () => {
       management.getLink(id);

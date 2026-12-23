@@ -51,8 +51,11 @@ void test('an unavailable task target keeps the event, and retry creates the tas
   const [item] = events.attention();
   assert.ok(item);
   assert.equal(item.reason, 'target-unavailable');
+  assert.equal(events.retry(item.id), true);
+  assert.equal(events.failure(item.id), 'target-unavailable');
   register();
   assert.equal(events.retry(item.id), true);
+  assert.equal(events.failure(item.id), undefined);
   assert.equal(events.retry(item.id), false);
   assert.equal(events.attention().length, 0);
   assert.equal(tasks.list({}).length, 1);

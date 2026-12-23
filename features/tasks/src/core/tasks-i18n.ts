@@ -219,6 +219,9 @@ export const eventLinkCopy = {
   invalidFields: 'Event fields cannot make a task.',
   retry: 'Retry event',
   dismiss: 'Dismiss event',
+  retryMissingTarget: 'No task was created. The task board or list is unavailable.',
+  retryInvalidFields: 'No task was created. The saved event fields cannot make a task.',
+  githubDuplicates: 'GitHub does not sign delivery IDs, so an identical message is ignored for 90 days.',
   standardExample: 'webhook-signature: v1,<base64 HMAC-SHA256 of webhook-id + "." + webhook-timestamp + "." + raw body, using the decoded whsec_ key>',
   githubExample: 'X-Hub-Signature-256: sha256=<hex HMAC-SHA256 of the raw body, using the signing secret>',
 } as const;

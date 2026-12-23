@@ -1,4 +1,4 @@
-import type { EventLinkOverview, EventLinksUiBridge } from '@difm/tasks';
+import type { EventLinkDispositionResult, EventLinkOverview, EventLinksUiBridge } from '@difm/tasks';
 import type { EventLinkDesktopBridge } from '../../contracts/event-links.ts';
 import { StickiesRoute } from './stickies.tsx';
 import { TabBar, TabPanel } from '../components/SectionTabs.tsx';
@@ -64,7 +64,7 @@ function eventLinkUi(bridge: EventLinkDesktopBridge): EventLinksUiBridge {
     overview: () => bridge.request<EventLinkOverview>({ action: 'overview' }),
     create: (input) => bridge.request({ action: 'create', input }),
     change: (input) => bridge.request({ action: 'change', input }),
-    event: (input) => bridge.request({ action: 'event', input }),
+    event: (input) => bridge.request<EventLinkDispositionResult>({ action: 'event', input }),
     reveal: bridge.reveal,
   };
 }

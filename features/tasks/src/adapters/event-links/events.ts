@@ -39,6 +39,8 @@ function bindAttention({ db, findLink, now }: Ports, { attempt, handled }: Retur
   const list = db.prepare(pending + ' ORDER BY received_at DESC');
   return {
     attention: () => list.all() as AttentionRow[],
+    /** Why an event is still waiting; undefined once a task was made or it was dismissed. */
+    failure: (id: string) => (read.get(id) as AttentionRow | undefined)?.reason,
     retry: (id: string) => transaction(db, () => {
       const row = read.get(id) as AttentionRow | undefined;
       if (!row) return false;

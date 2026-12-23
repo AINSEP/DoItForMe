@@ -52,7 +52,7 @@ function ReplacementDialog({ ui, link, close, replace }: {
 }
 
 function AttentionList({ ui, rows, links, events, busy }: {
-  ui: TaskUi; rows: EventLinkOverview['attention']; links: Link[]; events: EventLinksUiBridge['event']; busy: boolean;
+  ui: TaskUi; rows: EventLinkOverview['attention']; links: Link[]; events: Panel['dispose']; busy: boolean;
 }) {
   const { IconButton, useT } = ui;
   const t = useT();
@@ -62,8 +62,8 @@ function AttentionList({ ui, rows, links, events, busy }: {
       <div><strong>{title ?? links.find((link) => link.id === linkId)?.name}</strong>
         <small>{t(reason === 'target-unavailable' ? copy.missingTarget : copy.invalidFields)}</small></div>
       <div className="difm-event-link-actions">
-        <IconButton icon="refresh-line" label={t(copy.retry)} disabled={busy} onClick={() => { void events({ id, action: 'retry' }); }} />
-        <IconButton icon="close-line" label={t(copy.dismiss)} disabled={busy} onClick={() => { void events({ id, action: 'dismiss' }); }} />
+        <IconButton icon="refresh-line" label={t(copy.retry)} disabled={busy} onClick={() => events({ id, action: 'retry' })} />
+        <IconButton icon="close-line" label={t(copy.dismiss)} disabled={busy} onClick={() => events({ id, action: 'dismiss' })} />
       </div>
     </li>)}
   </ul></div>;
@@ -74,7 +74,9 @@ function useEventLinks({ ui, bridge, changes }: { ui: TaskUi; bridge: EventLinks
   const query = ui.useTaskQuery({ bridge: changes, read });
   const action = ui.useTaskAction();
   const [secret, setSecret] = useState<Secret>();
+  const [notice, setNotice] = useState<string>();
   const run = (work: () => Promise<unknown>) => action.run({ work: async () => {
+    setNotice(undefined);
     await work();
     query.refresh();
   } });
@@ -82,7 +84,9 @@ function useEventLinks({ ui, bridge, changes }: { ui: TaskUi; bridge: EventLinks
     const value = await bridge.reveal?.({ id: link.id });
     if (value) setSecret({ link, value });
   });
-  return { ...query, ...action, error: action.error || query.error, secret, setSecret, run, reveal };
+  const dispose = (input: Parameters<EventLinksUiBridge['event']>[0]) =>
+    run(async () => { setNotice((await bridge.event(input)).message); });
+  return { ...query, ...action, error: action.error || query.error, secret, setSecret, run, reveal, notice, dispose };
 }
 
 type Panel = ReturnType<typeof useEventLinks>;
@@ -94,7 +98,7 @@ function EventLinkRows({ ui, links, bridge, panel, replace }: {
   if (!links.length) return null;
   return <ul className="difm-event-link-list">{links.map((link) => <li key={link.id} className="difm-event-link-row">
     <div><strong>{link.name}</strong> · {link.targetName} · {t(link.paused ? copy.paused : copy.active)}
-      <small>{link.address}</small></div>
+      <small>{link.address}</small>{link.note && <small>{t(link.note)}</small>}</div>
     <EventLinkActions ui={ui} link={link} busy={panel.busy} change={(input) => panel.run(() => bridge.change(input))}
       reveal={bridge.reveal && (() => panel.reveal(link))} replace={() => replace(link)} />
   </li>)}</ul>;
@@ -124,14 +128,15 @@ export function EventLinksPanel({ ui, bridge, changes, useEventLinksHook = useEv
   const panel = useEventLinksHook({ ui, bridge, changes });
   const [creating, setCreating] = useState(false);
   const [replacement, setReplacement] = useState<Link>();
-  const { data = emptyOverview, busy, run, error } = panel;
+  const { data = emptyOverview, busy, error, notice, dispose } = panel;
   return <section className="difm-schedule-section difm-event-links" aria-label={t(copy.title)}>
     <div className="difm-event-link-row"><h2>{t(copy.title)}</h2>
       <IconButton icon="add-line" label={t(copy.create)} disabled={busy || !data.targets.length} onClick={() => setCreating(true)} /></div>
     {error && <p role="alert">{t(error)}</p>}
+    {notice && <p role="alert">{t(notice)}</p>}
     {data.listenerUnavailable && <p role="status">{t(copy.unavailable)}</p>}
     <EventLinkRows ui={ui} bridge={bridge} panel={panel} links={data.links} replace={setReplacement} />
-    <AttentionList ui={ui} rows={data.attention} links={data.links} busy={busy} events={async (input) => run(() => bridge.event(input))} />
+    <AttentionList ui={ui} rows={data.attention} links={data.links} busy={busy} events={dispose} />
     <EventLinkDialogs ui={ui} bridge={bridge} panel={panel} creating={creating} stopCreating={() => setCreating(false)}
       replacement={replacement} stopReplacing={() => setReplacement(undefined)} />
   </section>;
