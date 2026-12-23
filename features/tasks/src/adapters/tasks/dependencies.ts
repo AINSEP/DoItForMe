@@ -8,6 +8,7 @@ export function createTaskDependencies({ db, liveTask }: { db: DatabaseSync; liv
       CASE WHEN ${liveTask} THEN tasks.status END AS status
     FROM task_dependencies LEFT JOIN tasks ON tasks.id = dependency_id
     WHERE task_id = ? ORDER BY dependency_id`);
+  const incoming = db.prepare('SELECT task_id AS id FROM task_dependencies WHERE dependency_id = ?');
   const live = db.prepare(`SELECT id FROM tasks WHERE id = ? AND ${liveTask}`);
   const reaches = db.prepare(`WITH RECURSIVE reachable(id) AS (
       VALUES (?) UNION SELECT dependency_id FROM task_dependencies JOIN reachable ON task_id = reachable.id
@@ -33,5 +34,5 @@ export function createTaskDependencies({ db, liveTask }: { db: DatabaseSync; liv
     }
     return list({ id });
   }
-  return { list, replace };
+  return { list, replace, dependents: ({ id }: Id) => incoming.all(id) as Id[] };
 }

@@ -4,6 +4,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { z } from 'zod';
 import { defaultBrowserAccess, inboxStatuses, todoTypeId, type BrowserAccess, type Task, type TaskDetail, type TaskStep, type TaskType, type taskCreateInput,
   type taskUpdateInput } from '@difm/contracts';
+import type { TaskStatusChanged } from './dependency-activity.ts';
 import type { createTaskDependencies } from './dependencies.ts';
 import type { createTaskTypes } from './types.ts';
 import { validateFields } from './types.ts';
@@ -103,6 +104,7 @@ type WritePorts = {
   types: ReturnType<typeof createTaskTypes>; records: ReturnType<typeof createTaskRecords>;
   now: () => string; newId: () => string;
   dependencies: ReturnType<typeof createTaskDependencies>;
+  afterStatus: TaskStatusChanged;
   readSteps: (input: { id: string }) => TaskStep[];
   initializeSteps: (input: { task: Task; type: TaskType }) => void;
   log: (input: { id: string; actor: Actor; message: string; evidence?: string }) => TaskDetail['events'][number];
@@ -132,7 +134,7 @@ function bindTaskCreation({ types, records, now, newId, readSteps, initializeSte
 }
 
 export function bindTaskWrites(ports: WritePorts) {
-  const { types, records, now, readSteps, log, dependencies } = ports;
+  const { types, records, now, readSteps, log, dependencies, afterStatus } = ports;
   return {
     create: bindTaskCreation(ports),
     setBrowserAccess: ({ id, browserAccess, actor }: { id: string; browserAccess: BrowserAccess; actor: Actor }) => {
@@ -152,6 +154,7 @@ export function bindTaskWrites(ports: WritePorts) {
       records.update({ task: previous });
       dependencies.replace({ id: previous.id, dependencyIds: previous.waitsFor?.map(({ id }) => id) ?? [], restoring: true });
       log({ id: expected.id, actor, message: 'Task change undone.' });
+      afterStatus({ id: expected.id, before: expected.status, after: previous.status, actor });
     },
     update: ({ input, actor, reviewedStatus = false }: { input: Update; actor: Actor; reviewedStatus?: boolean }) => {
       const previous = records.get(input);
@@ -165,6 +168,7 @@ export function bindTaskWrites(ports: WritePorts) {
       if (dependencyIds) task.waitsFor = dependencies.replace({ id: task.id, dependencyIds });
       const message = previous.status === task.status ? 'Task updated.' : `Status changed from ${previous.status} to ${task.status}.`;
       log({ id: task.id, actor, message, ...(input.evidence ? { evidence: input.evidence } : {}) });
+      afterStatus({ id: task.id, before: previous.status, after: task.status, actor });
       return task;
     },
   };

@@ -171,4 +171,5 @@ export const taskDependencyCopy = {
   loadError: 'The prerequisite list could not load.',
   noMatches: 'No matching tasks',
   waiting: 'Waiting for prerequisites',
+  becameReady: 'All prerequisites are done. This task is ready.',
 } as const;

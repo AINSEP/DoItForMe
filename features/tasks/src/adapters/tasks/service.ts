@@ -5,6 +5,7 @@ import type { draftInput, eventInput, stepInput, TaskQuery, Task } from '@difm/c
 import { initializeTaskExecution } from '../task-runner-storage.ts';
 import { bindTaskWorkspace } from '../task-runner-workspace.ts';
 import { sqliteTransaction } from '../transaction.ts';
+import { bindDependencyActivity } from './dependency-activity.ts';
 import { createTaskDependencies } from './dependencies.ts';
 import { createTaskActivity } from './activity.ts';
 import { bindTaskWrites, createTaskRecords, type Actor } from './records.ts';
@@ -114,10 +115,11 @@ export function createTaskService({ db, pluginState, changed, liveTask }: Ports,
   const dependencies = createTaskDependencies({ db, liveTask });
   const records = createTaskRecords({ db, liveTask, dependencies });
   const activity = createTaskActivity({ db, newId, now });
-  const workspace = bindTaskWorkspace({ db, activity, records, types, now, pluginState });
+  const afterStatus = bindDependencyActivity({ dependencies, log: activity.log });
+  const workspace = bindTaskWorkspace({ db, activity, records, types, now, pluginState, afterStatus });
   const { runner, guard } = initializeTaskExecution({ db, workspace, changed, now: () => Date.parse(now()), newId });
   const references = createTaskReferences({ db, now });
-  const writes = bindTaskWrites({ types, records, newId, now, dependencies, readSteps: activity.steps.list,
+  const writes = bindTaskWrites({ types, records, newId, now, dependencies, afterStatus, readSteps: activity.steps.list,
     initializeSteps: activity.steps.initialize, log: activity.log });
   const { write, writeDraft } = bindTaskTransaction({ db, changed });
   const typeFor = ({ id, actor }: Id & { actor: Actor }) => {

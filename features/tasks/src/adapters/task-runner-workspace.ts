@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import type { AttemptState, Definition, TaskWorkspace } from '../core/index.ts';
 import type { Task, TaskType } from '@difm/contracts';
+import type { TaskStatusChanged } from './tasks/dependency-activity.ts';
 import type { createTaskActivity } from './tasks/activity.ts';
 import type { createTaskRecords } from './tasks/records.ts';
 import type { createTaskTypes } from './tasks/types.ts';
@@ -13,6 +14,7 @@ type Ports = {
   types: ReturnType<typeof createTaskTypes>;
   pluginState: Parameters<typeof createTaskTypes>[0]['pluginState'];
   now: () => string;
+  afterStatus: TaskStatusChanged;
 };
 
 const finalStatuses = new Set<Task['status']>(['skipped', 'ready-to-submit', 'submitted', 'follow-up', 'done']);
@@ -50,7 +52,7 @@ function bindTaskSnapshots({ activity, records, types, pluginState }: Ports): Ta
 }
 
 export function bindTaskWorkspace(ports: Ports): TaskWorkspace {
-  const { db, activity, records, types, now } = ports;
+  const { db, activity, records, types, now, afterStatus } = ports;
   const edit = db.prepare("UPDATE task_artifacts SET content = ? WHERE task_id = ? AND id = ? AND state = 'draft'");
   const approve = db.prepare("UPDATE task_artifacts SET state = 'approved' WHERE task_id = ? AND id = ? AND state = 'draft'");
   const update = db.prepare('UPDATE tasks SET status = coalesce(?, status), reason = coalesce(?, reason), updated_at = ? WHERE id = ?');
@@ -69,6 +71,7 @@ export function bindTaskWorkspace(ports: Ports): TaskWorkspace {
       const status = statuses[state];
       if (status && type.humanStatuses.includes(status)) throw new Error('This status requires you.');
       update.run(status ?? null, reason, now(), id);
+      afterStatus({ id, before: task.status, after: status, actor: 'agent' });
     },
     evidence: (input) => { activity.log(input); },
   };

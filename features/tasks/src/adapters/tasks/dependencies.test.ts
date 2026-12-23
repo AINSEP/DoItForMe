@@ -75,3 +75,27 @@ test('readiness filters before paging and only a person can start a waiting task
   assert.equal(tasks.runner.view(second).attempt, null);
   assert.equal(tasks.runner.start({ id: second.id, engine: 'fixture', actor: 'user' }).state, 'running');
 });
+
+test('only the last prerequisite completion records readiness, including runner and manual completions', (t) => {
+  const { tasks, create } = fixture(t);
+  const first = create('First');
+  const second = create('Second');
+  const dependent = create('Dependent', [first.id, second.id]);
+  const readyEvents = () => tasks.detail(dependent).events.filter(({ message }) =>
+    message === 'All prerequisites are done. This task is ready.');
+  const setStatus = (id: string, status: 'new' | 'done') => tasks.update({ input: { id, status }, actor: 'user' });
+  setStatus(first.id, 'done');
+  assert.equal(readyEvents().length, 0);
+  const claim = tasks.runner.start({ id: second.id, engine: 'fixture' });
+  const step = tasks.runner.active(claim);
+  assert.ok(step);
+  tasks.runner.complete({ ...claim, key: step.key, version: step.attempt, outcome: 'done', notes: '' });
+  assert.equal(readyEvents().length, 1);
+  setStatus(second.id, 'done');
+  assert.equal(readyEvents().length, 1);
+  setStatus(second.id, 'new');
+  assert.equal(taskReadiness(tasks.detail(dependent).task).ready, false);
+  setStatus(second.id, 'done');
+  assert.equal(readyEvents().length, 2);
+  assert.equal(tasks.runner.view(dependent).attempt, null);
+});

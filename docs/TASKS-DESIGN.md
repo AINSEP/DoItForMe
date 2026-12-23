@@ -52,6 +52,8 @@ A task is ready when every task it waits for has status `done`. A task with no p
 
 Moving a prerequisite to Trash keeps the link and blocks readiness. Restoring it makes its current status count again. Permanent deletion leaves the prerequisite ID in the link with no task record or title attached. It blocks readiness until someone explicitly removes or replaces the link. Purging the waiting task removes its outgoing links. Reopening a done prerequisite makes its dependents wait again.
 
+When completing a prerequisite makes its dependent ready, the same transaction records one readiness activity entry. Saving a done prerequisite again leaves the activity unchanged. Reopening and then completing it can record a new readiness transition. Restoring a previously completed prerequisite or explicitly removing a link recalculates readiness. A readiness transition never starts a run.
+
 ## Nav
 
 - **Work:** an inbox of everything waiting on you, across all task types.
