@@ -9,7 +9,6 @@ import { bindScheduledPrompt } from '../schedule/run-prompt.ts';
 import { readTaskProgress } from '../task-runner-context.ts';
 import { taskReadiness } from '../../core/readiness.ts';
 import { createTaskService } from './service.ts';
-import { initializeTasks } from './schema.ts';
 
 function fixture(t: TestContext) {
   const db = new DatabaseSync(':memory:');
@@ -64,12 +63,27 @@ test('prerequisite completion, Trash, restore, reopen and purge preserve the dep
   assert.equal(taskReadiness(expected).ready, true);
 });
 
-test('dependency schema opens an existing database twice and preserves task rows', (t) => {
-  const { db, create, open } = fixture(t);
-  const task = create('Existing');
-  db.exec('DROP TABLE task_dependencies');
-  initializeTasks({ db });
-  assert.deepEqual(open().detail(task).task, task);
+test('dependency schema opens a populated database without the link table twice', () => {
+  using db = new DatabaseSync(':memory:');
+  db.exec(`CREATE TABLE task_types (id TEXT PRIMARY KEY, plugin_id TEXT NOT NULL, definition TEXT NOT NULL) STRICT;
+    CREATE TABLE tasks (id TEXT PRIMARY KEY, type_id TEXT NOT NULL REFERENCES task_types(id),
+      title TEXT NOT NULL, status TEXT NOT NULL, fields TEXT NOT NULL, source_url TEXT, reason TEXT, evidence TEXT,
+      created_at TEXT NOT NULL, updated_at TEXT NOT NULL) STRICT;`);
+  db.prepare('INSERT INTO task_types VALUES (?, ?, ?)').run(todoDefinition.id, desktopTaskPluginId, JSON.stringify(todoDefinition));
+  const id = randomUUID();
+  const at = '2026-12-01T00:00:00.000Z';
+  db.prepare('INSERT INTO tasks VALUES (?, ?, ?, ?, ?, NULL, NULL, NULL, ?, ?)').run(id, todoDefinition.id, 'Existing', 'new', '{}', at, at);
+  assert.equal(db.prepare("SELECT name FROM sqlite_master WHERE name = 'task_dependencies'").get(), undefined);
+  const open = () => createTaskService({ db, changed: () => {}, pluginState: () => desktopTaskState, liveTask: '1' });
+  const first = open();
+  const task = first.detail({ id }).task;
+  assert.equal(task.title, 'Existing');
+  assert.equal(task.updatedAt, at);
+  assert.deepEqual(task.waitsFor, []);
+  const added = first.create({ input: { title: 'Dependent', typeId: todoDefinition.id, dependencyIds: [id] }, actor: 'user' });
+  const second = open();
+  assert.deepEqual(second.detail({ id }).task, task);
+  assert.deepEqual(second.detail(added).task, added);
 });
 
 test('readiness filters before paging and only a person can start a waiting task', (t) => {

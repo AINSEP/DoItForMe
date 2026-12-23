@@ -3492,6 +3492,9 @@
     "ipc difm:commands:invoke/skill.group.delete": {
       "tools": ["skill.group.delete"]
     },
+    "ipc difm:commands:invoke/skill.group.restore": {
+      "tools": ["skill.group.restore"]
+    },
     "route /skills": {
       "note": "Reads enabled skills and manages skill groups.",
       "tools": [
@@ -3654,6 +3657,8 @@
         "work.setBrowserAccess",
         "task.open",
         "task.get",
+        "task.update",
+        "task.list",
         "task.context",
         "task.run",
         "get_page_context",
@@ -3669,6 +3674,8 @@
         "work.setBrowserAccess",
         "task.open",
         "task.get",
+        "task.update",
+        "task.list",
         "task.context",
         "task.run",
         "get_page_context",
@@ -3688,6 +3695,8 @@
         "work.setBrowserAccess",
         "task.open",
         "task.get",
+        "task.update",
+        "task.list",
         "task.context",
         "task.run",
         "get_page_context",
@@ -3806,6 +3815,8 @@
       "tools": [
         "task.open",
         "task.get",
+        "task.update",
+        "task.list",
         "task.context",
         "task.run",
         "get_page_context",

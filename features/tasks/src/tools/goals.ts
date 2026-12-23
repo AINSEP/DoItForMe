@@ -56,9 +56,10 @@ function registerWrites({ registry, engine }: GoalCommandPorts) {
     apply: ({ goalId }) => guarded(() => engine.check(goalId)) }));
   registry.register(command({ id: 'goal.resume', output: jsonOutput, input: goalResumeInput, risk: 'local-reversible',
     approvalBinding: revisionBinding('1', 'goal.resume', goalResumeInput, ({ goalId }) => String(engine.view(goalId).revision)),
-    // Resuming an interrupted attempt can repeat work even without adding tries.
+    // Extra tries can launch another engine run. Require consent on every agent transport.
     agentNeedsPerson: ({ goalId, addAttempts }) => {
       if (addAttempts > 0) return true;
+      // An interrupted run can repeat work even without extra tries.
       const goal = engine.view(goalId);
       return goal.stopReason === 'blocked:uncertain-write' && goal.attempts.at(-1)?.outcome === 'interrupted';
     },

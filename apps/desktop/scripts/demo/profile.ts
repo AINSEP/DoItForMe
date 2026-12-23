@@ -1,5 +1,5 @@
 import { sqliteKernel } from '@jini-ai/db/kernel/sqlite';
-import { migrateSkillGroups } from '@difm/extensions/adapters';
+import { migrateSkillGroups } from '../../src/main/composition/bridges/extensions-adapters.ts';
 import { legacyDocumentSource } from '@difm/contracts';
 import { bindOfficeDocuments } from '../../src/main/composition/bridges/office-documents.ts';
 import { randomUUID } from 'node:crypto';

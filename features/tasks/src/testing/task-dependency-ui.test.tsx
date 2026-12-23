@@ -3,9 +3,9 @@ import { test } from 'node:test';
 import { JSDOM } from 'jsdom';
 import { act, useEffect, useState } from 'react';
 import type { Task, TasksBridge } from '@difm/contracts';
-import { TaskDependencies } from './TaskDependencies.tsx';
-import { TaskResults } from './TaskBoard.tsx';
-import type { TaskUi } from '../ui.ts';
+import { TaskDependencies } from '../react/board/TaskDependencies.tsx';
+import { TaskResults } from '../react/board/TaskBoard.tsx';
+import type { TaskUi } from '../react/ui.ts';
 
 const fixture = (n: number): Task => ({
   id: n.toString(16).padStart(8, '0') + '-0000-4000-8000-000000000000', title: 'Same title', typeId: 'to-do', status: 'new',

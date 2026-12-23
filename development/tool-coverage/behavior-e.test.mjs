@@ -772,9 +772,10 @@ test('The skill catalog identifies compatibility and imports only the approved s
     assert.equal(initial.installed, false);
     assert.deepEqual(initial.capabilities.sort(), ['files', 'terminal']);
     assert.equal(initial.status, 'needs capability');
-    assert.ok(Array.isArray(initial.findings));
+    assert.ok(initial.findings.includes('network'), 'the fixture skill mentions network access');
     const result = await review(act('skill.import', { source, skill }), { detail: /systematic-debugging/u });
     assert.equal(result.id, 'skill-hermes-systematic-debugging');
+    assert.ok(result.findings.includes('network'));
     assert.ok(initial.findings.every((finding) => result.findings.includes(finding)));
     assert.equal(result.enabled, true);
     const [installed] = await catalog();
@@ -929,10 +930,14 @@ async function chooseSkillGroupWithKeyboard({ id, name }) {
   await page.setViewportSize({ width: 375, height: 800 });
   const draft = page.getByPlaceholder('Ask the assistant to do something…', { exact: true });
   try {
-    await draft.fill('/skill-group-' + id);
+    const prefix = '/skill-group-' + id.slice(0, 8);
+    await draft.fill('');
+    await draft.pressSequentially(prefix);
     await page.getByRole('option', { name }).waitFor();
+    assert.equal(await draft.inputValue(), prefix);
+    await draft.press('ArrowDown');
     await draft.press('Enter');
-    assert.equal((await draft.inputValue()).trim(), '/skill-group-' + id);
+    assert.equal((await draft.inputValue()).trimEnd(), '/skill-group-' + id);
     await draft.fill('');
   } finally {
     if (previous) await page.setViewportSize(previous);
