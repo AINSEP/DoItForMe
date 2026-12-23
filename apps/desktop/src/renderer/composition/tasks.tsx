@@ -17,6 +17,7 @@ import { taskError } from '../shared/operation-error.ts';
 import { linkHref, notesError, useNotesRead } from '../shared/notes.ts';
 import { usePageHash, useNotificationParameter } from '../shared/page-hash.ts';
 import { Glyph, IconButton } from '../shared/IconButton.tsx';
+import { DatePicker } from '../shared/DatePicker.tsx';
 import { EmptyState, PageHeading } from '../shared/PageLayout.tsx';
 import { DialogForm, WorkspaceConfirmation, WorkspaceDialog } from '../shared/WorkspaceDialog.tsx';
 import { importMessage, type LibrarySurface } from '../shared/library-ui.ts';
@@ -38,7 +39,7 @@ const priorityUi = { Glyph, useT };
 const ui = {
   useI18n, useT, useFormats, pluginTranslator, usePluginText, useTaskAction, useTaskQuery, usePageHash, useNotificationParameter,
   useAgentInventory, usePageTab, useNotesRead, replacePageHash, invoke, requestSchedule, pageEntity: pageContextMarks.entity, pageTab: pageContextMarks.tab, agentControl, diagnostic, taskError,
-  notesError, linkHref, reviewReference, Glyph, IconButton, EmptyState, PageHeading, ConfirmDialog, DialogForm, WorkspaceConfirmation, WorkspaceDialog,
+  notesError, linkHref, reviewReference, Glyph, IconButton, DatePicker, EmptyState, PageHeading, ConfirmDialog, DialogForm, WorkspaceConfirmation, WorkspaceDialog,
   Disclosure, ActionRunModes, TabBar, TabPanel, StickiesBoard: StickiesRoute,
   PriorityField: (props) => <PriorityField {...props} ui={priorityUi} />,
   PriorityIndicator: (props) => <PriorityIndicator {...props} ui={priorityUi} />,

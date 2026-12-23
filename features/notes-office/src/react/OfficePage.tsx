@@ -1,4 +1,4 @@
-import { Suspense, useState, type ReactNode } from 'react';
+import { Suspense, useRef, useState, type ReactNode } from 'react';
 import { officeHref, officeTitleLimit, type OfficeCatalogPort, type OfficeCommand, type OfficeItem, type OfficeKind, type OfficeDocumentsSlot, type NotesOperations } from '@difm/contracts';
 import { docsDropLabel, documentFiles, sheetsDropLabel, workbookFiles } from '../core/office-import.js';
 import { QuickNoteDetails } from './QuickNoteDetails.js';
@@ -88,8 +88,25 @@ export function OfficeFileEditor({ id, libraryId, notes, onOpen, editor, ui }: {
   const active = useOpenOffice({ id, libraryId, onOpen });
   if (active?.error) return <p role="alert">{t(active.error)}</p>;
   if (!active?.item) return <p role="status">{t('Opening Office file…')}</p>;
-  const extra = active.item.quickNote ? <QuickNoteDetails notes={notes} ui={ui} id={active.item.id} /> : undefined;
-  return <Suspense fallback={<p role="status">{t('Opening editor…')}</p>}>{editor({ item: active.item, extra })}</Suspense>;
+  return <Suspense fallback={<p role="status">{t('Opening editor…')}</p>}>
+    {active.item.quickNote && notes
+      ? <QuickNoteEditor key={active.item.id} item={active.item} notes={notes} ui={ui} editor={editor} />
+      : editor({ item: active.item })}
+  </Suspense>;
+}
+
+function QuickNoteEditor({ item, notes, ui, editor }: { item: OfficeItem; notes: NotesOperations; ui: OfficeUi; editor: OfficeDocumentsSlot<ReactNode> }) {
+  const { IconButton, useT } = ui;
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const close = () => { setOpen(false); trigger.current?.focus(); };
+  const extra = <IconButton ref={trigger} label={t('Note links and tags')} icon="links-line" aria-expanded={open}
+    onClick={() => { if (open) close(); else setOpen(true); }} />;
+  return <div className="difm-quick-note-editor" data-details={open || undefined}>
+    <div>{editor({ item, extra })}</div>
+    {open && <QuickNoteDetails notes={notes} ui={ui} id={item.id} close={close} />}
+  </div>;
 }
 
 function OfficeList({ kind, bridge, hasLibrary, ui }: { kind: OfficeKind; bridge: OfficeCatalogPort; hasLibrary: boolean; ui: OfficeUi }) {
