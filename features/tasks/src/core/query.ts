@@ -1,7 +1,7 @@
-import type { z } from 'zod';
-import type { taskDue, taskSort, Task } from '@difm/contracts';
+import type { Task, TaskQuery } from '@difm/contracts';
+import { taskReadiness } from './readiness.ts';
 
-type Filter = { status?: Task['status'] | 'open'; query?: string; due?: z.infer<typeof taskDue>; sort?: z.infer<typeof taskSort>; limit?: number; offset?: number };
+type Filter = Pick<TaskQuery, 'status' | 'query' | 'due' | 'sort' | 'limit' | 'offset' | 'readiness'>;
 const closedStatuses = new Set<Task['status']>(['done', 'skipped', 'submitted']);
 
 function localDay(now: Date, timeZone: string | undefined) {
@@ -33,15 +33,20 @@ function dueRange(due: NonNullable<Filter['due']>, timeZone: string | undefined)
 
 const deadline = (row: Task) => row.fields['due-date']?.match(/^\d{4}-\d{2}-\d{2}$/u)?.[0];
 
-export function filterTaskPage(rows: Task[], { status, query, due, sort, limit, offset = 0 }: Filter, timeZone?: string) {
+function matchesDeadline(row: Task, due: Filter['due'], range: { from: string; to: string } | undefined) {
+  const date = deadline(row);
+  if (due === 'none') return !date;
+  return !range || Boolean(date && date >= range.from && date <= range.to);
+}
+
+export function filterTaskPage(rows: Task[], { status, query, due, sort, limit, readiness, offset = 0 }: Filter, timeZone?: string) {
   const title = query?.toLocaleLowerCase();
   const range = due && due !== 'none' ? dueRange(due, timeZone) : undefined;
   const matching = rows.filter((row) => {
     if (status === 'open' && closedStatuses.has(row.status)) return false;
     if (title && !row.title.toLocaleLowerCase().includes(title)) return false;
-    const date = deadline(row);
-    if (due === 'none') return !date;
-    return !range || Boolean(date && date >= range.from && date <= range.to);
+    if (readiness && taskReadiness(row).ready !== (readiness === 'ready')) return false;
+    return matchesDeadline(row, due, range);
   });
   if (sort === 'title') matching.sort((a, b) => a.title.localeCompare(b.title));
   if (sort === 'due' || sort === 'due-asc' || sort === 'due-desc') matching.sort((a, b) => {

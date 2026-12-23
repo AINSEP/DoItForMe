@@ -37,6 +37,8 @@ import type { GoalView, goalClaimInput, goalGetInput, goalIdInput, goalListInput
 import type { learningDecideInput, learningEditInput, learningEventId, learningFeedInput, learningSettingsUpdate, LearningEvent, LearningFeedPage, LearningSettingsState } from './learning.ts';
 import type { LoginRedactResult, loginRedact, secretRedact } from './secrets.ts';
 
+import type { SkillGroup, SkillGroupInventory, SkillGroupSave } from './skill-groups.ts';
+
 export { editorExportInput };
 export const assistantMove = z.strictObject({ corner: assistantCorner });
 
@@ -50,6 +52,8 @@ type ViewOperation<Type extends ViewRequest['type'], Discriminated extends boole
   [Discriminated extends true ? Extract<ViewRequest, { type: Type }> : Omit<Extract<ViewRequest, { type: Type }>, 'type'>,
     ViewReply<Extract<ViewRequest, { type: Type }>>];
 type CanvasPlacement = { id: string; x: number; y: number; w: number; h: number };
+
+export type MemoryRecallSummary = MemorySummary & { recall: { used: number; limit: number } };
 
 type RendererCommands = {
   'diagnostics.page.reload': [Record<string, never>, { requested: true }];
@@ -78,7 +82,11 @@ type RendererCommands = {
   'deck.capture': [z.input<typeof deckCapture>, SlideScreenshot];
   'deck.save_markup': [z.input<typeof deckMarkupSave>, { saved: true }];
   'dashboard.get': [z.input<typeof dashboardInput>, DashboardSummary];
-  'memory.summary': [Record<string, never>, MemorySummary];
+  'memory.summary': [Record<string, never>, MemoryRecallSummary];
+  'skill.group.list': [Record<string, never>, SkillGroupInventory];
+  'skill.group.save': [SkillGroupSave, SkillGroup];
+  'skill.group.delete': [{ id: string; expectedRevision: number }, { id: string }];
+  'skill.group.restore': [{ id: string }, SkillGroup];
   'learning.feed': [z.input<typeof learningFeedInput>, LearningFeedPage];
   'learning.get': [z.input<typeof learningEventId>, LearningEvent];
   'learning.undo': [z.input<typeof learningEventId>, LearningEvent];
@@ -231,6 +239,10 @@ export const rendererCommandId = z.enum({
   'deck.save_markup': 'deck.save_markup',
   'dashboard.get': 'dashboard.get',
   'memory.summary': 'memory.summary',
+  'skill.group.list': 'skill.group.list',
+  'skill.group.save': 'skill.group.save',
+  'skill.group.delete': 'skill.group.delete',
+  'skill.group.restore': 'skill.group.restore',
   'learning.feed': 'learning.feed',
   'learning.get': 'learning.get',
   'learning.undo': 'learning.undo',

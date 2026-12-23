@@ -6,6 +6,7 @@ import type { ChatAgUiFrame } from '../contracts/chat-ag-ui.ts';
 import type { ChatBridge } from '../contracts/bridge.ts';
 import { useComposer, type UseComposerResult } from '@jini-ai/chat/react';
 import { act, createElement } from 'react';
+import { checkGroupOrigin, keepPickedGroup, noteComposerPaste, useGroupOrigin } from '@difm/chat/react';
 import { createChatTransport } from './chat-transport.ts';
 
 it('listens before IPC start resolves and delivers only the matching AG-UI reply', async (test) => {
@@ -133,6 +134,7 @@ async function mountComposer(test: TestContext) {
   let composer!: OriginComposer;
   function Composer() {
     const draft = useComposer({});
+    useGroupOrigin(draft);
     const { typeDraft, restoreDraft, readDraftOrigin } = draft;
     assert.ok(typeDraft && restoreDraft && readDraftOrigin);
     composer = { ...draft, typeDraft, restoreDraft, readDraftOrigin };
@@ -182,4 +184,39 @@ it('keeps prefill edits and restored prefill unmarked until the composer is empt
   await composer.change((draft) => draft.setDraft(''));
   await composer.change((draft) => draft.typeDraft('Plain words.'));
   assert.equal(await composer.send('empty'), true);
+});
+
+it('marks a picked or typed leading skill group command, but not a pasted or indented one', async (test) => {
+  const composer = await mountComposer(test);
+  const item = { id: 'group:weekly', kind: 'skill-group', label: 'Weekly', insertText: '/skill-group-weekly ' };
+  const command = '/skill-group-weekly Write the plan';
+  const empty = () => composer.change((draft) => draft.setDraft(''));
+  const send = async () => { await composer.change(checkGroupOrigin); return composer.send('skill-example'); };
+  const pick = (source: 'plus' | 'slash', text: string) => composer.change((draft) => {
+    draft.setDraft(text); // What Jini does with a picked item.
+    keepPickedGroup({ item, source });
+  });
+
+  await composer.change((draft) => draft.typeDraft(command));
+  assert.equal(await send(), true, 'typed');
+  await empty();
+  await pick('slash', item.insertText);
+  await composer.change((draft) => draft.typeDraft(command));
+  assert.equal(await send(), true, 'picked from the menu, then typed on');
+  await empty();
+  noteComposerPaste({ draft: '', start: 0 });
+  await composer.change((draft) => draft.typeDraft(command));
+  assert.equal(await send(), false, 'pasted at the start');
+  await empty();
+  await composer.change((draft) => draft.typeDraft('\n' + command));
+  assert.equal(await send(), false, 'not at the very start');
+  await empty();
+  await composer.change((draft) => draft.typeDraft('/skill-group-weekly '));
+  noteComposerPaste({ draft: '/skill-group-weekly ', start: 20 });
+  await composer.change((draft) => draft.typeDraft(command));
+  assert.equal(await send(), true, 'pasted after a typed command');
+  await empty();
+  await composer.change((draft) => draft.setDraft('Written by code.'));
+  await pick('plus', 'Written by code. ' + item.insertText);
+  assert.equal(await send(), false, 'picked after words written by code');
 });

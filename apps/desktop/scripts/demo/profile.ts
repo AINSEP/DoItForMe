@@ -1,3 +1,5 @@
+import { sqliteKernel } from '@jini-ai/db/kernel/sqlite';
+import { migrateSkillGroups } from '../../src/main/composition/bridges/extensions-adapters.ts';
 import { legacyDocumentSource } from '@difm/contracts';
 import { bindOfficeDocuments } from '../../src/main/composition/bridges/office-documents.ts';
 import { randomUUID } from 'node:crypto';
@@ -58,6 +60,7 @@ async function services(userData: string, db: DatabaseSync, file: string) {
   const tasks = createTaskService({ db, changed, pluginState: ({ id }) =>
     id === desktopTaskPluginId ? desktopTaskState : registry.get({ id }) });
   tasks.types.register({ pluginId: desktopTaskPluginId, definitions: [todoDefinition] });
+  await migrateSkillGroups({ kernel: sqliteKernel({ source: sqliteClient({ db, file }) }) });
   const packages = createPluginPackages({
     db, registry, userData, bundledDir: path.resolve(import.meta.dirname, '../../dist/agent-plugins'),
     layers: createPluginLayers({ db, trash, changed }), taskData: bindPluginTaskData({ db, tasks, registry, trash }), trash, changed,

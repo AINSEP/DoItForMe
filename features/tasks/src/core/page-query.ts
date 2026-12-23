@@ -1,7 +1,7 @@
 import { maxViewTableRows, viewTaskQuery, type Task, type TaskQuery } from '@difm/contracts';
 
 type TaskPorts = {
-  listPage: (input: Omit<TaskQuery, 'timeZone'>, options?: { timeZone?: string; visible?: (task: Task) => boolean }) => { rows: Task[]; total: number };
+  listPage: (input: Omit<TaskQuery, 'timeZone'>, options?: { timeZone?: string; visibleTypes?: ReadonlySet<string> }) => { rows: Task[]; total: number };
   types: {
     requireEnabled: (input: { id: string }) => unknown;
     list: () => { id: string; enabled: boolean }[];
@@ -14,7 +14,7 @@ export function bindTaskQuery(tasks: TaskPorts) {
     if (caller.actor === 'user') return tasks.listPage(input, { timeZone: zone });
     if (input.typeId) tasks.types.requireEnabled({ id: input.typeId });
     const enabled = new Set(tasks.types.list().filter(({ enabled }) => enabled).map(({ id }) => id));
-    return tasks.listPage(input, { timeZone: zone, visible: ({ typeId }) => enabled.has(typeId) });
+    return tasks.listPage(input, { timeZone: zone, visibleTypes: enabled });
   };
 }
 

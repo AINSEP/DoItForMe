@@ -66,3 +66,7 @@ export { fields, maxText, textFields } from './plugins/post-write-content.ts';
 export { registerPluginActions } from './plugins/actions.ts';
 
 export { bindConnectorSearch } from './connector-search.ts';
+
+export { bindSkillGroups, selectedSkillGroup } from './skills/groups.ts';
+export { migrateSkillGroups } from './skills/group-migration.ts';
+export { skillGroupTrashKind } from './skills/group-storage.ts';

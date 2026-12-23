@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { credentialCardDirective } from '@difm/contracts';
-import { createChatRunProjection } from './chat-run-projection.ts';
+import { credentialCardDirective, geminiToolsSetupCode } from '@difm/contracts';
+import { createChatRunProjection, describeChatLaunchFailure } from './chat-run-projection.ts';
 
 test('a silent failed run saves a terminal reason even without a forced shutdown', () => {
   const run = createChatRunProjection({ agentId: 'codex' });
@@ -26,6 +26,13 @@ test('an expired delete gets a plain terminal reason without the provider text',
   } });
   assert.deepEqual(run.finish({ status: 'failed' }).events, [{
     kind: 'status', code: 'run_terminal',
-    label: 'The approval card expired before anyone answered. Ask again if you still want to delete it.',
+    label: 'The approval card expired before anyone answered. Ask again if you still want to do it.',
   }]);
+});
+
+test('a Gemini setup problem keeps its instructions, and an unknown start error stays private', () => {
+  const setup = 'Gemini tools are not set up. Approve them in Settings.';
+  assert.equal(describeChatLaunchFailure(Object.assign(new Error(setup), { code: geminiToolsSetupCode }), 'antigravity'), setup);
+  assert.equal(describeChatLaunchFailure(new Error('spawn /private/path ENOENT'), 'antigravity'),
+    'The assistant could not start. You can retry your message.');
 });

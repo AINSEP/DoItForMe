@@ -1,7 +1,10 @@
 import type { ExtensionReporter } from '../failures.ts';
+import { randomUUID } from 'node:crypto';
+import type { GroupTrash } from '../skills/group-storage.ts';
 import type { TrashService } from '../ports.ts';
 import type { TrashActor } from '../../core/ports.ts';
 import type { DatabaseSync } from 'node:sqlite';
+import { bindSkillGroups } from '../skills/groups.ts';
 import { checkSkill } from '../skills/compatibility.ts';
 import type { SkillCapability } from '@difm/contracts';
 import { bindPluginSearch } from './search-index.ts';
@@ -20,8 +23,8 @@ import type { PluginTaskData } from '../plugin-task-port.ts';
 import { sqliteTransaction } from '../sqlite.ts';
 
 type Id = { id: string };
-type AppValues = { read(input: { key: string }): unknown; set(input: { key: string; value: true }): void };
-type Ports = { report?: ExtensionReporter; resolveUpstream: (id: string) => string; values: AppValues; db: DatabaseSync; trash: TrashService; changed: () => void; registry: PluginRegistry; userData: string; bundledDir: string;
+type AppValues = { read(input: { key: string }): unknown; set(input: { key: string; value: unknown }): void };
+type Ports = { report?: ExtensionReporter; resolveUpstream: (id: string) => string; values: AppValues; db: DatabaseSync; trash: GroupTrash; changed: () => void; registry: PluginRegistry; userData: string; bundledDir: string;
   layers: ReturnType<typeof createPluginLayers>; taskData: PluginTaskData; skills?: SkillLearningStore; disabledPlugins?: readonly string[] };
 
 function bindExclusivePackageOperation() {
@@ -131,6 +134,7 @@ export function createPluginPackages({ db, report, resolveUpstream, values, regi
     report,
     catalog: bindPluginSearch({ db, registry, bundledDir }),
     rankAgentPlugins: agent.rank,
+    skillGroups: bindSkillGroups({ db, trash, now: Date.now, newId: randomUUID, skills, changed, report, records: registry.list, effectiveFile: reviewed.effectiveFile }),
     listRecords: () => registry.list().map(active),
     ready: initializePackages({ db, values, registry, agent, taskData, bundledDir, disabledPlugins, resolveUpstream, report }),
     ...bindPackageInstall({ registry, agent, regular, taskData, bundledDir, exclusive }),
@@ -155,7 +159,7 @@ export function createPluginPackages({ db, report, resolveUpstream, values, regi
   };
 }
 
-function bindPackageTrash({ db, trash, changed, agent, regular, exclusive }: Pick<Ports, 'db' | 'trash' | 'changed'> & {
+function bindPackageTrash({ db, trash, changed, agent, regular, exclusive }: Pick<Ports, 'db' | 'changed'> & { trash: TrashService;
   agent: ReturnType<typeof bindAgentPackages>; regular: ReturnType<typeof bindRegularPackages>;
   exclusive: ReturnType<typeof bindExclusivePackageOperation>;
 }) {

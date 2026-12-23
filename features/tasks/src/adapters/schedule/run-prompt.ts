@@ -1,3 +1,5 @@
+import { taskReadiness } from '../../core/readiness.ts';
+import { taskDependencyCopy } from '../../core/tasks-i18n.ts';
 import type { ScheduleSkills } from './ports.ts';
 import type { JobContext, JobResult } from '@difm/scheduler';
 import { defaultBrowserAccess, redactSecrets, type BrowserAccess } from '@difm/contracts';
@@ -12,11 +14,20 @@ export type ScheduledEngine = (input: { engine: string; model?: string; prompt: 
 export function templateFor({ tasks, templateId, artifactKind }: { tasks: TaskService } & Pick<Input, 'templateId' | 'artifactKind'>) {
   if (!templateId) return;
   const { task } = tasks.detail({ id: templateId });
+  assertTemplateReady(task);
   const type = tasks.types.requireEnabled({ id: task.typeId });
   if (type.humanStatuses.includes('waiting-on-you')) throw new Error('This type requires you to move a task into review.');
   const kind = artifactKind ?? type.artifacts[0] ?? 'Scheduled draft';
   if (type.artifacts.length && !type.artifacts.includes(kind)) throw new Error('Choose a draft kind from the task type.');
   return { task, type, kind };
+}
+
+function assertTemplateReady(task: Parameters<typeof taskReadiness>[0]) {
+  if (!taskReadiness(task).ready) throw new Error(taskDependencyCopy.waiting);
+}
+
+function recheckTemplate(tasks: TaskService, template: ReturnType<typeof templateFor>) {
+  if (template) assertTemplateReady(tasks.detail({ id: template.task.id }).task);
 }
 
 function promptFor({ prompt, template, records }: { prompt: string; template: ReturnType<typeof templateFor>; records: string[] }) {
@@ -70,6 +81,7 @@ function recordPromptOutput({ ports, context, template, text, commit, documentTi
   ports: PromptPorts; context: JobContext; template: ReturnType<typeof templateFor>; text: string;
   commit?: () => void; documentTitle?: string; skillKey?: string;
 }) {
+  recheckTemplate(ports.tasks, template);
   if (documentTitle) {
     if (!ports.createDocument) throw new Error('Office document output is unavailable.');
     const { id } = ports.createDocument(documentTitle, text);
@@ -92,6 +104,7 @@ export function bindScheduledPrompt(ports: PromptPorts) {
     const source = input.watch && { ...await ports.watch.read({ input: input.watch, context }), url: input.watch.url };
     if (source && !source.items.length) return { summary: source.baseline ? 'Watch baseline saved.' : 'No new entries or changes.', commit: source.commit };
     context.check();
+    recheckTemplate(ports.tasks, template);
     const { prompt, selected } = preparePrompt({ input, template, records: source?.items ?? [], skills: ports.skills });
     const result = await ports.runEngine({ engine, model, prompt, context, browserAccess: input.browserAccess ?? defaultBrowserAccess });
     context.check();

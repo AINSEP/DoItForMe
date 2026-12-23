@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { TASK_CHANNELS, type GoalStopReason } from '@difm/contracts';
+import { taskReadiness } from '@difm/tasks';
 import { createGoalChecks, createGoalEngine, createGoalStore, type GoalRow } from '@difm/tasks/adapters';
 import { registerGoalCommands } from '@difm/tasks/tools';
 import type { DesktopRegistry } from '../../commands/service.ts';
@@ -53,9 +54,14 @@ function buildEngine(deps: Deps, launchTask: (input: { id: string; prompt: strin
     changed: () => publishChange({ channel: TASK_CHANNELS.changed }), notify: notifyBlocked(deps),
     subjectExists: (subject) => subject.kind === 'chat' || taskExists(tasks, subject.taskId, deps.report),
     pendingApproval: (subject) => subject.kind === 'task' && tasks.detail({ id: subject.taskId }).execution?.review ? 'approval' : null,
+    interruptedTaskAttempt: (taskId) => {
+      const attempt = tasks.runner.view({ id: taskId }).attempt;
+      return attempt?.state === 'interrupted' ? attempt.attemptId : undefined;
+    },
+    taskWaiting: (id) => !taskReadiness(tasks.detail({ id }).task).ready,
     runningTaskAttempt: (taskId) => {
       const attempt = tasks.runner.view({ id: taskId }).attempt;
-      return attempt?.state === 'running' ? attempt.id : undefined;
+      return attempt?.state === 'running' ? attempt.attemptId : undefined;
     },
     launch: { task: async ({ goal, prompt }) => {
       if (goal.subject.kind !== 'task') throw new Error('Only a task goal launches a task run.');
@@ -81,7 +87,12 @@ export function bindGoals(deps: Deps) {
   timer.unref();
   return {
     engine,
-    afterRun: ({ id, attemptId }: { id: string; attemptId: string }) => { void engine.settled({ kind: 'task', taskId: id }, attemptId).catch(guard('goals.settle')); },
+    onStart: ({ id, attemptId }: { id: string; attemptId: string }) => { engine.startTask(id, attemptId); },
+    afterRun: ({ id, attemptId }: { id: string; attemptId: string }) => {
+      const attempt = deps.tasks.runner.view({ id }).attempt;
+      if (attempt?.attemptId === attemptId && attempt.state === 'interrupted') engine.interruptTask(id, attemptId);
+      else void engine.settled({ kind: 'task', taskId: id }, attemptId).catch(guard('goals.settle'));
+    },
     exposeContinue: (run: ContinueRun) => { continueRun = run; void engine.recover().catch(guard('goals.recover')); },
     chatSettled: ({ conversationId }: { conversationId: string }) => { void engine.settled({ kind: 'chat', conversationId }).catch(guard('goals.chat')); },
     stop: () => { clearInterval(timer); },

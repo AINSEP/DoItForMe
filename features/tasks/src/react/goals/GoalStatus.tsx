@@ -1,6 +1,7 @@
 import { useCallback, useState, type FormEvent, type MouseEvent } from 'react';
 import type { GoalView, TasksBridge } from '@difm/contracts';
 import type { TaskUi } from '../ui.ts';
+import { taskDependencyCopy } from '../../core/tasks-i18n.ts';
 import './goals.css';
 
 const live = new Set(['active', 'checking', 'continuing', 'blocked']);
@@ -8,6 +9,7 @@ const stateLabels: Record<GoalView['state'], string> = {
   active: 'Working on it', checking: 'Checking', continuing: 'Trying again', met: 'Goal met', exhausted: 'Out of tries', blocked: 'Blocked', cancelled: 'Cancelled',
 };
 const blockedLabels: Record<string, string> = {
+  'blocked:prerequisites': taskDependencyCopy.waiting,
   'blocked:no-window': 'Open the chat to continue', 'blocked:approval': 'Waiting for your approval', 'blocked:check-unavailable': 'A check could not run',
   'blocked:uncertain-write': 'The last try may have half finished', 'blocked:plugin-disabled': 'A needed plugin is off', 'blocked:needs-person': 'Needs you',
 };

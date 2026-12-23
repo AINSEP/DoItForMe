@@ -1,4 +1,4 @@
-import { askChoiceToolId, choiceUriPrefix, redactSecrets } from '@difm/contracts';
+import { askChoiceToolId, choiceUriPrefix, geminiToolsSetupCode, redactSecrets } from '@difm/contracts';
 import { parseUIResource } from '@jini-ai/protocol/mcp-ui';
 import { viewRevisionPath } from '@difm/contracts';
 import { secretCard } from '@difm/contracts';
@@ -74,14 +74,18 @@ export function describeChatRunFailure({ code, details, message }: { code?: stri
   return codeNotices.get(code ?? '') ?? codeNotices.get(classifyAgentServiceFailure({ text: message }) ?? '');
 }
 
+function errorField(error: Error, field: 'code' | 'details') {
+  return field in error ? (error as Error & Partial<Record<'code' | 'details', unknown>>)[field] : undefined;
+}
+
 /** The daemon can reject before the desktop attaches a stream. Use its structured error when present. */
 export function describeChatLaunchFailure(error: unknown, agentId: string) {
   if (!(error instanceof Error)) return failureCopy.start;
-  const code = 'code' in error && typeof error.code === 'string' ? error.code : undefined;
-  const details = 'details' in error ? error.details : undefined;
-  const notice = describeChatRunFailure({ code, details, message: error.message });
+  const code = String(errorField(error, 'code') ?? '');
+  if (code === geminiToolsSetupCode) return error.message;
+  const notice = describeChatRunFailure({ code, details: errorField(error, 'details'), message: error.message });
   if (notice) return notice;
-  if (authCodes.has(code ?? '') || authError.test(error.message)) return signIn[agentId] ?? anySignIn;
+  if (authCodes.has(code) || authError.test(error.message)) return signIn[agentId] ?? anySignIn;
   return failureCopy.start;
 }
 

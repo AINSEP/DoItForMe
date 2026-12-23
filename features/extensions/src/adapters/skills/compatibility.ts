@@ -1,3 +1,5 @@
+import { skillGroupText as copy } from '../../core/skills-i18n.ts';
+import type { ImportedSkill } from './package.ts';
 import { filesystemProbeFailed } from '../failures.ts';
 import { constants, statSync, accessSync } from 'node:fs';
 import path from 'node:path';
@@ -37,13 +39,6 @@ export function findSkillCommand(command: string, env = process.env) {
   }
 }
 
-function commandHint(skill: Pick<SourceSkill, 'body'>, command: string) {
-  const install = skill.body.split(/\r?\n/u)
-    .map((line) => /(?:^|[` ]+)((?:brew|pipx?|uv tool|cargo|npm) install [^\x60\r\n]+)(?:`|$)/u.exec(line)?.[1])
-    .find((line) => line && line.split(/[\s/]+/u).includes(command));
-  return install ?? `Install ${command} and make it available on Do It For Me’s PATH`;
-}
-
 export function checkSkill({ skill, unsupported, capabilities, granted = false }: {
   skill: Pick<SourceSkill, 'platforms' | 'prerequisites' | 'body'>; unsupported?: string; capabilities: SkillCapability[]; granted?: boolean;
 }): Pick<SkillCatalogEntry, 'status' | 'reasons'> {
@@ -53,11 +48,21 @@ export function checkSkill({ skill, unsupported, capabilities, granted = false }
     return { status: 'unsupported', reasons: [`Supported platforms: ${platforms.join(', ')}.`] };
   }
   const missing = [
-    ...prerequisites.commands.filter((name) => !findSkillCommand(name)).map((name) => `missing: ${name}. ${commandHint(skill, name)}.`),
+    ...prerequisites.commands.filter((name) => !findSkillCommand(name)).map((name) => `missing: ${name}. Install it and make it available on Do It For Me’s PATH.`),
     ...prerequisites.env.filter((name) => !process.env[name]?.trim()).map((name) => `missing: ${name}. Set it in the environment that launches Do It For Me.`),
   ];
   if (missing.length) return { status: 'needs prerequisite', reasons: missing };
   return capabilities.length && !granted
     ? { status: 'needs capability', reasons: [`Grant ${capabilities.join(' and ')} access to enable this skill.`] }
     : { status: 'works', reasons: [] };
+}
+
+export function installedSkillIssue(record: { enabled: boolean; importedSkill?: ImportedSkill }, scopedTools = true) {
+  if (!record.enabled) return copy.disabled;
+  const skill = record.importedSkill;
+  if (!skill) return undefined;
+  if (skill.capabilities.some((access) => !skill.grants.includes(access))) return copy.grants;
+  if (skill.capabilities.length && !scopedTools) return copy.engine;
+  const result = checkSkill({ skill: { ...skill, body: '' }, capabilities: skill.capabilities, granted: true });
+  return result.reasons.join(' ') || undefined;
 }

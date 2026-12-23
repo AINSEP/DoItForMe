@@ -46,6 +46,7 @@ export function createLearningService(ctx: LearningContext) {
   const { store, now, changed } = ctx;
   const day = () => new Date(now()).toISOString().slice(0, 10);
   return {
+    memorySavedManually: (id: string) => store.markManualSave(id, now()),
     applyProposal: (input: Parameters<typeof applyProposal>[1]) => applyProposal(ctx, input),
     feed: (input: { status?: string; kind?: string; query?: string; messageId?: string; runId?: string; targetKey?: string; offset?: number }): LearningFeedPage => {
       backfill(ctx);

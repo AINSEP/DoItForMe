@@ -1,6 +1,7 @@
 import { reportRendererFailure } from './failures.js';
 import type { HistoryUi } from './PastChats.js';
 import type { RedactDraft } from './chat-actions.js';
+import { checkGroupOrigin, useGroupOrigin } from './skill-group-origin.js';
 import { flushSync } from 'react-dom';
 import { redactUserText, stopAnswerEventName, type SetupEngine } from '@difm/contracts';
 import { nextTryTurn, type EngineFailure, type EngineFailureSource } from './engine-failure.js';
@@ -124,6 +125,7 @@ function useProtectedSend(pane: UseChatPaneResult, redact: RedactDraft | undefin
   return async (method: 'send' | 'sendAsNewMessage' | 'retrySend') => {
     if (preparing.current) return;
     const draft = pane.composer.draft;
+    checkGroupOrigin(pane.composer);
     if (!draft.trim() || !redact) return pane[method]();
     preparing.current = true;
     try {
@@ -164,6 +166,7 @@ export function useDesktopChatPane(options: UseChatPaneOptions): UseChatPaneResu
   const firstRedaction = options.redactUserText;
   const redact = useMemo(() => composeRedaction(firstRedaction), [firstRedaction]);
   const pane = useChatPane({ ...options, redactUserText: redact });
+  useGroupOrigin(pane.composer);
   const setFailed = queue?.setFailed;
   const failed = Boolean(pane.conversation.error && !pane.conversation.sendError);
   useEffect(() => { setFailed?.(failed); }, [failed, setFailed]);

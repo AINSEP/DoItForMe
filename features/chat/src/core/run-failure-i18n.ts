@@ -1,5 +1,5 @@
 export const failureCopy = {
-  expired: 'The approval card expired before anyone answered. Ask again if you still want to delete it.',
+  expired: 'The approval card expired before anyone answered. Ask again if you still want to do it.',
   nativeApproval: 'The selected agent needs your approval to use its built-in tools.',
   nativeApprovalWithTools: 'The selected agent needs your approval to use these built-in tools',
   unsupported: 'The selected agent cannot use built-in tools with the current permissions.',

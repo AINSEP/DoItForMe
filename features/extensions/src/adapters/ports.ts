@@ -23,7 +23,7 @@ type Snapshot = {
   conflict: string; changed?: () => void;
 };
 export type TrashService = Pick<TrashStorage, 'live'> & {
-  move(collection: string, ids: readonly string[], actor: TrashActor): void;
+  move(collection: string, ids: readonly string[], actor: TrashActor, verify?: () => void): void;
   registerTable(collection: string, db: DatabaseSync, table: string, options: Collection): void;
   registerSnapshot(collection: string, db: DatabaseSync, table: string, options: Snapshot): void;
 };

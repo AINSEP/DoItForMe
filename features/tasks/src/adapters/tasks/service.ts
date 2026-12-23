@@ -1,10 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import type { z } from 'zod';
 import type { TrackerTask } from '@difm/contracts';
-import type { draftInput, eventInput, stepInput, taskListInput, Task } from '@difm/contracts';
+import type { draftInput, eventInput, stepInput, TaskQuery, Task } from '@difm/contracts';
 import { initializeTaskExecution } from '../task-runner-storage.ts';
 import { bindTaskWorkspace } from '../task-runner-workspace.ts';
 import { sqliteTransaction } from '../transaction.ts';
+import { bindDependencyActivity } from './dependency-activity.ts';
+import { createTaskDependencies } from './dependencies.ts';
+import { dependenciesOnly } from './dependency-edits.ts';
 import { createTaskActivity } from './activity.ts';
 import { bindTaskWrites, createTaskRecords, type Actor } from './records.ts';
 import { filterTaskPage } from '../../core/query.ts';
@@ -13,7 +16,7 @@ import { initializeTasks } from './schema.ts';
 import { createTaskTypes } from './types.ts';
 
 type Id = { id: string };
-type Ports = Parameters<typeof createTaskTypes>[0] & { changed: () => void; liveTask: string };
+type Ports = Parameters<typeof createTaskTypes>[0] & { changed: () => void; liveTask: string; purgedTask?: string };
 
 function bindActivityWrites({ activity, typeFor, write, guard }: {
   activity: ReturnType<typeof createTaskActivity>;
@@ -61,7 +64,8 @@ function bindReviewedWrites({ writes, write, activity, guard }: Pick<Parameters<
       return task;
     } }),
     update: (input: Parameters<typeof writes.update>[0]) => write({ work: () => {
-      guard.write({ id: input.input.id, actor: input.actor, status: input.reviewedStatus ? undefined : input.input.status });
+      guard.write({ id: input.input.id, actor: input.actor, dependenciesOnly: dependenciesOnly(input.input),
+        status: input.reviewedStatus ? undefined : input.input.status });
       return writes.update(input);
     } }),
     setBrowserAccess: (input: Parameters<typeof writes.setBrowserAccess>[0]) => write({ work: () => {
@@ -69,7 +73,8 @@ function bindReviewedWrites({ writes, write, activity, guard }: Pick<Parameters<
       return writes.setBrowserAccess(input);
     } }),
     restore: (input: Parameters<typeof writes.restore>[0]) => write({ work: () => {
-      guard.write({ id: input.previous.id, actor: input.actor, status: input.previous.status });
+      guard.write({ id: input.previous.id, actor: input.actor,
+        dependenciesOnly: input.dependenciesOnly, status: input.dependenciesOnly ? undefined : input.previous.status });
       writes.restore(input);
     } }),
     createReviewed: ({ input, record }: { input: Parameters<typeof writes.create>[0]['input']; record: TaskRecordHook }) =>
@@ -82,25 +87,25 @@ function bindReviewedWrites({ writes, write, activity, guard }: Pick<Parameters<
   };
 }
 
-function bindTaskQueries(records: ReturnType<typeof createTaskRecords>) {
-  type ListInput = Omit<z.infer<typeof taskListInput>, 'status'> & { status?: Task['status'] | 'open' };
-  const listPage = (input: ListInput, options?: { timeZone?: string; visible?: (task: Task) => boolean }) => {
-    const rows = records.list({ ...input, status: input.status === 'open' ? undefined : input.status });
-    return filterTaskPage(options?.visible ? rows.filter(options.visible) : rows, input, options?.timeZone);
+function bindTaskQueries(records: ReturnType<typeof createTaskRecords>, dependencies: ReturnType<typeof createTaskDependencies>, types: ReturnType<typeof createTaskTypes>) {
+  const forActor = ({ task, actor }: { task: Task; actor: Actor }) => {
+    if (actor === 'user' || !task.waitsFor?.length) return task;
+    const visibleTypes = new Set(types.list().filter(({ enabled }) => enabled).map(({ id }) => id));
+    return { ...task, waitsFor: dependencies.list({ id: task.id, visibleTypes }) };
   };
-  return { listPage, list: (...args: Parameters<typeof listPage>) => listPage(...args).rows };
+  type ListInput = Omit<TaskQuery, 'timeZone'>;
+  const listPage = (input: ListInput, options?: { timeZone?: string; visibleTypes?: ReadonlySet<string> }) => {
+    // Locale-dependent title and due-date matching still uses the workspace's existing rules.
+    const inSql = !input.query && !input.due && (!input.sort || input.sort === 'updated');
+    const selected = records.readList(input, options?.visibleTypes, inSql);
+    const page = inSql ? selected : filterTaskPage(selected.rows, { ...input, readiness: undefined }, options?.timeZone);
+    const waitsFor = dependencies.grouped(page.rows.map(({ id }) => id), options?.visibleTypes);
+    return { ...page, rows: page.rows.map((task) => ({ ...task, waitsFor: waitsFor.get(task.id) ?? [] })) };
+  };
+  return { forActor, listPage, list: (...args: Parameters<typeof listPage>) => listPage(...args).rows };
 }
 
-export function createTaskService({ db, pluginState, changed, liveTask }: Ports, { newId = randomUUID, now = () => new Date().toISOString() } = {}) {
-  initializeTasks({ db });
-  const types = createTaskTypes({ db, pluginState });
-  const records = createTaskRecords({ db, liveTask });
-  const activity = createTaskActivity({ db, newId, now });
-  const workspace = bindTaskWorkspace({ db, activity, records, types, now, pluginState });
-  const { runner, guard } = initializeTaskExecution({ db, workspace, changed, now: () => Date.parse(now()), newId });
-  const references = createTaskReferences({ db, now });
-  const writes = bindTaskWrites({ types, records, newId, now, readSteps: activity.steps.list,
-    initializeSteps: activity.steps.initialize, log: activity.log });
+function bindTaskTransaction({ db, changed }: Pick<Ports, 'db' | 'changed'>) {
   const write = <T,>({ work }: { work: () => T }): T => {
     let completed!: T;
     sqliteTransaction({ db, work: () => { completed = work(); } });
@@ -113,6 +118,22 @@ export function createTaskService({ db, pluginState, changed, liveTask }: Ports,
     changed();
     return result;
   };
+  return { write, writeDraft };
+}
+
+export function createTaskService({ db, pluginState, changed, liveTask, purgedTask }: Ports, { newId = randomUUID, now = () => new Date().toISOString() } = {}) {
+  initializeTasks({ db });
+  const types = createTaskTypes({ db, pluginState });
+  const dependencies = createTaskDependencies({ db, liveTask, ...(purgedTask && { purgedTask }) });
+  const records = createTaskRecords({ db, liveTask, dependencies });
+  const activity = createTaskActivity({ db, newId, now });
+  const afterStatus = bindDependencyActivity({ dependencies, log: activity.log });
+  const workspace = bindTaskWorkspace({ db, activity, records, types, now, pluginState, afterStatus });
+  const { runner, guard } = initializeTaskExecution({ db, workspace, changed, now: () => Date.parse(now()), newId });
+  const references = createTaskReferences({ db, now });
+  const writes = bindTaskWrites({ types, records, newId, now, dependencies, afterStatus, readSteps: activity.steps.list,
+    initializeSteps: activity.steps.initialize, log: activity.log });
+  const { write, writeDraft } = bindTaskTransaction({ db, changed });
   const typeFor = ({ id, actor }: Id & { actor: Actor }) => {
     const { typeId } = records.get({ id });
     return actor === 'agent' ? types.requireEnabled({ id: typeId }) : types.get({ id: typeId });
@@ -122,7 +143,7 @@ export function createTaskService({ db, pluginState, changed, liveTask }: Ports,
     importTrackerRows: ({ rows }: { rows: readonly TrackerTask[] }) => write({ work: () => importTrackerRows({ writes, activity, rows }) }),
     types,
     references,
-    ...bindTaskQueries(records),
+    ...bindTaskQueries(records, dependencies, types),
     detail: ({ id }: Id) => ({
       task: records.get({ id }), execution: runner.view({ id }), steps: activity.steps.list({ id }),
       artifacts: activity.artifacts.list({ id }), events: activity.events({ id }),

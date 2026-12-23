@@ -65,7 +65,7 @@ type Storage = {
 };
 
 function bindMove({ repositories, collections, changed, now, retention }: Storage & { now: () => number; retention: () => TrashRetention }) {
-  return (name: string, ids: readonly string[], actor: TrashActor) => {
+  return (name: string, ids: readonly string[], actor: TrashActor, verify?: () => void) => {
     if (!ids.length) return;
     const collection = collections.get(name);
     if (!collection) throw new Error('This record type is unavailable in Trash.');
@@ -76,6 +76,7 @@ function bindMove({ repositories, collections, changed, now, retention }: Storag
     const deletedBy = JSON.stringify({ actor: actor.actor, turn: actor.turn, operationId: actor.operationId });
     let moved = false;
     sqliteTransaction({ db: repo.db, work: () => {
+      verify?.();
       for (const recordId of new Set(ids)) {
         if (repo.existing.get(name, recordId)) continue;
         const item = collection.details(recordId);

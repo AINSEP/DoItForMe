@@ -1,5 +1,7 @@
 import type { TaskUi } from '../ui.ts';
 import { useState } from 'react';
+import { taskReadiness } from '../../core/readiness.ts';
+import { taskDependencyCopy } from '../../core/tasks-i18n.ts';
 import { QueuePagination } from './Pagination.tsx';
 import { inboxStatuses, statusLabels, taskStatus, taskStatuses, todoTypeId, type ListedTaskType, type Task, type TaskStatus } from '@difm/contracts';
 
@@ -47,6 +49,17 @@ function TaskName({ task, onSelect }: { task: Task; onSelect: TablePorts['onSele
   return <button type="button" className="difm-task-name" title={task.title} onClick={() => onSelect(task.id)}>{task.title}</button>;
 }
 
+function BoardTaskName({ ui, task, onSelect }: { ui: TaskUi; task: Task; onSelect: TablePorts['onSelect'] }) {
+  const { Glyph, useT } = ui;
+  const t = useT();
+  if (taskReadiness(task).ready) return <TaskName task={task} onSelect={onSelect} />;
+  const waiting = t(taskDependencyCopy.waiting);
+  return <button type="button" className="difm-task-name jini-tooltip" data-tooltip={waiting}
+    aria-label={task.title + ' · ' + waiting} onClick={() => onSelect(task.id)}>
+    <span className="difm-task-waiting-icon" aria-hidden="true"><Glyph name="time-line" /></span>{task.title}
+  </button>;
+}
+
 function TaskLabel({ ui, task, type }: { task: Task; type: ListedTaskType | undefined } & { ui: TaskUi }) {
   const { usePluginText } = ui;
   const t = usePluginText(type?.i18n);
@@ -61,7 +74,7 @@ function TaskTable({ ui, rows, types, onSelect, showType, showPriority }: TableP
     <tbody>{rows.map((task) => {
       const type = types.get(task.typeId);
       return <tr key={task.id} {...pageEntity({ kind: 'task', id: task.id, title: task.title, revision: task.updatedAt })}>
-        <td><TaskName task={task} onSelect={onSelect} /></td>
+        <td><BoardTaskName ui={ui} task={task} onSelect={onSelect} /></td>
         {showType && <td className="difm-task-type">{typeName(type, task.typeId, { t, locale }, ui)}</td>}
         {showPriority && <td>{task.typeId === todoTypeId && <PriorityIndicator value={task.fields.priority} />}</td>}
         <td><TaskLabel ui={ui} task={task} type={type} /></td>
@@ -81,7 +94,7 @@ function BoardColumns({ ui, rows, types, onSelect, statuses, type }: TablePorts 
       return <section className="difm-task-column" key={status}>
         <h2>{typeText(displayStatus({ status, type }))} <span>{number(tasks.length)}</span></h2>
         <ul>{tasks.map((task) => <li key={task.id} {...pageEntity({ kind: 'task', id: task.id, title: task.title, revision: task.updatedAt })}>
-          <TaskName task={task} onSelect={onSelect} />
+          <BoardTaskName ui={ui} task={task} onSelect={onSelect} />
           {!type && <small>{typeName(types.get(task.typeId), task.typeId, { t, locale }, ui)}</small>}
         </li>)}</ul>
       </section>;

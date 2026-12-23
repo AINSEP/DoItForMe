@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react';
 import { stepState, type ListedTaskType, type Task, type TaskDetail, type TaskStep, type TasksBridge } from '@difm/contracts';
 import { TaskRunControls } from './TaskRunControls.tsx';
 import { displayStatus } from './TaskBoard.tsx';
+import { TaskDetailDependencies } from './TaskDependencies.tsx';
 import { TaskEditor } from './TaskEditor.tsx';
 import { GoalStatus } from '../goals/GoalStatus.tsx';
 
@@ -126,15 +127,17 @@ export function TaskDetails({ ui, id, bridge, types, onClose, library, chat }: {
   const back = <IconButton className="difm-button" label={t('Back to tasks')} icon="arrow-left-line" onClick={onClose} />;
   if (error) return <div>{back}<p role="alert">{t(error)}</p></div>;
   if (!detail || !type) return <div>{back}<p role="status">{t('Loading task…')}</p></div>;
+  const running = detail.execution?.attempt?.state === 'running';
   return <section className="difm-card difm-task-section" {...pageEntity({
     kind: 'task', id, title: detail.task.title, revision: detail.task.updatedAt,
   }, true)}>
-    <div className="difm-page-actions">{back}<IconButton className="difm-button" label={t('Edit task')} {...agentControl('task-edit', t('Edit task'))} icon="edit-line" disabled={detail.execution?.attempt?.state === 'running'} onClick={() => setEditing(true)} />
+    <div className="difm-page-actions">{back}<IconButton className="difm-button" label={t('Edit task')} {...agentControl('task-edit', t('Edit task'))} icon="edit-line" disabled={running} onClick={() => setEditing(true)} />
       <TaskRemoval ui={ui} detail={detail} onClose={onClose} />
     </div>
     <div><p className="difm-task-type">{typeText(type.name)}</p><h2>{detail.task.title}</h2>
       <span className="difm-task-status" data-status={detail.task.status}>{typeText(displayStatus({ status: detail.task.status, type }))}</span>
     </div>
+    <TaskDetailDependencies ui={ui} bridge={bridge} task={detail.task} locked={running} />
     <TaskMetadata ui={ui} task={detail.task} type={type} />
     <RecordBacklinks kind="task" id={detail.task.id} />
     {library && <TaskFiles library={library} taskId={id} />}

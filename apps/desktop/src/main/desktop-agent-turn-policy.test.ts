@@ -36,3 +36,37 @@ test('a scheduled run with tools is told to act, and one without tools only draf
   assert.doesNotMatch(await system('full'), /Only return text/u);
   assert.match(await system('none'), /Only return text/u);
 });
+
+test('an open chat plans each message with the current skill inventory', async () => {
+  let current = 'Current approved skills: weekly-review.';
+  const policy = bindDesktopTurnPolicy({
+    routing: collectTurnGuidance(),
+    readPath: () => undefined,
+    taskTurnPlan: () => { throw new Error('Not a task runner turn'); },
+    skillInventory: () => current,
+  });
+  const scope: DesktopRunScope = { externalWritesAllowed: false, libraryChatId: 'chat', resumeSessionId: 'open-session' };
+  const args = { input: { agentId: 'codex', prompt: 'Help me with my weekly review.' }, signals: null, workDir: '.', scope };
+  const first = await policy.plan({ ...args, runId: 'first' });
+  assert.match(first.prompt, /Current approved skills: weekly-review\./u);
+
+  current = 'Current approved skills: quarterly-review.';
+  const next = await policy.plan({ ...args, runId: 'next' });
+  assert.equal(next.runOptions.resumeSessionId, 'open-session');
+  assert.match(next.prompt, /Current approved skills: quarterly-review\./u);
+  assert.doesNotMatch(next.prompt, /Current approved skills: weekly-review\./u);
+  assert.match(first.prompt, /Current approved skills: weekly-review\./u);
+});
+
+test('group instructions require a composer command and receive its engine and run id', async () => {
+  const calls: unknown[] = [];
+  const policy = bindDesktopTurnPolicy({ routing: collectTurnGuidance(), readPath: () => undefined, taskTurnPlan: () => {
+    throw new Error('Not a task turn');
+  }, skillInstructions: async (input) => { calls.push(input); return 'Group instructions.'; } });
+  const prompt = '/skill-group-example Write my plan';
+  const args = { input: { agentId: 'codex', prompt }, signals: null, workDir: '.', runId: 'selected-run' };
+  const scope: DesktopRunScope = { externalWritesAllowed: false, memoryQuery: prompt };
+  assert.doesNotMatch((await policy.plan({ ...args, scope })).prompt, /Group instructions/u);
+  assert.match((await policy.plan({ ...args, scope: { ...scope, skillGroupFromComposer: true } })).prompt, /Group instructions/u);
+  assert.deepEqual(calls, [{ prompt, runId: 'selected-run', scopedTools: true, allowGroup: true }]);
+});
