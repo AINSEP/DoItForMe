@@ -10,13 +10,17 @@ export function fieldInput({ kind, signer, required, page, x, y, width, height, 
   return { kind, signer, required, page, x, y, width, height, label, dateFormat };
 }
 
-export function EditSigningField({ ui, field, close, busy, error, change }: BaseProps & { change: (change: PdfSigningChange) => void } & { ui: DocumentsUi }) {
+/** Settings typed for a field and not saved yet. */
+export type FieldDraft = Partial<Pick<PdfSigningFieldInput, 'signer' | 'required' | 'dateFormat'>>;
+
+type EditProps = BaseProps & { change: (change: PdfSigningChange) => void; draft?: FieldDraft; editDraft: (patch: FieldDraft) => void };
+
+export function EditSigningField({ ui, field, close, busy, error, change, draft, editDraft }: EditProps & { ui: DocumentsUi }) {
   const { useT, IconButton } = ui;
   const t = useT();
-  const [signer, setSigner] = useState(field.signer);
-  const [required, setRequired] = useState(field.required);
-  const [dateFormat, setDateFormat] = useState(field.dateFormat);
   const completed = Boolean(field.value);
+  // A completed field can no longer change, so it shows what it holds.
+  const { signer, required, dateFormat } = completed ? field : { ...field, ...draft };
   const requiredSigner = field.kind !== 'signature' && field.kind !== 'initials';
   const closeButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -29,13 +33,13 @@ export function EditSigningField({ ui, field, close, busy, error, change }: Base
       change({ action: 'edit', fieldId: field.id, field: { ...fieldInput(field), signer, required, dateFormat: field.kind === 'date' ? dateFormat : undefined } });
     }}>
       <IconButton ref={closeButton} icon="close-line" label={t('Close')} disabled={busy} onClick={close} />
-      <label>{t('Assigned signer')} <input value={signer} onChange={(event) => setSigner(event.currentTarget.value)} maxLength={120} required={requiredSigner} disabled={completed || busy} /></label>
+      <label>{t('Assigned signer')} <input value={signer} onChange={(event) => editDraft({ signer: event.currentTarget.value })} maxLength={120} required={requiredSigner} disabled={completed || busy} /></label>
       {field.kind === 'date' && <label>{t('Date format')} <select value={dateFormat ?? ''} disabled={completed || busy}
-        onChange={(event) => setDateFormat(pdfSigningDateFormats.find((format) => format === event.currentTarget.value))}>
+        onChange={(event) => editDraft({ dateFormat: pdfSigningDateFormats.find((format) => format === event.currentTarget.value) })}>
         <option value="">{t('Local date format')}</option>
         {pdfSigningDateFormats.map((format) => <option key={format}>{format}</option>)}
       </select></label>}
-      <label className="difm-sign-check"><input type="checkbox" checked={required} onChange={(event) => setRequired(event.currentTarget.checked)} disabled={completed || busy} /> {t('Required')}</label>
+      <label className="difm-sign-check"><input type="checkbox" checked={required} onChange={(event) => editDraft({ required: event.currentTarget.checked })} disabled={completed || busy} /> {t('Required')}</label>
       {completed && <p>{t('Clear the applied value to edit or remove this field.')}</p>}
       {error && <p role="alert">{t(error)}</p>}
       <EditFieldActions {...{ t, field, busy, close, change, completed, IconButton }} signerRequired={requiredSigner} signer={signer} />

@@ -9,7 +9,7 @@ import { selectedPdfSigner, type PdfSigningChange } from '@difm/contracts';
 import { PdfSigningPage, boundsFor } from './PdfSigningPage.js';
 import type { PdfViewerNavigation } from './PdfViewer.js';
 import { SignatureDialog } from './SignatureDialog.js';
-import { ApplySigningField, EditSigningField, fieldInput } from './SigningFieldDialogs.js';
+import { ApplySigningField, EditSigningField, fieldInput, type FieldDraft } from './SigningFieldDialogs.js';
 import { SigningPalette, SigningReview } from './SigningControls.js';
 import { SigningDialog } from './signing-dialog.js';
 import { pendingForSigner, signingError, useSigningState } from './signing-state.js';
@@ -108,6 +108,16 @@ function useSigningPopup(view: PdfView, clearError: () => void) {
   return { popup, open };
 }
 
+/** Unsaved field settings by field id, so opening another field keeps them. */
+function useFieldDrafts() {
+  const [drafts, setDrafts] = useState<Record<string, FieldDraft>>({});
+  return {
+    of: (fieldId: string) => drafts[fieldId],
+    edit: (fieldId: string, patch: FieldDraft) => setDrafts((all) => ({ ...all, [fieldId]: { ...all[fieldId], ...patch } })),
+    drop: (fieldId: string) => setDrafts((all) => Object.fromEntries(Object.entries(all).filter(([id]) => id !== fieldId))),
+  };
+}
+
 function useSigningWorkspace(ui: DocumentsUi, { bridge, id, values, view }: Omit<WorkspaceProps, 'children' | 'form'>) {
   const [notice, setNotice] = useState('');
   const [removedId, setRemovedId] = useState<string>();
@@ -123,6 +133,7 @@ function useSigningWorkspace(ui: DocumentsUi, { bridge, id, values, view }: Omit
   const review = useReview();
   const { busy, clearError } = signing;
   const { popup, open } = useSigningPopup(view, clearError);
+  const fieldDrafts = useFieldDrafts();
   const pending = pendingForSigner(fields, signer);
   const firstId = pending[0]?.id;
   useEffect(() => {
@@ -136,7 +147,7 @@ function useSigningWorkspace(ui: DocumentsUi, { bridge, id, values, view }: Omit
   const setSigner = (name: string) => signing.update({ action: 'signer', signer: name.trim() || null });
   return {
     page, setPage, signer, signers, setSigner, guided, popup, open, notice, setNotice, active,
-    id, signing, draft, fields, placement, review, busy, next, canFinish, pending, view,
+    id, signing, draft, fields, fieldDrafts, placement, review, busy, next, canFinish, pending, view,
     removedId,
     remove: async (fieldId: string) => {
       if (!await signing.update({ action: 'remove', fieldId })) return;
@@ -271,16 +282,21 @@ function WorkspaceDialogs({ ui, workspace, appearances, includesFormEdits }: Dia
 }
 
 function SigningFieldSettings({ ui, workspace }: { ui: DocumentsUi; workspace: Workspace }) {
-  const { fields, popup, signing, open, remove } = workspace;
+  const { fields, popup, signing, open, remove, fieldDrafts } = workspace;
   const t = ui.useT();
   if (popup?.kind !== 'edit' || workspace.view.state.panel !== 'fields') return null;
   const field = fields.find(({ id }) => id === popup.fieldId);
   if (!field) return <p role="status">{t('This field is no longer available.')}</p>;
+  const close = () => {
+    fieldDrafts.drop(field.id);
+    open();
+  };
   const change = async (edit: PdfSigningChange) => {
     if (edit.action === 'remove') { await remove(edit.fieldId); return; }
-    if (await signing.update(edit)) open();
+    if (await signing.update(edit)) close();
   };
-  return <EditSigningField key={field.id} ui={ui} {...dialogBase(workspace)} field={field} change={(edit) => void change(edit)} />;
+  return <EditSigningField key={field.id} ui={ui} {...dialogBase(workspace)} close={close} field={field} change={(edit) => void change(edit)}
+    draft={fieldDrafts.of(field.id)} editDraft={(patch) => fieldDrafts.edit(field.id, patch)} />;
 }
 
 function ProposalReview({ ui, workspace }: { workspace: Workspace } & { ui: DocumentsUi }) {
@@ -461,7 +477,9 @@ function closeFieldSettings(event: KeyboardEvent, workspace: Workspace) {
   if (event.target instanceof Element && event.target.closest('dialog[open]')) return;
   event.preventDefault();
   event.stopPropagation();
-  if (!workspace.busy) workspace.open();
+  if (workspace.busy) return;
+  workspace.fieldDrafts.drop(workspace.popup.fieldId);
+  workspace.open();
 }
 
 function showSigningError({ view: { state: { panelOpen, panel } }, popup, signing }: Workspace) {
