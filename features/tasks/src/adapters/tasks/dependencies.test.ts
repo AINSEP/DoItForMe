@@ -63,3 +63,15 @@ test('dependency schema opens an existing database twice and preserves task rows
   initializeTasks({ db });
   assert.deepEqual(open().detail(task).task, task);
 });
+
+test('readiness filters before paging and only a person can start a waiting task', (t) => {
+  const { tasks, create } = fixture(t);
+  const first = create('First');
+  const second = create('Second', [first.id]);
+  assert.deepEqual(tasks.list({ readiness: 'waiting', limit: 1 }).map(({ id }) => id), [second.id]);
+  assert.deepEqual(tasks.list({ readiness: 'ready', limit: 1 }).map(({ id }) => id), [first.id]);
+  assert.throws(() => tasks.runner.start({ id: second.id, engine: 'fixture', actor: 'agent' }),
+    (error: Error) => error.message.includes(first.id) && error.message.includes('unfinished'));
+  assert.equal(tasks.runner.view(second).attempt, null);
+  assert.equal(tasks.runner.start({ id: second.id, engine: 'fixture', actor: 'user' }).state, 'running');
+});

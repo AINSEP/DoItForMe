@@ -1,4 +1,5 @@
 import { CHANGED, revisionBinding, CommandRefusal, type Target } from '@difm/commands';
+import { taskRunWaitMessage } from '../core/readiness.ts';
 import { catalogTaskCopy } from '../core/failure-copy.ts';
 import type { TaskChatRun, TaskPlugins } from '../core/ports.ts';
 import { buildTaskPrompt } from '../adapters/task-runner-context.ts';
@@ -54,9 +55,11 @@ function bindStart({ tasks, packages, report, afterRun }: Pick<Ports, 'tasks' | 
   const pending = new Set<Promise<void>>();
   const launch = (input: RunInput, chat: TaskChatRun, selection: AgentSelection, actor: CommandCaller['actor'], extra?: string) => {
     shutdown.signal.throwIfAborted();
-    const browserAccess = input.browserAccess ?? tasks.detail(input).task.browserAccess ?? defaultBrowserAccess;
+    const { task } = tasks.detail(input);
+    requireReadyTask(task, actor);
+    const browserAccess = input.browserAccess ?? task.browserAccess ?? defaultBrowserAccess;
     if (input.browserAccess) tasks.setBrowserAccess({ id: input.id, browserAccess, actor });
-    const claim = tasks.runner.start({ id: input.id, engine: selection.agentId });
+    const claim = tasks.runner.start({ id: input.id, engine: selection.agentId, actor });
     if (claim.state === 'running') {
       const running: Promise<void> = startAgent({ claim, tasks, packages, chat, selection, shutdown: shutdown.signal, report, browserAccess, extra }).catch((error: unknown) => {
         report?.({ operation: 'taskRun.start', error });
@@ -96,6 +99,18 @@ function readCurrent(tasks: TaskService, { id }: { id: string }, { actor }: Comm
   return tasks.detail({ id });
 }
 
+function requireReadyTask(task: ReturnType<TaskService['detail']>['task'], actor: CommandCaller['actor']) {
+  const waiting = taskRunWaitMessage(task, actor);
+  if (waiting) throw new CommandRefusal('INPUT', waiting);
+  return task;
+}
+
+function readStartable(tasks: TaskService, input: RunInput, caller: CommandCaller) {
+  const detail = readCurrent(tasks, input, caller);
+  requireReadyTask(detail.task, caller.actor);
+  return detail;
+}
+
 function reviewedRun(targets: readonly Target[] | undefined, read: () => readonly Target[]) {
   const expected = targets ?? read();
   const engine = expected.find(({ kind }) => kind === 'task-engine');
@@ -120,21 +135,22 @@ function engineTarget(selection: AgentSelection) {
 
 function registerStart(registry: DesktopRegistry, { tasks, ready }: Ports, launch: ReturnType<typeof bindStart>['launch'], select: ReturnType<typeof bindSelection>) {
   const revision = (input: RunInput, caller: CommandCaller) => [
-    { kind: 'task', id: input.id, version: JSON.stringify(readCurrent(tasks, input, caller)) },
+    { kind: 'task', id: input.id, version: JSON.stringify(readStartable(tasks, input, caller)) },
     engineTarget(select(input)),
   ];
-  registry.register(command({ output: jsonOutput, id: 'task.run', description: 'Start the next step of a task using an installed Codex or Claude engine with approval.\nUse when: launching a task run (optionally overriding agentId/model for this run only or updating saved browserAccess).\nDon\'t use when: reviewing or approving an existing task review checkpoint — use taskRun.review instead; refreshing an expired review — use taskRun.refresh instead; or inspecting task details and browserAccess — use task.get instead.\nArguments: id (task ID from task.get), optional agentId ("codex" | "claude"), optional model (or "default"), and optional browserAccess ("read-only" | "full" | "none") per taskRunInput.\nReturns: {id, attemptId, state, agentId, model} for the started claim.\nSide effects: Prompts for external approval (including renderer approval), optionally updates saved task browserAccess, and starts an asynchronous background agent run (10-minute timeout).\nFails when: No installed Codex/Claude engine or supported model is available, engine became unavailable, or input is invalid (INPUT); task or engine changed during approval (CHANGED); approval is declined/cancelled (CommandApprovalError); or undo is running (BUSY).\nKeywords: run task, start task step, execute playbook. Examples: "Run the next step of this task with Claude"; "Start this task with read-only browser access."',
+  registry.register(command({ output: jsonOutput, id: 'task.run', description: 'Start the next step of a task using an installed Codex or Claude engine with approval.\nUse when: launching a task run (optionally overriding agentId/model for this run only or updating saved browserAccess).\nDon\'t use when: reviewing or approving an existing task review checkpoint — use taskRun.review instead; refreshing an expired review — use taskRun.refresh instead; or inspecting task details and browserAccess — use task.get instead.\nArguments: id (task ID from task.get), optional agentId ("codex" | "claude"), optional model (or "default"), and optional browserAccess ("read-only" | "full" | "none") per taskRunInput.\nReturns: {id, attemptId, state, agentId, model} for the started claim.\nSide effects: Prompts for external approval (including renderer approval), optionally updates saved task browserAccess, and starts an asynchronous background agent run (10-minute timeout).\nFails when: The caller is an agent and an unfinished prerequisite blocks the task (INPUT); no installed Codex/Claude engine or supported model is available, engine became unavailable, or input is invalid (INPUT); task or engine changed during approval (CHANGED); approval is declined/cancelled (CommandApprovalError); or undo is running (BUSY).\nKeywords: run task, start task step, execute playbook. Examples: "Run the next step of this task with Claude"; "Start this task with read-only browser access."',
     input: taskRunInput, risk: 'external', approvalBinding: revisionBinding('1', 'task.run', taskRunInput, revision), requiresRendererApproval: true,
     selectBrowserAccess: (input, browserAccess) => ({ ...input, browserAccess }),
     approval: (input, caller) => {
       const { agentId, model } = select(input);
-      const { task } = readCurrent(tasks, input, caller);
+      const { task } = readStartable(tasks, input, caller);
       return { title: 'Run task', detail: redactSecrets({ input: [task.title, agentId, model ?? 'Engine default'].join('\n') }), confirmLabel: 'Run task', browserAccess: input.browserAccess ?? task.browserAccess ?? defaultBrowserAccess };
     },
     apply: async (input, caller, targets) => {
       const { selection, recheck } = reviewedRun(targets, () => revision(input, caller));
       const chat = await ready;
       caller.signal?.throwIfAborted();
+      readStartable(tasks, input, caller);
       recheck();
       if (!chat.isAgentInstalled({ id: selection.agentId })) throw new CommandRefusal('INPUT', 'The selected engine is no longer available.');
       return launch(input, chat, selection, caller.actor);
@@ -154,9 +170,13 @@ function registerReviews(registry: DesktopRegistry, { tasks, ready }: Ports, lau
       runner.refresh(input);
       return runner.view(input);
     } }));
+  const resumeTarget = (input: RunInput, caller: CommandCaller) => {
+    readStartable(tasks, input, caller);
+    return engineTarget(select(input));
+  };
   const revision = (input: z.output<typeof taskRunReviewInput>, caller: CommandCaller) => [
     { kind: 'task-review', id: input.approvalId, version: JSON.stringify(review(input, caller)) },
-    ...(input.decision === 'reject' ? [] : [engineTarget(select(input))]),
+    ...(input.decision === 'reject' ? [] : [resumeTarget(input, caller)]),
   ];
   registry.register(command({ output: jsonOutput, id: 'taskRun.review', description: 'Approve, reject, or edit drafts and continue a pending task review checkpoint.\nUse when: resolving a paused task review using the exact approvalId and draft artifact IDs from task.get.\nDon\'t use when: only refreshing an expiring review — use taskRun.refresh instead; or launching a task that is not waiting on a review — use task.run instead.\nArguments: id (task ID), approvalId (exact current review ID from task.get), decision ("approve" | "reject" | "edit"), optional edits (array of {id, content} for decision "edit"), and optional agentId/model per taskRunReviewInput.\nReturns: For "reject", the updated runner view; for "approve" or "edit", {id, attemptId, state, agentId, model} for the resumed run.\nSide effects: Prompts for external approval when called by an agent, records the review decision (and draft edits), and launches the next run step unless rejected.\nFails when: Review changed/approvalId mismatches or selected engine is unavailable (INPUT); task review or engine changed during approval (CHANGED); approval is declined/cancelled (CommandApprovalError); or undo is running (BUSY).\nKeywords: approve task review, reject draft, continue task run. Examples: "Approve this task draft and continue the run"; "Reject the pending review on this task."',
     input: taskRunReviewInput, risk: 'external', riskFor: (_, { actor }) => actor === 'user' ? 'local-reversible' : 'external', approvalBinding: revisionBinding('1', 'taskRun.review', taskRunReviewInput, revision),
@@ -178,6 +198,7 @@ function registerReviews(registry: DesktopRegistry, { tasks, ready }: Ports, lau
       const { selection, recheck } = reviewedRun(targets, () => revision(input, caller));
       const chat = await ready;
       caller.signal?.throwIfAborted();
+      readStartable(tasks, input, caller);
       recheck();
       if (!chat.isAgentInstalled({ id: selection.agentId })) throw new CommandRefusal('INPUT', 'The selected engine is no longer available.');
       runner.decide({ ...input, requireCurrent });

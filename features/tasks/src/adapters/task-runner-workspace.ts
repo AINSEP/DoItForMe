@@ -41,7 +41,7 @@ function bindTaskSnapshots({ activity, records, types, pluginState }: Ports): Ta
     const type = types.get({ id: task.typeId });
     const plugin = pluginState({ id: type.pluginId });
     return {
-      id, steps: playbookSteps({ type }), drafts: activity.artifacts.list({ id }),
+      id, waitsFor: task.waitsFor, steps: playbookSteps({ type }), drafts: activity.artifacts.list({ id }),
       runnable: plugin?.enabled === true && plugin.taskTypeIds?.includes(type.id) === true &&
         !finalStatuses.has(task.status) && !type.humanStatuses.includes(task.status),
       revision: taskDigest({ text: JSON.stringify([type, plugin?.digest, task.title, task.sourceUrl, task.fields]) }),

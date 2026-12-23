@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { z } from 'zod';
 import type { TrackerTask } from '@difm/contracts';
-import type { draftInput, eventInput, stepInput, taskListInput, Task } from '@difm/contracts';
+import type { draftInput, eventInput, stepInput, TaskQuery, Task } from '@difm/contracts';
 import { initializeTaskExecution } from '../task-runner-storage.ts';
 import { bindTaskWorkspace } from '../task-runner-workspace.ts';
 import { sqliteTransaction } from '../transaction.ts';
@@ -84,7 +84,7 @@ function bindReviewedWrites({ writes, write, activity, guard }: Pick<Parameters<
 }
 
 function bindTaskQueries(records: ReturnType<typeof createTaskRecords>) {
-  type ListInput = Omit<z.infer<typeof taskListInput>, 'status'> & { status?: Task['status'] | 'open' };
+  type ListInput = Omit<TaskQuery, 'timeZone'>;
   const listPage = (input: ListInput, options?: { timeZone?: string; visible?: (task: Task) => boolean }) => {
     const rows = records.list({ ...input, status: input.status === 'open' ? undefined : input.status });
     return filterTaskPage(options?.visible ? rows.filter(options.visible) : rows, input, options?.timeZone);
