@@ -27,12 +27,13 @@ export function EditSigningField({ ui, field, close, busy, error, change, draft,
     const frame = requestAnimationFrame(() => closeButton.current?.focus());
     return () => cancelAnimationFrame(frame);
   }, []);
-  return <form className="difm-sign-form" aria-label={t('{label} · Page {page}', { label: t(pdfSigningLabels[field.kind]), page: field.page })}
+  const title = t('{label} · Page {page}', { label: t(pdfSigningLabels[field.kind]), page: field.page });
+  return <form className="difm-sign-form" aria-label={title}
     onSubmit={(event) => {
       event.preventDefault();
       change({ action: 'edit', fieldId: field.id, field: { ...fieldInput(field), signer, required, dateFormat: field.kind === 'date' ? dateFormat : undefined } });
     }}>
-      <IconButton ref={closeButton} icon="close-line" label={t('Close')} disabled={busy} onClick={close} />
+      <header><h3>{title}</h3><IconButton ref={closeButton} icon="close-line" label={t('Close')} disabled={busy} onClick={close} /></header>
       <label>{t('Assigned signer')} <input value={signer} onChange={(event) => editDraft({ signer: event.currentTarget.value })} maxLength={120} required={requiredSigner} disabled={completed || busy} /></label>
       {field.kind === 'date' && <label>{t('Date format')} <select value={dateFormat ?? ''} disabled={completed || busy}
         onChange={(event) => editDraft({ dateFormat: pdfSigningDateFormats.find((format) => format === event.currentTarget.value) })}>

@@ -128,6 +128,8 @@
 .difm-sign-field-list li { display: flex; align-items: center; gap: var(--space-1); }
 .difm-sign-dialog > p, .difm-sign-dialog > .difm-pdf-controls { margin-top: var(--space-2-5); }
 .difm-sign-form, .difm-sign-images { display: grid; gap: var(--space-3); }
+.difm-sign-form > header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.difm-sign-form > header h3 { margin: 0; font-size: var(--text-md); }
 .difm-sign-form label:not(.difm-sign-check) { display: grid; gap: var(--space-1); }
 .difm-sign-check { display: inline-flex; align-items: center; gap: var(--space-1-5); }
 .difm-sign-fonts, .difm-sign-art, .difm-sign-review { min-width: 0; margin: 0; padding: var(--space-2); border: 1px solid var(--border); border-radius: var(--r-sm); }

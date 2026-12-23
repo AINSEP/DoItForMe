@@ -100,7 +100,10 @@ function useSigningPopup(view: PdfView, clearError: () => void) {
       if (popup?.kind !== 'edit') opener.current = document.activeElement as HTMLElement | null;
       view.change({ panel: 'fields', panelOpen: true, focusedFieldId: next.fieldId });
     } else if (popup?.kind === 'edit') {
-      opener.current?.focus();
+      const target = opener.current;
+      // After a save the button is still disabled until the next paint, and a disabled button cannot take focus.
+      if (target?.matches(':disabled')) requestAnimationFrame(() => target.focus());
+      else target?.focus();
       opener.current = null;
     }
     setPopup(next);
