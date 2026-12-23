@@ -18,7 +18,7 @@ import { createIpcAdapter } from './ipc-adapter.ts';
 import { createLocalAccess } from './local-access.ts';
 import { createRpcHandler } from './rpc-http.ts';
 import { resolveWebUserData } from './user-data.ts';
-import { createWebRenderer } from './vite-renderer.ts';
+import { createWebRenderer } from './create-renderer.ts';
 import { createWordProcess } from './word-process.ts';
 
 function listen({ server, port }: { server: Server; port: number }) {
@@ -70,7 +70,7 @@ async function startWebHost({ appRoot, origin, port, userData, version, env, dia
     throw new Error('Opening an external browser is disabled in this eval host.');
   } } : undefined);
   const renderer = await createWebRenderer({ appRoot, userData, port: String(port), liveReload: env['DIFM_DEV_HMR'] === '1' });
-  startupPhase?.('rendererMiddlewareReady');
+  startupPhase?.('rendererReady');
   let services: Awaited<ReturnType<typeof startServices>> | undefined;
   let resolveReady!: (ready: boolean) => void;
   const ready = new Promise<boolean>((resolve) => { resolveReady = resolve; });

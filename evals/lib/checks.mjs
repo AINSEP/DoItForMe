@@ -7,6 +7,7 @@ import { readLocalCalendar, timeMatch } from './local-calendar.mjs';
 // approvals and time. A case passes when every check passes.
 import { query } from './db.mjs';
 import { stateChecks } from './state-checks.mjs';
+import { groundedAction } from './grounded-action.mjs';
 import { judge } from './judge.mjs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -42,6 +43,7 @@ const describe = (check) => Object.entries(check).filter(([k]) => k !== 'type').
 const OUTCOME = {
   ...stateChecks(textMatch),
   stickyConversionReceipt,
+  groundedAction,
   browserRecord({ browserFixture, check }) {
     if (!browserFixture) throw new Error('A browser fixture is required.');
     const { records } = browserFixture;

@@ -2,6 +2,7 @@
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { validateDemoMetadata } from './demo-metadata.mjs';
+import { validateOwnerSetup } from './owner-setup.mjs';
 
 const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const pad = (n) => String(n).padStart(2, '0');
@@ -56,7 +57,8 @@ export const demoRoutes = {
   media: (id) => `library/${id}`,
 };
 
-export const SUITES = ['ainsep', 'demo', 'nav-matrix', 'first-call'];
+// `harness` cases check the runner's own grading, so they stay out of the model tiers.
+export const SUITES = ['ainsep', 'demo', 'nav-matrix', 'first-call', 'harness'];
 const nonOutcome = new Set(['reply', 'judge', 'approvals', 'capture', 'fixtureEvent']);
 const stateOutcome = ({ type, query }) => typeof type === 'string' && !nonOutcome.has(type)
   && (type !== 'sql' || (typeof query === 'string' && /\b(?:FROM|JOIN)\s+(?!command_operations\b|tool_attempts\b)[a-z_]/i.test(query)));
@@ -73,6 +75,7 @@ function validate({ file, c }) {
     }
   }
   for (const step of c.turns) {
+    validateOwnerSetup(step, where);
     if (step.endOnChoice && (step !== c.turns.at(-1) || !step.say || !(step.checks ?? []).some(({ type }) => type === 'taskCreateOrChoice'))) {
       throw new Error(`${where}: ending on an unanswered choice requires a final outcome-checked prompt.`);
     }

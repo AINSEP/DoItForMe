@@ -20,6 +20,7 @@ import './styles.css';
 import './diagnostics/recovery.css';
 import { ShellErrorBoundary } from './diagnostics/boundaries.tsx';
 import { rendererRecovery } from './diagnostics/port.ts';
+import { difmHarness } from './harness.ts';
 
 const sticky = readStickyWindow();
 const browserReload = sticky ? undefined : installBrowserBridge({ win: window });
@@ -36,6 +37,7 @@ function BrowserReconnect({ status }: { status: NonNullable<typeof browserReload
   </aside>;
 }
 
+Object.assign(window, { difmHarness });
 applyFirstPaintAppearance();
 installTooltips();
 

@@ -15,7 +15,7 @@ import type { createBrowserClients } from './browser-clients.ts';
 import type { createIpcAdapter } from './ipc-adapter.ts';
 import type { LocalAccessPort } from './local-access.ts';
 import type { createRpcHandler } from './rpc-http.ts';
-import { rendererHmrPath, type createWebRenderer } from './vite-renderer.ts';
+import { rendererHmrPath, type WebRenderer } from './renderer.ts';
 
 type Request = { req: IncomingMessage; res: ServerResponse };
 type Ports = {
@@ -27,7 +27,7 @@ type Ports = {
   rpc: ReturnType<typeof createRpcHandler>['serve'];
   widgetFrame?: (token: string) => Promise<{ html: string; policy: string } | undefined>;
   chat?: () => CompositionServices['chat'] | undefined;
-  renderer: ReturnType<typeof createWebRenderer> extends Promise<infer T> ? T : never;
+  renderer: WebRenderer;
 };
 
 const ipcChatDelivery = new Set<string>(electronChatDelivery);

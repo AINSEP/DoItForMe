@@ -85,6 +85,11 @@
     "to": "the renderer used to serve excalidraw fonts locally because its cdn was blocked. slides still embed data: fonts in their previews."
   },
   {
+    "file": "apps/desktop/src/web-host/vite-renderer.ts",
+    "from": "vite 8 still connects in middleware mode with ws disabled. keep its css helpers.",
+    "to": "the live-reload server behind `pnpm run dev`. without live reload vite is not loaded at all, so it has no client socket to switch off."
+  },
+  {
     "file": "features/admin/src/adapters/run-activity.ts",
     "from": "jini cuts both texts at this length before it knows the saved secrets. the word at a cut can be part of one that no longer matches, so it is dropped here, also where the same text is repeated in the reason.",
     "to": "jini cuts both texts to length. the host gives its lifecycle the saved secrets, so it masks them first and drops the word broken at a cut. no second cut-word pass is needed here."
