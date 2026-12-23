@@ -54,7 +54,7 @@ test('the built page carries the token tag, the policy and the sandbox frame sou
   const { get, renderer } = await host(t);
   const page = await get('/');
   assert.equal(page.headers['content-type'], 'text/html; charset=utf-8');
-  assert.equal(page.headers['content-security-policy'], "script-src 'self' 'wasm-unsafe-eval'; frame-ancestors 'none'; form-action 'self'");
+  assert.equal(page.headers['content-security-policy'], "script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; frame-ancestors 'none'; form-action 'self'");
   assert.match(page.body, new RegExp(`<meta name="${webBridge.token}" content="">\\s*</head>`, 'u'));
   assert.match(page.body, /difm-mcp-ui: http:\/\/127\.0\.0\.1:4321;/u);
   assert.equal(renderer.hmr, undefined);

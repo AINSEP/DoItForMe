@@ -322,7 +322,7 @@ export function createDemoFixture({ c, page, dataDir, clock, vars, browserFixtur
     if (key === 'sheets') await run('xlsx', async () => {
       assert.equal(routeParams(page, dataDir).get('id'), id(23, 1));
       const selection = await waitForEvidence(async () => {
-        const selected = await page.evaluate(async () => (await import('/shared/assistant-selection.ts')).readAssistantObject());
+        const selected = await page.evaluate(() => window.difmHarness.readAssistantObject());
         return selected?.sheet === 'Expenses' && selected.range === 'B6' && selected;
       }, 'the actual renderer selection Expenses!B6');
       assert.equal(selection?.id, id(23, 1), 'renderer must select the saved workbook');
