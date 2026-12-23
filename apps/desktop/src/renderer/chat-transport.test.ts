@@ -286,7 +286,7 @@ it('answers for queued input by its accepted id, and no for one it has no record
   const provenance = createDraftProvenance();
   const queued = (id: string) => ({ id: 'merged', role: 'user' as const, content: 'Words',
     events: [acceptedInputUserEvent({ input: { id, text: 'Words' } })] });
-  provenance.expectSend('Words', true);
+  provenance.prepareSend({ draft: 'Words', readDraftOrigin: () => 'composer' });
   provenance.noteQueued([{ id: 'known', text: 'Words' }]);
   assert.equal(provenance.ownWords(queued('known')), true);
   assert.equal(provenance.ownWords(queued('unseen')), false);

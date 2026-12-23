@@ -13,6 +13,8 @@ export const failureCopy = {
   toolServer: 'The tools this chat needs did not start. Send your message again. If it keeps failing, restart Do It For Me.',
   permissionRefused: 'The agent was refused permission for an action with no one able to approve it. Send your message again, or choose another agent.',
   noReply: 'The agent returned no reply. Send your message again, or choose another agent or model.',
+  uploadLost: 'An attachment did not finish uploading. Add it again.',
+  uploadPending: 'Still uploading an attachment.',
   stepLimit: 'This reply stopped at its step limit. Continue to let it finish.',
 };
 

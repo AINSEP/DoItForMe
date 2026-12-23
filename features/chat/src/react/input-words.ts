@@ -17,7 +17,6 @@ export function createInputWords() {
     noteQueued: (inputs: readonly { id: string; text: string }[]) => {
       for (const { id, text } of inputs) if (!byId.has(id)) byId.set(id, take(text));
     },
-    read: (id: string) => byId.get(id) === true,
     /** `ids` are the accepted inputs a queued message was made of; a direct send has none. */
     claim: ({ id, content }: ChatMessage, ids: readonly string[]) => {
       if (ids.length) return ids.every((input) => byId.get(input) === true);

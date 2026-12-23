@@ -57,8 +57,6 @@ export function createDraftProvenance() {
       if (foreignCommand || !composer.draft.startsWith(command)) composer.markDraftProgrammatic?.();
     },
     noteQueued: words.noteQueued,
-    ownWordsById: words.read,
-    expectSend: words.expect,
     /** Whether the whole message is the person's own words. Anything unknown is not. */
     ownWords: (message: ChatMessage) => words.claim(message, (message.events ?? [])
       .flatMap((event) => acceptedInputEvent({ event })?.data.id ?? [])),
