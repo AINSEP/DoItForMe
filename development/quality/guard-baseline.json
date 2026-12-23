@@ -3,42 +3,6 @@
   "source": "6df266481b0312ff1a37fdefc1eada68ef1a415c",
   "findings": [
     {
-      "rule": "boundary/package-public-entry",
-      "file": "apps/desktop/src/renderer/pages/pdf/adapter.ts",
-      "key": "module:@difm/pdf/worker?worker&inline",
-      "related": [
-        "packages/pdf/src/adapters/worker.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/package-public-entry",
-      "file": "apps/desktop/src/renderer/styles/themes.css",
-      "key": "asset:../../../../../packages/pdf/assets/signature-fonts/Allura-Regular.ttf",
-      "related": [
-        "packages/pdf/assets/signature-fonts/Allura-Regular.ttf"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/package-public-entry",
-      "file": "apps/desktop/src/renderer/styles/themes.css",
-      "key": "asset:../../../../../packages/pdf/assets/signature-fonts/GreatVibes-Regular.ttf",
-      "related": [
-        "packages/pdf/assets/signature-fonts/GreatVibes-Regular.ttf"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/package-public-entry",
-      "file": "apps/desktop/src/renderer/styles/themes.css",
-      "key": "asset:../../../../../packages/pdf/assets/signature-fonts/Sacramento-Regular.ttf",
-      "related": [
-        "packages/pdf/assets/signature-fonts/Sacramento-Regular.ttf"
-      ],
-      "value": 1
-    },
-    {
       "rule": "boundary/production-to-testing",
       "file": "evals/lib/state-checks.mjs",
       "key": "module:../fixtures/fake-computer.mjs",
@@ -63,27 +27,6 @@
       "related": [
         "evals/fixtures/fake-feed.mjs"
       ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/unmodeled-loader",
-      "file": "packages/pdf/fixtures/generate.mjs",
-      "key": "asset:`./${name}.pdf`",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "boundary/unmodeled-loader",
-      "file": "packages/pdf/fixtures/pdf.test.mjs",
-      "key": "asset:`./${name}.pdf`",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "boundary/unmodeled-loader",
-      "file": "packages/pdf/src/adapters/node.ts",
-      "key": "asset:'../../assets/signature-fonts/' + signatureFontFiles[font]",
-      "related": [],
       "value": 1
     },
     {

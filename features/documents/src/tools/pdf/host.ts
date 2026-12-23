@@ -3,7 +3,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { CommandRefusal, revisionBinding, StaleInverseError } from '@difm/commands';
 import { ToolInputError } from '@jini-ai/core';
 import type { PdfFindMatch } from '@jini-ai/office/pdf';
-import { CommandRefusal as PdfRefusal, type PdfLibrary } from '@jini-ai/office/pdf/signing';
+import { CommandRefusal as PdfRefusal, type PdfLibrary, type PdfSigningService } from '@jini-ai/office/pdf/signing';
 import {
   registerPdfAgentCommands as registerJiniAgentCommands, registerPdfCommands as registerJiniCommands,
   type PdfCommandDefinition, type PdfCommandPorts as JiniPorts, type PdfToolRegistry,
@@ -114,8 +114,8 @@ function hostRegistry(registry: DesktopRegistry, library: Pick<PdfLibrary, 'entr
   return { register: (definition) => registry.register(hostCommand(definition as unknown as PdfCommandDefinition, library)) };
 }
 
-export type PdfCommandPorts = Omit<JiniPorts, 'registry' | 'library' | 'canAccess'> & {
-  registry: DesktopRegistry; library: PdfLibrary;
+export type PdfCommandPorts = Omit<JiniPorts, 'registry' | 'library' | 'canAccess' | 'signing'> & {
+  registry: DesktopRegistry; library: PdfLibrary; signing: PdfSigningService;
   /** The whole Library, for chat-linked drafts and attachments. */
   visible?: VisibleDocument;
 };

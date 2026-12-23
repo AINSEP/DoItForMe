@@ -25,6 +25,18 @@ export const PDF_SIGNING_CHANNELS = {
 } as const;
 
 // The PDF shapes themselves are Jini's; only the channel names above belong to this app.
+
+/** A PDF as the PDFs page and `pdf.list` show it: page count and signing progress included. */
+// PdfListEntry
+
+/** Null when the PDF is too large to count quickly, encrypted or unreadable. */
+// PdfListEntry.pages
+
+/** Signing fields placed on this PDF and how many still wait for a value. */
+// PdfListEntry.signing
+
+/** `ocr` matches come from reading an image-only page and carry a 0 to 1 `confidence`. `ocr-skipped` marks a page OCR did not read, with the `reason`. */
+// PdfFindMatch
 export {
   fileDetailsTabs, initialPdfView, maxSignatureImageLength, maxSigningFields, pdfFileIdPattern, pdfIdFromHash, pdfIdsInMessage,
   pdfsHash, pdfSigningPanels, pdfViewerTabs, selectedPdfSigner, viewerSheetSizing,
