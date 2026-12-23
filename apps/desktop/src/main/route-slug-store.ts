@@ -8,30 +8,32 @@ type Address = { id: string; slug: string };
 /** Source expressions are application constants, never renderer or model inputs. */
 export type SlugSource = {
   family: string; table: string; id?: string; title: string; when?: string;
+  /** Names the installed triggers. A family that moves to another table needs a new one. */
+  capture?: string;
 };
 
 /** Text a readable address may use for a record; null gives the plain "untitled" address. */
 export type SlugTitle = (family: string, id: string, title: string | null) => string | null;
 
-function capture(db: DatabaseSync, { family, table, id = 'id', title, when = '1' }: SlugSource) {
+function capture(db: DatabaseSync, { family, table, id = 'id', title, when = '1', capture: key = family }: SlugSource) {
   const source = db.prepare('SELECT name FROM sqlite_schema WHERE type = ? AND name = ?').get('table', table);
-  if (!source || db.prepare('SELECT family FROM route_slug_sources WHERE family = ?').get(family)) return;
+  if (!source || db.prepare('SELECT family FROM route_slug_sources WHERE family = ?').get(key)) return;
   const changes = 'INSERT INTO route_slug_changes (family,id,title,deleted)';
   db.exec(`
     ${changes} SELECT '${family}', CAST(row.${id} AS TEXT), ${title}, 0 FROM ${table} AS row WHERE ${when} ORDER BY row.${id};
-    CREATE TRIGGER "route_slug_${family}_insert" AFTER INSERT ON ${table} FOR EACH ROW BEGIN
+    CREATE TRIGGER "route_slug_${key}_insert" AFTER INSERT ON ${table} FOR EACH ROW BEGIN
       ${changes} SELECT '${family}', CAST(row.${id} AS TEXT), ${title}, 0 FROM ${table} AS row WHERE row.${id} = new.${id} AND (${when});
     END;
-    CREATE TRIGGER "route_slug_${family}_update" AFTER UPDATE ON ${table} FOR EACH ROW BEGIN
+    CREATE TRIGGER "route_slug_${key}_update" AFTER UPDATE ON ${table} FOR EACH ROW BEGIN
       ${changes} SELECT '${family}', CAST(row.${id} AS TEXT), ${title}, NOT (${when}) FROM ${table} AS row WHERE row.${id} = new.${id}
         AND ((${title.replaceAll('row.', 'old.')}) IS NOT (${title.replaceAll('row.', 'new.')})
           OR (${when.replaceAll('row.', 'old.')}) IS NOT (${when.replaceAll('row.', 'new.')}));
     END;
-    CREATE TRIGGER "route_slug_${family}_delete" AFTER DELETE ON ${table} FOR EACH ROW BEGIN
+    CREATE TRIGGER "route_slug_${key}_delete" AFTER DELETE ON ${table} FOR EACH ROW BEGIN
       ${changes} VALUES ('${family}', old.${id}, NULL, 1);
     END;
   `);
-  db.prepare('INSERT INTO route_slug_sources VALUES (?)').run(family);
+  db.prepare('INSERT INTO route_slug_sources VALUES (?)').run(key);
 }
 
 function applyChange(db: DatabaseSync, { family, id, title, deleted }: Omit<Change, 'seq'>) {

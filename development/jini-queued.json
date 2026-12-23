@@ -78,10 +78,6 @@
       "jini": "@jini-ai/agent-plugins/higgsfield-media"
     },
     {
-      "path": "plugins/agent/difm-calendar",
-      "jini": "@jini-ai/agent-plugins/calendar sqlite-store"
-    },
-    {
       "path": "plugins/agent/slack",
       "jini": "queued Jini agent-plugin move"
     },

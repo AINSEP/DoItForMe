@@ -30,7 +30,7 @@ const first = (sql, ...params) => {
 const item = (name) => first('SELECT id FROM library_items WHERE name=?', name).id;
 const office = (title) => first('SELECT id FROM office_items WHERE title=? AND trashed=0', title).id;
 const task = (title) => first('SELECT id FROM tasks WHERE title=?', title).id;
-const event = () => first('SELECT id, updated FROM difm_calendar_events WHERE title=? AND deleted=0', eventName);
+const event = () => first('SELECT id, etag FROM agent_plugin_calendar_events WHERE title=? AND deleted_at IS NULL', eventName);
 const trace = (entry) => appendFileSync(path.join(dataDir, 'cloud-script.jsonl'), JSON.stringify(entry) + '\n', { mode: 0o600 });
 
 async function mcp() {
@@ -85,11 +85,11 @@ async function calendar({ prompt, cmd, tool }) {
   } else if (prompt.startsWith('Open tomorrow')) {
     await cmd('calendar.open', { id: 'event:' + event().id, date: '2026-12-09' });
   } else if (prompt.startsWith('Move Demo')) {
-    const { id, updated } = event();
-    await cmd('calendar.update', { eventId: id, etag: String(updated), start: iso('16:00'), end: iso('17:00'), location: 'North office' });
+    const { id, etag } = event();
+    await cmd('calendar.update', { eventId: id, etag: String(etag), start: iso('16:00'), end: iso('17:00'), location: 'North office' });
   } else if (prompt.startsWith('Remove Demo')) {
-    const { id, updated } = event();
-    await cmd('calendar.delete', { eventId: id, etag: String(updated) });
+    const { id, etag } = event();
+    await cmd('calendar.delete', { eventId: id, etag: String(etag) });
   } else throw new Error('Unexpected Calendar fixture input');
 }
 

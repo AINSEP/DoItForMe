@@ -505,7 +505,7 @@ test('Published live controls find, highlight, click, fill and scroll only the a
       assert.equal(await location.inputValue(), original);
       await act('page.click', { handle: 'calendar-event-cancel' });
       await title.waitFor({ state: 'hidden' });
-      assert.equal(db('SELECT count(*) AS n FROM difm_calendar_events WHERE title=?', ['Fixture calendar rehearsal']).n, 0);
+      assert.equal(db('SELECT count(*) AS n FROM agent_plugin_calendar_events WHERE title=?', ['Fixture calendar rehearsal']).n, 0);
     }, { workspace: { page: 'calendar', timeZone: 'UTC' } });
     await fixture.page.setViewportSize({ width: 1280, height: 720 });
   });

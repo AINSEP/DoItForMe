@@ -1,66 +1,85 @@
+/// <reference path="./jini-calendar.d.mts" />
 import type { DatabaseSync } from 'node:sqlite';
+import { createSqliteCalendarCore, createSqliteCalendarStore } from '@jini-ai/agent-plugins/calendar/lib/sqlite-store.mjs';
+import type { CalendarEvent, CalendarEventInput, CalendarEventPatch } from '@jini-ai/agent-plugins/calendar/lib/types.d.ts';
 import type { CalendarEventFields } from '@difm/contracts';
-import type { Bounds, CalendarSource, LocalEvent } from '@difm/contracts/calendar';
-import { dayBounds } from '../core/sources.mts';
+import type { Bounds, CalendarRefusal, CalendarSource, LocalEvent } from '@difm/contracts/calendar';
 
 export const collection = 'calendarEvent';
-export type Row = {
-  id: string; title: string; start: string; end: string; all_day: number;
-  time_zone: string | null; location: string | null; notes: string | null; updated: number;
-  deleted: number;
-};
-export const revisionOf = (row: Row) => String(row.updated);
-export const fieldsOf = (row: Row): CalendarEventFields => ({
-  title: row.title, start: row.start, end: row.end, allDay: Boolean(row.all_day),
-  ...(row.time_zone ? { timeZone: row.time_zone } : {}), ...(row.location ? { location: row.location } : {}),
-  ...(row.notes ? { notes: row.notes } : {}),
-});
-export function eventOf(row: Row): LocalEvent {
-  return { ...fieldsOf(row), eventId: row.id, etag: revisionOf(row) };
-}
-function values(event: CalendarEventFields) {
-  return [event.title, event.start, event.end, Number(event.allDay), event.timeZone || null, event.location || null, event.notes || null] as const;
-}
-const tick = (previous: number) => Math.max(previous + 1, Date.now());
+/** The id the app already gives its other Jini stores. */
+export const workspaceId = 'difm';
 
-export function calendarStore(db: DatabaseSync, newId: () => string) {
-  const byId = db.prepare('SELECT * FROM difm_calendar_events WHERE id = ?');
-  const active = db.prepare('SELECT * FROM difm_calendar_events WHERE deleted = 0 AND ((all_day = 1 AND start < ? AND end > ?) OR (all_day = 0 AND julianday(start) < julianday(?) AND julianday(end) > julianday(?)))');
-  const insert = db.prepare(`INSERT INTO difm_calendar_events (id, title, start, end, all_day, time_zone, location, notes, updated)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`);
-  const update = db.prepare(`UPDATE difm_calendar_events SET title = ?, start = ?, end = ?, all_day = ?, time_zone = ?,
-    location = ?, notes = ?, updated = ? WHERE id = ?`);
-  const drop = db.prepare('UPDATE difm_calendar_events SET deleted = 1, updated = ? WHERE id = ?');
-  const restore = db.prepare('UPDATE difm_calendar_events SET deleted = 0, updated = ? WHERE id = ?');
-  const discard = db.prepare('DELETE FROM difm_calendar_events WHERE id = ?');
+export const fieldsOf = (event: CalendarEvent): CalendarEventFields => ({
+  title: event.title, start: event.start, end: event.end, allDay: event.allDay,
+  ...(event.timeZone ? { timeZone: event.timeZone } : {}), ...(event.location ? { location: event.location } : {}),
+  ...(event.notes ? { notes: event.notes } : {}),
+});
+export function eventOf(event: CalendarEvent): LocalEvent {
+  return { ...fieldsOf(event), eventId: event.id, etag: event.etag };
+}
+
+type Refuse = (code: CalendarRefusal['code']) => Error;
+const shared = ['NOT_FOUND', 'CHANGED', 'TIME_GAP', 'TIME_AMBIGUOUS', 'INVALID_SPAN'] as const;
+
+function translated(error: unknown, refuse: Refuse) {
+  const { name, code } = error as { name?: unknown; code?: unknown };
+  const known = name === 'CalendarRefusal' && shared.find((item) => item === code);
+  return known ? refuse(known) : error;
+}
+
+/** Jini refuses a key that is present and undefined. */
+function defined<T extends object>(event: T) {
+  return Object.fromEntries(Object.entries(event).filter(([, value]) => value !== undefined)) as T;
+}
+
+function sourceVisibility(db: DatabaseSync) {
   const visibility = db.prepare('SELECT source, visible FROM difm_calendar_visibility');
   const setVisibility = db.prepare(`INSERT INTO difm_calendar_visibility (source, visible) VALUES (?, ?)
     ON CONFLICT(source) DO UPDATE SET visible = excluded.visible`);
-  const get = (id: string) => byId.get(id) as Row | undefined;
   return {
-    get,
     visibility: () => {
       const flags: Record<CalendarSource, boolean> = { task: true, event: true, schedule: false };
       for (const row of visibility.all()) flags[row.source as CalendarSource] = Boolean(row.visible);
       return flags;
     },
     setVisibility: (source: CalendarSource, visible: boolean) => { setVisibility.run(source, Number(visible)); },
-    list: (bounds: Bounds) => {
-      const [start, end] = dayBounds(bounds);
-      return active.all(end, start, bounds.end, bounds.start) as Row[];
-    },
-    create: (event: CalendarEventFields) => {
-      const id = newId();
-      insert.run(id, ...values(event), Date.now());
-      return get(id)!;
-    },
-    update: (row: Row, event: CalendarEventFields) => {
-      update.run(...values(event), tick(row.updated), row.id);
-      return get(row.id)!;
-    },
-    remove: (row: Row) => { drop.run(tick(row.updated), row.id); },
-    restore: (row: Row) => { restore.run(tick(row.updated), row.id); },
-    purge: (row: Row) => { discard.run(row.id); },
+  };
+}
+
+/** Reads and Trash changes are synchronous, so they join the caller's transaction. */
+function trashStore(core: ReturnType<typeof createSqliteCalendarCore>, refuse: Refuse) {
+  const sync = <T,>(work: () => T) => {
+    try { return work(); }
+    catch (error) { throw translated(error, refuse); }
+  };
+  const found = (event: CalendarEvent | undefined) => {
+    if (!event) throw refuse('NOT_FOUND');
+    return { id: event.id, etag: event.etag };
+  };
+  return {
+    get: (id: string) => sync(() => core.get({ id })),
+    list: (bounds: Bounds) => sync(() => core.list(bounds)),
+    remove: (id: string) => { sync(() => core.remove(found(core.get({ id })))); },
+    restore: (id: string) => { sync(() => core.restore(found(core.tombstone({ id })))); },
+    purge: (id: string) => { sync(() => core.purge(found(core.tombstone({ id })))); },
+  };
+}
+
+/** Opening the Jini store prepares its tables, so build this once and never inside a transaction. */
+export function calendarStore(db: DatabaseSync, { refuse, report }: { refuse: Refuse; report(error: unknown): void }) {
+  const core = createSqliteCalendarCore({ db, workspaceId, report });
+  const store = createSqliteCalendarStore({ db, workspaceId, report });
+  const settle = async <T,>(work: Promise<T>) => {
+    try { return await work; }
+    catch (error) { throw translated(error, refuse); }
+  };
+  return {
+    ...trashStore(core, refuse),
+    ...sourceVisibility(db),
+    importEvents: store.importEvents,
+    create: (event: CalendarEventInput) => settle(store.create({ event: defined(event) })),
+    update: ({ id, etag }: { id: string; etag: string }, event: CalendarEventPatch) =>
+      settle(store.update({ id, etag, event: defined(event) })),
   };
 }
 

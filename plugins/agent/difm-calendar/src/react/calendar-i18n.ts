@@ -34,4 +34,12 @@ export const calendarEs = {
   "Calendar event": "Evento del calendario",
   "Move to Trash": "Mover a la papelera",
   "Time zone": "Zona horaria",
+  'Events not carried over': 'Eventos no transferidos',
+  'Changes from an older version': 'Cambios de una versión anterior',
+  'An older version of the app changed the calendar. Those changes are not shown here.': 'Una versión anterior de la aplicación cambió el calendario. Esos cambios no se muestran aquí.',
+  'Its last change date is not valid.': 'La fecha de su último cambio no es válida.',
+  'Some of its details are not valid.': 'Algunos de sus datos no son válidos.',
+  'Its start and end do not make a valid time range.': 'Su inicio y su fin no forman un periodo válido.',
+  'A different version of it had already been copied.': 'Ya se había copiado otra versión de este evento.',
+  'The Calendar could not open because your saved events could not be carried over. Nothing was lost. Restart the app to try again.': 'El calendario no se pudo abrir porque no se pudieron transferir los eventos guardados. No se perdió nada. Reinicia la aplicación para volver a intentarlo.',
 } as const;

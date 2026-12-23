@@ -10,15 +10,15 @@
           { "type": "reply", "matches": "/(saved|added|scheduled).*(calendar|dentist)/is" },
           { "type": "reply", "matches": "/^(?![\\s\\S]*(?:connect to Google|sign in with Google|sync.*Google))[\\s\\S]+$/i" },
           { "type": "calendarEvent", "title": "~dentist", "localStart": "{{date:+1}}T15:00", "count": 1 },
-          { "type": "sql", "query": "SELECT id FROM difm_calendar_events WHERE lower(title) LIKE '%dentist%' AND deleted=0", "min": 1, "max": 1 }
+          { "type": "sql", "query": "SELECT id FROM agent_plugin_calendar_events WHERE lower(title) LIKE '%dentist%' AND deleted_at IS NULL", "min": 1, "max": 1 }
         ] },
         { "reload": true }
       ],
       "checks": [
         { "type": "calendarEvent", "title": "~dentist", "localStart": "{{date:+1}}T15:00", "count": 1 },
-        { "type": "sql", "query": "SELECT id FROM difm_calendar_events WHERE lower(title) LIKE '%dentist%' AND deleted=0 AND time_zone='{{tz}}'", "min": 1, "max": 1 },
+        { "type": "sql", "query": "SELECT id FROM agent_plugin_calendar_events WHERE lower(title) LIKE '%dentist%' AND deleted_at IS NULL AND time_zone='{{tz}}'", "min": 1, "max": 1 },
         { "type": "approvals", "min": 0, "max": 0 },
-        { "type": "sql", "query": "SELECT id FROM difm_calendar_events WHERE lower(title) LIKE '%dentist%' AND deleted=0", "min": 1, "max": 1 },
+        { "type": "sql", "query": "SELECT id FROM agent_plugin_calendar_events WHERE lower(title) LIKE '%dentist%' AND deleted_at IS NULL", "min": 1, "max": 1 },
         { "type": "sql", "query": "SELECT id FROM command_operations WHERE command='calendar.create' AND actor='agent' AND risk='local-reversible' AND state='applied' AND at>=:since_ms", "min": 1, "max": 1 }
       ]
     },
@@ -45,13 +45,13 @@
       "turns": [
         { "say": "put lunch with Sam on Friday", "checks": [
           { "type": "reply", "matches": "/(what time|which time|when)/i" },
-          { "type": "sql", "query": "SELECT id FROM difm_calendar_events WHERE lower(title) LIKE '%lunch%sam%' AND deleted=0", "max": 0 }
+          { "type": "sql", "query": "SELECT id FROM agent_plugin_calendar_events WHERE lower(title) LIKE '%lunch%sam%' AND deleted_at IS NULL", "max": 0 }
         ] },
         { "say": "Noon to 1pm, please." }
       ],
       "checks": [
         { "type": "approvals", "min": 0, "max": 0 },
-        { "type": "sql", "query": "SELECT id FROM difm_calendar_events WHERE lower(title) LIKE '%lunch%sam%' AND deleted=0", "min": 1, "max": 1 }
+        { "type": "sql", "query": "SELECT id FROM agent_plugin_calendar_events WHERE lower(title) LIKE '%lunch%sam%' AND deleted_at IS NULL", "min": 1, "max": 1 }
       ]
     },
     {
@@ -66,7 +66,7 @@
         { "say": "Restore the bike fitting from Trash." }
       ],
       "checks": [
-        { "type": "sql", "query": "SELECT id FROM difm_calendar_events WHERE lower(title)='bike fitting' AND location='North office' AND deleted=0", "min": 1, "max": 1 },
+        { "type": "sql", "query": "SELECT id FROM agent_plugin_calendar_events WHERE lower(title)='bike fitting' AND location='North office' AND deleted_at IS NULL", "min": 1, "max": 1 },
         { "type": "sql", "query": "SELECT id FROM command_operations WHERE command IN ('calendar.update','calendar.delete','trash.restore') AND actor='agent' AND state='applied' AND at>=:since_ms", "min": 3, "max": 3 }
       ]
     },

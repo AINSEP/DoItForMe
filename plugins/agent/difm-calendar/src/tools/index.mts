@@ -3,12 +3,12 @@ import {
   calendarPanelTab, calendarSelection, createEvent, empty, eventTarget, localEvent, moveTask, navigateCalendar,
   openCalendar, readCalendar, sourceVisibility, updateEvent, visibleRange,
 } from '../core/schemas.mts';
-import { calendarHash, type Bounds, type CalendarContext, type CalendarRefusal } from '@difm/contracts/calendar';
-import type { CalendarEventFields, TrashActor } from '@difm/contracts';
+import { calendarHash, type CalendarCarryOver, type Bounds, type CalendarContext, type CalendarRefusal } from '@difm/contracts/calendar';
+import type { TrashActor } from '@difm/contracts';
+import type { CalendarEvent } from '@jini-ai/agent-plugins/calendar/lib/types.d.ts';
 import { agentDestructive, revisionBinding, trashingInverse, trashReview, type Caller, type CommandRegistry, type defineCommand } from '@difm/commands';
-import { collection, eventOf, fieldsOf, revisionOf, type CalendarStore, type Row } from '../adapters/store.mts';
+import { collection, eventOf, fieldsOf, type CalendarStore } from '../adapters/store.mts';
 import { localEntries, type LocalSources } from '../core/sources.mts';
-import { eventTiming } from '../core/timing.mts';
 
 export type CalendarCaller = Caller & { timeZone?: string };
 export type CalendarTrash = {
@@ -21,68 +21,65 @@ type Ports = {
   command: ReturnType<typeof defineCommand<CalendarCaller>>;
   stale(): Error;
   refuse(code: CalendarRefusal['code']): Error;
-  store: CalendarStore; trash: CalendarTrash; local: LocalSources;
+  store: CalendarStore; trash: CalendarTrash; local: LocalSources; carried: CalendarCarryOver;
   changed(): void; newId(): string;
   show(href: string | undefined, caller: CalendarCaller): void;
 };
 
 const systemZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-function eventLabel(row: Row, caller: CalendarCaller) {
-  if (row.all_day) return `${row.title}, ${row.start}`;
-  const timeZone = row.time_zone ?? caller.timeZone ?? systemZone();
-  const start = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone }).format(new Date(row.start));
-  return `${row.title}, ${start} (${timeZone})`;
+function eventLabel(event: CalendarEvent, caller: CalendarCaller) {
+  if (event.allDay) return `${event.title}, ${event.start}`;
+  const timeZone = event.timeZone ?? caller.timeZone ?? systemZone();
+  const start = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone }).format(new Date(event.start));
+  return `${event.title}, ${start} (${timeZone})`;
 }
 
-function findActive(store: CalendarStore, id: string) {
-  const row = store.get(id);
-  return row && !row.deleted ? row : undefined;
-}
+/** An edit merges over the saved event, so cleared text must be sent as empty to undo it. */
+const restoredFields = (event: CalendarEvent) => ({ ...fieldsOf(event), location: event.location ?? '', notes: event.notes ?? '' });
 
 function registerWrites({ registry, command, store, trash, changed, stale, refuse }: Ports) {
   const forTarget = ({ eventId, etag }: z.infer<typeof eventTarget>) => {
-    const row = findActive(store, eventId);
-    if (!row) throw refuse('NOT_FOUND');
-    if (revisionOf(row) !== etag) throw refuse('CHANGED');
-    return row;
+    const found = store.get(eventId);
+    if (!found) throw refuse('NOT_FOUND');
+    if (found.etag !== etag) throw refuse('CHANGED');
+    return found;
   };
-  const remove = (row: Row, caller: CalendarCaller) => {
-    trash.move(collection, [row.id], caller);
-    return trash.idFor(collection, row.id)!;
+  const remove = ({ id }: CalendarEvent, caller: CalendarCaller) => {
+    trash.move(collection, [id], caller);
+    return trash.idFor(collection, id)!;
   };
   const inverseTarget = (event: { eventId: string; etag: string }) => {
-    const row = findActive(store, event.eventId);
-    if (!row || revisionOf(row) !== event.etag) throw stale();
-    return row;
+    const found = store.get(event.eventId);
+    if (!found || found.etag !== event.etag) throw stale();
+    return found;
   };
 
   registry.register(command({
     id: 'calendar.create', risk: 'local-reversible', input: createEvent, output: localEvent,
-    description: 'Create and save a local event in the in-app Calendar.\nUse when: the user asks to add, schedule, or book an event, appointment, or meeting on the local Calendar.\nDon\'t use when: editing an existing event — use calendar.update instead; adding a to-do — use task.create instead; creating a reminder or recurring job — use schedule.create instead.\nArguments: title (1-160 chars), start (YYYY-MM-DD for all-day, local date-time in timeZone, or RFC 3339 timestamp with offset), optional end (exclusive; defaults to 1 hour for timed events or 1 day for all-day), optional location, notes, and IANA timeZone (defaults to workspace zone).\nReturns: LocalEvent with eventId, etag, title, start, end, allDay, and optional location, notes, timeZone; pass eventId and etag to calendar.update or calendar.delete.\nSide effects: inserts a row into difm_calendar_events and notifies the Calendar view (undoable); does NOT sync external calendars or create tasks or reminders.\nFails when: input schema fails (INPUT), a local wall-clock time falls in a DST gap (TIME_GAP) or ambiguous fold (TIME_AMBIGUOUS), end does not follow start or mixes date and timed formats (INVALID_SPAN), or an undo is running (BUSY).\nKeywords: add calendar event, schedule appointment, book meeting. Examples: "Put my dentist appointment on the calendar tomorrow at 3pm"; "Add an all-day holiday this Friday".',
-    apply: (input, caller) => {
+    description: 'Create and save a local event in the in-app Calendar.\nUse when: the user asks to add, schedule, or book an event, appointment, or meeting on the local Calendar.\nDon\'t use when: editing an existing event — use calendar.update instead; adding a to-do — use task.create instead; creating a reminder or recurring job — use schedule.create instead.\nArguments: title (1-160 chars), start (YYYY-MM-DD for all-day, local date-time in timeZone, or RFC 3339 timestamp with offset), optional end (exclusive; defaults to 1 hour for timed events or 1 day for all-day), optional location, notes, and IANA timeZone (defaults to workspace zone).\nReturns: LocalEvent with eventId, etag, title, start, end, allDay, and optional location, notes, timeZone; pass eventId and etag to calendar.update or calendar.delete.\nSide effects: inserts a row into agent_plugin_calendar_events and notifies the Calendar view (undoable); does NOT sync external calendars or create tasks or reminders.\nFails when: input schema fails (INPUT), a local wall-clock time falls in a DST gap (TIME_GAP) or ambiguous fold (TIME_AMBIGUOUS), end does not follow start or mixes date and timed formats (INVALID_SPAN), or an undo is running (BUSY).\nKeywords: add calendar event, schedule appointment, book meeting. Examples: "Put my dentist appointment on the calendar tomorrow at 3pm"; "Add an all-day holiday this Friday".',
+    apply: async (input, caller) => {
       const timeZone = input.timeZone ?? caller.timeZone ?? systemZone();
-      const row = store.create({ ...input, ...eventTiming(input, timeZone, refuse) });
+      const created = await store.create({ ...input, timeZone });
       changed();
-      return eventOf(row);
+      return eventOf(created);
     },
     inverse: (_, caller) => (event) => trashingInverse(`Event: ${event.title}`, () => { remove(inverseTarget(event), caller); }),
   }));
   registry.register(command({
     id: 'calendar.update', risk: 'local-reversible', input: updateEvent, output: localEvent,
-    description: 'Edit fields or reschedule an existing local Calendar event.\nUse when: the user wants to rename, move, extend, or update the location, notes, or time zone of a local Calendar event.\nDon\'t use when: creating a new event — use calendar.create instead; removing an event — use calendar.delete instead; moving a task due date — use calendar.moveTask instead.\nArguments: eventId and etag (from calendar.read or calendar.refresh), plus optional title, start (supply only start to move and preserve duration), end (supply both start and end to switch between timed and all-day), location, notes, and timeZone (defaults to workspace or existing event zone).\nReturns: updated LocalEvent with eventId, new etag, title, start, end, allDay, and optional location, notes, timeZone.\nSide effects: updates the row in difm_calendar_events, bumps its revision, and notifies the Calendar view (undoable); does NOT alter tasks, schedules, or external calendars.\nFails when: input is invalid (INPUT), the event is missing or trashed (NOT_FOUND), etag is stale (CHANGED), a local time hits a DST gap (TIME_GAP) or fold (TIME_AMBIGUOUS), or endpoints are invalid (INVALID_SPAN).\nKeywords: edit event, reschedule appointment, move meeting. Examples: "Move Friday lunch to 1pm"; "Update the address on tomorrow\'s dentist appointment".',
-    apply: ({ eventId, etag, ...changes }, caller) => {
-      const row = forTarget({ eventId, etag });
+    description: 'Edit fields or reschedule an existing local Calendar event.\nUse when: the user wants to rename, move, extend, or update the location, notes, or time zone of a local Calendar event.\nDon\'t use when: creating a new event — use calendar.create instead; removing an event — use calendar.delete instead; moving a task due date — use calendar.moveTask instead.\nArguments: eventId and etag (from calendar.read or calendar.refresh), plus optional title, start (supply only start to move and preserve duration), end (supply both start and end to switch between timed and all-day), location, notes, and timeZone (defaults to workspace or existing event zone).\nReturns: updated LocalEvent with eventId, new etag, title, start, end, allDay, and optional location, notes, timeZone.\nSide effects: updates the row in agent_plugin_calendar_events, bumps its revision, and notifies the Calendar view (undoable); does NOT alter tasks, schedules, or external calendars.\nFails when: input is invalid (INPUT), the event is missing or trashed (NOT_FOUND), etag is stale (CHANGED), a local time hits a DST gap (TIME_GAP) or fold (TIME_AMBIGUOUS), or endpoints are invalid (INVALID_SPAN).\nKeywords: edit event, reschedule appointment, move meeting. Examples: "Move Friday lunch to 1pm"; "Update the address on tomorrow\'s dentist appointment".',
+    apply: async ({ eventId, etag, ...changes }, caller) => {
+      const current = forTarget({ eventId, etag });
       const timeZone = changes.timeZone ?? (changes.start || changes.end ? caller.timeZone : undefined)
-        ?? row.time_zone ?? caller.timeZone ?? systemZone();
-      const fields: CalendarEventFields = { ...fieldsOf(row), ...changes, ...eventTiming(changes, timeZone, refuse, row) };
-      const next = store.update(row, fields);
+        ?? current.timeZone ?? caller.timeZone ?? systemZone();
+      const next = await store.update(current, { ...changes, timeZone });
       changed();
       return eventOf(next);
     },
     inverse: (input) => {
-      const previous = fieldsOf(forTarget(input));
-      return (event) => () => { store.update(inverseTarget(event), previous); changed(); };
+      const previous = restoredFields(forTarget(input));
+      return (event) => async () => { await store.update(inverseTarget(event), previous); changed(); };
     },
   }));
   registry.register(command({
@@ -90,7 +87,7 @@ function registerWrites({ registry, command, store, trash, changed, stale, refus
     riskFor: agentDestructive,
     approvalBinding: revisionBinding('1', 'calendar.delete', eventTarget, (input) => JSON.stringify(forTarget(input))),
     approval: (input, caller) => trashReview('event', eventLabel(forTarget(input), caller)),
-    description: 'Move a local Calendar event to Trash (after owner approval in chat).\nUse when: the user asks to cancel, delete, or remove a local Calendar event.\nDon\'t use when: rescheduling or editing an event — use calendar.update instead; removing a task or scheduled job — use task.delete or schedule.delete instead.\nArguments: eventId and etag (obtain current values from calendar.read or calendar.refresh).\nReturns: object with trashId (string) to pass to trash.restore if recovering it later.\nSide effects: marks the event deleted in difm_calendar_events and records a Trash entry (undoable or restorable via trash.restore); does NOT permanently purge it or affect tasks or schedules. Assistant calls ask the owner for approval first.\nFails when: input is invalid (INPUT), the event does not exist or is already trashed (NOT_FOUND), etag does not match the current revision (CHANGED), or an undo is in progress (BUSY).\nKeywords: delete event, cancel meeting, remove appointment. Examples: "Cancel tomorrow\'s dentist appointment"; "Delete the team sync from my calendar".',
+    description: 'Move a local Calendar event to Trash (after owner approval in chat).\nUse when: the user asks to cancel, delete, or remove a local Calendar event.\nDon\'t use when: rescheduling or editing an event — use calendar.update instead; removing a task or scheduled job — use task.delete or schedule.delete instead.\nArguments: eventId and etag (obtain current values from calendar.read or calendar.refresh).\nReturns: object with trashId (string) to pass to trash.restore if recovering it later.\nSide effects: marks the event deleted in agent_plugin_calendar_events and records a Trash entry (undoable or restorable via trash.restore); does NOT permanently purge it or affect tasks or schedules. Assistant calls ask the owner for approval first.\nFails when: input is invalid (INPUT), the event does not exist or is already trashed (NOT_FOUND), etag does not match the current revision (CHANGED), or an undo is in progress (BUSY).\nKeywords: delete event, cancel meeting, remove appointment. Examples: "Cancel tomorrow\'s dentist appointment"; "Delete the team sync from my calendar".',
     apply: (input, caller) => ({ trashId: remove(forTarget(input), caller) }),
     inverse: (_, caller) => ({ trashId }) => () => {
       if (!trash.restore([trashId], caller.actor).completed.length) throw stale();
@@ -178,18 +175,19 @@ function todayBounds(timeZone?: string) {
   return { start: midnight(day, utc), end: midnight(tomorrow, utc + 86_400_000), timeZone: zone, date: day };
 }
 
-function registerReads({ registry, command, store, local }: Ports, context: CalendarState) {
+function registerReads({ registry, command, store, local, carried }: Ports, context: CalendarState) {
+  const notice: Record<string, CalendarCarryOver> = carried.refused.length || carried.olderVersionChanged ? { carryOver: carried } : {};
   const read = (bounds: Bounds | null) => {
     const entries = bounds ? localEntries(local, bounds) : [];
-    if (bounds) entries.push(...store.list(bounds).map((row) => ({
-      ...eventOf(row), id: 'event:' + row.id, source: 'event' as const,
+    if (bounds) entries.push(...store.list(bounds).map((event) => ({
+      ...eventOf(event), id: 'event:' + event.id, source: 'event' as const,
     })));
-    return { bounds, entries, canCreate: true, canUpdate: true };
+    return { bounds, entries, canCreate: true, canUpdate: true, ...notice };
   };
   const target = (input: z.infer<typeof readCalendar>) => 'start' in input ? input : input.bounds ?? context.range?.bounds ?? null;
   registry.register(command({
     id: 'calendar.read', risk: 'read', input: readCalendar, output: z.json(),
-    description: 'Read local Calendar events, task due dates, and scheduled job occurrences for a date range.\nUse when: checking what is on the user\'s Calendar or getting eventId and etag before calling calendar.update or calendar.delete.\nDon\'t use when: needing only today\'s compact event rows for a DataTable — use calendar.today instead; reading only UI state — use calendar.context instead; updating the published visible range — use calendar.range instead.\nArguments: either direct bounds { start, end, timeZone? } or { bounds?: { start, end, timeZone? } }; start and end are RFC 3339 timestamps with explicit offsets (exclusive end, at most 50 days); omit bounds to use the visible range.\nReturns: object with bounds, entries (local events with eventId/etag/id/source:"event", tasks with taskId/source:"task", and schedules with scheduleId/source:"schedule"), canCreate, and canUpdate.\nSide effects: none (read-only); does NOT navigate or modify stored records.\nFails when: timestamps lack offsets, end is not after start, range exceeds 50 days, or timeZone is invalid (INPUT).\nKeywords: check calendar, list events, view schedule. Examples: "What is on my calendar this week?"; "Am I free tomorrow afternoon?".',
+    description: 'Read local Calendar events, task due dates, and scheduled job occurrences for a date range.\nUse when: checking what is on the user\'s Calendar or getting eventId and etag before calling calendar.update or calendar.delete.\nDon\'t use when: needing only today\'s compact event rows for a DataTable — use calendar.today instead; reading only UI state — use calendar.context instead; updating the published visible range — use calendar.range instead.\nArguments: either direct bounds { start, end, timeZone? } or { bounds?: { start, end, timeZone? } }; start and end are RFC 3339 timestamps with explicit offsets (exclusive end, at most 50 days); omit bounds to use the visible range.\nReturns: object with bounds, entries (local events with eventId/etag/id/source:"event", tasks with taskId/source:"task", and schedules with scheduleId/source:"schedule"), canCreate, canUpdate, and, only when something needs attention, carryOver { refused: saved events that could not be carried over, each with title and reason; olderVersionChanged: true when an older app version changed its own calendar afterwards, and those changes are not shown here } — tell the user about either.\nSide effects: none (read-only); does NOT navigate or modify stored records.\nFails when: timestamps lack offsets, end is not after start, range exceeds 50 days, or timeZone is invalid (INPUT).\nKeywords: check calendar, list events, view schedule. Examples: "What is on my calendar this week?"; "Am I free tomorrow afternoon?".',
     apply: (input) => read(target(input)),
   }));
   registry.register(command({
@@ -220,8 +218,8 @@ function registerReads({ registry, command, store, local }: Ports, context: Cale
     },
   }));
   return { read, findEvent: (id: string) => {
-    const row = findActive(store, id.replace(/^event:/u, ''));
-    return row && eventOf(row);
+    const event = store.get(id.replace(/^event:/u, ''));
+    return event && eventOf(event);
   } };
 }
 

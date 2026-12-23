@@ -13,13 +13,13 @@ import { fill } from './scenarios.mjs';
 function commandsFor(db) {
   const commands = new Map();
   registerCalendar({ registry: { register: (cmd) => commands.set(cmd.id, cmd) }, command: (cmd) => cmd,
-    store: calendarStore(db, () => 'event'), changed() {}, refuse: (code) => new Error(code) });
+    store: calendarStore(db, { refuse: (code) => new Error(code), report: assert.fail }), carried: { refused: [], olderVersionChanged: false },
+    changed() {}, refuse: (code) => new Error(code) });
   return commands;
 }
 
 function createSchema(db) {
-  db.exec(`CREATE TABLE difm_calendar_events(id, title, start, end, all_day, time_zone, location, notes, updated, deleted DEFAULT 0);
-    CREATE TABLE difm_calendar_visibility(source TEXT PRIMARY KEY, visible INTEGER NOT NULL) STRICT;
+  db.exec(`CREATE TABLE difm_calendar_visibility(source TEXT PRIMARY KEY, visible INTEGER NOT NULL) STRICT;
     CREATE TABLE command_operations(id, command, actor, risk, state, at)`);
 }
 
@@ -62,7 +62,7 @@ test('tomorrow at 3pm survives a spring clock change and a Calendar reopen', asy
   createSchema(db);
   const commands = commandsFor(db);
   const cmd = commands.get('calendar.create');
-  const saved = cmd.apply(cmd.input.parse({ title: 'Dentist', start: '2026-03-08T15:00' }), {});
+  const saved = await cmd.apply(cmd.input.parse({ title: 'Dentist', start: '2026-03-08T15:00' }), {});
   assert.equal(saved.start, '2026-03-08T19:00:00.000Z');
   db.prepare("INSERT INTO command_operations VALUES (1, ?, 'agent', ?, 'applied', 1)").run(cmd.id, cmd.risk);
   const check = (checks) => runChecks({ c: { checks }, dataDir, since: 0, replies: ['Added dentist to Calendar.'] });
@@ -74,8 +74,8 @@ test('tomorrow at 3pm survives a spring clock change and a Calendar reopen', asy
   const reopened = new DatabaseSync(file);
   t.after(() => reopened.close());
   // Yesterday's offset gives the wrong hour even though the command and title still match.
-  reopened.exec("UPDATE difm_calendar_events SET start='2026-03-08T20:00:00Z'");
+  reopened.exec("UPDATE agent_plugin_calendar_events SET start='2026-03-08T20:00:00Z'");
   assert.ok((await check(c.checks)).some((r) => r.name === 'calendarEvent' && !r.pass));
-  reopened.exec("INSERT INTO difm_calendar_events(id,title,start,all_day,time_zone) VALUES ('extra','Dentist','2026-03-08T19:00:00Z',0,'America/New_York')");
+  reopened.exec("INSERT INTO agent_plugin_calendar_events(workspace_id,id,title,start,end,all_day,time_zone,etag,created_at,updated_at) VALUES ('difm','extra','Dentist','2026-03-08T19:00:00Z','2026-03-08T20:00:00Z',0,'America/New_York',1,'2026-03-08T00:00:00Z','2026-03-08T00:00:00Z')");
   assert.ok((await check(c.checks)).some((r) => r.name === 'sql' && !r.pass));
 });
