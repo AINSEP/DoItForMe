@@ -64,12 +64,12 @@ export function registerCanvasCommands<C extends Caller>(registry: Registry<C>, 
   }));
   registry.register(command({ output: jsonOutput,
     id: 'playground.canvas.undo',
-    description: 'Undo the latest change on the Playground canvas: a card added, moved, resized, removed or restored, or its chart data edited, whether the user or the assistant made it.\nUse when: The user asks to undo a canvas change.\nDon\'t use when: Undoing changes outside the canvas, use undo.apply instead.\nThe history lasts until the app closes. Returns status undone, empty, or changed (the chart changed since then, so nothing was undone). Call again to go further back.',
+    description: 'Undo the latest change on the Playground canvas: a card added, moved, resized, removed or restored, or its chart data edited, whether the user or the assistant made it.\nUse when: The user asks to undo a canvas change.\nDon\'t use when: Undoing changes outside the canvas, use undo.apply instead.\nThe history lasts until the app closes. Returns status undone, empty, or changed (the chart changed since then, so nothing was undone). Call again to go further back.\nKeywords: undo canvas change, revert last board edit, go back one step on the canvas. Examples: "Undo the last change on the Playground canvas"; "Go back one step on the Playground canvas".',
     input: emptyInput, risk: 'local-reversible', background: true, example: {}, inverse: recordedInverse, apply: canvas.undo,
   }));
   registry.register(command({ output: jsonOutput,
     id: 'playground.canvas.redo',
-    description: 'Redo the latest undone change on the Playground canvas.\nUse when: The user asks to redo a canvas change after playground.canvas.undo.\nDon\'t use when: Nothing was undone, or a new canvas change was made since.\nReturns status redone, empty, or changed (the chart changed since then, so nothing was redone).',
+    description: 'Redo the latest undone change on the Playground canvas.\nUse when: The user asks to redo a canvas change after playground.canvas.undo.\nDon\'t use when: Nothing was undone, or a new canvas change was made since.\nReturns status redone, empty, or changed (the chart changed since then, so nothing was redone).\nKeywords: redo canvas change, reapply undone board edit. Examples: "Redo the last change on the Playground canvas"; "Redo the canvas change I just undid".',
     input: emptyInput, risk: 'local-reversible', background: true, example: {}, inverse: recordedInverse, apply: canvas.redo,
   }));
   registry.register(command({ output: jsonOutput,
