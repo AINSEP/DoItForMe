@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { eventLinkId, eventLinkRequest } from '@difm/tasks';
+import { eventLinkId, eventLinkRequest, eventLinkTarget } from '@difm/tasks';
 import { bindEventLinkSettings, type TaskService } from '@difm/tasks/adapters';
 import { registerEventLinkCommands } from '@difm/tasks/tools';
 import { eventLinkChannel, eventLinkRevealChannel } from '../../../contracts/event-links.ts';
@@ -13,8 +13,7 @@ export function mountEventLinkSettings({ ipc, registry, tasks, runtime, vault, c
   runtime: ReturnType<typeof bindTaskEventLinks>; vault: ReturnType<typeof bindEventLinkVault>; changed: () => void; nativeReveal: boolean;
 }) {
   const settings = bindEventLinkSettings({ ...runtime, vault, newId: randomUUID,
-    targets: () => tasks.types.list().filter(({ enabled }) => enabled).map(({ id, name, fields }) =>
-      ({ id, name, priority: fields.some(({ key }) => key === 'priority') })),
+    targets: () => tasks.types.list().filter(({ enabled }) => enabled).map(eventLinkTarget),
     unavailable: () => runtime.listener.problem() !== null,
     changed: () => { runtime.listener.sync(); changed(); },
   });

@@ -26,7 +26,7 @@ export function EventLinksEditor({ ui, targets, save, close }: {
   const { WorkspaceDialog, DialogForm, useT } = ui;
   const t = useT();
   const [targetId, setTarget] = useState(targets[0]?.id ?? '');
-  const priority = targets.find(({ id }) => id === targetId)?.priority;
+  const target = targets.find(({ id }) => id === targetId);
   return <WorkspaceDialog title={t(copy.create)} onClose={close} iconClose>
     <DialogForm onSubmit={(event) => { event.preventDefault(); save(formConfig(new FormData(event.currentTarget))); }}
       actions={<button className="difm-button is-primary" type="submit" disabled={!targetId}>{t(copy.create)}</button>}>
@@ -41,7 +41,7 @@ export function EventLinksEditor({ ui, targets, save, close }: {
         <label>{t(copy.titleField)}<input name="title" required maxLength={120} defaultValue="title" /></label>
         <label>{t(copy.detailsField)}<input name="details" maxLength={120} /></label>
         <label>{t(copy.fallback)}<input name="fallback" required maxLength={120} /></label>
-        {priority && <label>{t(copy.priority)}<select name="priority">
+        {target?.priority && <label>{t(copy.priority)}<select name="priority" required={target.priorityRequired}>
           <option value="">{t(copy.none)}</option><option value="low">{t(copy.low)}</option>
           <option value="normal">{t(copy.normal)}</option><option value="high">{t(copy.high)}</option>
         </select></label>}

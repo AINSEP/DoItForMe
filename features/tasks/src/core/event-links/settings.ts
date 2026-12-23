@@ -29,7 +29,19 @@ export const eventLinkRequest = z.discriminatedUnion('action', [
 export type EventLinkConfig = z.output<typeof eventLinkConfig>;
 export type EventLinkChange = z.output<typeof eventLinkChange>;
 export type EventLinkDisposition = z.output<typeof eventLinkDisposition>;
-export type EventLinkTarget = { id: string; name: string; priority: boolean };
+export type EventLinkTarget = { id: string; name: string; priority: boolean; priorityRequired?: boolean };
+
+/** A target with the labels of the required fields no event can fill. Offer it only when there are none. */
+export type EventLinkTargetCheck = EventLinkTarget & { missing: readonly string[] };
+
+// The field map fills the title, the details and the default priority. No other task field has a source.
+export function eventLinkTarget({ id, name, fields }: {
+  id: string; name: string; fields: readonly { key: string; label: string; required?: boolean }[];
+}): EventLinkTargetCheck {
+  const priority = fields.find(({ key }) => key === 'priority');
+  return { id, name, priority: Boolean(priority), ...(priority?.required && { priorityRequired: true }),
+    missing: fields.filter(({ key, required }) => required && key !== 'priority').map(({ label }) => label) };
+}
 export type EventLinkOverview = {
   targets: EventLinkTarget[];
   links: (EventLink & { address: string; targetName: string; unseen: boolean; overlap: boolean; pending: number; note?: string })[];

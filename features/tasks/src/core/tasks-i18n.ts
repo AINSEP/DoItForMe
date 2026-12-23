@@ -194,6 +194,8 @@ export const eventLinkCopy = {
   eventRow: 'Event',
   eventsRow: 'Waiting and failed events',
   untitledEvent: 'Untitled event',
+  unfillableTarget: '{name} cannot take incoming events. An event cannot fill its required fields: {fields}.',
+  priorityNeeded: '{name} requires a priority. Choose a default priority for the link.',
   approvalTarget: 'Board or list',
   name: 'Link name',
   target: 'Task board or list',

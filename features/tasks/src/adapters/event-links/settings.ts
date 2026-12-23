@@ -1,6 +1,6 @@
 import { eventLinkCopy } from '../../core/tasks-i18n.ts';
 import { CommandRefusal } from '@difm/commands';
-import type { EventLinkChange, EventLinkConfig, EventLinkDisposition, EventLinkDispositionResult, EventLinkOverview, EventLinkTarget } from '../../core/event-links/settings.ts';
+import type { EventLinkChange, EventLinkConfig, EventLinkDisposition, EventLinkDispositionResult, EventLinkOverview, EventLinkTargetCheck } from '../../core/event-links/settings.ts';
 import type { bindIncomingEvents } from './events.ts';
 import type { bindEventLinks, SavedEventLink } from './links.ts';
 
@@ -14,7 +14,7 @@ type Vault = {
 };
 type Ports = {
   links: ReturnType<typeof bindEventLinks>; events: ReturnType<typeof bindIncomingEvents>; vault: Vault;
-  targets: () => EventLinkTarget[]; newId: () => string; address: (id: string) => string;
+  targets: () => EventLinkTargetCheck[]; newId: () => string; address: (id: string) => string;
   unavailable: () => boolean; changed: () => void;
 };
 
@@ -34,6 +34,18 @@ function retryResult(id: string, reason: keyof typeof retryFailures | undefined)
   return { id, action: 'retry', created: !reason, ...(reason && { message: retryFailures[reason] }) };
 }
 
+function checkTarget(target: EventLinkTargetCheck | undefined, priority: EventLinkConfig['priority']) {
+  if (!target || (priority && !target.priority)) throw new CommandRefusal('INPUT');
+  if (target.missing.length) {
+    throw new CommandRefusal('INPUT', eventLinkCopy.unfillableTarget.replace('{name}', target.name).replace('{fields}', target.missing.join(', ')));
+  }
+  if (target.priorityRequired && !priority) throw new CommandRefusal('INPUT', eventLinkCopy.priorityNeeded.replace('{name}', target.name));
+}
+
+function offered(targets: EventLinkTargetCheck[]) {
+  return targets.filter(({ missing }) => !missing.length).map(({ missing: _missing, ...target }) => target);
+}
+
 function bindLinkManagement({ links, vault, newId, changed, targets }: Ports) {
   const getLink = (id: string) => {
     const link = links.findLink(id);
@@ -50,8 +62,7 @@ function bindLinkManagement({ links, vault, newId, changed, targets }: Ports) {
   return {
     getLink, targetName,
     create: (config: EventLinkConfig) => safe(async () => {
-      const target = targets().find(({ id }) => id === config.targetId);
-      if (!target || (config.priority && !target.priority)) throw new CommandRefusal('INPUT');
+      checkTarget(targets().find(({ id }) => id === config.targetId), config.priority);
       const id = newId();
       await vault.create(id, config.profile);
       try { links.add(id, config); } catch (error) {
@@ -94,7 +105,7 @@ export function bindEventLinkSettings(ports: Ports) {
         ...(link.profile === 'github' && { note: eventLinkCopy.githubDuplicates }),
       })));
       const attention = events.attention().map(({ details: _details, title, ...event }) => ({ ...event, title: owner ? title : null }));
-      return { links: saved, targets: targets(), attention, listenerUnavailable: unavailable() };
+      return { links: saved, targets: offered(targets()), attention, listenerUnavailable: unavailable() };
     }),
     event: ({ id, action }: EventLinkDisposition): Promise<EventLinkDispositionResult> => safe(async () => {
       const handled = action === 'retry' ? events.retry(id) : events.dismiss(id);
