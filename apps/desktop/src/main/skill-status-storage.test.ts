@@ -31,7 +31,11 @@ void test('skill status looks up only a completed reply from the requested live 
   assert.equal(conversations.completedReplyRun(reference), reference.runId);
   assert.equal(conversations.completedReplyRun({ ...reference, runId: 'old', replyId: `message-${samples - 1}` }), reference.runId);
   assert.equal(conversations.completedReplyRun({ ...reference, runId: 'cancelled' }), null);
-  assert.equal(conversations.completedReplyRun({ conversationId: 'hidden-chat', runId: 'hidden-run' }), null);
+  // A chat that cannot be read fails the same way as loading its transcript does.
+  for (const conversationId of ['hidden-chat', 'missing-chat']) {
+    await assert.rejects(conversations.loadMessages({ conversationId }), /This conversation is unavailable\./u);
+    assert.throws(() => conversations.completedReplyRun({ conversationId, runId: 'hidden-run' }), /This conversation is unavailable\./u);
+  }
   if (!process.env.DIFM_BENCH_SKILL_STATUS) return;
   for (let trial = 0; trial < 5; trial++) {
     const start = performance.now();

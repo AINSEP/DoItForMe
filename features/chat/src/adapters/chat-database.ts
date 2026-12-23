@@ -100,7 +100,7 @@ function bindConversations({ db, store, migrationError, upgrades, liveChat, isBr
   };
   const completedReplyRun = bindCompletedReply(db, liveChat);
   return {
-    completedReplyRun: (input) => { requireHistory(); return completedReplyRun(input); },
+    completedReplyRun: (input) => { requireHistory(); requireVisible(input.conversationId); return completedReplyRun(input); },
     ...gapStore({ db, isBrowserTool }),
     list: async () => { requireHistory(); return redactData((await store.list()).filter(({ id }) => visible.get(id))); },
     create: () => { requireHistory(); return store.create({ id: newId() }); },
