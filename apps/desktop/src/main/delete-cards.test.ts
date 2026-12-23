@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { registerActivityHistory, registerSavedChartCommands } from '@difm/admin/tools';
 import { CommandRegistry, defineCommand } from '@difm/commands';
 import { registerChatCommands, registerMemoryActions } from '@difm/chat/tools';
-import { bindIntegrationCommands } from '@difm/extensions/tools';
+import { bindIntegrationCommands, bindPackageCommands } from '@difm/extensions/tools';
 import { notesCatalog, officeCatalog } from '@difm/notes-office/tools';
 import { registerScheduleCatalog } from '@difm/tasks/tools';
 import { buildViewTools, registerViewCommands } from '@difm/views-design/tools';
@@ -56,6 +56,10 @@ const cases: Case[] = [
   { id: 'integration.remove', title: 'Move integration to Trash?', name: /Weather feed/u, input: { id: 'weather' },
     bind: (registry, trashed) => bindIntegrationCommands(ports({ registry, trash: { move: trashed },
       mcp: { list: () => [{ id: 'weather', label: 'Weather feed', pluginManaged: false }], disconnectServer: () => {} } })) },
+  { id: 'plugin.saveNotes', title: 'Move plugin notes to Trash?', name: /Notes of weather/u, input: { id: 'weather', content: '' },
+    bind: (registry, trashed) => bindPackageCommands(ports({ registry, mcp: {}, changed: () => {}, setup: {}, packages: {
+      enabled: () => true, notes: () => 'Check the pier forecast', saveNotes: trashed,
+      get: () => ({ root: 'r', digest: 'd', version: '1', enabled: true }) } })) },
   { id: 'doc.trash', title: 'Move document to Trash?', name: /Lease draft/u, input: { officeId: uuid, revision: 1, trashed: true },
     bind: (registry, trashed) => office(registry, trashed, 'doc.trash') },
   { id: 'page.manage', title: 'Move page to Trash?', name: /Budget/u, input: { action: 'trash', id: uuid, revision: 1, trashed: true },

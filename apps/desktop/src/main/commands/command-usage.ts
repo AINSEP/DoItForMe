@@ -240,7 +240,7 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'plugin.remove': 'Uninstall a non-bundled package. Tasks, notes, and local improvements are kept. Requires approval.',
   'plugin.load': 'Load task guidance for the current run using the plugin ID from plugin.searchLocal. Specify a skill or file to narrow the request.',
   'plugin.readFile': 'Read effective text from an enabled plugin. Check truncated before relying on the entire file.',
-  'plugin.saveNotes': 'Save plugin-wide notes for an enabled plugin. Limit content to 16,000 characters.',
+  'plugin.saveNotes': 'Save plugin-wide notes for an enabled plugin. Limit content to 16,000 characters. Blank content moves existing notes to Trash and requires approval.',
   'plugin.saveImprovement': 'Save a file-specific improvement for an enabled plugin. Skill changes require owner review in Skills.',
   'plugin.trashData': 'Move tasks and saved answers to Trash after the owner explicitly asks to remove plugin data. Requires approval.',
   'plugin.removeImprovement': 'Request approval to remove a single file improvement while keeping the plugin installed.',
