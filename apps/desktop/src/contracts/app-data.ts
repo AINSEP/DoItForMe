@@ -19,7 +19,7 @@ export const displaySettings = z.object({
   chatHistoryOpen: z.boolean(),
   /** Closing the assistant panel stops the running answer. Unset is off. */
   stopOnExit: z.boolean().optional(),
-  /** The assistant chat's choice to use multiple agents. Unset means not chosen, not off: no default is decided. */
+  /** The assistant chat's choice to use multiple agents. Unset is on. Saved only: nothing acts on it yet. */
   multipleAgents: z.boolean().optional(),
   sidebarCollapsed: z.boolean().optional(),
   sidebarFilesPinned: z.boolean().optional(),
