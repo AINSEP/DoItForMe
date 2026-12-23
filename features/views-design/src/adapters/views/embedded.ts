@@ -174,18 +174,25 @@ export function bindEmbeddedEditors(ports: Ports & { report?: ViewFailure }) {
   const open = openEditor(ports, engine, office, reveals);
   const execute = executeEdit(ports, engine, open, { select, reveals }, office);
   const download = downloads(ports);
-  const exportFile = async (input: Omit<EditorExport, 'type'>) => {
-    const { block, state } = await open(input);
-    if (state.revision !== input.revision) throw staleEditor();
-    if (state.pending) throw new ToolInputError({ message: 'The owner must review pending suggestions before exporting.' });
-    const content = engine.acceptedContent(block.key, state);
-    const file = await download(block, content, input.format, input.sheet);
+  const exportSource = async (address: EditorAddress) => {
+    const { block, state } = await open(address);
     const validateRevision = () => {
-      assertTarget(ports, office, input, block);
+      assertTarget(ports, office, address, block);
       if (engine.get(block.key)?.revision !== state.revision) throw staleEditor();
     };
-    validateRevision();
-    return { file, pendingSuggestions: state.pending, validateRevision };
+    // Only accepted text is written: suggestions waiting for review never leave the editor.
+    const write = async (format: EditorExport['format'], sheet?: string) => {
+      const file = await download(block, engine.acceptedContent(block.key, state), format, sheet);
+      validateRevision();
+      return file;
+    };
+    return { kind: block.component, revision: state.revision, pendingSuggestions: state.pending, write, validateRevision };
+  };
+  const exportFile = async (input: Omit<EditorExport, 'type'>) => {
+    const source = await exportSource(input);
+    if (source.revision !== input.revision) throw staleEditor();
+    if (source.pendingSuggestions) throw new ToolInputError({ message: 'The owner must review pending suggestions before exporting.' });
+    return { file: await source.write(input.format, input.sheet), validateRevision: source.validateRevision };
   };
   const request = async (input: Request) => {
     if (input.type === 'editorPatch') return execute({ address: input, revision: input.revision, patch: input.patch });
@@ -202,7 +209,7 @@ export function bindEmbeddedEditors(ports: Ports & { report?: ViewFailure }) {
     return office.request(command, async (id) => (await open({ id })).state);
   };
   const importDocuments = bindDocumentImports({ files: ports.files, changed: ports.changed, open, execute, office });
-  return { open, execute, request, exportFile, officeRequest, createDocument: office.createDocument, importDocuments, officeItem: office.get, findOfficeItem: office.find,
+  return { open, execute, request, exportFile, exportSource, officeRequest, createDocument: office.createDocument, importDocuments, officeItem: office.get, findOfficeItem: office.find,
     pendingEdits: engine.pendingEdits, selection: (address: EditorAddress, revision: number) => selected(select, address, revision),
   };
 }
