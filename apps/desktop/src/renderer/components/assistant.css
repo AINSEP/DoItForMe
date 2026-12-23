@@ -26,6 +26,7 @@
 .difm-chat-note { margin: 0; color: var(--muted); font-size: var(--text-sm); }
 .difm-chat-conversation > .difm-chat-note, .difm-chat-notices > .difm-chat-note { margin: var(--space-2) var(--space-4); }
 .difm-chat-notices:empty { display: none; }
+.difm-chat-notices > .difm-button { margin: 0 0 var(--space-3) var(--space-3); }
 
 .difm-chat .jini-chat-pane { display: flex; flex: 1; flex-direction: column; min-height: 0; }
 .difm-chat .jini-chat-pane__error {

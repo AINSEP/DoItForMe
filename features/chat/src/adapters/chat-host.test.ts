@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { it } from 'node:test';
-import { fastApiId } from '@difm/contracts';
+import { fastApiId, rememberSecret } from '@difm/contracts';
 import { bindChatExecutor, hostRunPorts } from './chat-host.ts';
 
 it('gives the agent executor the reporter, so CLI pipe failures are recorded', () => {
@@ -9,6 +9,14 @@ it('gives the agent executor the reporter, so CLI pipe failures are recorded', (
   const ports = hostRunPorts({ runtime, workDir: '/unused', eventLog: {} as Parameters<typeof hostRunPorts>[0]['eventLog'], isolateBrowser: false,
     usesScopedChatMcp: () => false, requireGeminiTools: () => undefined, reporter });
   assert.equal(ports.executorOptions.reporter, reporter);
+});
+
+it('lets the run lifecycle mask saved values before it cuts a failure text', async () => {
+  rememberSecret('saved-host-value-55120');
+  const runtime = { bindings: { strategies: {} }, hostEnv: {}, execution: {} } as unknown as Parameters<typeof hostRunPorts>[0]['runtime'];
+  const ports = hostRunPorts({ runtime, workDir: '/unused', eventLog: {} as Parameters<typeof hostRunPorts>[0]['eventLog'], isolateBrowser: false,
+    usesScopedChatMcp: () => false, requireGeminiTools: () => undefined, reporter: { record: () => ({ errorId: '' }) } });
+  assert.ok((await ports.lifecycleOptions?.readExactSecrets?.({ runId: 'run' }))?.includes('saved-host-value-55120'));
 });
 
 it('puts what was learned after planning in front of the prompt', async () => {

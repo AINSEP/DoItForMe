@@ -10,6 +10,13 @@ export function isProviderModel(id?: string) {
   return Boolean(id && /^[^/\s]+\/[^\s]+$/u.test(id));
 }
 
+/** Only OpenCode's own free models run in an isolated configuration, which is what lets them use the app's tools. */
+export function isAppToolOpenCodeModel(model?: string) {
+  return Boolean(model?.startsWith('opencode/') && isFreeModel({ id: model }));
+}
+
+export const managedOpenCodeNotice = 'This computer has a managed OpenCode configuration, so free OpenCode models cannot run with the app’s tools here. Choose another model or engine.';
+
 function openCodeChoices(agents: DesktopAgentSummary[]) {
   return agents.find(({ id }) => id === 'opencode')?.models ?? [];
 }

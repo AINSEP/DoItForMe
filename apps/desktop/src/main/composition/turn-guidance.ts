@@ -45,6 +45,7 @@ export function collectTurnGuidance(calendar?: CalendarTurnRouting) {
     resultPage: NAVIGATION_TURN_GUIDANCE + viewTurnGuidance.result,
     pageForm: viewTurnGuidance.form,
     background: extensionTurnGuidance.background,
+    sourceRead: extensionTurnGuidance.sourceRead,
     actionRoute: extensionTurnGuidance.actionRoute,
   };
 }

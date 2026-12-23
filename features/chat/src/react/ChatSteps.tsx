@@ -2,6 +2,7 @@ import type { ChatMessage } from '@jini-ai/chat';
 import { TodoCard, usePinnedTodos } from '@jini-ai/chat/react';
 import type { useT } from '@jini-ai/ui';
 import { useMemo } from 'react';
+import '@jini-ai/chat/react/styles/todo-card.css';
 import './chat-steps.css';
 
 type StepsInput = { messages: readonly ChatMessage[]; useT: typeof useT; useSteps?: typeof useReplySteps };

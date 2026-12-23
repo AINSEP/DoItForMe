@@ -2,7 +2,7 @@ import { backgroundBrowserAccess } from './background-browser.ts';
 import { COMMAND_SURFACE_GUIDANCE } from '@jini-ai/mcp';
 import { claudeChromeRunOptions, type EvalBrowser, type PhoneScope, type RunWorkspaceState } from '@difm/contracts';
 import { browserRunGuidance, selectBrowserControl, type BrowserAvailability } from './desktop-browser-policy.ts';
-import { chatEngineOptions, scopedToolsAvailable, usesScopedChatMcp } from '@difm/chat';
+import { chatEngineOptions, openCodeRunOptions, scopedToolsAvailable, usesScopedChatMcp } from '@difm/chat';
 export { desktopToolProfile, backgroundToolProfile, usesScopedChatMcp } from '@difm/chat';
 import { activeWorkspaceFiles, workspaceFileGrants } from './workspace-files.ts';
 import type { AssistantContext } from '../contracts/assistant-context.ts';
@@ -18,7 +18,13 @@ import { describeWorkspace, type WorkspaceContext } from '../contracts/workspace
 import type { TurnGuidance } from './composition/turn-guidance.ts';
 import { canAskDesktopChoice } from './desktop-ask-choice.ts';
 
-function memoryGuidanceFor(agent: { id: string }) {
+const noAppTools = 'Do It For Me’s app tools are not available with this OpenCode model. When asked to do or look up something in the app, say so plainly and suggest a free OpenCode model, Claude Code or Codex.';
+
+function toollessGuidance(agentId: string, routing: TurnGuidance) {
+  return [routing.attachments, agentId === 'opencode' && noAppTools].filter(Boolean).join(' ');
+}
+
+function memoryGuidanceFor(agent: { id: string; model?: string }) {
   return scopedToolsAvailable(agent) ? memoryToolGuidance : '';
 }
 
@@ -108,13 +114,20 @@ type TurnPolicy = AssistantHostRequired<DesktopRunScope, null, never>['turn'];
 type ChatPlan = Pick<Parameters<TurnPolicy['plan']>[0], 'input' | 'workDir' | 'scope'> & { path?: string };
 type ChatPlanPorts = { routing: TurnGuidance; evalBrowser?: EvalBrowser; toolIds: readonly string[]; pluginGuidance: (scope: DesktopRunScope) => string };
 
+/** What an unattended run needs besides its request: the current time, calendar use and public sources. */
+function backgroundGuidance(scope: DesktopRunScope, routing: TurnGuidance) {
+  return [routing.background, routing.calendar({ timeZone: scope.workspace?.timeZone }),
+    // The phone system prompt already names the source reader, and only a schedule leaves out scheduling.
+    !scope.phone && routing.sourceRead, !scope.scheduled && routing.schedule].filter(Boolean).join(' ');
+}
+
 /** Scoped schedules and paired messages may invoke background plugin actions. Paid actions still ask the owner. */
 function withBackgroundTools({ plan, scope, pluginGuidance, routing }: Omit<ChatPlanPorts, 'toolIds'> & { plan: TurnPlan; scope: DesktopRunScope }): TurnPlan {
   const background = (scope.scheduled || scope.channelMessage) && scope.toolProfile === 'full';
   if (!background && !scope.phone) return plan;
   return { ...plan, runOptions: { ...plan.runOptions,
     ...(background ? { allowedTools: ['mcp__jini__*'] } : {}),
-    systemPromptOverlay: plan.runOptions?.systemPromptOverlay + routing.background + (scope.scheduled ? '' : routing.schedule) + pluginGuidance(scope) } };
+    systemPromptOverlay: plan.runOptions?.systemPromptOverlay + backgroundGuidance(scope, routing) + pluginGuidance(scope) } };
 }
 
 function refreshInPrompt(agentId: string, scope: DesktopRunScope | null) {
@@ -144,8 +157,8 @@ function resumedChatOverlay(scopedMcp: boolean, clarification: string, currentCo
   return [clarification, routing.trash, scopedMcp && routing.pdfSigning, ...currentContext].filter(Boolean).join('\n\n');
 }
 
-export function usesDesktopBrowser({ id }: { id: string }) {
-  return usesScopedChatMcp({ id });
+export function usesDesktopBrowser(agent: { id: string; model?: string }) {
+  return usesScopedChatMcp(agent);
 }
 
 function interactivePageGuidance(scope: DesktopRunScope | null, scopedMcp: boolean, routing: TurnGuidance) {
@@ -167,20 +180,21 @@ function bindChatPlan({ toolIds, pluginGuidance, skillInventory, evalBrowser, ro
   const toolNames = createToolNameMap({ toolIds });
   const approvedTools = [...(!evalBrowser ? ['WebSearch'] : []), ...toolIds.map((toolId) => `mcp__jini__${toolNames.wireNameFor({ toolId }) ?? toolId}`), ...['execute_delegated_tool', 'execute_readonly_delegated_tool', 'search_tools', 'describe_tool', 'read_tool_result'].map((name) => `mcp__jini__${name}`)];
   return ({ input, workDir, scope, path }: ChatPlan): TurnPlan => {
-    const scopedMcp = scopedToolsAvailable({ id: input.agentId });
-    const memoryGuidance = memoryGuidanceFor({ id: input.agentId });
+    const agent = { id: input.agentId, model: scope?.model };
+    const scopedMcp = scopedToolsAvailable(agent);
+    const memoryGuidance = memoryGuidanceFor(agent);
     const currentContext = chatTurnContext(scope, scopedMcp, routing, evalBrowser);
     // Resumed engines retain their earlier system prompt. Include the current list in each turn's context.
     if (scopedMcp && !evalBrowser?.ainsep) currentContext.push(skillInventory());
     const guidance = scopedMcp
       ? `${COMMAND_SURFACE_GUIDANCE} ${routing.approvals} ${routing.download} ${routing.pdfSigning}`
-      : routing.attachments;
+      : toollessGuidance(input.agentId, routing);
     return {
       prompt: input.prompt, cwd: workDir, auditLocation: 'desktop-chat', allowPersonalMcpSetup: input.agentId === 'antigravity',
       runOptions: {
         permissionMode: 'restricted' as const, credentialEnv: path ? { PATH: path } : {},
         resumeSessionId: scope?.resumeSessionId,
-        ...chatEngineOptions({ agentId: input.agentId, approvedTools, evalBrowser, ...chatBrowserOptions(scope, evalBrowser) }),
+        ...chatEngineOptions({ agentId: input.agentId, model: scope?.model, approvedTools, evalBrowser, ...chatBrowserOptions(scope, evalBrowser) }),
         systemPromptOverlay: chatOverlay({ agentId: input.agentId, scope, scopedMcp, guidance, currentContext, memoryGuidance, pluginGuidance, routing, isolated: Boolean(evalBrowser?.ainsep) }),
       },
     };
@@ -194,7 +208,7 @@ function withSelectedSkill(plan: TurnPlan, { scope, agentId, runId }: { scope: D
   const prompt = scope?.memoryQuery;
   const allowGroup = scope?.skillGroupFromComposer === true;
   if (!read || !prompt || !(selectedSkillName(prompt) || (allowGroup && selectedSkillGroup(prompt)))) return plan;
-  return read({ prompt, scopedTools: usesScopedChatMcp({ id: agentId }), runId, allowGroup })
+  return read({ prompt, scopedTools: usesScopedChatMcp({ id: agentId, model: scope?.model }), runId, allowGroup })
     .then((instructions) => instructions ? { ...plan, prompt: instructions + '\n\nUser request:\n' + plan.prompt } : plan);
 }
 
@@ -225,6 +239,7 @@ function isTextScope(scope: DesktopRunScope | null): scope is DesktopRunScope & 
 }
 
 function withTextEngine(plan: TurnPlan, agentId: string, scope: DesktopRunScope): TurnPlan {
+  if (agentId === 'opencode') return { ...plan, runOptions: { ...plan.runOptions, ...openCodeRunOptions({ id: agentId, model: scope.model }) } };
   if (agentId !== 'antigravity' || (scope.toolProfile !== 'full' && scope.toolProfile !== 'phone')) return plan;
   return { ...plan, allowPersonalMcpSetup: true, runOptions: {
     ...plan.runOptions, nativeToolAccess: undefined, nativeCapabilities: { userMcp: true },
@@ -273,7 +288,7 @@ async function prepareBackgroundBrowser({ scope, agentId, evalBrowser, browserAv
 }) {
   const access = backgroundBrowserAccess(scope);
   if (!scope || !access) return '';
-  if (access !== 'none' && !evalBrowser && scopedToolsAvailable({ id: agentId })) {
+  if (access !== 'none' && !evalBrowser && scopedToolsAvailable({ id: agentId, model: scope.model })) {
     // Background runs need a mediated transport that enforces the approved scope before dispatch.
     const mediated = browserAvailability && { ...browserAvailability,
       claudeInChromeAvailable: scope.scheduled ? browserAvailability.claudeInChromeAvailable : async () => false,
@@ -283,8 +298,8 @@ async function prepareBackgroundBrowser({ scope, agentId, evalBrowser, browserAv
   return browserRunGuidance(scope, evalBrowser);
 }
 
-function assertEvalEngine(evalBrowser: EvalBrowser | undefined, agentId: string) {
-  if (evalBrowser && !usesScopedChatMcp({ id: agentId })) throw new Error('This eval host supports only Claude Code, Codex, and Gemini (Antigravity).');
+function assertEvalEngine(evalBrowser: EvalBrowser | undefined, agentId: string, model?: string) {
+  if (evalBrowser && !usesScopedChatMcp({ id: agentId, model })) throw new Error('This eval host supports only Claude Code, Codex, Gemini (Antigravity) and free OpenCode models.');
   if (evalBrowser?.ainsep && agentId === 'antigravity') throw new Error('AINSEP fixture runs require Claude Code or Codex. Gemini cannot enforce per-run browser isolation.');
 }
 
@@ -310,7 +325,7 @@ export function bindDesktopTurnPolicy({ routing, readPath, taskTurnPlan, toolIds
     }),
     readSignals: () => null,
     plan: async ({ input, workDir, scope, runId }) => {
-      assertEvalEngine(evalBrowser, input.agentId);
+      assertEvalEngine(evalBrowser, input.agentId, scope?.model);
       const path = readPath();
       const browserGuidance = await prepareBackgroundBrowser({ scope, agentId: input.agentId, evalBrowser, browserAvailability });
       if (isTextScope(scope)) {

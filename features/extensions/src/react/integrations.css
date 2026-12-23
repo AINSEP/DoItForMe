@@ -1,4 +1,5 @@
 .difm-page-integrations { gap: var(--section-gap); }
+.difm-connectors-problem { margin: 0 0 var(--space-3); }
 .difm-page-integrations .difm-page-description { line-height: 1.28; }
 
 .difm-mcp-layout {

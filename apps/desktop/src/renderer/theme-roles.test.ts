@@ -25,7 +25,6 @@ const pages: Record<string, string[]> = {
     'features/extensions/src/react/package-inspector.css',
     'features/extensions/src/react/skills/skills.css',
     'features/extensions/src/react/integrations.css',
-    'features/extensions/src/react/connectors.css',
     'features/extensions/src/react/action-modes/action-modes.css',
     'features/extensions/src/react/agent-plugins/computer-use.css',
   ],

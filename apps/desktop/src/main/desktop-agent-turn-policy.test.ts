@@ -37,6 +37,20 @@ test('a scheduled run with tools is told to act, and one without tools only draf
   assert.match(await system('none'), /Only return text/u);
 });
 
+test('scheduled and phone runs are told the current time, how to use the calendar and where to read sources', async () => {
+  const calendar = { turn: () => 'CALENDAR AND TIME', move: '' };
+  const policy = bindDesktopTurnPolicy({ routing: collectTurnGuidance(calendar), readPath: () => undefined, taskTurnPlan: () => { throw new Error('Not a task runner turn'); } });
+  const runs: DesktopRunScope[] = [
+    { externalWritesAllowed: false, scheduled: true, toolProfile: 'full', libraryChatId: 'schedule' },
+    { externalWritesAllowed: false, toolProfile: 'phone', phone: { check: () => {} } as DesktopRunScope['phone'], libraryChatId: 'run' },
+  ];
+  for (const scope of runs) {
+    const { runOptions } = await policy.plan({ input: { agentId: 'codex', prompt: 'What is on tomorrow?' }, signals: null, workDir: '/tmp', runId: 'run', scope: policy.snapshotScope({ scope }) });
+    assert.match(runOptions?.systemPromptOverlay ?? '', /CALENDAR AND TIME/u);
+    assert.match(runOptions?.systemPromptOverlay ?? '', /source reader/u);
+  }
+});
+
 test('an open chat plans each message with the current skill inventory', async () => {
   let current = 'Current approved skills: weekly-review.';
   const policy = bindDesktopTurnPolicy({
@@ -80,7 +94,7 @@ test('eval host admission rejects unsupported engines before path setup', async 
   const policy = bindDesktopTurnPolicy({ ...base, readPath: () => { reads += 1; return undefined; },
     evalBrowser: { ainsep: { origin: 'https://example.test', root: '/tmp/ainsep' } } });
   await assert.rejects(async () => policy.plan({ ...args, input: { agentId: 'opencode', prompt: 'Open the page.' }, scope }),
-    { message: 'This eval host supports only Claude Code, Codex, and Gemini (Antigravity).' });
+    { message: 'This eval host supports only Claude Code, Codex, Gemini (Antigravity) and free OpenCode models.' });
   await assert.rejects(async () => policy.plan({ ...args, input: { agentId: 'antigravity', prompt: 'Open the page.' }, scope }),
     { message: 'AINSEP fixture runs require Claude Code or Codex. Gemini cannot enforce per-run browser isolation.' });
   assert.equal(reads, 0);
