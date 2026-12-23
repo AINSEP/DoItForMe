@@ -1,3 +1,4 @@
+import { verifyEventSignature } from './signatures.ts';
 import assert from 'node:assert/strict';
 import { createHmac, randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
@@ -24,7 +25,7 @@ function storage(t: TestContext) {
   const links = bindEventLinks(db);
   links.add('link', { name: 'Incoming', profile: 'github', targetId: todoDefinition.id, fields: { title: 'title', details: 'details', fallbackTitle: 'Fallback' } });
   const events = bindIncomingEvents({ db, now, findLink: links.findLink, create: bindEventTaskCreation(db, tasks) });
-  const receive = bindEventReceiver({ ...links, ...events, now, newId: randomUUID, secrets: async () => [signingKey] });
+  const receive = bindEventReceiver({ verify: verifyEventSignature, ...links, ...events, now, newId: randomUUID, secrets: async () => [signingKey] });
   const send = (deliveryId = 'first', eventName = 'issues') => {
     const github = { signature: 'sha256=' + createHmac('sha256', signingKey).update(body).digest('hex'), deliveryId, eventName };
     return receive({ linkId: 'link', body, proof: { github } });

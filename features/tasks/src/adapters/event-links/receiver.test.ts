@@ -1,8 +1,9 @@
+import { verifyEventSignature } from './signatures.ts';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { test } from 'node:test';
-import { bindEventReceiver } from './receiver.ts';
-import type { EventLink, MappedEvent } from './types.ts';
+import { bindEventReceiver } from '../../core/event-links/receiver.ts';
+import type { EventLink, MappedEvent } from '../../core/event-links/types.ts';
 
 const now = 1_800_000_000_000;
 const signingKey = Buffer.alloc(32, 1);
@@ -13,7 +14,7 @@ function fixture(profile: EventLink['profile'] = 'standard') {
     labels: ['received'], fields: { title: 'title', details: 'summary', fallbackTitle: 'Incoming event' } };
   const records = new Map<string, { saved: EventLink; event: MappedEvent }>();
   let reads = 0;
-  const receive = bindEventReceiver({ now: () => now, newId: () => 'record',
+  const receive = bindEventReceiver({ verify: verifyEventSignature, now: () => now, newId: () => 'record',
     findLink: (id) => id === link.id ? link : undefined,
     secrets: async () => { reads++; return [signingKey]; },
     record: (saved, event) => {

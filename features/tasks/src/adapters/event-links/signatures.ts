@@ -1,6 +1,6 @@
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { timingSafeTokenMatch } from '@jini-ai/core';
-import type { EventProof } from './types.ts';
+import type { EventProof, EventReceiverPorts } from '../../core/event-links/types.ts';
 
 function matches(presented: string, expected: string) {
   return timingSafeTokenMatch({ presented, expected, timingSafeEqual: ({ left, right }) => timingSafeEqual(left, right) });
@@ -9,7 +9,7 @@ function matches(presented: string, expected: string) {
 type VerifyInput = { body: Uint8Array; keys: readonly Uint8Array[] };
 const windowMs = 5 * 60 * 1000;
 
-export function standardDelivery({ body, keys, proof, now }: VerifyInput & { proof: EventProof['standard']; now: number }) {
+function standardDelivery({ body, keys, proof, now }: VerifyInput & { proof: EventProof['standard']; now: number }) {
   const { id, timestamp, signature } = proof ?? {};
   if (!id || !/^[A-Za-z0-9_+-]{1,256}$/.test(id) || !timestamp || !/^[0-9]{1,16}$/.test(timestamp) || !signature) return;
   const seconds = Number(timestamp);
@@ -22,8 +22,17 @@ export function standardDelivery({ body, keys, proof, now }: VerifyInput & { pro
   if (valid) return id;
 }
 
-export function githubVerified({ body, keys, proof }: VerifyInput & { proof: EventProof['github'] }) {
+function githubVerified({ body, keys, proof }: VerifyInput & { proof: EventProof['github'] }) {
   const signature = proof?.signature;
   if (!signature || !/^sha256=[0-9a-f]{64}$/.test(signature)) return false;
   return keys.some((key) => matches(signature, 'sha256=' + createHmac('sha256', key).update(body).digest('hex')));
 }
+
+export const verifyEventSignature: EventReceiverPorts['verify'] = ({ profile, body, proof, keys, now }) => {
+  const delivery = profile === 'standard'
+    ? standardDelivery({ body, keys, now, proof: proof.standard })
+    : githubVerified({ body, keys, proof: proof.github });
+  if (!delivery) return;
+  const bodyHash = createHash('sha256').update(body).digest('hex');
+  return { bodyHash, duplicateKey: delivery === true ? bodyHash : delivery };
+};

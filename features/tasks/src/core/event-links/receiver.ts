@@ -1,5 +1,3 @@
-import { createHash } from 'node:crypto';
-import { githubVerified, standardDelivery } from './signatures.ts';
 import type { EventLink, EventProof, EventReceiverPorts, MappedEvent } from './types.ts';
 
 type Delivery = { linkId: string; body: Uint8Array; proof: EventProof };
@@ -28,15 +26,6 @@ function mapFields(body: Uint8Array, map: EventLink['fields']): MappedEvent['fie
   return title ? { title, ...(details && { details }) } : null;
 }
 
-function authenticate({ link, body, proof, keys, now }: {
-  link: EventLink; body: Uint8Array; proof: EventProof; keys: readonly Uint8Array[]; now: number;
-}) {
-  switch (link.profile) {
-    case 'standard': return standardDelivery({ body, keys, now, proof: proof.standard });
-    case 'github': return githubVerified({ body, keys, proof: proof.github });
-  }
-}
-
 export function bindEventReceiver(ports: EventReceiverPorts) {
   return async ({ linkId, body, proof }: Delivery): Promise<Outcome> => {
     try {
@@ -44,11 +33,10 @@ export function bindEventReceiver(ports: EventReceiverPorts) {
       if (!link || link.paused) return 'missing';
       const now = ports.now();
       const keys = await ports.secrets(link, now);
-      const verified = authenticate({ link, body, proof, keys, now });
+      const verified = ports.verify({ profile: link.profile, body, proof, keys, now });
       if (!verified) return 'unauthenticated';
-      const bodyHash = createHash('sha256').update(body).digest('hex');
-      const accepted = ports.record(link, { id: ports.newId(), receivedAt: now, bodyHash,
-        duplicateKey: verified === true ? bodyHash : verified, fields: mapFields(body, link.fields) });
+      const accepted = ports.record(link, { ...verified, id: ports.newId(), receivedAt: now,
+        fields: mapFields(body, link.fields) });
       return accepted ? 'accepted' : 'missing';
     } catch (error) {
       // Only a fixed outcome crosses the transport boundary.

@@ -25,6 +25,8 @@ export type MappedEvent = {
 export type EventReceiverPorts = {
   findLink: (id: string) => EventLink | undefined;
   secrets: (link: EventLink, now: number) => Promise<readonly Uint8Array[]>;
+  verify: (input: { profile: EventLink['profile']; body: Uint8Array; proof: EventProof;
+    keys: readonly Uint8Array[]; now: number }) => Pick<MappedEvent, 'duplicateKey' | 'bodyHash'> | undefined;
   record: (link: EventLink, event: MappedEvent) => boolean;
   now: () => number;
   newId: () => string;
