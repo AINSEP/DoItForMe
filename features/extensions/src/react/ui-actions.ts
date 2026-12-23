@@ -37,4 +37,3 @@ export type SkillGroupActions = {
   remove: (id: string) => Promise<{ id: string }>;
   subscribe: (listener: () => void) => () => void;
 };
-
