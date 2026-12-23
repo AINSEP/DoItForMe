@@ -28,14 +28,14 @@ const lease = { id: uuid, kind: 'Document', title: 'Lease draft', revision: 1, t
 
 function office(registry: Sink, trashed: Trashed, id: string) {
   officeCatalog<CalendarCaller>(ports({ chatRun: () => ({ runId: 'run', signal }), chatForRun: () => 'chat', editorScope: () => undefined,
-    undo: () => ({ id: 'undo' }), editors: { officeItem: () => lease,
+    undo: () => ({ info: { id: 'undo' } }), editors: { officeItem: () => lease,
       officeRequest: async ({ type }: { type: string }) => { if (type === 'trash') trashed(); return lease; } } }))
-    .filter((entry) => entry.id === id).forEach((entry) => registry.register(entry));
+    .filter((entry) => entry.info.id === id).forEach((entry) => registry.register(entry));
 }
 
 function views(registry: Sink, id: string, extra: object) {
   buildViewTools(ports({ chatForRun: () => 'chat', activeViewForRun: () => undefined, catalog: {}, templates: {}, ...extra }))
-    .filter((entry) => entry.id === id).forEach((entry) => registry.register(entry));
+    .filter((entry) => entry.info.id === id).forEach((entry) => registry.register(entry));
 }
 
 const cases: Case[] = [
