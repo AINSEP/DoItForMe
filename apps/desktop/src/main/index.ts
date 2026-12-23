@@ -26,7 +26,7 @@ import { bindBackgroundResidency } from './background-residency.ts';
 import { nativeComputerControls } from './computer-use/native-controls.ts';
 import { bindDownloads, trackDownload } from './downloads.ts';
 import { COMMAND_CHANNELS } from '../contracts/commands.ts';
-import { bindWindowDrain, createMainWindow } from './window.ts';
+import { bindWindowDrain, closeBeforeQuit, createMainWindow } from './window.ts';
 
 const distDir = path.resolve(import.meta.dirname, '..');
 const devIcon = app.isPackaged ? undefined : path.join(distDir, '..', 'build', 'icon.png');
@@ -107,14 +107,22 @@ function startDesktopDownloads() {
 
 function closeServicesOnQuit({ close, diagnostics }: { close: () => Promise<void>; diagnostics: Diagnostics }): void {
   let closing = false;
+  let held = false;
+  const stop = () => close().catch((error: unknown) => diagnostics.record({ operation: 'desktop.shutdown', error }))
+    // Trace rows from the shutdown itself are committed last; closeTraces is bounded and never rejects.
+    .then(() => diagnostics.closeTraces()).finally(() => {
+      app.removeListener('before-quit', drain);
+      app.quit();
+    });
   const drain = (event: Event) => {
     event.preventDefault();
     if (closing) return;
     closing = true;
-    // Trace rows from the shutdown itself are committed last; closeTraces is bounded and never rejects.
-    void close().catch((error: unknown) => diagnostics.record({ operation: 'desktop.shutdown', error })).then(() => diagnostics.closeTraces()).finally(() => {
-      app.removeListener('before-quit', drain);
-      app.quit();
+    void closeBeforeQuit(mainWindow).then((closed) => {
+      // A note that could not be saved stays on screen; asking again quits.
+      if (closed || held) return stop();
+      held = true;
+      closing = false;
     });
   };
   app.on('before-quit', drain);

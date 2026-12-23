@@ -1,7 +1,7 @@
-import { Suspense, useRef, useState, type ReactNode } from 'react';
+import { Suspense, useState, type ReactNode } from 'react';
 import { officeHref, officeTitleLimit, type OfficeCatalogPort, type OfficeCommand, type OfficeItem, type OfficeKind, type OfficeDocumentsSlot, type NotesOperations } from '@difm/contracts';
 import { docsDropLabel, documentFiles, sheetsDropLabel, workbookFiles } from '../core/office-import.js';
-import { QuickNoteDetails } from './QuickNoteDetails.js';
+import { QuickNotePanelButton } from './QuickNotePanel.js';
 import type { OfficeDrop, OfficeMode, OfficeUi } from './ports.js';
 import './office.css';
 
@@ -96,16 +96,11 @@ export function OfficeFileEditor({ id, libraryId, notes, onOpen, editor, ui }: {
 }
 
 function QuickNoteEditor({ item, notes, ui, editor }: { item: OfficeItem; notes: NotesOperations; ui: OfficeUi; editor: OfficeDocumentsSlot<ReactNode> }) {
-  const { IconButton, useT } = ui;
-  const t = useT();
-  const [open, setOpen] = useState(false);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const close = () => { setOpen(false); trigger.current?.focus(); };
-  const extra = <IconButton ref={trigger} label={t('Note links and tags')} icon="links-line" aria-expanded={open}
-    onClick={() => { if (open) close(); else setOpen(true); }} />;
-  return <div className="difm-quick-note-editor" data-details={open || undefined}>
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  const extra = <QuickNotePanelButton id={item.id} notes={notes} ui={ui} slot={slot} />;
+  return <div className="difm-quick-note-editor">
     <div>{editor({ item, extra })}</div>
-    {open && <QuickNoteDetails notes={notes} ui={ui} id={item.id} close={close} />}
+    <div className="difm-quick-note-slot" ref={setSlot} />
   </div>;
 }
 

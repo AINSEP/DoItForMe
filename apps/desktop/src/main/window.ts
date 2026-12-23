@@ -45,6 +45,19 @@ export function bindWindowDrain(window: WindowDrainPort,
   window.on('close', onClose);
 }
 
+/**
+ * The renderer saves what is being typed before its window closes, so quitting closes the window while the
+ * services that save it still run. Answers false when the window stayed open.
+ */
+export function closeBeforeQuit(window: Pick<BrowserWindowInstance, 'close' | 'isDestroyed' | 'once'> | undefined, { waitMs = 12_000 } = {}) {
+  if (!window || window.isDestroyed()) return Promise.resolve(true);
+  return new Promise<boolean>((resolve) => {
+    const timer = setTimeout(() => resolve(false), waitMs);
+    window.once('closed', () => { clearTimeout(timer); resolve(true); });
+    window.close();
+  });
+}
+
 /** Keeps navigation inside the shell and hands browser URLs to the OS. */
 function guardContents({ window, target, openExternal, log }: Pick<MainWindowPorts, 'target' | 'openExternal'> & {
   window: BrowserWindowInstance; log: WindowLogger;
