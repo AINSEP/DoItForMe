@@ -257,7 +257,7 @@ function DeckWorkspace({ ui, useSlideDropHook = useSlideDrop, useEditControlsHoo
     {library && drop.over && <FileDropHint label={t('Drop an image to add a slide')} over busy={action.pending} />}
     {action.error && <p className="difm-slide-error" role="alert">{t(action.error)}</p>}
     {action.pending && <p className="difm-slide-error" role="status">{t('Working…')}</p>}
-    <div className="difm-slide-workspace">
+    <div className="difm-slide-workspace" data-style-open={style.open}>
       <Filmstrip ui={ui} deck={deck} bridge={bridge.decks} index={state.index} select={state.select} edit={(operation) => void editSlides(operation)} disabled={disabled} />
       <div className="difm-slide-stage" {...pageEntity({ kind: 'slide', id: state.slide.id,
         parentId: deck.id, page: state.index + 1, revision: deck.revision, title: state.slide.content.title,

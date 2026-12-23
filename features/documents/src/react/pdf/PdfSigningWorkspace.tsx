@@ -1,6 +1,6 @@
 import type { DocumentsUi } from '../ports.js';
 import type { Translate } from '../ports.js';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { pdfSigningLabels, type PdfSignatureAppearance, type PdfSigningField, type PdfSigningKind, type PdfSigningRect, type PdfSigningSuggestion, type PdfValue } from '@difm/pdf';
 import type { PdfBridge } from '@difm/contracts';
 import { pdfsHash } from '@difm/contracts';
@@ -456,6 +456,14 @@ function signingSummary(ui: DocumentsUi, workspace: Workspace) {
   return workspace.fields.length > 0 && !workspace.draft?.signedCopy ? <SigningSummary ui={ui} workspace={workspace} /> : undefined;
 }
 
+function closeFieldSettings(event: KeyboardEvent, workspace: Workspace) {
+  if (event.key !== 'Escape' || event.defaultPrevented || workspace.popup?.kind !== 'edit') return;
+  if (event.target instanceof Element && event.target.closest('dialog[open]')) return;
+  event.preventDefault();
+  event.stopPropagation();
+  if (!workspace.busy) workspace.open();
+}
+
 function showSigningError({ view: { state: { panelOpen, panel } }, popup, signing }: Workspace) {
   return (!panelOpen || !['fields', 'signers', 'sign'].includes(panel)) && !popup && Boolean(signing.error);
 }
@@ -471,7 +479,7 @@ export function PdfSigningWorkspace({ ui, useSigningWorkspaceHook = useSigningWo
   useEffect(() => { if (!placing) { setPlacement(undefined); setDragging(false); } }, [placing, setPlacement, setDragging]);
   const summary = signingSummary(ui, workspace);
   const showError = showSigningError(workspace);
-  return <div className="difm-sign-workspace">
+  return <div className="difm-sign-workspace" onKeyDownCapture={(event) => closeFieldSettings(event, workspace)}>
     {children(previewPage(ui, workspace, t), {
       summary, content: <SigningPanelContent ui={ui} workspace={workspace} appearances={appearances} form={form} />,
     })}

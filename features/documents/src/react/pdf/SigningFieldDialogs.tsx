@@ -1,5 +1,5 @@
 import type { DocumentsUi } from '../ports.js';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { formatPdfSigningDate, pdfSigningDateFormats, pdfSigningLabels, type PdfSignatureAppearance, type PdfSigningField, type PdfSigningFieldInput } from '@difm/pdf';
 import type { PdfSigningChange } from '@difm/contracts';
 import { SignaturePreview } from './SignatureDialog.js';
@@ -18,13 +18,17 @@ export function EditSigningField({ ui, field, close, busy, error, change }: Base
   const [dateFormat, setDateFormat] = useState(field.dateFormat);
   const completed = Boolean(field.value);
   const requiredSigner = field.kind !== 'signature' && field.kind !== 'initials';
+  const closeButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => closeButton.current?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, []);
   return <form className="difm-sign-form" aria-label={t('{label} · Page {page}', { label: t(pdfSigningLabels[field.kind]), page: field.page })}
-    onKeyDown={(event) => { if (event.key === 'Escape') { event.stopPropagation(); if (!busy) close(); } }}
     onSubmit={(event) => {
       event.preventDefault();
       change({ action: 'edit', fieldId: field.id, field: { ...fieldInput(field), signer, required, dateFormat: field.kind === 'date' ? dateFormat : undefined } });
     }}>
-      <IconButton autoFocus icon="close-line" label={t('Close')} disabled={busy} onClick={close} />
+      <IconButton ref={closeButton} icon="close-line" label={t('Close')} disabled={busy} onClick={close} />
       <label>{t('Assigned signer')} <input value={signer} onChange={(event) => setSigner(event.currentTarget.value)} maxLength={120} required={requiredSigner} disabled={completed || busy} /></label>
       {field.kind === 'date' && <label>{t('Date format')} <select value={dateFormat ?? ''} disabled={completed || busy}
         onChange={(event) => setDateFormat(pdfSigningDateFormats.find((format) => format === event.currentTarget.value))}>

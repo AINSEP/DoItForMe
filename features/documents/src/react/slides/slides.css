@@ -171,6 +171,17 @@
   .difm-slide-stage { order: -1; }
   .difm-slide-properties { border-inline: 0; border-block-start: 1px solid var(--border); }
 }
+@container difm-content (540px <= width <= 740px) {
+  .difm-slide-workspace[data-style-open="true"] { grid-template-columns: minmax(0, 1fr) minmax(210px, 36%); }
+  .difm-slide-workspace[data-style-open="true"] > .difm-slide-stage { grid-area: 1 / 1; }
+  .difm-slide-workspace[data-style-open="true"] > .difm-slide-filmstrip { grid-area: 2 / 1; }
+  .difm-slide-workspace[data-style-open="true"] > .difm-slide-properties {
+    grid-area: 1 / 2 / span 2; border-inline-start: var(--border-width) solid var(--border); border-block-start: 0;
+  }
+}
+@container difm-content (width < 540px) {
+  .difm-slide-workspace[data-style-open="true"] > .difm-slide-properties { order: -2; }
+}
 @media (max-width: 680px) {
   .difm-slide-presenter-body { grid-template-columns: 1fr; }
   .difm-slide-presenter-body aside { overflow: visible; }
