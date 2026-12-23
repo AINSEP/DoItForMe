@@ -36,5 +36,6 @@
 .difm-file-viewer-move > button { margin-block-start: calc(var(--text-sm) * 1.5 + var(--space-1)); }
 .difm-audio-preview { display: grid; gap: var(--space-2); width: min(100%, 38rem); }
 .difm-audio-preview audio { width: 100%; }
-.difm-audio-waveform { color: var(--accent); min-width: 0; }
+/* The accent alone is too pale to see on a light page. */
+.difm-audio-waveform { color: color-mix(in srgb, var(--accent), var(--fg) 40%); min-width: 0; }
 .difm-audio-waveform p { color: var(--muted); }
