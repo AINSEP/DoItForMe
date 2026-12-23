@@ -9,9 +9,13 @@
    under the description on the pages whose description is long. */
 .difm-page-heading > :first-child:not(:last-child) { flex: 1 1 16rem; min-width: 0; }
 .difm-page-actions .difm-icon-button { width: var(--control-size); height: var(--control-size); }
-.difm-card, :where(.jini-office-notes-page, .jini-office-note-editor, .jini-office-office-form) .jini-office-card, :where(.jini-office-note-editor).jini-office-card {
+.difm-card {
   min-width: 0; padding: var(--card-inset); background: var(--surface); border: var(--border-width) solid var(--border);
   border-radius: var(--r-lg);
+}
+/* The same card on Jini's notes screen, whose editor is a card itself. */
+:where(.jini-office-notes-page) .jini-office-card, :where(.jini-office-note-editor).jini-office-card {
+  min-width: 0; padding: var(--card-inset); background: var(--surface);
 }
 .difm-card > :is(h2, h3), .difm-card-title { margin: 0; font: var(--card-title); overflow-wrap: anywhere; }
 .difm-card-list, :where(.jini-office-notes-page, .jini-office-note-editor, .jini-office-office-form) .jini-office-card-list { display: grid; gap: var(--card-gap); padding: 0; margin: 0; list-style: none; }
