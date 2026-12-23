@@ -1,4 +1,4 @@
-import { actionableFailure } from './failures.ts';
+import { actionableFailure, failureText } from './failures.ts';
 import type { IntegrationActions } from './ui-actions.ts';
 import type { ExtensionUi } from './ui.ts';
 import { useEffect, useState, type FormEvent } from 'react';
@@ -6,6 +6,7 @@ import { InstallTabCard, InstallTabOption } from '@jini-ai/admin/shell/component
 import '@jini-ai/admin/shell/components/InstallTabCard/install-tab-card.css';
 import { mcpSourceInput, type McpSourceInput, type McpSourceView } from '@difm/contracts';
 import type { SecretSummary } from '@difm/contracts';
+import { parseMcpArguments } from './mcp-arguments.ts';
 
 type Operation = () => Promise<void>;
 type Run = (operation: Operation) => void;
@@ -17,10 +18,10 @@ function addFromForm({ event, bridge, run }: { event: FormEvent<HTMLFormElement>
   run(async () => {
     const common = { label: data.get('name'), transport: data.get('transport') };
     const input = common.transport === 'stdio'
-      ? { ...common, command: data.get('command'), args: JSON.parse(String(data.get('args') || '[]')) as unknown }
+      ? { ...common, command: data.get('command'), args: parseMcpArguments(String(data.get('args') ?? '')) }
       : { ...common, url: data.get('url') };
     const parsed = mcpSourceInput.safeParse(input);
-    if (!parsed.success) throw new Error('Enter a name and a valid endpoint or command. Stdio arguments must be a JSON array of strings.');
+    if (!parsed.success) throw new Error('Enter a name and a valid endpoint or command.');
     await bridge.runAdd(parsed.data);
     form.reset();
   });
@@ -40,7 +41,7 @@ function AddMcpSource({ ui, bridge, busy, run }: { bridge: IntegrationActions; b
         {transport === 'http'
           ? <label>{t('URL')}<input name="url" type="url" placeholder={t('https://example.com/mcp')} maxLength={2048} required /></label>
           : <><label>{t('Command')}<input name="command" maxLength={1024} required /></label>
-            <label>{t('Arguments')}<input name="args" placeholder={t('["/path/to/server.js"]')} /></label>
+            <label>{t('Arguments')}<textarea name="args" rows={3} placeholder={t('One argument per line')} /></label>
             <p>{t('Adding a stdio server runs the command on this computer. Use a command you trust.')}</p></>}
         <p>{t('Assign a saved secret after adding the server.')}</p>
         <p>{t('For bundled plugins that ask you to sign in, use the connect card in Agent Plugins.')}</p>
@@ -134,6 +135,8 @@ function McpSource({ ui, source, bridge, busy, run, grantsOnly }: { source: McpS
     <h3>{label}</h3>
     <McpSourceStatus ui={ui} source={source} />
     <div className="difm-mcp-actions">
+      {status === 'sign-in-required' && source.url && <button className="difm-button is-primary" type="button" disabled={busy}
+        onClick={() => run(() => bridge.runSignIn({ id }))}>{t('Sign in')}</button>}
       <button className="difm-button" type="button" disabled={busy || status === 'disabled'} onClick={() => run(() => bridge.runCheck({ id }))}>{t('Check connection')}</button>
       <RemoveMcpSource ui={ui} source={source} bridge={bridge} busy={busy} run={run} />
     </div>
@@ -154,15 +157,6 @@ function McpSource({ ui, source, bridge, busy, run, grantsOnly }: { source: McpS
   </article>;
 }
 
-const catalogLoadFailure = 'Could not load MCP servers.';
-
-/** Drops the transport's own prefixes so the person reads the message, not the error class. */
-function failureText(error: unknown) {
-  if (error instanceof SyntaxError) return 'Enter arguments as a JSON array of strings.';
-  if (!(error instanceof Error)) return catalogLoadFailure;
-  return error.message.replace(/^Error invoking remote method '[^']+': (?:\w*Error: )?/u, '');
-}
-
 function useMcpSources({ bridge }: { bridge: IntegrationActions | undefined }) {
   const [sources, setSources] = useState<readonly McpSourceView[]>();
   const [busy, setBusy] = useState(false);
@@ -170,7 +164,7 @@ function useMcpSources({ bridge }: { bridge: IntegrationActions | undefined }) {
   useEffect(() => {
     let current = true;
     void bridge?.list().then((value) => { if (current) setSources(value); }).catch((error: unknown) => {
-      if (current && actionableFailure(error)) setNotice(catalogLoadFailure);
+      if (current && actionableFailure(error)) setNotice(failureText(error));
     });
     return () => { current = false; };
   }, [bridge]);

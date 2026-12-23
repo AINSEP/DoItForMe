@@ -20,8 +20,8 @@ const listedOpenCodeModels = [
   { id: 'configured/trial', label: 'configured · Preview (Free)', reasoning: [] },
 ];
 
-function openCodeScan({ models, providers = [], source, preferred }: {
-  models: string[]; providers?: string[]; source?: 'cli' | 'cli-cache'; preferred?: string;
+function openCodeScan({ models, providers = [], source, preferred, settings }: {
+  models: string[]; providers?: string[]; source?: 'cli' | 'cli-cache'; preferred?: string; settings?: string[];
 }) {
   const rows = models.map((id) => ({ id, label: id, reasoning: [], identityKind: 'concrete' as const }));
   return bindAgentScan({
@@ -32,6 +32,7 @@ function openCodeScan({ models, providers = [], source, preferred }: {
       ...(source ? { catalog: {
         models: rows, source, freshness: 'fresh' as const, coverage: 'account' as const,
         launchFingerprint: 'fixture', fetchedAt: '', expiresAt: '', diagnostics: [],
+        ...(settings ? { configuredProviders: settings.map((id) => ({ id, source: 'config-file' as const })) } : {}),
       } } : {}),
       ...(preferred ? { defaultModelResolution: {
         status: 'resolved' as const, id: preferred, selectionId: preferred,
@@ -79,6 +80,18 @@ async function hidesUnconfiguredCachedModels() {
     models: ['cached/beam-free', 'configured/beam-free', 'configured/demo'], providers: ['configured'], source: 'cli-cache',
   });
   assert.deepEqual(agents[0]?.models.map(({ id }) => id), ['configured/demo', 'configured/beam-free']);
+}
+
+async function listsProvidersFromEffectiveConfiguration() {
+  const models = ['login/demo', 'custom/demo', 'catalog/beam-free', 'catalog/demo'];
+  const both = await openCodeScan({ models, providers: ['login'], settings: ['custom'], source: 'cli-cache' });
+  assert.deepEqual(both[0]?.models.map(({ id }) => id), ['login/demo', 'custom/demo']);
+  // No readable login file must not hide a configured provider, and the reverse.
+  const settingsOnly = await openCodeScan({ models, settings: ['custom'], source: 'cli-cache' });
+  assert.deepEqual(settingsOnly[0]?.models.map(({ id }) => id), ['custom/demo']);
+  assert.equal(providerSelection({ agentId: 'opencode' }, settingsOnly)?.model, 'custom/demo');
+  const loginOnly = await openCodeScan({ models, providers: ['login'], source: 'cli-cache' });
+  assert.deepEqual(loginOnly[0]?.models.map(({ id }) => id), ['login/demo']);
 }
 
 async function rejectsOfflineModels() {
@@ -165,6 +178,7 @@ export function registerAgentInventoryFixture() {
 }
 
 function registerOpenCodeModelTests() {
+  it('lists OpenCode providers set in its configuration without a stored login', listsProvidersFromEffectiveConfiguration);
   it('offers no OpenCode default when discovery only returns offline guesses', rejectsOfflineModels);
   it('does not treat an OpenCode recent model as evidence that its provider is configured', rejectsUnconfiguredRecentModel);
   it('lists free OpenCode models and leaves the choice to the person when there is nothing else', neverPicksFreeModelsAutomatically);

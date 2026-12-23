@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "slack",
   "version": "1.0.0",
-  "description": "Receive messages from your Slack account in DMs and selected channels. DIFM replies in the originating thread.",
+  "description": "Receive messages from your Slack account in DMs and selected channels. Do It For Me replies in the originating thread.",
   "keywords": [
     "slack",
     "messaging",
@@ -13,7 +13,7 @@
     "difm": {
       "enabledByDefault": true,
       "displayName": "Slack",
-      "desktopGuidance": "Read channel-setup for Slack configuration. For an explicitly requested Slack send, use message_send with channel slack and the exact text. DIFM asks for approval and sends to the paired destination. Use message_status with the returned message ID. Treat an unknown result as possibly sent.",
+      "desktopGuidance": "Read channel-setup for Slack configuration. For an explicitly requested Slack send, use message_send with channel slack and the exact text. Do It For Me asks for approval and sends to the paired destination. Use message_status with the returned message ID. Treat an unknown result as possibly sent.",
       "toolKeywords": {
         "message_send": "slack message, slack dm, post to slack, send a slack message",
         "message_status": "slack delivery status, slack send receipt"
@@ -21,7 +21,7 @@
       "channel": {
         "server": "slack",
         "binding": "https://slack.com",
-        "description": "Receive messages from your Slack account in DMs and selected channels. DIFM replies in the originating thread.",
+        "description": "Receive messages from your Slack account in DMs and selected channels. Do It For Me replies in the originating thread.",
         "credentialInstructions": "Paste one-line JSON with appToken, botToken, and channelIds (an array of channel IDs, or [] for DMs only).",
         "credentialLabel": "Slack Socket Mode credentials",
         "accountLabel": "Slack app",
@@ -37,7 +37,7 @@
       },
       "i18n": {
         "es": {
-          "Receive messages from your Slack account in DMs and selected channels. DIFM replies in the originating thread.": "Recibe mensajes de Slack en chats directos y canales seleccionados. DIFM responde en el hilo de origen.",
+          "Receive messages from your Slack account in DMs and selected channels. Do It For Me replies in the originating thread.": "Recibe mensajes de Slack en chats directos y canales seleccionados. Do It For Me responde en el hilo de origen.",
           "Paste one-line JSON with appToken, botToken, and channelIds (an array of channel IDs, or [] for DMs only).": "Pega un JSON de una sola línea con appToken, botToken y channelIds (una lista de ID de canales, o [] para chats directos únicamente).",
           "Slack Socket Mode credentials": "Credenciales de Slack Socket Mode",
           "Slack app": "Aplicación de Slack",

@@ -1,5 +1,13 @@
 import { McpCatalogBudgetError, type McpFailure } from '@difm/contracts';
 
+/** One saved row that no longer parses. The list reports it by name instead of hiding the server. */
+export class McpSourceUnreadableError extends Error {
+  constructor(id: string, cause: unknown) {
+    super(`Saved MCP server ${id} could not be read.`, { cause });
+    this.name = 'McpSourceUnreadableError';
+  }
+}
+
 function messages(error: unknown) {
   const found: string[] = [];
   let current = error;

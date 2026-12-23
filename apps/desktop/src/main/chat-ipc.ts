@@ -197,7 +197,7 @@ type AttemptOutcome = Parameters<ChatAgUiTurn['finish']>[0] | { retry: true };
 
 function settleForcedRun({ chat, runId, reply, ports }: { chat: DesktopChat; runId: string; reply: Reply; ports: ChatPorts }) {
   const status = reply.status === 'canceled' ? 'cancelled' : reply.status;
-  void chat.host.lifecycle.cancel({ runId, reason: 'DIFM settled the reply.' })
+  void chat.host.lifecycle.cancel({ runId, reason: 'Do It For Me settled the reply.' })
     .then(() => chat.finishRun({ runId, status, code: null, signal: null, resumable: false })).catch(logChatWriteError(ports));
 }
 

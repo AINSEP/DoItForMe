@@ -86,7 +86,6 @@ export const pluginsEs = {
   'Reusable instructions for your assistant.': 'Instrucciones reutilizables para tu asistente.',
   'Skills sections': 'Secciones de habilidades',
   'Add a skill': 'Añadir una habilidad',
-  'Add skills through an agent plugin': 'Añadir habilidades mediante un plugin del agente',
   'Review a package before installing or updating it. New plugins start enabled.': 'Revisa el paquete antes de instalarlo o actualizarlo. Los plugins nuevos se instalan activados.',
   '{name} updated.': 'Se actualizó {name}.',
   '{name} installed and enabled.': 'Se instaló y activó {name}.',

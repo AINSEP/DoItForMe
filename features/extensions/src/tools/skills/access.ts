@@ -42,7 +42,7 @@ function cliTarget(packages: PluginPackages, caller: CommandCaller, command: str
     throw new CommandRefusal('INPUT', `The executable ${command} is outside the selected skill’s declared prerequisites. Use a declared executable.`);
   }
   const executable = findSkillCommand(command);
-  if (!executable) throw new CommandRefusal('INPUT', `missing: ${command}. Install it and make it available on DIFM’s PATH.`);
+  if (!executable) throw new CommandRefusal('INPUT', `missing: ${command}. Install it and make it available on Do It For Me’s PATH.`);
   const keys = ['PATH', 'Path', 'PATHEXT', 'SystemRoot', 'HOME', 'USERPROFILE', 'TMPDIR', 'TMP', 'TEMP', 'LANG', ...env];
   const environment = Object.fromEntries(keys.flatMap((key) => process.env[key] === undefined ? [] : [[key, process.env[key]]]));
   if (process.env['DIFM_AGENT_PATH']) environment['PATH'] = process.env['DIFM_AGENT_PATH'];

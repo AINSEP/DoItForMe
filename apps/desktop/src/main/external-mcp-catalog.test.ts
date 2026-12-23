@@ -61,3 +61,21 @@ test('a rejected catalog refresh closes the session and preserves the saved cata
   assert.deepEqual(store.catalog(source), saved);
   assert.equal(closed(), 2);
 });
+
+test('lists the address of an owner-added HTTP server and signs in to it only on request', async (t) => {
+  const db = new DatabaseSync(':memory:');
+  const store = createExternalMcpStore({ db });
+  store.add(source);
+  store.add({ id: 'plugin', pluginId: 'bundled', config: { transport: 'http', url: 'https://plugin.example.com/mcp', label: 'Plugin' } });
+  const signedIn: string[] = [];
+  const mcp = createExternalMcp({ store, connect: async () => ({ listTools: async () => [], close: async () => {}, callTool: async () => ({ content: [] }) }),
+    adapter: { authorize: async ({ id }) => { signedIn.push(id); }, bearerFor: () => undefined, forget: () => {}, cancel: () => {},
+      requiresWrite: () => false, policy: () => ({}), close: async () => {} } });
+  t.after(async () => { await mcp.close(); db.close(); });
+  assert.deepEqual(mcp.list().map(({ url }) => url), ['https://example.com/mcp', undefined]);
+  await mcp.signIn({ id: source.id });
+  assert.deepEqual(signedIn, [source.id]);
+  assert.equal(mcp.list()[0]?.status, 'ready');
+  await assert.rejects(mcp.signIn({ id: 'plugin' }), /HTTP servers you added/u);
+  assert.deepEqual(signedIn, [source.id]);
+});

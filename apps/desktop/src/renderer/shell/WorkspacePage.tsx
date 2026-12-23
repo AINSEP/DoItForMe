@@ -19,14 +19,14 @@ import type { ActivityBridge } from '../../contracts/activity.ts';
 import type { ChatBridge, DifmBridge } from '../../contracts/bridge.ts';
 import { AdminPresentation } from '../composition/admin-presentation.tsx';
 import { PagePlaceholder } from '../components/PagePlaceholder.tsx';
-import { AgentPlugins, Plugins, Skills, Integrations } from '../composition/extensions.tsx';
+import { AgentPlugins, Plugins, Skills, Connectors, Integrations } from '../composition/extensions.tsx';
 import { Activity, Trash, TrashSettings } from '../composition/admin-pages.tsx';
 import { Settings, type SettingsProps } from '../composition/admin-settings.tsx';
 import { Secrets } from '../composition/vault-ui.tsx';
 import { TasksRoute as TasksPage } from '../composition/tasks.tsx';
 import { Playground } from '../composition/playground.tsx';
 
-const pages = { activity: Activity, plugins: Plugins, 'agent-plugins': AgentPlugins, skills: Skills, integrations: Integrations, secrets: Secrets, playground: Playground } as const;
+const pages = { activity: Activity, plugins: Plugins, 'agent-plugins': AgentPlugins, skills: Skills, connectors: Connectors, integrations: Integrations, secrets: Secrets, playground: Playground } as const;
 
 const CalendarPage = loadCalendarPage ? lazy(loadCalendarPage) : undefined;
 const SchedulesPage = lazy(() => import('../composition/tasks-schedules.tsx'));

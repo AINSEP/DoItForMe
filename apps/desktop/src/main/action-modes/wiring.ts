@@ -56,7 +56,7 @@ export async function installRuntime(id: RuntimeId, { computerRuntime: runtime }
 export function actionConsent(ports: Pick<Ports, 'window' | 'dialog' | 'focus' | 'approveActive'>): Pick<Parameters<typeof bindActionRouter>[0], 'ownerAvailable' | 'askOwner'> {
   return {
     ownerAvailable: () => { const parent = ports.window(); return Boolean(parent && !parent.isDestroyed()); },
-    askOwner: async ({ title, target, signal }) => {
+    askOwner: async ({ title, target, signal, runId }) => {
       if (signal.aborted) return false;
       const summary = 'Allow the AI to use this action mode for this target.';
       const approval = ports.approveActive({
@@ -64,7 +64,7 @@ export function actionConsent(ports: Pick<Ports, 'window' | 'dialog' | 'focus' |
           title: 'Allow this action mode?', summary, actionVerb: 'Allow',
         } },
         details: [{ label: 'Action mode', value: title, translateValue: true }, { label: 'Target', value: target }],
-      });
+      }, runId);
       if (approval) return await approval && !signal.aborted;
       const parent = ports.window();
       if (!parent || parent.isDestroyed()) return false;

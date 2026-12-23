@@ -41,6 +41,10 @@ export type SecretSummary = {
   redactable?: boolean;
 };
 
+export const secretCardQuery = z.strictObject({ id: z.uuid() });
+/** Whether a card can still be answered, or how it ended. */
+export const secretCardState = z.strictObject({ status: z.enum(['pending', 'saved', 'closed', 'failed', 'expired']) });
+
 export const secretCardSavedEvent = 'difm:secret-card:saved';
 
 export const SECRET_CHANNELS = {
@@ -49,6 +53,7 @@ export const SECRET_CHANNELS = {
   rotate: 'difm:secrets:rotate',
   delete: 'difm:secrets:delete',
   answer: 'difm:secrets:answer',
+  cardStatus: 'difm:secrets:card-status',
 } as const;
 
 export interface SecretsBridge {
@@ -57,4 +62,5 @@ export interface SecretsBridge {
   rotate: (input: z.infer<typeof secretRotate>) => Promise<void>;
   delete: (input: z.infer<typeof secretVersion>) => Promise<void>;
   answer: (input: z.infer<typeof secretAnswer>) => Promise<void>;
+  cardStatus: (input: z.infer<typeof secretCardQuery>) => Promise<z.infer<typeof secretCardState>>;
 }

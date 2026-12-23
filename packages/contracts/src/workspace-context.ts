@@ -12,13 +12,14 @@ const pageNames = {
   dashboard: 'Dashboard', calendar: 'Calendar', schedules: 'Scheduled Jobs', memory: 'Memory', learning: 'Learning', tasks: 'All Tasks',
   'task-type': 'Task list',
   playground: 'Playground', slides: 'Office Slides', views: 'Views', view: 'Pinned View', plugins: 'Plugins',
-  'agent-plugins': 'Agent Plugins', skills: 'Skills', integrations: 'Integrations', settings: 'Settings', secrets: 'Secrets', activity: 'Activity', trash: 'Trash',
+  'agent-plugins': 'Agent Plugins', skills: 'Skills', connectors: 'Connectors', integrations: 'Integrations', settings: 'Settings', secrets: 'Secrets', activity: 'Activity', trash: 'Trash',
 } as const;
 
 const packageSections = ['installed', 'downloaded', 'add', 'marketplace'] as const;
 const pageSections: Partial<Record<keyof typeof pageNames, readonly string[]>> = {
   library: ['all', 'media', 'images', 'videos', 'documents'],
   plugins: packageSections, 'agent-plugins': packageSections,
+  // 'add' is no longer a tab; it stays so an old address still validates and lands on Skills.
   skills: ['skills', 'add', 'import'],
   pdfs: ['list', 'add'],
   learning: ['needs-review', 'feed'],
@@ -26,7 +27,8 @@ const pageSections: Partial<Record<keyof typeof pageNames, readonly string[]>> =
   views: ['new', 'saved', 'samples'],
   schedules: ['history', 'settings', 'watches'],
   secrets: ['saved', 'passwords'],
-  integrations: ['external-mcp', 'always-allow', 'mcp-server', 'webhooks'],
+  connectors: ['add', 'external-mcp', 'always-allow'],
+  integrations: ['mcp-server', 'webhooks'],
   settings: ['execution', 'action-modes', 'instructions', 'notifications', 'messaging', 'voice', 'local-access', 'privacy', 'language', 'interface', 'memory', 'workspace', 'about'],
 };
 

@@ -92,7 +92,9 @@ export function bindExtensionActions(app: DifmBridge | undefined): import('@difm
     skills: skills && bindSkillReviewActions(skills),
     secrets: secrets && { list: secrets.list },
     mcp: mcp && { list: mcp.list, runAdd: mcp.add, runCheck: mcp.check, runCredential: mcp.credential,
-      runGrant: mcp.grant, runRemove: mcp.remove },
+      runGrant: mcp.grant, runRemove: mcp.remove,
+      runSignIn: async (input: { id: string }) => { await invoke('integration.signIn', input); },
+      runSearch: (input) => invoke('connector.search', input) },
     plugins: plugins && bindPackageActions(plugins),
   };
   extensionActions.set(app, bound);
@@ -251,7 +253,7 @@ export const bindApprovalDecision = (approvals: DifmBridge['chat']['approvals'])
 
 export function bindSecretCardActions() {
   const bridge = readBridge({ win: window });
-  return { answer: bridge?.secrets?.answer, openKeys: bridge?.apiKeys?.open };
+  return { answer: bridge?.secrets?.answer, status: bridge?.secrets?.cardStatus, openKeys: bridge?.apiKeys?.open };
 }
 
 export function bindChatAttachmentActions(files: import('@difm/contracts').ChatFilesBridge) {

@@ -17,7 +17,7 @@ const modeNames = {
 type Target = { mode: ActionMode; target: string };
 
 type ConsentPorts = { store: ActionModeStore;
-  ownerAvailable(): boolean; askOwner(input: { title: string; target: string; signal: AbortSignal }): Promise<boolean>; changed: () => void };
+  ownerAvailable(): boolean; askOwner(input: { title: string; target: string; signal: AbortSignal; runId?: string }): Promise<boolean>; changed: () => void };
 
 function isBackground(caller: CommandCaller) {
   const scope = caller.chatScope;
@@ -37,7 +37,8 @@ function reviewTarget(ports: ConsentPorts, { mode, target, caller }: Target & { 
   if (!ask) {
     if (caller.chatScope?.libraryChatId) throw new Error('The action mode approval is unavailable.');
     const signal = ownerSignal(ports, { mode, target, caller });
-    return { signal, confirm: () => ports.askOwner({ title: modeNames[mode], target, signal }) };
+    const run = caller.actor === 'agent' ? { runId: caller.turn } : {};
+    return { signal, confirm: () => ports.askOwner({ title: modeNames[mode], target, signal, ...run }) };
   }
   const signal = caller.signal ?? caller.tool?.context.signal;
   if (!signal) throw new Error('The action mode permission is unavailable.');

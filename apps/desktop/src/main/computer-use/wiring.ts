@@ -3,6 +3,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
+import { CommandRefusal, jsonOutput } from '@difm/commands';
 import { z } from 'zod';
 import { computerUseChannels, type ComputerProviderApp, type ComputerUseCapabilities, type ComputerUseProvider, type ComputerUseProviderOption, type ComputerUseState } from '../../contracts/computer-use.ts';
 import type { LoginFill, LoginTarget } from '../../contracts/logins.ts';
@@ -11,6 +12,7 @@ import {
   pluginIdleMs, createComputerAudit, openComputerMcp, appSummary, bindComputerCall, type ComputerControls,
   type ComputerSession,
 } from '../composition/bridges/extensions-adapters.ts';
+import { createComputerRunLock } from './run-lock.ts';
 import { command, type CommandCaller, type DesktopRegistry } from '../commands/service.ts';
 import type { ActionModes } from '../action-modes/wiring.ts';
 import type { PluginPackages } from '../composition/bridges/extensions-adapters.ts';
@@ -42,6 +44,7 @@ class ComputerUseHost {
   readonly audit: ReturnType<typeof createComputerAudit>;
   readonly call: ReturnType<typeof bindComputerCall>;
   readonly persist: (provider: string) => void;
+  readonly runs = createComputerRunLock();
   session: ComputerSession | undefined;
   idle: ReturnType<typeof setTimeout> | undefined;
   operations = 0;
@@ -78,6 +81,7 @@ class ComputerUseHost {
     this.starting = undefined;
     const former = this.session;
     this.session = undefined;
+    this.runs.reset();
     if (former) {
       former.controller.abort();
       former.provider.close();
@@ -205,8 +209,14 @@ class ComputerUseHost {
     } };
   }
 
+  // Without a session the action fails anyway, and must not keep another run waiting.
+  hold(caller?: CommandCaller) {
+    if (this.session) this.runs.claim(caller?.actor === 'agent' ? caller.turn : undefined);
+  }
+
   async run(operation: ComputerTool, input: unknown, signal: AbortSignal, caller?: CommandCaller) {
     if (operation !== 'capabilities') {
+      this.hold(caller);
       const app = computerTools.list_windows.input.safeParse({ app: (input as { app?: unknown } | null)?.app });
       const granted = app.success ? this.session?.apps.get(app.data.app) : undefined;
       const ask = clipboardReview(caller, this.ports.approveActive);
@@ -231,7 +241,8 @@ function clipboardReview(caller: CommandCaller | undefined, approveActive: Activ
   const scope = caller?.chatScope;
   if (scope?.approveInChat) return scope.approveInChat;
   if (scope?.libraryChatId) return async () => false;
-  return approveActive;
+  if (caller?.actor !== 'agent') return approveActive;
+  return (proposal) => approveActive(proposal, caller.turn);
 }
 
 // Starting control and granting apps stay owner-only in Agent Plugins; stopping and reading the audit are open to chat.
@@ -248,6 +259,25 @@ function registerControlCommands({ registry, host }: { registry: DesktopRegistry
   }));
 }
 
+// Reading what is set up grants nothing. The driver's MCP config stays out: it carries the local endpoint token.
+function registerControlReads({ registry, host }: { registry: DesktopRegistry; host: ComputerUseHost }) {
+  registry.register(command({
+    id: 'computer.state', risk: 'read', input: z.strictObject({}), output: jsonOutput,
+    description: 'Read the computer-control settings and state: whether it is enabled, the selected driver and the other drivers, granted apps, any stop notice and the stop hotkey.\nUse when: the user asks whether computer control is on, which driver is selected, or which apps are granted.\nDon\'t use when: checking what the active driver can do — use computer.capabilities; listing recent actions — use computer.audit.\nArguments: none.\nReturns: { enabled, native, active, provider, providers, grants, notice, hotkey }.\nSide effects: none.\nFails when: the command is disabled.\nKeywords: computer control status, driver, granted apps. Examples: "Is computer control turned on?"; "Which computer-control driver is selected?".',
+    apply: () => { const { mcpConfig: _secret, ...state } = host.state(null); return state; },
+  }));
+  registry.register(command({
+    id: 'computer.available_apps', risk: 'read', input: z.strictObject({}), output: jsonOutput,
+    description: 'List the desktop apps the user can choose to grant for computer control. Listing grants nothing; the user starts a session in Computer Use settings.\nUse when: the user asks which apps could be granted or whether a particular app can be controlled.\nDon\'t use when: working inside an active session — use computer.list_apps for the granted apps.\nArguments: none.\nReturns: array of { id, name }.\nSide effects: asks the selected driver for the running apps.\nFails when: code UNAVAILABLE if computer control is off, not set up, or a session is already active.\nKeywords: which apps can be granted, app picker, grantable apps. Examples: "Which apps can I let you control?"; "Can you be granted access to my editor?".',
+    apply: () => {
+      if (!host.enabled || !host.state(null).native || host.session) {
+        throw new CommandRefusal('UNAVAILABLE', host.setupIssue() ?? 'Stop the active computer-control session first.');
+      }
+      return host.listApps();
+    },
+  }));
+}
+
 function registerComputerTools({ registry, ipcMain, assertSender, host, config }: {
   registry: DesktopRegistry; ipcMain: Pick<IpcMain, 'handle'>;
   assertSender: (input: { event: IpcMainInvokeEvent }) => void; host: ComputerUseHost; config: () => Promise<string | null>;
@@ -259,6 +289,7 @@ function registerComputerTools({ registry, ipcMain, assertSender, host, config }
     }));
   }
   registerControlCommands({ registry, host });
+  registerControlReads({ registry, host });
   ipcMain.handle(computerUseChannels.request, async (event, raw: unknown) => {
     assertSender({ event });
     const input = request.parse(raw);
@@ -281,7 +312,7 @@ export async function wireComputerUse({ db, packages, userData, registry, ipcMai
 }) {
   const plugin = packages.listBundled().find(({ contributions }) => contributions?.computerUse);
   const declaration = plugin?.contributions?.computerUse;
-  if (!plugin || !declaration) return { loginTarget: undefined, refresh: () => {}, stop: () => {}, granted: () => undefined, setupIssue: () => undefined, close: async () => {} };
+  if (!plugin || !declaration) return { loginTarget: undefined, refresh: () => {}, stop: () => {}, granted: () => undefined, setupIssue: () => undefined, endRun: () => {}, close: async () => {} };
   const root = path.join(packages.bundledDir, plugin.id);
   const providerModule: ProviderModule = providerOverride ? {
     providers: [{ id: 'eval-computer', label: 'Eval computer', implemented: true, capabilities: providerOverride.capabilities, create: () => providerOverride }],
@@ -308,6 +339,7 @@ export async function wireComputerUse({ db, packages, userData, registry, ipcMai
   return {
     loginTarget: host.loginTarget.bind(host),
     stop: () => host.stop('Computer control stopped.'),
+    endRun: (runId: string) => host.runs.release(runId),
     setupIssue: () => host.setupIssue(),
     granted: (target?: string) => [...(host.session?.apps.values() ?? [])].find(({ id, name }) => !target || target === id || target === name)?.name,
     refresh: () => { if ((host.session || host.starting) && !host.enabled) host.stop('The computer-use plugin was disabled.'); },

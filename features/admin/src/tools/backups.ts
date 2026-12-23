@@ -69,11 +69,11 @@ function registerLocalRestore<C extends Caller>({ registry, backups }: {
     return backup;
   };
   registry.register(command({ id: 'workspace.backup.restoreLocal',
-    description: 'Stage an unencrypted workspace backup to replace the current data when DIFM next starts, after owner approval.\nUse when: the user asks to restore or go back to a backup listed by workspace.backup.list.\nDon\'t use when: the backup is encrypted; the owner restores it in Settings.\nArguments: id (from workspace.backup.list).\nReturns: true once staged.\nSide effects: everything added or changed since the backup is lost at the next start.\nKeywords: restore unencrypted backup, roll back workspace, go back to backup, recover data. Examples: "roll my workspace back to yesterday\'s unencrypted backup"; "replace my current data with an earlier backup".',
+    description: 'Stage an unencrypted workspace backup to replace the current data when Do It For Me next starts, after owner approval.\nUse when: the user asks to restore or go back to a backup listed by workspace.backup.list.\nDon\'t use when: the backup is encrypted; the owner restores it in Settings.\nArguments: id (from workspace.backup.list).\nReturns: true once staged.\nSide effects: everything added or changed since the backup is lost at the next start.\nKeywords: restore unencrypted backup, roll back workspace, go back to backup, recover data. Examples: "roll my workspace back to yesterday\'s unencrypted backup"; "replace my current data with an earlier backup".',
     input: localRestore, output: z.boolean(), risk: 'destructive',
     example: { id: 'difm-20260101T000000000Z-00000000.difmbackup' },
     approvalBinding: revisionBinding('1', 'workspace.backup.restoreLocal', localRestore, async ({ id }) => (await unencrypted(id)).createdAt),
     approval: async ({ id }) => ({ title: 'Replace your data with this backup?', confirmLabel: 'Restore backup',
-      detail: `Restoring replaces all your current data with the backup made ${(await unencrypted(id)).createdAt}. Anything added or changed since then is lost. It happens the next time DIFM starts.` }),
+      detail: `Restoring replaces all your current data with the backup made ${(await unencrypted(id)).createdAt}. Anything added or changed since then is lost. It happens the next time Do It For Me starts.` }),
     apply: async ({ id }) => { await unencrypted(id); return backups.restore({ id }); } }));
 }

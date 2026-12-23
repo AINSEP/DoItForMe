@@ -79,6 +79,8 @@ function session({ scopeOf, registry, context, options, guidance }: {
 const desktopKeywords = { get_page_context: 'current workspace route tab visible selection selected slide PDF page task note Library filters sidebar navigation folder tree width', 'task.update': 'update task set status', 'note.update': 'edit save replace note',
   'calendar.create': 'add this to my calendar put on calendar schedule a call book appointment dentist lunch meeting event tomorrow Friday next Monday agenda',
   'integration.add': 'add connect register set up install new MCP server integration external tool connector URL stdio command npx',
+  'connector.search': 'find search connector connectors service app directory registry MCP server connect integration',
+  'integration.signIn': 'sign in login authorize OAuth connect account MCP server connector sign-in required',
   'activity.list': 'activity audit history what did you change recent changes today last hour tool attempts',
   'undo.target': 'undo that last change can revert roll back previous turn inverse preview',
   'settings.set': 'switch application interface language English Spanish locale theme dark light sidebar collapse expand pin unpin icon rail navigation folder tree resize width wider narrower tab wrapping chat history switch app light theme dark mode system appearance',
@@ -154,6 +156,19 @@ const desktopKeywords = { get_page_context: 'current workspace route tab visible
   'skill.history': 'skill version history previous versions',
   'skill.rollback': 'roll back revert skill to earlier version',
   'skill.archive': 'archive retire remove delete saved skill',
+  'keys.status': 'api key status providers saved missing rejected invalid which keys set up',
+  'computer.state': 'computer control status state enabled driver provider granted apps turned on',
+  'computer.available_apps': 'which apps can be granted app picker grantable desktop apps computer control',
+  'plugin.controlSettings.get': 'plugin connection settings endpoint connected home assistant control settings',
+  'plugin.controlSettings.inventory': 'device inventory controllable devices collections granted access home assistant plugin',
+  'workspace.setup.read': 'setup progress onboarding finished first-run setup status',
+  'workspace.setup.complete': 'finish setup complete onboarding skip first-run setup mark done',
+  'skill.status': 'skill learning status marked reply proposal progress',
+  'skill.mark': 'mark reply successful save as skill that worked remember this',
+  'page.run_action': 'press click page button submit page form run action',
+  'page.export': 'export download share custom page file',
+  'page.plugin_pages': 'plugin pages add page picker available panels',
+  'plugin.previewFile': 'preview plugin zip file package contents inspect',
   'skill.restore': 'restore unarchive archived skill' };
 
 export function commandKeywords(registry: DesktopRegistry, installedKeywords: () => Record<string, string>[], keywords?: Record<string, string>) {

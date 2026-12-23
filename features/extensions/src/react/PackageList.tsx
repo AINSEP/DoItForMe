@@ -64,7 +64,7 @@ function inlineServer(plugin: InstalledPackage): McpServer | undefined {
 function connectServer({ bridge, plugin, name, run }: RowPorts & { name: string }) {
   run(async () => {
     await bridge.runConnect({ id: plugin.id, server: name });
-    location.hash = '/integrations';
+    location.hash = '/connectors?tab=external-mcp';
   });
 }
 

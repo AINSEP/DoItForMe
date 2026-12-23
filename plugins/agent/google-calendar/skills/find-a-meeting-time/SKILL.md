@@ -15,6 +15,6 @@ If the user wants to connect, enable Google Calendar and use a Google Cloud Desk
 
 ### Optional Chrome fallback
 
-For ordinary “add to my calendar” requests, use the in-app `calendar.create` command and confirm the local save. Do not offer Google setup or open a browser just because Google access is missing. DIFM Calendar does not sync to Google.
+For ordinary “add to my calendar” requests, use the in-app `calendar.create` command and confirm the local save. Do not offer Google setup or open a browser just because Google access is missing. Do It For Me Calendar does not sync to Google.
 
 If the user explicitly wants the event on **Google Calendar** and the existing Google plugin is not connected or cannot act, offer the user's signed-in Chrome through AINSEP on calendar.google.com as an optional fallback. Wait for an explicit yes before opening or editing the site. Follow the app's browser grants and approval rules. Verify the destination calendar and event details, check for an existing match if a previous write may have succeeded, and stop for human sign-in or consent. Do not use Chrome automatically or by default when the existing plugin can perform the action.

@@ -84,17 +84,40 @@ async function installedServers(plugin: InstalledPackage, packages: PluginPackag
   });
 }
 
+const unreadPluginNotice = '[difm] Could not read what a plugin declares:';
+
+// Every credential listing reads each package again, so a broken one is recorded once until its read succeeds.
+const recorded = new WeakMap<PluginPackages, Set<string>>();
+
+async function readOr<T>({ packages, pluginId, operation, report, read, fallback }: {
+  packages: PluginPackages; pluginId: string; operation: string; report: VaultDiagnostics; read: () => Promise<T>; fallback: T;
+}): Promise<T> {
+  const seen = recorded.get(packages) ?? new Set<string>();
+  recorded.set(packages, seen);
+  const key = `${operation} ${pluginId}`;
+  try {
+    const value = await read();
+    seen.delete(key);
+    return value;
+  } catch (error) {
+    if (!seen.has(key)) {
+      seen.add(key);
+      // The incident history has no plugin field; the id is a package name, not a credential.
+      console.warn(unreadPluginNotice, operation, pluginId);
+      report({ operation, error });
+    }
+    return fallback;
+  }
+}
+
 export async function pluginKeyDeclarations(packages: PluginPackages, report: VaultDiagnostics, installed: readonly InstalledPackage[] = packages.list()): Promise<KeyDeclaration[]> {
   const plugins = await Promise.all(installed.map(async (plugin) => {
-    const { cards, aliases } = await readPluginCredentials({ packages, pluginId: plugin.id }).catch((error: unknown) => {
-      report({ operation: 'vault.read-plugin-credentials', error });
-      return { cards: [], aliases: [] };
-    });
-    const installed = await installedServers(plugin, packages).catch((error: unknown) => {
-      report({ operation: 'vault.read-plugin-servers', error });
-      return plugin.mcpServers;
-    });
-    const servers = installed.flatMap((server) => serverKey(plugin, server, cards));
+    const shared = { packages, pluginId: plugin.id, report };
+    const { cards, aliases } = await readOr({ ...shared, operation: 'vault.read-plugin-credentials',
+      read: () => readPluginCredentials({ packages, pluginId: plugin.id }), fallback: { cards: [], aliases: [] } });
+    const declared = await readOr({ ...shared, operation: 'vault.read-plugin-servers',
+      read: () => installedServers(plugin, packages), fallback: plugin.mcpServers });
+    const servers = declared.flatMap((server) => serverKey(plugin, server, cards));
     const rows = [...channelKey(plugin), ...servers, ...cardOnlyRows(plugin, cards, servers)];
     return aliases.length ? rows.map((row) => ({ ...row, credentialAliases: aliases })) : rows;
   }));

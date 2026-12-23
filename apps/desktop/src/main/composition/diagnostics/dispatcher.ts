@@ -51,7 +51,7 @@ export function createDispatcher(deps: { reporter: ErrorReporter; observability:
     const parent = caller?.turn && tracker?.(caller.turn);
     const execute = () => runOperation({
       deps, operation, scope: 'difm', step: operation, ...(attributes ? { attributes } : {}),
-      fallback: { message: `DIFM could not complete ${operation}.`, action: 'Retry once. If it still fails, share the error ID.' },
+      fallback: { message: `Do It For Me could not complete ${operation}.`, action: 'Retry once. If it still fails, share the error ID.' },
       work: async () => measureMainWork(operation, work),
     }, { audience: 'signed-in' });
     const result = await (parent ? parent.run(execute) : execute());

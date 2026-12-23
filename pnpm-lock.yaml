@@ -431,12 +431,24 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
+      '@types/jsdom':
+        specifier: 28.0.3
+        version: 28.0.3
       '@types/node':
         specifier: ^24.13.3
         version: 24.13.3
       '@types/react':
         specifier: ^19.2.18
         version: 19.3.3
+      '@types/react-dom':
+        specifier: ^19.2.4
+        version: 19.3.0(@types/react@19.3.3)
+      jsdom:
+        specifier: 29.1.1
+        version: 29.1.1(@noble/hashes@1.8.0)
+      react-dom:
+        specifier: 19.3.1
+        version: 19.3.1(react@19.3.1)
 
   features/chat:
     dependencies:
@@ -622,6 +634,9 @@ importers:
       '@jini-ai/agent-runtime':
         specifier: 0.7.46
         version: 0.7.46(kysely@0.29.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3)
+      '@jini-ai/connectors':
+        specifier: 0.7.46
+        version: 0.7.46(@jini-ai/mcp@0.7.46(@jini-ai/daemon@0.7.46(express@5.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(kysely@0.29.9)(react@19.3.1)(zod@4.6.7))(react@19.3.1)
       '@jini-ai/core':
         specifier: 0.7.46
         version: 0.7.46
@@ -671,6 +686,9 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
+      '@types/jsdom':
+        specifier: 28.0.3
+        version: 28.0.3
       '@types/node':
         specifier: ^24.13.3
         version: 24.13.3
@@ -683,6 +701,9 @@ importers:
       '@types/yauzl':
         specifier: 3.4.0
         version: 3.4.0
+      jsdom:
+        specifier: 29.1.1
+        version: 29.1.1(@noble/hashes@1.8.0)
 
   features/learning:
     dependencies:
@@ -2374,6 +2395,17 @@ packages:
       react:
         optional: true
       react-dom:
+        optional: true
+
+  '@jini-ai/connectors@0.7.46':
+    resolution: {integrity: sha512-kbuFEsS0dWQrxLvagTZfEb5DnLGa39vDaPdxg7xFivvlHuxIUNumKT6i5T5ydE8vRIGSFksmZrRYYEwzrTUsow==}
+    peerDependencies:
+      '@jini-ai/mcp': ^0.7.46
+      react: ^18.3.0 || ^19.0.0
+    peerDependenciesMeta:
+      '@jini-ai/mcp':
+        optional: true
+      react:
         optional: true
 
   '@jini-ai/core@0.7.46':
@@ -9556,6 +9588,14 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
       - typescript
+
+  '@jini-ai/connectors@0.7.46(@jini-ai/mcp@0.7.46(@jini-ai/daemon@0.7.46(express@5.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(kysely@0.29.9)(react@19.3.1)(zod@4.6.7))(react@19.3.1)':
+    dependencies:
+      '@jini-ai/core': 0.7.46
+      zod: 4.6.7
+    optionalDependencies:
+      '@jini-ai/mcp': 0.7.46(@jini-ai/daemon@0.7.46(express@5.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(kysely@0.29.9)(react@19.3.1)(zod@4.6.7)
+      react: 19.3.1
 
   '@jini-ai/core@0.7.46':
     dependencies:

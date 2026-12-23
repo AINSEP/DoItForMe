@@ -1,4 +1,5 @@
 import { type ExtensionReporter } from './failures.ts';
+import { CommandRefusal } from '@difm/commands';
 import { createHash, randomUUID } from 'node:crypto';
 import { McpAuthFailedError, admitRemoteTools, type McpSessionPort, type RemoteToolDescriptor } from '@jini-ai/mcp/federation';
 import { assertMcpCatalogBudget, assertMcpCatalogBytes, assertMcpCatalogCount, maxMcpDescriptionLength, McpCatalogBudgetError,
@@ -73,7 +74,8 @@ function toView({ source, read, store, canRead }: {
   const { id, config } = source;
   const connection = read(source);
   const grants = store.grants({ id });
-  return { id, label: config.label, ...(source.pluginId ? { pluginManaged: true } : {}), transport: config.transport, status: connection.status, verifiedAt: connection.verifiedAt,
+  return { id, label: config.label, ...(source.pluginId ? { pluginManaged: true } : {}), transport: config.transport,
+    ...(config.transport === 'http' && !source.pluginId ? { url: config.url } : {}), status: connection.status, verifiedAt: connection.verifiedAt,
     ...(connection.status === 'offline' && connection.failure ? { failure: connection.failure } : {}),
     ...(source.managedStdio ? { pluginOAuth: true } : {}),
     toolsStale: Boolean(connection.verifiedAt && connection.status !== 'ready'), tools: connection.tools.map((tool) => ({ name: tool.name, description: tool.description ?? '',
@@ -245,9 +247,32 @@ function bindCredentialControls({ credentials, find, read, disconnect }: Pick<Mc
   };
 }
 
+/** The servers the owner adds by hand: save and connect, and the browser sign-in they ask for. */
+function bindOwnerSources({ store, adapter, find, check, disconnect }: Pick<McpPorts, 'store' | 'adapter'> &
+  Pick<ReturnType<typeof bindConnections>, 'find' | 'check' | 'disconnect'>, newId: () => string) {
+  return {
+    add: async (config: McpSourceInput) => {
+      const id = newId();
+      store.add({ id, config });
+      await check({ id });
+      return { id };
+    },
+    signIn: async ({ id }: { id: string }) => {
+      const source = find(id);
+      if (!source || source.pluginId || source.config.transport !== 'http') {
+        throw new CommandRefusal('INPUT', 'Browser sign-in is for HTTP servers you added. Plugin servers sign in from Agent Plugins.');
+      }
+      await adapter?.authorize(source);
+      disconnect(id);
+      await check({ id });
+    },
+  };
+}
+
 export function createExternalMcp(ports: McpPorts, { newId = randomUUID } = {}) {
   const { store, adapter, credentials } = ports;
   const { check, disconnect, find, read, list, close, canRead } = bindConnections(ports);
+  store.onAddressPurged((url) => adapter?.forget({ id: url, config: { transport: 'http', url, label: url } }));
   const remove = ({ id }: { id: string }) => {
     const source = find(id);
     if (source) adapter?.forget(source);
@@ -281,12 +306,7 @@ export function createExternalMcp(ports: McpPorts, { newId = randomUUID } = {}) 
     reconcilePlugin: ({ id, servers }: Pick<Parameters<typeof reconcilePluginSources>[0], 'id' | 'servers'>) =>
       reconcilePluginSources({ store, remove, id, servers }),
     ...bindPluginConnection({ ...ports, find, check, disconnect }),
-    add: async (config: McpSourceInput) => {
-      const id = newId();
-      store.add({ id, config });
-      await check({ id });
-      return { id };
-    },
+    ...bindOwnerSources({ store, adapter, find, check, disconnect }, newId),
     lookup: ({ id }: { id: string }) => {
       const connection = catalog({ id });
       if (connection?.status !== 'ready' || !connection.session) return null;
@@ -319,7 +339,7 @@ function bindReadRefresh({ catalog, check }: {
     signal.throwIfAborted();
     const refreshed = catalog({ id });
     if (refreshed?.status !== 'ready' || !allowed(refreshed)) {
-      throw new Error('Could not verify the saved MCP read grant. Check the connection and grant in Integrations.');
+      throw new Error('Could not verify the saved MCP read grant. Check the connection and grant in Connectors.');
     }
   };
 }

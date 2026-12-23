@@ -45,6 +45,7 @@
     "@jini-ai/admin": "0.7.46",
     "@jini-ai/agent-plugins": "0.7.46",
     "@jini-ai/agent-runtime": "0.7.46",
+    "@jini-ai/connectors": "0.7.46",
     "@jini-ai/core": "0.7.46",
     "@jini-ai/daemon": "0.7.46",
     "@jini-ai/mcp": "0.7.46",
@@ -63,9 +64,11 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@types/jsdom": "28.0.3",
     "@types/node": "^24.13.3",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.4",
-    "@types/yauzl": "3.4.0"
+    "@types/yauzl": "3.4.0",
+    "jsdom": "29.1.1"
   }
 }

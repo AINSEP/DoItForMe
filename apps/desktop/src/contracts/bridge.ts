@@ -1,4 +1,4 @@
-import type { ApprovalAnswer, ApprovalNotice } from './chat-approval.ts';
+import type { ApprovalAnswer, PendingApproval } from './chat-approval.ts';
 import type { CalendarBridge } from '@difm/contracts/calendar';
 import type { RecordingBridge } from '@difm/contracts/recording';
 import type { LiveDocumentCall, TimedLiveDocumentOperation } from './live-document.ts';
@@ -47,7 +47,7 @@ export type { AgentSelection, ChatAgentPluginsEvent, ChatReplyEvent, ChatSurface
 export interface ChatBridge extends ChatTransportPort {
   approvals?: {
     recordDecision: (input: ApprovalAnswer) => Promise<unknown>;
-    readPending: () => Promise<ApprovalNotice | null>;
+    readPending: () => Promise<PendingApproval | null>;
     onChanged: (input: { listener: () => void }) => () => void;
   };
   redact?: (text: string) => Promise<string>;

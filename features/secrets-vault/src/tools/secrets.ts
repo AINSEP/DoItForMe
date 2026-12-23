@@ -1,12 +1,12 @@
 import { revisionBinding, CommandRefusal } from '@difm/commands';
 import { z } from 'zod';
-import { secretAnswer, secretCreate, secretRedact, secretRotate, secretVersion } from '@difm/contracts';
+import { secretAnswer, secretCardQuery, secretCreate, secretRedact, secretRotate, secretVersion } from '@difm/contracts';
 import { defineCommand, jsonOutput, type Caller, type CommandRegistry } from '@difm/commands';
 import type { SecretCards } from '../adapters/secret-cards.ts';
 import { publicSecret, tooShortMessage, type DesktopSecrets } from '../adapters/secrets.ts';
 
 type Reference = { id: string };
-export type SecretCommandPorts = { secrets: Pick<DesktopSecrets, 'list' | 'inventory' | 'create' | 'rotate' | 'delete' | 'setRedactInChat'>; cards: Pick<SecretCards, 'answer'>;
+export type SecretCommandPorts = { secrets: Pick<DesktopSecrets, 'list' | 'inventory' | 'create' | 'rotate' | 'delete' | 'setRedactInChat'>; cards: Pick<SecretCards, 'answer' | 'status'>;
   usedBy(reference: Reference): string[];
   rotated(reference: Reference): void;
   prepareDelete(reference: Reference): () => void;
@@ -57,6 +57,11 @@ export function bindSecretCommands<C extends Caller>(registry: Pick<CommandRegis
     rotated(input);
   });
   register('secrets.answer', secretAnswer, 'Submit the owner\'s response to an in-chat secure credential card from the UI.\nUse when: Called by the desktop UI when the user submits or dismisses a pending credential capture card.\nDon\'t use when: Acting as the chat assistant — this command is UI-only and secret; use secrets.requestCredential to open a card instead.\nArguments: id (pending card UUID), value (secret string or null to cancel/dismiss), and optional fields (record of additional form field values).\nReturns: Result of resolving the pending credential card.\nSide effects: Completes or cancels the pending credential card and saves the secret directly to the vault when submitted.\nFails when: Throws CommandRefusal with code HUMAN_REQUIRED if called by the agent, INPUT on invalid card payload, BUSY while undoing, or UNAVAILABLE if disabled.\nKeywords: submit credential card, answer secret prompt, save card value. Examples: "Submit the value entered in the credential card"; "Dismiss the open secret card".', cards.answer);
+  registry.register(command({ output: jsonOutput,
+    id: 'secrets.cardStatus',
+    description: 'Report whether an in-chat secure credential card can still be answered, for the card in the UI.\nUse when: Called by the desktop UI when it shows a credential card whose reply is no longer running.\nDon\'t use when: Acting as the chat assistant — this command is UI-only; use secrets.list to check saved keys.\nArguments: id (card UUID).\nReturns: { status } where status is pending, saved, closed, failed or expired.\nSide effects: None (read-only).\nFails when: Throws CommandRefusal with code HUMAN_REQUIRED if called by the agent, INPUT on an invalid id, or UNAVAILABLE if disabled.\nKeywords: credential card status, secret prompt state. Examples: "Check whether this card can still be filled in"; "Show how a credential card ended".',
+    input: secretCardQuery, risk: 'read', uiOnly: true, apply: (input) => cards.status(input),
+  }));
   registry.register(setRedactCommand<C>(secrets));
   registry.register(command({ output: jsonOutput,
     id: 'secrets.delete',

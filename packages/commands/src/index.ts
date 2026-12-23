@@ -385,7 +385,7 @@ export class CommandRegistry<C extends Caller> {
   }
 
   #completeOperation(entry: Operation, inverse?: Inverse) {
-    this.#recordApplied(entry);
+    this.#recordDone(entry);
     if (entry.risk === 'read' || entry.command === 'undo.apply') return;
     this.#history.push({ ...entry, state: 'applied', inverse });
     if (this.#history.length > 500) this.#history.shift();
@@ -402,8 +402,8 @@ export class CommandRegistry<C extends Caller> {
   }
 
   // The effect already happened. A locked or failing ledger must not turn it into a failure that invites a retry.
-  #recordApplied(entry: Operation) {
-    try { this.#options.log({ ...entry, state: 'applied' }); }
+  #recordDone(entry: Operation, state: 'applied' | 'undone' = 'applied') {
+    try { this.#options.log({ ...entry, state }); }
     catch (error) { void this.#reportFault('commands.record_result', error); }
   }
 
@@ -507,7 +507,7 @@ export class CommandRegistry<C extends Caller> {
         if (issue) result.skipped.push(issue);
         else result.undone.push(operation.command);
       }
-      this.#recordApplied(entry);
+      this.#recordDone(entry);
       return result;
     } catch (error) {
       this.#options.log({ ...entry, state: 'failed' });
@@ -527,6 +527,6 @@ export class CommandRegistry<C extends Caller> {
     }).then((stale) => { if (stale) throw stale; }); }
     catch (error) { return operation.inverseFailure = undoFailure({ command, error, reported: Boolean(this.#options.run) }); }
     this.#history.splice(this.#history.indexOf(operation), 1);
-    this.#options.log({ ...operation, state: 'undone' });
+    this.#recordDone(operation, 'undone');
   }
 }

@@ -8,11 +8,11 @@ import { chmod, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join, resolve } from 'node:path';
-import { createInterface } from 'node:readline';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright-core';
 import { createToolNameMap } from '@jini-ai/core';
 import { captureFailure, publish, waitForJson } from './artifacts.mjs';
+import { watchHost } from './host-start.mjs';
 
 const app = resolve(import.meta.dirname, '../../apps/desktop');
 const owner = 'http://localhost';
@@ -55,10 +55,7 @@ async function startHost(root, port, withCompanion, ranker, hostChromium, telegr
       ...(process.env.DIFM_COMMAND_CONFORMANCE && { DIFM_COMMAND_CONFORMANCE: process.env.DIFM_COMMAND_CONFORMANCE }),
       ...(ranker && { DIFM_COMMAND_RANKER: ranker, DIFM_COMMAND_RANKING_AUDIT: '1' }),
     }, stdio: ['ignore', 'pipe', 'pipe'] });
-  const ended = once(child, 'exit');
-  const lines = createInterface({ input: child.stdout });
-  let error = '';
-  child.stderr.on('data', (chunk) => { error = (error + chunk).slice(-6000); });
+  const { ended, lines, started, errors } = watchHost(child);
   const stop = async () => {
     if (child.exitCode === null && child.signalCode === null) child.kill('SIGTERM');
     if (!await Promise.race([ended.then(() => true), delay(5000, false, { ref: false })])) {
@@ -68,11 +65,8 @@ async function startHost(root, port, withCompanion, ranker, hostChromium, telegr
     lines.close();
   };
   try {
-    const listening = new Promise((done) => lines.on('line', (line) => {
-      if (line.includes('listening at ' + url)) done(true);
-    }));
-    assert(await Promise.race([listening, ended.then(() => false), delay(45_000, false, { ref: false })]), 'Fixture host did not start: ' + error);
-    return { url, profile, stop, errors: () => error };
+    await started(url);
+    return { url, profile, stop, errors };
   } catch (failure) { await stop(); throw failure; }
 }
 

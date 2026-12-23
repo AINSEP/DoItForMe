@@ -89,7 +89,7 @@ function enabledBundledSkill(packages: PluginPackages, name: string) {
 function accessIssue(record: ReturnType<typeof enabledImportedSkill>, scopedTools: boolean) {
   const imported = record?.importedSkill;
   if (!imported) return '';
-  if (imported.capabilities.length && !scopedTools) return 'Select Claude Code or Codex to use this skill’s DIFM commands.';
+  if (imported.capabilities.length && !scopedTools) return 'Select Claude Code or Codex to use this skill’s Do It For Me commands.';
   const status = checkSkill({ skill: { ...imported, body: '' }, capabilities: imported.capabilities, granted: true });
   return status.reasons.join(' ');
 }

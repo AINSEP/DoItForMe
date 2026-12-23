@@ -225,7 +225,7 @@ export interface ChatPluginTurnSlot {
 }
 
 export interface ChatApprovalNoticePort {
-  readPending(): Promise<import('./chat-approval.js').ApprovalNotice | null>;
+  readPending(): Promise<import('./chat-approval.js').PendingApproval | null>;
   onChanged(input: { listener: () => void }): () => void;
 }
 

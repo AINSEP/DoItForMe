@@ -29,7 +29,8 @@ export type ReportApprovalRefusal = (reason: 'declined' | 'expired') => void;
 
 export type AskChatApproval = (proposal: ApprovalProposal) => Promise<boolean>;
 /** Only an absent chat returns undefined. A declined or stopped review resolves to false. */
-export type ActiveChatApproval = (proposal: ApprovalProposal) => Promise<boolean> | undefined;
+/** `runId` names the run asking. Without it, only a lone chat run may show the card. */
+export type ActiveChatApproval = (proposal: ApprovalProposal, runId?: string) => Promise<boolean> | undefined;
 export type ChatApproval = { title: string; message: string; detail: string; signal: AbortSignal; refused?: ReportApprovalRefusal };
 export type ApprovalRelayRequest = ChatApproval & { daemonRunId?: string; proposal?: ApprovalProposal };
 
