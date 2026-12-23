@@ -59,6 +59,14 @@ export function undoGroup(ctx: LearningContext, { id }: { id: string }) {
   return { undone: undoable.length };
 }
 
+/** The saved memories that undoing this entry, or its whole reply, would delete for good. */
+export function undoDeletes(ctx: LearningContext, { id, group }: { id: string; group: boolean }) {
+  const first = eventOf(ctx, id);
+  const events = group && first.sourceRunId ? appliedFromRun(ctx, first.sourceRunId) : [first];
+  return events.filter((event) => event.kind === 'memory' && event.action === 'added' && undoPlan(ctx, event).apply)
+    .map((event) => ({ id: event.id, text: event.afterText ?? '' }));
+}
+
 export function decideEvent(ctx: LearningContext, { id, accept }: { id: string; accept: boolean }) {
   const event = eventOf(ctx, id);
   if (event.status !== 'pending') throw new LearningError('This entry is not waiting for review.');
