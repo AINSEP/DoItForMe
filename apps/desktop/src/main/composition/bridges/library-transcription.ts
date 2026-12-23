@@ -71,18 +71,21 @@ function listProviders({ packages, credentials, fixture }: Ports) {
 // The host's long-standing limit on a transcript it will save.
 const maxTranscriptChars = 900_000;
 
+const describeFailure = (error: unknown, message: string) => new Error(message, { cause: error });
+
 // Jini takes the transport from the host, so a connection failure gets the host's words.
 function reach(fetch: typeof globalThis.fetch): typeof globalThis.fetch {
   return (input, init) => fetch(input, init).catch((error: unknown) => {
-    throw new Error(init?.signal?.aborted ? 'The transcription was cancelled or timed out.' : 'Could not reach the transcription service.', { cause: error });
+    throw describeFailure(error, init?.signal?.aborted ? 'The transcription was cancelled or timed out.' : 'Could not reach the transcription service.');
   });
 }
 
 export async function transcribeRecording({ path, item, credential, signal, fetch = globalThis.fetch }: {
   path: string; item: Pick<LibraryItem, 'id' | 'mime' | 'size'>; credential: string; signal: AbortSignal; fetch?: typeof globalThis.fetch;
 }) {
-  const bytes = await readFile(path).catch(() => undefined);
-  if (!bytes || bytes.length !== item.size) throw new Error('The Library recording is unavailable or has changed.');
+  const unavailable = 'The Library recording is unavailable or has changed.';
+  const bytes = await readFile(path).catch((error: unknown) => { throw describeFailure(error, unavailable); });
+  if (bytes.length !== item.size) throw new Error(unavailable);
   const provider = createDeepgramTranscriptionProvider({ resolveToken: async () => credential, fetch: reach(fetch) });
   const result = await provider.transcribe({ bytes, mimeType: item.mime, connectionRef: item.id, signal });
   if (JSON.stringify(result).length > maxTranscriptChars) throw new Error('The transcript response is too large.');

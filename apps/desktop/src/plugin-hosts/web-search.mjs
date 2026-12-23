@@ -7,12 +7,14 @@ const endpoints = new Set(['https://html.duckduckgo.com', 'https://api.search.br
 const key = process.env.DIFM_PLUGIN_API_KEY;
 delete process.env.DIFM_PLUGIN_API_KEY;
 
+const describeFailure = (error, message) => new Error(message, { cause: error });
+
 // The two search endpoints are the only hosts this process calls, and a redirect could leave them.
 const http = { fetch: async ({ url }, options) => {
   const unreachable = 'Could not reach the search provider.';
   if (!endpoints.has(new URL(url).origin)) throw new Error(unreachable);
   return fetch(url, { ...options, redirect: 'error' }).catch((error) => {
-    throw new Error(error.name === 'TimeoutError' ? 'The search provider timed out.' : unreachable);
+    throw describeFailure(error, error.name === 'TimeoutError' ? 'The search provider timed out.' : unreachable);
   });
 } };
 const capabilities = { http, connections: { getAccessToken: async () => key } };
