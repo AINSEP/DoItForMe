@@ -13,7 +13,8 @@ import { fill } from './scenarios.mjs';
 function commandsFor(db) {
   const commands = new Map();
   registerCalendar({ registry: { register: (cmd) => commands.set(cmd.id, cmd) }, command: (cmd) => cmd,
-    store: calendarStore(db, { refuse: (code) => new Error(code), report: assert.fail }), changed() {}, refuse: (code) => new Error(code) });
+    store: calendarStore(db, { refuse: (code) => new Error(code), report: assert.fail }), carried: { refused: [], olderVersionChanged: false },
+    changed() {}, refuse: (code) => new Error(code) });
   return commands;
 }
 
