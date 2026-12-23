@@ -76,6 +76,7 @@ export function calendarStore(db: DatabaseSync, { refuse, report }: { refuse: Re
   return {
     ...trashStore(core, refuse),
     ...sourceVisibility(db),
+    importEvents: store.importEvents,
     create: (event: CalendarEventInput) => settle(store.create({ event: defined(event) })),
     update: ({ id, etag }: { id: string; etag: string }, event: CalendarEventPatch) =>
       settle(store.update({ id, etag, event: defined(event) })),

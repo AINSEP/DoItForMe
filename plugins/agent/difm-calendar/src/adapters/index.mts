@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { registerCalendar, type CalendarTrash } from '../tools/index.mts';
+import { carryOverEvents } from './carry.mts';
 import { migrateCalendar } from './schema.mts';
 import { calendarStore, collection } from './store.mts';
 
-type Ports = Omit<Parameters<typeof registerCalendar>[0], 'store' | 'newId' | 'trash'> & {
+type Ports = Omit<Parameters<typeof registerCalendar>[0], 'store' | 'newId' | 'trash' | 'carried'> & {
   db: DatabaseSync;
   client: Parameters<typeof migrateCalendar>[0];
   report?(failure: { operation: string; error: unknown }): void;
@@ -17,6 +18,8 @@ type Ports = Omit<Parameters<typeof registerCalendar>[0], 'store' | 'newId' | 't
 export async function mountCalendar({ db, client, report, ...ports }: Ports) {
   await migrateCalendar(client);
   const store = calendarStore(db, { refuse: ports.refuse, report: (error) => report?.({ operation: 'calendar.skipped_event', error }) });
+  // Nothing may write to the new table until the saved events are in it.
+  const carried = await carryOverEvents({ db, client, importEvents: store.importEvents });
   ports.trash.register(collection, {
     db, changed: ports.changed,
     details: (id) => { const event = store.get(id); if (event) return { title: event.title, kind: 'Calendar event' }; },
@@ -24,5 +27,5 @@ export async function mountCalendar({ db, client, report, ...ports }: Ports) {
     restore: ({ recordId }) => { store.restore(recordId); },
     purge: ({ recordId }) => { store.purge(recordId); },
   });
-  return registerCalendar({ ...ports, store, newId: randomUUID });
+  return registerCalendar({ ...ports, store, carried, newId: randomUUID });
 }

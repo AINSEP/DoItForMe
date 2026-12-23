@@ -55,7 +55,7 @@ const cases: Case[] = [
       .forEach((entry) => registry.register(entry)) },
   { id: 'calendar.delete', title: 'Move event to Trash?', name: /Dentist, Dec 23, 2026/u, input: { eventId: 'event-1', etag: '1' },
     bind: (registry, trashed) => { registerCalendar(ports({ registry, command: defineCommand<CalendarCaller>(), store: { get: () => event },
-      trash: { move: trashed, idFor: () => 'trash-1' }, local: {}, changed: () => {}, show: () => {}, newId: randomUUID })); } },
+      trash: { move: trashed, idFor: () => 'trash-1' }, local: {}, carried: { refused: [], olderVersionChanged: false }, changed: () => {}, show: () => {}, newId: randomUUID })); } },
   { id: 'integration.remove', title: 'Move integration to Trash?', name: /Weather feed/u, input: { id: 'weather' },
     bind: (registry, trashed) => bindIntegrationCommands(ports({ registry, trash: { move: trashed },
       mcp: { list: () => [{ id: 'weather', label: 'Weather feed', pluginManaged: false }], disconnectServer: () => {} } })) },

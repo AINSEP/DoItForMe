@@ -3,7 +3,7 @@ import {
   calendarPanelTab, calendarSelection, createEvent, empty, eventTarget, localEvent, moveTask, navigateCalendar,
   openCalendar, readCalendar, sourceVisibility, updateEvent, visibleRange,
 } from '../core/schemas.mts';
-import { calendarHash, type Bounds, type CalendarContext, type CalendarRefusal } from '@difm/contracts/calendar';
+import { calendarHash, type CalendarCarryOver, type Bounds, type CalendarContext, type CalendarRefusal } from '@difm/contracts/calendar';
 import type { TrashActor } from '@difm/contracts';
 import type { CalendarEvent } from '@jini-ai/agent-plugins/calendar/lib/types.d.ts';
 import { agentDestructive, revisionBinding, trashingInverse, trashReview, type Caller, type CommandRegistry, type defineCommand } from '@difm/commands';
@@ -21,7 +21,7 @@ type Ports = {
   command: ReturnType<typeof defineCommand<CalendarCaller>>;
   stale(): Error;
   refuse(code: CalendarRefusal['code']): Error;
-  store: CalendarStore; trash: CalendarTrash; local: LocalSources;
+  store: CalendarStore; trash: CalendarTrash; local: LocalSources; carried: CalendarCarryOver;
   changed(): void; newId(): string;
   show(href: string | undefined, caller: CalendarCaller): void;
 };
@@ -175,18 +175,19 @@ function todayBounds(timeZone?: string) {
   return { start: midnight(day, utc), end: midnight(tomorrow, utc + 86_400_000), timeZone: zone, date: day };
 }
 
-function registerReads({ registry, command, store, local }: Ports, context: CalendarState) {
+function registerReads({ registry, command, store, local, carried }: Ports, context: CalendarState) {
+  const notice: Record<string, CalendarCarryOver> = carried.refused.length || carried.olderVersionChanged ? { carryOver: carried } : {};
   const read = (bounds: Bounds | null) => {
     const entries = bounds ? localEntries(local, bounds) : [];
     if (bounds) entries.push(...store.list(bounds).map((event) => ({
       ...eventOf(event), id: 'event:' + event.id, source: 'event' as const,
     })));
-    return { bounds, entries, canCreate: true, canUpdate: true };
+    return { bounds, entries, canCreate: true, canUpdate: true, ...notice };
   };
   const target = (input: z.infer<typeof readCalendar>) => 'start' in input ? input : input.bounds ?? context.range?.bounds ?? null;
   registry.register(command({
     id: 'calendar.read', risk: 'read', input: readCalendar, output: z.json(),
-    description: 'Read local Calendar events, task due dates, and scheduled job occurrences for a date range.\nUse when: checking what is on the user\'s Calendar or getting eventId and etag before calling calendar.update or calendar.delete.\nDon\'t use when: needing only today\'s compact event rows for a DataTable — use calendar.today instead; reading only UI state — use calendar.context instead; updating the published visible range — use calendar.range instead.\nArguments: either direct bounds { start, end, timeZone? } or { bounds?: { start, end, timeZone? } }; start and end are RFC 3339 timestamps with explicit offsets (exclusive end, at most 50 days); omit bounds to use the visible range.\nReturns: object with bounds, entries (local events with eventId/etag/id/source:"event", tasks with taskId/source:"task", and schedules with scheduleId/source:"schedule"), canCreate, and canUpdate.\nSide effects: none (read-only); does NOT navigate or modify stored records.\nFails when: timestamps lack offsets, end is not after start, range exceeds 50 days, or timeZone is invalid (INPUT).\nKeywords: check calendar, list events, view schedule. Examples: "What is on my calendar this week?"; "Am I free tomorrow afternoon?".',
+    description: 'Read local Calendar events, task due dates, and scheduled job occurrences for a date range.\nUse when: checking what is on the user\'s Calendar or getting eventId and etag before calling calendar.update or calendar.delete.\nDon\'t use when: needing only today\'s compact event rows for a DataTable — use calendar.today instead; reading only UI state — use calendar.context instead; updating the published visible range — use calendar.range instead.\nArguments: either direct bounds { start, end, timeZone? } or { bounds?: { start, end, timeZone? } }; start and end are RFC 3339 timestamps with explicit offsets (exclusive end, at most 50 days); omit bounds to use the visible range.\nReturns: object with bounds, entries (local events with eventId/etag/id/source:"event", tasks with taskId/source:"task", and schedules with scheduleId/source:"schedule"), canCreate, canUpdate, and, only when something needs attention, carryOver { refused: saved events that could not be carried over, each with title and reason; olderVersionChanged: true when an older app version changed its own calendar afterwards, and those changes are not shown here } — tell the user about either.\nSide effects: none (read-only); does NOT navigate or modify stored records.\nFails when: timestamps lack offsets, end is not after start, range exceeds 50 days, or timeZone is invalid (INPUT).\nKeywords: check calendar, list events, view schedule. Examples: "What is on my calendar this week?"; "Am I free tomorrow afternoon?".',
     apply: (input) => read(target(input)),
   }));
   registry.register(command({
