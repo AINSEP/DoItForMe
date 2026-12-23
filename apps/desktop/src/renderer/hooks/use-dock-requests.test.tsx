@@ -41,6 +41,17 @@ it('closing the chat stops the running answer when the setting is on', async (t)
   }
 });
 
+it("the assistant closing its own panel stops nothing, and a person's toggle does", async (t) => {
+  for (const close of [(dock: Dock) => dock.showDock(false, true), (dock: Dock) => dock.flipDock(true)]) {
+    const { seen, dock } = await mount(t, { stopOnExit: true });
+    await act(async () => close(dock()));
+    assert.equal(seen.stops, 0);
+  }
+  const { seen, dock } = await mount(t, { stopOnExit: true });
+  await act(async () => dock().flipDock(false));
+  assert.equal(seen.stops, 1);
+});
+
 it('closing the chat leaves the answer running when the setting is off or unset', async (t) => {
   for (const stopOnExit of [false, undefined]) {
     const { seen, dock } = await mount(t, { stopOnExit });

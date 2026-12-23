@@ -160,8 +160,8 @@ function useAssistantAction(chatPage: boolean, move: ReturnType<typeof useAssist
   return useCallback((action: AssistantAction) => {
     if (chatPage) return;
     if (action.type === 'move') move(action.corner);
-    else if (action.type === 'toggle') flipDock();
-    else showDock(action.type === 'open');
+    else if (action.type === 'toggle') flipDock(action.byAgent);
+    else showDock(action.type === 'open', action.byAgent);
   }, [chatPage, move, showDock, flipDock]);
 }
 

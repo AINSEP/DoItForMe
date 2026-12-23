@@ -42,11 +42,9 @@ test('the agent behavior switches start at their defaults, are saved, and can be
   assert.deepEqual(await read(), unset);
 });
 
-test('the assistant is not offered the agent behavior switches before their tab exists', (context) => {
-  const commands = settingsStore(context).open().list();
-  const set = commands.find(({ id }) => id === 'settings.set');
-  const offered = Object.keys(set?.inputSchema.properties ?? {});
-  assert.deepEqual(offered.filter((key) => key === 'stopOnExit' || key === 'multipleAgents'), []);
-  assert.ok(offered.includes('chatHistoryOpen'));
-  for (const { description } of commands) assert.doesNotMatch(description, /stopOnExit|multiple ?agents|close the chat/iu);
+test('the assistant is not offered the multiple agents choice while nothing acts on it', (context) => {
+  const command = settingsStore(context).open().list().find(({ id }) => id === 'settings.set');
+  const offered = Object.keys(command?.inputSchema.properties ?? {});
+  assert.deepEqual(['stopOnExit', 'multipleAgents'].filter((key) => offered.includes(key)), ['stopOnExit']);
+  assert.doesNotMatch(command?.description ?? '', /multiple ?agents/iu);
 });
