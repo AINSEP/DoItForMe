@@ -13,9 +13,9 @@ export function discoverTests() {
   return files.filter(file => /[._-](test|spec)\.[cm]?[jt]sx?$/u.test(file) || matchesGlob(file, regressions));
 }
 
-// The workbook regression needs Node's native loader.
-// Loading its dependencies through tsx too creates duplicate service registrations.
-const workbookRegressions = ['workbook-selection.mts', 'calculator-sheet.mts'];
+// Tests that start the workbook engine need Node's native loader. tsx compiles the engine's
+// untyped ES build to CommonJS, so it loads two copies of the engine core and cannot start it.
+const workbookRegressions = ['workbook-selection.mts', 'calculator-sheet.mts', 'sheet-grid.test.ts'];
 export function isNativeTest(file) {
   return workbookRegressions.includes(basename(file)) || file.startsWith('packages/pdf/');
 }
