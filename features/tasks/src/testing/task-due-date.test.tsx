@@ -7,7 +7,7 @@ import { TaskEditor } from '../react/board/TaskEditor.tsx';
 import type { TaskUi } from '../react/ui.ts';
 
 const t = (key: string) => key;
-const type = { id: 'to-do', name: 'To-do', fields: [{ key: 'due-date', label: 'Due date' }] } as unknown as ListedTaskType;
+const type = { id: 'to-do', name: 'To-do', statuses: {}, fields: [{ key: 'due-date', label: 'Due date' }] } as unknown as ListedTaskType;
 const task: Task = {
   id: '00000000-0000-4000-8000-000000000000', title: 'Buy stamps', typeId: 'to-do', status: 'new',
   fields: { 'due-date': '2030-05-14T09:10:00-04:00' }, sourceUrl: null, reason: null, evidence: null, createdAt: '', updatedAt: '',
