@@ -5,7 +5,7 @@ import { invoke, readBridge } from '../bridge.ts';
 export const skillGroupActions: SkillGroupActions = {
   list: () => invoke('skill.group.list', {}),
   save: (input) => invoke('skill.group.save', input),
-  remove: (id) => invoke('skill.group.delete', { id }),
+  remove: (input) => invoke('skill.group.delete', input),
   subscribe: (listener) => {
     const bridge = readBridge({ win: window });
     const plugins = bridge?.plugins?.onChanged?.({ listener });

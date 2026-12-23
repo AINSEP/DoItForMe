@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
+import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 import { bindSkillGroups, selectedSkillGroup } from './groups.ts';
 import type { PluginRecord } from '../plugins/registry.ts';
@@ -9,10 +11,16 @@ const record = (id: string, enabled = true): PluginRecord => ({
 });
 
 test('group selection uses current member content and skips unavailable entries', async () => {
-  let stored: unknown;
+  using db = new DatabaseSync(':memory:');
+  db.exec(`CREATE TABLE skill_groups (id TEXT PRIMARY KEY, name TEXT, members_json TEXT, revision INTEGER,
+    created_at INTEGER, updated_at INTEGER, deleted_at INTEGER)`);
+  const trash = {
+    move: () => {}, restoreGroup: () => '', groupWasDeleted: () => false,
+    registerTable: () => {}, registerSnapshot: () => {}, live: () => '1',
+  };
   let records = [record('review'), record('plan'), record('notes')];
   const groups = bindSkillGroups({
-    values: { read: () => stored, set: ({ value }) => { stored = value; } },
+    db, trash, now: Date.now, newId: randomUUID,
     records: () => records, effectiveFile: async ({ id }) => `Contents for ${id}`, changed: () => {},
   });
   const group = groups.save({ name: 'Weekly work', members: groups.list().skills.map(({ key }) => key) });

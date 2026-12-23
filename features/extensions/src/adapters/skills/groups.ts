@@ -1,58 +1,54 @@
-import { randomUUID } from 'node:crypto';
-import { z } from 'zod';
-import { skillGroup, type SkillGroup, type SkillGroupInventory, type SkillGroupSave } from '@difm/contracts';
+import { CommandRefusal } from '@difm/commands';
+import type { SkillGroup, SkillGroupInventory, SkillGroupSave } from '@difm/contracts';
+import { skillGroupText as text } from '../../core/skills-i18n.ts';
 import { installedSkillKey, isLearnedSkill } from '../plugins/learned-skill-files.ts';
 import type { SkillLearningStore } from '../plugins/skill-learning-store.ts';
-import type { ExtensionReporter } from '../failures.ts';
 import type { PluginRecord } from '../plugins/registry.ts';
 
-const key = 'skill-groups';
-const maxGroups = 30;
-const storedGroups = z.array(skillGroup).max(maxGroups);
-type Values = { read: (input: { key: string }) => unknown; set: (input: { key: string; value: unknown }) => void };
+import { bindSkillGroupStorage } from './group-storage.ts';
+
 type Inventory = SkillGroupInventory['skills'];
 type AvailableSkill = Inventory[number] & { id?: string; file?: string };
-
-type Ports = {
-  values: Values; records: () => readonly PluginRecord[];
+type StoragePorts = Parameters<typeof bindSkillGroupStorage>[0];
+type Ports = StoragePorts & {
+  records: () => readonly PluginRecord[];
   effectiveFile: (input: { id: string; file: string }) => Promise<string>;
-  skills?: SkillLearningStore; report?: ExtensionReporter; changed: () => void;
+  skills?: SkillLearningStore;
 };
 
-function accessible(record: PluginRecord) {
+function installedIssue(record: PluginRecord) {
   const imported = record.importedSkill;
-  return record.enabled && (!imported || imported.capabilities.every((access) => imported.grants.includes(access)));
+  if (!record.enabled) return text.disabled;
+  if (imported?.capabilities.some((access) => !imported.grants.includes(access))) return text.grants;
 }
 
 function listSkills({ records, skills }: Pick<Ports, 'records' | 'skills'>): AvailableSkill[] {
-  const installed = records().flatMap((record) => record.skills.map(({ name, file }) => ({
-    key: installedSkillKey({ id: record.id, file }), name, file, id: record.id, source: record.name, enabled: accessible(record),
-  })));
+  const installed = records().flatMap((record) => {
+    const issue = installedIssue(record);
+    return record.skills.map(({ name, file }) => {
+      const key = installedSkillKey({ id: record.id, file });
+      const reason = skills?.head(key)?.archived ? text.archived : issue;
+      return { key, name, file, id: record.id, source: record.name, enabled: !reason, ...(reason && { reason }) };
+    });
+  });
   const learned = skills?.list().filter((row) => isLearnedSkill(row.key)).map(({ key, name, archived }) => ({
-    key, name, source: '', enabled: !archived,
+    key, name, source: '', enabled: !archived, ...(archived && { reason: text.archived }),
   })) ?? [];
   return [...installed, ...learned];
 }
 
-function chooseId(name: string, groups: SkillGroup[]) {
-  const slug = name.toLowerCase().replace(/[^a-z0-9]+/gu, '-').replace(/^-|-$/gu, '').slice(0, 52) || 'group';
-  return groups.some(({ id }) => id === slug) ? `${slug}-${randomUUID().slice(0, 8)}` : slug;
-}
-
 function checkMembers(members: string[], available: Inventory, existing?: SkillGroup) {
   const valid = new Set([...available.map(({ key }) => key), ...(existing?.members ?? [])]);
-  if (members.some((member) => !valid.has(member))) throw new Error('Choose skills from the list.');
+  if (members.some((member) => !valid.has(member))) throw new CommandRefusal('INPUT', text.choose);
 }
 
-function updateGroups({ groups, input, available }: { groups: SkillGroup[]; input: SkillGroupSave; available: Inventory }) {
-  const existing = groups.find(({ id }) => id === input.id);
-  if (input.id && !existing) throw new Error('This skill group is unavailable.');
-  if (!existing && groups.length >= maxGroups) throw new Error('You can save up to 30 skill groups.');
-  const others = groups.filter(({ id }) => id !== input.id);
-  if (others.some(({ name }) => name.toLowerCase() === input.name.toLowerCase())) throw new Error('A skill group already uses this name.');
-  checkMembers(input.members, available, existing);
-  const group = { id: existing?.id ?? chooseId(input.name, groups), name: input.name, members: input.members };
-  return { group, next: [...others, group].sort((a, b) => a.name.localeCompare(b.name)) };
+function listGroups(groups: SkillGroup[], skills: Inventory): SkillGroupInventory {
+  const byKey = new Map(skills.map((skill) => [skill.key, skill]));
+  return { skills, groups: groups.map((group) => ({ ...group, memberAvailability: group.members.map((key) => {
+    const skill = byKey.get(key);
+    return skill ? { key, name: skill.name, enabled: skill.enabled, reason: skill.reason }
+      : { key, name: key, enabled: false, reason: text.missing };
+  }) })) };
 }
 
 async function readMember(ports: Ports, member: AvailableSkill) {
@@ -86,24 +82,13 @@ async function groupInstructions(ports: Ports, group: SkillGroup) {
 }
 
 export function bindSkillGroups(ports: Ports) {
-  const read = () => storedGroups.parse(ports.values.read({ key }) ?? []);
-  const write = (groups: SkillGroup[]) => { ports.values.set({ key, value: groups }); ports.changed(); };
+  const store = bindSkillGroupStorage(ports);
   return {
-    list: (): SkillGroupInventory => ({ groups: read(), skills: listSkills(ports).map(({ key, name, source, enabled }) => ({ key, name, source, enabled })) }),
-    save: (input: SkillGroupSave) => {
-      const { group, next } = updateGroups({ groups: read(), input, available: listSkills(ports) });
-      write(next);
-      return group;
-    },
-    find: (id: string) => read().find((group) => group.id === id),
-    remove: (id: string) => {
-      const groups = read();
-      const next = groups.filter((group) => group.id !== id);
-      if (next.length === groups.length) throw new Error('This skill group is unavailable.');
-      write(next);
-    },
+    ...store,
+    list: () => listGroups(store.list(), listSkills(ports).map(({ id: _id, file: _file, ...skill }) => skill)),
+    save: (input: SkillGroupSave) => store.save(input, (previous) => checkMembers(input.members, listSkills(ports), previous)),
     instructions: (id: string) => {
-      const group = read().find((entry) => entry.id === id);
+      const group = store.find(id);
       return group ? groupInstructions(ports, group) : 'Tell the user the selected skill group is unavailable.';
     },
   };

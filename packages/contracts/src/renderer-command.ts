@@ -85,7 +85,8 @@ type RendererCommands = {
   'memory.summary': [Record<string, never>, MemoryRecallSummary];
   'skill.group.list': [Record<string, never>, SkillGroupInventory];
   'skill.group.save': [SkillGroupSave, SkillGroup];
-  'skill.group.delete': [{ id: string }, { id: string }];
+  'skill.group.delete': [{ id: string; expectedRevision: number }, { id: string }];
+  'skill.group.restore': [{ id: string }, SkillGroup];
   'learning.feed': [z.input<typeof learningFeedInput>, LearningFeedPage];
   'learning.get': [z.input<typeof learningEventId>, LearningEvent];
   'learning.undo': [z.input<typeof learningEventId>, LearningEvent];
@@ -241,6 +242,7 @@ export const rendererCommandId = z.enum({
   'skill.group.list': 'skill.group.list',
   'skill.group.save': 'skill.group.save',
   'skill.group.delete': 'skill.group.delete',
+  'skill.group.restore': 'skill.group.restore',
   'learning.feed': 'learning.feed',
   'learning.get': 'learning.get',
   'learning.undo': 'learning.undo',

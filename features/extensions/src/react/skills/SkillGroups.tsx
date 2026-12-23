@@ -5,7 +5,12 @@ import type { ExtensionUi } from '../ui.ts';
 
 import type { SkillGroupActions } from '../ui-actions.ts';
 
-const groupError = (reason: unknown) => reason instanceof Error && reason.name === 'AbortError' ? '' : text.error;
+function groupError(reason: unknown) {
+  if (!(reason instanceof Error)) return text.error;
+  if (reason.name === 'AbortError') return '';
+  if (reason.message.includes(text.reload)) return text.reload;
+  return text.error;
+}
 
 export function useSkillGroups(actions: SkillGroupActions) {
   const [inventory, setInventory] = useState<SkillGroupInventory>();
@@ -34,12 +39,12 @@ function MemberFields({ ui, inventory, selected, toggle }: {
 }) {
   const t = ui.useT();
   const available = new Map(inventory.skills.map((skill) => [skill.key, skill]));
-  const missing = selected.filter((key) => !available.has(key)).map((key) => ({ key, name: key, source: '', enabled: false }));
+  const missing = selected.filter((key) => !available.has(key)).map((key) => ({ key, name: key, source: '', enabled: false, reason: text.missing }));
   return <fieldset className="difm-skill-group-members">
     <legend>{t(text.members)}</legend>
-    {[...inventory.skills, ...missing].map(({ key, name, source, enabled }) => <label key={key}>
+    {[...inventory.skills, ...missing].map(({ key, name, source, enabled, reason }) => <label key={key}>
       <input type="checkbox" checked={selected.includes(key)} disabled={selected.length >= 12 && !selected.includes(key)} onChange={() => toggle(key)} />
-      <span>{[name, source, !enabled && t(text.unavailable)].filter(Boolean).join(' · ')}</span>
+      <span>{[name, source, !enabled && t(reason ?? text.unavailable)].filter(Boolean).join(' · ')}</span>
     </label>)}
   </fieldset>;
 }
@@ -52,7 +57,7 @@ function GroupEditor({ ui, group, inventory, save, close, useMutation }: {
   const [members, setMembers] = useState(group?.members ?? []);
   const { busy, error, run } = useMutation(close);
   const toggle = (key: string) => setMembers((keys) => keys.includes(key) ? keys.filter((member) => member !== key) : [...keys, key]);
-  const submit = (event: FormEvent) => { event.preventDefault(); run(() => save({ id: group?.id, name, members })); };
+  const submit = (event: FormEvent) => { event.preventDefault(); run(() => save({ id: group?.id, expectedRevision: group?.revision, name, members })); };
   return <ui.WorkspaceDialog title={t(group ? text.edit : text.add)} onClose={close} pending={busy}>
     <form onSubmit={submit} className="difm-skill-group-editor">
       <label>{t(text.name)}<input value={name} maxLength={60} required onChange={(event) => setName(event.target.value)} /></label>
@@ -81,8 +86,8 @@ function GroupDelete({ ui, group, remove, close, useMutation }: {
   const t = ui.useT();
   const { busy, error, run } = useMutation(close);
   return <ui.WorkspaceConfirmation title={t(text.confirmRemove, { name: group.name })} confirmLabel={t(text.remove)}
-    tone="danger" pending={busy} onCancel={close} onConfirm={() => run(() => remove(group.id))}
-    body={error ? <p role="alert">{t(error)}</p> : null} />;
+    tone="danger" pending={busy} onCancel={close} onConfirm={() => run(() => remove({ id: group.id, expectedRevision: group.revision }))}
+    body={<><p>{t(text.keepsSkills)}</p>{error && <p role="alert">{t(error)}</p>}</>} />;
 }
 
 type Selection = { type: 'edit'; group?: SkillGroup } | { type: 'delete'; group: SkillGroup };

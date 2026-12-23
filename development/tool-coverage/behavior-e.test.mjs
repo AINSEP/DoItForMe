@@ -940,7 +940,7 @@ async function chooseSkillGroupWithKeyboard({ id, name }) {
 }
 
 test('Skill groups save members, keep their command after a rename, and require approval to delete',
-  ['skill.group.list', 'skill.group.save', 'skill.group.delete'], async () => {
+  ['skill.group.list', 'skill.group.save', 'skill.group.delete', 'skill.group.restore'], async () => {
     const renamed = await fixture.turn(async (turn) => {
       const { read, act } = commands(turn);
       const { skills, nextOffset } = await read('skill.group.list', { limit: 2 });
@@ -949,18 +949,27 @@ test('Skill groups save members, keep their command after a rename, and require 
       assert.equal(nextOffset, 2);
       const name = 'Review group ' + randomUUID().slice(0, 8);
       const group = await act('skill.group.save', { name, members });
-      const renamed = await act('skill.group.save', { id: group.id, name: name + ' updated', members: members.slice(1) });
+      const renamed = await act('skill.group.save', { id: group.id, expectedRevision: group.revision, name: name + ' updated', members: members.slice(1) });
       const entry = (await read('skill.group.list', { limit: 2 })).groups.find(({ id }) => id === group.id);
-      assert.deepEqual(entry, renamed);
+      assert.ok(entry);
+      const { memberAvailability, ...saved } = entry;
+      assert.deepEqual(saved, renamed);
+      assert.deepEqual(memberAvailability.map(({ key }) => key), renamed.members);
       assert.deepEqual(entry.members, members.slice(1));
       return renamed;
     });
     await chooseSkillGroupWithKeyboard(renamed);
     await fixture.turn(async (turn) => {
       const { read, act } = commands(turn);
-      assert.deepEqual(await review(act('skill.group.delete', { id: renamed.id })), { id: renamed.id });
+      assert.deepEqual(await review(act('skill.group.delete', { id: renamed.id, expectedRevision: renamed.revision })), { id: renamed.id });
       const latest = await read('skill.group.list', { limit: 2 });
       assert.ok(!latest.groups.some(({ id }) => id === renamed.id));
       assert.ok(renamed.members.every((key) => latest.skills.some((skill) => skill.key === key)));
+      const items = await read('trash.list', { kind: 'Skill group' });
+      const trashed = items.find(({ recordId }) => recordId === renamed.id);
+      assert.equal(trashed.title, renamed.name);
+      const restored = await act('skill.group.restore', { id: trashed.id });
+      assert.equal(restored.id, renamed.id);
+      assert.ok(restored.revision > renamed.revision);
     });
   });

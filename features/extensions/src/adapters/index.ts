@@ -67,4 +67,6 @@ export { registerPluginActions } from './plugins/actions.ts';
 
 export { bindConnectorSearch } from './connector-search.ts';
 
-export { selectedSkillGroup } from './skills/groups.ts';
+export { bindSkillGroups, selectedSkillGroup } from './skills/groups.ts';
+export { migrateSkillGroups } from './skills/group-migration.ts';
+export { skillGroupTrashKind } from './skills/group-storage.ts';

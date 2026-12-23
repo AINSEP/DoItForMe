@@ -47,6 +47,7 @@
     "@jini-ai/agent-runtime": "0.7.46",
     "@jini-ai/connectors": "0.7.46",
     "@jini-ai/core": "0.7.46",
+    "@jini-ai/db": "0.7.46",
     "@jini-ai/daemon": "0.7.46",
     "@jini-ai/mcp": "0.7.46",
     "@jini-ai/node-adapters": "0.7.46",

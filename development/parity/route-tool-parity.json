@@ -3483,12 +3483,6 @@
       "reason": "transport",
       "note": "Legacy alias for a Library item deep link."
     },
-    "dialog features/extensions/src/react/skills/SkillGroups.tsx#GroupEditor": {
-      "tools": ["skill.group.list", "skill.group.save"]
-    },
-    "dialog features/extensions/src/react/skills/SkillGroups.tsx#GroupDelete": {
-      "tools": ["skill.group.delete"]
-    },
     "ipc difm:commands:invoke/skill.group.list": {
       "tools": ["skill.group.list"]
     },
@@ -3714,6 +3708,7 @@
     },
     "route /trash": {
       "tools": [
+        "skill.group.restore",
         "trash.list",
         "trash.restore",
         "trash.retention",
