@@ -54,7 +54,8 @@ test('the current reply shows its steps, folding to one line with the current st
   assert.equal(view.status(), '1 of 3 steps done. Now: Step 2');
   await act(async () => view.toggle().click());
   assert.equal(view.toggle().getAttribute('aria-expanded'), 'false');
-  assert.match(view.toggle().textContent!, /2\/3.*Step 2/u);
+  // The folded count is finished steps only, the same number the status line says.
+  assert.match(view.toggle().textContent!, /1\/3.*Step 2/u);
 });
 
 test('a stopped or failed run shows no step as still running', async (t) => {
