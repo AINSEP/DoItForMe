@@ -911,3 +911,17 @@ test('fill_and_sign dates the signing date when every mark was already placed by
   assert.equal(dateText(s.state().fields[0]!.value), signingDay());
   assert.ok(s.state().signedCopy?.signed);
 });
+
+test('a large flat PDF returns at most 200 signing suggestions', async (t) => {
+  const pdf = await PDFDocument.create();
+  for (let page = 0; page < 101; page++) {
+    const form = pdf.addPage([612, 792]);
+    form.drawText('Signature', { x: 60, y: 650, size: 12 });
+    form.drawText('Date', { x: 375, y: 650, size: 12 });
+  }
+  const s = await setup(t, [], undefined, 101, await pdf.save());
+  const { suggestions } = await s.registry.invoke('pdf.detect_sign_fields', { id: s.target.id }, agent) as { suggestions: PdfSigningSuggestion[] };
+  assert.equal(suggestions.length, 200);
+  assert.deepEqual([...new Set(suggestions.map(({ kind }) => kind))], ['signature', 'date']);
+  assert.equal(suggestions.at(-1)?.page, 100);
+});

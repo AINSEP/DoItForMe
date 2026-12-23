@@ -7,6 +7,8 @@ export const chatIdleEventName = 'difm.chat-idle';
 export const approvalEventName = 'difm.approval';
 /** Opens a page in the window whose chat started the run (never in other windows). */
 export const openPageEventName = 'difm.open-page';
+/** A close that should stop the running answer: the assistant chat takes its Stop button's path. */
+export const stopAnswerEventName = 'difm.stop-answer';
 export const viewEvents = { place: 'view.place', update: 'view.update' } as const;
 
 export type ChatAgUiRequest = { input: RunAgentInput; deliveryId: string };

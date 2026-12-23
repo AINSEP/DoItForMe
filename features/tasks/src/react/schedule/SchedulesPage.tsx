@@ -1,4 +1,5 @@
 import { HeaderActionsMenu, type HeaderMenuAction } from '@jini-ai/ui';
+import '@jini-ai/ui/styles/header-actions-menu.css';
 import type { TaskUi } from '../ui.ts';
 import { WatchesWorkspace, ScheduleViewTabs } from './WatchesWorkspace.tsx';
 import { useEffect, useState } from 'react';

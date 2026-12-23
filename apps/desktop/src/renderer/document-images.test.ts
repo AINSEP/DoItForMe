@@ -6,7 +6,7 @@ import type { EditorImageSource } from '@difm/editor';
 import type { ImageUrlResult } from '@difm/contracts';
 
 type EditorElement = HTMLElement & {
-  editor?: { on(event: 'destroy', listener: () => void): void };
+  editor?: { on(event: 'destroy', listener: () => void): void; commands: { insertContent(html: string): boolean } };
 };
 
 const testDocument = '<p>Test document</p>';
@@ -65,8 +65,8 @@ async function openDocument(test: TestContext, resolve?: EditorImageSource['reso
       }
     }
   });
-  const render = (html: string, readOnly = false) => React.act(async () => root.render(React.createElement(WordProcessor, {
-    html, readOnly, label: 'Document', Glyph: () => null, onChange, onSelection: () => {},
+  const render = (html: string, readOnly = false, key = 'document') => React.act(async () => root.render(React.createElement(WordProcessor, {
+    key, html, readOnly, label: 'Document', Glyph: () => null, onChange, onSelection: () => {},
     imageSource: resolve ? { images: [], resolve } : undefined,
     imageLink: { read },
   })));
@@ -204,4 +204,22 @@ it('ignores a local file image read after the insert controls unmount', { timeou
   await React.act(() => { reader.dispatchEvent(new window.ProgressEvent('load')); });
   assert.equal(changed.mock.callCount(), 0);
   assert.equal(document.querySelector('.difm-editor-image'), null);
+});
+
+it('reopens saved document HTML with the same font, size and text colour', async (test) => {
+  const changed = deferred<string>();
+  const { document, render } = await openDocument(test, undefined, changed.resolve);
+  await render('<p>Test document</p>');
+  const editor = document.querySelector<EditorElement>('.tiptap')?.editor;
+  assert.ok(editor);
+  await React.act(async () => {
+    assert.equal(editor.commands.insertContent('<span style="font-family: Georgia; font-size: 18pt; color: #245678">Styled text</span>'), true);
+  });
+  const saved = await changed.promise;
+  await render(saved, false, 'reopened');
+  const reopened = document.querySelector<EditorElement>('.tiptap')?.editor;
+  assert.ok(reopened);
+  assert.notEqual(reopened, editor);
+  const span = [...document.querySelectorAll<HTMLElement>('.tiptap span')].find(({ textContent }) => textContent === 'Styled text');
+  assert.deepEqual([span?.style.fontFamily, span?.style.fontSize, span?.style.color], ['Georgia', '18pt', 'rgb(36, 86, 120)']);
 });

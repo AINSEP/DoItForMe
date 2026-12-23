@@ -98,7 +98,7 @@ export async function startServices(input: ServicePorts): Promise<CompositionSer
   { registry, ipcMain, assertSender, trash, values, changed: trashChanged, cleanup, logger, historyReady, report: diagnostics.record },
   [audio.stop, detachReaders, () => recording?.close(), commands.close, closeLogins, () => computer.close(), () => integrations.modes.close()]);
   await startWorkspaceChat(startChat, { db, file, chatDb: chats.db, chatFile: path.join(userData, 'chats.db'), commands, ipcMain, assertSender, pendingApproval: () => chat.pendingApproval() });
-  return publishServices(ports, { chat, commands, db, chatDb: chats.db, schedules, notifications }, { closeWindow: bindWindowClose(audio.closeWindow, recording), stickyDesktop: bindStickyDesktop(notes.stickies, integrations.locale, registry), widgetFrame: views.widgetFrame, close });
+  return publishServices(ports, { chat, commands, db, chatDb: chats.db, schedules, notifications }, { closeWindow: bindWindowClose(audio.closeWindow, () => values.read({ key: 'stopOnExit' }) === true ? chat.stopAppRuns() : undefined, recording), stickyDesktop: bindStickyDesktop(notes.stickies, integrations.locale, registry), widgetFrame: views.widgetFrame, close });
 }
 
 function publishServices(ports: Pick<ServicePorts, 'bindEvalWorkspace'>, workspace: Parameters<typeof bindEvalWorkspace>[0],
@@ -112,11 +112,13 @@ async function startWorkspaceChat(startChat: () => void, routes: Parameters<type
   startChat();
 }
 
-function bindWindowClose(closeAudio: (contents: WebContents) => void,
+function bindWindowClose(closeAudio: (contents: WebContents) => void, stopChat: () => Promise<unknown> | undefined,
   recording?: Pick<CompositionServices, 'closeWindow'>): CompositionServices['closeWindow'] {
   return (contents) => {
     closeAudio(contents);
-    return recording?.closeWindow(contents);
+    const chat = stopChat();
+    const capture = recording?.closeWindow(contents);
+    return chat ? Promise.all([chat, capture]) : capture;
   };
 }
 

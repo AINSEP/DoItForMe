@@ -80,21 +80,20 @@ function projectChatStream({ agentId, push, finish, observe, stopSignal, allowCr
   const preview = createLivePreview({ live, rawReplyText });
   const close = () => { pump?.close(); preview.close(); watchdog?.close(); const stop = unsubscribe; unsubscribe = undefined; stop?.(); };
   const completion = cooperative ? cooperativeResult() : undefined;
-  const settle = async (status: Reply['status'], forced = false) => {
-    await finish(projection.finish({ status, forced }), forced);
+  const settle = async (status: Reply['status'], forced: boolean, notice?: string) => {
+    await finish(projection.finish({ status, forced, notice }), forced);
   };
-  const end = (status: Reply['status'], forced = false) => {
+  const end = (status: Reply['status'], forced = false, notice?: string) => {
     if (ended) return;
     close();
-    ended = settle(status, forced);
+    ended = settle(status, forced, notice);
     if (completion) void ended.then(() => completion.complete(), (error: unknown) => completion.complete({ error }));
   };
   const watchdog = stopSignal && watchChatRun({ signal: stopSignal, awaitingInput: () => projection.awaitingChoice() || awaitingInput?.() === true,
     idleWarning, interactive: Boolean(rawReplyText), settle: ({ status, message }) => {
-    if (message) projection.accept({ kind: 'error', payload: { message } });
     const text = bufferedText?.();
     if (text) live.finish(text);
-    end(status, true);
+    end(status, true, message);
   } });
   const accept = (event: RunProtocolEvent) => {
     if (event.kind === 'agent' && event.payload.type === 'text_delta' && !event.payload.delta) preview.schedule();
@@ -107,6 +106,7 @@ function projectChatStream({ agentId, push, finish, observe, stopSignal, allowCr
     watchdog?.observe(event);
     accept(event);
     if (event.kind === 'end') {
+      if (event.payload.failure) projection.accept({ kind: 'error', payload: { message: '', failure: event.payload.failure } });
       const text = terminalReplyText(event.payload);
       if (text) live.finish(text);
       end(event.payload.status ?? 'failed');

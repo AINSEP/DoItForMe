@@ -183,6 +183,11 @@ export class ChatSession<Deck, Format extends string> implements ChatDelivery, C
     }
   }
 
+  stopAppRuns() {
+    const turns = this.#appTurns();
+    if (turns.length) return Promise.all(turns.map((turn) => this.stop(turn)));
+  }
+
   async resetSession() {
     const runs = [...this.#active.values()];
     for (const run of runs) run.cancel.abort();
