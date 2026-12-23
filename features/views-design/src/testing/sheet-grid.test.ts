@@ -50,10 +50,16 @@ test('nothing is written into a cell that a merge hides, by command or from the 
   await assert.rejects(patch(merged, 'sheet.set_range', { range: 'A1:B1', values: [['Title', 'hidden']] }), refused);
   await assert.rejects(patch(merged, 'sheet.edit', { edits: [{ sheet: 'Budget', row: 1, column: 0, value: 'hidden' }] }), refused);
   await assert.rejects(patch(merged, 'sheet.set_range', { range: 'B2', values: [[{ formula: '=1+1' }]] }), refused);
-  await assert.rejects(patch(merged, 'sheet.add_rows', { values: [['hidden']] }), refused);
   const grid = JSON.parse(merged.workbook.grid!);
   grid.sheets[grid.sheetOrder[1]].cellData[0][1] = { v: 'hidden' };
   await assert.rejects(patch(merged, 'sheet.capture', { grid: JSON.stringify(grid) }), refused);
   const cleared = await patch(merged, 'sheet.set_range', { range: 'A1:B1', values: [['New', null]] });
   assert.deepEqual(readRange(cleared, 'Budget', 'A1:B1').values, [['New', null]]);
+});
+
+test('added rows start below a merge that reaches past the last filled row', async () => {
+  const merged = await patch(await patch(initial, 'sheet.set_range', { range: 'A1:C1', values: [['Region', null, 'Total']] }), 'sheet.merge_cells', { range: 'A1:B3' });
+  const added = await patch(merged, 'sheet.add_rows', { values: [['North', 'East', 1], ['South', 'West', 2]] });
+  assert.deepEqual(readRange(added, 'Budget', 'A1:C5').values,
+    [['Region', null, 'Total'], [null, null, null], [null, null, null], ['North', 'East', 1], ['South', 'West', 2]]);
 });
