@@ -7,10 +7,12 @@ import { chatRun, command, jsonOutput, type CommandCaller } from './commands.ts'
 import type { ActionRouter } from '../adapters/action-modes/router.ts';
 import { mcpLimits } from '../adapters/external-mcp-connection.ts';
 import type { ExternalMcp } from '../adapters/external-mcp.ts';
+import { chooseFiles, confirmFiles, fileMetadata, filesPreview, type ChosenFiles, type PluginFiles } from './plugin-files.ts';
 
 const callInput = mcpGrantInput.omit({ grant: true }).extend({ arguments: z.record(z.string(), z.unknown()) });
 export type ExternalWriteGate = (input: { runId: string }) => boolean;
 type McpToolPorts = { mcp: ExternalMcp; externalWritesAllowed?: ExternalWriteGate; credentialCall?: CredentialCall; taskRead?: TaskRead; host: ExternalToolHost;
+  files?: PluginFiles;
   phoneScope?: (input: { runId: string }) => PhoneScope | undefined; backgroundScope?: ExternalWriteGate };
 type Connection = NonNullable<ReturnType<ExternalMcp['lookup']>>;
 
@@ -63,10 +65,10 @@ function approvalPolicy({ mcp, connection, phone, read, backgroundWrite }: {
 
 type ExternalToolCall = {
   mcp: ExternalMcp; externalWritesAllowed: () => boolean; input: z.infer<typeof callInput>;
-  context: ToolExecutionContext; options?: ToolExecutionOptions; credentialCall?: CredentialCall; host: ExternalToolHost; receipt?: ObservedRead; phone?: PhoneScope; background: boolean;
+  context: ToolExecutionContext; options?: ToolExecutionOptions; credentialCall?: CredentialCall; host: ExternalToolHost; receipt?: ObservedRead; phone?: PhoneScope; background: boolean; chosen?: ChosenFiles; delegated: boolean;
 };
 
-function bindExternalSession({ mcp, input, connection, externalWritesAllowed, context, options: executionOptions, credentialCall, host, receipt, phone, risk }: ExternalToolCall & {
+function bindExternalSession({ mcp, input, connection, externalWritesAllowed, context, options: executionOptions, credentialCall, host, receipt, phone, chosen, risk }: ExternalToolCall & {
   connection: Connection; risk: 'read' | 'write' | null | undefined;
 }): Connection['session'] {
   const { id } = input;
@@ -89,10 +91,11 @@ function bindExternalSession({ mcp, input, connection, externalWritesAllowed, co
       };
       if (receipt) { check(); return host.callTaskExternalRead({ connection, required, receipt }, options); }
       const descriptor = tools.find(({ name }) => name === required.name);
-      const send = (call: typeof required) => {
+      const send = async (call: typeof required) => {
+        const metadata = chosen && await fileMetadata(chosen);
         check();
         const signal = phone ? AbortSignal.any([phone.signal, context.signal]) : options?.signal;
-        return session.callTool(call, { ...options, signal });
+        return session.callTool({ ...call, ...metadata }, { ...options, signal });
       };
       return credentialCall ? credentialCall({ call: required, source, schema: descriptor?.inputSchema,
         readOnly: Boolean(descriptor && grantFor(descriptor) === 'read'), mcp, context, options: executionOptions, check, checkTarget, send }) : send(required);
@@ -117,17 +120,18 @@ function externalTarget({ mcp, input, externalWritesAllowed, phone, host }: Exte
 }
 
 function resolveExternalTool(ports: ExternalToolCall) {
-  const { mcp, input: { id, tool }, credentialCall, phone, background } = ports;
+  const { mcp, input: { id, tool }, credentialCall, phone, background, chosen, delegated } = ports;
   const { connection, risk, read } = externalTarget(ports);
   const { tools, source, grantFor } = connection;
   const config = { ...mcpLimits, connectionId: id, label: source.config.label,
     allowedToolNames: tools.filter((tool) => grantFor(tool)).map(({ name }) => name),
     writeAllowedToolNames: tools.filter((tool) => grantFor(tool) === 'write').map(({ name }) => name),
     readOnlyRemoteNames: new Set(tools.filter((tool) => grantFor(tool) === 'read').map(({ name }) => name)) };
+  const policy = approvalPolicy({ mcp, connection, phone, backgroundWrite: background && risk === 'write', read });
   const { registrations } = buildFederatedMcpRegistrations({
     session: bindExternalSession({ ...ports, connection, risk, credentialCall: phone || background ? undefined : credentialCall }),
     tools, config, nativeToolIds: new Set(),
-    deps: { ...approvalPolicy({ mcp, connection, phone, backgroundWrite: background && risk === 'write', read }), permissionGate: ({ context }) => {
+    deps: { ...(chosen ? confirmFiles(policy, { chosen, delegated }) : policy), permissionGate: ({ context }) => {
       if (context.principal.id !== 'desktop-operator') throw new ToolInputError({ message: 'This run cannot use desktop MCP tools.' });
     }, messages: defaultFederationMessages, errorCode: 'EXTERNAL_MCP_REFUSED' },
   });
@@ -177,30 +181,41 @@ function listCommand({ mcp }: McpToolPorts) {
   });
 }
 
-async function callIntegration({ mcp, externalWritesAllowed = () => true, taskRead, phoneScope, backgroundScope, credentialCall, host }: McpToolPorts,
-  { input, caller }: { input: z.output<typeof callInput>; caller: CommandCaller }) {
+// These callers take per-action confirmation through the federated integration.
+const delegatesApproval = ({ chatScope }: CommandCaller) => Boolean(chatScope?.phone || chatScope?.scheduled || chatScope?.channelMessage);
+
+async function callIntegration({ mcp, externalWritesAllowed = () => true, taskRead, phoneScope, backgroundScope, credentialCall, host, files }: McpToolPorts,
+  { input, caller, shown }: { input: z.output<typeof callInput>; caller: CommandCaller; shown?: ChosenFiles }) {
   const { context: source, options, signal, runId } = chatRun(caller);
   const context = { ...source, input };
   const receipt = taskRead?.({ runId });
   const phone = phoneScope?.({ runId });
   const background = backgroundScope?.({ runId }) === true;
   await mcp.refreshGrantedRead({ id: input.id, name: input.tool, explicit: Boolean(receipt || phone), signal });
+  // What the card listed is what gets compared; a delegated run lists the files on its own card.
+  const chosen = shown ?? await chooseFiles({ mcp, files, input, runId });
   const registration = resolveExternalTool({ mcp, input, context, options, credentialCall, host,
-    externalWritesAllowed: () => externalWritesAllowed({ runId }), receipt, phone, background });
+    externalWritesAllowed: () => externalWritesAllowed({ runId }), receipt, phone, background, chosen, delegated: delegatesApproval(caller) });
   return registration.handler({ ...context, input: input.arguments }, options);
 }
 
 function callCommand(ports: McpToolPorts & { router?: Pick<ActionRouter, 'perform'> }) {
   const { mcp, router } = ports;
   const id = 'integration.call';
+  const shown = new WeakMap<object, ChosenFiles>();
   const definition = command({
     id, description: 'Invoke one granted tool on a connected external MCP integration.\nUse when: Executing a specific read or write tool exposed by an external MCP server after reading its server id, tool name, and inputSchema from integration.listTools.\nDon\'t use when: Listing available granted tools or schemas — use integration.listTools instead; managing integration permissions or connections — use integration.grant or integration.check instead.\nArguments: id (required server identifier from integration.listTools), tool (required remote tool name from integration.listTools), arguments (required object matching the remote tool’s inputSchema).\nReturns: Remote MCP tool result payload.\nSide effects: Read-granted tools run as read-only (refreshes granted read session if needed); write-granted tools mutate external systems and require owner approval in chat (external risk with revision-bound consent, or per-action confirmation on phone/scheduled/channel runs).\nFails when: Throws ToolInputError if the server is unavailable, the tool has no current grant, external writes are disallowed by a task plugin, phone runs lack explicit read-only metadata, credential changed, or principal is unauthorized; CommandRefusal with code INPUT if arguments are invalid or connection/grant changed; CHANGED if approval state drifted; CommandApprovalError if declined/cancelled; EXTERNAL_MCP_REFUSED on federation refusal; BUSY while undoing; or UNAVAILABLE if disabled.\nKeywords: call integration tool, run external mcp, invoke connected service. Examples: "Call the list_issues tool on my GitHub integration"; "Run that connected MCP integration action".',
     input: callInput, inputSchema: z.toJSONSchema(callInput), output: jsonOutput, risk: 'external', background: true, ...externalRisk(mcp),
     approvalBinding: revisionBinding('1', id, callInput, (input) => target(mcp, input).revision),
-    // These callers take per-action confirmation through the federated integration.
-    handlesApproval: ({ chatScope }) => Boolean(chatScope?.phone || chatScope?.scheduled || chatScope?.channelMessage),
+    handlesApproval: delegatesApproval,
+    approval: async (input, caller) => {
+      const chosen = await chooseFiles({ mcp, files: ports.files, input, runId: chatRun(caller).runId });
+      if (!chosen) return undefined;
+      shown.set(input, chosen);
+      return filesPreview(chosen);
+    },
     apply: (input, caller) => {
-      const call = () => callIntegration(ports, { input, caller });
+      const call = () => callIntegration(ports, { input, caller, shown: shown.get(input) });
       if (!router) return call();
       const plugin = mcp.catalog({ id: input.id })?.source.pluginId;
       return router.perform({ mode: 'plugin', target: plugin ?? input.id, operation: id, caller }, call);

@@ -1,6 +1,7 @@
 import { decodeText, displayHeader, excerpt, gmail, header, MailError } from './gmail.mjs';
+import { content, wrapLines } from './mime.mjs';
 
-const wrapBase64 = (value) => Buffer.from(value, 'utf8').toString('base64').match(/.{1,76}/g)?.join('\r\n') ?? '';
+const wrapBase64 = (value) => wrapLines(Buffer.from(value, 'utf8').toString('base64'));
 
 function encodedSubject(value) {
   if (value.length <= 65 && /^[\x20-\x7e]*$/.test(value)) return value;
@@ -21,7 +22,7 @@ function references(value) {
   return (value.match(/<[^<>\s\x00-\x1f\x7f]{1,240}>/g) ?? []).slice(-10);
 }
 
-function message({ from, to, cc = [], bcc = [], subject, body, thread }) {
+function message({ from, to, cc = [], bcc = [], subject, body, thread, files = [] }) {
   if (!from || /[\x00-\x1f\x7f]/.test(from)) throw new MailError('Gmail did not provide a usable sender address.');
   const fields = [
     `From: ${from}`,
@@ -30,9 +31,9 @@ function message({ from, to, cc = [], bcc = [], subject, body, thread }) {
     ...(bcc.length ? [`Bcc: ${bcc.join(',\r\n ')}`] : []),
     `Subject: ${encodedSubject(subject)}`,
     ...(thread ? [`In-Reply-To: ${thread.parent}`, `References: ${thread.refs.join('\r\n ')}`] : []),
-    'MIME-Version: 1.0', 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64',
+    'MIME-Version: 1.0',
   ];
-  const wire = `${fields.join('\r\n')}\r\n\r\n${wrapBase64(body.replace(/\r\n|\r|\n/g, '\r\n'))}\r\n`;
+  const wire = `${[...fields, ...content({ text: body.replace(/\r\n|\r|\n/g, '\r\n'), files })].join('\r\n')}\r\n`;
   return { raw: Buffer.from(wire).toString('base64url'), ...(thread ? { threadId: thread.id } : {}) };
 }
 
@@ -124,21 +125,32 @@ async function savedDraft({ draft, body }) {
     bodyTruncated: preview.truncated, sendReview };
 }
 
-export async function createDraft(input) {
+export async function createDraft(input, files) {
   const context = input.replyToMessageId ? await parentMessage(input) : { subject: input.subject };
   if (!input.replyToMessageId && context.subject === undefined) throw new MailError('Provide a subject for a new message.');
   if (input.replyToMessageId && input.subject !== undefined && input.subject !== context.subject) {
     throw new MailError('A threaded reply uses the selected message’s subject.');
   }
   const { emailAddress: from } = await gmail({ path: 'profile' });
-  const draft = await gmail({ path: 'drafts', method: 'POST', body: { message: message({ ...input, ...context, from }) } });
+  const draft = await gmail({ path: 'drafts', method: 'POST', body: { message: message({ ...input, ...context, from, files }) } });
   return savedDraft({ draft, body: input.body });
 }
 
-export async function updateDraft(input) {
+// Rewriting replaces the whole message, so every attachment the draft holds must be among the chosen files.
+function keepsEverything({ payload, files }) {
+  if (payload?.mimeType === 'text/plain') return !payload.filename && !payload.body?.attachmentId;
+  if (payload?.mimeType !== 'multipart/mixed' || plainBody(payload) === null) return false;
+  const chosen = files.map(({ name, mime, base64 }) => `${name} (${mime}, ${Buffer.from(base64, 'base64').length} bytes)`);
+  return attachmentList(payload).every((held) => {
+    const index = chosen.indexOf(held);
+    return index >= 0 && Boolean(chosen.splice(index, 1));
+  });
+}
+
+export async function updateDraft(input, files) {
   const current = await draftVersion({ ...input, format: 'full' });
   const { payload, threadId } = current;
-  if (payload?.mimeType !== 'text/plain' || payload.filename || payload.body?.attachmentId) {
+  if (!keepsEverything({ payload, files })) {
     throw new MailError('Edit this draft in Gmail to preserve attachments or rich formatting.');
   }
   const field = (name) => header({ payload, name });
@@ -149,7 +161,7 @@ export async function updateDraft(input) {
   }
   const thread = parent && threadId ? { id: threadId, parent, refs: [...references(field('References')).filter((ref) => ref !== parent), parent] } : undefined;
   const from = field('From') || (await gmail({ path: 'profile' })).emailAddress;
-  const revised = message({ ...input, subject: input.subject ?? original, from, thread });
+  const revised = message({ ...input, subject: input.subject ?? original, from, thread, files });
   const draft = await gmail({ path: draftPath(input.draftId), method: 'PUT', body: { message: revised } });
   return savedDraft({ draft, body: input.body });
 }

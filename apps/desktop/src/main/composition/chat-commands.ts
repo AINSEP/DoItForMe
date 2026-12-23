@@ -3,6 +3,7 @@ import { buildWorkspaceSectionTool } from '@difm/chat/tools';
 import { buildChatRenderTool } from '../chat-render-tool.ts';
 import { buildExternalMcpTools } from '../external-mcp-tools.ts';
 import { bindTaskExternalReads } from '@difm/tasks/tools';
+import { bindPluginFiles } from './bridges/messaging-files.ts';
 import { createNodeGuardedHttpPorts } from '@jini-ai/platform/http/guarded';
 import { bindPublicWeb } from '../adapters/public-web.ts';
 import { buildWebTools } from '@difm/extensions/tools';
@@ -51,6 +52,7 @@ export function bindRunCommands({ integrations, workspace, library, credentialRe
       commandContribution('notes-office', [...slices.notesOffice.officeCommands(pages), ...notes.buildTools({ scopeOf })]),
       commandContribution('extensions', [...slices.extensions.pluginCommands({ packages, skills, autoPlugins, scopeOf: (input) => pluginDiscoveryGrant(scopeOf(input)) }),
         ...buildExternalMcpTools({ mcp, credentials: { cards, secrets }, router: pluginTools.router, externalWritesAllowed,
+          files: bindPluginFiles({ library, scopeOf, report }),
           taskRead: bindTaskExternalReads({ scopeOf: taskScopeOf, runner: tasks.runner }), phoneScope: (input) => scopeOf(input)?.phone, backgroundScope }),
         ...buildWebTools({ read, active: ({ runId }) => Boolean(chatForRun(runId)),
           log: ({ runId, origin, status }) => console.info('[difm] public GET', { runId, origin, status }) })]),
