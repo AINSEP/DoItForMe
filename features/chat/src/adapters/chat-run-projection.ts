@@ -20,6 +20,9 @@ const signIn: Readonly<Record<string, string>> = {
   'fast-api': 'Check the saved provider key and model access in API keys, then retry.',
   codex: 'Sign in to Codex. Run codex login in your terminal, then send your message again.',
 };
+const anySignIn = 'Sign in to the selected CLI in your terminal, then send your message again.';
+/** Every sign-in notice a failed reply can carry. */
+export const signInNotices: readonly string[] = [...Object.values(signIn), anySignIn];
 
 function possibleAuthText({ text }: { text: string }) {
   const start = text.trimStart().toLowerCase();
@@ -58,7 +61,7 @@ function forcedFailure({ forced, status, error, text, eventCount }: {
 }
 
 function replyFailure({ agentId, auth, error }: { agentId: string; auth: boolean; error: string }) {
-  if (auth) return signIn[agentId] ?? 'Sign in to the selected CLI in your terminal, then send your message again.';
+  if (auth) return signIn[agentId] ?? anySignIn;
   return error.trim() || 'The assistant could not finish the reply. You can retry your message.';
 }
 

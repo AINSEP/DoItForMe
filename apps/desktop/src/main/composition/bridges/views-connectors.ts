@@ -9,7 +9,7 @@ export function grantedRead(mcp: ExternalMcp, { id, tool }: ViewConnector) {
   const connection = mcp.lookup({ id });
   const descriptor = connection?.tools.find(({ name }) => name === tool);
   if (!connection || !descriptor || !taskReadAllowed({ connection, tool: descriptor })) {
-    throw new Error('Give this explicitly read-only MCP tool a read grant in Integrations.');
+    throw new Error('Give this explicitly read-only MCP tool a read grant in Connectors.');
   }
   return { connection, descriptor };
 }

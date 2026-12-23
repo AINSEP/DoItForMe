@@ -4,7 +4,7 @@ import { useSidebarEmptyClickToggle } from '@jini-ai/admin/shell/hooks/use-sideb
 import { useT } from '@jini-ai/ui';
 import { pageNavigation } from '../shared/page-context-marks.ts';
 import { FILES_PANEL_ID } from '@difm/contracts/files';
-import { LIBRARY_PANEL_ID, MEDIA_PANEL_ID, sidebarGroups, type NamedGroup, DIFM_PANELS } from '@difm/contracts';
+import { LIBRARY_PANEL_ID, MEDIA_PANEL_ID, sidebarGroups, type NamedGroup } from '@difm/contracts';
 import { useNarrowWindow, RAIL_BELOW } from '../hooks/use-narrow-window.ts';
 import { SortableGroup, SortableGroups, SortableItem, useSortableOrder, type SortableOrderPort, type SortableTranslate } from '@jini-ai/ui/sortable/react';
 import '@jini-ai/ui/sortable/style.css';
@@ -12,12 +12,13 @@ import { useCallback, useLayoutEffect, useMemo, useRef, type MouseEvent, type Re
 import type { useInterfacePreferences } from '../hooks/use-interface-preferences.ts';
 import './sidebar-order.css';
 import type { DisplaySettings } from '../../contracts/app-data.ts';
-import { customPanelId, viewsPanelId } from '../views/routes.ts';
+import { itemLabel, openCalendarPage } from '../nav/page-targets.ts';
 import type { CalendarBridge } from '@difm/contracts/calendar';
 import { useSidebarDrop } from '../nav/use-sidebar-drop.ts';
+import { useLearningWaiting } from '../nav/use-learning-waiting.ts';
+import { waitingAttributes } from '../nav/learning-waiting.ts';
 import { SidebarBrand } from '../shared/ShellChrome.tsx';
 
-const builtInIds = new Set([...DIFM_PANELS.map(({ id }) => id), viewsPanelId, customPanelId]);
 const filePageIds = new Set([FILES_PANEL_ID, MEDIA_PANEL_ID, LIBRARY_PANEL_ID]);
 type SidebarPreferences = ReturnType<typeof useInterfacePreferences>['sidebar'];
 type Translate = ReturnType<typeof useT>;
@@ -35,10 +36,6 @@ const sidebarKeys: Record<string, string> = {
 
 function sidebarTranslate(t: Translate): SortableTranslate {
   return (key, vars = {}) => t(sidebarKeys[key] ?? key, { ...vars, section: vars['group'] ?? '' });
-}
-
-function itemLabel(item: AdminNavItem, t: Translate) {
-  return builtInIds.has(item.id) ? t(item.label) : item.label;
 }
 
 const panelId = (name: string) => 'difm-sidebar-section-' + name.toLowerCase().replace(/[^a-z0-9]+/gu, '-');
@@ -69,7 +66,7 @@ function SectionHeader({ label, open, rail, controls, onToggle, t }: { label: st
 }
 
 /** A section as a sortable group: DIFM's own heading, and one Jini `Sidebar.Nav` row per page so icons, active state and rail tooltips stay Jini's. */
-function sectionGroup({ group, rail, preferences, t }: { group: NamedGroup; rail: boolean; preferences: SidebarPreferences; t: Translate }) {
+function sectionGroup({ group, rail, preferences, waiting, t }: { group: NamedGroup; rail: boolean; preferences: SidebarPreferences; waiting: number; t: Translate }) {
   const label = t(group.label);
   const open = rail || preferences.sections[group.section] !== false;
   const controls = panelId(group.label);
@@ -81,7 +78,7 @@ function sectionGroup({ group, rail, preferences, t }: { group: NamedGroup; rail
     {group.items.filter(({ id }) => preferences.items[id] !== false).map((item) => {
       const name = itemLabel(item, t);
       return <SortableItem key={item.id} id={item.id} label={name}>
-        <Sidebar.Nav groups={[{ items: [{ ...item, label: name, ...(soon ? { soon: true, soonPreviewable: true } : {}) }] }]} soonLabel={t('Soon')} useNavSectionsHook={useAlwaysOpen} />
+        <Sidebar.Nav groups={[{ items: [{ ...item, label: name, ...waitingAttributes({ id: item.id, name, waiting, t }), ...(soon ? { soon: true, soonPreviewable: true } : {}) }] }]} soonLabel={t('Soon')} useNavSectionsHook={useAlwaysOpen} />
       </SortableItem>;
     })}
   </SortableGroup>;
@@ -97,12 +94,13 @@ function useUniquePanelIds(root: RefObject<HTMLDivElement | null>) {
   });
 }
 
-function SortableSections({ groups, preferences, root, useSidebarDropHook = useSidebarDrop }: {
+function SortableSections({ groups, preferences, root, useSidebarDropHook = useSidebarDrop, useLearningWaitingHook = useLearningWaiting }: {
   groups: readonly AdminNavGroup[]; preferences: SidebarPreferences; root: RefObject<HTMLDivElement | null>;
-  useSidebarDropHook?: typeof useSidebarDrop;
+  useSidebarDropHook?: typeof useSidebarDrop; useLearningWaitingHook?: typeof useLearningWaiting;
 }) {
   const t = useT();
   useUniquePanelIds(root);
+  const waiting = useLearningWaitingHook();
   const { collapsed: rail } = useSidebar();
   const describeError = useCallback(() => t('Could not save sidebar order.'), [t]);
   const saved = useSortableOrder({ port: preferences.orderPort ?? noPort }, { describeError });
@@ -113,7 +111,7 @@ function SortableSections({ groups, preferences, root, useSidebarDropHook = useS
   return <>
     <SortableGroups order={saved.order} onOrderChange={onOrderChange} label={t('Sidebar sections')} translate={translate}
       disabled={rail || !preferences.orderPort}>
-      {named.map((group) => sectionGroup({ group, rail, preferences, t }))}
+      {named.map((group) => sectionGroup({ group, rail, preferences, waiting, t }))}
     </SortableGroups>
     {saved.saveError && <p className="difm-sidebar-error" role="alert">{saved.saveError}</p>}
   </>;
@@ -144,7 +142,7 @@ function openCalendar(event: MouseEvent<HTMLDivElement>, calendar?: CalendarBrid
   if (!calendar || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
   if (!(event.target instanceof Element) || !event.target.closest('a[href="#/calendar"]')) return;
   event.preventDefault();
-  void calendar.request({ action: 'open', input: {} }).catch(() => { location.hash = '/calendar'; });
+  openCalendarPage(calendar);
 }
 
 function SidebarItems({ groups, preferences }: { groups: readonly AdminNavGroup[]; preferences: SidebarPreferences }) {

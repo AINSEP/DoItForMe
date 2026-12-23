@@ -24,9 +24,9 @@ type PageProps = {
   ui: FilesUi; ports: FilesPorts; session: ViewerSession; editors: ViewerEditors; tasks?: TasksBridge; conversations?: ConversationBridge;
 };
 
-function WorkspacePage({ tab, back, ...page }: PageProps & { tab: WorkspaceTab; back: () => void }) {
+function WorkspacePage({ tab, back, useTHook, ...page }: PageProps & { tab: WorkspaceTab; back: () => void; useTHook: typeof useT }) {
   const { ui, ports, session } = page;
-  if (tab === 'viewer') return <ViewerPage {...page} back={back} />;
+  if (tab === 'viewer') return <ViewerPage {...page} useTHook={useTHook} back={back} />;
   if (tab === 'add') return <AddPage ui={ui} ports={ports} folderId={session.folderId} />;
   return <FilesPage ui={ui} ports={ports} folderId={session.folderId} reveal={session.place?.item} />;
 }
@@ -55,7 +55,7 @@ export function FoldersWorkspace({ useTHook = useT, useFileActionHook = useFileA
     {action.error && <p className="difm-folders-notice" role="alert">{t(action.error)}</p>}
     <div className="difm-folders-tab-content" role="tabpanel" aria-label={name}>
       <ui.FileToolsSlot value={slot}>
-        <WorkspacePage {...{ ui, ports, session, editors, tasks, conversations, tab }} back={() => void back(true)} />
+        <WorkspacePage {...{ ui, ports, session, editors, tasks, conversations, tab, useTHook }} back={() => void back(true)} />
       </ui.FileToolsSlot>
     </div>
   </div>;

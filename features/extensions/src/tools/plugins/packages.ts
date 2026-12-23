@@ -97,6 +97,17 @@ function registerOverlayRemoval({ registry, packages }: Ports) {
     approvalBinding: revisionBinding('1', 'plugin.removeImprovement', packageFile, packages.improvementRevision), apply: packages.removeImprovement }));
 }
 
+// Reads only. A grant widens what the AI may control, so connecting, disconnecting and granting stay with the user.
+function registerControlReads(registry: DesktopRegistry, scoped: ScopedControls) {
+  const [get, , , inventory] = pluginControlRequest.options;
+  registry.register(command({ output: jsonOutput, id: 'plugin.controlSettings.get', input: get, risk: 'read',
+    description: 'Read the saved connection of a plugin with scoped controls (such as Home Assistant): its endpoint and connection id, never the token.\nUse when: the user asks whether the plugin is connected or which address it uses.\nDon\'t use when: connecting, disconnecting or changing access — the user does that in the plugin Settings tab.\nArguments: { type: "get", id: the plugin id from plugin.searchLocal }.\nReturns: { connectionId, endpoint }, or null when not connected.\nSide effects: none.\nFails when: the plugin has no control settings.\nKeywords: plugin connection, endpoint, connected. Examples: "Is Home Assistant connected?"; "What address does the plugin use?".',
+    apply: (request) => scoped.settings(request) }));
+  registry.register(command({ output: jsonOutput, id: 'plugin.controlSettings.inventory', input: inventory, risk: 'read',
+    description: 'List one page of the devices and collections a connected plugin can control, and whether the user granted each one.\nUse when: the user asks which devices exist or which ones the AI is allowed to control.\nDon\'t use when: granting or revoking access — the user does that in the plugin Settings tab.\nArguments: { type: "inventory", id: plugin id, connectionId: from plugin.controlSettings.get, offset: 0 or the previous nextOffset }.\nReturns: { options: [{ kind, id, label, detail?, granted }], nextOffset }.\nSide effects: asks the plugin for its device list; changes nothing.\nFails when: the plugin is disabled, not connected, or the connection changed.\nKeywords: device inventory, granted devices, controllable devices. Examples: "Which devices can you control?"; "Is the kitchen light granted?".',
+    apply: (request) => scoped.settings(request) }));
+}
+
 export function bindPackageCommands(ports: Ports & { setup: PluginSetup }) {
   const { registry } = ports;
   registerPackageReads(ports);
@@ -104,11 +115,13 @@ export function bindPackageCommands(ports: Ports & { setup: PluginSetup }) {
   registerOverlayRemoval(ports);
   const { scoped } = ports;
   if (scoped) {
+    registerControlReads(registry, scoped);
     for (const input of pluginControlRequest.options) {
       const type = input.shape.type.value;
+      if (type === 'get' || type === 'inventory') continue;
       registry.register(command({ output: jsonOutput, id: 'plugin.controlSettings.' + type, input, uiOnly: true,
         description: 'Manage a scoped plugin connection, disconnect it, inspect settings, or update its access grants.\nUse when: Called by the desktop UI to connect, disconnect, read, or grant permissions on a plugin’s scoped control settings.\nDon\'t use when: Acting as the chat assistant — this command is UI-only; use integration.list or plugin.list instead.\nArguments: Discriminated pluginControlRequest object with type matching the command suffix and the fields required for that control action.\nReturns: PluginControlReply object for the requested control action.\nSide effects: Depending on type, reads settings (read), updates grants (local-reversible), or connects/disconnects a scoped plugin credential and notifies listeners (secret).\nFails when: Throws CommandRefusal with code HUMAN_REQUIRED if called by the agent, INPUT on invalid request fields, BUSY while undoing on writes, or UNAVAILABLE if disabled.\nKeywords: plugin connection settings, scoped plugin grant, plugin permissions. Examples: "Update access grants for a scoped plugin"; "Disconnect a scoped plugin connection".',
-        risk: type === 'connect' || type === 'disconnect' ? 'secret' : type === 'grant' ? 'local-reversible' : 'read',
+        risk: type === 'grant' ? 'local-reversible' : 'secret',
         apply: async (request) => {
           const result = await scoped.settings(request);
           if (type === 'connect' || type === 'disconnect') ports.changed();

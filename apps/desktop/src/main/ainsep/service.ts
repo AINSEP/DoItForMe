@@ -15,7 +15,7 @@ import type { ChatRunMcpSlot } from '../composition/bridges/chat-adapters.ts';
 type AinsepLaunch = { command: string; args: [string, 'mcp'] };
 type FixtureRun = Omit<ChatRunMcpSlot, 'start'> & { start: (interactive: boolean, run: () => Promise<void>) => Promise<void> };
 type Companion = {
-  readCompanion: (evalRoot?: string) => Promise<{ installed: boolean; bridgeVersion: number | null; launch?: AinsepLaunch }>;
+  readCompanion: (evalRoot?: string) => Promise<{ installed: boolean; bridgeVersion: number | null; launch?: AinsepLaunch; error?: unknown }>;
   bindFixtureBrowserRun: (input: {
     fixtureRunConfig: () => Promise<Companion>; fixtureLaunch: () => Promise<AinsepLaunch | undefined>;
   }) => FixtureRun;
@@ -94,16 +94,21 @@ export function confirmThroughChat(ask: AskChatApproval | undefined, rememberKey
   };
 }
 
-function bindPrepareRun({ companion, catalog, enabled, connect }: {
+export function bindPrepareRun({ companion, catalog, enabled, connect, report }: {
   companion: () => Promise<Companion>; catalog: () => Promise<Catalog>;
-  enabled: () => boolean; connect: ReturnType<typeof bindCompanionConnection>;
+  enabled: () => boolean; connect: ReturnType<typeof bindCompanionConnection>; report: (error: unknown) => void;
 }): Prepare {
   return async ({ runId, scope }, optional) => {
     if (scope?.browserControl !== 'ainsep' || !enabled()) return;
     let session: McpSessionPort | undefined;
+    // An abort is not a failure, and neither is a companion that is not installed or not running (no error).
+    const unavailable = (error: unknown) => {
+      if (error && !optional?.signal?.aborted) report(error);
+      return undefined;
+    };
     try {
-      const { launch } = await (await companion()).readCompanion();
-      if (!launch) return;
+      const { launch, error } = await (await companion()).readCompanion();
+      if (!launch) return unavailable(error);
       optional?.signal?.throwIfAborted();
       const connection = session = await connect(launch);
       const { prepareBrowserCatalog } = await catalog();
@@ -115,12 +120,14 @@ function bindPrepareRun({ companion, catalog, enabled, connect }: {
       await session?.close({}).catch(() => {});
       if (error instanceof McpCatalogBudgetError) throw error;
       // Browser unavailability does not prevent a workspace-only chat.
+      return unavailable(error);
     }
   };
 }
 
-export async function bindAinsep({ packages, registry, appVersion, disabled = false, evalRoot }: {
+export async function bindAinsep({ packages, registry, appVersion, report, disabled = false, evalRoot }: {
   packages: PluginPackages; registry: CommandRegistrar<CommandCaller>; appVersion: string; disabled?: boolean; evalRoot?: string;
+  report: (error: unknown) => void;
 }) {
   const root = path.join(packages.bundledDir, id);
   const moduleUrl = (file: string) => pathToFileURL(path.join(root, file)).href;
@@ -145,7 +152,7 @@ export async function bindAinsep({ packages, registry, appVersion, disabled = fa
   // Fixture MCP is injected only into isolated CLI runs so its scripted reviews
   // remain exact. Production uses the run-scoped Jini catalog and inline cards.
   return { connected: async () => (await status()).browsers?.some((name) => name !== 'firefox') === true,
-    prepareRun: bindPrepareRun({ companion, catalog, enabled: () => !evalRoot && enabled(), connect }),
+    prepareRun: bindPrepareRun({ companion, catalog, enabled: () => !evalRoot && enabled(), connect, report }),
     fixtureRuns: evalRoot ? (await companion()).bindFixtureBrowserRun({
       fixtureRunConfig: companion,
       fixtureLaunch: async () => enabled() ? (await (await companion()).readCompanion(evalRoot)).launch : undefined,

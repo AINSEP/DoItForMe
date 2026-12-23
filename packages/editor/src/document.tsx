@@ -1,32 +1,18 @@
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { closeHistory } from '@tiptap/pm/history';
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
-import { generateJSON, Mark } from '@tiptap/core';
+import { generateJSON } from '@tiptap/core';
 import { EditorContent, useEditor, useEditorState, type Editor } from '@tiptap/react';
 import { TableKit } from '@tiptap/extension-table';
 import { TaskItem, TaskList } from '@tiptap/extension-list';
 import StarterKit from '@tiptap/starter-kit';
 import { libraryImage, type EditorImageSource } from './images.js';
-import { safeLink, type EditorIcon } from './toolbar.js';
+import { english, safeLink, type EditorIcon, type EditorTranslate } from './toolbar.js';
 import { SimpleMenus, SimpleToolbar } from './simple-controls.js';
 import { ToolMenu } from './tool-primitives.js';
 
-import { Columns, Comment, Contents, defaultPage, Footnote, Highlight, PageBreak, PageProperties, PageRegion, ParagraphOptions, Subscript, Superscript } from './word-extensions.js';
+import { Columns, Comment, Contents, defaultPage, Footnote, Highlight, PageBreak, PageProperties, PageRegion, ParagraphOptions, Subscript, Superscript, Typeface } from './word-extensions.js';
 import { PageTools } from './word-tools.js';
-
-const Typeface = Mark.create({
-  name: 'typeface',
-  addAttributes: () => ({
-    font: { default: null, parseHTML: (element) => element.style.fontFamily.replace(/['"]/gu, '') || null,
-      renderHTML: ({ font }) => font ? { style: `font-family: ${font}` } : {} },
-    size: { default: null, parseHTML: (element) => element.style.fontSize || null,
-      renderHTML: ({ size }) => size ? { style: `font-size: ${size}` } : {} },
-    color: { default: null, parseHTML: (element) => element.style.color || null,
-      renderHTML: ({ color }) => color ? { style: `color: ${color}` } : {} },
-  }),
-  parseHTML: () => ['font-family', 'font-size', 'color'].map((style) => ({ style, consuming: false })),
-  renderHTML: ({ HTMLAttributes }) => ['span', HTMLAttributes, 0],
-});
 
 export type WordProcessorHandle = {
   read: () => { html: string; revision: number; selection: Selection | null };
@@ -35,7 +21,7 @@ export type WordProcessorHandle = {
 
 type Selection = { from: number; to: number; text: string };
 type Props = {
-  html: string; readOnly?: boolean; label: string; imageSource?: EditorImageSource; Glyph: EditorIcon;
+  html: string; readOnly?: boolean; label: string; imageSource?: EditorImageSource; Glyph: EditorIcon; translate?: EditorTranslate;
   handle?: Ref<WordProcessorHandle | null>;
   useWordEditorHook?: typeof useWordEditor;
   allowLocalLink?: (href: string) => boolean;
@@ -158,7 +144,7 @@ function useWordEditor({ html, label, imageSource, allowLocalLink, onChange, onS
   return editor;
 }
 
-export function WordProcessor({ html, label, readOnly, imageSource, Glyph, handle, allowLocalLink, onChange, onSelection, useWordEditorHook = useWordEditor }: Props) {
+export function WordProcessor({ html, label, readOnly, imageSource, Glyph, translate = english, handle, allowLocalLink, onChange, onSelection, useWordEditorHook = useWordEditor }: Props) {
   const [paged, setPaged] = useState(true);
   const [zoom, setZoom] = useState(100);
   const [spellcheck, setSpellcheck] = useState(true);
@@ -188,7 +174,7 @@ export function WordProcessor({ html, label, readOnly, imageSource, Glyph, handl
   return <div className="difm-editor difm-word-processor" data-paged={paged}
     data-paper={setup.size} data-orientation={setup.orientation} data-margin={setup.margin}>
     {editor && !readOnly && <>
-      <SimpleToolbar editor={editor} images={imageSource?.images ?? []} upload={() => upload.current?.click()} Glyph={Glyph}
+      <SimpleToolbar editor={editor} t={translate} images={imageSource?.images ?? []} upload={() => upload.current?.click()} Glyph={Glyph}
         extras={<><FindReplace editor={editor} Glyph={Glyph} />
           <PageTools editor={editor} Glyph={Glyph} zoom={zoom} setZoom={setZoom} spellcheck={spellcheck} setSpellcheck={setSpellcheck} />
         </>} />

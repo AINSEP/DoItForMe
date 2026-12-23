@@ -1,10 +1,17 @@
 import type { LearningEvent } from '@difm/contracts/learning';
-import { eventOf, guarded, LearningError, recordEvent, type LearningContext } from './context.js';
+import { curatorUndoPlan, decideCurator } from './curator.js';
+import { eventOf, guarded, LearningError, recordEvent, type LearningContext, type UndoPlan } from './context.js';
+import { decideSkill, skillUndoPlan } from './skill-changes.js';
 
 const originalText = (text: string | null) => text?.replace(/\r\n?/gu, '\n').trim();
 
-function undoPlan(ctx: LearningContext, event: LearningEvent) {
-  if (event.status !== 'applied' || event.kind !== 'memory') return { refusal: 'Only an applied memory change can be undone.' };
+function undoPlan(ctx: LearningContext, event: LearningEvent): UndoPlan {
+  if (event.status !== 'applied') return { refusal: 'Only an applied change can be undone.' };
+  if (event.kind === 'curator') return curatorUndoPlan(ctx, event);
+  return event.kind === 'skill' ? skillUndoPlan(ctx, event) : memoryUndoPlan(ctx, event);
+}
+
+function memoryUndoPlan(ctx: LearningContext, event: LearningEvent): UndoPlan {
   const current = ctx.store.memory(event.targetKey);
   if (!current || current.state !== 'accepted' || current.text !== originalText(event.afterText) || ctx.store.hasLaterEdit(event.id)) {
     return { refusal: 'This memory has changed since this entry. You can edit the current memory.' };
@@ -30,9 +37,33 @@ export function undoEvent(ctx: LearningContext, { id }: { id: string }) {
   return withUndoAvailability(ctx, eventOf(ctx, id));
 }
 
+/** A reply can hold more than a feed page once waiting items are accepted, so read them all before undoing any. */
+function appliedFromRun({ store }: LearningContext, runId: string) {
+  const events: LearningEvent[] = [];
+  let offset: number | null = 0;
+  while (offset !== null) {
+    const page: { events: LearningEvent[]; nextOffset: number | null } = store.feed({ runId, status: 'applied', offset });
+    events.push(...page.events);
+    offset = page.nextOffset;
+  }
+  return events;
+}
+
+/** Everything learned from one reply shares its run id. Entries that can no longer be undone are left alone. */
+export function undoGroup(ctx: LearningContext, { id }: { id: string }) {
+  const { sourceRunId } = eventOf(ctx, id);
+  const group = sourceRunId ? appliedFromRun(ctx, sourceRunId) : [eventOf(ctx, id)];
+  const undoable = group.filter((event) => undoPlan(ctx, event).apply);
+  if (!undoable.length) throw new LearningError('Nothing from this reply can be undone.');
+  for (const event of undoable) undoEvent(ctx, { id: event.id });
+  return { undone: undoable.length };
+}
+
 export function decideEvent(ctx: LearningContext, { id, accept }: { id: string; accept: boolean }) {
   const event = eventOf(ctx, id);
   if (event.status !== 'pending') throw new LearningError('This entry is not waiting for review.');
+  if (event.kind === 'skill') return decideSkill(ctx, event, accept);
+  if (event.kind === 'curator') return decideCurator(ctx, event, accept);
   const current = ctx.store.memory(event.targetKey);
   if (!current || current.state !== 'candidate') throw new LearningError('The memory behind this entry is gone.');
   guarded(() => ctx.memory.decide({ id: current.id, accept }));

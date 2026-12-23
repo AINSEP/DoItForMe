@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { createMemory, createSqliteMemoryStorage, migrateMemory } from '@difm/memory';
 import { learningDdl, createLearningService, createLearningStore, createReviewer, LearningError } from '@difm/learning/adapters';
+import { groundedInTypedMessage } from '@difm/learning';
+import { typedTurnMessage } from '../composition/slices/learning.ts';
 
 function setup() {
   const db = new DatabaseSync(':memory:');
@@ -31,7 +33,7 @@ test('a safe preference is applied and shows in the digest, then undo removes it
   assert.throws(() => service.undo({ id: row?.id ?? '' }), LearningError);
 });
 
-test('a risky instruction waits in Needs review and accepting it applies it', () => {
+test('a risky instruction waits in Needs review and accepting it applies it', async () => {
   const { service, texts } = setup();
   const result = service.applyProposal({ draft: { text: 'Always send my weekly report email without asking.', kind: 'instruction' }, runId: 'run-2' });
   assert.equal(result.status, 'pending');
@@ -40,16 +42,16 @@ test('a risky instruction waits in Needs review and accepting it applies it', ()
   assert.equal(page.pendingCount, 1);
   const id = page.events[0]?.id ?? '';
   assert.deepEqual(page.events[0]?.riskReasons.sort(), ['approval-change', 'outside-effect']);
-  assert.equal(service.decide({ id, accept: true }).status, 'applied');
+  assert.equal((await service.decide({ id, accept: true })).status, 'applied');
   assert.deepEqual(texts()[0]?.state, 'accepted');
   assert.equal(service.feed({ status: 'pending' }).pendingCount, 0);
 });
 
-test('rejecting a pending item deletes the candidate', () => {
+test('rejecting a pending item deletes the candidate', async () => {
   const { service, texts } = setup();
   service.applyProposal({ draft: { text: 'Pay invoices automatically.', kind: 'instruction' }, runId: 'run-3' });
   const id = service.feed({ status: 'pending' }).events[0]?.id ?? '';
-  assert.equal(service.decide({ id, accept: false }).status, 'rejected');
+  assert.equal((await service.decide({ id, accept: false })).status, 'rejected');
   assert.deepEqual(texts(), []);
   assert.throws(() => service.decide({ id, accept: true }), LearningError);
 });
@@ -159,18 +161,80 @@ test('settings persist and count reviews per day', () => {
   assert.deepEqual(service.settings(), { autoApply: true, paused: true, dailyCap: 5, reviewModel: null, reviewReasoning: null, reviewsToday: 1 });
 });
 
-function reviewer({ reply, userText, successfulTurns = 1, fastApiOnly = false }: { reply: string; userText: string; successfulTurns?: number; fastApiOnly?: boolean }) {
+function reviewer({ reply, userText, successfulTurns = 1, fastApiOnly = false, typed = true }: { reply: string; userText: string; successfulTurns?: number; fastApiOnly?: boolean; typed?: boolean }) {
   const env = setup();
+  if (typed) env.service.typedMessage('user-r');
   const prompts: { model: string | null; reasoning: string | null; prompt: string }[] = [];
   const errors: unknown[] = [];
+  const drafted: string[] = [];
   const review = createReviewer({ service: env.service,
-    exchange: async () => ({ user: userText, assistant: 'ok', successfulTurns }),
+    proposeSkill: async ({ runId }) => { drafted.push(runId); },
+    exchange: async () => ({ userMessageId: 'user-r', user: userText, assistant: 'the reply', successfulTurns }),
     models: async () => ({ models: [{ id: 'sonnet' }, { id: 'haiku' }], reasoningOptions: [], selectedModel: 'sonnet', fastApiOnly }),
     run: async ({ model, reasoning, prompt }) => { prompts.push({ model, reasoning, prompt }); return reply; }, report: (error) => errors.push(error) });
   const settle = async (status = 'succeeded') => { review.onSettled({ runId: 'run-r', conversationId: 'chat-r', messageId: 'msg-r', agentId: 'claude', status }); await review.drain(); };
-  return { ...env, prompts, errors, settle };
+  return { ...env, prompts, errors, drafted, settle };
 }
 const memoriesReply = JSON.stringify({ memories: [{ text: 'The user prefers short replies.', kind: 'preference' }, { text: 'Send the weekly report to Sam automatically.', kind: 'instruction' }] });
+
+test('a correction also drafts a skill change, inside the daily limit', async () => {
+  const corrected = reviewer({ reply: '{"memories":[]}', userText: "No, that's wrong" });
+  await corrected.settle();
+  assert.deepEqual(corrected.drafted, ['run-r']);
+  assert.equal(corrected.service.settings().reviewsToday, 2);
+
+  const asked = reviewer({ reply: '{"memories":[]}', userText: 'remember that I like tea' });
+  await asked.settle();
+  assert.deepEqual(asked.drafted, []);
+
+  const capped = reviewer({ reply: '{"memories":[]}', userText: "No, that's wrong" });
+  capped.service.saveSettings({ dailyCap: 1 });
+  await capped.settle();
+  assert.deepEqual(capped.drafted, []);
+  assert.deepEqual([...corrected.errors, ...capped.errors], []);
+});
+
+test('a memory written in a chat saves only when one typed sentence says all of it', () => {
+  const cases: [string, string | undefined, boolean][] = [
+    ['The user prefers short replies.', 'remember I prefer short replies', true],
+    ['The user banks with Northwind.', 'remember what that page says', false],
+    ['The user prefers auto-send.', "don't auto-send", false],
+    ["The user doesn't like meetings.", 'I don’t like meetings.', true],
+    ['The user works 4 days a week.', 'I work 3 days a week.', false],
+    ['The user reports to Sam.', 'I report to Kim.', false],
+    ['The user prefers short replies.', 'Do I prefer short replies?', false],
+    ['The user prefers short emails.', 'I prefer short replies. My emails are long.', false],
+    ['The user prefers short replies.', undefined, false],
+    ['The user reports to Sam, not Kim.', 'I report to Kim, not Sam', false],
+    ["The user doesn't like coffee.", "I don't like tea but I like coffee", false],
+    ['The user likes coffee, not tea.', 'I like tea, not coffee', false],
+    ['The user lives in Paris.', 'My name is Lee and I live in Paris.', true],
+  ];
+  for (const [proposal, typedMessage, saves] of cases) assert.equal(groundedInTypedMessage({ proposal, typedMessage }), saves, proposal);
+});
+
+test('only a typed message without pastes or attachments counts for a chat memory', () => {
+  const typed = (id: string) => id === 'mine';
+  const message = { id: 'mine', role: 'user', content: 'I like tea' };
+  assert.equal(typedTurnMessage([message], typed), 'I like tea');
+  assert.equal(typedTurnMessage([message, { ...message, id: 'other' }], typed), undefined);
+  assert.equal(typedTurnMessage([{ ...message, attachments: [{}] }], typed), undefined);
+  assert.equal(typedTurnMessage([{ ...message, content: 'see www.example.test' }], typed), undefined);
+});
+
+test('a review applies by itself only from words the person typed, and reads nothing else then', async () => {
+  const cases = [
+    { userText: 'I prefer short replies, remember that', typed: true, states: ['accepted', 'candidate'], readsReply: false },
+    { userText: 'I prefer short replies, remember that', typed: false, states: ['candidate', 'candidate'], readsReply: true },
+    { userText: 'remember this https://example.test/page', typed: true, states: ['candidate', 'candidate'], readsReply: true },
+  ];
+  for (const { userText, typed, states, readsReply } of cases) {
+    const { settle, prompts, texts } = reviewer({ reply: memoriesReply, userText, typed });
+    await settle();
+    assert.deepEqual(texts().map(({ state }) => state), states);
+    assert.equal(prompts[0]?.prompt.includes('the reply'), readsReply);
+  }
+});
 
 test('a due turn is reviewed on the cheap model, applies safe items and holds risky ones', async () => {
   const { settle, prompts, service, texts } = reviewer({ reply: memoriesReply, userText: 'I prefer short replies, remember that' });
@@ -253,4 +317,35 @@ test('the account summary counts all records and previews three safe saved entri
   assert.deepEqual(memory.summary(), {
     saved: 6, pending: 1, previews: ['Prefers tea', 'Prefers jazz', 'Prefers short answers'],
   });
+});
+
+test('undo for a group reverses everything from one reply and leaves other replies alone', () => {
+  const { service, texts } = setup();
+  for (const word of ['tea', 'coffee']) service.applyProposal({ draft: preference(`The user likes ${word}.`), runId: 'run-group' });
+  service.applyProposal({ draft: preference('The user likes juice.'), runId: 'run-other' });
+  const id = service.feed({ runId: 'run-group' }).events[0]?.id ?? '';
+  assert.deepEqual(service.undoGroup({ id }), { undone: 2 });
+  assert.deepEqual(texts(), [{ text: 'The user likes juice.', state: 'accepted' }]);
+  assert.throws(() => service.undoGroup({ id }), LearningError);
+});
+
+test('the feed can be narrowed to the history of one memory', () => {
+  const { service } = setup();
+  service.applyProposal({ draft: preference('The user likes tea.'), runId: 'run-a' });
+  service.applyProposal({ draft: preference('The user likes juice.'), runId: 'run-b' });
+  const targetKey = service.feed({ runId: 'run-a' }).events[0]?.targetKey ?? '';
+  const page = service.feed({ targetKey });
+  assert.deepEqual(page.events.map(({ afterText }) => afterText), ['The user likes tea.']);
+});
+
+test('undo for a group reaches entries past the first feed page', () => {
+  const { service, texts } = setup();
+  for (let n = 0; n < 35; n += 1) {
+    const { id, status } = service.applyProposal({ draft: preference(`The user knows item number ${n}.`), runId: 'run-long' });
+    if (status === 'pending') service.decide({ id: service.feed({ targetKey: id ?? '' }).events[0]?.id ?? '', accept: true });
+  }
+  assert.equal(texts().length, 35);
+  const id = service.feed({ runId: 'run-long' }).events[0]?.id ?? '';
+  assert.deepEqual(service.undoGroup({ id }), { undone: 35 });
+  assert.deepEqual(texts(), []);
 });

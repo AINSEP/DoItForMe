@@ -24,6 +24,7 @@ const rules: Readonly<Record<string, Rule>> = {
   'library.getLocal': id('library'), 'library.listLocal': id('library', { items: 'library' }),
   'chat.list': id('chat'), 'chat.history': { family: 'message', fields: { conversationId: 'chat' }, containers: { messages: 'message' } },
   'chat.search': { family: 'message', fields: { conversationId: 'chat' } },
+  'chat.usage': { family: 'chat', fields: { conversationId: 'chat' } },
   'chat.retryApproval': id('approval'), 'chat.openPendingApproval': id('approval'), 'chat.pendingApproval': id('approval'),
   'memory.list': id('memory', { entries: 'memory', items: 'memory' }),
   'notification.open': id('notification'), 'notification.read': id('notification'),

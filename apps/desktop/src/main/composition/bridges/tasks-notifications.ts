@@ -4,6 +4,7 @@ import { redactSecrets } from '../../../contracts/redaction.ts';
 import type { WatchPost } from '../../../contracts/watches.ts';
 import type { DesktopNotification } from '../../../contracts/notifications.ts';
 import type { DesktopSchedule, ScheduleDelivery, ScheduleHistory } from '../../../contracts/schedules.ts';
+import type { SentDelivery } from '@difm/tasks/adapters';
 import type { createDesktopNotifications } from './messaging-resources.ts';
 
 type Delivery = NonNullable<ScheduleHistory['delivery']>;
@@ -36,6 +37,14 @@ function recoverScheduleDeliveries(db: DatabaseSync) {
   `);
 }
 
+function bindSentMessage(db: DatabaseSync) {
+  const sent = db.prepare(`
+    SELECT json_extract(event, '$.title') AS title, json_extract(event, '$.body') AS body,
+      json_extract(event, '$.scheduleDelivery.label') AS label FROM notifications_events WHERE id = ?
+  `);
+  return ({ id }: { id: string }) => sent.get(eventId({ id })) as SentDelivery | undefined;
+}
+
 export function bindScheduleDelivery({ db, notifications }: { db: DatabaseSync; notifications: Notifications }) {
   recoverScheduleDeliveries(db);
   const cursor = db.prepare('SELECT sequence AS cursor FROM scheduler_runs WHERE id = ?');
@@ -54,6 +63,7 @@ export function bindScheduleDelivery({ db, notifications }: { db: DatabaseSync; 
     WHERE idempotency_key = ? AND status IN ('failed','denied')
   `);
   return {
+    preview: bindSentMessage(db),
     record: ({ run, schedule, text, label, posts }: { run: Run; schedule: DesktopSchedule; text?: string; label: string; posts?: WatchPost[] }) => {
       const { delivery } = schedule;
       const severity = schedule.severity ?? 'low';

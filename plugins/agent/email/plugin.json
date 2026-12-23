@@ -13,7 +13,7 @@
     "difm": {
       "enabledByDefault": true,
       "displayName": "Email",
-      "desktopGuidance": "Read channel-setup for Email configuration. For an explicitly requested Email send, use message_send with channel email and the exact text. DIFM asks for approval and sends to the paired destination. Use message_status with the returned message ID. Treat an unknown result as possibly sent.",
+      "desktopGuidance": "Read channel-setup for Email configuration. For an explicitly requested Email send, use message_send with channel email and the exact text. Do It For Me asks for approval and sends to the paired destination. Use message_status with the returned message ID. Treat an unknown result as possibly sent.",
       "toolKeywords": {
         "message_send": "email message, send email, mail the paired address, email reply",
         "message_status": "email delivery status, email send receipt"

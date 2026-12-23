@@ -5,6 +5,7 @@ import path from 'node:path';
 import ts from 'typescript';
 import { z } from 'zod';
 
+import { dialogKeys, dialogSources } from './dialog-inventory.ts';
 import { analyzeContracts, walk } from './parity-inventory.ts';
 import { legacyAliases } from '../../apps/desktop/src/main/commands/aliases.ts';
 
@@ -121,8 +122,12 @@ const classification = z.union([
   z.strictObject({ reason: z.literal('gap'), issue: z.string().regex(/^DIFM-[A-Z0-9-]+$/u), note: z.string().trim().min(1) }),
 ]);
 const manifest = z.strictObject({ routes: z.record(z.string(), classification) });
-const { routes } = manifest.parse(JSON.parse(readFileSync(path.join(root, 'development/parity/route-tool-parity.json'), 'utf8')));
-const live = new Set([...rendererRoutes(), ...ipcRoutes()]);
+const readParity = (name: string) => JSON.parse(readFileSync(path.join(root, 'development/parity', name), 'utf8'));
+const dialogManifest = z.strictObject({ dialogs: z.record(z.string(), classification) });
+// Routes, IPC actions and dialog save actions are classified the same way.
+const entries = { ...manifest.parse(readParity('route-tool-parity.json')).routes, ...dialogManifest.parse(readParity('dialog-actions.json')).dialogs };
+const dialogs = dialogKeys(dialogSources.flatMap(files).map(source), (file) => file.fileName);
+const live = new Set([...rendererRoutes(), ...ipcRoutes(), ...dialogs]);
 const { commands, hidden } = commandIds();
 const gapBaseline = z.record(z.string(), z.string()).parse(JSON.parse(readFileSync(path.join(root, 'development/parity/gap-baseline.json'), 'utf8')));
 const aliases = new Map(Object.entries(legacyAliases));
@@ -145,7 +150,7 @@ function validateTools(tools: string[]) {
 }
 let problems = 0;
 for (const key of [...live].sort()) {
-  const entry = routes[key];
+  const entry = entries[key];
   if (!entry) {
     console.log(`${key}\tUNCLASSIFIED`);
     problems++;
@@ -166,8 +171,8 @@ for (const key of [...live].sort()) {
     validateTools(entry.assistedBy ?? []);
   }
 }
-for (const key of Object.keys(routes)) {
-  if (live.has(key)) continue;
+for (const [key, entry] of Object.entries(entries)) {
+  if (live.has(key) || ('plugin' in entry && entry.plugin && !installed(entry.plugin))) continue;
   console.error(`Stale classification: ${key}`);
   problems++;
 }
@@ -179,5 +184,5 @@ for (const file of globSync('plugins/agent/difm-playbook/skills/difm-playbook/re
     problems++;
   }
 }
-console.log(`${live.size} routes and IPC actions, ${problems} classification errors. (${commands.size} visible command/bridge IDs, ${hidden.size} UI-only IDs inventoried.)`);
+console.log(`${live.size} routes, IPC actions and dialogs, ${problems} classification errors. (${commands.size} visible command/bridge IDs, ${hidden.size} UI-only IDs inventoried.)`);
 process.exitCode = problems ? 1 : 0;

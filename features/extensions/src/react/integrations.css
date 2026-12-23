@@ -43,12 +43,16 @@
   padding-top: var(--space-2-5);
 }
 
+.difm-mcp-grant > span { flex: 1 1 12rem; min-width: 0; }
+.difm-mcp-grant > span, .difm-mcp-source h3 { overflow-wrap: anywhere; }
 .difm-mcp-grant small {
   display: block;
 }
 
+.difm-mcp-retry { justify-self: start; }
 .difm-mcp-source { padding: var(--space-5); }
 .difm-mcp-source p, .difm-mcp-form p, .difm-mcp-grant small { color: var(--muted); font-size: var(--text-sm); }
-.difm-mcp-form :is(input, select) { width: 100%; }
-.difm-mcp-form :is(input, select):focus-visible, .difm-mcp-grant select:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: 1px; }
+.difm-mcp-form :is(input, select, textarea) { width: 100%; }
+.difm-mcp-form textarea { resize: vertical; font-family: var(--font-mono); }
+.difm-mcp-form :is(input, select, textarea):focus-visible, .difm-mcp-grant select:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: 1px; }
 .difm-mcp-grant select { max-width: 100%; }

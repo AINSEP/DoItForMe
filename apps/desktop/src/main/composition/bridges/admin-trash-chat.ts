@@ -3,15 +3,15 @@ import { chatOwner } from './chat-adapters.ts';
 import { registerTrashTable } from '@difm/admin/adapters';
 import type { TrashService } from '@difm/admin/adapters';
 
-export function bindChatTrash({ db, trash, changed, protectedChat }: {
-  db: DatabaseSync; trash: TrashService; changed: () => void; protectedChat: () => string | undefined;
+export function bindChatTrash({ db, trash, changed, protectedChats }: {
+  db: DatabaseSync; trash: TrashService; changed: () => void; protectedChats: () => string[];
 }) {
   const active = db.prepare(`SELECT 1 FROM desktop_chat_runs WHERE conversationId = ? AND saved = 0
     UNION SELECT 1 FROM ai_chat_messages WHERE conversation_id = ? AND run_status IN ('queued','running')`);
   const linkedRuns = `SELECT runId FROM desktop_chat_runs WHERE conversationId = ?
     UNION SELECT run_id FROM ai_chat_messages WHERE conversation_id = ? AND run_id IS NOT NULL`;
   const assertIdle = (id: string) => {
-    if (protectedChat() === id || active.get(id, id)) throw new Error('Wait for this chat run to finish before deleting the conversation.');
+    if (protectedChats().includes(id) || active.get(id, id)) throw new Error('Wait for this chat run to finish before deleting the conversation.');
   };
   const { scopeId, ownerKind, ownerId } = chatOwner;
   registerTrashTable(trash, 'chat', db, 'ai_chats', {

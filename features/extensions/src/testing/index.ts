@@ -7,6 +7,8 @@ export function createMemoryMcpStore(): ExternalMcpStore {
   const catalogs = new Map<string, NonNullable<ReturnType<ExternalMcpStore['catalog']>>>();
   const grants = new Map<string, ReturnType<ExternalMcpStore['grants']>>();
   return {
+    // No Trash here, so nothing is ever purged and the listener never runs.
+    onAddressPurged: () => {},
     list: () => Array.from(sources.values(), (source) => structuredClone(source)),
     add: (source) => {
       if (sources.has(source.id)) throw new Error('This integration already exists.');

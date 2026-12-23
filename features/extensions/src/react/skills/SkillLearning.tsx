@@ -15,7 +15,10 @@ export function SkillLearning({ useSkillsQueryHook = useSkillsQuery, ui, bridge 
   const [selected, select] = useState<Selection>();
   const close = () => select(undefined);
   if (!state) return <p role="status">{t('Loading skill history…')}</p>;
-  if (state.error) return <p role="alert">{state.error}</p>;
+  if (state.error) return <>
+    <p role="alert">{t(state.error)}</p>
+    <button className="difm-button" type="button" onClick={state.retry}>{t('Retry')}</button>
+  </>;
   const { managed, proposals } = state.value!;
   return <>
     {proposals.length > 0 && <section className="difm-skill-section" aria-label={t('Skill proposals')}>

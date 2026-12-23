@@ -38,13 +38,18 @@ export function registerDocumentCommands(registry: DesktopRegistry, ports: Docum
     exportLocal: (input) => ports.editors.exportFile(input).then(({ file }) => file),
   })) registry.register(item);
 }
+const undoDescriptions = {
+  Document: 'Undo the latest saved change to an Office Document at its current revision.\nUse when: Taking back the most recent edit to an Office Document.\nDon\'t use when: Undoing a spreadsheet change — use sheet.undo instead; undoing a slide deck change — use deck.undo instead.\nArguments: Required current revision (from doc.read or the last edit) and optional target (id/officeId/node).\nReturns: Object with id (and officeId or node), new revision, pending, and undoable (whether an earlier change can still be undone).\nSide effects: Restores the previous content as a new revision.\nFails when: Throws CommandRefusal with code INPUT if there is nothing to undo or the revision is stale, BUSY while undoing, or UNAVAILABLE if disabled.\nKeywords: undo document edit, revert doc change, take back document edit. Examples: "Undo the last change to this document"; "Put this doc back how it was before that edit".',
+  Spreadsheet: 'Undo the latest saved change to a spreadsheet at its current revision.\nUse when: Taking back the most recent edit to a spreadsheet.\nDon\'t use when: Undoing a document change — use doc.undo instead; undoing a slide deck change — use deck.undo instead.\nArguments: Required current revision (from sheet.read_range or the last edit) and optional target (id/officeId/node).\nReturns: Object with id (and officeId or node), new revision, pending, and undoable (whether an earlier change can still be undone).\nSide effects: Restores the previous content as a new revision.\nFails when: Throws CommandRefusal with code INPUT if there is nothing to undo or the revision is stale, BUSY while undoing, or UNAVAILABLE if disabled.\nKeywords: undo spreadsheet edit, revert cells, take back sheet change. Examples: "Undo the last change to this spreadsheet"; "Put those cells back how they were before that edit".',
+};
+
 export function buildEmbeddedTools(ports: Ports) {
   const editor = { ...ports, patchDocument, readDocument, bounds, readRange, scopedCommand: scopedRecordCommand };
   const office = officeCatalog<CommandCaller>({ ...ports, chatRun, editorScope: (runId) => {
     const scope = ports.scopeForRun(runId);
     return scope && { activeOfficeId: scope.activeOfficeId, liveDocument: scope.liveDocument,
       activate: (page, id) => updateRunWorkspace(scope, { page, recordId: id }) };
-  }, undo: (kind) => embeddedEdits(editor, kind)(kind === 'Document' ? 'doc.undo' : 'sheet.undo', 'Undo the most recent saved operation using the current revision.') });
+  }, undo: (kind) => embeddedEdits(editor, kind)(kind === 'Document' ? 'doc.undo' : 'sheet.undo', undoDescriptions[kind]) });
   return [...sheetTools(editor), ...documentReadCommands<CommandCaller>({ chatRun, read: (input, runId, signal) =>
     readOfficeDocument(editor, input, runId, signal), edit: embeddedEdits(editor, 'Document') }), ...office];
 }

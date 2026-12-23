@@ -41,6 +41,8 @@ export type McpSourceView = {
   readonly id: string;
   readonly label: string;
   readonly transport: McpSourceInput['transport'];
+  /** The address of an owner-added HTTP server. The schema keeps credentials and queries out of it. */
+  readonly url?: string;
   readonly status: 'ready' | 'checking' | 'disabled' | 'offline' | 'sign-in-required' | 'stale';
   readonly verifiedAt?: string;
   readonly failure?: McpFailure;

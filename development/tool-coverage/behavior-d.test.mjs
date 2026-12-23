@@ -448,8 +448,9 @@ test('Playground saves, reads, renames, duplicates and pins one chart without mu
     const { id: decoy } = await invoke('visualization.save', backup);
     assert.notEqual(id, decoy);
     const list = () => get('visualization.list');
+    const revision = (chartId) => createHash('sha256').update(row('SELECT spec FROM saved_visualizations WHERE id = ?', chartId).spec).digest('hex').slice(0, 16);
     const saved = await list();
-    assert.deepEqual(saved.find((chart) => chart.id === id), { id, spec, slug: 'harbor-usage' });
+    assert.deepEqual(saved.find((chart) => chart.id === id), { id, revision: revision(id), spec, slug: 'harbor-usage' });
     assert.equal(JSON.parse(row('SELECT spec FROM saved_visualizations WHERE id = ?', id).spec).chart.title, spec.chart.title);
     const change = (action, options) => invoke('visualization.change', { action, id, ...options });
     await change('rename', { title: 'Harbor departures' });
@@ -463,9 +464,9 @@ test('Playground saves, reads, renames, duplicates and pins one chart without mu
     assert.equal(JSON.parse(view.draft).spec.title, 'Harbor chart page');
     assert.deepEqual(JSON.parse(view.draft).spec.nodes.find(({ component }) => component === 'Chart').props.rows, rows);
     const after = await list();
-    assert.deepEqual(after.find((chart) => chart.id === id), { id, spec: renamed, viewId, slug: 'harbor-departures' });
-    assert.deepEqual(after.find((chart) => chart.id === copy), { id: copy, slug: 'harbor-departures-copy', spec: { chart: { ...spec.chart, title: 'Harbor departures copy' } } });
-    assert.deepEqual(after.find((chart) => chart.id === decoy), { id: decoy, spec: backup, slug: 'harbor-usage-backup' });
+    assert.deepEqual(after.find((chart) => chart.id === id), { id, revision: revision(id), spec: renamed, viewId, slug: 'harbor-departures' });
+    assert.deepEqual(after.find((chart) => chart.id === copy), { id: copy, revision: revision(copy), slug: 'harbor-departures-copy', spec: { chart: { ...spec.chart, title: 'Harbor departures copy' } } });
+    assert.deepEqual(after.find((chart) => chart.id === decoy), { id: decoy, revision: revision(decoy), spec: backup, slug: 'harbor-usage-backup' });
   }));
 
 test('Views samples list the built-in samples and load fresh editable copies, saving one only when asked',
@@ -492,6 +493,7 @@ test('Views samples list the built-in samples and load fresh editable copies, sa
 
 test('Playground canvas places, moves, removes and restores a card, then saves, finds, edits and reopens it by notes',
   ['playground.canvas.list', 'playground.canvas.add', 'playground.canvas.move', 'playground.canvas.remove', 'playground.canvas.restore',
+    'playground.canvas.undo', 'playground.canvas.redo',
     'visualization.saveCard', 'visualization.search', 'visualization.open'], () => fixture.turn(async (turn) => {
     const { invoke, get } = tools(turn);
     const spec = { chart: { style: 'bar', title: 'Pier tickets', rows: [{ name: 'Mon', value: 4 }, { name: 'Tue', value: 9 }] } };
@@ -506,6 +508,13 @@ test('Playground canvas places, moves, removes and restores a card, then saves, 
     const board = await get('playground.canvas.list');
     assert.equal(board.columns, 24);
     assert.deepEqual(board.cards.find((card) => card.id === first.id), { id: first.id, spec, x: 2, y: 9, w: 10, h: 10 });
+    const place = () => ({ ...row('SELECT x, y, w, h FROM playground_canvas WHERE id = ?', first.id) });
+    await invoke('playground.canvas.move', { id: first.id, x: 0, y: 30 });
+    assert.equal((await invoke('playground.canvas.undo', {})).status, 'undone');
+    assert.deepEqual(place(), { x: 2, y: 9, w: 10, h: 10 });
+    assert.equal((await invoke('playground.canvas.redo', {})).status, 'redone');
+    assert.deepEqual(place(), { x: 0, y: 30, w: 10, h: 10 });
+    await invoke('playground.canvas.undo', {});
     await invoke('playground.canvas.remove', { id: decoy.id });
     assert.equal((await get('playground.canvas.list')).cards.some((card) => card.id === decoy.id), false);
     await invoke('playground.canvas.restore', { id: decoy.id });
@@ -545,3 +554,13 @@ test('Media generation reaches the credential boundary without creating files fo
       assert.equal(mediaCount(), starting);
     }
   }));
+
+test('an exported PowerPoint file opens again as an editable deck', ['deck.import'], () => fixture.turn(async (turn) => {
+  const { invoke } = tools(turn);
+  const deck = await invoke('deck.create', { title: 'Round trip', slides: [structured('Carried over')] });
+  const file = await invoke('deck.export', { ...version(deck), format: 'pptx' });
+  const imported = await invoke('deck.import', { source: file.reference });
+  assert.notEqual(imported.id, deck.id);
+  const { slide } = await invoke('deck.get', { id: imported.id, slideId: imported.slides[0].id });
+  assert.match(slide.content.html, />Carried over</u);
+}));

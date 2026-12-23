@@ -15,6 +15,7 @@ import { viewKey } from '@difm/contracts';
 import { draftOf } from '@difm/contracts';
 import { viewArguments } from '@difm/contracts';
 import { registerPluginPageAccess } from './plugin-page-access.ts';
+import { registerPageAgentCommands, type ExportedPage } from './agent-actions.ts';
 import { setViewParams } from '../../core/views/params.ts';
 import { registerSavedViewCommands, savedViewCommandIds } from './commands.ts';
 import type { bindViewResolution } from '../../adapters/views/resolve.ts';
@@ -143,8 +144,11 @@ function nativeViewRequest(input: ViewRequest): input is NativeRequest {
   return input.type !== 'delete' && input.type !== 'editorExport' && !Object.hasOwn(savedViewCommandIds, input.type);
 }
 
-export function registerViewCommands({ registry, ...ports }: Ports & { registry: CommandRegistry<Caller> }) {
+type Registration = Ports & { registry: CommandRegistry<Caller>; saveExport: (file: ExportedPage, chatId: string) => Promise<object> };
+
+export function registerViewCommands({ registry, saveExport, ...ports }: Registration) {
   registerSavedViewCommands({ registry, ...ports });
+  registerPageAgentCommands(registry, { ...ports, saveExport, runAction: (input) => runViewAction(ports, input) });
   registerPluginPageAccess(registry, ports.pages);
   for (const input of viewRequest.options) {
     const type = input.shape.type.value;

@@ -32,8 +32,8 @@ function BrowserReconnect({ status }: { status: NonNullable<typeof browserReload
   const reloadRequired = useSyncExternalStore(status.subscribe, status.getSnapshot);
   if (!reloadRequired) return null;
   return <aside role="alert" className="difm-preference-status difm-browser-reconnect">
-    {t('The local DIFM host restarted. Reload to reconnect.')}
-    <button className="difm-button" type="button" onClick={() => window.location.reload()}>{t('Reload DIFM')}</button>
+    {t('The local Do It For Me host restarted. Reload to reconnect.')}
+    <button className="difm-button" type="button" onClick={() => window.location.reload()}>{t('Reload Do It For Me')}</button>
   </aside>;
 }
 

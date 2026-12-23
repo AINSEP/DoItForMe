@@ -1,4 +1,5 @@
 import { reportExtensionFailure } from '../failures.ts';
+import { CommandRefusal } from '@difm/commands';
 import type { EventLog, RunAgentPayload } from '@jini-ai/protocol';
 import { fastApiId, fastApiLabel } from '@difm/contracts';
 import { redactSecrets } from '@difm/contracts';
@@ -19,6 +20,30 @@ const instructions = [
   'Return the entire SKILL.md as markdown, starting with YAML frontmatter containing name and description, followed by reusable instructions.',
   'Use a lowercase hyphenated name for a new skill and preserve the existing name when editing.',
 ].join(' ');
+const wordsInstructions = [
+  'Only what the person typed, and skills you wrote earlier, are supplied. You cannot see replies, tools, screens or files.',
+  'Return null when those words alone are not enough; do not guess what they refer to.',
+  instructions,
+].join(' ');
+// A proposal from typed words may apply by itself only on engines whose review turn has no tools and no earlier session.
+const sealedEngines = new Set(['claude', 'codex']);
+
+export type SkillProposedReply = {
+  reviewId: string; runId: string; conversationId: string; messageId: string; key: string; name: string;
+  before: string | null; after: string; source: 'user-words' | 'full-context'; trigger: 'correction' | 'manual';
+  held: ('pasted-text' | 'channel-chat' | 'engine')[];
+};
+/** What the learning feature adds. Without it every proposal waits on the Skills page. */
+export type SkillLearningHook = {
+  words: (input: { messages: readonly { id?: string; role: string; content: string }[]; skills: { key: string; markdown: string }[] }) => {
+    input: { said: string[]; skills: { key: string; markdown: string }[] }; held: 'pasted-text' | 'channel-chat' | null;
+  };
+  isLearned: (key: string, markdown: string) => boolean;
+  /** Counts a second review against the daily limit; false when the limit is reached. */
+  mayReadChat: () => boolean;
+  proposed: (proposal: SkillProposedReply) => unknown;
+  decided: (decision: { reviewId: string; accepted: boolean; previousVersionId?: string | null }) => void;
+};
 
 type Inputs = { skills: SkillLearningStore; packages: PluginPackages };
 type SkillTarget = { key: string; name: string; plugin: string; file?: string };
@@ -116,62 +141,89 @@ function settleGeneration({ skills, runId, proposal }: {
 }) {
   if (!proposal) return skills.reviews.finish(runId, 'no-proposal');
   if (proposal.before === null && skills.head(proposal.key)) throw new Error('A skill with this name was already accepted.');
-  skills.reviews.propose(proposal);
+  return skills.reviews.propose(proposal);
 }
 
-function bindGeneration(ports: Ports) {
-  const { chat, skills } = ports;
-  return async ({ runId, exchange, agentId }: { runId: string; exchange: string; agentId?: string }) => {
-    const { review, isAgentInstalled, supportsFastModel } = await chat();
-    if (!agentId || !isAgentInstalled({ id: agentId })) throw new Error('The original engine is unavailable.');
-    const examples = await examplesFor({ inputs: ports, runId, exchange });
-    const supplied = { exchange, skills: examples.map(({ key, before }) => ({ key, markdown: before })) };
-    const prompt = `${instructions}\n\n${redactSecrets({ input: JSON.stringify(supplied) })}`;
-    const model = agentId === fastApiId ? await priorApiModel({ eventLog: await ports.eventLog, runId }) : undefined;
-    if (model && !supportsFastModel?.(model)) throw new Error('Restore the provider key for the original run.');
-    const reply = await review({ agentId, model, prompt });
-    const draft = parseDraft(reply);
-    const proposal = draft && prepareProposal({ draft, examples, runId });
-    settleGeneration({ skills, runId, proposal });
-  };
+type Draft = { runId: string; agentId: string | undefined; prompt: string; examples: Snapshot[] };
+
+async function draftWith(ports: Ports, { runId, agentId, prompt, examples }: Draft) {
+  const { review, isAgentInstalled, supportsFastModel } = await ports.chat();
+  if (!agentId || !isAgentInstalled({ id: agentId })) throw new Error('The original engine is unavailable.');
+  const model = agentId === fastApiId ? await priorApiModel({ eventLog: await ports.eventLog, runId }) : undefined;
+  if (model && !supportsFastModel?.(model)) throw new Error('Restore the provider key for the original run.');
+  const reply = await review({ agentId, model, prompt });
+  const draft = parseDraft(reply);
+  return (draft && prepareProposal({ draft, examples, runId })) || null;
+}
+
+const promptFor = (lead: string, supplied: unknown) => `${lead}\n\n${redactSecrets({ input: JSON.stringify(supplied) })}`;
+
+type Saved = NonNullable<Awaited<ReturnType<typeof savedExchange>>>;
+type Drafted = { proposal: ReturnType<typeof prepareProposal> | null; source: SkillProposedReply['source']; held: SkillProposedReply['held'] };
+
+/** The last reply's turn, read whole: marking by hand and the fallback after typed words. Its result waits. */
+async function fromChat(ports: Ports, { reply, user, runId }: Saved): Promise<Drafted> {
+  const exchange = JSON.stringify({ request: user.content.slice(0, 4_000), result: reply.content.slice(0, 4_000) });
+  const examples = await examplesFor({ inputs: ports, runId, exchange });
+  const supplied = { exchange, skills: examples.map(({ key, before }) => ({ key, markdown: before })) };
+  const proposal = await draftWith(ports, { runId, agentId: reply.agentId, examples, prompt: promptFor(instructions, supplied) });
+  return { proposal, source: 'full-context', held: [] };
+}
+
+/** Skills learning wrote itself: the ones this turn used or the person named come first. */
+async function learnedFor(ports: Ports, hook: SkillLearningHook, { runId, said }: { runId: string; said: string }) {
+  const used = new Set(ports.skills.usage.usedIn(runId));
+  const rank = ({ key, name }: SkillTarget) => Number(used.has(key)) + Number(said.includes(name.toLowerCase()));
+  const targets = availableSkills(ports).filter(({ key }) => isLearnedSkill(key)).sort((a, b) => rank(b) - rank(a));
+  const snapshots = await Promise.allSettled(targets.map((target) => readSnapshot({ ...ports, target })));
+  return snapshots.flatMap((snapshot) => snapshot.status === 'fulfilled' && snapshot.value.before.length <= 4_000
+    && hook.isLearned(snapshot.value.key, snapshot.value.before) ? [snapshot.value] : []).slice(0, 4);
+}
+
+async function fromWords(ports: Ports, hook: SkillLearningHook, { messages, reply, runId }: Saved): Promise<Drafted> {
+  const said = messages.filter(({ role }) => role === 'user').map(({ content }) => content.toLowerCase()).join('\n');
+  const examples = await learnedFor(ports, hook, { runId, said });
+  const { input, held } = hook.words({ messages, skills: examples.map(({ key, before }) => ({ key, markdown: before })) });
+  const proposal = await draftWith(ports, { runId, agentId: reply.agentId, examples, prompt: promptFor(wordsInstructions, input) });
+  const engine = sealedEngines.has(reply.agentId ?? '') ? [] : ['engine' as const];
+  return { proposal, source: 'user-words', held: [...(held ? [held] : []), ...engine] };
+}
+
+type Review = { saved: Saved; conversationId: string; trigger: SkillProposedReply['trigger']; hook: SkillLearningHook | undefined };
+
+/** A correction tries the typed words first; the whole turn is read only when they are not enough. */
+async function draftFor(ports: Ports, { saved, trigger, hook }: Review) {
+  if (trigger !== 'correction' || !hook) return fromChat(ports, saved);
+  const typed = await fromWords(ports, hook, saved);
+  return typed.proposal || !hook.mayReadChat() ? typed : fromChat(ports, saved);
+}
+
+async function generate(ports: Ports, review: Review) {
+  const { saved, conversationId, trigger, hook } = review;
+  const { proposal, source, held } = await draftFor(ports, review);
+  const reviewId = settleGeneration({ skills: ports.skills, runId: saved.runId, proposal });
+  if (!proposal || !reviewId) return;
+  const { key, name, before, after } = proposal;
+  hook?.proposed({ reviewId, runId: saved.runId, conversationId, messageId: saved.reply.id ?? saved.runId, key, name, before, after, source, trigger, held });
 }
 
 type ReplyReference = { runId: string; replyId?: string; conversationId: string };
 
 async function savedExchange({ conversations, runs }: Pick<Ports, 'conversations' | 'runs'>, reference: ReplyReference) {
   await runs.drain();
-  const messages = await conversations.loadMessages({ conversationId: reference.conversationId });
-  const index = messages.findIndex((message) => message.role === 'assistant' && message.runStatus === 'succeeded'
+  const all = await conversations.loadMessages({ conversationId: reference.conversationId });
+  const index = all.findIndex((message) => message.role === 'assistant' && message.runStatus === 'succeeded'
     && (message.runId === reference.runId || message.id === reference.replyId));
-  const reply = messages[index];
-  const user = index >= 0 ? messages.slice(0, index).findLast(({ role }) => role === 'user') : undefined;
+  const reply = all[index];
+  const messages = all.slice(0, Math.max(index, 0));
+  const user = messages.findLast(({ role }) => role === 'user');
   if (!reply?.runId || !user) return;
-  return { reply, user, runId: reply.runId };
+  return { reply, user, messages, runId: reply.runId };
 }
 
-export function bindSkillLearning(ports: Ports) {
-  const { skills, changed } = ports;
-  const generate = bindGeneration(ports);
-  const pending = new Set<Promise<void>>();
+function bindDecisions(ports: Ports, hook: () => SkillLearningHook | undefined) {
+  const { skills } = ports;
   return {
-    status: async ({ conversationId, ...reference }: Omit<ReplyReference, 'conversationId'> & { conversationId?: string }) => {
-      if (!conversationId) return skills.reviews.status(reference.runId);
-      const saved = await savedExchange(ports, { ...reference, conversationId });
-      return saved ? skills.reviews.status(saved.runId) : null;
-    },
-    mark: async (reference: ReplyReference) => {
-      const saved = await savedExchange(ports, reference);
-      if (!saved) throw new Error('Choose a completed assistant reply in this chat.');
-      const { reply, user, runId } = saved;
-      if (skills.reviews.begin(runId)) {
-        const exchange = JSON.stringify({ request: user.content.slice(0, 4_000), result: reply.content.slice(0, 4_000) });
-        const work = generate({ runId, exchange, agentId: reply.agentId }).catch((error: unknown) => { reportExtensionFailure(error, 'Review a skill'); return skills.reviews.finish(runId, 'failed'); }).finally(changed);
-        pending.add(work);
-        changed();
-        void work.then(() => pending.delete(work), () => pending.delete(work));
-      }
-      return skills.reviews.status(runId);
-    },
     accept: async (id: string) => {
       const proposal = skills.reviews.read(id);
       if (proposal.before !== null) {
@@ -181,7 +233,46 @@ export function bindSkillLearning(ports: Ports) {
         if (current.before !== proposal.before) throw new Error('The skill changed after this proposal was created.');
       }
       skills.accept(proposal);
+      const previousVersionId = skills.history(proposal.key).versions[1]?.id ?? null;
+      hook()?.decided({ reviewId: id, accepted: true, previousVersionId });
+      return { previousVersionId };
     },
+    reject: (id: string) => {
+      skills.reviews.settle(id, 'rejected');
+      hook()?.decided({ reviewId: id, accepted: false });
+    },
+  };
+}
+
+export function bindSkillLearning(ports: Ports) {
+  const { skills, changed } = ports;
+  const pending = new Set<Promise<void>>();
+  let hook: SkillLearningHook | undefined;
+  const start = async (reference: ReplyReference, trigger: SkillProposedReply['trigger']) => {
+    const saved = await savedExchange(ports, reference);
+    if (!saved) throw new CommandRefusal('INPUT', 'Choose a completed assistant reply in this chat.');
+    const { runId } = saved;
+    if (skills.reviews.begin(runId)) {
+      const work = generate(ports, { saved, conversationId: reference.conversationId, trigger, hook })
+        .catch((error: unknown) => { reportExtensionFailure(error, 'Review a skill'); return skills.reviews.finish(runId, 'failed'); }).finally(changed);
+      pending.add(work);
+      changed();
+      void work.then(() => pending.delete(work), () => pending.delete(work));
+    }
+    return skills.reviews.status(runId);
+  };
+  return {
+    connect: (next: SkillLearningHook) => { hook = next; },
+    status: async ({ conversationId, ...reference }: Omit<ReplyReference, 'conversationId'> & { conversationId?: string }) => {
+      if (!conversationId) return skills.reviews.status(reference.runId);
+      const saved = await savedExchange(ports, { ...reference, conversationId });
+      return saved ? skills.reviews.status(saved.runId) : null;
+    },
+    /** The person asked from a reply: the whole turn is read, so the proposal waits for them. */
+    mark: (reference: ReplyReference) => start(reference, 'manual'),
+    /** The person corrected the assistant: their words alone are tried first. */
+    correct: (reference: ReplyReference) => start(reference, 'correction'),
+    ...bindDecisions(ports, () => hook),
     drain: () => Promise.allSettled(pending),
   };
 }

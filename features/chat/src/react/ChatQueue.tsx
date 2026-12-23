@@ -2,14 +2,18 @@ import { reportRendererFailure } from './failures.js';
 import type { HistoryUi } from './PastChats.js';
 import type { RedactDraft } from './chat-actions.js';
 import { flushSync } from 'react-dom';
-import { redactUserText } from '@difm/contracts';
-import { createContext, useEffect, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
+import { redactUserText, type SetupEngine } from '@difm/contracts';
+import { nextTryTurn, type EngineFailure, type EngineFailureSource } from './engine-failure.js';
+import { createContext, useEffect, useContext, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useChatPane, type UseChatPaneOptions, type UseChatPaneResult } from '@jini-ai/chat/react/chat-pane';
 import { groupSurfaceUpdates } from '@difm/contracts';
+import { noteComposerDraft, noteComposerSend } from './typed-mark.js';
 import { MAX_CHAT_PROMPT_LENGTH } from '@difm/contracts';
 
 export type HeldMessage = { id: string; text: string };
 type QueueUi = Pick<HistoryUi, 'useT' | 'useI18n'>;
+type RetryUi = QueueUi & { readEngines?: () => Promise<readonly SetupEngine[]> };
+type Translate = ReturnType<QueueUi['useT']>;
 export type ReadChatContext = () => NonNullable<Parameters<UseChatPaneResult['conversation']['sendMessage']>[1]>['context'];
 /** The app answers with a goal follow-up for this chat, or nothing. Asking claims the try, so ask only when ready to send. */
 export type GoalFollowUp = { next: (input: { conversationId: string }) => Promise<string | undefined>; onChanged: (listener: () => void) => () => void };
@@ -32,30 +36,50 @@ function useGoalFollowUp({ goals, conversationId, pane, submitting, send }: { go
   }, [goals, conversationId, pane, submitting]);
 }
 
-function useQueueControls({ messages, update, redact, readContext, goals, conversationId }: { goals?: GoalFollowUp; conversationId?: string; readContext: ReadChatContext; messages: readonly HeldMessage[]; update: Update; redact?: RedactDraft }) {
-  const pane = useRef<UseChatPaneResult | null>(null);
-  const submitting = useRef(false);
-  const [sending, setSending] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const [draftSize, setDraftSize] = useState(0);
-  const retry = async () => {
+type SendingPorts = { pane: { current: UseChatPaneResult | null };
+  submitting: { current: boolean }; setSending: (sending: boolean) => void; readContext: ReadChatContext };
+type Selection = UseChatPaneResult['selection'];
+
+/** Tries the unanswered turn again. Whatever already ran for it is reported to the engine, never requested anew. */
+function sendAgainWith({ pane, submitting, setSending, readContext }: SendingPorts) {
+  return async ({ agentId, model, reasoning, acted, t }: { agentId: Selection['agentId']; model?: Selection['model'];
+    reasoning?: Selection['reasoning']; acted: boolean; t: Translate }) => {
     const current = pane.current;
-    if (!current || submitting.current || current.conversation.isStreaming || current.sendBlocker !== null) return;
-    const user = current.conversation.messages.findLast(({ role }) => role === 'user');
-    if (!user) return;
-    const { agentId, model, reasoning } = current.selection;
+    if (!current || submitting.current || current.conversation.isStreaming) return;
+    const turn = nextTryTurn({ messages: current.conversation.messages, acted, t });
+    if (!turn) return;
     submitting.current = true;
     setSending(true);
     try {
-      await current.conversation.sendMessage(user.content, {
-        agentId, attachments: user.attachments, secretRedaction: user.secretRedaction,
-        context: { model, reasoning, ...readContext() },
+      await current.conversation.sendMessage(turn.text, {
+        agentId, attachments: turn.attachments, secretRedaction: turn.secretRedaction,
+        context: { model, reasoning, ...readContext(), appWritten: true },
       });
     } finally {
       submitting.current = false;
       setSending(false);
     }
   };
+}
+
+/** Retry stays on the engine, model and reasoning selected now. */
+export function retryWith(ports: SendingPorts) {
+  const sendAgain = sendAgainWith(ports);
+  return async ({ acted, t }: { acted: boolean; t: Translate }) => {
+    const current = ports.pane.current;
+    if (!current || current.sendBlocker !== null) return;
+    const { agentId, model, reasoning } = current.selection;
+    await sendAgain({ agentId, model, reasoning, acted, t });
+  };
+}
+
+function useQueueControls({ messages, update, redact, readContext, goals, conversationId }: { goals?: GoalFollowUp; conversationId?: string; readContext: ReadChatContext; messages: readonly HeldMessage[]; update: Update; redact?: RedactDraft }) {
+  const pane = useRef<UseChatPaneResult | null>(null);
+  const submitting = useRef(false);
+  const [sending, setSending] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [draftSize, setDraftSize] = useState(0);
+  const sendingPorts = { pane, submitting, setSending, readContext };
   const discard = ({ id }: { id: string }) => update((current) => current.filter((message) => message.id !== id));
   async function send(message: HeldMessage) {
     const current = pane.current;
@@ -64,7 +88,9 @@ function useQueueControls({ messages, update, redact, readContext, goals, conver
     setSending(true);
     const { agentId, model, reasoning } = current.selection;
     try {
-      await current.conversation.sendMessage(message.text, { agentId, context: { model, reasoning, ...readContext() },
+      // A held message keeps the mark it got when the person typed it; a goal follow-up never gets one.
+      const context = { model, reasoning, ...readContext(), ...(message.id === 'goal-follow-up' && { appWritten: true }) };
+      await current.conversation.sendMessage(message.text, { agentId, context,
         onAccepted: () => discard(message) });
     } finally {
       submitting.current = false;
@@ -72,7 +98,7 @@ function useQueueControls({ messages, update, redact, readContext, goals, conver
     }
   }
   useGoalFollowUp({ goals, conversationId, pane, submitting, send });
-  return { pane, messages, update, discard, send, sending, redact, retry, failed, setFailed, draftSize, setDraftSize };
+  return { pane, messages, update, discard, send, sending, redact, retry: retryWith(sendingPorts), takeOver: sendAgainWith(sendingPorts), failed, setFailed, draftSize, setDraftSize };
 }
 
 const QueueContext = createContext<ReturnType<typeof useQueueControls> | null>(null);
@@ -91,20 +117,30 @@ function turnSize({ pane }: { pane: UseChatPaneResult }) {
   return joined.length;
 }
 
-function useProtectedSend(pane: UseChatPaneResult, redact: RedactDraft | undefined, conversationId: UseChatPaneOptions['conversationId']) {
+type Scrub = NonNullable<UseChatPaneOptions['redactUserText']>;
+
+/** A retry resends an old turn, so only a fresh composer send is noted as typed. */
+function noteSend({ method, draft, conversationId, scrub }: { method: string; draft: string; conversationId: UseChatPaneOptions['conversationId']; scrub: Scrub }) {
+  if (method === 'retrySend' || !conversationId) return;
+  noteComposerSend({ conversationId, draft, sent: scrub({ text: draft.trim() }, {}).text });
+}
+
+function useProtectedSend(pane: UseChatPaneResult, redact: RedactDraft | undefined, conversationId: UseChatPaneOptions['conversationId'], scrub: Scrub) {
   const latest = useRef({ pane, conversationId });
   latest.current = { pane, conversationId };
   const preparing = useRef(false);
   return async (method: 'send' | 'sendAsNewMessage' | 'retrySend') => {
     if (preparing.current) return;
     const draft = pane.composer.draft;
-    if (!draft.trim() || !redact) return pane[method]();
+    const note = (sent: string) => noteSend({ method, draft: sent, conversationId, scrub });
+    if (!draft.trim() || !redact) { note(draft); return pane[method](); }
     preparing.current = true;
     try {
       const safe = await redact(draft);
       const current = latest.current;
       if (current.conversationId !== conversationId || current.pane.composer.draft !== draft) return;
       if (safe !== draft) flushSync(() => current.pane.composer.setDraft(safe));
+      note(safe);
       await latest.current.pane[method]();
     } catch (error) {
       // The draft remains available for a retry if the local bridge was interrupted.
@@ -134,7 +170,9 @@ export function useDesktopChatPane(options: UseChatPaneOptions): UseChatPaneResu
   const size = turnSize({ pane });
   const setDraftSize = queue?.setDraftSize;
   useEffect(() => { setDraftSize?.(size); }, [size, setDraftSize]);
-  const protectedSend = useProtectedSend(pane, queue?.redact, options.conversationId);
+  const { draft } = pane.composer;
+  useEffect(() => { noteComposerDraft(draft); }, [draft]);
+  const protectedSend = useProtectedSend(pane, queue?.redact, options.conversationId, redact);
   const messages = useMemo(() => groupSurfaceUpdates({ messages: pane.conversation.messages }), [pane.conversation.messages]);
   if (!queue) return { ...pane, conversation: { ...pane.conversation, messages } };
   queue.pane.current = pane;
@@ -154,11 +192,40 @@ export function useDesktopChatPane(options: UseChatPaneOptions): UseChatPaneResu
   };
 }
 
-export function ChatRetry({ busy, ui }: { busy: boolean; ui: QueueUi }) {
+/** The first other engine that is installed and signed in, looked up only once a reply has failed for its engine. */
+function useOtherEngine(failure: EngineFailure | null, readEngines: RetryUi['readEngines']) {
+  const [found, setFound] = useState<{ failure: EngineFailure; engine?: SetupEngine }>();
+  const reader = useRef(readEngines);
+  reader.current = readEngines;
+  useEffect(() => {
+    const read = reader.current;
+    if (!failure || !read) return undefined;
+    let live = true;
+    void read().then((engines) => {
+      if (live) setFound({ failure, engine: engines.find(({ id, status }) => status === 'ok' && id !== failure.agentId) });
+    }).catch((error: unknown) => { reportRendererFailure(error, 'workspace.setup.engines'); });
+    return () => { live = false; };
+  }, [failure]);
+  return found && found.failure === failure ? found.engine : undefined;
+}
+
+const noFailure = { subscribe: () => () => {}, get: () => null };
+
+export function ChatRetry({ busy, ui, failure = noFailure, useOtherEngineHook = useOtherEngine }: {
+  busy: boolean; ui: RetryUi; failure?: Pick<EngineFailureSource, 'subscribe' | 'get'>; useOtherEngineHook?: typeof useOtherEngine;
+}) {
   const t = ui.useT();
   const queue = useContext(QueueContext);
-  if (busy || !queue?.failed) return null;
-  return <button className="difm-button" type="button" disabled={queue.sending} onClick={() => void queue.retry()}>{t('Retry')}</button>;
+  const current = useSyncExternalStore(failure.subscribe, failure.get, failure.get);
+  const shown = !busy && queue?.failed ? queue : null;
+  const engine = useOtherEngineHook(shown ? current : null, ui.readEngines);
+  if (!shown) return null;
+  return <>
+    <button className="difm-button" type="button" disabled={shown.sending} onClick={() => void shown.retry({ acted: current?.acted ?? false, t })}>{t('Retry')}</button>
+    {current && engine && <button className="difm-button" type="button" disabled={shown.sending} onClick={() => void shown.takeOver({ agentId: engine.id, acted: current.acted, t })}>
+      {t('Continue with {engine}', { engine: engine.name })}
+    </button>}
+  </>;
 }
 
 function ChatLengthNote({ size, ui }: { size: number; ui: QueueUi }) {

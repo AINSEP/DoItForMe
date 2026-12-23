@@ -326,6 +326,7 @@ const bridge: DifmBridge = {
     rotate: (input) => ipcRenderer.invoke('difm:secrets:rotate', input),
     delete: (input) => ipcRenderer.invoke('difm:secrets:delete', input),
     answer: (input) => ipcRenderer.invoke('difm:secrets:answer', input),
+    cardStatus: (input) => ipcRenderer.invoke('difm:secrets:card-status', input),
   },
   plugins: {
     skillCatalog: (input) => ipcRenderer.invoke('difm:skills:catalog', input),

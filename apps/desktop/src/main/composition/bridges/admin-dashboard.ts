@@ -59,9 +59,8 @@ function bindCalendar(calendar: CalendarBinding | undefined): DashboardPorts['ca
 
 function bindApprovals({ actionItems, pendingChat }: Pick<DashboardSources, 'actionItems' | 'pendingChat'>) {
   return (limit: number) => {
-    const pending = pendingChat();
-    const items: DashboardItem[] = pending ? [{ id: pending.cardId, title: safeText(pending.title, 240),
-      kind: 'chat-approval', href: chatApprovalHref(pending) }] : [];
+    const items: DashboardItem[] = pendingChat().map((pending) => ({ id: pending.cardId, title: safeText(pending.title, 240),
+      kind: 'chat-approval', href: chatApprovalHref(pending) }));
     const chat = items.length;
     const proposals = actionItems.enabled() ? actionItems.review.listPage({}) : { items: [], total: 0 };
     items.push(...proposals.items.map(({ id, title }): DashboardItem =>
@@ -73,7 +72,7 @@ function bindApprovals({ actionItems, pendingChat }: Pick<DashboardSources, 'act
 
 type DashboardSources = {
   db: DatabaseSync; chatDb: DatabaseSync; tasks: TaskService; actionItems: DesktopNotesWiring['actionItems'];
-  pendingChat: () => (ApprovalNotice & { title: string }) | undefined;
+  pendingChat: () => (ApprovalNotice & { title: string })[];
   notifications: ReturnType<typeof createDesktopNotifications>; calendar?: CalendarBinding; report?: AdminFailure;
 };
 

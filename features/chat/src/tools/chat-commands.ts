@@ -10,7 +10,7 @@ import { approvalAnswer, approvalTool, type ApprovalNotice } from '@difm/contrac
 import { redactSecrets } from '@difm/contracts';
 import { emptyInput, jsonOutput, command, nativeOutput } from './command.js';
 import type { ChatCommandCaller as CommandCaller, ChatCommandRegistrar } from './command.js';
-import type { ChatConversation, ChatReference, ChatSearchHit } from '@difm/contracts';
+import type { ChatConversation, ChatReference, ChatSearchHit, ChatUsage } from '@difm/contracts';
 import type { ChatMessage } from '@jini-ai/chat';
 import { chatReferencesInput, chatReferenceGrant, chatSearchInput } from './chat-inputs.js';
 
@@ -36,6 +36,7 @@ const exclusions = z.strictObject({ conversationId: z.string().min(1).max(200), 
 type Ports = {
   ready: Promise<{ autoPlugins?: { exclusions(id: string): readonly string[]; exclude(input: { conversationId: string; excluded: string[] }): unknown } }>;
   search?: (input: z.output<typeof chatSearchInput>) => ChatSearchHit[];
+  usage?: (input: { conversationId?: string }) => Promise<ChatUsage>;
   historyReady?: Promise<unknown>;
   conversations: {
     list(input: Record<string, never>): readonly ChatConversation[] | Promise<readonly ChatConversation[]>;
@@ -49,6 +50,8 @@ type Ports = {
     answerApprovalForRun?(input: z.output<typeof approvalAnswer>, runId: string): unknown;
     load(input: { conversationId: string }): Promise<ChatMessage[]>;
     pendingApproval(): ApprovalNotice | null | undefined;
+    /** Every waiting card, when several chats can hold one. */
+    pendingApprovals?(): ApprovalNotice[];
     pendingApprovalForRun?(runId: string): (ApprovalNotice & Record<typeof SURFACE_EXCHANGE_ID_PARAM, string>) | undefined;
   };
   trashChat?: (id: string, caller: CommandCaller) => void;
@@ -56,10 +59,11 @@ type Ports = {
 };
 
 function registerApprovals({ registry, chat, openApproval, testAgentSelfApprove = false }: Ports) {
-  const readPending = ({ actor, scope }: CommandCaller) => {
-    const request = chat.pendingApproval();
-    return actor === 'user' || request?.conversationId === scope ? request ?? null : null;
-  };
+  const waiting = () => chat.pendingApprovals?.() ?? [chat.pendingApproval()].flatMap((request) => request ? [request] : []);
+  // The user may name any waiting card. A run only ever sees its own chat's.
+  const readPending = ({ actor, scope }: CommandCaller, cardId?: string) => waiting()
+    .filter((request) => actor === 'user' || request.conversationId === scope)
+    .find((request) => !cardId || request.cardId === cardId) ?? null;
   registry.register(command({ output: jsonOutput, id: approvalTool, input: approvalAnswer, risk: 'local-reversible', uiOnly: !testAgentSelfApprove,
     description: 'Record an approval decision on a pending chat approval card.\nUse when: the owner answers an active chat approval, or the requesting run answers when the explicit test switch is enabled.\nDon\'t use when: checking what approval is pending — use chat.pendingApproval instead; opening the pending card — use chat.openPendingApproval instead; or requesting a fresh review of an expired card as an agent — use chat.retryApproval instead.\nArguments: conversationId and answer (containing the surface exchange ID and decision) per approvalAnswer.\nReturns: Result returned by chat.answerApproval.\nSide effects: Records the user’s approval decision and resumes or declines the awaiting command; The owner answers in normal use.\nFails when: The caller is neither the trusted renderer nor the requesting run with the test switch enabled (HUMAN_REQUIRED), input is invalid (INPUT), or undo is running (BUSY).\nKeywords: approve action, confirm prompt, answer approval.\nExamples: "Submit my approval decision on this card"; "Decline the pending confirmation prompt."', apply: (input, { actor, origin, turn, scope }) => {
       if (actor === 'user' && origin === 'renderer') return chat.answerApproval(input);
@@ -74,20 +78,23 @@ function registerApprovals({ registry, chat, openApproval, testAgentSelfApprove 
         const notice = chat.pendingApprovalForRun?.(caller.turn);
         if (notice?.conversationId === caller.scope) return notice;
       }
-      return readPending(caller);
+      const first = readPending(caller);
+      // The window's banner names the cards of chats that are not on screen, so it needs more than the first.
+      const cards = waiting();
+      return first && caller.actor === 'user' && cards.length > 1 ? { ...first, waiting: cards } : first;
     } }));
   registry.register(command({ output: jsonOutput, id: 'chat.retryApproval', input: z.strictObject({ id: z.uuid() }),
     risk: 'local-reversible', description: 'Request a fresh human review for an expired approval card without granting approval.\nUse when: chat.pendingApproval shows an expired approval card and the user wants to review it again.\nDon\'t use when: inspecting pending approvals — use chat.pendingApproval instead; opening an active card — use chat.openPendingApproval instead; or trying to approve on behalf of the user (not permitted).\nArguments: id (UUID matching notice.cardId from chat.pendingApproval).\nReturns: Result from chat.answerApproval with decision "retry", or false if no matching expired card is pending.\nSide effects: Re-prompts the user with a fresh review card for the expired action; never grants approval.\nFails when: id is not a valid UUID (INPUT) or undo is running (BUSY).\nKeywords: retry approval, resend confirmation, expired prompt.\nExamples: "That approval card expired, send it again so I can review it"; "Re-open the expired confirmation prompt."',
     apply: ({ id }, caller) => {
-      const notice = readPending(caller);
-      if (!notice?.expired || notice.cardId !== id) return false;
+      const notice = readPending(caller, id);
+      if (!notice?.expired) return false;
       return chat.answerApproval({ conversationId: notice.conversationId, answer: { [SURFACE_EXCHANGE_ID_PARAM]: id, decision: 'retry' } });
     } }));
   registry.register(command({ output: jsonOutput, id: 'chat.openPendingApproval', input: z.strictObject({ id: z.uuid().optional() }),
     risk: 'local-reversible', description: 'Navigate to and focus the chat card currently awaiting the operator’s approval.\nUse when: taking the user directly to an awaiting approval prompt in the current chat or from the Dashboard.\nDon\'t use when: only checking if an approval exists — use chat.pendingApproval instead; or re-prompting an expired card — use chat.retryApproval instead.\nArguments: Optional id (UUID matching notice.cardId; required when opening a pending approval from the Dashboard page).\nReturns: true if the matching approval notice was opened, or false if none matched or no opener is wired.\nSide effects: Opens the chat view at the pending approval card; does not approve, decline, or modify data.\nFails when: id is not a valid UUID (INPUT) or undo is running (BUSY).\nKeywords: open approval, jump to confirmation, show pending card.\nExamples: "Take me to the approval prompt waiting for me"; "Open that pending confirmation card."',
     apply: ({ id }, caller) => {
-      const notice = id && caller.chatScope?.workspace?.page === 'dashboard' ? chat.pendingApproval() : readPending(caller);
-      if (id && notice?.cardId !== id) return false;
+      const notice = id && caller.chatScope?.workspace?.page === 'dashboard'
+        ? waiting().find((request) => request.cardId === id) : readPending(caller, id);
       if (!notice || !openApproval) return false;
       openApproval(notice);
       return true;
@@ -155,6 +162,12 @@ function registerHistory({ ready, registry, chat, conversations, historyReady, t
     } }));
 }
 
+function registerUsage({ registry, historyReady, usage }: Ports) {
+  if (usage) registry.register(command({ output: jsonOutput, id: 'chat.usage', input: z.strictObject({ conversationId: chatId.optional() }), risk: 'read',
+    description: 'Total the AI usage of saved chats: tokens and any engine-reported cost, today and over 7 and 30 days, split by engine and model, plus per chat.\nUse when: the user asks how much AI usage, how many tokens or what cost a chat or a recent period has taken.\nDon\'t use when: reading the messages of a chat — use chat.history instead; or choosing the chat engine.\nArguments: conversationId (optional chat ID from chat.list; limits every total to that chat and reports it over all time).\nReturns: today, sevenDays, thirtyDays and chats, each with turns, turnsWithoutTokens (turns the token totals leave out), inputTokens, outputTokens, cachedTokens, costTurns and costUsd when an engine reported a cost (an estimate from the engine, not a bill).\nSide effects: None; read-only.\nFails when: conversationId fails validation (INPUT) or the command is unavailable (UNAVAILABLE).\nKeywords: token usage, AI cost, how much have I used.\nExamples: "How many tokens did I use this week?"; "What has this chat cost so far?"',
+    apply: async (input) => { await historyReady; return usage(input); } }));
+}
+
 type Files = Pick<ChatFilesBridge, 'upload' | 'resolve'> & {
   references: (input: z.output<typeof chatReferencesInput>) => unknown;
   openPublicLink: (url: unknown) => Promise<void>;
@@ -182,6 +195,7 @@ export function registerChatCommands(ports: Ports) {
     description: 'Redact detected secrets and credentials from a text string.\nUse when: the renderer scrubs pasted or outgoing chat text for API keys, tokens, or passwords.\nDon\'t use when: managing stored vault secrets — use secrets tools instead.\nArguments: text (string up to MAX_CHAT_PROMPT_LENGTH chars).\nReturns: Redacted text result from redactSecrets.\nSide effects: None; pure read-only transformation, UI-only.\nFails when: Called by an agent (HUMAN_REQUIRED) or text exceeds MAX_CHAT_PROMPT_LENGTH (INPUT).\nKeywords: redact secrets, scrub credentials, mask API key.\nExamples: "Hide any API keys in this text before sending"; "Scrub passwords from this snippet."', apply: ({ text }) => redactSecrets({ input: text }) }));
   registerApprovals(ports);
   registerHistory(ports);
+  registerUsage(ports);
 }
 
 export function registerChatReferenceCommands({ registry, get, updateGrants }: {

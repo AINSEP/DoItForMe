@@ -17,7 +17,7 @@ describe('DIFM nav model', () => {
       { label: 'Office', items: ['PDFs', 'Docs', 'Sheets', 'Slides'] },
       { label: 'Files', items: ['Folders', 'Media', 'Library'] },
       { label: 'Studio', items: ['Playground'] },
-      { label: 'Add-ons', items: ['Plugins', 'Agent Plugins', 'Skills', 'Integrations'] },
+      { label: 'Add-ons', items: ['Plugins', 'Agent Plugins', 'Skills', 'Connectors', 'Integrations'] },
       { label: 'Administration', items: ['Settings', 'Secrets', 'Activity', 'Trash'] },
     ]);
   });
@@ -27,7 +27,7 @@ describe('DIFM nav model', () => {
     assert.deepEqual(hrefs, [
       '/dashboard', '/chat', '/tasks', '/tasks?panel=stickies', '/action-items', '/calendar', '/schedules', '/memory', '/learning',
       '/pdfs', '/office-docs', '/office-sheets', '/slides', '/folders', '/library-media', '/library',
-      '/playground', '/plugins', '/agent-plugins', '/skills', '/integrations', '/settings', '/secrets', '/activity', '/trash',
+      '/playground', '/plugins', '/agent-plugins', '/skills', '/connectors', '/integrations', '/settings', '/secrets', '/activity', '/trash',
     ]);
   });
 
@@ -35,11 +35,11 @@ describe('DIFM nav model', () => {
     const reversed = [...DIFM_PANELS].reverse();
     const youtube: AdminPanel<{ title: string; summary: string }> = {
       id: 'youtube-videos', description: 'Saved videos.', render: { title: 'YouTube Videos', summary: '' },
-      nav: { label: 'YouTube Videos', group: 'Add-ons', order: 50 },
+      nav: { label: 'YouTube Videos', group: 'Add-ons', order: 60 },
     };
     const extended = createNavModel({ panels: [...reversed, youtube], defaultPanelId: HOME_PANEL_ID });
     assert.deepEqual(shape(extended.groups).find((g) => g.label === 'Add-ons')?.items,
-      ['Plugins', 'Agent Plugins', 'Skills', 'Integrations', 'YouTube Videos']);
+      ['Plugins', 'Agent Plugins', 'Skills', 'Connectors', 'Integrations', 'YouTube Videos']);
     assert.equal(extended.groups[0]?.label, undefined, 'the ungrouped top row stays first');
   });
 

@@ -135,6 +135,16 @@ function PendingRestore({ ui, pending, failed, busy, cancel }: { pending: boolea
   </div>;
 }
 
+function BackupIndexStatus({ ui, loaded, busy, error, retry }: { loaded: boolean; busy: boolean; error: string; retry: () => void } & { ui: AdminUi }) {
+  const { useT } = ui;
+  const t = useT();
+  return <>
+    {error && <p role="alert">{t(error)}</p>}
+    {!loaded && error && <button className="difm-button difm-backup-retry" type="button" disabled={busy} onClick={retry}>{t('Retry')}</button>}
+    {!loaded && !error && <p role="status">{t('Loading workspace backups…')}</p>}
+  </>;
+}
+
 function BackupSettings({ ui, bridge, useIndex = useBackupIndex }: { bridge: BackupControls; useIndex?: typeof useBackupIndex } & { ui: AdminUi }) {
   const { useT } = ui;
   const t = useT();
@@ -150,9 +160,8 @@ function BackupSettings({ ui, bridge, useIndex = useBackupIndex }: { bridge: Bac
         <button className="difm-button" type="button" disabled={busy || pending} onClick={() => setDialog({ type: 'restore' })}>{t('Restore from file…')}</button>
       </div>
     </div>
-    {error && <p role="alert">{t(error)}</p>}
+    <BackupIndexStatus ui={ui} loaded={data !== undefined} busy={busy} error={error} retry={() => run(async () => {})} />
     <PendingRestore ui={ui} pending={pending} failed={data?.restoreFailed} busy={busy} cancel={() => run(bridge.runCancelRestore)} />
-    {!data && !error && <p role="status">{t('Loading workspace backups…')}</p>}
     {data && <>
       <ScheduleForm ui={ui} key={`${data.schedule.interval}:${data.retention.daily}:${data.retention.weekly}`}
         schedule={data.schedule} retention={data.retention} busy={busy} save={(input) => run(() => bridge.runSchedule(input))} />

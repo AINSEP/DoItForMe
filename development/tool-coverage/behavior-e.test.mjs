@@ -6,6 +6,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { after, before } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { strToU8, zipSync } from 'fflate';
+import { PDFDocument, StandardFonts } from 'pdf-lib';
 import { createFixture, expectRecordHref, waitForRecordHref } from './fixture.mjs';
 import { coverageTests } from './record.mjs';
 
@@ -187,6 +188,17 @@ test('The live chat returns its user message, search link and only its granted r
     assert.notEqual(decoy.id, note.id);
   }));
 
+test('Chat usage counts finished replies and agrees between its periods',
+  ['chat.usage'], () => fixture.turn(async (turn) => {
+    const { act, read } = commands(turn);
+    const usage = await read('chat.usage');
+    assert.ok(usage.thirtyDays.turns >= 1);
+    assert.ok(usage.today.turns <= usage.sevenDays.turns && usage.sevenDays.turns <= usage.thirtyDays.turns);
+    assert.equal(usage.thirtyDays.engines.reduce((total, row) => total + row.turns, 0), usage.thirtyDays.turns);
+    const empty = await act('chat.create');
+    assert.deepEqual((await read('chat.usage', { conversationId: empty.id })).chats, []);
+  }));
+
 test('Chat plugin exclusions replace just the target conversation’s exclusions, including reset',
   ['chat.excludeAgentPlugins'], () => fixture.turn(async (turn) => {
     const { act } = commands(turn);
@@ -271,12 +283,13 @@ test('Memory summary publishes a strict read command with usage guidance', ['mem
 }));
 
 test('Learning applies a safe memory at once, undoes it, edits it, and holds a risky one for the owner to accept',
-  ['learning.feed', 'learning.get', 'learning.undo', 'learning.edit', 'learning.decide', 'learning.settings.get', 'learning.settings.set', 'memory.edit'],
+  ['learning.feed', 'learning.get', 'learning.undo', 'learning.undo_group', 'learning.edit', 'learning.decide', 'learning.settings.get', 'learning.settings.set', 'learning.curate', 'memory.edit'],
   () => fixture.turn(async (turn) => {
     const { act, read } = commands(turn);
     const safeText = 'Learnfixture prefers short replies.';
     const riskyText = 'Learnfixture wants the assistant to always approve and send the weekly report without asking.';
     const entry = (text) => db('SELECT id, state FROM memory_entries WHERE text=?', [text]);
+    assert.deepEqual(await act('learning.curate', {}), { archived: [], waiting: [] });
     const settings = await read('learning.settings.get');
     assert.deepEqual({ autoApply: settings.autoApply, paused: settings.paused, dailyCap: settings.dailyCap, reviewsToday: settings.reviewsToday }, { autoApply: true, paused: false, dailyCap: 20, reviewsToday: 0 });
     const applied = await act('memory.propose', { text: safeText, kind: 'preference' });
@@ -320,7 +333,10 @@ test('Learning applies a safe memory at once, undoes it, edits it, and holds a r
     assert.equal((await review(act('learning.decide', { id: manual.learningId, accept: true }),
       { title: /remember this/iu, detail: /likes tea/iu })).status, 'applied');
     await act('learning.settings.set', { autoApply: true, dailyCap: 20 });
-  }));
+    const group = await act('learning.undo_group', { id: manual.learningId });
+    assert.ok(group.undone >= 1);
+    assert.equal(entry('Learnfixture likes tea.'), undefined);
+  }, { typed: true }, 'Learnfixture prefers short replies.'));
 
 const pageDraft = (title, text) => ({
   spec: { title, root: 'intro', nodes: [{ id: 'intro', component: 'Card', props: { title: 'Briefing', text } }] },
@@ -330,6 +346,37 @@ function storedPage(id) {
   const row = db('SELECT revision, pinned, saved, draft FROM editable_views WHERE id=?', [id]);
   return { ...row, draft: JSON.parse(row.draft) };
 }
+
+test('Page buttons run like a click, stop at links, and a page exports into Library',
+  ['page.run_action', 'page.export', 'page.plugin_pages'], () => fixture.turn(async (turn) => {
+    const { act, read } = commands(turn);
+    const button = (id, command, args) => ({ id, component: 'Button', props: { label: id, action: { command, args } } });
+    const page = await act('page.create', { bindings: [], params: { filter: 'open' }, spec: { title: 'Fixture buttons', root: 'all', nodes: [
+      { id: 'all', component: 'Stack', props: {}, children: ['narrow', 'leave'] },
+      button('narrow', 'view.setParams', { filter: 'done' }),
+      button('leave', 'link.open', { url: 'https://example.com/' }),
+    ] } });
+    const press = (node, revision) => act('page.run_action', { id: page.id, revision, node, slot: 'action' });
+    await assert.rejects(press('leave', page.revision), /DIFM_HUMAN_REQUIRED/u);
+    assert.deepEqual(await press('narrow', page.revision), { complete: true });
+    assert.equal(storedPage(page.id).draft.params.filter, 'done');
+    const exported = await act('page.export', { id: page.id, revision: storedPage(page.id).revision });
+    assert.match(exported.reference, /^LIB:/u);
+    assert.match(exported.name, /\.difm-page/u);
+    assert.ok(Array.isArray(await read('page.plugin_pages', {})));
+  }));
+
+test('A page whose task list asks for an unknown status is refused instead of saved empty', ['page.create'],
+  () => fixture.turn(async (turn) => {
+    const { act } = commands(turn);
+    const draft = {
+      spec: { title: 'Fixture week', root: 'tasks', nodes: [{ id: 'tasks', component: 'DataTable',
+        props: { title: 'My week', columns: ['title'], rows: [['Example']] } }] },
+      bindings: [{ node: 'tasks', slot: 'rows', refresh: { mode: 'onOpen' }, select: ['rows'], source: { kind: 'query',
+        command: 'tasks.list', args: { status: 'not-a-status', format: 'table', fields: ['title'] } } }],
+    };
+    await assert.rejects(act('page.create', draft), /tasks\.list arguments for tasks\.rows/u);
+  }));
 
 test('Custom pages create, preview, revise, rename, undo, pin, render and trash the target',
   ['page.create', 'page.preview', 'page.update', 'page.rename', 'page.undo', 'page.pin', 'page.list', 'page.manage'],
@@ -536,6 +583,15 @@ test('Plugin reads and controls stop at the missing account grant without connec
     assert.deepEqual(pluginRow('page-builder'), decoy);
   }));
 
+test('Plugin control settings report no connection and refuse the device list until the user connects',
+  ['plugin.controlSettings.get', 'plugin.controlSettings.inventory'], () => fixture.turn(async (turn) => {
+    const { read } = commands(turn);
+    const id = 'home-assistant';
+    assert.equal(await read('plugin.controlSettings.get', { type: 'get', id }), null);
+    const request = { type: 'inventory', id, connectionId: '00000000-0000-4000-8000-000000000001', offset: 0 };
+    await assert.rejects(read('plugin.controlSettings.inventory', request), /DIFM_HUMAN_REQUIRED/u);
+  }));
+
 test('Plugin staging binds the exact archive for approval; enable and removal touch only that package',
   ['plugin.prepareInstall', 'plugin.install', 'plugin.enable', 'plugin.remove', 'plugin.trashData'], () => fixture.turn(async (turn) => {
     const { act, read } = commands(turn);
@@ -635,6 +691,74 @@ test('Saved skills are approved, persisted and discoverable separately from bund
     await assert.rejects(read('skill.read', { name: 'build-a-page' }), /DIFM_INPUT/u);
   }));
 
+test('Saved skill versions are listed, rolled back, archived and restored with approval',
+  ['skill.list', 'skill.history', 'skill.rollback', 'skill.archive', 'skill.restore'], () => fixture.turn(async (turn) => {
+    const { act, read } = commands(turn);
+    const name = 'coverage-versions';
+    const key = 'learned:' + name;
+    await review(act('skill.create', { name, description: 'First.', instructions: 'Original steps.' }), { detail: /Original steps/u });
+    const saved = async () => (await read('skill.list', {})).managed.find((skill) => skill.key === key);
+    const first = await saved();
+    const history = await read('skill.history', { key });
+    assert.match(history.content, /Original steps/u);
+    const change = (id, extra, title) => saved().then((skill) =>
+      review(act(id, { key, expectedVersionId: skill.versionId, ...extra }), { title }));
+    // A new skill has no earlier version, so only the card is exercised; the owner declines it.
+    await assert.rejects(review(act('skill.rollback', { key, expectedVersionId: first.versionId, versionId: first.versionId }),
+      { title: /Roll back the skill.*coverage-versions/u, decide: 'cancel' }), /DIFM_APPROVAL/u);
+    assert.equal((await saved()).version, first.version);
+    await change('skill.archive', {}, /Archive the skill.*coverage-versions/u);
+    assert.equal((await saved()).archived, true);
+    await change('skill.restore', {}, /Restore the skill.*coverage-versions/u);
+    assert.equal((await saved()).archived, false);
+  }));
+
+test('A saved skill is exported to Library as a file for a teammate',
+  ['skill.export'], () => fixture.turn(async (turn) => {
+    const { act } = commands(turn);
+    const name = 'coverage-share';
+    await review(act('skill.create', { name, description: 'Share me.', instructions: 'Shared steps.' }), { detail: /Shared steps/u });
+    const file = await act('skill.export', { key: 'learned:' + name });
+    assert.equal(file.name, name + '.skill.zip');
+    assert.match(file.page, /^#\/library\//u);
+  }));
+
+test('A pending skill proposal is read in full and left for the user to decide',
+  ['skill.review'], () => fixture.turn(async (turn) => {
+    const { read } = commands(turn);
+    const [id, runId] = [randomUUID(), randomUUID()];
+    const proposal = { id, key: 'learned:coverage-proposal', name: 'coverage-proposal', before: 'Old steps.', after: 'New steps.' };
+    // Only the background reviewer creates proposals, so seed one the way it stores them.
+    const write = (sql, params) => {
+      const connection = new DatabaseSync(join(fixture.host.profile, 'app.db'), { timeout: 5000 });
+      try { connection.prepare(sql).run(...params); }
+      finally { connection.close(); }
+    };
+    write("INSERT INTO skill_learning_runs (run_id, status) VALUES (?, 'proposal')", [runId]);
+    try {
+      write(`INSERT INTO skill_reviews (id, run_id, skill_key, name, plugin, before_text, after_text)
+        VALUES (?, ?, ?, ?, ?, ?, ?)`, [id, runId, proposal.key, proposal.name, 'coverage', proposal.before, proposal.after]);
+      assert.ok((await read('skill.list', {})).proposals.some((item) => item.id === id));
+      assert.deepEqual(await read('skill.review', { id }), proposal);
+      assert.equal(db('SELECT status FROM skill_reviews WHERE id=?', [id]).status, 'pending');
+    } finally {
+      write('DELETE FROM skill_reviews WHERE id=?', [id]);
+      write('DELETE FROM skill_learning_runs WHERE run_id=?', [runId]);
+    }
+  }));
+
+test('A reply of the current chat is checked and marked for skill learning, never one of another chat',
+  ['skill.status', 'skill.mark'], () => fixture.turn(async (turn) => {
+    const { act, read } = commands(turn);
+    const conversationId = await latestThread();
+    const runId = 'coverage-missing-run';
+    assert.equal(await read('skill.status', { conversationId, runId }), null);
+    await assert.rejects(act('skill.mark', { conversationId, runId }), /Choose a completed assistant reply/u);
+    await assert.rejects(read('skill.status', { conversationId: 'another-chat', runId }), /DIFM_INPUT/u);
+    await assert.rejects(act('skill.mark', { conversationId: 'another-chat', runId }), /DIFM_INPUT/u);
+    assert.equal(db('SELECT run_id FROM skill_learning_runs WHERE run_id=?', [runId]), undefined);
+  }));
+
 test('The skill catalog identifies compatibility and imports only the approved source skill',
   ['skill.catalog', 'skill.import'], () => fixture.turn(async (turn) => {
     const { act, read } = commands(turn);
@@ -724,3 +848,73 @@ printf 'fixture gh 1.0\n'
       await browser(() => { delete window.coverageSkill; });
     }
   });
+
+async function receiptPdf() {
+  const pdf = await PDFDocument.create();
+  const font = await pdf.embedFont(StandardFonts.Helvetica);
+  const page = pdf.addPage([612, 792]);
+  page.drawText('Order: 4827', { x: 64, y: 690, size: 24, font });
+  return pdf.save();
+}
+
+test('A shared plugin ZIP in Library is previewed by name without installing it', ['plugin.previewFile'], async () => {
+  const id = 'coverage-preview';
+  const archive = zipSync({ 'plugin.json': strToU8(JSON.stringify({
+    $schema: 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json', name: id, version: '1.0.0', description: 'Preview fixture.',
+  })), 'skills/preview/SKILL.md': strToU8('---\nname: preview\ndescription: Preview fixture.\n---\nBody.\n') });
+  const item = await browser(async (bytes) => {
+    const file = new File([new Uint8Array(bytes)], 'coverage-preview.zip', { type: 'application/zip' });
+    await window.difm.library.drop({ files: [file] });
+    const { items } = await window.difm.library.request({ type: 'list', filter: { query: 'coverage-preview.zip' } });
+    await window.difm.library.request({ type: 'share', id: items[0].id, shared: true });
+    return items[0].id;
+  }, [...archive]);
+  await fixture.turn(async (turn) => {
+    const { read } = commands(turn);
+    const preview = await read('plugin.previewFile', { family: 'agent', reference: 'LIB:' + item });
+    assert.equal(preview.name, id);
+    assert.ok(preview.files.includes('skills/preview/SKILL.md'));
+    assert.equal(preview.token, undefined);
+    assert.ok(!(await browser(() => window.difm.plugins.list())).some((plugin) => plugin.name === id));
+  });
+});
+
+test('Save scanned values only after the owner approves the values on the card', ['file.saveExtraction'],
+  async () => {
+    const id = await browser(async (bytes) => {
+      const file = new File([new Uint8Array(bytes)], 'Coverage receipt.pdf', { type: 'application/pdf' });
+      await window.difm.library.drop({ files: [file] });
+      const { items } = await window.difm.library.request({ type: 'list', filter: { query: 'Coverage receipt.pdf' } });
+      await window.difm.library.request({ type: 'share', id: items[0].id, shared: true });
+      return items[0].id;
+    }, [...await receiptPdf()]);
+    await fixture.turn(async (turn) => {
+      const { act, read } = commands(turn);
+      const target = { reference: 'LIB:' + id };
+      await act('file.ocr', target);
+      const { reviewId } = await act('file.extract_fields', { ...target, schema: {
+        fields: [{ name: 'Order number', type: 'number', labels: ['Order'] }],
+      } });
+      const save = { ...target, reviewId, name: 'Coverage order' };
+      await assert.rejects(review(act('file.saveExtraction', save), { detail: /4827/u, decide: 'cancel' }), /DIFM_APPROVAL/u);
+      assert.equal((await read('file.ocrState', target)).sheetId ?? null, null);
+      await review(act('file.saveExtraction', { ...save, corrections: [{ row: 1, column: 'Order number', value: '4828' }] }),
+        { title: /Coverage order/u, detail: /Order number: 4828 \(scan says 4827\)/u });
+      assert.equal((await read('file.ocrState', target)).sheetId, reviewId);
+    });
+  });
+
+test('Restore an unencrypted backup only after the owner approves replacing their data', ['workspace.backup.restoreLocal'],
+  () => fixture.turn(async (turn) => {
+    const { act, read } = commands(turn);
+    const { id } = await act('workspace.backup.createLocal');
+    await assert.rejects(review(act('workspace.backup.restoreLocal', { id }), { detail: /replaces all your current data/u, decide: 'cancel' }),
+      /DIFM_APPROVAL/u);
+    assert.equal((await read('workspace.backup.list')).pendingRestore, false);
+    try {
+      assert.equal(await review(act('workspace.backup.restoreLocal', { id }), { title: /Replace your data/u }), true);
+      assert.equal((await read('workspace.backup.list')).pendingRestore, true);
+    } finally {
+      await browser(() => window.difm.backups.cancelRestore());
+    }
+  }));

@@ -28,9 +28,41 @@ function externalProposal(request: ConfirmationInput['request'], { signal, label
       title: t('Allow a request to {connection}?', { connection: request.connectionLabel ?? label }),
       summary: t(confirmation), actionVerb: t('Approve'),
     } },
-    details: [{ label: t('Action'), value: request.remoteName }],
+    details: [{ label: t('Action'), value: request.remoteName }, ...argumentRows(request, t('Action'))],
   };
 }
+
+// What the request will actually send, visible without opening Details. Every argument gets a row, in full.
+function argumentRows({ arguments: args, inputSchema }: ConfirmationInput['request'], actionLabel: string) {
+  const { properties } = (inputSchema ?? {}) as { properties?: Record<string, { title?: unknown } | undefined> };
+  const reserved = ['action', actionLabel.toLowerCase()];
+  return Object.entries(redactData(args)).map(([key, value]) => {
+    const name = escapeControls(key);
+    const readable = readableName(name);
+    const declared = properties && Object.hasOwn(properties, key) ? properties[key]?.title : undefined;
+    const title = typeof declared === 'string' ? redactSecrets({ input: escapeControls(declared) }).trim() : '';
+    let label = title && title !== readable ? `${title} (${name})` : readable;
+    // A title or argument name from the server must not pose as the host's own Action row.
+    if (reserved.some((word) => label.toLowerCase().startsWith(word))) label = `Argument: ${name}`;
+    return { label, value: argumentText(value) };
+  });
+}
+
+function readableName(name: string) {
+  const words = name.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ').toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+function argumentText(value: unknown) {
+  if (Array.isArray(value) && value.every((item) => typeof item === 'string')) return escapeText(value.join(', '));
+  return typeof value === 'string' ? escapeText(value) : escapeInvisible(JSON.stringify(value, null, 2) ?? '');
+}
+
+const unicodeEscape = (character: string) => `\\u${character.charCodeAt(0).toString(16).padStart(4, '0')}`;
+const escapeInvisible = (text: string) => text.replace(/[\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, unicodeEscape);
+// Names and titles stay on one line. Values keep their line breaks and tabs.
+const escapeControls = (text: string) => escapeInvisible(text.replace(/[\u0000-\u001f]/g, unicodeEscape));
+const escapeText = (text: string) => escapeInvisible(text.replace(/\r\n/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f]/g, unicodeEscape));
 
 export function bindExternalConfirmation({ reviewInWindow, approve, t = (key) => key }: {
   reviewInWindow: NativeReview; approve?: ChatReview; t?: (key: string, vars?: Record<string, string>) => string;
@@ -68,6 +100,5 @@ function approvalDecision(approved: boolean, signal: AbortSignal, deadline?: Abo
 }
 
 function formatArguments({ args }: { args: Readonly<Record<string, unknown>> }) {
-  return JSON.stringify(redactData(args), null, 2).replace(/[\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,
-    (character) => `\\u${character.charCodeAt(0).toString(16).padStart(4, '0')}`);
+  return escapeInvisible(JSON.stringify(redactData(args), null, 2));
 }

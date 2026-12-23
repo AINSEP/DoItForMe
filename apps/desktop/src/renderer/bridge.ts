@@ -6,6 +6,7 @@ import { viewRevisionChanged } from '@difm/contracts';
 import { isAudioCancelled } from '@difm/contracts/audio';
 import type { LibraryBridge } from '../contracts/library.ts';
 import type { NotesBridge } from '../contracts/notes.ts';
+import { passwordExportName } from '../contracts/downloads.ts';
 import { createCommandPort } from './composition/typed-invoke.ts';
 
 export function readBridge({ win }: { win: Window }): DifmBridge | undefined {
@@ -55,7 +56,7 @@ export function vaultLoginActions(bridge: NonNullable<DifmBridge['logins']>) {
       const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
       const link = document.createElement('a');
       link.href = url;
-      link.download = 'doitforme-passwords.csv';
+      link.download = passwordExportName;
       link.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     },
@@ -91,7 +92,9 @@ export function bindExtensionActions(app: DifmBridge | undefined): import('@difm
     skills: skills && bindSkillReviewActions(skills),
     secrets: secrets && { list: secrets.list },
     mcp: mcp && { list: mcp.list, runAdd: mcp.add, runCheck: mcp.check, runCredential: mcp.credential,
-      runGrant: mcp.grant, runRemove: mcp.remove },
+      runGrant: mcp.grant, runRemove: mcp.remove,
+      runSignIn: async (input: { id: string }) => { await invoke('integration.signIn', input); },
+      runSearch: (input) => invoke('connector.search', input) },
     plugins: plugins && bindPackageActions(plugins),
   };
   extensionActions.set(app, bound);
@@ -250,7 +253,7 @@ export const bindApprovalDecision = (approvals: DifmBridge['chat']['approvals'])
 
 export function bindSecretCardActions() {
   const bridge = readBridge({ win: window });
-  return { answer: bridge?.secrets?.answer, openKeys: bridge?.apiKeys?.open };
+  return { answer: bridge?.secrets?.answer, status: bridge?.secrets?.cardStatus, openKeys: bridge?.apiKeys?.open };
 }
 
 export function bindChatAttachmentActions(files: import('@difm/contracts').ChatFilesBridge) {

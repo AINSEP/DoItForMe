@@ -4,20 +4,25 @@ import type { useT } from '@jini-ai/ui';
 import type { ComponentProps, ComponentType } from 'react';
 import type { ExtEventRenderProps } from '@jini-ai/chat/react';
 import type { z } from 'zod';
-import { secretCard, type secretAnswer } from '@difm/contracts';
+import { secretCard, type secretAnswer, type secretCardQuery, type secretCardState } from '@difm/contracts';
 
 type SecretInputProps = ComponentProps<'input'> & { label: string; toggleLabels: { show: string; hide: string } };
 export type SecretCardUi = {
   useT: typeof useT;
-  actions: () => { answer?: (input: z.infer<typeof secretAnswer>) => Promise<void>; openKeys?: () => Promise<unknown> };
+  actions: () => {
+    answer?: (input: z.infer<typeof secretAnswer>) => Promise<void>;
+    status?: (input: z.infer<typeof secretCardQuery>) => Promise<z.infer<typeof secretCardState>>;
+    openKeys?: () => Promise<unknown>;
+  };
   VaultSecretInput: ComponentType<SecretInputProps>;
   noCaptureAttrs: ComponentProps<'input'>;
   saved: () => void;
 };
 
-const status = {
+const statusText = {
   saved: 'Credential saved.',
   closed: 'Credential request closed.',
+  expired: 'This credential request expired or was stopped. Nothing was saved; ask the assistant to show it again.',
   failed: 'Could not save the credential. Check the value and vault settings.',
 };
 
@@ -52,7 +57,7 @@ function useFieldBox(send: Send) {
   return { box, submit, cancel, onKeyDown };
 }
 
-function ChatSecretForm({ id, description, fields = defaultFields, submitLabel, onAnswered, ui, useBox = useFieldBox }: Pending & { onAnswered?: () => void; ui: SecretCardUi; useBox?: typeof useFieldBox }) {
+function ChatSecretForm({ id, description, fields = defaultFields, submitLabel, onAnswered, recheck, ui, useBox = useFieldBox }: Pending & { onAnswered?: () => void; recheck: () => void; ui: SecretCardUi; useBox?: typeof useFieldBox }) {
   const t = ui.useT();
   const { answer } = ui.actions();
   const fieldId = useId();
@@ -62,7 +67,8 @@ function ChatSecretForm({ id, description, fields = defaultFields, submitLabel, 
     if (!answer || submitted) return;
     setSubmitted(true);
     setError('');
-    void answer({ id, ...input }).then(() => onAnswered?.()).catch((error: unknown) => {
+    void answer({ id, ...input }).then(() => { recheck(); onAnswered?.(); }).catch((error: unknown) => {
+      recheck();
       setError(recordFailureCopy(error, 'This request has closed or a field is invalid.'));
       setSubmitted(false);
     });
@@ -98,18 +104,55 @@ function CredentialLinks({ ui }: { ui: SecretCardUi }) {
   </nav>;
 }
 
-export function ChatSecretCard({ events, runStreaming, onAnswered, ui }: ExtEventRenderProps & { ui: SecretCardUi }) {
+/** A reply that stopped streaming says nothing about its card, so ask the app whether it still takes an answer. */
+function useCardState({ ui, id, stale }: { ui: SecretCardUi; id?: string; stale: boolean }) {
+  const [read, setRead] = useState<{ id: string } & z.infer<typeof secretCardState>>();
+  const [revision, setRevision] = useState(0);
+  useEffect(() => {
+    if (!stale || !id) return;
+    let current = true;
+    const show = (status: z.infer<typeof secretCardState>['status']) => { if (current) setRead({ id, status }); };
+    const query = ui.actions().status;
+    if (!query) show('expired');
+    else void query({ id }).then((state) => show(state.status)).catch((error: unknown) => {
+      reportRendererFailure(error, 'Check credential card');
+      show('expired');
+    });
+    return () => { current = false; };
+  }, [ui, id, stale, revision]);
+  return { checked: read && read.id === id ? read.status : undefined, recheck: () => setRevision((count) => count + 1) };
+}
+
+/** While the reply streams the card takes answers; afterwards the app's word counts, once it arrives. */
+function waitingStatus({ runStreaming, checked, wasLive }: {
+  runStreaming: boolean; checked?: z.infer<typeof secretCardState>['status']; wasLive: boolean;
+}) {
+  if (runStreaming) return 'pending';
+  // Keeps a form that is already on screen, and what was typed into it, while the app is being asked.
+  return checked ?? (wasLive ? 'pending' : undefined);
+}
+
+function useShownStatus({ ui, card, runStreaming }: {
+  ui: SecretCardUi; card?: z.infer<typeof secretCard>; runStreaming: boolean;
+}) {
+  const waiting = card?.status === 'pending';
+  const { checked, recheck } = useCardState({ ui, id: card?.id, stale: waiting && !runStreaming });
+  const wasLive = useRef(false);
+  if (waiting && runStreaming) wasLive.current = true;
+  return { status: waiting ? waitingStatus({ runStreaming, checked, wasLive: wasLive.current }) : card?.status, recheck };
+}
+
+export function ChatSecretCard({ events, runStreaming, onAnswered, ui, useStatus = useShownStatus }: ExtEventRenderProps & { ui: SecretCardUi; useStatus?: typeof useShownStatus }) {
   const t = ui.useT();
   const card = secretCard.safeParse(events.at(-1)).data;
-  const saved = card?.status === 'saved';
-  useEffect(() => { if (saved) ui.saved(); }, [saved, ui]);
+  const { status, recheck } = useStatus({ ui, card, runStreaming });
+  useEffect(() => { if (status === 'saved') ui.saved(); }, [status, ui]);
   if (!card) return null;
   const title = card.title ?? secretCard.safeParse(events[0]).data?.title;
-  const pending = card.status === 'pending' && runStreaming;
   return <div className="difm-card difm-secret-card" aria-label={t('Credential request')}>
     {title && <strong>{t(title)}</strong>}
-    {pending
-      ? <ChatSecretForm ui={ui} key={card.id} {...card} onAnswered={onAnswered} />
-      : <><p role="status">{t(card.status === 'pending' ? status.closed : status[card.status])}</p><CredentialLinks ui={ui} /></>}
+    {card.status === 'pending' && status === 'pending'
+      ? <ChatSecretForm ui={ui} key={card.id} {...card} onAnswered={onAnswered} recheck={recheck} />
+      : status && status !== 'pending' && <><p role="status">{t(statusText[status])}</p><CredentialLinks ui={ui} /></>}
   </div>;
 }

@@ -50,7 +50,7 @@ export function bindChatApproval({ publishChange, diagnostics }: Pick<ServicePor
     if (ask) return request.proposal ? ask(request.proposal) : Promise.resolve(false);
     return chat?.approve(request);
   };
-  const approveActive: ActiveChatApproval = (proposal) => chat?.approveActive(proposal);
+  const approveActive: ActiveChatApproval = (proposal, runId) => chat?.approveActive(proposal, runId);
   return {
     request, approveActive,
     bindChat: (ports: Parameters<typeof bindChat>[0], { locale, t, commands }: { locale: () => string; t: ReturnType<typeof nativeText>; commands: DesktopCommands }) => {

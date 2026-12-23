@@ -35,6 +35,8 @@ exchange.extend({ [SURFACE_DISMISSED_PARAM]: z.literal(true) })]);
 export const approvalAnswer = z.strictObject({ conversationId: z.string().min(1).max(80), answer: approvalDecision });
 export type ApprovalAnswer = z.infer<typeof approvalAnswer>;
 export type ApprovalNotice = { conversationId: string; messageId: string; cardId: string; expired?: boolean };
+/** The first waiting card, with every waiting card when more than one chat has one. */
+export type PendingApproval = ApprovalNotice & { waiting?: ApprovalNotice[] };
 
 export function chatApprovalHref({ conversationId, messageId, cardId }: ApprovalNotice) {
   const query = new URLSearchParams({ conversation: conversationId, message: messageId, approval: cardId });

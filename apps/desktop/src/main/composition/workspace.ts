@@ -26,6 +26,7 @@ import { createDesktopAgentRuntime } from '../desktop-agent-runtime.ts';
 import { registerGeminiToolCommands } from '../commands/gemini-tools.ts';
 import { createAgentSelectionStore } from '../desktop-agent-selection.ts';
 import { type startDesktopLibrary } from './bridges/library-resources.ts';
+import { registerPluginFilePreview } from './bridges/plugin-file-preview.ts';
 import { createDesktopSchedules, registerScheduleIpc } from '../scheduler-wiring.ts';
 import { wireActionModeIpc } from '../action-modes/wiring.ts';
 import type { ServicePorts } from './ports.ts';
@@ -44,7 +45,7 @@ export async function prepareWorkspace({ ports, integrations, library, commands,
   const { dialog } = integrations;
   registerSkillAccess({ registry, packages, userData, workDir: path.join(userData, 'chat-work') });
   const pluginTools = { packages, call: mcp.callPlugin, credentials: { secrets: vaultReferenceUse(secrets), pluginRefs }, scoped, router: integrations.modes.router };
-  const postWrite = slices.extensions.wirePostWrite({ db, registry, packages, call: mcp.callPlugin });
+  const postWrite = slices.extensions.wirePostWrite({ db, registry, packages, call: mcp.callPlugin, report: ports.diagnostics?.record });
   const { readyRuntime, inventory } = slices.chat.wireAgentRuntime({ ...ports, values, fastApi });
   registerGeminiToolCommands({ registry, tools: async () => (await readyRuntime).geminiTools, evaluation: Boolean(ports.evalBrowser) });
   const { chats, conversations, runs, historyReady } = slices.chat.openChatHistory({ userData, packages, report: ports.diagnostics?.record });
@@ -128,5 +129,6 @@ export function registerWorkspaceSurfaces(ports: Parameters<typeof registerWorks
   const libraryIpc = slices.bindLibraryMedia({ ...library, registry, trash: ports.trash, ipcMain, assertSender, tasks, dialog, protocol, getWindow: window, downloads: ports.downloads, env: runtimeEnv, platform: ports.platform });
   registerScheduleIpc({ commands: ports.commands, ipcMain, schedules, assertSender });
   slices.bindExtensions({ registry, ipcMain, packages, mcp, assertSender, changed: pluginsChanged, scoped, setup: ports.pluginSetup });
+  registerPluginFilePreview({ registry, packages, library });
   return libraryIpc;
 }

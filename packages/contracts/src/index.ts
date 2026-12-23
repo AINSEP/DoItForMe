@@ -58,6 +58,7 @@ export * from './chat-choice.js';
 export * from './chat-credentials.js';
 export * from './chat-files.js';
 export * from './chat-search.js';
+export * from './chat-usage.js';
 export * from './phone-runs.js';
 export * from './memory.js';
 export * from './learning.ts';
@@ -141,3 +142,5 @@ export { hashFromWorkspaceLink, hasRouteAddress, translateRouteHash, type RouteA
 
 export * from './task-recipes.ts';
 export * from './task-goals.ts';
+export { operationError } from './operation-error.ts';
+export * from './connectors.js';

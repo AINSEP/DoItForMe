@@ -151,6 +151,40 @@ function safeText(run?: LiveRun) {
   return run.overflow ? 'The reply exceeded the display limit.' : redactSecrets({ input: run.text });
 }
 
+const evidenceLimit = 2048;
+
+/** Jini cuts both texts at this length before it knows the saved secrets. The word at a cut can be part of one that
+ *  no longer matches, so it is dropped here, also where the same text is repeated in the reason. */
+function dropCutWords<T>(value: T): T {
+  const cuts: { from: string; to: string }[] = [];
+  JSON.stringify(value, (key, text: unknown) => {
+    if (typeof text !== 'string' || text.length < evidenceLimit) return text;
+    if (key === 'stderrTail') cuts.push({ from: text, to: text.replace(/^\S+/u, '') });
+    if (key === 'vendorMessage') cuts.push({ from: text, to: text.replace(/\S+$/u, '') });
+    return text;
+  });
+  if (cuts.length === 0) return value;
+  return JSON.parse(JSON.stringify(value, (_key, text: unknown) => typeof text === 'string'
+    ? cuts.reduce((result, { from, to }) => result.replaceAll(from, () => to), text) : text)) as T;
+}
+
+/** A failed run is stored with Jini's evidence: exit code, signal, vendor message and a bounded, redacted
+ *  stderr tail, never the raw output. Those lines can quote an account or a number, so both are removed too. */
+function scrubFailure<T>(value: T) {
+  return redactData(value, { redactPii: true });
+}
+
+function scrubEnd(data: object, run?: LiveRun) {
+  const { failure, reason } = data as { failure?: unknown; reason?: unknown };
+  return { ...redactData(data), ...(failure === undefined ? {} : { failure: scrubFailure(failure) }),
+    ...(reason === undefined ? {} : { reason: scrubFailure(reason) }), ...(run && { difmReply: safeText(run) }) };
+}
+
+function scrubOutcome(event: string, data: unknown, run?: LiveRun) {
+  if (event === 'end') return scrubEnd(dropCutWords(data as object), run);
+  return event === 'error' ? scrubFailure(dropCutWords(data)) : redactData(data);
+}
+
 type TraceEvent = { runId: string; event: string; data: unknown };
 export type ObserveEvalEvent = (event: TraceEvent) => void;
 const evalAgentEvents = new Set(['tool_use', 'tool_result', 'thinking_start', 'thinking_delta', 'text_delta', 'status', 'agent_plugins']);
@@ -199,11 +233,7 @@ export function bindRunActivity({ eventLog, activity, observeResult, observePhon
       return scrubAgent(payload, run, isStepPayload);
     }
     if (rawEvents.has(event)) return { chunk: omitted };
-    if (event === 'end' && run) {
-      const text = safeText(run);
-      return { ...redactData(data as object), difmReply: text };
-    }
-    return redactData(data);
+    return scrubOutcome(event, data, run);
   };
   const log: EventLog = {
     ...eventLog,

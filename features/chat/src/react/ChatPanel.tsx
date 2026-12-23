@@ -1,4 +1,5 @@
 import { useComposerVoiceInput } from '@jini-ai/voice/react';
+import { useShownChat } from './chat-on-screen.js';
 import type { useI18n, useT } from '@jini-ai/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ComposerDiscoveryGroup, ComposerDiscoverySelection } from '@jini-ai/chat/react';
@@ -13,19 +14,21 @@ import { redactChatCredentials } from '@difm/contracts';
 import type { createChatTransport } from './chat-transport.js';
 import type { useAgentInventory } from './use-agent-inventory.js';
 import type { useAgentPicker } from './use-agent-picker.js';
-import type { useSessionChats } from './use-session-chats.js';
+import { sampleStep, type useSessionChats } from './use-session-chats.js';
 import { focusMessage } from './ChatHistorySearch.js';
 import type { HistoryUi } from './PastChats.js';
 import type { RedactDraft } from './chat-actions.js';
 import { useDesktopChatPane, type HeldMessage } from './ChatQueue.js';
 import type { ChatApprovalNotice } from './ChatApproval.js';
+import { noteInsertedText, notingInsertions, useNotingAgentControl } from './typed-mark.js';
 import type { ChatProgressLine } from './ChatProgress.js';
 import { LIBRARY_PANEL_ID } from '@difm/contracts';
+import { ChatSteps, ChatStepsStatus } from './ChatSteps.js';
 import './chat-agent-picker.css';
 
 const discovery = [
   { id: 'files', label: 'Files', items: [{ id: 'chat-references', label: 'Choose chat references' }, { id: LIBRARY_PANEL_ID, label: 'Open Library' }] },
-  { id: 'addons', label: 'Add-ons', items: [{ id: 'skills', label: 'Browse skills' }, { id: 'integrations', label: 'Browse integrations' }] },
+  { id: 'addons', label: 'Add-ons', items: [{ id: 'skills', label: 'Browse skills' }, { id: 'connectors', label: 'Browse connectors' }] },
 ];
 
 type Inventory = ReturnType<typeof useAgentInventory>;
@@ -69,7 +72,7 @@ export type ChatPanelUi<B extends ChatBridge, R> = PanelRoom & {
   ChatApprovalNotice: ComponentType<Omit<Parameters<typeof ChatApprovalNotice>[0], 'useTranslate' | 'Glyph'>>;
   ChatQueueBoundary: ComponentType<Omit<Parameters<typeof import('./ChatQueue.js').ChatQueueBoundary>[0], 'readContext'>>;
   ChatQueueFooter: ComponentType<{ busy: boolean }>;
-  ChatRetry: ComponentType<{ busy: boolean }>;
+  ChatRetry: ComponentType<{ busy: boolean; failure?: Transport['failure'] }>;
   DesktopChatSurfaces: ComponentType<{ transport: Transport; children: ReactNode; approvals?: ChatBridge['approvals']; conversationId?: string }>;
 };
 
@@ -104,15 +107,15 @@ function useChatDiscovery({ meeting, canChooseReferences, useT, openPage }: { me
     referencesOpen, closeReferences: () => setReferencesOpen(false) };
 }
 
-function ChatTurnStatus<B extends ChatBridge, R>({ transport, busy, ui }: { transport: Transport; busy: boolean; ui: ChatPanelUi<B, R> }) {
-  return <><ui.ChatProgressLine progress={transport.progress} busy={busy} /><ui.ChatRetry busy={busy} /></>;
+function ChatTurnStatus<B extends ChatBridge, R>({ transport, busy, messages, ui }: { transport: Transport; busy: boolean; messages: Session['messages']; ui: ChatPanelUi<B, R> }) {
+  return <><ui.ChatProgressLine progress={transport.progress} busy={busy} /><ui.ChatRetry busy={busy} failure={transport.failure} /><ChatStepsStatus messages={messages} useT={ui.useT} /></>;
 }
 
 /** Pages such as Design prepare a request and drop it in the composer for the owner to review and send. */
 function useComposeRequests(composer: { current: ChatPaneComposerHandle | null }) {
   useEffect(() => {
     const insert = (event: Event) => {
-      if (event instanceof CustomEvent && typeof event.detail === 'string') composer.current?.insertText(event.detail);
+      if (event instanceof CustomEvent && typeof event.detail === 'string') notingInsertions(composer).current?.insertText(event.detail);
     };
     window.addEventListener('difm:assistant-compose', insert);
     return () => window.removeEventListener('difm:assistant-compose', insert);
@@ -133,17 +136,20 @@ function AssistantPane<B extends ChatBridge, R>({ ui, useDiscovery, useCompose, 
   const conversationId = session.active?.id;
   const { discoveryGroups, onDiscoverySelect, referencesOpen, closeReferences } = useDiscovery({ meeting, useT: ui.useT, openPage: ui.openPage, canChooseReferences: canChooseChatReferences(busy, session.loading) });
   useEffect(() => {
-    if (session.sample) session.clearSample();
+    if (!session.sample) return;
+    noteInsertedText(session.sample.prompt);
+    session.clearSample();
   }, [session]);
   const fileAccess = ui.useAttachmentAccess({ bridge: files, conversationId });
   const agents = inventory.agents.filter(isPickerEngine).map(chatPaneAgent);
   const { composerHandle: composer, insertTranscript } = useComposerVoice<ChatPaneComposerHandle>();
   const voice = ui.useChatAudio({ bridge: audio, settings: audioSettings, active: !hidden && !session.loading,
     conversationId, listen, insert: insertTranscript });
-  const reviewError = ui.useMeetingReview({ review: meetingReview, conversationId, ready: !busy, composer });
+  const inserting = useMemo(() => notingInsertions(composer), [composer]);
+  const reviewError = ui.useMeetingReview({ review: meetingReview, conversationId, ready: !busy, composer: inserting });
   useCompose(composer);
   return <>
-    <ChatPane useTHook={ui.useT} useChatPaneHook={useDesktopChatPane} transport={transport} conversationId={conversationId ?? null}
+    <ChatPane useTHook={ui.useT} useChatPaneHook={useDesktopChatPane} useChatPaneAgentControlHook={useNotingAgentControl} transport={transport} conversationId={conversationId ?? null}
       redactUserText={redactChatCredentials}
       initialDraft={session.sample?.prompt} initialMessages={session.messages} onMessagesChange={session.setMessages} onActivityChange={onActivityChange}
       agents={agents} scanningAgents={inventory.loading} onRescanAgents={inventory.rescan}
@@ -152,13 +158,13 @@ function AssistantPane<B extends ChatBridge, R>({ ui, useDiscovery, useCompose, 
       agentPluginsMode={agentPluginsMode} toolCallDisplay="collapsed" showUsageLine={false} header={header}
       placeholder={t('Ask the assistant to do something…')}
       emptyState={<h1 className="difm-chat-welcome">{t('What can I help you with?')}</h1>}
-      {...fileAccess} composerHandle={composer}
+      {...fileAccess} composerHandle={composer} leadingAccessory={<ChatSteps messages={session.messages} busy={busy} useT={ui.useT} />}
       composerSlots={{ discoveryGroups, onDiscoverySelect,
         footerLeadingAccessory: <>{meeting?.indicator}{voice.controls}<ui.ChatSkillMark busy={busy} messages={session.messages} conversationId={conversationId} /></> }}
       footer={<div className="difm-chat-notices">
         {voice.status}
         {meeting?.message}
-        <ChatTurnStatus ui={ui} transport={transport} busy={busy} />
+        <ChatTurnStatus ui={ui} transport={transport} busy={busy} messages={session.messages} />
         {ui.ChatMemoryReceipt && <ui.ChatMemoryReceipt messages={session.messages} />}
         <ui.ChatQueueFooter busy={busy} />
         <ChatNotices ui={ui} notices={[reviewError, inventory.error, session.error, picker.saveError ? t('Could not save your agent selection.') : null]} />
@@ -209,9 +215,11 @@ type Sample = { prompt: string };
 function useSampleChat({ sample, session, busy }: { sample?: Sample; session: Session; busy: boolean }) {
   const handled = useRef<Sample | undefined>(undefined);
   useEffect(() => {
-    if (!sample || handled.current === sample || busy || session.loading) return;
+    if (!sample || handled.current === sample) return;
+    const step = sampleStep({ prompt: sample.prompt, busy, loading: session.loading, empty: !session.messages.length });
+    if (step === 'wait') return;
     handled.current = sample;
-    session.createSample(sample.prompt);
+    if (step === 'create') session.createSample(sample.prompt);
   }, [sample, busy, session]);
 }
 
@@ -246,8 +254,8 @@ function waitingForChat({ header, meeting, session, selection, t, ui }: { ui: Pi
   </div></>;
 }
 
-function AssistantChat<B extends ChatBridge, R>({ ui, useHistory, useLink, useSample, bridge, inventory, dock, history, sample, agentPluginsMode, meetingReview, meeting, approvalSlot, ...audio }: Audio & {
-  ui: ChatPanelUi<B, R>; useHistory: typeof useHistoryView; useLink: typeof useLinkedChat; useSample: typeof useSampleChat;
+function AssistantChat<B extends ChatBridge, R>({ ui, useHistory, useLink, useSample, useShown, bridge, inventory, dock, history, sample, agentPluginsMode, meetingReview, meeting, approvalSlot, ...audio }: Audio & {
+  ui: ChatPanelUi<B, R>; useHistory: typeof useHistoryView; useLink: typeof useLinkedChat; useSample: typeof useSampleChat; useShown: typeof useShownChat;
   bridge: B; inventory: Inventory; dock?: DockControls; history: History; sample?: Sample; agentPluginsMode: AgentPluginsMode; meetingReview?: R;
   meeting?: MeetingComposer; approvalSlot: HTMLElement | null;
 }) {
@@ -266,6 +274,7 @@ function AssistantChat<B extends ChatBridge, R>({ ui, useHistory, useLink, useSa
   useSample({ sample, session, busy });
   ui.useAgentPluginExclusions({ bridge, messages: session.messages });
   const chatId = session.active?.id;
+  useShown(audio.hidden || session.loading, chatId);
   const transport = useMemo(() => ui.createTransport({ bridge, threadId: chatId ?? '', copy: () => copy.current, onReply: (reply) => listen.current?.(reply) }), [bridge, chatId, ui]);
   const header = <ui.AssistantHeader dock={dock} session={session} busy={busy} history={dock ? undefined : view} search={bridge.history?.search} />;
   return <ui.DesktopChatSurfaces transport={transport} approvals={bridge.approvals} conversationId={chatId}>
@@ -297,11 +306,11 @@ export function ChatPanel<B extends ChatBridge, R>({ ui, bridge, inventory, hidd
   return <section id={ui.assistantId} tabIndex={dock ? -1 : undefined} className="difm-chat" onClick={(event) => ui.followAnchor(event, true)}
     onAuxClick={(event) => ui.followAnchor(event, true)} aria-label={t(dock ? 'Assistant' : 'Chat')} hidden={hidden} data-view={dock ? 'dock' : 'page'}>
     {drawerHeader}
-    {bridge ? <AssistantChat ui={ui} useHistory={useHistoryView} useLink={useLinkedChat} useSample={useSampleChat} bridge={bridge} inventory={inventory} dock={dock} history={history} sample={sample} hidden={hidden} audio={audio} audioSettings={audioSettings}
+    {bridge ? <AssistantChat ui={ui} useHistory={useHistoryView} useLink={useLinkedChat} useSample={useSampleChat} useShown={useShownChat} bridge={bridge} inventory={inventory} dock={dock} history={history} sample={sample} hidden={hidden} audio={audio} audioSettings={audioSettings}
       agentPluginsMode={agentPluginsMode} meetingReview={meetingReview} meeting={meeting} approvalSlot={approvalSlot} /> : <div className="difm-chat-conversation">
       {dock && <header className="difm-chat-head"><strong>{t('Assistant')}</strong>
         <ui.IconButton label={t('Close assistant')} icon="close-line" onClick={dock.onClose} /></header>}
-      <p className="difm-chat-note">{t('Open Do It For Me in Electron to chat.')}</p>
+      <p className="difm-chat-note">{t('Open Do It For Me in the desktop app to chat.')}</p>
     </div>}
   </section>;
 }

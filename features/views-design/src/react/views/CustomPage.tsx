@@ -23,10 +23,11 @@ export type CustomPageUi = {
   ImportPage: ComponentType<{ bridge: ViewsBridge; close(): void }>;
   PluginPageAccess: ComponentType<{ page: PluginPageEntry; bridge: ViewsBridge }>;
   PageDialog: PageDialog;
+  IconButton: ComponentType<{ className: string; icon: string; label: string; disabled: boolean; onClick: () => void }>;
   ViewCanvas: ComponentType<{ bridge: ViewsBridge; view: PersistedView; visible: boolean; fixture: boolean; preview: boolean }>;
 };
 
-function PageRow({ page, run, busy, up, down, t }: { page: ViewSummary; run: Run; busy: boolean; up: boolean; down: boolean; t: Translate }) {
+function PageRow({ page, run, busy, up, down, t, IconButton }: { page: ViewSummary; run: Run; busy: boolean; up: boolean; down: boolean; t: Translate; IconButton: CustomPageUi['IconButton'] }) {
 
   const [renaming, setRenaming] = useState(false);
   const { id, revision, title, pinned } = page;
@@ -47,9 +48,12 @@ function PageRow({ page, run, busy, up, down, t }: { page: ViewSummary; run: Run
         onClick={() => void run({ type: 'pin', ...target, pinned: !pinned })}>{pinned ? t('Unpin') : t('Pin')}</button>
       <button className="difm-button" type="button" disabled={busy || renaming} onClick={() => setRenaming(true)}>{t('Rename')}</button>
       <button className="difm-button" type="button" disabled={busy} onClick={() => void run({ type: 'duplicate', ...target })}>{t('Duplicate')}</button>
-      <button className="difm-button" type="button" disabled={busy || !up} onClick={() => void run({ type: 'reorder', ...target, direction: 'up' })}>{t('Move up')}</button>
-      <button className="difm-button" type="button" disabled={busy || !down} onClick={() => void run({ type: 'reorder', ...target, direction: 'down' })}>{t('Move down')}</button>
-      <button className="difm-button" type="button" disabled={busy} onClick={() => void run({ type: 'trash', ...target, trashed: true })}>{t('Move to Trash')}</button>
+      {up && <IconButton className="difm-button is-ghost" icon="arrow-up-line" label={t('Move up')} disabled={busy}
+        onClick={() => void run({ type: 'reorder', ...target, direction: 'up' })} />}
+      {down && <IconButton className="difm-button is-ghost" icon="arrow-down-line" label={t('Move down')} disabled={busy}
+        onClick={() => void run({ type: 'reorder', ...target, direction: 'down' })} />}
+      <IconButton className="difm-button is-ghost" icon="delete-bin-line" label={t('Move to Trash')} disabled={busy}
+        onClick={() => void run({ type: 'trash', ...target, trashed: true })} />
     </div>
   </li>;
 }
@@ -74,10 +78,10 @@ function SavedPageList({ pages, ui }: { pages: ViewSummary[]; ui: CustomPageUi }
           break;
         case 'reorder':
           if (updated.revision !== input.revision) setMove(updated);
-          report('Page order updated.');
+          report(t('Page order updated.'));
           break;
-        case 'undoReorder': report('Previous order restored.'); break;
-        case 'duplicate': report('A copy was added to your saved pages.'); break;
+        case 'undoReorder': report(t('Previous order restored.')); break;
+        case 'duplicate': report(t('A copy was added to your saved pages.')); break;
       }
       return updated;
     } catch (error) { report(describeError(error, 'Could not update the page.')); }
@@ -88,7 +92,7 @@ function SavedPageList({ pages, ui }: { pages: ViewSummary[]; ui: CustomPageUi }
     {notice && <p role="status">{notice} {move && <button className="difm-button" type="button" disabled={busy}
       onClick={() => void run({ type: 'undoReorder', id: move.id, revision: move.revision })}>{t('Undo move')}</button>} {undo && <button className="difm-button" type="button" disabled={busy}
       onClick={() => void run({ type: 'trash', id: undo.id, revision: undo.revision, trashed: false })}>{t('Undo trash')}</button>}</p>}
-    {pages.length ? <ul className="difm-custom-list">{pages.map((page, index) => <PageRow t={t} key={page.id} page={page}
+    {pages.length ? <ul className="difm-custom-list">{pages.map((page, index) => <PageRow t={t} IconButton={ui.IconButton} key={page.id} page={page}
       run={run} busy={busy} up={page.pinned && index > 0} down={page.pinned && index < pinCount - 1} />)}</ul>
       : <EmptyState title={t('No saved pages yet')} hint={t('Save a page from chat or add a template to get started.')} />}
   </>;
@@ -110,7 +114,7 @@ function CatalogList({ bridge, ui }: { bridge: ViewsBridge; ui: CustomPageUi }) 
   }, [bridge, query]);
   return <section className="difm-template-catalog" aria-label={t('Template catalog')}>
     <label>{t('Search templates')} <input type="search" value={query} onChange={(event) => setQuery(event.currentTarget.value)} /></label>
-    {error && <p role="alert">{error}</p>}
+    {error && <p role="alert">{t(error)}</p>}
     {entries?.length === 0 && <p>{t('No matching templates or plugin pages.')}</p>}
     <ul className="difm-custom-list">{entries?.map((entry) => <li key={entry.qualifiedId}>
       <div><strong>{entry.title}</strong><p>{entry.description}</p>
@@ -171,7 +175,7 @@ function TemplateReviewPanel({ bridge, contribution, ui }: { bridge: ViewsBridge
   };
   return <section className="difm-template-catalog" aria-label={t('Template review')}>
     <a href="#/custom?catalog=1">{t('Back to template catalog')}</a>
-    {error && <p role="alert">{error}</p>}
+    {error && <p role="alert">{t(error)}</p>}
     {!review && !error && <p role="status">{t('Loading template…')}</p>}
     {review && <><ReviewContents ui={ui} review={review} bridge={bridge} />
       <button type="button" className="difm-button" disabled={busy || Boolean(review.blockers.length)}
@@ -229,7 +233,7 @@ function NewPage({ ui, close }: { ui: CustomPageUi; close: () => void }) {
   return <PageDialog title={t('New page')} close={close}>
     <form className="difm-block-settings" onSubmit={(event) => void create(event)}>
       <label>{t('Page title')} <input name="title" required maxLength={120} autoFocus /></label>
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{t(error)}</p>}
       <footer><button className="difm-button" type="button" onClick={close}>{t('Cancel')}</button>
         <button className="difm-button is-primary" type="submit" disabled={busy}>{t('Create page')}</button></footer>
     </form>

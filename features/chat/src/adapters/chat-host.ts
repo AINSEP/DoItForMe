@@ -29,10 +29,12 @@ export type ChatRunMcpSlot = {
   start: (runId: string, work: () => ReturnType<Executor['run']>) => ReturnType<Executor['run']>;
 };
 
-export function bindChatExecutor({ commandTools, startupToolIds, onLifecycle, openFast, observeNative, hasReplyText, startup, usesScopedChatMcp, runMcp, onRunSettled }: {
+export function bindChatExecutor({ commandTools, startupToolIds, onLifecycle, openFast, observeNative, hasReplyText, startup, usesScopedChatMcp, runMcp, onRunSettled, runNotice }: {
   commandTools: CommandMcpMount;
   runMcp?: ChatRunMcpSlot;
   onRunSettled?: (runId: string) => Promise<void> | undefined;
+  /** Something learned after the turn was planned that the assistant must know before it answers. Read once. */
+  runNotice?: (runId: string) => string | undefined;
   openFast?: (input: { lifecycle: RunLifecycle; bridge: McpInjection }) => Executor['run'];
   observeNative?: (lifecycle: RunLifecycle, runs: Map<string, ChatNativeRun>) => RunLifecycle;
   usesScopedChatMcp: (agent: { id: string }) => boolean;
@@ -61,15 +63,17 @@ export function bindChatExecutor({ commandTools, startupToolIds, onLifecycle, op
     return {
       ...isolated,
       run: (input, optional) => {
-        if (input.agentId === fastApiId && fast) return fast({ ...input, prompt: redactSecrets({ input: input.prompt }) }, optional);
+        const settled = () => onRunSettled?.(input.runId);
+        const prompt = redactSecrets({ input: [runNotice?.(input.runId), input.prompt].filter(Boolean).join('\n\n') });
+        if (input.agentId === fastApiId && fast) return fast({ ...input, prompt }, optional).finally(settled);
         const agent = { id: input.agentId };
         if (observeNative) runs.set(input.runId, { cwd: input.cwd, calls: new Map(), pending: new Set() });
-        const run = { ...input, prompt: redactSecrets({ input: input.prompt }) };
+        const run = { ...input, prompt };
         const executor = usesScopedChatMcp(agent) ? isolated : unbridged;
         const execute = () => executor.run(run, optional);
         const dispatched = agent.id === 'antigravity' ? runGemini(run, optional)
           : startup.execute(input.runId, () => runMcp ? runMcp.start(input.runId, execute) : execute(), optional?.resumeSessionId);
-        return dispatched.catch((error: unknown) => { runs.delete(input.runId); throw error; }).finally(() => onRunSettled?.(input.runId));
+        return dispatched.catch((error: unknown) => { runs.delete(input.runId); throw error; }).finally(settled);
       },
     };
   };

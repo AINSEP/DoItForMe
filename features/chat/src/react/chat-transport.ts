@@ -2,6 +2,9 @@ import { interpolate } from '@jini-ai/core/text';
 import { pageReloadEvent, renderRecoveryEvent } from '@difm/contracts';
 import { isAgentPageDestination } from '@difm/contracts';
 import { createChatProgress } from './chat-progress.js';
+import { createEngineFailure } from './engine-failure.js';
+import { takeTyped } from './typed-mark.js';
+import { mayMovePage } from './chat-on-screen.js';
 
 import { liveDocumentEvent } from '@difm/contracts';
 import { assistantContext as contextSchema } from '@difm/contracts';
@@ -110,34 +113,40 @@ function attachmentAwareUser(history: StartRunInput['history'], { t, locale }: C
   const attachmentRefs = user?.attachments?.map(({ path }) => path) ?? [];
   if (!user || (!user.content && !attachmentRefs.length)) throw new Error(t('Enter a message first.'));
   if (user.content.trim().length > MAX_CHAT_PROMPT_LENGTH) throw new Error(t('Messages are limited to {limit} characters.', { limit: MAX_CHAT_PROMPT_LENGTH.toLocaleString(locale) }));
-  return { id: user.id, content: user.content || t('Review the attached files.'), attachmentRefs, secretRedaction: user.secretRedaction };
+  return { id: user.id, written: user.content, content: user.content || t('Review the attached files.'), attachmentRefs, secretRedaction: user.secretRedaction };
 }
 
 function startInput({ input, threadId, copy }: { input: StartRunInput; threadId: string; copy: Copy }): RunAgentInput {
-  const { id, content, attachmentRefs, secretRedaction } = attachmentAwareUser(input.history, copy);
+  const { id, written, content, attachmentRefs, secretRedaction } = attachmentAwareUser(input.history, copy);
   if (!input.agentId) throw new Error(copy.t('Choose an installed agent.'));
-  const { model, reasoning, activeViewId, activeOfficeId, assistantContext, workspace, pageContext } = input.context ?? {};
+  const { model, reasoning, activeViewId, activeOfficeId, assistantContext, workspace, pageContext, appWritten } = input.context ?? {};
+  const typed = !appWritten && takeTyped({ conversationId: threadId, prompt: written });
   return { ...emptyInput({ threadId, runId: crypto.randomUUID() }),
     messages: [{ id, role: 'user', content }],
     forwardedProps: { agentId: input.agentId, model, reasoning, activeViewId, activeOfficeId,
-      assistantContext: contextSchema.safeParse(assistantContext).data, workspace, pageContext, attachmentRefs, secretRedaction },
+      assistantContext: contextSchema.safeParse(assistantContext).data, workspace, pageContext, attachmentRefs, secretRedaction, ...(typed && { typed }) },
   };
 }
 
-type LiveDocumentSlot = (input: { token: string; editorHash: string; signal: AbortSignal }) => Promise<void>;
+type LiveDocumentSlot = (input: { token: string; runId: string; editorHash: string; signal: AbortSignal; onScreen: () => boolean }) => Promise<void>;
 type DeliveryError = (error: unknown) => void;
 
-function deliverLiveDocument({ event, answer, editorHash, signal, failed }: {
-  event: AGUIEvent; answer?: LiveDocumentSlot; editorHash: string; signal: AbortSignal; failed?: DeliveryError;
+function deliverLiveDocument({ event, answer, runId, editorHash, signal, failed, onScreen }: {
+  event: AGUIEvent; answer?: LiveDocumentSlot; runId: string; editorHash: string; signal: AbortSignal; failed?: DeliveryError; onScreen: () => boolean;
 }) {
   if (event.type === EventType.CUSTOM && event.name === liveDocumentEvent && typeof event.value === 'string') {
-    void answer?.({ token: event.value, editorHash, signal }).catch((error: unknown) => { failed?.(error); });
+    void answer?.({ token: event.value, runId, editorHash, signal, onScreen }).catch((error: unknown) => { failed?.(error); });
   }
 }
 
-function consumeLiveEvent(event: AGUIEvent, originalHash: string, openPage: (page: unknown) => void, viewChanged: (revision: unknown) => void) {
+const pageMoves: readonly string[] = [pageReloadEvent, openPageEventName, 'difm.workspace-section'];
+const refusedMove = (name: string, onScreen: () => boolean) => pageMoves.includes(name) && !onScreen();
+
+function consumeLiveEvent(event: AGUIEvent, originalHash: string, onScreen: () => boolean, openPage: (page: unknown) => void, viewChanged: (revision: unknown) => void) {
   if (event.type !== EventType.CUSTOM) return false;
   if (event.name === liveDocumentEvent) return true;
+  // A chat that is not on screen never moves the page. Its tools hear why from the page exchange.
+  if (refusedMove(event.name, onScreen)) return true;
   if (event.name === pageReloadEvent) {
     // Do not remount a different page if the operator navigated during the chat turn.
     if (location.hash === originalHash) window.dispatchEvent(new Event(renderRecoveryEvent));
@@ -160,19 +169,21 @@ function observeSegment({ bridge, wire, signal, handlers, t, observeReply, answe
   const { viewChanged } = bridge;
   const originalHash = location.hash;
   let editorHash = originalHash;
+  const onScreen = () => mayMovePage(wire.threadId);
   const client = createAgUiRunClient({ ports: {
     endpoint: agUiPath, runIdPrefix: '', mintId: () => wire.runId, customEventNames: chatEventNames,
     createAgent: () => segmentAgent({ bridge, wire, t, failed }),
     observe: ({ event: raw }) => {
       if (signal.aborted) return;
       const event = raw as AGUIEvent;
-      deliverLiveDocument({ event, answer, editorHash, signal, failed });
+      // A follow-on segment reads the run its parent started.
+      deliverLiveDocument({ event, answer, runId: wire.parentRunId ?? wire.runId, editorHash, signal, failed, onScreen });
       observeReply?.(event);
       if (event.type === EventType.RUN_ERROR && event.code === 'abort') {
         handlers.onCheckpoint?.({ id: wire.runId, role: 'assistant', content: '', runStatus: 'canceled' });
       }
     },
-    onLiveEvent: ({ event }) => consumeLiveEvent(event, originalHash, (page) => {
+    onLiveEvent: ({ event }) => consumeLiveEvent(event, originalHash, onScreen, (page) => {
       editorHash = openRequestedPage(page) ?? editorHash;
     }, viewChanged),
   } });
@@ -264,11 +275,13 @@ export function createChatTransport({ bridge, threadId, onReply, answer, failed,
 }) {
   const { cancel } = bridge;
   const progress = createChatProgress();
+  const failure = createEngineFailure();
   let stopWork: Promise<void> | undefined;
   let spoken: ReturnType<typeof trackReply> | undefined;
   const segment = (params: SegmentInput): Promise<{ runId: string }> =>
     observeSegment({ bridge, answer, failed, t: copy().t, ...params, observeReply: (event) => {
       progress.observe(event);
+      failure.observe(event);
       params.frame?.(event);
       if (shouldTrackReply(params.wire)) spoken?.(event);
       if (completedReply(event) || event.type === EventType.RUN_ERROR) spoken = undefined;
@@ -287,6 +300,7 @@ export function createChatTransport({ bridge, threadId, onReply, answer, failed,
       await stopWork;
       const wire = startInput({ input, threadId: input.conversationId ?? threadId, copy: copy() });
       spoken = onReply ? trackReply(wire, onReply) : undefined;
+      failure.start(input.agentId ?? '');
       const stop = () => { void stopRun(wire.runId).catch((error: unknown) => { failed?.(error); }); };
       return startRecoverableTurn({ segment, wire, input, handlers, stop, replay: () => {
         spoken = onReply ? trackReply(wire, onReply) : undefined;
@@ -303,5 +317,5 @@ export function createChatTransport({ bridge, threadId, onReply, answer, failed,
     fetchRunStatus: async () => null,
   };
 
-  return Object.assign(transport, { progress });
+  return Object.assign(transport, { progress, failure });
 }

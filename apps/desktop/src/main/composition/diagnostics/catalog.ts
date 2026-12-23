@@ -1,6 +1,7 @@
 import { CredentialChanged, credentialChanged } from '@difm/secrets-vault';
 import { ToolInputError } from '@jini-ai/core';
 import { CommandApprovalError, CommandRefusal } from '@difm/commands';
+import { McpSourceUnreadableError } from '@difm/extensions';
 import { createErrorCatalog } from '@jini-ai/core/errors/catalog';
 import { defineErrorScope } from '@jini-ai/core/errors/bindings';
 import { defineErrorSentences } from '@jini-ai/core/errors/sentences';
@@ -30,6 +31,7 @@ const approvalCodes = {
 
 const codes = {
   DIFM_VAULT_CHANGED: sentence(409, credentialChanged),
+  DIFM_MCP_SOURCE_UNREADABLE: sentence(500, { message: 'A saved MCP server could not be read, so the list did not load.', action: 'Share the error ID so the saved entry can be repaired.' }),
   DIFM_INPUT: sentence(400, { message: 'The action received invalid input.', action: 'Check the fields and try again.' }),
   DIFM_UNAVAILABLE: sentence(404, { message: 'This command is not available.', action: 'Refresh the available commands.' }),
   DIFM_HUMAN_REQUIRED: sentence(403, { message: 'This action needs the workspace operator.', action: 'Complete it in the app.' }),
@@ -39,13 +41,13 @@ const codes = {
   DIFM_APPROVAL_EXPIRED: sentence(403, { message: 'Nobody answered the proposal in time, so nothing ran.', action: 'Ask again if the change is still wanted.' }),
   DIFM_APPROVAL_MISSING: sentence(403, { message: 'The proposal was not approved, so nothing ran.', action: 'Check with the owner before asking again.' }),
   DIFM_CANCELLED: sentence(409, { message: 'The action was cancelled.', action: 'Start it again if you still want the change.' }),
-  DIFM_UNTRUSTED: sentence(403, { message: 'This request is not from the trusted workspace.', action: 'Reopen the local DIFM window or tab.' }),
+  DIFM_UNTRUSTED: sentence(403, { message: 'This request is not from the trusted workspace.', action: 'Reopen the local Do It For Me window or tab.' }),
   DIFM_ERROR_DETAILS_OFF: sentence(403, { message: 'AI access to recent error details is turned off in Settings.', action: 'Enable it under Settings → Privacy or request approval to change aiErrorDetails.' }),
   DIFM_NOT_FOUND: sentence(404, { message: 'That error ID is not in the local log.', action: 'List recent errors and check the ID.' }),
   DIFM_NO_LIVE_PAGE: sentence(409, { message: 'This chat has no live workspace page.', action: 'Open the in-app assistant beside the page and ask again.' }),
   DIFM_BODY: sentence(400, { message: 'The request body could not be read.', action: 'Check its format and try again.' }),
-  DIFM_NO_TAB: sentence(409, { message: 'This DIFM tab is no longer connected.', action: 'Reload this tab and try again.' }),
-  DIFM_NO_ROUTE: sentence(404, { message: 'This DIFM route is no longer available.', action: 'Open it from the workspace again.' }),
+  DIFM_NO_TAB: sentence(409, { message: 'This Do It For Me tab is no longer connected.', action: 'Reload this tab and try again.' }),
+  DIFM_NO_ROUTE: sentence(404, { message: 'This Do It For Me route is no longer available.', action: 'Open it from the workspace again.' }),
   DIFM_STARTING: sentence(503, { message: 'The local workspace is not ready.', action: 'Wait briefly, then reopen the workspace.' }),
   DIFM_CALENDAR_NOT_FOUND: sentence(404, { message: 'The calendar event is no longer available.', action: 'Refresh Calendar or look in Trash.' }),
   DIFM_CALENDAR_CHANGED: sentence(409, { message: 'The calendar event changed.', action: 'Refresh and review the latest changes.' }),
@@ -55,6 +57,9 @@ const codes = {
   DIFM_TASK_SOURCE_REQUIRED: sentence(403, { message: 'Action Items needs a source the owner selected for this chat.', action: 'Ask the owner to select a chat reference under Files or include the reference in a message.' }),
   DIFM_TASK_DESKTOP_REQUIRED: sentence(409, { message: 'Background preferences are available in the desktop app.', action: 'Open Work → Scheduled Jobs in the desktop app.' }),
   DIFM_TASK_LOGIN_UNAVAILABLE: sentence(409, { message: 'Start at login is available for installed desktop builds using the default profile.', action: 'Leave automatic startup off here.' }),
+  // Never bound to a thrown class: listing them lets an incident keep these two fixed codes as its cause.
+  DIFM_PLUGIN_FILE: sentence(500, { message: 'A plugin file could not be read.', action: 'Reinstall the plugin.' }),
+  DIFM_PLUGIN_CARDS: sentence(500, { message: 'A plugin connection card is invalid.', action: 'Update or reinstall the plugin.' }),
   DIFM_TOO_LARGE: sentence(413, { message: 'The request is larger than this action accepts.', action: 'Send less data or fewer files.' }),
 };
 
@@ -67,6 +72,7 @@ export const catalog = createErrorCatalog({
   sentences: [defineErrorSentences({ domain: 'DIFM', codes })],
   scopes: [defineErrorScope({ scope, bindings: [
     { error: CredentialChanged, code: 'DIFM_VAULT_CHANGED', text },
+    { error: McpSourceUnreadableError, code: 'DIFM_MCP_SOURCE_UNREADABLE', text },
     { error: CommandRefusal, codes: ['DIFM_INPUT', 'DIFM_UNAVAILABLE', 'DIFM_HUMAN_REQUIRED', 'DIFM_BUSY', 'DIFM_CHANGED'],
       codeOf: ({ error }) => 'DIFM_' + (error as CommandRefusal).code, text },
     { error: CommandApprovalError, codes: ['DIFM_APPROVAL', 'DIFM_APPROVAL_EXPIRED', 'DIFM_APPROVAL_MISSING', 'DIFM_CANCELLED'],
@@ -86,8 +92,8 @@ export const catalog = createErrorCatalog({
 
 export function catalogStartupCopy(profileInUse: boolean) {
   return profileInUse
-    ? '[DIFM_PROFILE_IN_USE] Close the other DIFM instance or select a different data folder.'
-    : '[DIFM_STARTUP] Check that the local port and DIFM data folder are available, then reopen DIFM.';
+    ? '[DIFM_PROFILE_IN_USE] Close the other Do It For Me instance or select a different data folder.'
+    : '[DIFM_STARTUP] Check that the local port and Do It For Me data folder are available, then reopen Do It For Me.';
 }
 
 export function catalogStallWriteFailure(error: unknown) {

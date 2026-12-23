@@ -1,8 +1,8 @@
-import { useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useCallback, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { chartData, type CanvasCard, type ChartNotes, type SavedChart } from '@difm/contracts';
 import type { CanvasCommands, PlaygroundUi } from './ports.ts';
 import { boardRows, freePlace, rowHeight, type Place } from '../../core/canvas-grid.ts';
-import { useCanvasCards, useCardDrag, useToast, type Toast } from './canvas-hooks.ts';
+import { useCanvasCards, useCardDrag, useHistoryKeys, useToast, type HistoryDirection, type Toast } from './canvas-hooks.ts';
 import { ChartNotesDialog } from './ChartNotesDialog.tsx';
 
 export const canvasHash = '#/playground?tab=canvas';
@@ -48,11 +48,19 @@ export function CanvasToast({ ui, toast, hide }: { ui: PlaygroundUi; toast?: Toa
   </div>;
 }
 
+const historyText = {
+  undo: { empty: 'Nothing to undo.', changed: 'Not undone. This chart changed since then.', failed: 'Could not undo.' },
+  redo: { empty: 'Nothing to redo.', changed: 'Not redone. This chart changed since then.', failed: 'Could not redo.' },
+} as const;
+
+type ShowToast = ReturnType<typeof useToast>['show'];
+const showFailure = (show: ShowToast, message: string) => () => show({ message });
+
 function useCardActions(ui: PlaygroundUi, canvas: CanvasCommands, cards: CanvasCard[], place: (id: string, next: Place) => void) {
   const { t } = ui;
   const toasts = useToast();
   const [saving, setSaving] = useState<CanvasCard>();
-  const fail = (message: string) => () => toasts.show({ message });
+  const fail = (message: string) => showFailure(toasts.show, message);
   const actions: CardActions = {
     commit: (card, dropped) => {
       const next = freePlace(dropped, cards.filter(({ id }) => id !== card.id));
@@ -66,12 +74,21 @@ function useCardActions(ui: PlaygroundUi, canvas: CanvasCommands, cards: CanvasC
       })).catch(fail(t('Could not remove this chart.')));
     },
   };
+  const { show, hide } = toasts;
+  const travel = useCallback((direction: HistoryDirection) => {
+    const text = historyText[direction];
+    void canvas[direction]().then(({ status }) => {
+      if (status === 'empty' || status === 'changed') show({ message: t(text[status]) });
+      else hide();
+    }).catch(showFailure(show, t(text.failed)));
+  }, [canvas, t, show, hide]);
+  useHistoryKeys(travel);
   const saveNotes = async (notes: ChartNotes) => {
     if (!saving) return;
     await canvas.save({ cardId: saving.id, name: notes.name ?? '', description: notes.description, notes: notes.notes });
     toasts.show({ message: t('Saved as {name}.', { name: notes.name ?? '' }) });
   };
-  return { actions, toasts, saving, saveNotes, closeSave: () => setSaving(undefined) };
+  return { actions, travel, toasts, saving, saveNotes, closeSave: () => setSaving(undefined) };
 }
 
 /** Re-saving a card starts from its saved name and notes, so an update never blanks them. */
@@ -85,14 +102,18 @@ export function CanvasBoard({ ui, canvas, children, useCanvasCardsHook = useCanv
   ui: PlaygroundUi; canvas: CanvasCommands; children?: ReactNode;
   useCanvasCardsHook?: typeof useCanvasCards; useCardActionsHook?: typeof useCardActions;
 }) {
-  const { t, EmptyState } = ui;
+  const { t, EmptyState, IconButton } = ui;
   const { board, failed, place } = useCanvasCardsHook(canvas);
-  const { actions, toasts, saving, saveNotes, closeSave } = useCardActionsHook(ui, canvas, board?.cards ?? [], place);
+  const { actions, travel, toasts, saving, saveNotes, closeSave } = useCardActionsHook(ui, canvas, board?.cards ?? [], place);
   const { charts } = ui.useSavedCharts();
   const ref = useRef<HTMLDivElement>(null);
   if (!board) return failed ? <p role="alert">{t('Could not load the canvas.')}</p> : <p role="status">{t('Loading the canvas…')}</p>;
   const { columns, cards } = board;
   return <div className="difm-playground-canvas">
+    <div className="difm-canvas-history">
+      <IconButton label={t('Undo')} icon="arrow-go-back-line" onClick={() => travel('undo')} />
+      <IconButton label={t('Redo')} icon="arrow-go-forward-line" onClick={() => travel('redo')} />
+    </div>
     {cards.length ? <div ref={ref} className="difm-canvas-board" style={{ height: boardRows(cards) * rowHeight }}>
       {cards.map((card) => <CanvasTile key={card.id} ui={ui} card={card} columns={columns} board={ref} actions={actions} />)}
     </div> : <EmptyState title={t('The canvas is empty')}

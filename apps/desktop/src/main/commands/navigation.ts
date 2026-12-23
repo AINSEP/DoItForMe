@@ -8,12 +8,13 @@ import { readWorkspaceContext, sectionsFor } from '../../contracts/workspace-con
 import { updateRunWorkspace } from '../desktop-agent-turn-policy.ts';
 import { emptyInput, jsonOutput, command } from './actions.ts';
 import { readLivePage, readNavigationContext } from './page-controls.ts';
+import { chatMayMovePage, offScreenChatMessage } from '@difm/contracts';
 import type { CommandCaller, DesktopCommands } from './service.ts';
 
 const itemId = z.string().trim().min(1).max(512);
 const typedItem = z.strictObject({ type: z.string().min(1).max(32), id: itemId });
 const tabId = z.string().min(1).max(512);
-const canonicalNavigationInput = z.strictObject({ page: z.string().trim().min(1).max(200).describe('Exact page ID from navigation.list.'), item: itemId.optional(), tab: tabId.optional() });
+const canonicalNavigationInput = z.strictObject({ page: z.string().trim().min(1).max(200).describe('Exact page ID from navigation.list.'), item: itemId.optional(), tab: tabId.optional(), row: z.uuid().optional().describe('Record ID to show inside a saved view’s Collection.') });
 // Record and date query keys are produced only by the authorized lookup, never taken from model input.
 export const navigationInput = canonicalNavigationInput.extend({
   page: canonicalNavigationInput.shape.page.optional(), item: z.union([itemId, typedItem]).optional(),
@@ -92,6 +93,12 @@ function updateOpenedWorkspace(scope: NonNullable<CommandCaller['chatScope']>, h
   updateRunWorkspace(scope, workspace?.page === 'slides' && entityId ? { ...workspace, recordId: entityId } : workspace);
 }
 
+function unconfirmedOpen(error: unknown, caller: CommandCaller, report?: ChatFailureReporter): { selection: Selection; warning: string } {
+  if (error instanceof Error && error.message === offScreenChatMessage) return { selection: 'unconfirmed', warning: offScreenChatMessage };
+  if (!(error instanceof ToolInputError) && !caller.signal?.aborted) report?.({ operation: 'navigation.observe', error });
+  return { selection: 'unconfirmed', warning: unobserved };
+}
+
 async function observeOpen(caller: CommandCaller, path: string, entityId: string | undefined, report?: ChatFailureReporter): Promise<{ selection: Selection; warning?: string }> {
   try {
     const { snapshot, result } = await readLivePage({ capabilityId: 'page.context', input: { destination: path, ...(entityId && { entityId }) } }, caller);
@@ -99,9 +106,14 @@ async function observeOpen(caller: CommandCaller, path: string, entityId: string
     if (entityId === undefined || result === true) return { selection: 'confirmed' };
     return { selection: 'unconfirmed', warning: 'The page opened, but the item selection was not confirmed. Read page.context before retrying.' };
   } catch (error) {
-    if (!(error instanceof ToolInputError) && !caller.signal?.aborted) report?.({ operation: 'navigation.observe', error });
-    return { selection: 'unconfirmed', warning: unobserved };
+    return unconfirmedOpen(error, caller, report);
   }
+}
+
+/** Back, forward and reload go straight to the window, so they ask first whether this chat is the one on screen. */
+async function movePage<T>(caller: CommandCaller, move: () => T) {
+  if (caller.actor === 'agent' && !await chatMayMovePage(caller.chatScope, caller.signal)) throw new ToolInputError({ message: offScreenChatMessage });
+  return move();
 }
 
 async function resolveDestination(screen: Screen, entity: OpenInput['entity'], tab: string | undefined, lookupEntity: PageEntityLookup) {
@@ -125,6 +137,16 @@ async function findDestination(screen: Screen, entity: OpenInput['entity'], item
     const destination = await resolveDestination(screen, selected, tab, lookup);
     if (destination) return { selected, destination };
   }
+}
+
+/** Only a saved view holds Collection records; the page itself reports whether the record is there. */
+function rowPath(path: string, selected: OpenInput['entity'], row: string | undefined) {
+  if (row === undefined) return path;
+  return selected?.type === 'view' ? `${path}${path.includes('?') ? '&' : '?'}row=${row}` : undefined;
+}
+
+function rowDiagnostic(): NavigationDiagnostic {
+  return { field: 'row', example: JSON.stringify({ page: 'views', item: '<view id>', row: '<record id>' }) };
 }
 
 function selectionId(entity: OpenInput['entity']) {
@@ -201,7 +223,7 @@ function taskViewFor(label: string, item: string | undefined) {
 async function openNavigation(ports: Ports, caller: CommandCaller, raw: OpenInput) {
   const input = unpackPageShorthand(raw);
   const { entity, item, tab } = unpackNavigation(input);
-  const bound = bindNavigation(ports, caller, entity);
+  const bound = bindNavigation(ports, caller, entity, input.row);
   const screens = bound.catalog();
   const taskView = screens.has('tasks') ? taskViewFor(normalizedLabel(input.page ?? ''), item) : undefined;
   if (taskView) return ports.commands.registry.invoke('task.open', taskView, caller);
@@ -215,7 +237,7 @@ function inferredDestination(screens: Map<string, Screen>, lookup: PageEntityLoo
   return item === undefined ? undefined : inferPage(screens, item, lookup);
 }
 
-function bindNavigation(ports: Ports, caller: CommandCaller, entity?: OpenInput['entity']) {
+function bindNavigation(ports: Ports, caller: CommandCaller, entity?: OpenInput['entity'], row?: string) {
   let screens: Map<string, Screen> | undefined;
   const catalog = () => screens ??= new Map(ports.panels().map(screenFor).map((screen) => [screen.id, screen]));
   let details: DestinationDetails | undefined;
@@ -235,7 +257,12 @@ function bindNavigation(ports: Ports, caller: CommandCaller, entity?: OpenInput[
         diagnostic = entityDiagnostic(screen, entity);
         return { ok: false, code: 'unknown_item', validIds: [] };
       }
-      const { selected, destination: { path, nextAction, entityId } } = found;
+      const { selected, destination: { nextAction, entityId } } = found;
+      const path = rowPath(found.destination.path, selected, row);
+      if (!path) {
+        diagnostic = rowDiagnostic();
+        return { ok: false, code: 'unknown_item', validIds: [] };
+      }
       const observed = await dispatchPage(ports, caller, path, entityId ?? selectionId(selected));
       details = { label: screen.label, href: ports.commands.routeAddresses?.()?.translate('#' + path).canonical ?? '#' + path, entity: selected, nextAction, ...observed };
       return { ok: true, selection: observed.selection };
@@ -271,17 +298,17 @@ export function registerNavigation(ports: Ports) {
     apply: (_, caller) => bindNavigation(ports, caller).execute(contextCapability.id),
   }));
   registry.register(command({ output: jsonOutput,
-    id: 'navigation.open', description: 'Open a workspace page, tab, or saved item in the desktop app.\nUse when: navigating the user to a workspace page, switching to a published tab (such as {"page":"stickies"} or {"page":"needs-you"}), or opening a saved record by ID or slug.\nDon\'t use when: opening a specific sticky — use task.open instead; opening a file — use files.open instead; opening a PDF — use pdf.open instead; opening the assistant dock — use assistant.open instead; or listing valid pages — use navigation.list instead.\nArguments: page (exact page ID from navigation.list, label alias, "stickies", "needs-you", or "slides/<id>"), optional item (saved record ID or slug) or entity ({type, id}), and optional tab (published tab ID from navigation.list). Provide page, item, or entity; do not combine item with entity or tab with query.tab.\nReturns: On success, {ok: true, selection, label, href, entity, nextAction, warning?}; on invalid target, {ok: false, code: "invalid_destination" | "invalid_tab" | "unknown_item", validIds, message, example, field, validEntityTypes}.\nSide effects: Navigates the desktop workspace to the requested destination and updates run workspace context; does not modify saved records.\nFails when: Input schema fails (INPUT), undo is in progress (BUSY), or the target is invalid (returns ok: false with invalid_destination, invalid_tab, or unknown_item).\nKeywords: open page, navigate, go to screen.\nExamples: "Take me to the Memory page"; "Open the Needs you tab in Tasks."',
+    id: 'navigation.open', description: 'Open a workspace page, tab, or saved item in the desktop app.\nUse when: navigating the user to a workspace page, switching to a published tab (such as {"page":"stickies"} or {"page":"needs-you"}), or opening a saved record by ID or slug.\nDon\'t use when: opening a specific sticky — use task.open instead; opening a file — use files.open instead; opening a PDF — use pdf.open instead; opening the assistant dock — use assistant.open instead; or listing valid pages — use navigation.list instead.\nArguments: page (exact page ID from navigation.list, label alias, "stickies", "needs-you", or "slides/<id>"), optional item (saved record ID or slug) or entity ({type, id}), and optional tab (published tab ID from navigation.list). To show one record of a saved view\'s Collection, also give row (the record ID). Provide page, item, or entity; do not combine item with entity or tab with query.tab.\nReturns: On success, {ok: true, selection, label, href, entity, nextAction, warning?}; on invalid target, {ok: false, code: "invalid_destination" | "invalid_tab" | "unknown_item", validIds, message, example, field, validEntityTypes}.\nSide effects: Navigates the desktop workspace to the requested destination and updates run workspace context; does not modify saved records.\nFails when: Input schema fails (INPUT), undo is in progress (BUSY), or the target is invalid (returns ok: false with invalid_destination, invalid_tab, or unknown_item).\nKeywords: open page, navigate, go to screen.\nExamples: "Take me to the Memory page"; "Open the Needs you tab in Tasks."',
     input: navigationInput, inputSchema: z.toJSONSchema(canonicalNavigationInput), example: { page: 'memory' }, risk: 'local-reversible',
     apply: (input, caller) => openNavigation(ports, caller, input),
   }));
   for (const direction of ['back', 'forward'] as const) {
     registry.register(command({ output: jsonOutput, id: 'navigation.' + direction, description: `Move one step ${direction} in the desktop app page history.\nUse when: returning ${direction} to a recently visited workspace screen.\nDon't use when: opening a specific page by ID — use navigation.open instead; reloading the current page — use navigation.reload instead; or checking whether ${direction} history is available — use page.context instead.\nArguments: None (empty object {}).\nReturns: History navigation result from stepHistory.\nSide effects: Navigates the active workspace view ${direction} in browser history; does not alter saved data.\nFails when: Input validation fails (INPUT), undo is running (BUSY), or the command is unavailable (UNAVAILABLE).\nKeywords: go ${direction}, page history, ${direction} button.\nExamples: "Go ${direction} to the page I was just on"; "Step ${direction} in my workspace history."`,
-      input: emptyInput, risk: 'local-reversible', apply: () => commands.stepHistory(direction) }));
+      input: emptyInput, risk: 'local-reversible', apply: (_, caller) => movePage(caller, () => commands.stepHistory(direction)) }));
   }
   registry.register(command({ output: jsonOutput, id: 'navigation.reload',
     description: 'Reload the current workspace page view to display fresh data without restarting the app.\nUse when: the current page looks stale and needs a refresh, like clicking the top-bar reload button.\nDon\'t use when: navigating to another page — use navigation.open instead; or stepping through history — use navigation.back or navigation.forward instead.\nArguments: None (empty object {}).\nReturns: Reload result from reloadPage.\nSide effects: Reloads the active page view; keeps the current page, chat, and unsaved app settings, and does not restart the app.\nFails when: Input validation fails (INPUT), undo is running (BUSY), or the command is unavailable (UNAVAILABLE).\nKeywords: refresh page, reload view, update screen.\nExamples: "Refresh this page so I see the latest items"; "Reload the current screen."',
-    input: emptyInput, risk: 'local-reversible', apply: () => commands.reloadPage() }));
+    input: emptyInput, risk: 'local-reversible', apply: (_, caller) => movePage(caller, () => commands.reloadPage()) }));
   for (const type of ['open', 'close', 'toggle'] as const) {
     registry.register(command({ output: jsonOutput, id: 'assistant.' + type, description: `${type} the docked assistant panel on the current workspace page.\nUse when: the user asks to ${type} the side assistant panel in the current tab.\nDon't use when: repositioning the launcher corner — use assistant.move instead; or navigating to a workspace page — use navigation.open instead.\nArguments: None (empty object {}).\nReturns: Updated assistant dock state for the current tab.\nSide effects: Changes assistant dock visibility (${type}) in the current tab; does not modify chat history or workspace records.\nFails when: Input validation fails (INPUT), undo is running (BUSY), or the command is unavailable (UNAVAILABLE).\nKeywords: ${type} assistant, chat dock, side panel.\nExamples: "Can you ${type} the assistant sidebar?"; "${type} the chat panel on this page."`,
       input: emptyInput, risk: 'local-reversible', apply: () => commands.setAssistant({ type }, { inCurrentTab: true }) }));

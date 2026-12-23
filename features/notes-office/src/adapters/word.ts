@@ -43,7 +43,7 @@ export function bindWordReader({ process, worker }: { process: WordProcess; work
 function runWordProcess({ bytes, process, worker }: { bytes: Buffer; process: WordProcess; worker: string }) {
   return new Promise<string>((resolve, reject) => {
     const child = process.fork(worker, [], {
-      env: {}, stdio: 'ignore', execArgv: ['--max-old-space-size=96'], serviceName: 'DIFM Word reader',
+      env: {}, stdio: 'ignore', execArgv: ['--max-old-space-size=96'], serviceName: 'Do It For Me Word reader',
     });
     const timeout = setTimeout(() => {
       reject(new Error('Word extraction took too long. Try importing a shorter copy.'));

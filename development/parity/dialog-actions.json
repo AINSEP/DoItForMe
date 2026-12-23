@@ -1,0 +1,414 @@
+{
+  "dialogs": {
+    "dialog apps/desktop/src/renderer/components/CommandPrompts.tsx#DefaultApproval": {
+      "reason": "human-decision",
+      "note": "The owner answers an approval request here."
+    },
+    "dialog apps/desktop/src/renderer/composition/view-controls.tsx#PageDialog": {
+      "reason": "transport",
+      "note": "Shared dialog frame; the components that use it are listed with their own actions."
+    },
+    "dialog apps/desktop/src/renderer/shared/WorkspaceDialog.tsx#IconCloseDialog": {
+      "reason": "transport",
+      "note": "Shared dialog frame; the components that use it are listed with their own actions."
+    },
+    "dialog apps/desktop/src/renderer/shared/WorkspaceDialog.tsx#WorkspaceConfirmation": {
+      "reason": "transport",
+      "note": "Shared dialog frame; the components that use it are listed with their own actions."
+    },
+    "dialog apps/desktop/src/renderer/views/CanvasEditor.tsx#BlockSettings": {
+      "tools": [
+        "page.update"
+      ]
+    },
+    "dialog apps/desktop/src/renderer/web/BrowserConfirmations.tsx#BrowserConfirmations": {
+      "reason": "human-decision",
+      "note": "The owner confirms an action the browser is about to take."
+    },
+    "dialog features/admin/src/react/BackupDialogs.tsx#CreateBackupDialog": {
+      "tools": [
+        "workspace.backup.createLocal"
+      ],
+      "note": "A passphrase-protected backup is typed by the owner."
+    },
+    "dialog features/admin/src/react/BackupDialogs.tsx#RestoreBackupDialog": {
+      "tools": [
+        "workspace.backup.restoreLocal"
+      ],
+      "note": "A backup passphrase is typed by the owner."
+    },
+    "dialog features/admin/src/react/SetupWizard.tsx#SetupWizard": {
+      "reason": "human-decision",
+      "note": "First-run choices are the owner's; the setup routes record the completion gap."
+    },
+    "dialog features/admin/src/react/Trash.tsx#AuditDialog": {
+      "tools": [
+        "trash.audit"
+      ]
+    },
+    "dialog features/admin/src/react/WorkspaceDialog.tsx#WorkspaceDialog": {
+      "reason": "transport",
+      "note": "Shared dialog frame; the components that use it are listed with their own actions."
+    },
+    "dialog features/chat/src/react/ChatReferencePicker.tsx#ChatReferencePicker": {
+      "reason": "human-decision",
+      "note": "The owner picks what to attach to their own message."
+    },
+    "dialog features/chat/src/react/DockPastChats.tsx#DockPastChats": {
+      "tools": [
+        "chat.list",
+        "chat.history"
+      ]
+    },
+    "dialog features/chat/src/react/PastChats.tsx#PastChats": {
+      "tools": [
+        "chat.delete"
+      ]
+    },
+    "dialog features/documents/src/react/pdf/PdfSigningWorkspace.tsx#FinishSigning": {
+      "tools": [
+        "pdf.finish_signing"
+      ]
+    },
+    "dialog features/documents/src/react/pdf/PdfSigningWorkspace.tsx#ForgetAppearance": {
+      "reason": "human-signature",
+      "note": "The saved signature belongs to the owner, who removes it.",
+      "assistedBy": [
+        "pdf.start_signing"
+      ]
+    },
+    "dialog features/documents/src/react/pdf/PdfSigningWorkspace.tsx#WorkspaceDialogs": {
+      "reason": "transport",
+      "note": "Shared dialog frame; the components that use it are listed with their own actions."
+    },
+    "dialog features/documents/src/react/pdf/SignatureDialog.tsx#SignatureDialog": {
+      "reason": "human-signature",
+      "note": "The owner draws, types or uploads their signature.",
+      "assistedBy": [
+        "pdf.create_signature"
+      ]
+    },
+    "dialog features/documents/src/react/pdf/SigningFieldDialogs.tsx#EditSigningField": {
+      "tools": [
+        "pdf.update_field",
+        "pdf.remove_field"
+      ]
+    },
+    "dialog features/documents/src/react/pdf/SigningFieldDialogs.tsx#ApplySigningField": {
+      "tools": [
+        "pdf.apply_saved_signature",
+        "pdf.fill_fields"
+      ]
+    },
+    "dialog features/documents/src/react/pdf/signing-dialog.tsx#SigningDialog": {
+      "reason": "transport",
+      "note": "Shared dialog frame; the components that use it are listed with their own actions."
+    },
+    "dialog features/documents/src/react/pdfs/PdfsPage.tsx#EntryDialog": {
+      "tools": [
+        "pdf.rename",
+        "library.delete"
+      ]
+    },
+    "dialog features/documents/src/react/slides/AssetPicker.tsx#AssetPicker": {
+      "tools": [
+        "deck.update_slide"
+      ]
+    },
+    "dialog features/documents/src/react/slides/DeckTitleDialog.tsx#DeckTitleDialog": {
+      "tools": [
+        "deck.create",
+        "deck.rename"
+      ]
+    },
+    "dialog features/documents/src/react/slides/HtmlDeckTools.tsx#DeckStyleDialog": {
+      "tools": [
+        "deck.set_style"
+      ]
+    },
+    "dialog features/documents/src/react/slides/HtmlDeckTools.tsx#SlideMarkupDialog": {
+      "tools": [
+        "deck.save_markup",
+        "deck.capture"
+      ]
+    },
+    "dialog features/documents/src/react/slides/Presenter.tsx#Presenter": {
+      "tools": [
+        "deck.present"
+      ]
+    },
+    "dialog features/documents/src/react/slides/SlideModal.tsx#SlideModal": {
+      "reason": "transport",
+      "note": "Shared dialog frame; the components that use it are listed with their own actions."
+    },
+    "dialog features/extensions/src/react/Connectors.tsx#AddConnector": {
+      "tools": [
+        "integration.remove"
+      ]
+    },
+    "dialog features/extensions/src/react/ExternalMcpPanel.tsx#RemoveMcpSource": {
+      "tools": [
+        "integration.remove"
+      ]
+    },
+    "dialog features/extensions/src/react/PluginLayerViews.tsx#ConfirmDataAction": {
+      "tools": [
+        "plugin.remove",
+        "plugin.trashData"
+      ]
+    },
+    "dialog features/extensions/src/react/SkillImport.tsx#SkillGrant": {
+      "reason": "human-decision",
+      "note": "The owner grants a skill file or terminal access."
+    },
+    "dialog features/extensions/src/react/agent-plugins/ComputerUseSettings.tsx#SettingsDialog": {
+      "reason": "os-permission",
+      "note": "The owner grants desktop control to apps.",
+      "assistedBy": [
+        "computer.stop"
+      ]
+    },
+    "dialog features/extensions/src/react/skills/SkillDialogs.tsx#SkillReviewDialog": {
+      "tools": [
+        "skill.review",
+        "skill.create"
+      ],
+      "note": "Rejecting a proposal is the owner's decision."
+    },
+    "dialog features/extensions/src/react/skills/SkillDialogs.tsx#SkillHistoryDialog": {
+      "tools": [
+        "skill.history",
+        "skill.rollback",
+        "skill.export"
+      ]
+    },
+    "dialog features/library-media/src/react/files/CardActions.tsx#TrashDialog": {
+      "tools": [
+        "library.delete",
+        "files.delete"
+      ]
+    },
+    "dialog features/library-media/src/react/files/CardActions.tsx#EditDialog": {
+      "tools": [
+        "files.rename"
+      ]
+    },
+    "dialog features/library-media/src/react/ocr/ScanDialog.tsx#ScanDialog": {
+      "tools": [
+        "file.ocr",
+        "file.extract_fields",
+        "file.extract_table",
+        "file.saveExtraction"
+      ]
+    },
+    "dialog features/messaging-notify/src/react/messaging/MessagingSettings.tsx#CredentialDialog": {
+      "reason": "human-secret",
+      "note": "The owner types the channel credential.",
+      "assistedBy": [
+        "messaging.connections"
+      ]
+    },
+    "dialog features/notes-office/src/react/NoteEditor.tsx#NoteActions": {
+      "tools": [
+        "note.remove"
+      ]
+    },
+    "dialog features/notes-office/src/react/OfficePage.tsx#OfficeDialog": {
+      "tools": [
+        "doc.rename",
+        "sheet.rename",
+        "doc.trash",
+        "sheet.trash",
+        "doc.duplicate"
+      ]
+    },
+    "dialog features/notes-office/src/react/QuickNoteDetails.tsx#QuickNoteDetails": {
+      "tools": [
+        "note.links",
+        "note.backlinks"
+      ]
+    },
+    "dialog features/notes-office/src/react/stickies/StickiesBoard.tsx#StickiesBoard": {
+      "tools": [
+        "stickies.delete"
+      ]
+    },
+    "dialog features/secrets-vault/src/react/Secrets.tsx#SecretForm": {
+      "reason": "human-secret",
+      "note": "The owner types the credential value.",
+      "assistedBy": [
+        "secrets.requestCredential"
+      ]
+    },
+    "dialog features/secrets-vault/src/react/Secrets.tsx#SecretRow": {
+      "tools": [
+        "secrets.delete"
+      ],
+      "note": "Replacing the value is typed by the owner."
+    },
+    "dialog features/secrets-vault/src/react/api-keys/ApiKeysLauncher.tsx#ApiKeysDialog": {
+      "reason": "human-secret",
+      "note": "The owner types API keys here.",
+      "assistedBy": [
+        "secrets.requestCredential"
+      ]
+    },
+    "dialog features/secrets-vault/src/react/api-keys/KeyRow.tsx#RemoveKeyConfirmation": {
+      "tools": [
+        "secrets.delete"
+      ]
+    },
+    "dialog features/secrets-vault/src/react/passwords/LoginApprovalPrompt.tsx#Approval": {
+      "reason": "human-decision",
+      "note": "The owner allows or refuses a saved login on a site."
+    },
+    "dialog features/secrets-vault/src/react/passwords/LoginCsv.tsx#LoginCsvImport": {
+      "reason": "human-secret",
+      "note": "The file holds plain-text passwords that the owner chooses."
+    },
+    "dialog features/secrets-vault/src/react/passwords/LoginCsv.tsx#LoginCsvExport": {
+      "reason": "human-secret",
+      "note": "The export writes plain-text passwords."
+    },
+    "dialog features/secrets-vault/src/react/passwords/LoginForm.tsx#LoginForm": {
+      "reason": "human-secret",
+      "note": "The owner types the password.",
+      "assistedBy": [
+        "logins.save"
+      ]
+    },
+    "dialog features/secrets-vault/src/react/passwords/Passwords.tsx#Permissions": {
+      "reason": "human-decision",
+      "note": "The owner reviews and revokes which sites may use a login."
+    },
+    "dialog features/secrets-vault/src/react/passwords/Passwords.tsx#PasswordModal": {
+      "tools": [
+        "logins.delete"
+      ],
+      "note": "Adding or editing a login is typed by the owner."
+    },
+    "dialog features/tasks/src/react/board/TaskDetails.tsx#TaskRemoval": {
+      "tools": [
+        "task.delete"
+      ]
+    },
+    "dialog features/tasks/src/react/board/TaskEditor.tsx#TaskEditor": {
+      "tools": [
+        "task.create",
+        "task.update"
+      ]
+    },
+    "dialog features/tasks/src/react/board/TaskEditor.tsx#TaskEditorForm": {
+      "tools": [
+        "task.create",
+        "task.update"
+      ]
+    },
+    "dialog features/tasks/src/react/schedule/RecipePicker.tsx#RecipePicker": {
+      "tools": [
+        "schedule.previewRecipe",
+        "schedule.createFromRecipe"
+      ]
+    },
+    "dialog features/tasks/src/react/schedule/SchedulesPage.tsx#ScheduleActions": {
+      "tools": [
+        "schedule.delete"
+      ]
+    },
+    "dialog features/tasks/src/react/schedule/WatchesWorkspace.tsx#WatchDialog": {
+      "tools": [
+        "watch.create",
+        "watch.update"
+      ]
+    },
+    "dialog features/tasks/src/react/schedule/WatchesWorkspace.tsx#WatchRow": {
+      "tools": [
+        "watch.delete"
+      ]
+    },
+    "dialog features/tasks/src/react/schedule/editor.tsx#ScheduleEditor": {
+      "tools": [
+        "schedule.create",
+        "schedule.update"
+      ]
+    },
+    "dialog features/tasks/src/react/schedule/panels.tsx#Proposals": {
+      "reason": "human-decision",
+      "note": "The owner confirms or dismisses what was proposed."
+    },
+    "dialog features/views-design/src/react/playground/ChartNotesDialog.tsx#ChartNotesDialog": {
+      "tools": [
+        "visualization.saveCard",
+        "visualization.change"
+      ]
+    },
+    "dialog features/views-design/src/react/views/CollectionView.tsx#EditRecord": {
+      "tools": [
+        "collection.write"
+      ]
+    },
+    "dialog features/views-design/src/react/views/CustomPage.tsx#NewPage": {
+      "tools": [
+        "page.create"
+      ]
+    },
+    "dialog features/views-design/src/react/views/EffectApproval.tsx#EffectApproval": {
+      "reason": "human-decision",
+      "note": "The owner approves what a view asks to do."
+    },
+    "dialog features/views-design/src/react/views/PageDialog.tsx#PageDialog": {
+      "reason": "transport",
+      "note": "Shared dialog frame; the components that use it are listed with their own actions."
+    },
+    "dialog features/views-design/src/react/views/PageTransfer.tsx#ImportPage": {
+      "reason": "human-decision",
+      "note": "The owner reviews a page file before adding it."
+    },
+    "dialog features/views-design/src/react/views/PluginPageAccess.tsx#AccessReview": {
+      "tools": [
+        "page.pluginAccess"
+      ]
+    },
+    "dialog features/views-design/src/react/views/ViewEditor.tsx#ViewEditor": {
+      "tools": [
+        "view.place",
+        "view.update"
+      ]
+    },
+    "dialog plugins/agent/difm-calendar/src/react/editor.tsx#MoveTaskDialog": {
+      "tools": [
+        "calendar.moveTask"
+      ],
+      "plugin": "difm-calendar"
+    },
+    "dialog plugins/agent/meetings/src/react/MeetingApproval.tsx#MeetingApproval": {
+      "reason": "human-decision",
+      "note": "The owner approves a meeting action.",
+      "plugin": "meetings"
+    },
+    "dialog plugins/agent/meetings/src/react/RecordingDialog.tsx#RecordingDialog": {
+      "reason": "transport",
+      "note": "Shared dialog frame; the components that use it are listed with their own actions.",
+      "plugin": "meetings"
+    },
+    "dialog plugins/agent/meetings/src/react/recording-controls.tsx#TranscriptionChoice": {
+      "tools": [
+        "library.transcribe",
+        "library.transcriptionProviders"
+      ],
+      "plugin": "meetings"
+    },
+    "dialog plugins/agent/meetings/src/react/recording-controls.tsx#RecordingTranscription": {
+      "tools": [
+        "library.transcribe"
+      ],
+      "plugin": "meetings"
+    },
+    "dialog plugins/agent/meetings/src/react/recording-controls.tsx#DiscardRecordingDialog": {
+      "tools": [
+        "recording.discard"
+      ],
+      "plugin": "meetings"
+    }
+  }
+}

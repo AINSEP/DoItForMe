@@ -5,6 +5,7 @@ export * from './chat-approval-cards.js';
 export * from './chat-mcp-transport.js';
 export * from './chat-reply-stream.js';
 export * from './chat-run-projection.js';
+export * from './engine-failure.js';
 export * from './chat-run-watchdog.js';
 export * from './chat-run-stream.js';
 export * from './chat-live-document.js';

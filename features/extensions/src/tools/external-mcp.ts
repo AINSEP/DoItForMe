@@ -23,7 +23,7 @@ type TaskRead = (input: { runId: string }) => ObservedRead | undefined;
 type CredentialCall = (input: {
   call: Call[0]; source: Connection['source']; schema: unknown; readOnly: boolean;
   send(input: Call[0]): Promise<RemoteToolResult>; mcp: ExternalMcp; context: ToolExecutionContext;
-  options?: ToolExecutionOptions; check(): void;
+  options?: ToolExecutionOptions; check(): void; checkTarget(): void;
 }) => Promise<RemoteToolResult>;
 type ExternalToolHost = {
   observeRisk(risk: 'read' | 'write'): void;
@@ -37,7 +37,7 @@ function assertGrant({ mcp, connection, tool }: { mcp: ExternalMcp; connection: 
   const original = connection.tools.find(({ name }) => name === tool);
   const grant = advertised && current?.grantFor(advertised);
   if (!original || !grant || grant !== connection.grantFor(original) || current?.session !== connection.session) {
-    throw new ToolInputError({ message: 'This tool is unavailable or has no current grant. Check Integrations.' });
+    throw new ToolInputError({ message: 'This tool is unavailable or has no current grant. Check Connectors.' });
   }
 }
 
@@ -74,14 +74,18 @@ function bindExternalSession({ mcp, input, connection, externalWritesAllowed, co
   const { session, tools, source, grantFor } = connection;
   return { ...session, listTools: () => session.listTools(), close: (options) => session.close(options),
     callTool: (required, options) => {
-      const check = () => {
+      // Everything but the run's own liveness: a credential card can be answered after the run ended.
+      const checkTarget = () => {
         phone?.check();
-        context.signal.throwIfAborted();
         assertGrant({ mcp, connection, tool: required.name });
         assertWriteAllowed({ connection, tool: required.name, externalWritesAllowed });
         if (risk === 'write' && mcp.credentialRef({ id }) !== credential) {
           throw new ToolInputError({ message: 'The integration credential changed. Review a new request.' });
         }
+      };
+      const check = () => {
+        context.signal.throwIfAborted();
+        checkTarget();
       };
       if (receipt) { check(); return host.callTaskExternalRead({ connection, required, receipt }, options); }
       const descriptor = tools.find(({ name }) => name === required.name);
@@ -91,7 +95,7 @@ function bindExternalSession({ mcp, input, connection, externalWritesAllowed, co
         return session.callTool(call, { ...options, signal });
       };
       return credentialCall ? credentialCall({ call: required, source, schema: descriptor?.inputSchema,
-        readOnly: Boolean(descriptor && grantFor(descriptor) === 'read'), mcp, context, options: executionOptions, check, send }) : send(required);
+        readOnly: Boolean(descriptor && grantFor(descriptor) === 'read'), mcp, context, options: executionOptions, check, checkTarget, send }) : send(required);
     },
   };
 }
@@ -99,7 +103,7 @@ function bindExternalSession({ mcp, input, connection, externalWritesAllowed, co
 function externalTarget({ mcp, input, externalWritesAllowed, phone, host }: ExternalToolCall) {
   const { id, tool } = input;
   const connection = mcp.lookup({ id });
-  if (!connection) throw new ToolInputError({ message: 'This MCP server is unavailable. Check Integrations.' });
+  if (!connection) throw new ToolInputError({ message: 'This MCP server is unavailable. Check Connectors.' });
   assertGrant({ mcp, connection, tool });
   const selected = connection.tools.find(({ name }) => name === tool);
   const risk = selected && connection.grantFor(selected);

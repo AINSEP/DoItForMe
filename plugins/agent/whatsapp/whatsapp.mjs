@@ -39,6 +39,7 @@ export async function inspect({ credential }, signal) {
 }
 
 async function send(config, peer, content, signal) {
+  let failure = '';
   try {
     const response = await request({ config, path: '/messages', signal, body: {
       messaging_product: 'whatsapp', recipient_type: 'individual', to: peer.chatId, ...content,
@@ -55,7 +56,9 @@ async function send(config, peer, content, signal) {
       if (status === 429) return { kind: 'confirmed-no-effect' };
       if ([400, 401, 403, 404].includes(status)) return { kind: 'permanent-failure' };
     }
-  } catch {}
+  } catch (error) { failure = error instanceof Error ? error.name : 'Error'; }
+  // The app records a thrown send and reports it as uncertain. Only the error's class leaves the plugin.
+  if (failure) throw new Error(`WhatsApp send got no usable answer (${failure}).`);
   return { kind: 'uncertain' };
 }
 

@@ -1,0 +1,90 @@
+import assert from 'node:assert/strict';
+import { it, type TestContext } from 'node:test';
+import { JSDOM } from 'jsdom';
+import { act, type ComponentProps, type ReactNode } from 'react';
+import * as React from 'react';
+import { ChatUsagePanel, RoutePreview } from '@difm/extensions/react';
+import { loadLearningPage, type LearningUi } from '@difm/learning/react';
+
+const translate = (key: string) => key;
+
+async function mount(test: TestContext, node: ReactNode) {
+  const { window } = new JSDOM('<main></main>', { url: 'http://localhost' });
+  const { document } = window;
+  Object.assign(globalThis, { React, window, document, HTMLElement: window.HTMLElement, Element: window.Element,
+    Node: window.Node, FormData: window.FormData, IS_REACT_ACT_ENVIRONMENT: true });
+  const { createRoot } = await import('react-dom/client');
+  const host = document.querySelector('main')!;
+  const root = createRoot(host);
+  test.after(async () => {
+    await act(async () => root.unmount());
+    window.close();
+  });
+  await act(async () => root.render(node));
+  const press = async (name: string) => {
+    const target = [...host.querySelectorAll('button')].find((item) => item.textContent === name);
+    assert.ok(target, name);
+    await act(async () => target.click());
+  };
+  return { window, host, press };
+}
+
+it('offers to read chat usage again after a failed read', async (test) => {
+  let reads = 0;
+  const totals = { turns: 0, turnsWithoutTokens: 0, inputTokens: 0, outputTokens: 0, cachedTokens: 0, costTurns: 0, engines: [] };
+  const ui = { useT: () => translate, readUsage: async () => {
+    reads += 1;
+    if (reads === 1) throw new Error('offline');
+    return { today: totals, sevenDays: totals, thirtyDays: totals, chats: [], omittedChats: 0 };
+  } };
+  test.mock.method(console, 'error', () => undefined);
+  const view = await mount(test, <ChatUsagePanel ui={ui as unknown as Parameters<typeof ChatUsagePanel>[0]['ui']} />);
+  await act(async () => {
+    view.host.querySelector('details')!.open = true;
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  });
+  assert.match(view.host.querySelector('[role="alert"]')!.textContent!, /Could not read chat usage/u);
+  await view.press('Retry');
+  assert.match(view.host.textContent!, /Usage today/u);
+});
+
+it('previews a plugin route by the plugin name and takes one preview at a time', async (test) => {
+  let answer!: (value: unknown) => void;
+  const ui = { useT: () => translate, usePluginText: () => translate };
+  const plugins = [{ id: 'plugin-7f3a', name: 'weather', contributions: { displayName: 'Weather' } }];
+  const bridge = { run: () => new Promise((resolve) => { answer = resolve; }) };
+  const view = await mount(test, <RoutePreview
+    ui={ui as unknown as Parameters<typeof RoutePreview>[0]['ui']}
+    bridge={bridge as unknown as Parameters<typeof RoutePreview>[0]['bridge']}
+    usePluginChoicesHook={() => plugins as never} />);
+  await view.press('Preview');
+  const button = [...view.host.querySelectorAll('button')].find((item) => item.textContent === 'Preview')!;
+  assert.equal(button.disabled, true);
+  await act(async () => answer({ mode: 'plugin', target: 'plugin-7f3a', active: true, permission: 'ask' }));
+  assert.equal(button.disabled, false);
+  const result = view.host.querySelector('[role="status"]')!.textContent!;
+  assert.match(result, /Weather/u);
+  assert.doesNotMatch(result, /plugin-7f3a/u);
+});
+
+it('says what accepting a tidy-up does, and does not call it done while it waits', async (test) => {
+  const { default: LearningPage } = await loadLearningPage();
+  const event = { id: 'one', groupId: 'one', kind: 'curator', action: 'archived', targetKey: 'skill-1', beforeText: 'Old skill',
+    afterText: null, risk: 'risky', riskReasons: ['unused'], status: 'pending', trigger: 'curator', sourceRunId: null,
+    sourceConversationId: null, sourceMessageId: null, createdAt: 0, decidedAt: null, undoOf: null };
+  const learning = { page: { events: [event], nextOffset: null, pendingCount: 1 }, selected: event, selectedId: event.id,
+    tab: 'needs-review', query: '', offset: 0, busy: false, error: '' };
+  const ui = {
+    useT: () => translate,
+    useFormats: () => ({ t: translate, date: () => 'today' }),
+    useLearningView: () => learning,
+    PageHeading: ({ title }: { title: string }) => <h1>{title}</h1>,
+    EmptyState: ({ title }: { title: string }) => <p>{title}</p>,
+    IconButton: ({ label, icon: _icon, children, ...props }: ComponentProps<LearningUi['IconButton']>) =>
+      <button type="button" aria-label={label} {...props}>{children}</button>,
+    openPage: () => undefined,
+  };
+  const view = await mount(test, <LearningPage ui={ui as unknown as LearningUi} />);
+  assert.match(view.host.textContent!, /Accept to archive this skill/u);
+  assert.match(view.host.querySelector('.difm-learning-row')!.textContent!, /Archive suggested/u);
+});

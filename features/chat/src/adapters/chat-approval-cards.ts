@@ -153,7 +153,7 @@ async function askApproval(input: Ask, ports: Ports): Promise<boolean> {
 async function offerRetry({ turn, proposal, record }: Ask, { pending, changed, t, locale }: Ports, lifetime: AbortSignal, notice: ApprovalNotice) {
   const retryMs = 300_000;
   const signal = AbortSignal.any([lifetime, AbortSignal.timeout(retryMs)]);
-  if (signal.aborted || turn.terminal || pending.size) return false;
+  if (signal.aborted || turn.terminal || awaiting(pending, turn.threadId)) return false;
   const lang = locale();
   const uri: UIResourceUri = `${approvalUriPrefix}${notice.cardId}`;
   const spec = cardSpec(proposal, lang, t);
@@ -227,7 +227,7 @@ async function confirmApproval({ turn, proposal, record, notice, signal, selecti
       },
     }, { emitSurface: async ({ payload }) => {
       signal.throwIfAborted();
-      if (pending.size) throw new Error(t('Another approval is waiting in chat.'));
+      if (awaiting(pending, turn.threadId)) throw new Error(t('Another approval is waiting in chat.'));
       // A restart keeps the card's place in history but cannot revive the held-open call.
       record(notice.cardId, outcome(unavailable));
       pending.set(exchangeId, { ...notice, runId: () => turn.daemonRunId ?? turn.runId, signal, canRemember: Boolean(remember), title: spec.title, selection });
@@ -296,8 +296,13 @@ function decisionParams(answer: ApprovalAnswer['answer'], entry: Pending, t: Tex
   return { decision: 'confirm', choice: 'remember' };
 }
 
+// One card at a time in a chat. Other chats have their own.
+function awaiting(pending: Ports['pending'], conversationId: string) {
+  return [...pending.values()].some((entry) => entry.conversationId === conversationId);
+}
+
 function choiceNotice(turn: ChatAgUiTurn, signal: AbortSignal, pending: Ports['pending']) {
-  if (signal.aborted || turn.terminal || turn.owner !== 'app' || !turn.messageId || pending.size) return;
+  if (signal.aborted || turn.terminal || turn.owner !== 'app' || !turn.messageId || awaiting(pending, turn.threadId)) return;
   return { conversationId: turn.threadId, messageId: turn.messageId, cardId: randomUUID() };
 }
 
@@ -320,7 +325,7 @@ async function choose({ turn, proposal, record }: Choose, { t, locale, changed, 
   const binding = { toolId: approvalTool, principalId: turn.threadId };
   const exchange = surfaceExchanges.open({ binding, emit: async ({ payload }) => {
     signal.throwIfAborted();
-    if (pending.size) throw new Error(t('Another approval is waiting in chat.'));
+    if (awaiting(pending, turn.threadId)) throw new Error(t('Another approval is waiting in chat.'));
     record(notice.cardId, outcome(false));
     pending.set(exchange.id, { ...notice, signal, canRemember: false, choice: true, title });
     turn.approvalOpened(payload['resource']);
@@ -362,16 +367,16 @@ export function createChatApprovalCards({ changed = () => {}, locale = () => 'en
   }, { idleTtlMs: approvalLifetimeMs, maxLifetimeMs: approvalLifetimeMs });
   const pending = new Map<string, Pending>();
   const ports = { grants: chatApprovalGrants(), pending, surfaceExchanges, changed, locale, t };
-  const pendingNotice = () => {
-    const entry = pending.values().next().value;
-    if (entry && !entry.signal.aborted) return { conversationId: entry.conversationId, messageId: entry.messageId, cardId: entry.cardId, title: entry.title, ...(entry.retry ? { expired: true } : {}) };
-  };
+  const pendingSummaries = () => [...pending.values()].filter((entry) => !entry.signal.aborted)
+    .map(({ conversationId, messageId, cardId, title, retry }) => ({ conversationId, messageId, cardId, title, ...(retry ? { expired: true } : {}) }));
   return {
     ask: (input: Ask) => askApproval(input, ports),
     choose: (input: Choose) => choose(input, ports),
-    pending: (): ApprovalNotice | undefined => {
-      const notice = pendingNotice();
-      if (notice) return { conversationId: notice.conversationId, messageId: notice.messageId, cardId: notice.cardId, ...(notice.expired ? { expired: true } : {}) };
+    pending: (conversationId?: string): ApprovalNotice | undefined => {
+      const found = pendingSummaries().find((entry) => !conversationId || entry.conversationId === conversationId);
+      if (!found) return;
+      const { title: _title, ...notice } = found;
+      return notice;
     },
     pendingForRun: (runId: string) => {
       for (const [exchangeId, entry] of pending) {
@@ -380,7 +385,7 @@ export function createChatApprovalCards({ changed = () => {}, locale = () => 'en
         }
       }
     },
-    pendingSummary: pendingNotice,
+    pendingSummaries,
     answer: (input: ApprovalAnswer) => deliverDecision(input, ports),
     answerForRun: (input: ApprovalAnswer, runId: string) => {
       const entry = pending.get(input.answer[SURFACE_EXCHANGE_ID_PARAM]);

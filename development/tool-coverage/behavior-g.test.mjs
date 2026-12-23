@@ -461,10 +461,15 @@ test('Send synthetic notifications, navigate the bell, mark one read and retain 
     assert.equal(permission.host, 'browser');
     assert.equal(permission.settingsAvailable, false);
     assert.deepEqual(await invoke('notification.openSettings'), { opened: false });
+    // Quiet hours hold delivery back, so the result would depend on the time of day the test runs.
+    await invoke('notification.save', { preferences: { quietHours: null } });
     const current = await invoke('notification.test', { title: 'Coverage check arrived', body: 'Inventory is ready' });
     const decoy = await invoke('notification.test', { title: 'Coverage backup arrived', body: 'Leave this unread' });
-    const inbox = await get('notification.inbox');
     const matching = (result, id) => result.entries.find(({ event }) => event.id === id);
+    // Delivery can still rewrite an event (the browser host marks it inboxOnly), so snapshot only after both are delivered.
+    const inbox = await eventually(() => get('notification.inbox'), (result) => {
+      for (const { id } of [current, decoy]) assert.equal(matching(result, id)?.status, 'delivered');
+    }, 15_000);
     assert.equal(matching(inbox, current.id).event.body, 'Inventory is ready');
     assert.equal(matching(inbox, decoy.id).event.title, 'Coverage backup arrived');
     assert.ok(inbox.unread >= 2);
@@ -797,6 +802,24 @@ test('Request the credential dialog without asking the agent to enter or expose 
     await fixture.page.keyboard.press('Escape');
   }));
 
+test('Read every API key slot and its status without receiving any key material',
+  ['keys.status'], () => fixture.turn(async (turn) => {
+    const { get } = subject(turn);
+    const { keys } = await get('keys.status');
+    assert(keys.length > 0);
+    for (const key of keys) {
+      assert(['missing', 'saved', 'connected', 'invalid', 'noKey', 'unavailable'].includes(key.status), JSON.stringify(key));
+      for (const hidden of ['last4', 'credential', 'fields', 'value']) assert.equal(Object.hasOwn(key, hidden), false, hidden);
+    }
+  }));
+
+test('Read first-run setup progress and finish it without changing anything else',
+  ['workspace.setup.read', 'workspace.setup.complete'], () => fixture.turn(async (turn) => {
+    const { invoke, get } = subject(turn);
+    await invoke('workspace.setup.complete');
+    assert.deepEqual(await get('workspace.setup.read'), { complete: true });
+  }));
+
 test('Retry only the approved failed desktop delivery and preserve its neighbor',
   ['notification.retry'], () => withApprovals(async (turn) => {
     const { invoke, get } = subject(turn);
@@ -923,7 +946,7 @@ async function startReceiptServer() {
 }
 
 test('Check a real loopback integration, grant one read, call only that tool and trash only that source',
-  ['integration.list', 'integration.check', 'integration.grant', 'integration.listTools', 'integration.call', 'integration.remove'], async () => {
+  ['integration.add', 'connector.search', 'integration.signIn', 'integration.list', 'integration.check', 'integration.grant', 'integration.listTools', 'integration.call', 'integration.remove'], async () => {
     const server = await startReceiptServer();
     try {
       const [target, decoy] = await fixture.page.evaluate(async (url) => {
@@ -965,6 +988,17 @@ test('Check a real loopback integration, grant one read, call only that tool and
         });
         assert.match(JSON.stringify(read), /Coverage receipt for fixture-123/u);
         assert.deepEqual(server.receipts, [{ name: 'read_receipt', key: 'fixture-123' }]);
+        const added = await approvalCall(invoke('integration.add', { transport: 'http', url: server.url, label: 'Coverage added by assistant' }), 'confirm', (card) => {
+          assert.ok(card.includes(server.url));
+        });
+        assert.equal((await get('integration.list')).find(({ id }) => id === added.id).label, 'Coverage added by assistant');
+        assert.ok((await get('connector.search', { source: 'directory' })).listings.length > 0);
+        // A loopback HTTP server has no browser sign-in, so the approved command stops before opening one.
+        await assert.rejects(approvalCall(invoke('integration.signIn', { id: added.id }), 'confirm', (card) => {
+          assert.ok(card.includes(added.id));
+        }));
+        await approvalCall(invoke('integration.remove', { id: added.id }), 'confirm');
+        await assert.rejects(invoke('integration.add', { transport: 'stdio', command: 'node', args: ['--api-key=sk-proj-abcdefghijklmnopqrstuvwxyz0123456789'], label: 'Coverage key' }));
         await approvalCall(invoke('integration.remove', { id: target }), 'confirm',
           (card) => assert.match(card, /Move integration to Trash\?/u));
         assert.equal(await find(target), undefined);

@@ -10,6 +10,7 @@ type ReadResult<T> = { value?: T; error: string };
 
 function useDeckRead<T>(bridge: DecksBridge | undefined, read: (bridge: DecksBridge) => Promise<T>, fallback: string) {
   const [state, setState] = useState<ReadResult<T>>({ error: '' });
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!bridge) return;
     let active = true;
@@ -27,8 +28,9 @@ function useDeckRead<T>(bridge: DecksBridge | undefined, read: (bridge: DecksBri
     document.addEventListener('visibilitychange', resumed);
     refresh();
     return () => { active = false; off(); document.removeEventListener('visibilitychange', resumed); };
-  }, [bridge, read, fallback]);
-  return state;
+  }, [bridge, read, fallback, attempt]);
+  const retry = () => { setState({ error: '' }); setAttempt((current) => current + 1); };
+  return { ...state, retry };
 }
 
 function isDeckAddress(deck: SlideDeck | undefined, address: string) {

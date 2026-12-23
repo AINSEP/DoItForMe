@@ -20,17 +20,22 @@ function memoryTool<S extends z.ZodType>({ id, description, input, risk, example
 }) {
   const inputSchema = { ...z.toJSONSchema(input, { io: 'input' }), ...(example === undefined ? {} : { examples: [example] }) };
   return command({ id, description, input, inputSchema, example, risk, output: jsonOutput,
-    apply: (data, caller) => {
+    apply: async (data, caller) => {
       const { runId } = chatRun(caller);
-      try { return run({ data, runId }); }
+      try { return await run({ data, runId }); }
       catch (error) { throw forMemoryCommand(error); }
     },
   });
 }
 
 /** Lets the learning ledger decide whether a proposal applies now or waits for review. Bound after the tools are built. */
-export type MemoryProposalPolicy = (input: { draft: { text: string; kind: 'fact' | 'preference' | 'instruction'; conversationId: string }; runId: string }) =>
-  { status: 'applied' | 'pending' | 'duplicate' | 'blocked'; id?: string; learningId?: string; reason?: string };
+export type MemoryProposalPolicy = (input: { draft: { text: string; kind: 'fact' | 'preference' | 'instruction'; conversationId: string }; runId: string;
+  /** The chat this run answers, when there is one. */
+  chatId?: string;
+}) => Promise<{ status: 'applied' | 'pending' | 'duplicate' | 'blocked'; id?: string; learningId?: string; reason?: string }>;
+
+/** Said to the model so it cannot report a waiting memory as saved. */
+const waitingNote = 'Not saved yet: it is waiting in Needs review. Do not say it was saved.';
 
 // A preference the user asks to remember must reach new chats, so only an explicit this-chat proposal is scoped.
 function proposalConversation({ scope, runId, conversationForRun }: { scope: string; runId: string; conversationForRun?: (id: string) => string | undefined }) {
@@ -38,6 +43,11 @@ function proposalConversation({ scope, runId, conversationForRun }: { scope: str
   const conversationId = conversationForRun?.(runId);
   if (!conversationId) throw new ToolInputError({ message: 'This-chat scope requires an active conversation.' });
   return conversationId;
+}
+
+function proposalReply(result: { status: string; reason?: string }, scope: string) {
+  if (result.status === 'blocked') return { status: 'blocked', reason: result.reason, scope };
+  return { ...result, scope, ...(result.status === 'pending' && { note: waitingNote }) };
 }
 
 export function buildMemoryTools({ memory, changed, conversationForRun, policy }: {
@@ -52,14 +62,14 @@ export function buildMemoryTools({ memory, changed, conversationForRun, policy }
     memoryTool({
       id: 'memory.propose', input: memoryProposalInput, risk: 'local-reversible',
       example: { text: 'The user prefers vegetarian dinners.', kind: 'preference' },
-      description: 'Save or propose one lasting fact, preference, or instruction to memory.\nUse when: Remembering a concise, self-contained user fact, preference, or standing instruction across chats (plain facts/preferences save immediately with Undo in Learning when auto-save is on; items involving sending, approvals, money, or logins—or all proposals when auto-save is off—queue in Needs review).\nDon\'t use when: Storing passwords, tokens, or API keys — direct the user to Secrets instead; checking what is already saved — use memory.search instead; editing or deleting an existing memory — use memory.edit or memory.delete instead.\nArguments: text (required non-empty concise statement), kind (optional: "fact", "preference", or "instruction"; default "fact"), scope (optional: "everywhere" or "this-chat"; default "everywhere" — use "this-chat" only for instructions specific to the current conversation).\nReturns: Object containing status ("applied", "pending", "duplicate", or "blocked"), scope, and optional id, learningId, or reason.\nSide effects: Persists an accepted memory or queues a pending candidate in the memory/learning store and notifies listeners when pending. Saved instructions never grant tool permissions.\nFails when: Throws ToolInputError if text looks like a credential (MemoryCredentialError), violates memory input rules (MemoryInputError), or scope is "this-chat" without an active conversation; CommandRefusal with code INPUT on invalid arguments; BUSY while undoing; or UNAVAILABLE if disabled.\nKeywords: remember preference, save memory, store user fact. Examples: "Remember that I prefer vegetarian dinners"; "Save a standing preference for concise email replies".',
-      run: ({ data: { scope = 'everywhere', ...draft }, runId }) => {
+      description: 'Save or propose one lasting fact, preference, or instruction to memory.\nUse when: Remembering a concise, self-contained user fact, preference, or standing instruction across chats (saves immediately, with Undo in Learning, only when auto-save is on, the user typed this turn\'s message, and every word of the text comes from one sentence of it, so write it in the user\'s own words; everything else, including anything involving sending, approvals, money, or logins, waits in Needs review).\nDon\'t use when: Storing passwords, tokens, or API keys — direct the user to Secrets instead; checking what is already saved — use memory.search instead; editing or deleting an existing memory — use memory.edit or memory.delete instead.\nArguments: text (required non-empty concise statement), kind (optional: "fact", "preference", or "instruction"; default "fact"), scope (optional: "everywhere" or "this-chat"; default "everywhere" — use "this-chat" only for instructions specific to the current conversation).\nReturns: Object containing status ("applied" means saved; "pending" means waiting for the user, not saved; "duplicate"; or "blocked"), scope, and optional id, learningId, reason, or note.\nSide effects: Persists an accepted memory or queues a pending candidate in the memory/learning store and notifies listeners when pending. Saved instructions never grant tool permissions.\nFails when: Throws ToolInputError if text looks like a credential (MemoryCredentialError), violates memory input rules (MemoryInputError), or scope is "this-chat" without an active conversation; CommandRefusal with code INPUT on invalid arguments; BUSY while undoing; or UNAVAILABLE if disabled.\nKeywords: remember preference, save memory, store user fact. Examples: "Remember that I prefer vegetarian dinners"; "Save a standing preference for concise email replies".',
+      run: async ({ data: { scope = 'everywhere', ...draft }, runId }) => {
         const conversationId = proposalConversation({ scope, runId, conversationForRun });
-        const learned = policy?.()?.({ draft: { ...draft, conversationId }, runId });
-        if (learned) return learned.status === 'blocked' ? { status: 'blocked', reason: learned.reason, scope } : { ...learned, scope };
+        const learned = await policy?.()?.({ draft: { ...draft, conversationId }, runId, chatId: conversationForRun?.(runId) });
+        if (learned) return proposalReply(learned, scope);
         const result = memory.propose({ draft: { ...draft, conversationId }, runId });
         if (result.status === 'pending') changed();
-        return { ...result, scope };
+        return proposalReply(result, scope);
       },
     }),
   ];

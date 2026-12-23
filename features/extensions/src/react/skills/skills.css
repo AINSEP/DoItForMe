@@ -14,3 +14,4 @@
 .difm-skill-diff span { display: block; }
 .difm-skill-diff span[data-change="add"] { background: color-mix(in srgb, var(--success) 21%, transparent); }
 .difm-skill-diff span[data-change="remove"] { background: color-mix(in srgb, var(--danger) 21%, transparent); }
+.difm-skill-row > div { min-width: 0; overflow-wrap: anywhere; }

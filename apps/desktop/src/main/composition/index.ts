@@ -8,6 +8,7 @@ import { bindServiceShutdown } from './lifecycle.ts';
 import { stageChat } from './chat-runtime.ts';
 import { slices } from './manifest.ts';
 import { bindTasksChat } from './bridges/tasks-chat.ts';
+import { connectSkillChanges } from './bridges/skill-changes.ts';
 import { libraryDocumentChanged } from './bridges/library-documents.ts';
 import { chatApprovalHref } from '../../contracts/chat-approval.ts';
 import { viewChannels } from '../../contracts/views.ts';
@@ -21,6 +22,8 @@ import { bindEvalWorkspace } from './eval-workspace.ts';
 import type { ServicePorts } from './ports.ts';
 import { bindWorkspaceCredentials } from './bridges/vault-extensions.ts';
 import { bindDownloadCommands } from '../commands/downloads.ts';
+import { createDownloadReceipts } from '../download-receipts.ts';
+import { identifyLibraryFile } from './bridges/library-io.ts';
 import { wireAppData } from './bridges/admin-settings.ts';
 import { bindChatFiles } from './bridges/library-chat.ts';
 import { createDesktopIntegrations } from './integrations.ts';
@@ -68,7 +71,7 @@ export async function startServices(input: ServicePorts): Promise<CompositionSer
   const { apiKeys, credentialRequests, pluginSetup } = bindWorkspaceCredentials({ ...integrations, registry, messaging, report: diagnostics.record,
     health: [{ id: 'computer-use', check: (plugin) => plugin.contributions?.computerUse ? computer.setupIssue() : undefined }] });
   const notifications = slices.messagingNotify.wireDesktopNotifications({ ...ports, db, messaging, assertSender, registry, t: integrations.t });
-  const schedules = slices.schedules.startSchedules({ db, chats, historyReady, tasks, skills, createDocument: views.editors.createDocument, protectedChat: runs.protectedChat,
+  const schedules = slices.schedules.startSchedules({ db, chats, historyReady, tasks, skills, createDocument: views.editors.createDocument, protectedChats: runs.protectedChats,
     trash, packages, recipeToolAvailable: bindRecipeToolAvailability(mcp), call: mcp.callPlugin, notifications, feedReader: ports.feedReader, deliveryTargets: messaging.deliveryTargets, background: ports.background?.(values), engines: inventory.available, runEngine: bindScheduledEngine({ chat: () => ready, report: diagnostics.record }),
     report: diagnostics.record, changed: () => publishChange({ channel: scheduleChangedChannel }) }, { registry, t: integrations.t, schedulePower: ports.schedulePower });
   slices.libraryMedia.registerTranscriptionCommands({ registry, ...library, ...pluginTools, fixture: ports.transcriptionFixture });
@@ -83,13 +86,13 @@ export async function startServices(input: ServicePorts): Promise<CompositionSer
   const libraryIpc = registerWorkspaceSurfaces({ ...ports, dialog: integrations.dialog, db, registry, commands, assertSender, packages, mcp, secrets,
     cards, mcpRefs, pluginRefs, messaging, apiKeys, trash, tasks, tracker, memory, notes, library, schedules, pdf, pluginsChanged: pluginsUpdated, pluginSetup, fastApi, controlStore, scoped,
     keysChanged: slices.secretsVault.bindKeyChange({ selection, fastApi, inventory, publishChange }) });
-  const learning = slices.extensions.wireSkillLearning({ ipcMain, assertSender, registry, skills, packages, conversations, runs,
-    eventLog: historyReady, chat: () => ready, publishChange, pluginsChanged: pluginsUpdated });
-  const { chat, detachReaders } = approval.bindChat({ turnSettled: goals.chatSettled, canonicalPage: commands.canonicalPage, credentialRequests, openApproval: (notice) => navigate(chatApprovalHref(notice)),
-    ipcMain, assertSender, ready, registry, conversations, runs, historyReady, testAgentSelfApprove: ports.env['DIFM_TEST_AGENT_SELF_APPROVE'] === '1', report: diagnostics.record, search: chats.search, selection,
+  const learning = connectSkillChanges({ learning: selfLearning, skills, packages, changed: pluginsUpdated, skillLearning: slices.extensions.wireSkillLearning({ ipcMain, assertSender, registry, skills, packages, conversations, runs,
+    eventLog: historyReady, chat: () => ready, publishChange, pluginsChanged: pluginsUpdated, sharedFiles: library }) });
+  const { chat, detachReaders } = approval.bindChat({ turnSettled: goals.chatSettled, typed: selfLearning.service.typedMessage, canonicalPage: commands.canonicalPage, credentialRequests, openApproval: (notice) => navigate(chatApprovalHref(notice)),
+    ipcMain, assertSender, ready, registry, conversations, runs, historyReady, testAgentSelfApprove: ports.env['DIFM_TEST_AGENT_SELF_APPROVE'] === '1', report: diagnostics.record, search: chats.search, usage: chats.usage, selection,
     fastModelAvailable: fastApi.supports, files: chatFiles, references, trashChat: (id, caller) => { trash.move('chat', [id], caller); },
   }, integrations);
-  slices.admin.mountDashboard({ commands, db, chatDb: chats.db, tasks, notifications, calendar, actionItems: notes.actionItems, pendingChat: () => chat.pendingApprovalSummary(), report: diagnostics.record });
+  slices.admin.mountDashboard({ commands, db, chatDb: chats.db, tasks, notifications, calendar, actionItems: notes.actionItems, pendingChat: () => chat.pendingApprovalSummaries(), report: diagnostics.record });
   const close = bindShutdown({ ready, db, chats, inventory, mcp, runs, packages, libraryIpc, drainTasks, schedules, notifications,
     messaging, incoming, phone, learning: startSelfLearning({ chat: () => ready, available: inventory.available, selection: selection.read, learning: selfLearning, skills: learning }), browser, audio, stopTracker: tracker.stop, stopGoals: goals.stop, logger, closeBackups },
   { registry, ipcMain, assertSender, trash, values, changed: trashChanged, cleanup, logger, historyReady, report: diagnostics.record },
@@ -123,8 +126,16 @@ function bindStickyDesktop(store: CompositionServices['stickyDesktop']['store'],
     edit: (input: unknown) => registry.invoke('stickies.update', input, userCall()) };
 }
 
+function bindDownloadReceipts({ db, downloads, diagnostics }: Pick<Parameters<typeof createDownloadReceipts>[0], 'db'> & {
+  downloads: ServicePorts['downloads']; diagnostics: Awaited<ReturnType<typeof createDiagnostics>>;
+}) {
+  downloads?.bindReceipts(createDownloadReceipts({ db, identify: identifyLibraryFile,
+    report: (error) => diagnostics.record({ operation: 'downloads.receipt', error }) }));
+}
+
 function bindCommands(integrations: Awaited<ReturnType<typeof createDesktopIntegrations>>, diagnostics: Awaited<ReturnType<typeof createDiagnostics>>, ports: ServicePorts) {
   const bound = slices.bindTasks(integrations);
+  bindDownloadReceipts({ db: integrations.db, downloads: ports.downloads, diagnostics });
   bindDownloadCommands(bound.commands, ports.downloads);
   registerLocalAccess({ registry: bound.registry, values: integrations.values, host: ports.localAccess, changed: () => ports.publishChange({ channel: APP_DATA_CHANNELS.changed }) });
   bindDiagnosticsCommands({ registry: bound.registry, diagnostics, values: integrations.values });

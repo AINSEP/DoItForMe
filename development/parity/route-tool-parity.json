@@ -245,9 +245,10 @@
       ]
     },
     "ipc difm:api-keys:request/list": {
-      "reason": "gap",
-      "issue": "DIFM-AI-API-KEYS-REQUEST-LIST",
-      "note": "The private API Keys dialog lists masked credentials and provider status."
+      "tools": [
+        "keys.status"
+      ],
+      "note": "keys.status lists each key slot and its status without any part of a saved value."
     },
     "ipc difm:api-keys:request/remove": {
       "reason": "human-secret",
@@ -296,6 +297,11 @@
       ]
     },
     "ipc difm:app:change-chart/trash": {
+      "tools": [
+        "visualization.change"
+      ]
+    },
+    "ipc difm:app:change-chart/update": {
       "tools": [
         "visualization.change"
       ]
@@ -405,8 +411,10 @@
       ]
     },
     "ipc difm:backup:restore": {
-      "reason": "human-decision",
-      "note": "Owner stages a destructive workspace restore."
+      "tools": [
+        "workspace.backup.restoreLocal"
+      ],
+      "note": "Restores an unencrypted backup after the owner approves replacing their data. The owner enters the passphrase for an encrypted one."
     },
     "ipc difm:backup:schedule": {
       "tools": [
@@ -641,6 +649,18 @@
       ],
       "note": "Check companion readiness and get the official Chrome and Firefox installation link."
     },
+    "ipc difm:commands:invoke/connector.search": {
+      "tools": [
+        "connector.search"
+      ],
+      "note": "Searches the app directory and the public MCP registry."
+    },
+    "ipc difm:commands:invoke/integration.signIn": {
+      "tools": [
+        "integration.signIn"
+      ],
+      "note": "The assistant can start sign-in after approval; the owner signs in in the browser."
+    },
     "ipc difm:commands:invoke/chat.saveReferences": {
       "reason": "human-decision",
       "note": "Grant access only after the owner selects the references.",
@@ -738,11 +758,17 @@
     "ipc difm:commands:invoke/playground.canvas.move": {
       "tools": ["playground.canvas.move"]
     },
+    "ipc difm:commands:invoke/playground.canvas.redo": {
+      "tools": ["playground.canvas.redo"]
+    },
     "ipc difm:commands:invoke/playground.canvas.remove": {
       "tools": ["playground.canvas.remove"]
     },
     "ipc difm:commands:invoke/playground.canvas.restore": {
       "tools": ["playground.canvas.restore"]
+    },
+    "ipc difm:commands:invoke/playground.canvas.undo": {
+      "tools": ["playground.canvas.undo"]
     },
     "ipc difm:commands:invoke/visualization.open": {
       "tools": ["visualization.open"]
@@ -899,9 +925,9 @@
       "note": "Change notification for the Computer Use settings."
     },
     "ipc difm:computer-use:request/apps": {
-      "reason": "gap",
-      "issue": "DIFM-AI-COMPUTER-USE-REQUEST-APPS",
-      "note": "Inspect or configure the local computer-control provider in Settings."
+      "tools": [
+        "computer.available_apps"
+      ]
     },
     "ipc difm:computer-use:request/audit": {
       "tools": [
@@ -911,16 +937,16 @@
     "ipc difm:computer-use:request/provider": {
       "reason": "gap",
       "issue": "DIFM-AI-COMPUTER-USE-REQUEST-PROVIDER",
-      "note": "Inspect or configure the local computer-control provider in Settings."
+      "note": "computer.state reads the selected driver. Changing the driver is still UI only."
     },
     "ipc difm:computer-use:request/start": {
       "reason": "os-permission",
       "note": "The owner selects the apps to grant and starts computer control."
     },
     "ipc difm:computer-use:request/state": {
-      "reason": "gap",
-      "issue": "DIFM-AI-COMPUTER-USE-REQUEST-STATE",
-      "note": "Inspect or configure the local computer-control provider in Settings."
+      "tools": [
+        "computer.state"
+      ]
     },
     "ipc difm:computer-use:request/stop": {
       "tools": [
@@ -1089,8 +1115,10 @@
       ]
     },
     "ipc difm:library:request/extract-save": {
-      "reason": "human-decision",
-      "note": "Human review and save of extracted values."
+      "tools": [
+        "file.saveExtraction"
+      ],
+      "note": "Saves extracted values after the owner approves them."
     },
     "ipc difm:library:request/extract-table": {
       "tools": [
@@ -1191,10 +1219,8 @@
       "note": "The owner reviews or revokes password-fill approvals."
     },
     "ipc difm:logins:request/delete": {
-      "reason": "human-secret",
-      "note": "Use the private Passwords workspace to manage saved credentials.",
-      "assistedBy": [
-        "logins.save"
+      "tools": [
+        "logins.delete"
       ]
     },
     "ipc difm:logins:request/export": {
@@ -1246,19 +1272,22 @@
       ]
     },
     "ipc difm:mcp:add/http": {
-      "reason": "gap",
-      "issue": "DIFM-AI-MCP-ADD-HTTP",
-      "note": "Owner sets up integrations."
+      "note": "Adds a server after the owner approves its address.",
+      "tools": [
+        "integration.add"
+      ]
     },
     "ipc difm:mcp:add/stdio": {
-      "reason": "gap",
-      "issue": "DIFM-AI-MCP-ADD-STDIO",
-      "note": "Owner sets up integrations."
+      "note": "Adds a local server after the owner approves its command.",
+      "tools": [
+        "integration.add"
+      ]
     },
     "ipc difm:mcp:check": {
-      "reason": "gap",
-      "issue": "DIFM-AI-MCP-CHECK",
-      "note": "Owner checks integration readiness."
+      "note": "Runs the same live connection check after approval.",
+      "tools": [
+        "integration.check"
+      ]
     },
     "ipc difm:mcp:credential": {
       "note": "Human-only credential flow where offered by a tool.",
@@ -1278,9 +1307,10 @@
       ]
     },
     "ipc difm:mcp:remove": {
-      "reason": "gap",
-      "issue": "DIFM-AI-MCP-REMOVE",
-      "note": "Owner controls integration removal."
+      "note": "Moves the same server to Trash, or disconnects a plugin account after approval.",
+      "tools": [
+        "integration.remove"
+      ]
     },
     "ipc difm:memory:changed": {
       "reason": "transport",
@@ -1322,9 +1352,10 @@
       "note": "Owner connects credentials."
     },
     "ipc difm:messaging:request/disconnect": {
-      "reason": "gap",
-      "issue": "DIFM-AI-MESSAGING-REQUEST-DISCONNECT",
-      "note": "Owner disconnects the account."
+      "tools": [
+        "messaging.disconnect"
+      ],
+      "note": "Removes the pairing and stored credential after the owner approves it."
     },
     "ipc difm:messaging:request/list": {
       "tools": [
@@ -1332,9 +1363,10 @@
       ]
     },
     "ipc difm:messaging:request/pair": {
-      "reason": "gap",
-      "issue": "DIFM-AI-MESSAGING-REQUEST-PAIR",
-      "note": "Owner pairs a recipient."
+      "tools": [
+        "messaging.pair"
+      ],
+      "note": "Creates a pairing code; the owner copies it from Messaging settings."
     },
     "ipc difm:messaging:request/status": {
       "tools": [
@@ -1343,9 +1375,10 @@
       "note": "Reports connection and pairing status without pairing codes."
     },
     "ipc difm:messaging:request/unpair": {
-      "reason": "gap",
-      "issue": "DIFM-AI-MESSAGING-REQUEST-UNPAIR",
-      "note": "Owner unpairs a recipient."
+      "tools": [
+        "messaging.unpair"
+      ],
+      "note": "Removes the paired recipient."
     },
     "ipc difm:notes:backlinks": {
       "tools": [
@@ -1615,9 +1648,9 @@
       ]
     },
     "ipc difm:plugins:control-settings/get": {
-      "reason": "gap",
-      "issue": "DIFM-AI-PLUGINS-CONTROL-SETTINGS-GET",
-      "note": "Read plugin control settings and device inventory in Settings."
+      "tools": [
+        "plugin.controlSettings.get"
+      ]
     },
     "ipc difm:plugins:control-settings/grant": {
       "reason": "human-decision",
@@ -1627,9 +1660,9 @@
       ]
     },
     "ipc difm:plugins:control-settings/inventory": {
-      "reason": "gap",
-      "issue": "DIFM-AI-PLUGINS-CONTROL-SETTINGS-INVENTORY",
-      "note": "Read plugin control settings and device inventory in Settings."
+      "tools": [
+        "plugin.controlSettings.inventory"
+      ]
     },
     "ipc difm:plugins:file": {
       "tools": [
@@ -1660,9 +1693,10 @@
       ]
     },
     "ipc difm:plugins:preview": {
-      "reason": "gap",
-      "issue": "DIFM-AI-PLUGINS-PREVIEW",
-      "note": "User previews a package before allowing installation."
+      "tools": [
+        "plugin.previewFile"
+      ],
+      "note": "The assistant previews a ZIP already in Library; picking a file from disk stays with the user."
     },
     "ipc difm:plugins:preview-bundled": {
       "tools": [
@@ -1866,6 +1900,10 @@
       "reason": "human-secret",
       "note": "Private human-only credential card submission."
     },
+    "ipc difm:secrets:card-status": {
+      "reason": "transport",
+      "note": "Lets an in-chat credential card ask whether it can still be answered."
+    },
     "ipc difm:secrets:create": {
       "note": "Starts a human-only credential form where applicable.",
       "tools": [
@@ -1889,9 +1927,9 @@
       "note": "Owner rotates a saved value."
     },
     "ipc difm:setup:complete": {
-      "reason": "gap",
-      "issue": "DIFM-AI-SETUP-COMPLETE",
-      "note": "First-run setup wizard state."
+      "tools": [
+        "workspace.setup.complete"
+      ]
     },
     "ipc difm:setup:engines": {
       "tools": [
@@ -1900,9 +1938,9 @@
       "note": "Settings and first-run setup share the same local engine status check."
     },
     "ipc difm:setup:read": {
-      "reason": "gap",
-      "issue": "DIFM-AI-SETUP-READ",
-      "note": "First-run setup wizard state."
+      "tools": [
+        "workspace.setup.read"
+      ]
     },
     "ipc difm:sheets:request/list": {
       "note": "Searches shared or current-chat spreadsheets.",
@@ -1948,14 +1986,22 @@
       "note": "Accepting a proposal saves a skill. In chat the assistant saves a new skill with skill.create after the owner approves it."
     },
     "ipc difm:skills:request/archive": {
-      "reason": "gap",
-      "issue": "DIFM-AI-SKILLS-REQUEST-ARCHIVE",
-      "note": "This reviewed skill workflow action is available to the owner in Chat or Skills."
+      "tools": [
+        "skill.archive"
+      ],
+      "note": "Retires a saved skill after the owner approves it."
+    },
+    "ipc difm:skills:request/export": {
+      "tools": [
+        "skill.export"
+      ],
+      "note": "Share as a file, on a learned skill's version history."
     },
     "ipc difm:skills:request/history": {
-      "reason": "gap",
-      "issue": "DIFM-AI-SKILLS-REQUEST-HISTORY",
-      "note": "This reviewed skill workflow action is available to the owner in Chat or Skills."
+      "tools": [
+        "skill.history"
+      ],
+      "note": "Reads the versions of a saved skill."
     },
     "ipc difm:skills:request/list": {
       "tools": [
@@ -1964,33 +2010,36 @@
       "note": "Lists saved skill names and their enabled state."
     },
     "ipc difm:skills:request/mark": {
-      "reason": "gap",
-      "issue": "DIFM-AI-SKILLS-REQUEST-MARK",
-      "note": "This reviewed skill workflow action is available to the owner in Chat or Skills."
+      "tools": [
+        "skill.mark"
+      ]
     },
     "ipc difm:skills:request/reject": {
       "reason": "human-decision",
       "note": "This reviewed skill workflow action is available to the owner in Chat or Skills."
     },
     "ipc difm:skills:request/restore": {
-      "reason": "gap",
-      "issue": "DIFM-AI-SKILLS-REQUEST-RESTORE",
-      "note": "This reviewed skill workflow action is available to the owner in Chat or Skills."
+      "tools": [
+        "skill.restore"
+      ],
+      "note": "Restores an archived skill after the owner approves it."
     },
     "ipc difm:skills:request/review": {
-      "reason": "gap",
-      "issue": "DIFM-AI-SKILLS-REQUEST-REVIEW",
-      "note": "This reviewed skill workflow action is available to the owner in Chat or Skills."
+      "tools": [
+        "skill.review"
+      ],
+      "note": "Reads what a pending proposal would change."
     },
     "ipc difm:skills:request/rollback": {
-      "reason": "gap",
-      "issue": "DIFM-AI-SKILLS-REQUEST-ROLLBACK",
-      "note": "This reviewed skill workflow action is available to the owner in Chat or Skills."
+      "tools": [
+        "skill.rollback"
+      ],
+      "note": "Brings back an earlier version after the owner approves it."
     },
     "ipc difm:skills:request/status": {
-      "reason": "gap",
-      "issue": "DIFM-AI-SKILLS-REQUEST-STATUS",
-      "note": "This reviewed skill workflow action is available to the owner in Chat or Skills."
+      "tools": [
+        "skill.status"
+      ]
     },
     "ipc difm:stickies:window-changed": {
       "reason": "transport",
@@ -2157,9 +2206,10 @@
       "note": "Saved-view change notification."
     },
     "ipc difm:views:request/action": {
-      "reason": "gap",
-      "issue": "DIFM-AI-VIEWS-REQUEST-ACTION",
-      "note": "User action on an existing configured binding."
+      "tools": [
+        "page.run_action"
+      ],
+      "note": "Link opening and simulated effects needing the on-page approval card stay with the user."
     },
     "ipc difm:views:request/create": {
       "tools": [
@@ -2213,9 +2263,10 @@
       ]
     },
     "ipc difm:views:request/editorPatch/doc.import": {
-      "reason": "gap",
-      "issue": "DIFM-AI-VIEWS-REQUEST-EDITORPATCH-DOC-IMPORT",
-      "note": "The editor handles this direct document or grid operation."
+      "tools": [
+        "doc.import_files"
+      ],
+      "note": "Imports into a new or existing document instead of replacing it in place."
     },
     "ipc difm:views:request/editorPatch/doc.insert": {
       "tools": [
@@ -2255,12 +2306,12 @@
     "ipc difm:views:request/editorPatch/sheet.capture": {
       "reason": "gap",
       "issue": "DIFM-AI-VIEWS-REQUEST-EDITORPATCH-SHEET-CAPTURE",
-      "note": "The editor handles this direct document or grid operation."
+      "note": "The editor saves the whole grid. Agent sheet tools set ranges, add rows, sheets and charts and set number formats, but cannot delete rows or columns, merge cells, style cells or size columns."
     },
     "ipc difm:views:request/editorPatch/sheet.edit": {
-      "reason": "gap",
-      "issue": "DIFM-AI-VIEWS-REQUEST-EDITORPATCH-SHEET-EDIT",
-      "note": "The editor handles this direct document or grid operation."
+      "tools": [
+        "sheet.set_range"
+      ]
     },
     "ipc difm:views:request/editorPatch/sheet.format": {
       "tools": [
@@ -2356,9 +2407,9 @@
       ]
     },
     "ipc difm:views:request/pageExport": {
-      "reason": "gap",
-      "issue": "DIFM-AI-VIEWS-REQUEST-PAGEEXPORT",
-      "note": "Owner chooses where to export a page."
+      "tools": [
+        "page.export"
+      ]
     },
     "ipc difm:views:request/pageImport": {
       "reason": "human-decision",
@@ -2441,9 +2492,9 @@
       ]
     },
     "ipc difm:views:request/pluginPages": {
-      "reason": "gap",
-      "issue": "DIFM-AI-VIEWS-REQUEST-PLUGINPAGES",
-      "note": "Lists reviewed plugin pages for the owner's page picker."
+      "tools": [
+        "page.plugin_pages"
+      ]
     },
     "ipc difm:views:request/recordWrite/create": {
       "tools": [
@@ -2482,9 +2533,9 @@
       "note": "Refresh data resolves the configured bindings on the current revision. Chat can resolve and inspect the same bindings."
     },
     "ipc difm:views:request/save": {
-      "reason": "gap",
-      "issue": "DIFM-AI-VIEWS-REQUEST-SAVE",
-      "note": "User explicitly saves a live view."
+      "tools": [
+        "page.manage"
+      ]
     },
     "ipc difm:views:request/templateInstall": {
       "tools": [
@@ -2743,20 +2794,36 @@
         "files.label.remove"
       ]
     },
-    "route /integrations": {
-      "note": "Discovery is scoped to granted tools. Setup is owner-controlled.",
+    "route /connectors": {
+      "note": "Searching and listing are reads; adding and sign-in ask the owner first.",
       "tools": [
+        "connector.search",
+        "integration.add",
+        "integration.signIn",
+        "integration.list",
         "list_external_mcp_tools"
       ]
     },
-    "route /integrations?tab=always-allow": {
+    "route /connectors?tab=add": {
       "note": "Switches tabs on the workspace page already open for this chat turn.",
       "tools": [
         "workspace_select_section"
       ]
     },
-    "route /integrations?tab=external-mcp": {
+    "route /connectors?tab=always-allow": {
       "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
+    "route /connectors?tab=external-mcp": {
+      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
+    "route /integrations": {
+      "note": "Shows previews of the workspace MCP server and webhooks.",
       "tools": [
         "workspace_select_section"
       ]
@@ -2789,6 +2856,11 @@
     "ipc difm:commands:invoke/learning.undo": {
       "tools": [
         "learning.undo"
+      ]
+    },
+    "ipc difm:commands:invoke/learning.undo_group": {
+      "tools": [
+        "learning.undo_group"
       ]
     },
     "ipc difm:commands:invoke/learning.edit": {
@@ -2827,6 +2899,8 @@
         "learning.feed",
         "learning.get",
         "learning.undo",
+        "learning.undo_group",
+        "learning.curate",
         "learning.edit",
         "learning.decide",
         "learning.settings.get",
@@ -3106,6 +3180,8 @@
         "playground.canvas.move",
         "playground.canvas.remove",
         "playground.canvas.restore",
+        "playground.canvas.undo",
+        "playground.canvas.redo",
         "visualization.saveCard"
       ]
     },
@@ -4167,6 +4243,21 @@
       "reason": "human-secret",
       "note": "Owner submits the channel credential using the private Settings form."
     },
+    "ipc difm:commands:invoke/messaging.draft.list": {
+      "tools": [
+        "messaging.draft.list"
+      ]
+    },
+    "ipc difm:commands:invoke/messaging.draft.edit": {
+      "tools": [
+        "messaging.draft.edit"
+      ]
+    },
+    "ipc difm:commands:invoke/messaging.draft.cancel": {
+      "tools": [
+        "messaging.draft.cancel"
+      ]
+    },
     "ipc difm:commands:invoke/phone.detail": {
       "tools": [
         "phone.detail"
@@ -4280,6 +4371,11 @@
         "deck.create"
       ]
     },
+    "ipc difm:commands:invoke/deck.import": {
+      "tools": [
+        "deck.import"
+      ]
+    },
     "ipc difm:commands:invoke/deck.export": {
       "tools": [
         "deck.export"
@@ -4334,6 +4430,12 @@
       "tools": [
         "deck.undo"
       ]
+    },
+    "ipc difm:commands:invoke/chat.usage": {
+      "tools": [
+        "chat.usage"
+      ],
+      "note": "Settings, AI agent: the closed Chat usage section reads the same totals."
     },
     "ipc difm:commands:invoke/diagnostics.memory.get": {
       "tools": ["diagnostics.memory.get"],

@@ -180,6 +180,7 @@ export async function deliver({ credential, peer, text, context }, signal) {
   if (!snowflake(peer?.userId) || !snowflake(channel) || (!dm && !config.channelIds.includes(channel)) ||
       typeof text !== 'string' || !text.trim() || text.length > 1800 ||
       (context !== undefined && !snowflake(context))) return { kind: 'permanent-failure' };
+  let failure = '';
   try {
     const { status, data } = await request({ config, path: `/channels/${channel}/messages`, signal, body: {
       content: text, allowed_mentions: { parse: [], replied_user: false }, flags: 4,
@@ -190,6 +191,8 @@ export async function deliver({ credential, peer, text, context }, signal) {
     if (snowflake(data?.id) && data.channel_id === channel) {
       return { kind: 'delivered', messageId: data.id, confirmation: 'accepted' };
     }
-  } catch {}
+  } catch (error) { failure = error instanceof Error ? error.name : 'Error'; }
+  // The app records a thrown send and reports it as uncertain. Only the error's class leaves the plugin.
+  if (failure) throw new Error(`Discord send got no usable answer (${failure}).`);
   return { kind: 'uncertain' };
 }

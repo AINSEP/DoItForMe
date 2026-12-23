@@ -30,6 +30,7 @@ import type { ChatAgUiTurn } from './chat-ag-ui-turn.ts';
 import type { AutoPluginTurn } from './composition/bridges/extensions-adapters.ts';
 import type { CredentialRequests } from './composition/bridges/vault-chat.ts';
 import { credentialPrincipalId } from './composition/bridges/vault-chat.ts';
+import { engineGoneNotice } from './composition/bridges/chat-adapters.ts';
 
 export interface ChatPorts {
   report?: ChatFailureReporter;
@@ -47,6 +48,8 @@ export interface ChatPorts {
   fastModelAvailable?: (model?: string) => boolean;
   /** Called after a chat turn finishes (not when stopped), so a chat goal can check its outcome. */
   turnSettled?: (input: { conversationId: string }) => void;
+  /** Records that the person typed this message in the app, not a phone or paired channel. */
+  typed?: (messageId: string) => void;
 }
 
 async function prepareChatAttachments({ input, conversationId, files, approved }: {
@@ -58,9 +61,12 @@ async function prepareChatAttachments({ input, conversationId, files, approved }
   return files.prepare({ conversationId, references, approved, agentId: input.agentId });
 }
 
-type ChatTurnPorts = Pick<ChatPorts, 'conversations' | 'runs' | 'files' | 'references'>;
+type ChatTurnPorts = Pick<ChatPorts, 'conversations' | 'runs' | 'files' | 'references' | 'typed'>;
 
-async function prepareConversationTurn({ input, conversations, files, references }: ChatTurnPorts & { input: ChatStart }) {
+/** Typed means written in the app's own composer: the mark alone is not enough from a phone or channel. */
+const typedByPerson = (input: ChatStart, owner: string) => owner === 'app' && input.typed === true;
+
+async function prepareConversationTurn({ input, conversations, files, references, typed, byPerson }: ChatTurnPorts & { input: ChatStart; byPerson: boolean }) {
   const conversationId = input.conversationId ?? (await conversations.create({})).id;
   const messageId = input.messageId ?? randomUUID();
   const history = previousMessages({ messages: await conversations.loadMessages({ conversationId }), messageId });
@@ -69,6 +75,7 @@ async function prepareConversationTurn({ input, conversations, files, references
   try {
     await conversations.saveMessage({ conversationId, message: { id: messageId, role: 'user', content: input.prompt,
       attachments: prepared?.files, secretRedaction: input.secretRedaction } });
+    if (byPerson) typed?.(messageId);
     const referenceText = attachmentContext(prepared);
     const surfaces = existingSurfaceContext({ history });
     const priorAttachments = recentAttachmentRefs({ history });
@@ -191,7 +198,7 @@ type AttemptOutcome = Parameters<ChatAgUiTurn['finish']>[0] | { retry: true };
 
 function settleForcedRun({ chat, runId, reply, ports }: { chat: DesktopChat; runId: string; reply: Reply; ports: ChatPorts }) {
   const status = reply.status === 'canceled' ? 'cancelled' : reply.status;
-  void chat.host.lifecycle.cancel({ runId, reason: 'DIFM settled the reply.' })
+  void chat.host.lifecycle.cancel({ runId, reason: 'Do It For Me settled the reply.' })
     .then(() => chat.finishRun({ runId, status, code: null, signal: null, resumable: false })).catch(logChatWriteError(ports));
 }
 
@@ -203,10 +210,17 @@ async function showRequestedCredential({ requests, reply, turn, signal, report }
   await appendCredentialCards({ requests, reply, turn, signal, report, destinations: async () => [await requests.resolveInput(JSON.parse(input))] });
 }
 
+/** How the turn ended. `acted` says something already ran, so this request must not simply be sent again. */
+function settledOutcome({ status, events }: Reply, acted: boolean): AttemptOutcome {
+  const notice = events.find((entry) => entry.kind === 'status');
+  return { status, ...(notice ? { message: notice.label } : {}), ...(acted && { acted }) };
+}
+
 async function streamChat({ chat, turn, ports, signal, agentPlugins, resumeSessionId }: ChatAttempt, link: RunLink, commandStarted: () => boolean) {
   const { runId, agentId } = link;
   let sessionId: string | undefined;
   let activity = false;
+  let toolRan = false;
   let resolve!: (outcome: AttemptOutcome) => void;
   let reject!: (error: unknown) => void;
   const outcome = new Promise<AttemptOutcome>((done, fail) => { resolve = done; reject = fail; });
@@ -220,6 +234,7 @@ async function streamChat({ chat, turn, ports, signal, agentPlugins, resumeSessi
     observe: (event) => {
       sessionId = sessionFromEvent({ event }) ?? sessionId;
       if (event.kind === 'agent' && ['tool_use', 'tool_result', 'a2ui', 'mcp-ui', 'text_delta'].includes(event.payload.type)) activity = true;
+      toolRan ||= event.kind === 'agent' && event.payload.type.startsWith('tool_');
       deliverAgentEvent({ event, turn });
     },
     finish: async (reply, forced) => {
@@ -232,8 +247,7 @@ async function streamChat({ chat, turn, ports, signal, agentPlugins, resumeSessi
         await showRequestedCredential({ requests, reply, turn, signal, report: ports.report });
         await saveReply({ ...ports, link, sessionId: forced ? undefined : sessionId,
           reply: { ...reply, events: [...agentPlugins?.usageEvents() ?? [], ...reply.events] } });
-        const notice = reply.events.find((entry) => entry.kind === 'status');
-        resolve({ status: reply.status, ...(notice ? { message: notice.label } : {}) });
+        resolve(settledOutcome(reply, toolRan || commandStarted()));
       } catch (error) { reject(error); }
       finally {
         if (forced) settleForcedRun({ chat, runId, reply, ports });
@@ -248,7 +262,7 @@ function logChatWriteError(ports: ChatPorts, operation = 'chat.persist') {
 }
 
 function assertChatEngine(chat: DesktopChat, { agentId, model }: AgentSelection) {
-  if (!chat.isAgentInstalled({ id: agentId })) throw new Error('The selected agent is no longer available.');
+  if (!chat.isAgentInstalled({ id: agentId })) throw new Error(engineGoneNotice);
   if (agentId === fastApiId && !chat.supportsFastModel?.(model)) throw new Error('Choose a preset with a saved API key.');
 }
 
@@ -310,7 +324,7 @@ async function executeChat({ ports, input, turn, signal, ask, choose }: { ports:
   const { agentPlugins, forgetPlugins } = pluginTurn({ chat, turn, ask, signal });
   let prepared: PreparedTurn | undefined;
   try {
-    prepared = await prepareConversationTurn({ input, ...ports });
+    prepared = await prepareConversationTurn({ input, ...ports, byPerson: typedByPerson(input, turn.owner) });
     const attempt = { chat, input, ports, turn, signal, agentPlugins, ask, choose, prepared };
     const binding = await resumeFor(attempt);
     const outcome = await runChatAttempt({ ...attempt, ...binding }, receivedAt);
@@ -336,7 +350,7 @@ async function executeCredentialTurn({ ports, input, turn, signal }: {
   await ports.runs?.drain();
   signal.throwIfAborted();
   const { conversationId, agentId } = input;
-  const { prepared } = await prepareConversationTurn({ input, ...ports });
+  const { prepared } = await prepareConversationTurn({ input, ...ports, byPerson: false });
   const reply: Reply = { content: input.secretRedaction
     ? 'I removed a credential from your message. Enter the value in the secure card to save it.' : '', events: [], status: 'succeeded' };
   if (reply.content) turn.project({ kind: 'text', text: reply.content });
@@ -366,7 +380,7 @@ async function appendCredentialCards({ requests, reply, turn, signal, destinatio
           if (event) { reply.events.push(event); turn.project(event); }
         } },
       });
-      if (result.status === 'closed' || result.status === 'failed') break;
+      if (result.status === 'closed' || result.status === 'failed' || result.status === 'expired') break;
     }
   } catch (error) {
     report?.({ operation: 'chat.credentialCard', error });

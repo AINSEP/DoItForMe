@@ -34,6 +34,7 @@ export const slidesEs = {
   'Opening deck…': 'Abriendo presentación…',
   'Slide navigation': 'Navegación de diapositivas',
   'Open in Slides': 'Abrir en Diapositivas',
+  'Could not open as slides: {names}. The files are still in the Library.': 'No se pudieron abrir como diapositivas: {names}. Los archivos siguen en la biblioteca.',
   'Undo deck change': 'Deshacer cambio en la presentación',
   'Slides are unavailable.': 'Diapositivas no está disponible.',
   'Slide deck': 'Presentación',

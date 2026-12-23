@@ -68,7 +68,7 @@ export const tasksEs = {
   'Enable this task type to create tasks or use its assistant tools.': 'Activa este tipo de tarea para crear tareas o usar sus herramientas del asistente.',
   'Install a task type to get started.': 'Instala un tipo de tarea para empezar.',
   'Loading tasks…': 'Cargando tareas…',
-  'Open Do It For Me in Electron to manage tasks': 'Abre Do It For Me en Electron para gestionar tareas',
+  'Open Do It For Me in the desktop app to manage tasks': 'Abre Do It For Me en la aplicación de escritorio para gestionar tareas',
   'Tracker status': 'Estado en el registro',
   'Import as': 'Importar como',
   'Already tracked': 'Ya registrada',

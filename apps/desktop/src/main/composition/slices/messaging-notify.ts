@@ -1,7 +1,7 @@
 import { wirePhoneRuns } from '../bridges/phone-chat.ts';
 import { phoneArtifactCommand } from '@difm/chat/tools';
 import { vaultStatusUse } from '../bridges/vault-ports.ts';
-import { bindMessageTools, bindMessagingSettingsCommands, bindNotificationCommands } from '@difm/messaging-notify/tools';
+import { bindMessageDraftTools, bindMessageTools, bindMessagingSettingsCommands, bindNotificationCommands } from '@difm/messaging-notify/tools';
 import { createDesktopNotifications, startDesktopMessaging } from '@difm/messaging-notify/adapters';
 import { messagingChannel, messagingRequest, notificationChannel, notificationRequest, notificationsChangedChannel } from '@difm/contracts';
 import { bindPluginChannel } from '../bridges/plugin-messaging.ts';
@@ -10,6 +10,8 @@ import { bindMessagingVault } from '../bridges/vault-messaging.ts';
 import { startNotificationOutbox } from '../bridges/notification-outbox.ts';
 import { notificationSink } from '../bridges/notification-native.ts';
 import { bindIncomingChat } from '../bridges/messaging-chat.ts';
+import { bindMessageFiles } from '../bridges/messaging-files.ts';
+import type { DesktopLibrary } from '../bridges/library-resources.ts';
 import { bindDesktopConfirmation } from '../../external-mcp-confirmation.ts';
 import { sqliteTransaction } from '../../sqlite-client.ts';
 import type { DesktopRunScope } from '../../desktop-agent-turn-policy.ts';
@@ -62,7 +64,7 @@ export function bindMessagingNotify({ ports, integrations, values, conversations
   const report = ports.diagnostics?.record;
   const incoming = bindIncomingChat({ conversations, selection, chat, report });
   const { phone, phoneArtifacts } = wirePhoneRuns({ ports, ...phonePorts });
-  const audio = wireAudio({ registry, db, values, ipcMain, assertSender, packages, call: mcp.callPlugin, refs: pluginRefs, secrets: vaultStatusUse(secrets),
+  const audio = wireAudio({ report, registry, db, values, ipcMain, assertSender, packages, call: mcp.callPlugin, refs: pluginRefs, secrets: vaultStatusUse(secrets),
     changed: () => { publishChange({ channel: audioChannels.changed }); publishChange({ channel: PLUGIN_CHANNELS.changed }); } });
   const messaging = startDesktopMessaging({ db, audio, report,
     listChannels: () => packages.list().flatMap(({ id, name, bundled, contributions, i18n }) => bundled && contributions?.channel
@@ -82,14 +84,17 @@ export function bindMessagingNotify({ ports, integrations, values, conversations
     assertSender({ event });
     return request(raw);
   });
-  return { incoming, phone, phoneArtifacts, audio, messaging: { ...messaging, request } };
+  return { incoming, phone, phoneArtifacts, audio, report, messaging: { ...messaging, request } };
 }
 
-export function messagingCommands(ports: Omit<Parameters<typeof bindMessageTools>[0], 'approveSend'> & {
+export function messagingCommands(ports: Omit<Parameters<typeof bindMessageDraftTools>[0], 'approveSend' | 'approveFileSend' | 'files'> & {
+  library: DesktopLibrary;
   confirm: ReturnType<typeof bindDesktopConfirmation>;
   phoneArtifacts: ReturnType<typeof wirePhoneRuns>['phoneArtifacts']; scopeOf: (input: { runId: string }) => DesktopRunScope | null;
 }) {
-  return [phoneArtifactCommand({ save: ports.phoneArtifacts.save, runFor: (runId) => ports.scopeOf({ runId })?.phone }), ...bindMessageTools({ ...ports, approveSend: ports.confirm({ label: 'external message', confirmation: 'Send this exact message to the paired recipient?' }) })];
+  const send = { ...ports, files: bindMessageFiles(ports), approveSend: ports.confirm({ label: 'external message', confirmation: 'Send this exact message to the paired recipient?' }),
+    approveFileSend: ports.confirm({ label: 'external message', confirmation: 'Send this exact message and these files to the paired recipient?' }) };
+  return [phoneArtifactCommand({ save: ports.phoneArtifacts.save, runFor: (runId) => ports.scopeOf({ runId })?.phone }), ...bindMessageTools(send), ...bindMessageDraftTools(send)];
 }
 
 export const wireChannelRuns = bindMessagingNotify;

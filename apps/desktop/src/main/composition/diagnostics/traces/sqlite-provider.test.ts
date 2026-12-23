@@ -197,7 +197,7 @@ test('an incident shares its ID with egress and keeps a correlated, redacted loc
   strictEqual(sent[0]?.context.incidentId, errorId);
   const exported = sent[0]?.error;
   ok(exported instanceof Error);
-  strictEqual(exported.message, 'DIFM diagnostic incident');
+  strictEqual(exported.message, 'Do It For Me diagnostic incident');
   ok(!exported.stack?.includes('no such row'));
 });
 

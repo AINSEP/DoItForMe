@@ -1,6 +1,7 @@
 export * from './plugins/auto-plugin-tools.ts';
 export * from './plugins/learned-skill-tool.ts';
 export * from './plugins/skill-create-command.ts';
+export * from './plugins/skill-export-command.ts';
 export * from './plugins/tools.ts';
 export * from './skills/access.ts';
 export * from './web-tools.ts';
@@ -15,3 +16,4 @@ export { buildExternalMcpTools, type ExternalWriteGate } from './external-mcp.ts
 
 export { bindSkillReview } from './skill-review.ts';
 export * from './turn-guidance.js';
+export { bindConnectorCommands } from './connectors.ts';

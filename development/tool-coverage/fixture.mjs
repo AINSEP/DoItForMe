@@ -8,11 +8,11 @@ import { chmod, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join, resolve } from 'node:path';
-import { createInterface } from 'node:readline';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright-core';
 import { createToolNameMap } from '@jini-ai/core';
 import { captureFailure, publish, waitForJson } from './artifacts.mjs';
+import { watchHost } from './host-start.mjs';
 
 const app = resolve(import.meta.dirname, '../../apps/desktop');
 const owner = 'http://localhost';
@@ -55,10 +55,7 @@ async function startHost(root, port, withCompanion, ranker, hostChromium, telegr
       ...(process.env.DIFM_COMMAND_CONFORMANCE && { DIFM_COMMAND_CONFORMANCE: process.env.DIFM_COMMAND_CONFORMANCE }),
       ...(ranker && { DIFM_COMMAND_RANKER: ranker, DIFM_COMMAND_RANKING_AUDIT: '1' }),
     }, stdio: ['ignore', 'pipe', 'pipe'] });
-  const ended = once(child, 'exit');
-  const lines = createInterface({ input: child.stdout });
-  let error = '';
-  child.stderr.on('data', (chunk) => { error = (error + chunk).slice(-6000); });
+  const { ended, lines, started, errors } = watchHost(child);
   const stop = async () => {
     if (child.exitCode === null && child.signalCode === null) child.kill('SIGTERM');
     if (!await Promise.race([ended.then(() => true), delay(5000, false, { ref: false })])) {
@@ -68,11 +65,8 @@ async function startHost(root, port, withCompanion, ranker, hostChromium, telegr
     lines.close();
   };
   try {
-    const listening = new Promise((done) => lines.on('line', (line) => {
-      if (line.includes('listening at ' + url)) done(true);
-    }));
-    assert(await Promise.race([listening, ended.then(() => false), delay(45_000, false, { ref: false })]), 'Fixture host did not start: ' + error);
-    return { url, profile, stop, errors: () => error };
+    await started(url);
+    return { url, profile, stop, errors };
   } catch (failure) { await stop(); throw failure; }
 }
 
@@ -107,7 +101,7 @@ export async function createFixture(directory, label = 'fixture', { withCompanio
     await page.route('**/*', (route) => new URL(route.request().url()).origin === host.url ? route.continue() : route.abort());
     await page.goto(host.url);
     await page.getByRole('button', { name: 'Set up later', exact: true }).click({ timeout: 35_000 });
-    return { page, host, close, phoneTurn: (send, work) => runPhoneTurn({ host, root, send, work }), taskTurn: (input, work) => runTaskTurn({ page, host, root, input, work }), turn: (work, context) => runTurn({ page, host, root, work, context }) };
+    return { page, host, close, phoneTurn: (send, work) => runPhoneTurn({ host, root, send, work }), taskTurn: (input, work) => runTaskTurn({ page, host, root, input, work }), turn: (work, context, says) => runTurn({ page, host, root, work, context, says }) };
   } catch (error) {
     await captureFailure(page, directory, label + '-setup');
     await close();
@@ -115,17 +109,17 @@ export async function createFixture(directory, label = 'fixture', { withCompanio
   }
 }
 
-async function runTurn({ page, host, root, work, context = {} }) {
+async function runTurn({ page, host, root, work, context = {}, says = '' }) {
   const id = randomUUID();
   const dir = join(root, id);
   await mkdir(dir);
-  const finished = page.evaluate(async ({ id, context }) => {
+  const finished = page.evaluate(async ({ id, context, says }) => {
     const threadId = (await window.difm.chat.history.create()).id;
     const events = [];
     window.coverageApproval = undefined;
     const response = await window.difm.chat.agUiHttp({ signal: AbortSignal.timeout(65_000), input: {
       threadId, runId: id, state: null, tools: [], context: [], forwardedProps: { agentId: 'claude', ...context },
-      messages: [{ id: crypto.randomUUID(), role: 'user', content: 'tool-coverage fixture ' + id }],
+      messages: [{ id: crypto.randomUUID(), role: 'user', content: ['tool-coverage fixture ' + id, says].filter(Boolean).join('\n') }],
     } });
     if (!response.ok) throw new Error('AG-UI HTTP ' + response.status);
     const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -162,7 +156,7 @@ async function runTurn({ page, host, root, work, context = {} }) {
       const text = new DOMParser().parseFromString(resource.text, 'text/html').body.textContent;
       window.coverageApproval = { exchange, threadId, text };
     }
-  }, { id, context });
+  }, { id, context, says });
   return connectTurn({ dir, root, host, work: (turn) => work({ ...turn, approve: (expected) => approve(page, expected) }), finished });
 }
 

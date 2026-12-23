@@ -1,4 +1,4 @@
-import { displayHeader, excerpt, gmail, header, MailError } from './gmail.mjs';
+import { decodeText, displayHeader, excerpt, gmail, header, MailError } from './gmail.mjs';
 
 const wrapBase64 = (value) => Buffer.from(value, 'utf8').toString('base64').match(/.{1,76}/g)?.join('\r\n') ?? '';
 
@@ -62,14 +62,61 @@ function reviewHeaders(payload) {
   return Object.fromEntries(fields);
 }
 
+const noAttachments = 'No attachments';
+
+function partSize(part) {
+  return (part.body?.size ?? 0) + (part.parts ?? []).reduce((total, child) => total + partSize(child), 0);
+}
+
+function isBodyText(part) {
+  return ['text/plain', 'text/html'].includes(part.mimeType) && !part.filename &&
+    !/^\s*attachment/i.test(header({ payload: part, name: 'content-disposition' }));
+}
+
+// Everything the message carries besides its text: files, inline images, attached emails and any other part.
+function attachmentList(part) {
+  const mimeType = part?.mimeType ?? '';
+  if (mimeType.startsWith('multipart/')) return (part.parts ?? []).flatMap(attachmentList);
+  if (!part || isBodyText(part)) return [];
+  const name = displayHeader(part.filename ?? '') || (mimeType === 'message/rfc822' ? 'Attached email' : 'Unnamed part');
+  return [`${name} (${mimeType || 'unknown type'}, ${partSize(part)} bytes)`];
+}
+
+function bodyParts(part) {
+  if (part?.mimeType?.startsWith('multipart/')) return (part.parts ?? []).flatMap(bodyParts);
+  return part && isBodyText(part) ? [part] : [];
+}
+
+const comparable = (value) => value.replace(/\r\n|\r/g, '\n').replace(/\n+$/, '');
+
+// The one plain-text body of a draft, or null when what a recipient reads cannot be checked: an HTML version,
+// several text parts, or text Gmail did not return inline.
+function plainBody(payload) {
+  const [part, ...others] = bodyParts(payload);
+  if (!part || others.length || part.mimeType !== 'text/plain') return null;
+  if (!part.body?.data) return part.body?.size || part.body?.attachmentId ? null : '';
+  const charset = /charset\s*=\s*"?([^";\s]+)/i.exec(header({ payload: part, name: 'Content-Type' }))?.[1];
+  return decodeText({ bytes: Buffer.from(part.body.data, 'base64url'), charset });
+}
+
+// Null when the whole review cannot be shown: 480 per field and 3000 for the card, never shortened.
+function draftReview({ payload, draftId, messageId }) {
+  const headers = reviewHeaders(payload);
+  if (!headers || plainBody(payload) === null) return null;
+  const list = attachmentList(payload);
+  if (excerpt({ value: list.join(', '), limit: 480 }).truncated) return null;
+  const review = { ...headers, attachments: list.length ? list : [noAttachments] };
+  return JSON.stringify({ draftId, messageId, ...review }, null, 2).length > 3_000 ? null : review;
+}
+
 async function savedDraft({ draft, body }) {
   const draftId = draft.id;
   const messageId = draft.message?.id;
   const preview = excerpt({ value: body, limit: 5200 });
   let sendReview = null;
   try {
-    const current = await draftVersion({ draftId, messageId, format: 'metadata' });
-    sendReview = reviewHeaders(current.payload);
+    const current = await draftVersion({ draftId, messageId, format: 'full' });
+    sendReview = draftReview({ payload: current.payload, draftId, messageId });
   } catch {
     // The mutation already succeeded. Preserve the IDs and let the user review it in Gmail.
   }
@@ -107,12 +154,37 @@ export async function updateDraft(input) {
   return savedDraft({ draft, body: input.body });
 }
 
-export async function sendDraft(input) {
-  const metadata = await draftVersion({ ...input, format: 'metadata' });
-  const review = reviewHeaders(metadata.payload);
-  if (!review?.to || !review.from || Object.keys(review).some((name) => review[name] !== input[name])) {
+function checkAttachments({ actual, approved }) {
+  // A call without the list is only safe when there was nothing to show.
+  if (approved === undefined && actual[0] === noAttachments && actual.length === 1) return;
+  if (approved === undefined) {
+    throw new MailError('This draft has attachments that the approval did not show. Pass `attachments` exactly as listed in sendReview, or send the draft from Gmail.');
+  }
+  if (JSON.stringify(actual) !== JSON.stringify(approved)) {
+    throw new MailError('The attachments differ from the approved review. Review the draft in Gmail and send it from there.');
+  }
+}
+
+async function checkReview(input) {
+  const { payload } = await draftVersion({ ...input, format: 'full' });
+  const text = plainBody(payload);
+  if (text === null) {
+    throw new MailError('The text of this draft cannot be checked against the approval (it may be formatted as HTML). Review and send it from Gmail.');
+  }
+  if (typeof input.body !== 'string' || comparable(input.body) !== comparable(text)) {
+    throw new MailError('The message body differs from the approved review. Pass `body` exactly as saved in this draft version, or review and send it from Gmail.');
+  }
+  const review = draftReview({ ...input, payload });
+  if (!review) throw new MailError('This draft is too large to show for approval. Review and send it from Gmail.');
+  const { attachments, ...headers } = review;
+  if (!headers.to || !headers.from || Object.keys(headers).some((name) => headers[name] !== input[name])) {
     throw new MailError('The sender, recipients, or subject differ from the approved review. Review the draft again.');
   }
+  checkAttachments({ actual: attachments, approved: input.attachments });
+}
+
+export async function sendDraft(input) {
+  await checkReview(input);
   const { raw, threadId } = await draftVersion({ ...input, format: 'raw' });
   if (typeof raw !== 'string' || !raw) throw new MailError('Gmail did not return the reviewed draft contents.');
   let sent;

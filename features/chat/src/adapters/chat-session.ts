@@ -20,7 +20,8 @@ import { createChatApprovalCards, type ChatApprovalCards } from './chat-approval
 
 export type ChatStart = AgentSelection & { requestId: string; conversationId: string; messageId: string; prompt: string;
   secretRedaction?: ChatMessage['secretRedaction']; attachmentRefs?: string[]; assistantContext?: z.infer<typeof assistantContext>;
-  activeOfficeId?: string; activeViewId?: string; workspace?: z.infer<typeof workspaceContext>; pageContext?: PageContextSnapshot };
+  /** Set only when the person wrote this message in the app's composer. Missing means they did not. */
+  typed?: boolean; activeOfficeId?: string; activeViewId?: string; workspace?: z.infer<typeof workspaceContext>; pageContext?: PageContextSnapshot };
 
 
 function readId({ value }: { value: unknown }): string {
@@ -54,6 +55,7 @@ function readStart({ input, selection }: { input: RunAgentInput; selection: { re
   const redacted = redactChatCredentials({ text: readPrompt({ value: user.content }) });
   const reported = z.object({ secretRedacted: z.literal(true), count: z.int().positive() }).safeParse(props.secretRedaction);
   return {
+    typed: z.boolean().optional().catch(undefined).parse(props.typed),
     activeOfficeId: z.uuid().optional().parse(props.activeOfficeId),
     assistantContext: assistantContext.safeParse(props.assistantContext).data,
     workspace: workspaceContext.safeParse(props.workspace).data,
@@ -79,13 +81,18 @@ type SessionPorts<Deck, Format extends string> = {
 };
 type Address = { runId: string; owner: string };
 
+const maxActiveRuns = 4;
+const maxRememberedChats = 32;
+const chatKey = ({ owner, threadId }: { owner: string; threadId: string }) => JSON.stringify([owner, threadId]);
+
 export class ChatSession<Deck, Format extends string> implements ChatDelivery, ChatContinuation {
   readonly #ports: SessionPorts<Deck, Format>;
   readonly #approvals: ChatAgUiApprovals;
   readonly #cards: ChatApprovalCards;
   readonly #stopped = new Set<string>();
-  #active?: ActiveRun<ChatAgUiTurn<Deck, Format>>;
-  #last?: ChatAgUiTurn<Deck, Format>;
+  // Both are keyed by owner and conversation: one reply at a time in a chat, several chats at once.
+  readonly #active = new Map<string, ActiveRun<ChatAgUiTurn<Deck, Format>>>();
+  readonly #last = new Map<string, ChatAgUiTurn<Deck, Format>>();
 
   constructor({ ports, approvals, cards = createChatApprovalCards() }: { ports: SessionPorts<Deck, Format>; approvals: ChatAgUiApprovals; cards?: ChatApprovalCards }) {
     this.#ports = ports;
@@ -94,11 +101,26 @@ export class ChatSession<Deck, Format extends string> implements ChatDelivery, C
   }
 
   #find({ runId, owner }: Address) {
-    return [this.#active?.turn, this.#last].find((turn) => turn?.runId === runId && turn.owner === owner);
+    return [...[...this.#active.values()].map((run) => run.turn), ...this.#last.values()]
+      .find((turn) => turn.runId === runId && turn.owner === owner);
+  }
+
+  #assertSlot(key: string) {
+    if (this.#active.has(key)) throw new Error('The assistant is still finishing the previous reply.');
+    if (this.#active.size >= maxActiveRuns) throw new Error('Four chats are already replying. Wait for one to finish or stop one.');
+  }
+
+  // Only the newest reply of the most recently answered chats can be reattached.
+  #settle(key: string, turn: ChatAgUiTurn<Deck, Format>) {
+    this.#active.delete(key);
+    this.#last.delete(key);
+    this.#last.set(key, turn);
+    if (this.#last.size > maxRememberedChats) this.#last.delete(this.#last.keys().next().value!);
   }
 
   #start({ input, owner }: { input: RunAgentInput; owner: string }) {
-    if (this.#active) throw new Error('The assistant is still finishing the previous reply.');
+    const key = chatKey({ owner, threadId: input.threadId });
+    this.#assertSlot(key);
     if (this.#stopped.delete(owner + ':' + input.runId)) throw new Error('Stopped by the user.');
     const ports = this.#ports;
     const launch = readStart({ input, selection: ports.selection });
@@ -108,7 +130,7 @@ export class ChatSession<Deck, Format extends string> implements ChatDelivery, C
       : launch;
     turn.messageId = `reply-${launch.messageId}`;
     const cancel = new AbortController();
-    this.#active = { turn, cancel };
+    this.#active.set(key, { turn, cancel });
     ports.runs?.protect?.({ requestId: launch.requestId, id: scopedLaunch.conversationId });
     turn.settled = ports.execute({ input: scopedLaunch, turn, signal: cancel.signal, ...(owner === 'app' && {
       ask: (proposal) => this.#ask({ turn, proposal }), choose: (proposal) => this.#choose(turn, proposal),
@@ -118,8 +140,7 @@ export class ChatSession<Deck, Format extends string> implements ChatDelivery, C
         ...(error instanceof Error ? { message: redactSecrets({ input: error.message }) } : {}) };
     }).then((result) => {
       ports.runs?.unprotect?.({ requestId: launch.requestId });
-      this.#last = turn;
-      this.#active = undefined;
+      this.#settle(key, turn);
       turn.finish(result);
     });
     return turn;
@@ -138,15 +159,20 @@ export class ChatSession<Deck, Format extends string> implements ChatDelivery, C
     return turn.follow({ sink, replay: true });
   }
 
+  #appTurns() {
+    return [...this.#active.values()].map((run) => run.turn).filter((turn) => turn.owner === 'app');
+  }
+
   liveDocument(raw: unknown) {
     const input = liveDocumentCall.parse(raw);
-    const turn = this.#active?.turn;
-    if (turn?.owner === 'app') return turn.liveDocument.handle(input);
+    if (!input.runId && this.#active.size > 1) throw new Error('More than one chat is replying. Reopen this chat and try again.');
+    const turn = this.#appTurns().find(({ runId }) => !input.runId || runId === input.runId);
+    return turn?.liveDocument.handle(input);
   }
 
   async stop({ runId, owner }: Address) {
     const turn = this.#find({ runId, owner });
-    const active = this.#active;
+    const active = turn && this.#active.get(chatKey(turn));
     if (active && active.turn === turn) {
       active.cancel.abort();
       return active.turn.settled;
@@ -158,17 +184,17 @@ export class ChatSession<Deck, Format extends string> implements ChatDelivery, C
   }
 
   async resetSession() {
-    const active = this.#active;
-    active?.cancel.abort();
-    await active?.turn.settled;
-    this.#last = undefined;
+    const runs = [...this.#active.values()];
+    for (const run of runs) run.cancel.abort();
+    await Promise.all(runs.map((run) => run.turn.settled));
+    this.#last.clear();
     this.#stopped.clear();
   }
 
   async load({ conversationId }: { conversationId: string }): Promise<ChatMessage[]> {
-    const turn = this.#active?.turn;
+    const turn = this.#active.get(chatKey({ owner: 'app', threadId: conversationId }))?.turn;
     const messages = redactUserHistory({ history: await this.#ports.history.loadMessages({ conversationId }) }, { redactUserText: redactChatCredentials });
-    if (turn?.owner === 'app' && turn.threadId === conversationId && turn.messageId &&
+    if (turn?.messageId &&
       !messages.some(({ id }) => id === turn.messageId)) {
       messages.push({ id: turn.messageId, role: 'assistant', content: '', runId: turn.runId, runStatus: 'running' });
     }
@@ -176,7 +202,7 @@ export class ChatSession<Deck, Format extends string> implements ChatDelivery, C
   }
 
   #ask({ turn, proposal }: { turn: ChatAgUiTurn<Deck, Format>; proposal: ApprovalProposal }) {
-    const active = this.#active;
+    const active = this.#active.get(chatKey(turn));
     if (active?.turn !== turn || active.cancel.signal.aborted) return Promise.resolve(false);
     const signal = AbortSignal.any([proposal.signal, active.cancel.signal]);
     return this.#cards.ask({ turn, proposal: { ...proposal, signal }, record: (cardId, resource) => {
@@ -185,7 +211,7 @@ export class ChatSession<Deck, Format extends string> implements ChatDelivery, C
   }
 
   async #choose(turn: ChatAgUiTurn<Deck, Format>, proposal: ChatChoice) {
-    const active = this.#active;
+    const active = this.#active.get(chatKey(turn));
     if (active?.turn !== turn || active.cancel.signal.aborted) return;
     const signal = AbortSignal.any([proposal.signal, active.cancel.signal]);
     return this.#cards.choose({ turn, proposal: { ...proposal, signal }, record: (cardId, resource) => {
@@ -193,23 +219,27 @@ export class ChatSession<Deck, Format extends string> implements ChatDelivery, C
     } });
   }
 
-  pendingApproval() { return this.#cards.pending(); }
+  pendingApproval(conversationId?: string) { return this.#cards.pending(conversationId); }
+  pendingApprovals() { return this.#cards.pendingSummaries().map(({ title: _title, ...notice }) => notice); }
   pendingApprovalForRun(runId: string) { return this.#cards.pendingForRun(runId); }
-  pendingApprovalSummary() { return this.#cards.pendingSummary(); }
+  pendingApprovalSummaries() { return this.#cards.pendingSummaries(); }
   answerApproval(input: Parameters<ChatApprovalCards['answer']>[0]) { return this.#cards.answer(input); }
 
   answerApprovalForRun(input: Parameters<ChatApprovalCards['answer']>[0], runId: string) {
     return this.#cards.answerForRun(input, runId);
   }
 
-  approveActive(proposal: ApprovalProposal) {
-    const turn = this.#active?.turn;
-    if (turn?.owner === 'app') return this.#ask({ turn, proposal });
+  // A caller that names its run gets that chat or none. Without a name, only a lone run is unambiguous.
+  approveActive(proposal: ApprovalProposal, runId?: string) {
+    const turns = this.#appTurns();
+    const turn = runId !== undefined ? turns.find((run) => run.daemonRunId === runId || run.runId === runId)
+      : this.#active.size === 1 ? turns[0] : undefined;
+    if (turn) return this.#ask({ turn, proposal });
   }
 
   approve({ daemonRunId, proposal, ...request }: ApprovalRelayRequest) {
-    const turn = this.#active?.turn;
-    if (!daemonRunId || turn?.daemonRunId !== daemonRunId) return;
+    const turn = daemonRunId ? [...this.#active.values()].find((run) => run.turn.daemonRunId === daemonRunId)?.turn : undefined;
+    if (!turn) return;
     if (turn.owner === 'app') return proposal ? this.#ask({ turn, proposal }) : Promise.resolve(false);
     return this.#approvals.request({ ...request, turn });
   }

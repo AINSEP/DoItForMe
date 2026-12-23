@@ -27,6 +27,13 @@ function withMessages({ session, id, messages }: { session: Session; id: string;
   };
 }
 
+/** What to do with a requested draft. An empty one is a bare "new chat", which follows the New chat button. */
+export function sampleStep({ prompt, busy, loading, empty }: { prompt: string; busy: boolean; loading: boolean; empty: boolean }) {
+  if (loading) return 'wait';
+  if (!prompt && (busy || empty)) return 'skip';
+  return busy ? 'wait' : 'create';
+}
+
 function useInitialChats({ history }: { history: SessionHistory | undefined }) {
   const [session, setSession] = useState<Session>(() => {
     if (history) return emptySession;

@@ -22,11 +22,12 @@ import { vaultScopedWrites, vaultStatusUse } from './bridges/vault-ports.ts';
 import { startVault } from './bridges/vault-runtime.ts';
 import { startTaskPlugins } from './bridges/tasks-extensions.ts';
 import { removeLeftoverWorkFolders } from './leftovers.ts';
+import { measureMainWork } from './diagnostics/stall-watchdog.ts';
 
 export async function createDesktopIntegrations({ env, approve, approveActive, ...ports }: ServicePorts & { approve: ChatAgUi['approve']; approveActive: ActiveChatApproval }) {
   const { userData, appVersion, shell, window, fetch } = ports;
   registerAppVersionIpc({ ipcMain: ports.ipcMain, app: { getVersion: () => appVersion }, isTrustedFrame: ports.sender.isTrustedFrame });
-  const { db, file } = openDesktopDatabase({ userData, name: 'app.db' });
+  const { db, file } = openDesktopDatabase({ userData, name: 'app.db' }, { diagnostics: ports.diagnostics });
   await initializeAppStorage({ db, file, report: ports.diagnostics?.record });
   await removeLeftoverWorkFolders({ userData, report: ports.diagnostics?.record });
   const values = createAppValues({ db });
@@ -40,7 +41,7 @@ export async function createDesktopIntegrations({ env, approve, approveActive, .
     bundledDir: ports.bundledDir, report: ports.diagnostics?.record ?? (() => {}) });
   const mcpStore = createExternalMcpStore({ db, trash });
   const mcpRefs = bindMcpCredentials({ db });
-  const commands = createDesktopCommands({ db, approve, testAgentSelfApprove: env['DIFM_TEST_AGENT_SELF_APPROVE'] === '1', runOperation: ports.diagnostics?.dispatch, navigationTarget: ports.commandNavigationTarget,
+  const commands = createDesktopCommands({ db, approve, measure: measureMainWork, testAgentSelfApprove: env['DIFM_TEST_AGENT_SELF_APPROVE'] === '1', runOperation: ports.diagnostics?.dispatch, navigationTarget: ports.commandNavigationTarget,
     changed: () => ports.publishChange({ channel: COMMAND_CHANNELS.changed }) });
   const review: ChatAgUi['approve'] = (request) => approve(request) ?? commands.confirm(request);
   const mcp = bindDesktopMcp({ db, userData, appVersion, packages, dialog, window, shell, env, fetch,

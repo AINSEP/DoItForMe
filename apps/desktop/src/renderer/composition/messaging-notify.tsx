@@ -2,7 +2,7 @@ import { useMemo, type ReactNode } from 'react';
 import { useI18n, useT } from '@jini-ai/ui';
 import type { MessagingBridge, MessagingChannelView, NotificationsBridge, SettingsContribution } from '@difm/contracts';
 import { ChannelSetupHelp as Help, MessagingSettings as Messaging, NotificationSettings as Settings, NotificationBell as Bell,
-  useDesktopPermission, useMessaging, useMessagingList, useNotificationInbox, usePreferences,
+  useDesktopPermission, useMessageDrafts, useMessaging, useMessagingList, useNotificationInbox, usePreferences,
   type BellUi, type MessagingControls, type MessagingUi, type NotificationSettingsUi } from '@difm/messaging-notify/react';
 import { invoke, readBridge } from '../bridge.ts';
 import { VaultSecretInput } from '@difm/secrets-vault/react';
@@ -11,7 +11,7 @@ import { usePluginText } from '../i18n/plugin-text.ts';
 import { WorkspaceDialog } from '../shared/WorkspaceDialog.tsx';
 import { Glyph, IconButton } from '../shared/IconButton.tsx';
 import { shortUrl } from '../components/LinkedText.tsx';
-import { operationError } from '../shared/operation-error.ts';
+import { operationError } from '@difm/contracts';
 import { PageErrorBoundary } from '../diagnostics/boundaries.tsx';
 import { rendererRecovery } from '../diagnostics/port.ts';
 import { openBrowserLink } from '../external-link.ts';
@@ -26,7 +26,7 @@ function openSetupLink(url: string) {
   });
 }
 
-const messagingUi: MessagingUi = { useT, useFormats, usePluginText, useMessaging, useMessagingList, WorkspaceDialog, VaultSecretInput, openSetupLink };
+const messagingUi: MessagingUi = { useT, useFormats, usePluginText, useMessaging, useMessagingList, useMessageDrafts, WorkspaceDialog, VaultSecretInput, openSetupLink };
 const settingsUi: NotificationSettingsUi = { useT, useDesktopPermission, usePreferences, errorText,
   permission: () => invoke('notification.permission', {}),
   openSettings: () => invoke('notification.openSettings', {}),
@@ -48,6 +48,11 @@ export function ChannelSetupHelp(props: NonNullable<MessagingChannelView['setupH
 function MessagingSettings({ bridge }: { bridge?: MessagingBridge }) {
   const commands = useMemo<MessagingControls | undefined>(() => bridge && ({
     list: bridge.list,
+    drafts: {
+      list: () => invoke('messaging.draft.list', {}),
+      edit: (input) => invoke('messaging.draft.edit', input),
+      cancel: (input) => invoke('messaging.draft.cancel', input),
+    },
     status: (id) => bridge.request({ action: 'status', id }),
     configure: (id, input) => {
       switch (input.action) {

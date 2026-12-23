@@ -127,7 +127,9 @@ function approvalQueue(changed: () => void) {
   };
 }
 
-function operationLog(db: DatabaseSync) {
+type MeasureWork = <T>(operation: string, work: () => T) => T;
+
+function operationLog(db: DatabaseSync, measure: MeasureWork) {
   db.exec(`CREATE TABLE IF NOT EXISTS command_operations (
     id TEXT PRIMARY KEY, command TEXT NOT NULL, actor TEXT NOT NULL, scope TEXT NOT NULL,
     turn TEXT NOT NULL, risk TEXT NOT NULL, at INTEGER NOT NULL, state TEXT NOT NULL, approval_decision TEXT
@@ -138,8 +140,9 @@ function operationLog(db: DatabaseSync) {
   const write = db.prepare(`INSERT INTO command_operations
     (id, command, actor, scope, turn, risk, at, state, approval_decision) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET state = excluded.state, risk = excluded.risk, approval_decision = excluded.approval_decision`);
-  return ({ id, command: name, actor, scope, turn, risk, at, state, approvalDecision }: Operation) =>
-    { write.run(id, name, actor, scope, turn, risk, at, state, approvalDecision ?? null); };
+  // The write is synchronous on the main thread. Its own span puts a slow one in the stall record by command and phase.
+  return ({ id, command: name, actor, scope, turn, risk, at, state, approvalDecision }: Operation) => measure(`${name}.ledger_${state}`,
+    () => { write.run(id, name, actor, scope, turn, risk, at, state, approvalDecision ?? null); });
 }
 
 function rendererRelay<T>({ changed, navigationTarget }: {
@@ -167,14 +170,14 @@ function rendererRelay<T>({ changed, navigationTarget }: {
   };
 }
 
-export function createDesktopCommands({ db, changed, approve, navigationTarget, runOperation, testAgentSelfApprove = false }: {
-  db: DatabaseSync; changed: () => void; testAgentSelfApprove?: boolean; runOperation?: RunCommandOperation; approve?: ApprovalRelay; navigationTarget?: () => WebContents | undefined;
+export function createDesktopCommands({ db, changed, approve, navigationTarget, runOperation, testAgentSelfApprove = false, measure = (_operation, work) => work() }: {
+  db: DatabaseSync; measure?: MeasureWork; changed: () => void; testAgentSelfApprove?: boolean; runOperation?: RunCommandOperation; approve?: ApprovalRelay; navigationTarget?: () => WebContents | undefined;
 }) {
   const approvals = approvalQueue(changed);
   let addresses: RouteAddresses | undefined;
   const registry: DesktopRegistry = new CommandRegistry<CommandCaller>({
     decorate: (entry) => addressableCommand(entry, () => addresses),
-    newId: randomUUID, now: Date.now, log: operationLog(db), run: runOperation,
+    newId: randomUUID, now: Date.now, log: operationLog(db, measure), run: runOperation,
     approve: (proposal, caller) => phoneApproval(proposal, caller) ??
       relayApproval(approve, proposal, caller, registry.describe(proposal.command)) ?? approvals.queue(proposal, caller),
   });
