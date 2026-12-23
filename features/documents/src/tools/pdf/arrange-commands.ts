@@ -1,5 +1,5 @@
 import { CommandRefusal } from '@difm/commands';
-import type { PdfApi, PdfResult } from '@difm/pdf';
+import type { PdfApi, PdfResult } from '@jini-ai/office/pdf';
 import { z } from 'zod';
 import { jsonOutput, command } from '../command.js';
 import type { CommandCaller, DesktopRegistry } from '../command.js';

@@ -12,7 +12,7 @@ import { CommandRegistry } from '@difm/commands';
 import { createDesktopNotes, createNotes } from '@difm/notes-office';
 import { createDocuments, createSqliteNotesStorage, documentLibrarySchemaV1, migrateStickies, notesSchemaV1 } from '../../src/main/composition/bridges/notes-office.ts';
 import { createMemory, createSqliteMemoryStorage, migrateMemory } from '@difm/memory';
-import { createNodePdf } from '@difm/pdf/node';
+import { createNodePdf } from '@jini-ai/office/pdf/pdfjs-node';
 import { createScheduler } from '@difm/scheduler';
 import { createSqliteSchedulerStore, migrateScheduler } from '@difm/scheduler/sqlite';
 import type { DatabaseSync } from 'node:sqlite';

@@ -1,6 +1,6 @@
 import type { DocumentsUi } from '../ports.js';
 import { useRef, useState, type PointerEvent } from 'react';
-import type { PdfSignatureImage } from '@difm/pdf';
+import type { PdfSignatureImage } from '@jini-ai/office/pdf';
 import { maxSignatureImageLength, operationError } from '@difm/contracts';
 
 function png(canvas: HTMLCanvasElement): PdfSignatureImage {

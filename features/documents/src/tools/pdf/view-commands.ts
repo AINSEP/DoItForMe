@@ -1,6 +1,6 @@
 import { blankId } from '../../adapters/pdf/signing-blanks.js';
 import { CommandRefusal } from '@difm/commands';
-import type { PdfField, PdfLayoutText, PdfSigningRect } from '@difm/pdf';
+import type { PdfField, PdfLayoutText, PdfSigningRect } from '@jini-ai/office/pdf';
 import { z } from 'zod';
 import { selectedPdfSigner } from '@difm/contracts';
 import { initialPdfView, pdfViewerTabs, viewerSheetSizing, type PdfFindMatch, type PdfViewState } from '@difm/contracts';

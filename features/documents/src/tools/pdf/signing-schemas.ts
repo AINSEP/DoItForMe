@@ -1,4 +1,4 @@
-import { pdfSignatureFonts, pdfSigningDateFormats, pdfSigningKinds } from '@difm/pdf';
+import { pdfSignatureFonts, pdfSigningDateFormats, pdfSigningKinds } from '@jini-ai/office/pdf';
 import { z } from 'zod';
 import { maxSignatureImageLength, maxSigningFields } from '@difm/contracts';
 import { pdfFileInput, pdfValues } from './schemas.js';

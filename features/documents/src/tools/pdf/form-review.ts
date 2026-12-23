@@ -1,4 +1,4 @@
-import type { PdfField, PdfValue } from '@difm/pdf';
+import type { PdfField, PdfValue } from '@jini-ai/office/pdf';
 
 const ssnParts = ['f1_11', 'f1_12', 'f1_13'];
 const w9 = /^(topmostSubform\[0\]\.Page1\[0\]\.)f1_1[123]\[0\]$/u;

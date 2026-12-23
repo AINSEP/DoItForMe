@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { initialPdfView, type PdfBridge } from '@difm/contracts';
-import type { PdfViewerPort } from '@difm/pdf';
+import type { PdfViewerPort } from '@jini-ai/office/pdf';
 import { JSDOM } from 'jsdom';
 import { act, useState } from 'react';
 import type { DocumentsUi } from '../react/ports.js';

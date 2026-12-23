@@ -16,7 +16,7 @@ export async function libraryBlob(dataDir, row) {
 }
 
 export async function pdfText(bytes) {
-  const { createNodePdf } = await import('@difm/pdf/node');
+  const { createNodePdf } = await import('@jini-ai/office/pdf/pdfjs-node');
   const pages = Array.from({ length: (await PDFDocument.load(bytes)).getPageCount() }, (_, i) => i + 1);
   const result = await createNodePdf().extractText({ bytes, pages });
   assert.equal(result.kind, 'ok', 'reopen and parse PDF');

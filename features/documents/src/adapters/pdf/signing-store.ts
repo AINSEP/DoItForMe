@@ -1,7 +1,7 @@
 import { CommandRefusal } from '@difm/commands';
 import type { DatabaseSync } from 'node:sqlite';
 import type { LibraryItem } from '@difm/contracts';
-import type { PdfSignatureAppearance, PdfSigningCertificate } from '@difm/pdf';
+import type { PdfSignatureAppearance, PdfSigningCertificate } from '@jini-ai/office/pdf';
 import type { PdfSigningDraft, PdfSigningTarget } from '@difm/contracts';
 
 const schema = `CREATE TABLE IF NOT EXISTS pdf_signing_drafts (

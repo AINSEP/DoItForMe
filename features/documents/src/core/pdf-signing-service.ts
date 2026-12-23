@@ -1,5 +1,5 @@
 import { CommandRefusal } from '@difm/commands';
-import type { PdfInspection, PdfPageLayout, PdfSigningSuggestion, PdfSigningFieldInput, PdfSigningField } from '@difm/pdf';
+import type { PdfInspection, PdfPageLayout, PdfSigningSuggestion, PdfSigningFieldInput, PdfSigningField } from '@jini-ai/office/pdf';
 import type { PdfSigningBridge, PdfSigningDraft, PdfSigningFillValue, PdfSigningTarget } from '@difm/contracts';
 
 export type SigningBatch = { values?: PdfSigningFillValue[]; placements?: (PdfSigningFieldInput & { initialValue?: string | boolean })[]; marks?: { fieldId?: string }; finish?: boolean };

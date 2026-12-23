@@ -1,4 +1,4 @@
-import type { PdfSigningSuggestion } from '@difm/pdf';
+import type { PdfSigningSuggestion } from '@jini-ai/office/pdf';
 import { PDF_CHANNELS } from '../../../contracts/pdf.ts';
 import { PDF_SIGNING_CHANNELS } from '../../../contracts/pdf-signing.ts';
 import type { DesktopRegistry } from '../../commands/service.ts';

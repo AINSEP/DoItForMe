@@ -1,4 +1,4 @@
-import type { PdfSigningField } from '@difm/pdf';
+import type { PdfSigningField } from '@jini-ai/office/pdf';
 import { revisionBinding, CommandRefusal, recordedInverse, withCommandUndo } from '@difm/commands';
 import { jsonOutput, command } from '../command.js';
 import type { CommandCaller } from '../command.js';

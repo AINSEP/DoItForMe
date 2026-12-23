@@ -3,7 +3,7 @@ import type { I18nContextValue, RemixIcon } from '@jini-ai/ui';
 import type { AssistantObject, ContextEntity, LibraryImport, LibraryPort, SlideDeck } from '@difm/contracts';
 import type { PdfBridge, PdfEdits, PdfFillDraftInput, PdfFillDraftResult, PdfSignatureResponse, PdfSigningBridge, PdfViewChanges, PdfViewState, PdfPageObservation, SheetsBridge, deckCapture, deckMarkupSave, deckPresent } from '@difm/contracts';
 import type { ChartData, ChartSource, DeckEditRequest, DecksBridge, PdfLibraryEntry } from '@difm/contracts';
-import type { PdfViewerPort } from '@difm/pdf';
+import type { PdfViewerPort } from '@jini-ai/office/pdf';
 import type { z } from 'zod';
 
 export type Translate = I18nContextValue['t'];

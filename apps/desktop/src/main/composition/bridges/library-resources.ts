@@ -4,7 +4,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { createLibrary, type ReadWord, type ScanVision } from '@difm/library-media';
 import { bindMediaEdits, createLibraryFiles, createSqliteLibraryRepository, migrateLinkedDocuments, migratePdfLibrary,
   createScanService, imageProcessor, repairSvgItems, noFileExcerpt, type ReadFileExcerpt } from '@difm/library-media/adapters';
-import { openPdfRaster } from '@difm/pdf/node';
+import { openPdfRaster } from '@jini-ai/office/pdf/pdfjs-node';
 import { writeSheetRows } from '@difm/sheets/node';
 import { createLocalFsObjectStore } from '@jini-ai/platform/object-store';
 import { bindDocumentLibrary, createDesktopSheets } from './sheet-library.ts';

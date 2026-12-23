@@ -29,7 +29,7 @@ function configs() {
   const built = JSON.parse(readFileSync('tsconfig.workspaces.json', 'utf8')).references
     .map(({ path }) => path.replace(/^\.\//, ''))
     .map((path) => path.endsWith('.json') ? path : `${path}/tsconfig.json`);
-  const packages = ['notifications', 'editor', 'memory', 'mcp-oauth', 'scheduler', 'pdf', 'sheets'];
+  const packages = ['notifications', 'editor', 'memory', 'mcp-oauth', 'scheduler', 'sheets'];
   const desktop = ['main', 'web', 'preload', 'renderer', 'scripts'];
   return [...built, ...packages.map((name) => `packages/${name}/tsconfig.json`),
     ...desktop.map((name) => `apps/desktop/tsconfig.${name}.json`)];

@@ -1,6 +1,6 @@
 import type { DocumentsUi } from '../ports.js';
 import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
-import type { PdfInspection, PdfResult, PdfValue } from '@difm/pdf';
+import type { PdfInspection, PdfResult, PdfValue } from '@jini-ai/office/pdf';
 import { fileDetailsTabs, pdfSigningPanels, pdfViewerTabs, pdfsHash, type FileDetailsTab, type PdfBridge, type PdfViewState,
   type PdfViewerTab, type ViewerFileSheet } from '@difm/contracts';
 import { formWidgets, PdfFields, PdfFormPage } from './PdfFields.js';

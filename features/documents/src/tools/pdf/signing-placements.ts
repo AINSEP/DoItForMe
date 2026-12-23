@@ -1,5 +1,5 @@
 import { CommandRefusal } from '@difm/commands';
-import { avoidPrintedText } from '@difm/pdf';
+import { avoidPrintedText } from '@jini-ai/office/pdf';
 import type { PdfSigningService } from '../../core/pdf-signing-service.js';
 import type { z } from 'zod';
 import type { placedBlank } from './signing-schemas.js';

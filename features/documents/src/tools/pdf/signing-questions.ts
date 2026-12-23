@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { CommandRefusal } from '@difm/commands';
 import { approvalLifetimeMs, type PdfSignatureResponse } from '@difm/contracts';
-import { pdfSigningLabels } from '@difm/pdf';
+import { pdfSigningLabels } from '@jini-ai/office/pdf';
 import { z } from 'zod';
 import { isMark, isOwnSigningDate, sameSigner } from '../../adapters/pdf/signing-fields.js';
 import { command, jsonOutput, nativeOutput, type CommandCaller } from '../command.js';

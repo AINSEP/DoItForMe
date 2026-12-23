@@ -2,7 +2,7 @@ import { CommandRefusal } from '@difm/commands';
 import { createHash, randomUUID } from 'node:crypto';
 import { StaleInverseError } from '@difm/commands';
 import type { DatabaseSync } from 'node:sqlite';
-import { avoidPrintedText, type PdfApi, type PdfInspection, type PdfResult } from '@difm/pdf';
+import { avoidPrintedText, type PdfApi, type PdfInspection, type PdfResult } from '@jini-ai/office/pdf';
 import type { PdfSigningBridge, PdfSigningDraft } from '@difm/contracts';
 import type { PdfLibrary } from '../../core/pdf-library.js';
 import { appearanceKey, checkAppearance, planSigningBatch, undoSigningBatch, updatedDraft, validateNewPages } from './signing-fields.js';

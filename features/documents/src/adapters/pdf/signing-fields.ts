@@ -1,7 +1,7 @@
 import { CommandRefusal } from '@difm/commands';
 import { createHash, randomUUID } from 'node:crypto';
-import type { PdfSignatureAppearance, PdfSigningField, PdfSigningFieldInput, PdfSigningValue } from '@difm/pdf';
-import { formatPdfSigningDate, InvalidPdfSigningDate, pdfSigningLabels } from '@difm/pdf';
+import type { PdfSignatureAppearance, PdfSigningField, PdfSigningFieldInput, PdfSigningValue } from '@jini-ai/office/pdf';
+import { formatPdfSigningDate, InvalidPdfSigningDate, pdfSigningLabels } from '@jini-ai/office/pdf';
 import { maxSigningFields, type PdfSigningChange, type PdfSigningDraft } from '@difm/contracts';
 import { z } from 'zod';
 import type { SigningBatch, SigningBatchPlan, SigningFieldUpdates } from '../../core/pdf-signing-service.js';

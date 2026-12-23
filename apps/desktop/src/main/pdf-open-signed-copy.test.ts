@@ -7,7 +7,7 @@ import type { PdfLibrary, PdfSigningService } from '@difm/documents';
 import { registerPdfCommands } from '@difm/documents/tools';
 import type { Library } from '@difm/library-media';
 import { visibleItem } from '@difm/library-media/tools';
-import type { PdfApi } from '@difm/pdf';
+import type { PdfApi } from '@jini-ai/office/pdf';
 import type { CommandCaller } from './commands/service.ts';
 
 const bytes = new Uint8Array([0x25, 0x50, 0x44, 0x46]);

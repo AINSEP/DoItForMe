@@ -1,4 +1,4 @@
-import { createNodePdf, openPdfRaster, readPdfViewerAsset } from '@difm/pdf/node';
+import { createNodePdf, openPdfRaster, readPdfViewerAsset } from '@jini-ai/office/pdf/pdfjs-node';
 import { readFile } from 'node:fs/promises';
 import { CommandRefusal } from '@difm/commands';
 import { startLocalOcr } from '@difm/library-media/adapters';

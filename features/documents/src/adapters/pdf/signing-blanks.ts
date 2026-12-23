@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { PdfLayoutLine, PdfPageLayout, PdfSigningFieldInput } from '@difm/pdf';
+import type { PdfLayoutLine, PdfPageLayout, PdfSigningFieldInput } from '@jini-ai/office/pdf';
 
 export function blankId(id: string, page: number, { x, y, width }: PdfLayoutLine) {
   return 'blank-' + createHash('sha256').update(JSON.stringify([id, page, x, y, width])).digest('hex').slice(0, 20);

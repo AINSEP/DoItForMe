@@ -1,7 +1,7 @@
 import type { DocumentsUi } from '../ports.js';
 import type { Translate } from '../ports.js';
 import { useEffect, useState, type ReactNode } from 'react';
-import { pdfSigningLabels, type PdfSignatureAppearance, type PdfSigningField, type PdfSigningKind, type PdfSigningRect, type PdfSigningSuggestion, type PdfValue } from '@difm/pdf';
+import { pdfSigningLabels, type PdfSignatureAppearance, type PdfSigningField, type PdfSigningKind, type PdfSigningRect, type PdfSigningSuggestion, type PdfValue } from '@jini-ai/office/pdf';
 import type { PdfBridge } from '@difm/contracts';
 import { pdfsHash } from '@difm/contracts';
 import type { PdfView } from './view-state.js';

@@ -1,5 +1,5 @@
 import type { DocumentFailure } from './library-ports.js';
-import type { PdfApi } from '@difm/pdf';
+import type { PdfApi } from '@jini-ai/office/pdf';
 import type { PdfLibraryEntry, PdfListEntry } from '@difm/contracts';
 import type { PdfLibrary } from './pdf-library.js';
 import type { PdfSigningService } from './pdf-signing-service.js';

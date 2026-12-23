@@ -1,7 +1,7 @@
 import { deepStrictEqual, equal, throws } from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import type { PdfSigningDraft } from '@difm/contracts';
-import type { PdfSignatureAppearance } from '@difm/pdf';
+import type { PdfSignatureAppearance } from '@jini-ai/office/pdf';
 import { signingStore } from '../adapters/pdf/signing-store.js';
 import { openSlideMarkups } from '../adapters/slides/markups.js';
 import type { SlideMarkups } from '../core/slide-markups.js';

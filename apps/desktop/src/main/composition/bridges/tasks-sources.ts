@@ -1,4 +1,4 @@
-import type { PdfApi } from '@difm/pdf';
+import type { PdfApi } from '@jini-ai/office/pdf';
 import type { ChatFailureReporter, ChatScopeReader, OfficeNotesReader, SourceRef } from '@difm/contracts';
 import { linkedToChat, visibleItem } from '@difm/library-media/tools';
 import { maxDocumentText, type Documents } from '@difm/notes-office';

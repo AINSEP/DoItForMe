@@ -1,6 +1,6 @@
 import type { DocumentsUi } from '../ports.js';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEventHandler, type ReactNode } from 'react';
-import type { PdfResult, PdfSigningRect, PdfViewDocument, PdfViewerPort } from '@difm/pdf';
+import type { PdfResult, PdfSigningRect, PdfViewDocument, PdfViewerPort } from '@jini-ai/office/pdf';
 import type { PdfBridge, PdfFindMatch } from '@difm/contracts';
 import { signingError } from './signing-state.js';
 import { pdfScrollWindow } from './scroll-pages.js';

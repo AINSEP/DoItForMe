@@ -38,10 +38,6 @@
       "jini": "@jini-ai/infra/events/outbox"
     },
     {
-      "path": "packages/pdf",
-      "jini": "@jini-ai/file-processor/write/pdf mergePdfs"
-    },
-    {
       "path": "packages/mcp-oauth",
       "jini": "@jini-ai/oauth + @jini-ai/platform/secrets/credential-sets"
     },
@@ -171,7 +167,7 @@
     },
     {
       "what": "app package queued for Jini",
-      "pattern": "from ['\"]@difm/(sheets|scheduler|memory|notifications|pdf|mcp-oauth|sortable-nav|storage)(/[^'\"]*)?['\"]",
+      "pattern": "from ['\"]@difm/(sheets|scheduler|memory|notifications|mcp-oauth|sortable-nav|storage)(/[^'\"]*)?['\"]",
       "jini": "the Jini entry for that package in development/jini-queued.json"
     }
   ]

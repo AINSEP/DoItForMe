@@ -1,4 +1,4 @@
-import type { PdfResult } from '@difm/pdf';
+import type { PdfResult } from '@jini-ai/office/pdf';
 import type { PdfLibrary } from '../../core/pdf-library.js';
 
 export function filenameStem({ name }: { name: string }) {

@@ -1,6 +1,6 @@
 import type { DocumentsUi } from '../ports.js';
 import { useState } from 'react';
-import { formatPdfSigningDate, pdfSigningDateFormats, pdfSigningLabels, type PdfSignatureAppearance, type PdfSigningField, type PdfSigningFieldInput } from '@difm/pdf';
+import { formatPdfSigningDate, pdfSigningDateFormats, pdfSigningLabels, type PdfSignatureAppearance, type PdfSigningField, type PdfSigningFieldInput } from '@jini-ai/office/pdf';
 import type { PdfSigningChange } from '@difm/contracts';
 import { SignaturePreview } from './SignatureDialog.js';
 import { SigningDialog } from './signing-dialog.js';
