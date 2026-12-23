@@ -30,4 +30,10 @@ test('page.create reports bad built-in bindings before persisting the draft', as
   assert.equal(saved.length, 0);
   await create(draft('tasks.list', { format: 'table', status: 'open', fields: ['title'] }, ['rows']));
   assert.equal(saved.length, 1);
+  await create({
+    ...draft('tasks.list', {}, []),
+    spec: { title: 'A custom field', root: 'stat', nodes: [{ id: 'stat', component: 'Stat', props: { label: 'Detail' } }] },
+    bindings: [{ node: 'stat', slot: 'value', source: { kind: 'query', command: 'tasks.list' }, select: [0, 'fields', 'contact-status'], refresh: { mode: 'onOpen' } }],
+  });
+  assert.equal(saved.length, 2);
 });

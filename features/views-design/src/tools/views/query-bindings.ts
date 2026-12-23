@@ -10,10 +10,10 @@ const noArgs = z.strictObject({});
 const sampleId = '00000000-0000-4000-8000-000000000001';
 const sampleDate = '2030-05-12';
 
-function exampleResult(source: Query, args: ViewDraft['params'], params: ViewDraft['params'], records: ViewRecords) {
+function exampleResult(source: Query, args: ViewDraft['params'], draftParams: ViewDraft['params'], records: ViewRecords, path: NonNullable<ViewBinding['select']>) {
   if (source.command === 'view.params') {
     noArgs.parse(args);
-    return params;
+    return draftParams;
   }
   if (source.command === 'calendar.today') {
     noArgs.parse(args);
@@ -30,10 +30,17 @@ function exampleResult(source: Query, args: ViewDraft['params'], params: ViewDra
     const row = { id: sampleId, revision: 1, values, canUndo: false };
     return { schema, rows: [row], deleted: [{ ...row, values: null }], more: false };
   }
+  return exampleTasks(args, path);
+}
+
+function exampleTasks(args: ViewDraft['params'], path: NonNullable<ViewBinding['select']>) {
   const query = viewTaskQuery.parse(args);
   if (query.format === 'table') return { rows: [(query.fields ?? ['title', 'due-date']).map((field) => field === 'due-date' ? sampleDate : 'Value')], total: 1, more: false };
+  // Installed task types define their own field keys. Only the string value shape is stable here.
+  const field = path[0] === 0 && path[1] === 'fields' && typeof path[2] === 'string' ? path[2] : undefined;
+  const fields = field ? { [field]: field === 'due-date' ? sampleDate : 'Value' } : {};
   const task = taskRecord.parse({ id: sampleId, title: 'Task', typeId: 'to-do', status: 'new',
-    createdAt: '2030-05-12T00:00:00Z', updatedAt: '2030-05-12T00:00:00Z', fields: {}, reason: 'Reason', evidence: 'Evidence',
+    createdAt: '2030-05-12T00:00:00Z', updatedAt: '2030-05-12T00:00:00Z', fields, reason: 'Reason', evidence: 'Evidence',
     sourceUrl: 'https://example.com', browserAccess: 'read-only', waitsFor: [{ id: sampleId, title: 'Task', status: 'new' }] });
   return [task];
 }
@@ -49,14 +56,15 @@ function checkQuery(records: ViewRecords, node: ViewDraft['spec']['nodes'][numbe
   try {
     checkCollectionSource(node, slot, source);
     const args = viewArguments(source.args, params);
-    const result = exampleResult(source, args, params, records);
     const path = bindingPath(source, args, select) ?? [];
-    const value = selectViewData(result, source.command === 'view.params' ? path : samplePath(path));
+    const resultPath = source.command === 'view.params' ? path : samplePath(path);
+    const result = exampleResult(source, args, params, records, resultPath);
+    const value = selectViewData(result, resultPath);
     const schema = componentSlots(node.component)[slot];
     if (schema && !schema.safeParse(value).success) throw new Error('Select a result compatible with this slot.');
   } catch (error) {
     const details = error instanceof z.ZodError ? z.prettifyError(error) : error instanceof Error ? error.message : 'Check the arguments and select path.';
-    throw new CommandRefusal('INPUT', `Fix the ${source.command} binding for ${node.id}.${slot}: ${details}`);
+    throw new CommandRefusal('INPUT', `Fix the ${source.command} binding for ${node.id}.${slot} (select ${JSON.stringify(select ?? [])}): ${details}`);
   }
 }
 

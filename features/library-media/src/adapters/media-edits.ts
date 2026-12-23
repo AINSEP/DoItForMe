@@ -22,7 +22,7 @@ function newTags(item: LibraryItem, edit: Extract<MediaEdit, { op: 'tag' }>) {
 }
 
 async function previewFor({ files, images, item, edit }: Pick<Props, 'files' | 'images'> & { item: LibraryItem; edit: MediaEdit }): Promise<Proposal> {
-  const preview = { token: randomUUID(), name: item.name, tags: item.tags, operation: edit.op };
+  const preview = { previewId: randomUUID(), name: item.name, tags: item.tags, operation: edit.op };
   const base = { original: revisionOf(item), next: fields(item) };
   if (edit.op === 'rename' || edit.op === 'tag') {
     const next = edit.op === 'rename' ? { ...base.next, name: edit.name } : { ...base.next, tags: newTags(item, edit) };
@@ -107,9 +107,9 @@ export function bindMediaEdits({ db, library, files, changed, images }: Props) {
     const { thumbnail: _thumbnail, ...result } = proposal.preview;
     return result;
   };
-  const review = async (id: string, token: string, accept: boolean, authorize?: () => void) => {
+  const review = async (id: string, previewId: string, accept: boolean, authorize?: () => void) => {
     const proposal = previews.get(id);
-    if (!proposal || proposal.preview.token !== token || isExpired(proposal)) throw new Error('This image preview expired.');
+    if (!proposal || proposal.preview.previewId !== previewId || isExpired(proposal)) throw new Error('This image preview expired.');
     if (accept) return commitPreview({ library, files, changed, images }, log, previews, id, proposal, authorize);
     authorize?.();
     previews.delete(id);

@@ -5,9 +5,9 @@ import { libraryRendererCommands } from './renderer.ts';
 
 test('applying an image preview through chat requires owner approval and rechecks visibility', async () => {
   const id = crypto.randomUUID();
-  const token = crypto.randomUUID();
+  const previewId = crypto.randomUUID();
   const caller = { actor: 'agent', origin: 'ai-run', scope: 'chat', turn: 'turn' } as const;
-  const input = { id, token, accept: true };
+  const input = { id, previewId, accept: true };
   let approves = false;
   let shared = true;
   let applied = 0;
@@ -20,9 +20,9 @@ test('applying an image preview through chat requires owner approval and recheck
     actions: {},
     scan: {},
     access: () => ({ chatId: 'chat' }),
-    mediaEdits: { review: async (actualId: string, actualToken: string, accept: boolean, authorize: () => void) => {
+    mediaEdits: { review: async (actualId: string, actualPreviewId: string, accept: boolean, authorize: () => void) => {
       authorize();
-      assert.deepEqual({ id: actualId, token: actualToken, accept }, input);
+      assert.deepEqual({ id: actualId, previewId: actualPreviewId, accept }, input);
       applied++;
     } },
   } as unknown as Parameters<typeof libraryRendererCommands>[0];

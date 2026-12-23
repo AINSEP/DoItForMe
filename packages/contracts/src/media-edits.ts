@@ -13,7 +13,7 @@ export const mediaEdit = z.discriminatedUnion('op', [
 ]);
 export type MediaEdit = z.infer<typeof mediaEdit>;
 export type MediaPreviewChange = {
-  token: string; name: string; tags: string[]; operation: MediaEdit['op']; thumbnail?: Uint8Array; width?: number; height?: number;
+  previewId: string; name: string; tags: string[]; operation: MediaEdit['op']; thumbnail?: Uint8Array; width?: number; height?: number;
 };
 export type MediaEditState = {
   revision: string; width?: number; height?: number; canUndo: boolean; preview?: MediaPreviewChange;
