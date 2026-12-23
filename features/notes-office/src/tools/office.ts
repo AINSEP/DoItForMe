@@ -1,4 +1,4 @@
-import { CommandRefusal, revisionBinding, trashingInverse, trashReview } from '@difm/commands';
+import { CommandRefusal, revisionBinding, revisionedInverses, trashingInverse, trashReview } from '@difm/commands';
 import { defineCommand, recordedInverse, withCommandUndo, type Caller, type Command } from '@difm/commands';
 import { editorRevision, officeCommand, officeHref, officePanel, officeTarget as target, officeTitle, parseOfficeTarget,
   type OfficeCommand, type OfficeItem, type OfficeKind, type OfficeSession } from '@difm/contracts';
@@ -23,12 +23,25 @@ type RunPorts<C extends Caller> = {
   undo(kind: OfficeKind): Command<C>;
 };
 
-// Undoing a create or a duplicate moves the new item to Trash.
-function trashNewItem<C extends Caller>({ editors }: RunPorts<C>, kind: OfficeKind, { id, title, revision }: OfficeItem) {
-  return trashingInverse(`${kind}: ${title}`, async () => { await editors.officeRequest({ type: 'trash', id, revision, trashed: true }); });
+function officeInverses<C extends Caller>({ editors }: RunPorts<C>, kind: OfficeKind) {
+  const inverse = revisionedInverses((id) => editors.officeItem(id).revision);
+  const trash = (item: OfficeItem, before?: OfficeItem) => {
+    const trashed = before?.trashed ?? true;
+    const undo = inverse(item, before?.revision, async (revision) => {
+      const updated = await editors.officeRequest({ type: 'trash', id: item.id, revision, trashed }) as OfficeItem;
+      return updated.revision;
+    });
+    // Undoing a create or a duplicate moves the new item to Trash.
+    return trashed ? trashingInverse(`${kind}: ${item.title}`, undo) : undo;
+  };
+  const rename = (item: OfficeItem, before: OfficeItem) => inverse(item, before.revision, async (revision) => {
+    const updated = await editors.officeRequest({ type: 'rename', id: item.id, revision, title: before.title }) as OfficeItem;
+    return updated.revision;
+  });
+  return { trash, rename };
 }
 
-function officeTools<C extends Caller>(ports: RunPorts<C>, kind: OfficeKind) {
+function officeTools<C extends Caller>(ports: RunPorts<C>, kind: OfficeKind, inverses: ReturnType<typeof officeInverses>) {
   const scopedRecordCommand = scopedOfficeCommand(ports.chatRun);
   const prefix = kind === 'Document' ? 'doc' : 'sheet';
   const reply = (value: OfficeItem) =>
@@ -57,7 +70,7 @@ function officeTools<C extends Caller>(ports: RunPorts<C>, kind: OfficeKind) {
         const item = typeof markdown === 'string' && kind === 'Document'
           ? ports.editors.createDocument(input.title, markdown, input.quickNote)
           : await ports.editors.officeRequest({ type: 'create', kind, ...input }) as OfficeItem;
-        return withCommandUndo(reply(item), trashNewItem(ports, kind, item));
+        return withCommandUndo(reply(item), inverses.trash(item));
       } }),
     scopedRecordCommand({ id: `${prefix}.open`, risk: 'local-reversible', input: officeOnly, example: { id: '00000000-0000-4000-8000-000000000000' },
       description: `Open a workspace Office ${kind} in its full-screen editor and mark it active for this chat run.\nUse when: Navigating the user to an active Office ${kind} by ID (from ${prefix}.list) or opening it so live editor commands target it.\nDon't use when: Only reading a saved ${kind === 'Document' ? 'document without navigating — use doc.read with id instead; opening a spreadsheet — use sheet.open instead' : 'spreadsheet — check sheet.list first; opening a document — use doc.open instead'}.\nArguments: Optional id or officeId (UUID from ${prefix}.list; omit to reopen the active Office file in scope).\nReturns: OfficeItem with id, officeId, title, revision, route, and reference.\nSide effects: Navigates the workspace to the editor route, adds the file to recent files, and activates it in editor scope.\nFails when: Throws CommandRefusal with code INPUT outside an active chat, if no Office ID is supplied or active, or if the target is trashed or not a ${kind}; BUSY while undoing; UNAVAILABLE if disabled.\nKeywords: open ${kind.toLowerCase()}, show ${prefix} editor, navigate to ${kind.toLowerCase()}. Examples: "Open my Budget ${kind.toLowerCase()}"; "Switch to that ${kind.toLowerCase()} in the editor".`,
@@ -74,7 +87,7 @@ function officeTools<C extends Caller>(ports: RunPorts<C>, kind: OfficeKind) {
         });
         return item;
       } }),
-    ...officeChanges(ports, kind, prefix),
+    ...officeChanges(ports, kind, prefix, inverses),
     ports.undo(kind),
   ];
 }
@@ -86,7 +99,7 @@ function officeIdFor(ports: Pick<RunPorts<Caller>, 'editorScope'>, runId: string
   return id;
 }
 
-function officeChanges<C extends Caller>(ports: RunPorts<C>, kind: OfficeKind, prefix: 'doc' | 'sheet') {
+function officeChanges<C extends Caller>(ports: RunPorts<C>, kind: OfficeKind, prefix: 'doc' | 'sheet', inverses: ReturnType<typeof officeInverses>) {
   const scopedRecordCommand = scopedOfficeCommand(ports.chatRun);
   const target = officeOnly.extend({ revision: editorRevision });
   function current(runId: string, input: z.output<typeof officeOnly>) {
@@ -104,14 +117,14 @@ function officeChanges<C extends Caller>(ports: RunPorts<C>, kind: OfficeKind, p
       run: async ({ runId, data }) => {
         const before = current(runId, data);
         const item = await ports.editors.officeRequest({ type: 'rename', id: before.id, title: data.title, revision: data.revision }) as OfficeItem;
-        return withCommandUndo(item, async () => { await ports.editors.officeRequest({ type: 'rename', id: item.id, title: before.title, revision: item.revision }); });
+        return withCommandUndo(item, inverses.rename(item, before));
       } }),
     scopedRecordCommand({ id: prefix + '.duplicate', inverse: recordedInverse, input: target, risk: 'local-reversible',
       description: `Duplicate an Office ${kind} at its catalog revision from ${prefix}.list.\nUse when: Making an editable copy of an existing Office ${kind}.\nDon't use when: Creating a blank ${kind.toLowerCase()} — use ${prefix}.create instead; duplicating a ${kind === 'Document' ? 'spreadsheet — use sheet.duplicate instead' : 'document — use doc.duplicate instead'}.\nArguments: Optional id or officeId (UUID from ${prefix}.list; defaults to active file) and revision (required positive integer from ${prefix}.list).\nReturns: Newly created duplicate OfficeItem with its own id and revision.\nSide effects: Creates a copy of the Office ${kind} and records an undo inverse that moves the copy to Trash.\nFails when: Throws CommandRefusal with code INPUT outside an active chat, if no file ID is available, or if the file is not a ${kind}; BUSY while undoing; UNAVAILABLE if disabled.\nKeywords: duplicate ${kind.toLowerCase()}, copy ${prefix}, clone office file. Examples: "Make a copy of my Q2 ${kind.toLowerCase()}"; "Duplicate this ${kind.toLowerCase()} so I can edit a draft".`,
       run: async ({ runId, data }) => {
         const before = current(runId, data);
         const item = await ports.editors.officeRequest({ type: 'duplicate', id: before.id, revision: data.revision }) as OfficeItem;
-        return withCommandUndo(item, trashNewItem(ports, kind, item));
+        return withCommandUndo(item, inverses.trash(item));
       } }),
     scopedRecordCommand({ id: prefix + '.trash', inverse: recordedInverse, input: trashInput, risk: 'local-reversible',
       // Only a move to Trash by the assistant asks; restoring does not.
@@ -125,14 +138,13 @@ function officeChanges<C extends Caller>(ports: RunPorts<C>, kind: OfficeKind, p
       run: async ({ runId, data }) => {
         const before = current(runId, data);
         const item = await ports.editors.officeRequest({ type: 'trash', id: before.id, trashed: data.trashed, revision: data.revision }) as OfficeItem;
-        const undo = async () => { await ports.editors.officeRequest({ type: 'trash', id: item.id, trashed: before.trashed, revision: item.revision }); };
-        return withCommandUndo(item, before.trashed ? trashingInverse(`${kind}: ${item.title}`, undo) : undo);
+        return withCommandUndo(item, inverses.trash(item, before));
       } }),
   ];
 }
 
 export function officeCatalog<C extends Caller>(ports: RunPorts<C>) {
-  return [...officeTools(ports, 'Document'), ...officeTools(ports, 'Spreadsheet')];
+  return (['Document', 'Spreadsheet'] as const).flatMap((kind) => officeTools(ports, kind, officeInverses(ports, kind)));
 }
 
 export function officeRendererCommand<C extends Caller>(apply: (command: OfficeCommand) => Promise<OfficeItem | OfficeItem[]>) {

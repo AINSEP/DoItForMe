@@ -6,6 +6,8 @@ export { revisionBinding } from './revision-reader.js';
 export { agentDestructive, trashReview, undoTrashReview } from './trash-review.js';
 import { CommandPreflightRefusal, CommandRefusal, type RunCommandOperation } from './failures.js';
 export { CommandPreflightRefusal, CommandRefusal, type CommandCallerLabels, type CommandRefusalCode, type RunCommandOperation } from './failures.js';
+import { projectUndoRevisions, StaleInverseError } from './inverse-revisions.js';
+export { revisionedInverses, StaleInverseError } from './inverse-revisions.js';
 import { minimalExample } from './examples.js';
 export { jsonResult, jsonOutput, withCommandUndo, recordedInverse, trashingInverse } from './output.js';
 
@@ -249,12 +251,28 @@ function undoPlanIdentity({ turn, entries }: UndoPlan) {
   return JSON.stringify([turn, entries.map(({ id }) => id)]);
 }
 
-function plannedTrashes({ entries }: UndoPlan, allowed: (id: string) => boolean) {
-  return entries.flatMap((operation) => {
-    const name = !undoIssue(operation, allowed) && operation.inverse && inverseTrashes(operation.inverse);
+function staleIssue(command: string): UndoIssue {
+  return { command, status: 'stale', reason: 'The target changed after the original command.' };
+}
+
+function projectedUndo({ entries }: UndoPlan, allowed: (id: string) => boolean) {
+  const project = projectUndoRevisions();
+  return entries.map((operation) => {
+    const { inverse, inverseFailure, command } = operation;
+    const issue = undoIssue(operation, allowed) ??
+      (inverseFailure?.status === 'stale' || (inverse && !project(inverse)) ? staleIssue(command) : undefined);
+    return { operation, issue };
+  });
+}
+
+function plannedTrashes(plan: UndoPlan, allowed: (id: string) => boolean) {
+  return projectedUndo(plan, allowed).flatMap(({ operation, issue }) => {
+    const name = !issue && operation.inverse && inverseTrashes(operation.inverse);
     return name ? [{ operation: operation.id, name }] : [];
   });
 }
+
+type UndoSnapshot = { plan: UndoPlan; trashes: ReturnType<typeof plannedTrashes> };
 
 function undoIssue({ command, inverse }: Applied, allowed: (id: string) => boolean): UndoIssue | undefined {
   if (!allowed(command)) return { command, status: 'skipped', reason: 'This command is unavailable in this chat.' };
@@ -262,12 +280,9 @@ function undoIssue({ command, inverse }: Applied, allowed: (id: string) => boole
 }
 
 function undoFailure({ command, error, reported }: { command: string; error: unknown; reported: boolean }): UndoIssue {
-  if (error instanceof StaleInverseError) return { command, status: 'stale', reason: 'The target changed after the original command.' };
+  if (error instanceof StaleInverseError) return staleIssue(command);
   return { command, status: 'skipped', reason: reported && error instanceof Error ? error.message : 'Review the change before trying to undo it again.' };
 }
-
-/** An inverse refused to overwrite state that changed after the original command. */
-export class StaleInverseError extends Error {}
 
 const approvalFailures = {
   declined: 'Command approval was declined, so nothing ran.',
@@ -527,9 +542,9 @@ export class CommandRegistry<C extends Caller> {
 
   undoTarget(caller: C, commandAllowed: (id: string) => boolean = () => true) {
     if (this.#writes || this.#undoing) return { status: 'busy' as const, turn: null, operations: [] };
-    const { turn, entries } = this.#undoPlan(caller);
-    return { status: turn === null ? 'empty' : 'ready', turn, operations: entries.map((operation) =>
-      undoIssue(operation, commandAllowed) ?? operation.inverseFailure ?? { command: operation.command, status: 'available' as const }) };
+    const plan = this.#undoPlan(caller);
+    return { status: plan.turn === null ? 'empty' : 'ready', turn: plan.turn, operations: projectedUndo(plan, commandAllowed)
+      .map(({ operation, issue }) => issue ?? operation.inverseFailure ?? { command: operation.command, status: 'available' as const }) };
   }
 
   /** The items that undoing this caller's latest turn would leave in Trash. */
@@ -539,24 +554,23 @@ export class CommandRegistry<C extends Caller> {
 
   prepareUndo(caller: C, commandAllowed: (id: string) => boolean = () => true) {
     const plan = this.#undoPlan(caller);
+    const trashes = plannedTrashes(plan, commandAllowed);
+    const work = () => this.#undo(caller, commandAllowed, { plan, trashes });
     return {
-      trashes: plannedTrashes(plan, commandAllowed),
-      apply: () => this.#runUndo(caller, commandAllowed, plan),
+      trashes,
+      apply: () => this.#options.run ? this.#options.run('commands.undo', work) : work(),
     };
   }
 
   async undo(caller: C, commandAllowed: (id: string) => boolean = () => true) {
-    return this.#runUndo(caller, commandAllowed, this.#undoPlan(caller));
+    return this.prepareUndo(caller, commandAllowed).apply();
   }
 
-  #runUndo(caller: C, commandAllowed: (id: string) => boolean, plan: UndoPlan) {
-    const work = () => this.#undo(caller, commandAllowed, plan);
-    return this.#options.run ? this.#options.run('commands.undo', work) : work();
-  }
-
-  async #undo(caller: C, commandAllowed: (id: string) => boolean, plan: UndoPlan) {
+  async #undo(caller: C, commandAllowed: (id: string) => boolean, { plan, trashes }: UndoSnapshot) {
     if (this.#writes || this.#undoing) throw new CommandRefusal('BUSY');
-    if (undoPlanIdentity(plan) !== undoPlanIdentity(this.#undoPlan(caller))) throw new ApprovalChanged();
+    const current = this.#undoPlan(caller);
+    if (undoPlanIdentity(plan) !== undoPlanIdentity(current) ||
+        JSON.stringify(trashes) !== JSON.stringify(plannedTrashes(current, commandAllowed))) throw new ApprovalChanged();
     const { turn: target, entries } = plan;
     const result = { turn: target, undone: [] as string[], skipped: [] as UndoIssue[] };
     if (target === null) return result;
@@ -564,8 +578,9 @@ export class CommandRegistry<C extends Caller> {
     this.#undoing = true;
     try {
       this.#options.log(entry);
+      const reviewedTrash = new Set(trashes.map(({ operation }) => operation));
       for (const operation of entries) {
-        const issue = await this.#undoOne(operation, commandAllowed);
+        const issue = await this.#undoOne(operation, commandAllowed, reviewedTrash);
         if (issue) result.skipped.push(issue);
         else result.undone.push(operation.command);
       }
@@ -577,11 +592,12 @@ export class CommandRegistry<C extends Caller> {
     } finally { this.#undoing = false; }
   }
 
-  async #undoOne(operation: Applied, commandAllowed: (id: string) => boolean): Promise<UndoIssue | undefined> {
+  async #undoOne(operation: Applied, commandAllowed: (id: string) => boolean, reviewedTrash: ReadonlySet<string>): Promise<UndoIssue | undefined> {
     const issue = undoIssue(operation, commandAllowed);
     if (issue) return issue;
     const { inverse, command } = operation;
     if (!inverse) return { command, status: 'unavailable', reason: 'No inverse was recorded for this change.' };
+    if (inverseTrashes(inverse) && !reviewedTrash.has(operation.id)) return staleIssue(command);
     const undo = this.#options.run ?? ((_name, work) => work());
     try { await undo('commands.apply_inverse', async () => {
       try { await inverse(); }

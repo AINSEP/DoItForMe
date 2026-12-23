@@ -30,7 +30,7 @@ export function registerSkillGroupCommands({ registry, packages }: { registry: D
     inverse: ({ id }, actor) => {
       const previous = id ? groups.find(id) : undefined;
       return (saved) => {
-        const undo = () => groups.undoSave(saved, previous, actor);
+        const undo = groups.undoSave(saved, previous, actor);
         return id ? undo : trashingInverse('Skill group: ' + saved.name, undo);
       };
     },
