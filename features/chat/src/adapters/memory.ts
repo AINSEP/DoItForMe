@@ -2,6 +2,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { createMemory, createSqliteMemoryStorage, MemoryCredentialError, migrateMemory, type Memory } from '@difm/memory';
 import { redactSecrets } from '@difm/contracts';
 import type { ChatSqliteTransaction } from './sqlite-port.js';
+import { memoryDuplicates, withMemoryDuplicateWrites } from './memory-duplicates.js';
 
 function safeMemoryText(text: string) {
   return redactSecrets({ input: text }, { policy: 'exact-only' });
@@ -44,7 +45,11 @@ export function openChatMemory({ db, now, newId, sqliteTransaction }: {
 }) {
   sqliteTransaction({ db, work: () => migrateMemory({ db }) });
   const storage = createSqliteMemoryStorage({ db });
-  const memory = createMemory({ storage, now, newId });
+  const duplicates = memoryDuplicates(db);
+  const memory = createMemory({ storage: {
+    ...storage,
+    insert: (entry) => entry.state === 'candidate' && duplicates.find(entry) ? 'duplicate' : storage.insert(entry),
+  }, now, newId });
   const readOnly = createMemory({ storage: { ...storage, touch: () => {} }, now, newId });
-  return withVaultRedaction(memory, () => readOnly.digest({ query: '' }));
+  return withVaultRedaction(withMemoryDuplicateWrites({ memory, duplicates, db, sqliteTransaction }), () => readOnly.digest({ query: '' }));
 }
