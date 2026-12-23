@@ -26,23 +26,23 @@ const agent = { actor: 'agent', origin: 'ai-run', scope: 'test', turn: 'test' } 
 test('a font changed by the assistant survives reopening the settings service', async (context) => {
   const { open, seen } = settingsStore(context);
   await open().invoke('settings.set', { font: 'geist' }, agent);
-  assert.deepEqual(await open().invoke('settings.get', {}, userCall()), { font: 'geist', aiErrorDetails: true, stopOnExit: false, multipleAgents: true });
+  assert.deepEqual(await open().invoke('settings.get', {}, userCall()), { font: 'geist', aiErrorDetails: true, stopOnExit: false });
   assert.equal(seen.changes, 1);
 });
 
-test('the agent behavior switches start at their defaults, are saved, and can be undone', async (context) => {
+test('stop on exit defaults to off, is saved, and can be undone', async (context) => {
   const { open } = settingsStore(context);
   const registry = open();
   const read = (from = registry) => from.invoke('settings.get', {}, userCall());
-  const unset = { aiErrorDetails: true, stopOnExit: false, multipleAgents: true };
+  const unset = { aiErrorDetails: true, stopOnExit: false };
   assert.deepEqual(await read(), unset);
-  await registry.invoke('settings.set', { stopOnExit: true, multipleAgents: false }, agent);
-  assert.deepEqual(await read(open()), { aiErrorDetails: true, stopOnExit: true, multipleAgents: false });
+  await registry.invoke('settings.set', { stopOnExit: true }, agent);
+  assert.deepEqual(await read(open()), { aiErrorDetails: true, stopOnExit: true });
   await registry.undo(agent);
   assert.deepEqual(await read(), unset);
 });
 
-test('the assistant is not offered the multiple agents choice while nothing acts on it', (context) => {
+test('the assistant is offered stop on exit without multiple-agent settings', (context) => {
   const command = settingsStore(context).open().list().find(({ id }) => id === 'settings.set');
   const offered = Object.keys(command?.inputSchema.properties ?? {});
   assert.deepEqual(['stopOnExit', 'multipleAgents'].filter((key) => offered.includes(key)), ['stopOnExit']);

@@ -180,7 +180,6 @@ export function useDesktopChatPane(options: UseChatPaneOptions): UseChatPaneResu
     }
     pane.conversation.cancel();
   };
-  useStopRequests(pane.conversation.isStreaming, cancel);
   if (!queue) return { ...pane, conversation: { ...pane.conversation, messages } };
   queue.pane.current = pane;
   const blocked = size > MAX_CHAT_PROMPT_LENGTH || queue.sending;

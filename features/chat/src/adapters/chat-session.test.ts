@@ -141,3 +141,19 @@ test('a caller without a run ID is never matched to one of several chats', { tim
   await stopped;
   runs[0]!.finish({ status: 'succeeded' });
 });
+
+test('window close drains app answers and leaves an external caller running', { timeout: 2000 }, async () => {
+  const { session, runs } = setup();
+  assert.equal(session.stopAppRuns(), undefined);
+  session.open({ raw: runInput('chat-a', 'run-a'), owner: 'app', sink: () => {} });
+  session.open({ raw: runInput('chat-b', 'run-b'), owner: 'app', sink: () => {} });
+  session.open({ raw: runInput('external', 'run-external'), owner: 'external', sink: () => {} });
+  const draining = session.stopAppRuns();
+  assert.ok(draining);
+  assert.deepEqual(runs.map(({ signal }) => signal.aborted), [true, true, false]);
+  runs[0]!.finish({ status: 'canceled' });
+  runs[1]!.finish({ status: 'canceled' });
+  await draining;
+  assert.equal(session.stopAppRuns(), undefined);
+  runs[2]!.finish({ status: 'succeeded' });
+});

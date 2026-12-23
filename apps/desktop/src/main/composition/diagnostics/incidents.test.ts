@@ -93,13 +93,13 @@ test('AI access defaults on, changes only with approval and covers both incident
     ok(entry);
     const summary = { id: errorId, operation: 'tool.call', tool: 'settings.get', step: 'Run tool', cause: 'TypeError', time: entry.time };
     deepStrictEqual(await invoke('diagnostics.errors.list'), [summary]);
-    deepStrictEqual(await invoke('settings.get'), { aiErrorDetails: true, stopOnExit: false, multipleAgents: true });
+    deepStrictEqual(await invoke('settings.get'), { aiErrorDetails: true, stopOnExit: false });
     await rejects(invoke('settings.set', { aiErrorDetails: false }), /DIFM_APPROVAL/u);
     deepStrictEqual(await invoke('diagnostics.errors.list'), [summary]);
     approved = true;
     await invoke('settings.set', { aiErrorDetails: false });
     ok(registry.describe('diagnostics.errors.list'));
-    deepStrictEqual(await invoke('settings.get'), { aiErrorDetails: false, stopOnExit: false, multipleAgents: true });
+    deepStrictEqual(await invoke('settings.get'), { aiErrorDetails: false, stopOnExit: false });
     const off = (error: unknown) => priorFailure(error)?.error.code === 'DIFM_ERROR_DETAILS_OFF';
     await rejects(invoke('diagnostics.errors.list'), off);
     await rejects(invoke('diagnostics.errors.get', { id: errorId }), off);

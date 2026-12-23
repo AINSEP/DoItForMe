@@ -178,10 +178,13 @@ test('Reorder and reset the sidebar without resetting display preferences or sec
     await invoke('settings.set', { locale: 'en', folderTreeWidth: 400, sidebarSections: { files: false },
       sidebarItems: { folders: false } });
     await invoke('settings.set', { font: 'geist' });
+    assert.equal((await get('settings.get')).stopOnExit, false);
+    await invoke('settings.set', { stopOnExit: true });
     const settings = await get('settings.get');
     assert.equal(settings.locale, 'en');
     assert.equal(settings.folderTreeWidth, 400);
     assert.equal(settings.font, 'geist');
+    assert.equal(settings.stopOnExit, true);
     assert.equal(settings.sidebarSections.files, false);
     assert.equal((await get('sidebar.list')).find(({ section }) => section === 'files').items.find(({ id }) => id === 'folders').hidden, true);
     await invoke('sidebar.move', { kind: 'section', section: 'files', anchor: 'tasks', position: 'before' });
@@ -194,6 +197,9 @@ test('Reorder and reset the sidebar without resetting display preferences or sec
     assert.equal(reset.sidebarSections.files, false);
     assert.equal(reset.folderTreeWidth, 400);
     assert.equal(reset.font, 'geist');
+    assert.equal(reset.stopOnExit, true);
+    await invoke('settings.set', { stopOnExit: false });
+    assert.equal((await get('settings.get')).stopOnExit, false);
   }));
 
 test('Move, recolor and promote one sticky while preserving the other note on the board',

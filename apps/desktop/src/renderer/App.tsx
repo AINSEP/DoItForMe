@@ -140,7 +140,7 @@ export function App({ model: baseModel, bridge, slots, recovery = rendererRecove
           </WorkspacePageColumn>
           <WorkspaceChat shellBridge={bridge} bridge={chat} chatPage={chatPage} dock={dock} drawerOpen={drawerOpen} recovery={recovery}
             sample={sample} audio={audio} audioSettings={audioState.settings} inventory={inventory} history={presentation.history}
-            meeting={meeting.composer} meetingReview={meeting.review} agentPluginsMode={presentation.preferences.agentPlugins}
+            meeting={meeting.composer} meetingReview={meeting.review} agentPluginsMode={presentation.preferences.agentPlugins} stopOnExit={presentation.stopOnExit}
             approvalSlot={approvalSlot} noticeRef={setApprovalSlot} />
         </main>
         {presentation.saveError && <p role="status" className="difm-preference-status">{presentation.saveError}</p>}
