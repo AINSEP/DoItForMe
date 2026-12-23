@@ -8,6 +8,7 @@ import { test } from 'node:test';
 import { recordedInverse, StaleInverseError } from '@difm/commands';
 import { createPlaygroundCanvas, createSavedCharts, nextSlot, searchCharts } from '@difm/admin/adapters';
 import { boardRows, clampPlace, dragPlace, freePlace, keyPlace } from '@difm/views-design';
+import { chartData } from '@difm/contracts';
 import { createViewStore } from '@difm/views-design/adapters';
 import { migrateAppStorage } from './app-storage-migrations.ts';
 import { bindAdminCharts } from './composition/bridges/admin-charts.ts';
@@ -139,7 +140,7 @@ test('canvas undo covers edited chart data and refuses to overwrite a later chan
     deepStrictEqual(canvas.list().cards.map((item) => item.spec), [{ chart }]);
     charts.change({ action: 'rename', id, title: 'Renamed since' });
     equal((await canvas.undo()).status, 'changed');
-    equal(charts.list()[0]!.spec.chart.title, 'Renamed since');
+    equal(chartData(charts.list()[0]!.spec).title, 'Renamed since');
     equal((await canvas.undo()).status, 'undone', 'the step that could not apply does not block the earlier move');
     deepStrictEqual(places(canvas), [{ x: 0, y: 0, w: 12, h: 10 }]);
   } finally { close(); }
