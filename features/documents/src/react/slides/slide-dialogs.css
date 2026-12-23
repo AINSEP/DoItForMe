@@ -4,8 +4,10 @@
 }
 .difm-slide-modal.difm-slide-tool-dialog::backdrop { background: var(--overlay-scrim); }
 .difm-slide-modal.difm-slide-tool-dialog h2 { margin: 0 0 var(--space-4); font-family: var(--font-display); }
-.difm-slide-style-form { display: grid; gap: var(--space-3); }
-.difm-slide-style-form > .difm-icon-button { justify-self: end; }
+/* The bottom space keeps Save and Cancel clear of the floating assistant button. */
+.difm-slide-style-form { display: grid; gap: var(--space-3); padding-block-end: 3rem; }
+.difm-slide-style-form > header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.difm-slide-style-form h2 { margin: 0; font-size: var(--text-md); }
 .difm-slide-style-form label { display: grid; gap: 4px; color: var(--fg-2); font-size: var(--text-sm); font-weight: var(--weight-medium); }
 .difm-slide-style-form :is(input:not([type='color']), select, textarea) {
   min-width: 0; border: var(--border-width) solid var(--border-strong); border-radius: var(--r-sm); padding: var(--space-2);
@@ -29,3 +31,4 @@
 /* Jini's dock floats over the bottom of its host; here it sits in the dialog, under the screen, in normal flow. */
 .difm-slide-markup-dock > * { position: relative !important; inset: auto !important; transform: none !important; }
 .difm-slide-modal.difm-slide-tool-dialog.is-markup > .difm-slide-actions { justify-content: flex-end; }
+.difm-slide-style-form > [role='alert'] { margin: 0; color: var(--danger); }

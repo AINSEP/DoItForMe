@@ -48,7 +48,8 @@
 .difm-slide-toolbar-title > span { color: var(--muted); }
 .difm-slide-inline-title { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); min-width: 0; }
 .difm-slide-inline-title input { min-width: 8ch; max-width: 100%; }
-.difm-slide-inline-title p { flex-basis: 100%; margin: 0; }
+/* The error sits under the field and its buttons, and does not widen the row. */
+.difm-slide-inline-title p { order: 1; flex-basis: 100%; contain: inline-size; margin: 0; color: var(--danger); }
 .difm-slide-theme { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--fg-2); }
 .difm-slide-workspace {
   display: grid; grid-template-columns: minmax(112px, 154px) minmax(0, 1fr) minmax(232px, 286px);

@@ -28,7 +28,7 @@ export function DeckStylePanel({ ui, useSaveHook = useSave, deck, write, onClose
   };
   return <form className="difm-slide-style-form" aria-label={t('Deck style guide')} onSubmit={submit}
     onKeyDown={(event) => { if (event.key === 'Escape') { event.stopPropagation(); if (!save.busy) onClose(); } }}>
-      <IconButton autoFocus icon="close-line" label={t('Close')} disabled={save.busy} onClick={onClose} />
+      <header><h2>{t('Style guide')}</h2><IconButton autoFocus icon="close-line" label={t('Close')} disabled={save.busy} onClick={onClose} /></header>
       <ColorFields t={t} value={draft.colors} onChange={(colors) => update({ colors })} />
       <ShapeFields t={t} draft={draft} update={update} />
       <label>{t('Voice and tone')}<textarea rows={2} maxLength={600} value={draft.tone} onChange={(event) => update({ tone: event.currentTarget.value })} /></label>
