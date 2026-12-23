@@ -1,5 +1,5 @@
-import { Component, useState, type ReactNode } from 'react';
-import { useT } from '@jini-ai/ui';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { KitErrorBoundary, useT } from '@jini-ai/ui';
 import { type RenderCrash, screenId, renderRecoveryEvent } from '../../contracts/diagnostics.ts';
 import { IconButton } from '../shared/IconButton.tsx';
 
@@ -9,7 +9,7 @@ export type RecoveryPort = {
   reload: () => Promise<unknown>;
 };
 
-type RecoveryProps = { screen: Screen; port: RecoveryPort; hidden?: boolean; children: ReactNode };
+type RecoveryProps = { screen: Screen; port: RecoveryPort; hidden?: boolean; resetKey?: unknown; children: ReactNode };
 
 function newErrorId() {
   const words = crypto.getRandomValues(new Uint16Array(4));
@@ -57,60 +57,52 @@ function RecoveryView({ screen, id, reload, notRecorded, useT: useTranslate = us
   </section>;
 }
 
-class RecoveryBoundary extends Component<RecoveryProps, { id?: string; report?: 'bridge' | 'unknown' }> {
-  state: { id?: string; report?: 'bridge' | 'unknown' } = {};
-  private retried = false;
+type FailedRecoveryProps = Pick<RecoveryProps, 'screen' | 'port' | 'hidden'> & { recover: () => void };
 
-  static getDerivedStateFromError() {
-    return { id: newErrorId() };
-  }
-
-  componentDidMount() {
-    if (this.props.screen !== 'shell') window.addEventListener(renderRecoveryEvent, this.recoverPage);
-  }
-
-  componentWillUnmount() {
-    window.removeEventListener(renderRecoveryEvent, this.recoverPage);
-  }
-
-  componentDidCatch() {
-    const { id } = this.state;
-    if (!id) return;
+function FailedRecovery({ screen, port, hidden, recover }: FailedRecoveryProps) {
+  const [id] = useState(newErrorId);
+  const [report, setReport] = useState<'bridge' | 'unknown'>();
+  const recorded = useRef(false);
+  const reportUnavailable = (error: unknown) => setReport(error instanceof Error ? 'bridge' : 'unknown');
+  useEffect(() => {
+    if (recorded.current) return;
+    recorded.current = true;
     try {
-      void this.props.port.track({ id, screen: this.props.screen, code: 'RENDER_CRASH' }).catch(this.reportUnavailable);
+      void port.track({ id, screen, code: 'RENDER_CRASH' }).catch(reportUnavailable);
     } catch (error) {
       // Track accepts only the closed event payload. Even a synchronously broken port leaves the UI usable.
-      this.reportUnavailable(error);
+      reportUnavailable(error);
     }
-  }
+  }, [id, port, screen]);
+  useEffect(() => {
+    if (screen === 'shell') return;
+    window.addEventListener(renderRecoveryEvent, recover);
+    return () => window.removeEventListener(renderRecoveryEvent, recover);
+  }, [screen, recover]);
 
-  reportUnavailable = (error: unknown) => {
-    if (this.state.id) this.setState({ report: error instanceof Error ? 'bridge' : 'unknown' });
-  };
-
-  recoverPage = () => {
-    if (!this.state.id) return;
-    // A rejected lazy module can stay cached. If remounting fails too, retry in a fresh renderer.
-    if (this.retried) window.location.reload();
-    else {
-      this.retried = true;
-      this.setState({ id: undefined, report: undefined });
-    }
-  };
-
-  reload = () => {
+  const reload = () => {
     // Recovery still works when the local host or the command bridge cannot answer.
-    try { void this.props.port.reload().catch(this.reportUnavailable); }
-    catch (error) { this.reportUnavailable(error); }
-    if (this.props.screen === 'shell') window.location.reload();
-    else this.recoverPage();
+    try { void port.reload().catch(reportUnavailable); }
+    catch (error) { reportUnavailable(error); }
+    recover();
   };
+  return hidden ? null : <RecoveryView id={id} screen={screen} reload={reload} notRecorded={Boolean(report)} />;
+}
 
-  render() {
-    const { id } = this.state;
-    if (id) return this.props.hidden ? null : <RecoveryView id={id} screen={this.props.screen} reload={this.reload} notRecorded={Boolean(this.state.report)} />;
-    return this.props.children;
-  }
+function RecoveryBoundary({ resetKey, children, ...screen }: RecoveryProps) {
+  const retried = useRef<{ key: unknown } | undefined>(undefined);
+  const recover = (reset: () => void) => {
+    // A rejected lazy module can stay cached. If remounting fails too, retry in a fresh renderer.
+    if (screen.screen === 'shell' || (retried.current && Object.is(retried.current.key, resetKey))) {
+      window.location.reload();
+      return;
+    }
+    retried.current = { key: resetKey };
+    reset();
+  };
+  return <KitErrorBoundary resetKey={resetKey} fallback={(_reference, reset) => (
+    <FailedRecovery {...screen} recover={() => recover(reset)} />
+  )}>{children}</KitErrorBoundary>;
 }
 
 export function ShellErrorBoundary(props: Omit<RecoveryProps, 'screen'>) {
@@ -129,7 +121,7 @@ export function PageContentRecovery({ route, port, resetKey, viewer, publication
   route: string; port: RecoveryPort; resetKey: number; viewer: boolean; publication: string; render: () => ReactNode;
 }) {
   const key = route === 'secrets' ? `${route}-${resetKey}` : route;
-  return <div className="difm-page-content" data-agent-page={route} data-agent-publication={publication} data-file-workspace={viewer} key={key}>
-    <PageErrorBoundary screen={screenForRoute(route)} port={port}><RoutedPage render={render} /></PageErrorBoundary>
+  return <div className="difm-page-content" data-agent-page={route} data-agent-publication={publication} data-file-workspace={viewer}>
+    <PageErrorBoundary screen={screenForRoute(route)} port={port} resetKey={key}><RoutedPage key={key} render={render} /></PageErrorBoundary>
   </div>;
 }
