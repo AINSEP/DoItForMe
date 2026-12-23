@@ -28,7 +28,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "eslint src && pnpm run typecheck:types",
-    "typecheck:types": "tsc -p tsconfig.json --noEmit",
+    "typecheck:types": "node ../../scripts/tsrs.mjs tsconfig.json",
     "prepack": "pnpm run build"
   },
   "dependencies": {
