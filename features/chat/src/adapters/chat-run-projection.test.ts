@@ -17,3 +17,15 @@ test('a failed credential directive stays hidden but still records a terminal re
   assert.equal(reply.content, '');
   assert.deepEqual(reply.events, [{ kind: 'status', code: 'run_terminal', label: 'The assistant could not finish the reply. You can retry your message.' }]);
 });
+
+test('an expired delete gets a plain terminal reason without the provider text', () => {
+  const run = createChatRunProjection({ agentId: 'codex' });
+  run.accept({ kind: 'error', payload: {
+    message: 'Private error text',
+    error: { code: 'EXPIRED', message: 'Private error text' },
+  } });
+  assert.deepEqual(run.finish({ status: 'failed' }).events, [{
+    kind: 'status', code: 'run_terminal',
+    label: 'The approval card expired before anyone answered. Ask again if you still want to delete it.',
+  }]);
+});

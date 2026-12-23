@@ -2,7 +2,7 @@ import { askChoiceToolId, choiceUriPrefix, redactSecrets } from '@difm/contracts
 import { parseUIResource } from '@jini-ai/protocol/mcp-ui';
 import { viewRevisionPath } from '@difm/contracts';
 import { secretCard } from '@difm/contracts';
-import type { RunEndPayload, RunErrorPayload, RunProtocolEvent } from '@jini-ai/protocol';
+import type { RunEndPayload, RunProtocolEvent } from '@jini-ai/protocol';
 import { classifyAgentServiceFailure } from '@jini-ai/agent-runtime';
 import { failureCopy, nativeToolApprovalText } from '../core/run-failure-i18n.js';
 import type { ChatReplyEvent, ChatSurfaceEvent } from '@difm/contracts';
@@ -63,17 +63,26 @@ function forcedFailure({ forced, status, error, text, eventCount }: {
 }
 
 const codeNotices: ReadonlyMap<string, string> = new Map([
-  ['NATIVE_TOOL_APPROVAL_REQUIRED', failureCopy.nativeApproval],
   ['EXPIRED', failureCopy.expired],
   ['NATIVE_TOOL_POLICY_UNSUPPORTED', failureCopy.unsupported],
   ['RATE_LIMITED', failureCopy.limit],
   ['UPSTREAM_UNAVAILABLE', failureCopy.unavailable],
 ]);
 
-function failureNotice({ error, failure, message }: RunErrorPayload) {
-  if (error?.code === 'NATIVE_TOOL_APPROVAL_REQUIRED') return nativeToolApprovalText(error.details);
-  const code = error?.code ?? failure?.code;
+export function describeChatRunFailure({ code, details, message }: { code?: string; details?: unknown; message: string }) {
+  if (code === 'NATIVE_TOOL_APPROVAL_REQUIRED') return nativeToolApprovalText(details);
   return codeNotices.get(code ?? '') ?? codeNotices.get(classifyAgentServiceFailure({ text: message }) ?? '');
+}
+
+/** The daemon can reject before the desktop attaches a stream. Use its structured error when present. */
+export function describeChatLaunchFailure(error: unknown, agentId: string) {
+  if (!(error instanceof Error)) return failureCopy.start;
+  const code = 'code' in error && typeof error.code === 'string' ? error.code : undefined;
+  const details = 'details' in error ? error.details : undefined;
+  const notice = describeChatRunFailure({ code, details, message: error.message });
+  if (notice) return notice;
+  if (authCodes.has(code ?? '') || authError.test(error.message)) return signIn[agentId] ?? anySignIn;
+  return failureCopy.start;
 }
 
 function terminalFailure({ agentId, auth, notice }: { agentId: string; auth: boolean; notice?: string }): ChatReplyEvent {
@@ -121,8 +130,9 @@ export function createChatRunProjection({ agentId, push, allowCredentialDirectiv
   };
   const recordError = (payload: Extract<Event, { kind: 'error' }>['payload']) => {
     error ||= payload.message;
-    failureMessage ??= failureNotice(payload);
-    needsSignIn ||= authCodes.has(payload.error?.code ?? payload.failure?.code ?? '') || authError.test(payload.message);
+    const code = payload.error?.code ?? payload.failure?.code;
+    failureMessage ??= describeChatRunFailure({ code, details: payload.error?.details, message: payload.message });
+    needsSignIn ||= authCodes.has(code ?? '') || authError.test(payload.message);
   };
   const accept = ({ kind, payload }: Event) => {
     if (kind === 'error') recordError(payload);

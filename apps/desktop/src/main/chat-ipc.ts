@@ -2,11 +2,10 @@ import { chatIdleEventName } from '@difm/contracts';
 import { EventType } from '@ag-ui/core';
 import {
   ChatSession, renderTurnHistory, type ChatStart, type ChatAgUiApprovals, type ChatFiles, sessionFromEvent,
-  type ChatRunStore, type RunLink, projectCredentialCard, type Reply, streamChatRun, chatAgentPluginTurn,
+  type ChatRunStore, type RunLink, projectCredentialCard, type Reply, streamChatRun, chatAgentPluginTurn, describeChatLaunchFailure,
 } from './composition/bridges/chat-adapters.ts';
 import type { DeckExportFormat, SlideDeck } from '../contracts/slides.ts';
 import type { ChatApprovalCards } from './composition/bridges/chat-adapters.ts';
-import { redactSecrets } from '../contracts/redaction.ts';
 import { fastApiId } from '../contracts/fast-api.ts';
 import { CommandApprovalError } from '@difm/commands';
 import type { DesktopRegistry } from './commands/service.ts';
@@ -161,11 +160,6 @@ async function prepareGeminiTurn({ chat, input, ports, turn, ask, signal }: Chat
   requireGeminiTools(chat.geminiTools, state, chat.evaluation);
 }
 
-function launchFailure(error: unknown) {
-  return (error instanceof Error && redactSecrets({ input: error.message }).trim())
-    || 'The assistant could not start. You can retry your message.';
-}
-
 async function launchChatTurn(attempt: ChatAttempt, reportCommand: (id: string) => void) {
   const { chat, input, ports, turn, signal, prepared, key, resumeSessionId } = attempt;
   const { agentId } = input;
@@ -188,7 +182,7 @@ async function launchChatTurn(attempt: ChatAttempt, reportCommand: (id: string) 
       return { status: 'canceled' as const };
     }
     ports.report?.({ operation: 'chat.execute', error });
-    const message = launchFailure(error);
+    const message = describeChatLaunchFailure(error, agentId);
     await saveReply({ ...ports, link: draft, reply: interruptedReply(message) });
     return { status: 'failed' as const, message };
   }

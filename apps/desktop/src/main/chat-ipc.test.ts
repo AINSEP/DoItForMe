@@ -328,14 +328,25 @@ async function rejectedStart(startError: Error) {
   return { saved: calls.saved[1], error: errors[0] };
 }
 
-it('a failed Claude launch persists the same redacted reason as the single terminal error', async (t) => {
+it('a failed launch at the usage limit persists the same safe reason as the single terminal error', async (t) => {
   rememberSecret('test-key-9234', 'launch');
   t.after(() => forgetSecret('launch'));
   const { saved, error } = await rejectedStart(new Error('Quota exhausted for test-key-9234'));
-  assert.match(error?.message ?? '', /^Quota exhausted for \[REDACTED/u);
+  assert.equal(error?.message, 'The selected agent reached its usage limit.');
   assert.doesNotMatch(error?.message ?? '', /test-key-9234/u);
   assert.deepEqual(saved, { id: 'reply-next', role: 'assistant', content: '', runStatus: 'failed', agentId: 'claude',
     events: [{ kind: 'status', code: 'run_terminal', label: error?.message }] });
+});
+
+it('an approval-required launch uses built-in tool names from the structured refusal', async () => {
+  const refusal = Object.assign(new Error('Private provider response'), {
+    code: 'NATIVE_TOOL_APPROVAL_REQUIRED',
+    details: { keys: ['web_search', 'shell', 'invalid tool text'] },
+  });
+  const { saved, error } = await rejectedStart(refusal);
+  const message = 'The selected agent needs your approval to use these built-in tools (web search, shell).';
+  assert.equal(error?.message, message);
+  assert.deepEqual((saved as ChatMessage).events, [{ kind: 'status', code: 'run_terminal', label: message }]);
 });
 
 it('an AbortError during launch saves a cancellation and sends only the abort terminal', async () => {
