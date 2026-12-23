@@ -4,7 +4,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test, { type TestContext } from 'node:test';
-import { transcribeRecording } from './library-transcription.ts';
+import { transcribeRecording, whileValid } from './library-transcription.ts';
 
 async function recording(t: TestContext) {
   const root = await mkdtemp(path.join(tmpdir(), 'difm-recording-'));
@@ -36,4 +36,16 @@ test('a changed recording is never uploaded, and failures name neither the key n
     { message: 'The transcription service rejected the connection token.' });
   await assert.rejects(transcribeRecording({ ...input, fetch: async () => { throw new TypeError('made-up-key'); } }),
     { message: 'Could not reach the transcription service.' });
+});
+
+test('turning the plugin off cuts an upload that is still on its way', async (t) => {
+  const input = await recording(t);
+  let enabled = true;
+  const validate = () => { if (!enabled) throw new Error('Enable the plugin.'); };
+  const upload = whileValid({ signal: input.signal, validate }, (signal) => transcribeRecording({ ...input, signal,
+    fetch: (_url, init) => new Promise((_resolve, reject) => {
+      init!.signal!.addEventListener('abort', () => reject(new Error('aborted')), { once: true });
+      enabled = false;
+    }) }));
+  await assert.rejects(upload, { message: 'The transcription was cancelled or timed out.' });
 });

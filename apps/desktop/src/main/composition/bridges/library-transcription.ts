@@ -92,6 +92,17 @@ export async function transcribeRecording({ path, item, credential, signal, fetc
   return result;
 }
 
+// Turning the plugin off, or changing the key or the recording, stops an upload already on its way.
+export async function whileValid<T>({ signal, validate }: { signal: AbortSignal; validate: () => void }, run: (signal: AbortSignal) => Promise<T>) {
+  const stale = new AbortController();
+  const watch = setInterval(() => {
+    try { validate(); }
+    catch (error) { stale.abort(error); }
+  }, 250);
+  try { return await run(AbortSignal.any([signal, stale.signal])); }
+  finally { clearInterval(watch); }
+}
+
 function bindUpload(ports: Ports, data: TranscriptionInput, caller: CommandCaller) {
   return async ({ signal, validate }: { signal: AbortSignal; validate: () => void }) => {
     if (ports.fixture) return ports.fixture(signal);
@@ -100,7 +111,7 @@ function bindUpload(ports: Ports, data: TranscriptionInput, caller: CommandCalle
     if (!target) throw new Error('Invalid transcription provider.');
     const credential = await requirePluginCredential({ ...credentials, ...target });
     validate();
-    return transcribeRecording({ path: files.blobPath(item), item, credential, signal, fetch });
+    return whileValid({ signal, validate }, (live) => transcribeRecording({ path: files.blobPath(item), item, credential, signal: live, fetch }));
   };
 }
 
