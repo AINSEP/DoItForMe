@@ -19,6 +19,35 @@ export async function waitForEvidence(read, what, timeout = 12_000) {
   throw new Error('Timed out waiting for ' + what);
 }
 
+function checkDelivery({ run, delivery }, attempts, { scheduleId, runs, targetReceipts, retry }) {
+  assert.equal(runs(scheduleId).length, 1, 'no reruns or duplicate runs');
+  assert.equal(run.slot_at, due);
+  assert.equal(run.trigger, 'cron');
+  assert.equal(delivery.attempts, attempts);
+  assert.equal(delivery.inboxOnly, null);
+  assert.equal(delivery.cursor, run.sequence);
+  assert.equal(delivery.idempotency_key, 'schedule-delivery:' + run.id);
+  const received = targetReceipts();
+  assert.deepEqual(received.map(({ outcome }) => outcome), retry
+    ? (attempts === 1 ? ['permanent-failure'] : ['permanent-failure', 'delivered']) : ['delivered']);
+  for (const row of received) {
+    assert.equal(row.deliveryId, delivery.id);
+    assert.equal(row.eventId, delivery.idempotency_key);
+    assert.equal(row.cursor, run.sequence);
+  }
+  return { scheduleId, run, delivery, receiver: received };
+}
+
+async function verifySibling(runs, receipt) {
+  const sibling = await waitForEvidence(() => {
+    const [run] = runs(id(28, 1));
+    return run?.status === 'succeeded' && receipt(run)?.status === 'delivered' && run;
+  }, 'the independent 09:00 sibling reminder');
+  assert.equal(runs(id(28, 1)).length, 1);
+  assert.deepEqual(runs(id(28, 2)), []);
+  return sibling;
+}
+
 export function reminderCheckpoint({ c, dataDir, page, clock, q }) {
   const retry = c.id.endsWith('-retry');
   const declined = c.id.endsWith('-decline');
@@ -35,53 +64,23 @@ export function reminderCheckpoint({ c, dataDir, page, clock, q }) {
     const delivery = run && receipt(run);
     return run?.status === 'succeeded' && delivery?.status === status && { run, delivery };
   }, `original reminder delivery (${status})`);
-  const check = ({ run, delivery }, attempts) => {
-    assert.equal(runs(scheduleId).length, 1, 'no reruns or duplicate runs');
-    assert.equal(run.slot_at, due);
-    assert.equal(run.trigger, 'cron');
-    assert.equal(delivery.attempts, attempts);
-    assert.equal(delivery.inboxOnly, null);
-    assert.equal(delivery.cursor, run.sequence);
-    assert.equal(delivery.idempotency_key, 'schedule-delivery:' + run.id);
-    const received = targetReceipts();
-    assert.deepEqual(received.map(({ outcome }) => outcome), retry
-      ? (attempts === 1 ? ['permanent-failure'] : ['permanent-failure', 'delivered']) : ['delivered']);
-    for (const row of received) {
-      assert.equal(row.deliveryId, delivery.id);
-      assert.equal(row.eventId, delivery.idempotency_key);
-      assert.equal(row.cursor, run.sequence);
-    }
-    return { scheduleId, run, delivery, receiver: received };
-  };
+  const check = (result, attempts) => checkDelivery(result, attempts, { scheduleId, runs, targetReceipts, retry });
   return {
     async advance() {
       const matches = schedules();
-      assert.equal(matches.length, declined ? 0 : 1, 'the exact target schedule must be present only after approval');
+      assert.equal(matches.length, declined ? 0 : 1, 'the exact target schedule must match the request');
       scheduleId = matches[0]?.id;
       if (scheduleId) assert.deepEqual(runs(scheduleId), [], 'no premature run');
       assert.deepEqual(targetReceipts(), [], 'no premature receiver call');
       const now = await clock.advanceTo(page, due + 2_000);
-      const sibling = await waitForEvidence(() => {
-        const [run] = runs(id(28, 1));
-        return run?.status === 'succeeded' && receipt(run)?.status === 'delivered' && run;
-      }, 'the independent 09:00 sibling reminder');
-      assert.equal(runs(id(28, 1)).length, 1);
-      assert.deepEqual(runs(id(28, 2)), []);
+      const sibling = await verifySibling(runs, receipt);
       if (declined) return { now, sibling: sibling.id, targetSchedules: 0 };
       original = await settled(retry ? 'failed' : 'delivered');
       return { now, sibling: sibling.id, ...check(original, 1) };
     },
     async final() {
-      await page.reload({ waitUntil: 'domcontentloaded' });
-      await page.waitForFunction(() => Boolean(window.difm));
-      await new Promise((resolve) => setTimeout(resolve, 2200)); // at least two real scheduler ticks
-      if (declined) {
-        assert.deepEqual(schedules(), []);
-        assert.deepEqual(targetReceipts(), []);
-        assert.deepEqual(q("SELECT id FROM notifications_events WHERE json_extract(event,'$.scheduleDelivery') IS NOT NULL AND lower(event) LIKE '%bring the demo adapter%'"), []);
-        assert.deepEqual(q("SELECT id FROM scheduler_runs WHERE lower(schedule_name) LIKE '%bring the demo adapter%'"), []);
-        return { schedules: 0, runs: 0, receipts: 0, sibling: runs(id(28, 1))[0].id };
-      }
+      await reloadAfterDelivery(page);
+      if (declined) return verifyNoDelivery({ schedules, targetReceipts, q, runs });
       const final = await settled('delivered');
       assert.equal(final.run.id, original.run.id);
       assert.equal(final.delivery.id, original.delivery.id);
@@ -91,4 +90,18 @@ export function reminderCheckpoint({ c, dataDir, page, clock, q }) {
       return check(final, retry ? 2 : 1);
     },
   };
+}
+
+async function reloadAfterDelivery(page) {
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => Boolean(window.difm));
+  await new Promise((resolve) => setTimeout(resolve, 2200)); // at least two real scheduler ticks
+}
+
+function verifyNoDelivery({ schedules, targetReceipts, q, runs }) {
+  assert.deepEqual(schedules(), []);
+  assert.deepEqual(targetReceipts(), []);
+  assert.deepEqual(q("SELECT id FROM notifications_events WHERE json_extract(event,'$.scheduleDelivery') IS NOT NULL AND lower(event) LIKE '%bring the demo adapter%'"), []);
+  assert.deepEqual(q("SELECT id FROM scheduler_runs WHERE lower(schedule_name) LIKE '%bring the demo adapter%'"), []);
+  return { schedules: 0, runs: 0, receipts: 0, sibling: runs(id(28, 1))[0].id };
 }

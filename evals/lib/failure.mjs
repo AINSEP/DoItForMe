@@ -12,3 +12,12 @@ export function catalogFixtureCheckpointFailure(checkpoint, error) {
   const reason = error instanceof Error ? error.message : String(error);
   return `${checkpoint}: ${reason}`;
 }
+
+export function catalogEngineFailure(engine, timeout, cause) {
+  return new Error(`Could not confirm availability of ${engine} within ${timeout / 1000}s.`, { cause });
+}
+
+export function catalogModelSelectionFailure(engine) {
+  return Object.assign(new Error(`No usable model selection for ${engine}. Choose a concrete model in the app, or set ` +
+    "DIFM_EVAL_MODEL to an exact model id from the engine's model list."), { code: 'EVAL_MODEL_UNVERIFIED' });
+}

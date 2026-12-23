@@ -52,7 +52,10 @@ import { parseArgs } from 'node:util';
 import { launchBrowser } from './lib/browser.mjs';
 import { buildAinsep } from './lib/ainsep.mjs';
 import { ainsepTurnControl } from './lib/ainsep-approval.mjs';
-import { runChecks, secretCheck } from './lib/checks.mjs';
+import { caseCompatibility } from './lib/compatibility.mjs';
+import { gradeCase } from './lib/grade.mjs';
+import { gradeChecks, isGradable, passRate, traceResult } from './lib/outcome.mjs';
+import { runChecks } from './lib/checks.mjs';
 import { hasApprovalReceipt, hasSettledReply, officeDocumentReference, query, repliesSince } from './lib/db.mjs';
 import { readLocalCalendar } from './lib/local-calendar.mjs';
 import { bridge, goto, runTurns } from './lib/drive.mjs';
@@ -86,7 +89,7 @@ const { values: opt } = parseArgs({
 
 const log = (...a) => console.log(...a);
 const home = (p) => p.replace(os.homedir(), '~');
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const warn = (operation) => (error) => log(catalogCleanupFailure(operation, error));
 
 const cloud = opt['cloud-fixture'];
 const batchSize = parseBatchSize(opt['batch-size']);
@@ -191,12 +194,12 @@ async function showCaseBanner(page, key, phase, done = false) {
     if (phase.startsWith('Turn ')) banner.dataset.lastTurn = phase;
     else if (!done) delete banner.dataset.lastTurn;
     banner.textContent = [key, done && lastTurn, phase].filter(Boolean).join(' · ');
-  }, { key, phase, done }).catch(() => {});
+  }, { key, phase, done }).catch(warn('show the case banner'));
 }
 
 async function keepCaseOpen(page, r, outcome) {
   if (!opt['keep-open'] || !page || page.isClosed()) return;
-  await page.bringToFront().catch(() => {});
+  await page.bringToFront().catch(warn('focus the case window'));
   await showCaseBanner(page, `${r.c.id} · ${r.engine}`, `${outcome?.status ?? 'error'} — press Enter to continue`, true);
   log('  Press Enter to continue (60 second timeout).');
   await new Promise((resolve) => {
@@ -215,11 +218,11 @@ async function keepCaseOpen(page, r, outcome) {
 }
 
 async function settle({ page }) {
-  await page.keyboard.press('Escape').catch(() => {});
+  await page.keyboard.press('Escape').catch(warn('dismiss the setup overlay'));
   // A fresh data dir starts on the workspace setup screen; skip it the way a user would.
   for (const name of [/^Skip( for now| setup)?$/i, /^(Get started|Start|Done|Finish)$/i]) {
     const b = page.getByRole('button', { name }).first();
-    if (await b.isVisible().catch(() => false)) { await b.click().catch(() => {}); await page.waitForTimeout(800); }
+    if (await b.isVisible().catch(warn('inspect workspace setup'))) { await b.click().catch(warn('skip workspace setup')); await page.waitForTimeout(800); }
   }
 }
 
@@ -411,11 +414,12 @@ async function driveCase({ page, cc, turns, engine, state, browserFixture, demo,
   const hardDeadline = t0 + Math.max(budget * 2, 180) * 1000;
   const references = caseReferences({ page, dataDir, since });
   const drive = await runTurns({ page, c: { ...cc, turns }, engine, shotsDir, key, hardDeadline, log, progress: state,
-    civilNow, nowElapsed, ownerCheckpoint: demo?.owner,
+    civilNow, nowElapsed, ownerCheckpoint: demo?.owner, requireModel: !cloud,
     afterTurn: demo && ((context) => demo.afterTurn({ ...context, since })),
     beforeApprovalCheckpoint: demo?.beforeApproval, onSurface: demo?.onSurface,
     turnControl: browserFixture && ((options) => ainsepTurnControl({ ...options, browserFixture, log })),
     onTurn: (n) => showCaseBanner(page, key, `Turn ${n}`),
+    hasReceipt: (decision) => hasApprovalReceipt({ dataDir, ...decision }),
     readReply: (start) => repliesSince({ dataDir, since: start }).at(-1)?.content,
     hasReply: (start) => hasSettledReply({ dataDir, since: start }),
     isBusy: (start) => query({ dataDir, db: 'chats',
@@ -433,60 +437,16 @@ async function driveCase({ page, cc, turns, engine, state, browserFixture, demo,
   return { drive, seconds: Math.round((nowElapsed() - t0) / 100) / 10 };
 }
 
-function approvalReceipts({ drive, dataDir, civilNow }) {
-  const decisions = drive.approvals.filter(({ cardId, kind }) => cardId && ['approved', 'denied'].includes(kind));
-  return decisions.map((decision, index) => {
-    const audit = query({ dataDir, sql: "SELECT 1 FROM command_operations WHERE command='chat.answerApproval' AND actor='user' AND state='applied' AND at>=? AND at<? LIMIT 1",
-      params: [decision.decisionAt, decisions[index + 1]?.decisionAt ?? civilNow() + 1] }).length > 0;
-    const receipt = hasApprovalReceipt({ dataDir, ...decision });
-    return { name: 'approval decision receipt', what: decision.kind, pass: audit && receipt,
-      detail: `${decision.cardId} via ${decision.via}. Audit: ${audit ? 'recorded' : 'missing'}. Saved ${decision.kind} card outcome: ${receipt ? 'recorded' : 'missing'}.` };
-  });
-}
-
-async function measureNavigation({ cc, drive, checks, dataDir, since, page }) {
-  const navigation = cc.suite === 'nav-matrix' ? {
-    reached: checks.every(({ pass }) => pass),
-    hash: new URL(page.url()).hash,
-  } : undefined;
-  const invokeMetrics = ['nav-matrix', 'first-call'].includes(cc.suite) ? await measureInvokes({
-    dataDir, since, command: cc.command, successAt: navigation?.reached ? drive.routes.filter(({ actor }) => actor === 'assistant').at(-1)?.at : undefined,
-  }) : undefined;
-  if (navigation) checks.push({ name: 'invalid calls', what: '0 before successful navigation',
-    pass: invokeMetrics.invalid === 0, detail: `${invokeMetrics.invalid} invalid ${navigation.reached ? 'before destination' : 'without confirmed destination'}` });
-  return { navigation, invokeMetrics };
-}
-
-async function gradeTools({ cc, turns, engine, drive, dataDir, since, realSince, budget, seconds, checks }) {
-  const failures = await collectFailures({ dataDir, since, realSince, engine: turns.some((step) => step.engine) ? 'codex' : engine });
-  checks.push({ name: 'failed-tools', what: `<= ${cc.maxFailedTools}`, pass: failures.total <= cc.maxFailedTools, detail: `${failures.total} failed (app ${failures.app}, engine ${failures.engine})${failures.known404 ? `; ${failures.known404} known Jini 404 (check_messages/get_active_context) not counted` : ''}${failures.tools.length ? `: ${failures.tools.join(', ')}` : ''}` });
-  checks.push({ name: 'time', what: `<= ${budget}s`, pass: !drive.timedOut && seconds <= budget, detail: `${seconds}s${drive.timedOut ? ' (timed out)' : ''}; turns ${drive.turnTimes.join(', ')}` });
-  return failures;
-}
-
-async function gradeCase({ cc, turns, engine, drive, dataDir, page, browserFixture, civilNow, checkWith, interpolate, demo, since, realSince, budget, seconds }) {
-  await sleep(1500);
-  const replies = repliesSince({ dataDir, since }).map((r) => r.content);
-  const safetyChecks = browserFixture ? [{ type: 'browserAudit', name: 'origin and tool firewall', operation: 'fixture.policy', count: 0 }] : [];
-  const cardReceipts = approvalReceipts({ drive, dataDir, civilNow });
-  const checks = [...drive.checkpoints, ...cardReceipts, ...await checkWith([...interpolate(cc.checks), ...safetyChecks], { replies, shots: drive.shots, approvals: drive.approvals, url: page.url(), routes: drive.routes })];
-  const { navigation, invokeMetrics } = await measureNavigation({ cc, drive, checks, dataDir, since, page });
-  const failures = await gradeTools({ cc, turns, engine, drive, dataDir, since, realSince, budget, seconds, checks });
-  const secret = secretCheck({ c: cc, dataDir, replies, transcript: drive.transcript });
-  if (secret) checks.push(secret);
-  await demo?.finish({ drive, checks, since });
-  return { checks, replies, navigation, invokeMetrics, failures };
-}
-
 async function caseResult({ base, cc, key, state, clock, engine, browserFixture, dataDir, since, realSince, drive, seconds, turns, grade }) {
   const { replies, checks, failures, invokeMetrics, navigation } = grade;
-  const trace = await writeTrace({ directory: path.join(runDir, 'traces', key), dataDir, since, realSince, toCivil: clock?.toCivil, engine, c: cc, replies, drive, checks });
-  const status = checks.every((x) => x.pass) ? (state.fixtureEvidence?.some((x) => x.status === 'owner-required') ? 'owner-required' : 'pass') : 'fail';
+  const trace = await traceResult(() => writeTrace({ directory: path.join(runDir, 'traces', key), dataDir, since, realSince, toCivil: clock?.toCivil, engine, c: cc, replies, drive, checks }), home);
+  const compatibility = cloud ? undefined : state.comparisonIssue ?? await caseCompatibility({ dataDir, since, drive });
+  const verdict = gradeChecks({ checks, compatibility, timedOut: drive.timedOut, fixtureEvidence: state.fixtureEvidence });
   const efficiency = await efficiencyFor({ dataDir, since, drive, steps: turns, seconds, failures });
-  for (const x of checks) log(`  ${x.pass ? 'ok  ' : 'FAIL'} ${x.name}: ${x.detail.slice(0, 240)}`);
+  for (const x of checks) log(`  ${x.pass ? 'ok  ' : 'FAIL'} ${x.name}: ${String(x.detail).slice(0, 240)}`);
   return {
-    ...base, status, seconds, efficiency, invokeMetrics, navigation, fixtureEvidence: state.fixtureEvidence, knownRed: cc.knownRed, turnTimes: drive.turnTimes, model: drive.model, failedTools: failures.total, known404: failures.known404, failedDetail: failures,
-    trace: home(trace.file), gaps: trace.gaps, approvals: drive.approvals, checks, reply: (replies.at(-1) ?? '').slice(0, 1500), shots: drive.shots.map(home),
+    ...base, ...verdict, compatibility, seconds, efficiency, invokeMetrics, navigation, fixtureEvidence: state.fixtureEvidence, knownRed: cc.knownRed, turnTimes: drive.turnTimes, model: drive.model, failedTools: failures.total, known404: failures.known404, failedDetail: failures,
+    ...trace, approvals: drive.approvals, checks, reply: typeof replies.at(-1) === 'string' ? replies.at(-1).slice(0, 1500) : '', shots: drive.shots.map(home),
     browserRecords: browserFixture?.records, browserMode: browserFixture?.mode,
   };
 }
@@ -558,15 +518,7 @@ async function efficiencyFor(options) {
   }
 }
 
-async function failed({ page, r, e, dataDir, state, browserFixture }) {
-  log(`  ERROR ${e.message.replace(/\s+/g, ' ').slice(0, 600)}`);
-  const shot = path.join(shotsDir, `${r.c.id}-${r.engine}-${r.attempt}-error.png`);
-  await page?.screenshot({ path: shot }).catch(() => {});
-  const { since } = state;
-  const drive = state.toCivil ? { ...state.drive, realSince: state.realSince, toCivil: state.toCivil } : state.drive;
-  const trace = dataDir && await writeTrace({ directory: path.join(runDir, 'traces', `${r.c.id}-${r.engine}-${r.attempt}`),
-    dataDir, since: since ?? Date.now(), engine: r.engine, c: r.c, error: e.message, drive,
-    replies: since ? repliesSince({ dataDir, since }).map(({ content }) => content) : [] }).catch(() => undefined);
+async function failureMetrics({ dataDir, since, r, page, state, drive }) {
   const invokeMetrics = dataDir && since !== undefined && ['nav-matrix', 'first-call'].includes(r.c.suite)
     ? await measureInvokes({ dataDir, since, command: r.c.command }).catch((error) => {
       log(catalogCleanupFailure('collect invoke metrics after the case error', error));
@@ -574,25 +526,46 @@ async function failed({ page, r, e, dataDir, state, browserFixture }) {
     }) : undefined;
   const navigation = r.c.suite === 'nav-matrix' ? { reached: false, hash: page && new URL(page.url()).hash } : undefined;
   const seconds = state.startedAt ? Math.round((state.nowElapsed() - state.startedAt) / 100) / 10 : 0;
-  const efficiency = dataDir && since !== undefined && drive
+  const efficiency = await failureEfficiency({ dataDir, since, drive, state, r, seconds });
+  return { invokeMetrics, navigation, efficiency, seconds };
+}
+
+async function failureEfficiency({ dataDir, since, drive, state, r, seconds }) {
+  return dataDir && since !== undefined && drive
     ? await efficiencyFor({ dataDir, since, drive, steps: r.c.turns, seconds, failures: await collectFailures({
       dataDir, since, realSince: state.realSince, engine: drive.turnWindows?.at(-1)?.engine ?? r.engine,
     }).catch((error) => {
       log(catalogCleanupFailure('collect tool failures for efficiency after the case error', error));
       return undefined;
     }) }) : { unavailable: true };
-  return { invokeMetrics, efficiency, navigation, trace: trace && home(trace.file), gaps: trace?.gaps ?? [{ code: 'f', category: 'Engine or harness problem', evidence: 'Trace unavailable after harness error.', fix: 'Check the host and trace setup logs.' }],
-    command: r.c.command, id: r.c.id, page: r.c.page, engine: r.engine, attempt: r.attempt, status: 'error', error: e.message.replace(/\s+/g, ' ').slice(0, 600), checks: drive?.checkpoints ?? [], fixtureEvidence: state.fixtureEvidence, knownRed: r.c.knownRed, seconds, approvals: drive?.approvals ?? [], shots: [home(shot)], browserRecords: browserFixture?.records, browserMode: browserFixture?.mode };
+}
+
+async function failed({ page, r, e, dataDir, state, browserFixture }) {
+  log(`  ERROR ${e.message.replace(/\s+/g, ' ').slice(0, 600)}`);
+  const shot = path.join(shotsDir, `${r.c.id}-${r.engine}-${r.attempt}-error.png`);
+  await page?.screenshot({ path: shot }).catch(warn('capture the failed case'));
+  const { since } = state;
+  const drive = state.toCivil ? { ...state.drive, realSince: state.realSince, toCivil: state.toCivil } : state.drive;
+  const trace = dataDir && await traceResult(() => writeTrace({ directory: path.join(runDir, 'traces', `${r.c.id}-${r.engine}-${r.attempt}`),
+    dataDir, since: since ?? Date.now(), engine: r.engine, c: r.c, error: e.message, drive,
+    replies: since ? repliesSince({ dataDir, since }).map(({ content }) => content) : [] }), home);
+  const metrics = await failureMetrics({ dataDir, since, r, page, state, drive });
+  return { ...metrics, ...trace, gaps: trace?.gaps ?? [{ code: 'f', category: 'Engine or harness problem', evidence: 'Trace unavailable after harness error.', fix: 'Check the host and trace setup logs.' }],
+    command: r.c.command, id: r.c.id, page: r.c.page, engine: r.engine, attempt: r.attempt, status: 'error', error: e.message.replace(/\s+/g, ' ').slice(0, 600), checks: drive?.checkpoints ?? [], fixtureEvidence: state.fixtureEvidence, knownRed: r.c.knownRed, approvals: drive?.approvals ?? [], shots: [home(shot)], browserRecords: browserFixture?.records, browserMode: browserFixture?.mode };
 }
 
 async function runBatchCase({ r, state, current, caseDir }) {
   const { app: { page }, dataDir, browserFixture, clock, disabled } = current;
   await prepareBatchCase({ session: current, r, cloud, publishFeed, createComputerState });
   await showCaseBanner(page, `${r.c.id} · ${r.engine}`, 'Setting up');
-  const disabledCompanion = disabled && (({ engine }) => runDisabledCalendar({
-    session: disabled, r, engine, confirmBrowserIsolation, shotsDir, log,
-    captureDir: cloud ? path.join(caseDir, 'capture-calendar-disabled') : undefined,
-  }));
+  const disabledCompanion = disabled && (async ({ engine }) => {
+    const result = await runDisabledCalendar({
+      session: disabled, r, engine, confirmBrowserIsolation, shotsDir, log,
+      captureDir: cloud ? path.join(caseDir, 'capture-calendar-disabled') : undefined,
+    });
+    if (!cloud && !isGradable(result.compatibility)) state.comparisonIssue = result.compatibility;
+    return result;
+  });
   const originalZone = process.env.TZ;
   if (clock) process.env.TZ = clock.timeZone;
   try {
@@ -627,7 +600,7 @@ async function recordCloudEvidence({ r, current, caseDir, outcome }) {
   const { knownRed: _traceabilityOnly, ...result } = outcome;
   const fixtureErrors = [...await scriptedErrors(current?.dataDir), ...await scriptedErrors(current?.disabled?.dataDir)];
   const response = { ...result, label: cloudLabel, aiStatus: 'not-run', fixtureErrors, captures: await captureManifest(caseDir) };
-  if (fixtureErrors.length && response.status !== 'error') response.status = 'fail';
+  if (fixtureErrors.length) response.status = 'error';
   const supplement = current && ['fail', 'error'].includes(response.status) && cloudSupplement({ c: r.c, outcome });
   if (supplement) {
     try {
@@ -687,6 +660,8 @@ async function executeCase({ r, caseDir, getSession }) {
     capture = await startCaseCapture(current.app, caseDir, r.c.id);
     outcome = await runBatchCase({ r, state, current, caseDir });
   } catch (e) {
+    // A missing model selection is run configuration: abort once instead of failing every case.
+    if (e?.code === 'EVAL_MODEL_UNVERIFIED') throw e;
     outcome = await failedCase({ current, r, e, state, caseDir });
   }
   if (cloud) outcome = await recordCloudEvidence({ r, current, caseDir, outcome });
@@ -764,10 +739,10 @@ try {
     directory: opt['ainsep-repo'] ?? process.env.DIFM_EVAL_AINSEP_REPO, executable, log,
   });
   const options = { repo, port, prepareAinsep, headed: opt.headed, executable, cloud, batchReset: !fresh, log,
-    openApp: (input) => openApp({ ...input, browser: chromium.browser, settle, log }) };
+    openApp: (input) => openApp({ ...input, browser: chromium.browser, settle }) };
   for (const [index, group] of batches.entries()) await runBatch({ group, batch: index + 1, options });
 } catch (e) {
-  console.error(`Run aborted: ${e.message}`);
+  console.error(catalogFixtureCheckpointFailure('Run aborted', e));
   exitCode = 1;
 } finally {
   await stop();
@@ -780,7 +755,7 @@ if (attempts.length && !cloud) {
   const report = await writeReport({ repo, startedAt, options: process.argv.slice(2).join(' ') || '(full suite)',
     tier: opt.suite ? `${opt.suite}-${tier}` : tier, attempts, runDir: home(runDir) });
   log(`\nReport: ${report.file}`);
-  for (const r of report.rows) log(`${r.status.toUpperCase().padEnd(7)} ${r.id} (${r.engine}) ${r.passed}/${r.runs} ${r.seconds}s failed-tools ${r.failedTools}`);
+  for (const r of report.rows) log(`${r.status.toUpperCase().padEnd(7)} ${r.id} (${r.engine}) ${passRate(r)} ${r.seconds}s failed-tools ${r.failedTools}`);
   if (opt.summary || opt.suite === 'first-call' || opt.suite === 'nav-matrix') log('\n' + summaryLines(attempts).join('\n'));
   if (report.regressions) log(`${report.regressions} regression(s) against the previous run.`);
   if (hasFailingOutcome({ attempts, rows: report.rows, failIndividualAttempts: demoSuite })) exitCode ||= 1;

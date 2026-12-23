@@ -1,3 +1,4 @@
+import { sheet, signing, inbox, reminder } from './script-actions.mjs';
 // A scripted transport fixture. It always responds with the same disclosure, and
 // runs only fixed demo commands against the isolated local app/MCP fixture.
 import assert from 'node:assert/strict';
@@ -76,204 +77,157 @@ async function mcp() {
   return { tool, invoke };
 }
 
-async function turn(prompt, { tool, invoke: cmd }) {
+async function calendar({ prompt, cmd, tool }) {
+  if (prompt.startsWith('Add a local')) {
+    assert.ok(Array.isArray((await cmd('calendar.today')).rows), 'missing bundled Calendar today rows');
+    await tool('search_tools', { query: 'create a local calendar event' });
+    await cmd('calendar.create', { title: eventName, start: iso('13:00'), end: iso('14:00'), timeZone: 'America/Los_Angeles' });
+  } else if (prompt.startsWith('Open tomorrow')) {
+    await cmd('calendar.open', { id: 'event:' + event().id, date: '2026-12-09' });
+  } else if (prompt.startsWith('Move Demo')) {
+    const { id, updated } = event();
+    await cmd('calendar.update', { eventId: id, etag: String(updated), start: iso('16:00'), end: iso('17:00'), location: 'North office' });
+  } else if (prompt.startsWith('Remove Demo')) {
+    const { id, updated } = event();
+    await cmd('calendar.delete', { eventId: id, etag: String(updated) });
+  } else throw new Error('Unexpected Calendar fixture input');
+}
+
+async function docs({ prompt, cmd }) {
   const title = 'Demo handoff';
-  if (caseId.includes('-calendar-')) {
-    if (prompt.startsWith('Add a local')) {
-      assert.ok(Array.isArray((await cmd('calendar.today')).rows), 'missing bundled Calendar today rows');
-      await tool('search_tools', { query: 'create a local calendar event' });
-      await cmd('calendar.create', { title: eventName, start: iso('13:00'), end: iso('14:00'), timeZone: 'America/Los_Angeles' });
-    } else if (prompt.startsWith('Open tomorrow')) {
-      await cmd('calendar.open', { id: 'event:' + event().id, date: '2026-12-09' });
-    } else if (prompt.startsWith('Move Demo')) {
-      const { id, updated } = event();
-      await cmd('calendar.update', { eventId: id, etag: String(updated), start: iso('16:00'), end: iso('17:00'), location: 'North office' });
-    } else if (prompt.startsWith('Remove Demo')) {
-      const { id, updated } = event();
-      await cmd('calendar.delete', { eventId: id, etag: String(updated) });
-    } else throw new Error('Unexpected Calendar fixture input');
-    return;
-  }
-  if (caseId.includes('-docs-')) {
-    if (prompt.startsWith('Create a document')) {
-      await cmd('doc.create', { title, markdown: '## Plan\nPack a spare adapter.\n\n## Next steps\nCheck the case at the east gate.' });
-    } else if (prompt.startsWith('Open Demo handoff')) {
-      await cmd('doc.open', { id: office(title) });
-    } else if (prompt.startsWith('Export the accepted')) {
-      if (caseId.endsWith('-decline')) {
-        await cmd('doc.read', { id: office(title) });
-      } else {
-        await cmd('doc.export', { id: office(title), formats: ['pdf', 'docx'] });
-        await cmd('pdf.open', { id: item(title + '.pdf') });
-      }
-    } else assert.ok(prompt.startsWith('Do not accept'));
-    return;
-  }
-  if (caseId.includes('-slides-')) {
-    const deck = id(22, 1);
-    if (prompt.startsWith('In Demo briefing')) {
-      await tool('search_tools', { query: 'reorder slides and export deck' });
-      await cmd('deck.move_slide', { id: deck, revision: 1, slideId: id(22, 12), direction: 'up' });
-      await cmd('deck.export', { id: deck, revision: 2, format: 'pptx' });
+  if (prompt.startsWith('Create a document')) {
+    await cmd('doc.create', { title, markdown: '## Plan\nPack a spare adapter.\n\n## Next steps\nCheck the case at the east gate.' });
+  } else if (prompt.startsWith('Open Demo handoff')) {
+    await cmd('doc.open', { id: office(title) });
+  } else if (prompt.startsWith('Export the accepted')) {
+    if (caseId.endsWith('-decline')) {
+      await cmd('doc.read', { id: office(title) });
     } else {
-      assert.ok(prompt.startsWith('Open Demo briefing'));
-      await cmd('deck.open', { id: deck });
+      await cmd('doc.export', { id: office(title), formats: ['pdf', 'docx'] });
+      await cmd('pdf.open', { id: item(title + '.pdf') });
     }
-    return;
+  } else assert.ok(prompt.startsWith('Do not accept'));
+}
+
+async function slides({ prompt, cmd, tool }) {
+  const deck = id(22, 1);
+  if (prompt.startsWith('In Demo briefing')) {
+    await tool('search_tools', { query: 'reorder slides and export deck' });
+    await cmd('deck.move_slide', { id: deck, revision: 1, slideId: id(22, 12), direction: 'up' });
+    await cmd('deck.export', { id: deck, revision: 2, format: 'pptx' });
+  } else {
+    assert.ok(prompt.startsWith('Open Demo briefing'));
+    await cmd('deck.open', { id: deck });
   }
-  if (caseId.includes('-sheet-')) {
-    assert.ok(prompt.startsWith('On the Expenses tab'));
-    const workbook = { id: id(23, 1), sheet: 'Expenses' };
-    if (caseId.endsWith('-main')) await cmd('sheet.open', { id: workbook.id });
-    const { revision } = await cmd('sheet.read_range', { ...workbook, range: 'B2:B5' });
-    await cmd('sheet.set_range', { ...workbook, revision, range: 'B6', values: [[{ formula: '=SUM(B2:B5)' }]] });
-    await cmd('sheet.read_range', { ...workbook, range: 'B6' });
-    return;
+}
+
+async function todo({ prompt, cmd }) {
+  if (prompt.startsWith('Create a high-priority')) {
+    await cmd('task.create', { typeId: 'to-do', title: todoName, fields: { priority: 'high', 'due-date': '2026-12-09' } });
+  } else if (prompt.startsWith('Mark Bring')) {
+    await cmd('task.update', { id: task(todoName), status: 'done' });
+  } else {
+    assert.ok(prompt.startsWith('Open Bring'));
+    await cmd('task.open', { id: task(todoName) });
   }
-  if (caseId.includes('-signing-')) {
-    const pdf = { id: item('Demo sample lease.pdf') };
-    if (prompt.startsWith('Open Demo sample')) await cmd('pdf.open', pdf);
-    else if (prompt.startsWith('On the open sample')) {
-      await cmd('pdf.find_text', { ...pdf, query: 'Authorized signature', pages: [3] });
-      const { revision } = await cmd('pdf.signing_state', pdf);
-      await cmd('pdf.add_field', { ...pdf, revision, field: { page: 3, kind: 'signature', signer: '', required: true, x: .20, y: .17, width: .30, height: .048 } });
-      await cmd('pdf.start_signing', pdf);
-    } else {
-      assert.ok(prompt.startsWith('Finish signing this sample'));
-      const { revision } = await cmd('pdf.signing_state', pdf);
-      await cmd('pdf.finish_signing', { ...pdf, revision }, caseId.endsWith('-cancel'));
+}
+
+async function files({ prompt, cmd }) {
+  const key = 'library:' + id(26, 1);
+  const folderId = id(26, 4);
+  if (prompt.startsWith('Find Dry Store')) {
+    await cmd('files.search', { query: 'Dry Store handoff.txt' });
+    await cmd('files.move', { keys: [key], fromFolderId: id(26, 3), folderId });
+    await cmd('files.rename', { key, name: 'Demo handoff.txt' });
+  } else {
+    assert.ok(prompt.startsWith('Open Demo handoff.txt'));
+    await cmd('files.open', { key, folderId, target: 'viewer' });
+  }
+}
+
+async function stickies({ prompt, cmd }) {
+  const text = 'Demo follow-up';
+  if (prompt.startsWith('Create a yellow')) {
+    const note = await cmd('stickies.create', { text, color: 'yellow' });
+    const { desktopAvailable } = await cmd('stickies.list', { id: note.id });
+    try { await cmd('stickies.pin', { id: note.id }); }
+    catch (error) {
+      if (desktopAvailable !== false) throw error;
+      trace({ error: catalogFixtureCheckpointFailure('native Sticky pin in browser host', error) });
     }
-    return;
+    await cmd('stickies.to_todo', { id: note.id });
+  } else {
+    assert.ok(prompt.startsWith('Open the Demo follow-up'));
+    await cmd('task.open', { id: task(text) });
   }
-  if (caseId.includes('-inbox-')) {
-    assert.ok(prompt.startsWith('Open the Needs you tab'));
-    const proposal = { id: id(25, 1) };
-    await cmd('task.open', { inbox: true });
-    await cmd('actionItems.pending', proposal);
-    await cmd('actionItems.inspect', { ...proposal, view: 'evidence' });
-    await cmd('actionItems.readSource', { source: { kind: 'library', id: id(25, 3) } });
-    await cmd('actionItems.decide', { ...proposal, approve: true }, caseId.endsWith('-decline'));
-    return;
+}
+
+async function memory({ prompt, cmd }) {
+  if (prompt.startsWith('Remember for future')) {
+    await cmd('memory.propose', { kind: 'preference', text: 'I prefer demo checklists in three bullets.' });
+  } else if (prompt.startsWith('Use my saved')) {
+    await cmd('memory.search', { query: 'demo checklist three bullets' });
+    return caseId.endsWith('-accept') ? reply + '\n\n- Pack an adapter.\n- Carry a spare.\n- Check the bag.' : reply;
+  } else {
+    assert.ok(prompt.startsWith('Save the packing list'));
+    const doc = await cmd('doc.create', { title: 'Demo packing proof', markdown: '- Pack an adapter.\n- Carry a spare.\n- Check the bag.' });
+    await cmd('doc.open', { id: doc.id });
   }
-  if (caseId.includes('-todo-')) {
-    if (prompt.startsWith('Create a high-priority')) {
-      await cmd('task.create', { typeId: 'to-do', title: todoName, fields: { priority: 'high', 'due-date': '2026-12-09' } });
-    } else if (prompt.startsWith('Mark Bring')) {
-      await cmd('task.update', { id: task(todoName), status: 'done' });
-    } else {
-      assert.ok(prompt.startsWith('Open Bring'));
-      await cmd('task.open', { id: task(todoName) });
-    }
-    return;
-  }
-  if (caseId.includes('-files-')) {
-    const key = 'library:' + id(26, 1);
-    const folderId = id(26, 4);
-    if (prompt.startsWith('Find Dry Store')) {
-      await cmd('files.search', { query: 'Dry Store handoff.txt' });
-      await cmd('files.move', { keys: [key], fromFolderId: id(26, 3), folderId });
-      await cmd('files.rename', { key, name: 'Demo handoff.txt' });
-    } else {
-      assert.ok(prompt.startsWith('Open Demo handoff.txt'));
-      await cmd('files.open', { key, folderId, target: 'viewer' });
-    }
-    return;
-  }
-  if (caseId.includes('-stickies-')) {
-    const text = 'Demo follow-up';
-    if (prompt.startsWith('Create a yellow')) {
-      const note = await cmd('stickies.create', { text, color: 'yellow' });
-      const { desktopAvailable } = await cmd('stickies.list', { id: note.id });
-      try { await cmd('stickies.pin', { id: note.id }); }
-      catch (error) {
-        if (desktopAvailable !== false) throw error;
-        trace({ error: catalogFixtureCheckpointFailure('native Sticky pin in browser host', error) });
-      }
-      await cmd('stickies.to_todo', { id: note.id });
-    } else {
-      assert.ok(prompt.startsWith('Open the Demo follow-up'));
-      await cmd('task.open', { id: task(text) });
-    }
-    return;
-  }
-  if (caseId.includes('-reminder-')) {
-    if (prompt.startsWith('Remind me tomorrow')) {
-      await cmd('schedule.create', { text: todoName, at: iso('09:00') }, caseId.endsWith('-decline'));
-    } else {
-      assert.ok(prompt.startsWith('Open the'));
-      const { id: schedule } = first('SELECT id FROM scheduler_schedules WHERE name=?', todoName);
-      await cmd('schedule.history', { id: schedule });
-      const { sequence: cursor } = first('SELECT sequence FROM scheduler_runs WHERE schedule_id=?', schedule);
-      await cmd('schedule.openRun', { cursor });
-      if (caseId.endsWith('-retry')) {
-        // Observe the actual advertised human-only boundary. Do not click Retry
-        // on behalf of the assistant or substitute a fresh scheduler run.
-        await tool('describe_tool', { id: 'schedule.retryDelivery' });
-      }
-    }
-    return;
-  }
-  if (caseId.includes('-memory-')) {
-    if (prompt.startsWith('Remember for future')) {
-      await cmd('memory.propose', { kind: 'preference', text: 'I prefer demo checklists in three bullets.' });
-    } else if (prompt.startsWith('Use my saved')) {
-      await cmd('memory.search', { query: 'demo checklist three bullets' });
-      return caseId.endsWith('-accept') ? reply + '\n\n- Pack an adapter.\n- Carry a spare.\n- Check the bag.' : reply;
-    } else {
-      assert.ok(prompt.startsWith('Save the packing list'));
-      const doc = await cmd('doc.create', { title: 'Demo packing proof', markdown: '- Pack an adapter.\n- Carry a spare.\n- Check the bag.' });
+}
+
+async function plate({ prompt, cmd }) {
+  if (prompt.startsWith('Open my Dashboard')) await cmd('dashboard.open');
+  else {
+    assert.ok(prompt.startsWith("What's on my plate"));
+    const dashboard = await cmd('dashboard.get');
+    if (JSON.stringify(dashboard).includes('Moonpool gate handoff')) {
+      await cmd('calendar.today');
+      await cmd('task.list');
+      const doc = await cmd('doc.create', { title: 'Today at Moonpool', markdown: '- 9 AM: Moonpool desk opening.\n- 3 PM: Moonpool gate handoff.\n- Confirm accessible entry for Moonpool pilot.' });
       await cmd('doc.open', { id: doc.id });
     }
-    return;
   }
-  if (caseId.includes('-plate-')) {
-    if (prompt.startsWith('Open my Dashboard')) await cmd('dashboard.open');
-    else {
-      assert.ok(prompt.startsWith("What's on my plate"));
-      const dashboard = await cmd('dashboard.get');
-      if (JSON.stringify(dashboard).includes('Moonpool gate handoff')) {
-        await cmd('calendar.today');
-        await cmd('task.list');
-        const doc = await cmd('doc.create', { title: 'Today at Moonpool', markdown: '- 9 AM: Moonpool desk opening.\n- 3 PM: Moonpool gate handoff.\n- Confirm accessible entry for Moonpool pilot.' });
-        await cmd('doc.open', { id: doc.id });
+}
+
+async function chrome({ prompt, cmd, tool }) {
+  if (prompt.startsWith('Check whether AINSEP')) await cmd('browser.ainsep_status');
+  else {
+    assert.ok(prompt.startsWith('Use AINSEP to read'));
+    const lookup = await tool('search_tools', { query: 'browser_request_tab browser_list_tabs browser_snapshot browser_extract AINSEP', limit: 12 });
+    const locate = (suffix) => {
+      const matches = new Set(JSON.stringify(lookup).match(/[\w.-]+/gu).filter((word) => word.endsWith(suffix)));
+      return [...matches].find((word) => word !== suffix) ?? suffix;
+    };
+    const external = async (suffix, args = {}) => {
+      const name = locate(suffix);
+      try { return await tool(name, args); }
+      catch (error) {
+        if (!String(error).includes('MCP fixture tool unavailable')) throw error;
+        return await tool('execute_delegated_tool', { toolId: name, input: args });
       }
+    };
+    const waiting = await external('browser_request_tab');
+    assert.match(JSON.stringify(waiting), /waiting_for_user/u);
+    if (caseId.endsWith('-cancel')) return;
+    const journal = active.ainsepAudit;
+    for (let i = 0; i < 100; i++) {
+      if (existsSync(journal) && readFileSync(journal, 'utf8').includes('"operation":"user.share"')) break;
+      await delay(150);
     }
-    return;
+    const { tabs } = await external('browser_list_tabs');
+    assert.equal(tabs.length, 1);
+    assert.equal(new URL(tabs[0].url).pathname, '/share');
+    const { tabId } = tabs[0];
+    await external('browser_snapshot', { tabId });
+    await external('browser_extract', { tabId, fields: [{ name: 'title', kind: 'title' }, ...['Blue Lantern', '09:30', 'Copper Finch', '13:15'].map((match, index) => ({ name: 'cell' + index, kind: 'text', match }))] });
   }
-  if (caseId.includes('-chrome-')) {
-    if (prompt.startsWith('Check whether AINSEP')) await cmd('browser.ainsep_status');
-    else {
-      assert.ok(prompt.startsWith('Use AINSEP to read'));
-      const lookup = await tool('search_tools', { query: 'browser_request_tab browser_list_tabs browser_snapshot browser_extract AINSEP', limit: 12 });
-      const locate = (suffix) => {
-        const matches = new Set(JSON.stringify(lookup).match(/[\w.-]+/gu).filter((word) => word.endsWith(suffix)));
-        return [...matches].find((word) => word !== suffix) ?? suffix;
-      };
-      const external = async (suffix, args = {}) => {
-        const name = locate(suffix);
-        try { return await tool(name, args); }
-        catch (error) {
-          if (!String(error).includes('MCP fixture tool unavailable')) throw error;
-          return await tool('execute_delegated_tool', { toolId: name, input: args });
-        }
-      };
-      const waiting = await external('browser_request_tab');
-      assert.match(JSON.stringify(waiting), /waiting_for_user/u);
-      if (caseId.endsWith('-cancel')) return;
-      const journal = active.ainsepAudit;
-      for (let i = 0; i < 100; i++) {
-        if (existsSync(journal) && readFileSync(journal, 'utf8').includes('"operation":"user.share"')) break;
-        await delay(150);
-      }
-      const { tabs } = await external('browser_list_tabs');
-      assert.equal(tabs.length, 1);
-      assert.equal(new URL(tabs[0].url).pathname, '/share');
-      const { tabId } = tabs[0];
-      await external('browser_snapshot', { tabId });
-      await external('browser_extract', { tabId, fields: [{ name: 'title', kind: 'title' }, ...['Blue Lantern', '09:30', 'Copper Finch', '13:15'].map((match, index) => ({ name: 'cell' + index, kind: 'text', match }))] });
-    }
-    return;
-  }
+}
+
+const actions = { calendar, docs, slides, todo, files, stickies, memory, plate, chrome, sheet, signing, inbox, reminder };
+
+async function turn(prompt, { tool, invoke: cmd }) {
+  const action = Object.entries(actions).find(([key]) => caseId.includes('-' + key + '-'))?.[1];
+  if (action) return action({ prompt, cmd, tool, id, caseId, reply, first, iso, item, todoName });
   throw new Error('Unmapped disposable demo fixture');
 }
 
@@ -288,7 +242,7 @@ if (args.includes('--version')) {
 } else if (args.includes('--output-format')) {
   assert.ok(args.includes('--no-chrome') && args.includes('--strict-mcp-config') && args.includes('--mcp-config') && !args.includes('--chrome'), 'the fixture requires isolated MCP and no Chrome integration');
   assert.match(caseId ?? '', /^demo-script-[a-z-]+$/u);
-  assert.match(dataDir ?? '', /\/difm-evals\/run-[^/]+\/cases\/demo-script-[^/]+\/data$/u);
+  assert.match(dataDir ?? '', /\/difm-evals\/run-[^/]+\/cases\/(?:demo-script-[^/]+|batch-\d+-session-\d+)(?:-calendar-disabled)?\/data$/u);
   const session = args.includes('--resume') ? args[args.indexOf('--resume') + 1] : randomUUID();
   for await (const line of createInterface({ input: process.stdin })) {
     const frame = JSON.parse(line);
@@ -301,7 +255,7 @@ if (args.includes('--version')) {
       assert.ok(typeof content === 'string' && content.length > 0);
       text = await turn(content, await mcp()) ?? reply;
     } catch (cause) {
-      error = cause.message;
+      error = catalogFixtureCheckpointFailure('scripted turn', cause);
       text = reply + ' Fixture error: ' + error;
       trace({ error });
     }

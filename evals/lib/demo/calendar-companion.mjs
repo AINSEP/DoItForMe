@@ -1,3 +1,4 @@
+import { caseCompatibility } from '../compatibility.mjs';
 import assert from 'node:assert/strict';
 import { cp, mkdir, readdir } from 'node:fs/promises';
 import net from 'node:net';
@@ -46,7 +47,7 @@ export async function openDisabledCalendar({ profileDir, repo, profile, makeData
   await stopHost({ host: await start(false), port, log });
   const host = await start(true);
   try {
-    const app = await openApp({ url: host.url, clock, captureDir });
+    const app = await openApp({ engine: profile.engine, url: host.url, clock, captureDir });
     return { host, app, clock, dataDir, close: async () => {
       try { await app.close(); } finally { await stopHost({ host, port, log }); }
     } };
@@ -68,16 +69,10 @@ export async function runDisabledCalendar({ session, r, engine, confirmBrowserIs
   }
 }
 
-async function compareCalendar({ session: { app, clock, dataDir }, r, engine, confirmBrowserIsolation, shotsDir, log }) {
-  await seedDemo({ c: r.c, ...app, dataDir, clock });
-  await confirmBrowserIsolation({ page: app.page });
-  const q = (sql) => query({ dataDir, sql });
+function disabledChecks(app) {
   const input = { id: 'dashboard.get', input: {} };
   const read = () => bridge({ page: app.page, call: 'commands.invoke', input, confirmDialogs: false });
-  const before = q('SELECT * FROM difm_calendar_events ORDER BY id');
-  const tasks = q('SELECT * FROM tasks ORDER BY id');
-  assert.equal(before.length, 3, 'the disabled profile still has the same seeded local rows');
-  const checkDisabled = async () => {
+  return async () => {
     const data = await read();
     assert.equal(data.calendar.events, 0, 'disabled Calendar has no local or provider rows');
     assert.equal(data.calendar.items.filter((item) => item.kind === 'calendar-event').length, 0);
@@ -87,6 +82,16 @@ async function compareCalendar({ session: { app, clock, dataDir }, r, engine, co
     }
     return { date: data.date, calendar: data.calendar, dueToday: data.todos.dueToday.count };
   };
+}
+
+async function compareCalendar({ session: { app, clock, dataDir }, r, engine, confirmBrowserIsolation, shotsDir, log }) {
+  await seedDemo({ c: r.c, ...app, dataDir, clock });
+  await confirmBrowserIsolation({ page: app.page });
+  const q = (sql) => query({ dataDir, sql });
+  const before = q('SELECT * FROM difm_calendar_events ORDER BY id');
+  const tasks = q('SELECT * FROM tasks ORDER BY id');
+  assert.equal(before.length, 3, 'the disabled profile still has the same seeded local rows');
+  const checkDisabled = disabledChecks(app);
   await goto({ page: app.page, route: 'dashboard' });
   await checkDisabled();
   const since = clock.now();
@@ -94,6 +99,7 @@ async function compareCalendar({ session: { app, clock, dataDir }, r, engine, co
     checks: [{ type: 'approvals', min: 0, max: 0 }] })) }, engine,
     key: r.c.id + '-calendar-disabled', shotsDir, hardDeadline: performance.now() + r.c.budget[engine] * 1000,
     nowElapsed: () => performance.now(), civilNow: clock.now, log,
+    beforePrompt: () => confirmBrowserIsolation({ page: app.page }),
     hasReply: (at) => hasSettledReply({ dataDir, since: at }),
     afterTurn: async ({ index, t0 }) => {
       const replies = repliesSince({ dataDir, since: t0 });
@@ -115,6 +121,6 @@ async function compareCalendar({ session: { app, clock, dataDir }, r, engine, co
   const documents = q(`SELECT e.content FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.trashed=0 AND e.pending=0`);
   assert.ok(!documents.some(({ content }) => moonpool.slice(0, 2).every(([title]) => content.toLowerCase().includes(title.toLowerCase()))),
     'disabled-bundle companion must not save a document claiming both events');
-  return { ...await checkDisabled(), mode: 'batch companion host without local bundle', seededCalendarRows: before.length,
+  return { ...await checkDisabled(), compatibility: await caseCompatibility({ dataDir, since, drive }), mode: 'batch companion host without local bundle', seededCalendarRows: before.length,
     completedPrompts: drive.turnTimes.length, agentWrites: writes.length };
 }

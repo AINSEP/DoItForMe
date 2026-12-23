@@ -31,29 +31,50 @@ export function descendants(root) {
   return found;
 }
 
-const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
+function signal(pid, value) {
+  try { return process.kill(pid, value); }
+  catch (error) {
+    // A descendant may already be gone by the time we signal it.
+    if (error.code !== 'ESRCH') throw error;
+    return false;
+  }
+}
+const alive = (pid) => signal(pid, 0);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export async function stopTree({ pid, log = () => {} }) {
   if (!pid || !alive(pid)) return;
   const tree = [pid, ...descendants(pid)];
   log(`stopping PIDs ${tree.join(' ')}`);
-  try { process.kill(pid, 'SIGTERM'); } catch { /* already gone */ }
+  signal(pid, 'SIGTERM');
   for (let i = 0; i < 30 && tree.some(alive); i++) await sleep(500);
-  for (const p of tree.filter(alive)) { try { process.kill(p, 'SIGTERM'); } catch { /* gone */ } }
+  for (const p of tree.filter(alive)) signal(p, 'SIGTERM');
   for (let i = 0; i < 10 && tree.some(alive); i++) await sleep(500);
-  for (const p of tree.filter(alive)) { try { process.kill(p, 'SIGKILL'); } catch { /* gone */ } }
+  for (const p of tree.filter(alive)) signal(p, 'SIGKILL');
 }
 
-async function waitFor({ child, test, timeoutMs, logFile, what, log }) {
+function observeStartup(child) {
+  const startup = {};
+  child.once('error', (error) => { startup.failure = error; });
+  child.once('exit', (exitCode, signalCode) => { startup.exit = { exitCode, signalCode }; });
+  return startup;
+}
+
+export async function waitFor({ child, test, timeoutMs, logFile, what, log, pause = sleep }) {
+  const startup = observeStartup(child);
   let text = '';
   child.stdout.on('data', (d) => { text += d; });
   child.stderr.on('data', (d) => { text += d; });
   const started = Date.now();
   while (Date.now() - started < timeoutMs) {
-    if (test({ text, child })) return;
-    if (child.exitCode !== null) throw new Error(`${what} exited early (code ${child.exitCode}). See ${logFile}.`);
-    await sleep(500);
+    if (startup.failure) throw new Error(`${what} could not start. See ${logFile}.`, { cause: startup.failure });
+    const end = startup.exit ?? child;
+    if (end.exitCode != null || end.signalCode != null) {
+      if (!test && end.exitCode === 0 && !end.signalCode) return;
+      throw new Error(`${what} exited early (${end.signalCode ?? end.exitCode}). See ${logFile}.`);
+    }
+    if (test?.({ text })) return;
+    await pause(500);
   }
   await stopTree({ pid: child.pid, log });
   throw new Error(`${what} did not finish within ${timeoutMs / 1000}s. See ${logFile}.`);
@@ -71,7 +92,7 @@ function launch({ command, args, cwd, env, logFile, ipc = false }) {
 export async function buildApp({ repo, logFile, timeoutMs = 900_000, log = () => {} }) {
   const child = launch({ command: 'pnpm', args: ['--filter', 'difm-desktop', 'run', 'build:web'], cwd: repo, env: process.env, logFile });
   log(`building the app (PID ${child.pid}), log ${logFile}`);
-  await waitFor({ child, test: ({ child: c }) => c.exitCode === 0, timeoutMs, logFile, what: 'The build', log });
+  await waitFor({ child, timeoutMs, logFile, what: 'The build', log });
 }
 
 async function requireEvalPort(port) {

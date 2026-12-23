@@ -1,3 +1,4 @@
+import { waitForEngine } from './preflight.mjs';
 import path from 'node:path';
 import { captureSettings, cloudLabel, startCapture } from './demo/cloud.mjs';
 
@@ -40,7 +41,7 @@ async function configureContext({ context, url, reminder, captureDir }) {
 
 /* Opens the app in a new browser context (fresh localStorage) and skips first-run screens. */
 /** Opens the app in a clean browsing session and skips first-run screens. */
-export async function openApp({ browser, url, clock, reminder, captureDir, settle, log }) {
+export async function openApp({ browser, url, clock, reminder, captureDir, settle, engine }) {
   const context = await browser.newContext({
     viewport: { width: 1440, height: 900 },
     ...(captureDir ? captureSettings(captureDir) : {}),
@@ -51,9 +52,8 @@ export async function openApp({ browser, url, clock, reminder, captureDir, settl
     const page = await context.newPage();
     const app = bindApp({ context, page, url, clock, captureDir });
     await app.load();
-    // A fresh data dir scans the installed engines on start; wait until Claude Code or Codex is listed.
-    await page.waitForFunction(async () => (await window.difm.chat.listAgents()).some((a) => a.available),
-      null, { timeout: 90_000, polling: 1000 }).catch((error) => log('  no engine listed yet: ' + error.message));
+    // A fresh data dir scans the installed engines on start; wait until the selected engine is listed.
+    await waitForEngine(page, engine);
     await settle({ page });
     return app;
   } catch (error) {
