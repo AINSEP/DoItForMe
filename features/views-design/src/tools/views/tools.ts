@@ -22,7 +22,7 @@ import { checkPageQueries } from './query-bindings.ts';
 
 const command = defineCommand<ChatRunCaller>();
 
-type Ports = { report?: ViewFailure; openPage?: (route: string, runId: string) => unknown; records: ViewRecords; store: ViewStore; catalog: ContributionCatalog; templates: TemplateService; chatForRun: (runId: string) => string | undefined;
+type Ports = { newId: () => string; report?: ViewFailure; openPage?: (route: string, runId: string) => unknown; records: ViewRecords; store: ViewStore; catalog: ContributionCatalog; templates: TemplateService; chatForRun: (runId: string) => string | undefined;
   activeViewForRun: (runId: string) => string | undefined; allowedImage: (runId: string, reference: string) => boolean; allowedSource?: (runId: string, reference: string) => boolean };
 const catalogId = createLabCatalog({}).catalogId;
 
@@ -80,8 +80,8 @@ function checkEditorSource(ports: Ports, node: ViewDraft['spec']['nodes'][number
   if (!ports.allowedSource?.(runId, reference)) throw new CommandRefusal('INPUT', 'Use a shared Library file or a document attached to the current chat.');
 }
 
-async function emitPlacement(emit: SurfaceEmitter, { id, spec }: PersistedView, preview = false) {
-  const surfaceId = crypto.randomUUID();
+async function emitPlacement(emit: SurfaceEmitter, { id, spec }: PersistedView, newId: () => string, preview = false) {
+  const surfaceId = newId();
   const messages = [
     { createSurface: { surfaceId, catalogId, surfaceProperties: { [A2UI_DISPLAY_ONLY_PROPERTY]: true } } },
     { updateComponents: { surfaceId, components: [{ id: 'root', component: editableViewComponentId, viewId: id, title: spec.title, ...(preview ? { preview } : {}) }] } },
@@ -120,7 +120,7 @@ export function bindViewPlacement(ports: Ports) {
     const draft = checkViewDraft(input);
     checkAgentSources(ports, draft, runId);
     const view = ports.store.create({ draft, conversationId, saved: false });
-    try { return { ...pageResult(view), surfaceId: await emitPlacement(emit, view) }; }
+    try { return { ...pageResult(view), surfaceId: await emitPlacement(emit, view, ports.newId) }; }
     catch (error) { ports.store.discardPlacement(view); throw error; }
   };
 }
@@ -202,7 +202,7 @@ function pageTools(ports: Ports) {
       input: pageTarget, example: {}, run: async (target, runId, emit) => {
         const view = resolvePage(ports, runId, target);
         if (!emit) throw new CommandRefusal('INPUT', 'This run has no A2UI preview channel.');
-        return { ...pageResult(view), surfaceId: await emitPlacement(emit, view, true) };
+        return { ...pageResult(view), surfaceId: await emitPlacement(emit, view, ports.newId, true) };
       } }),
     viewCommand({ id: 'page.pin', risk: 'local-reversible', description: 'Save and pin a page to Custom in the sidebar, or unpin it.\nUse when: The user asks to pin a draft or saved page to Custom or unpin a pinned custom page.\nDon\'t use when: Saving a page without changing its pin state, or reordering pinned pages — use page.manage instead; pinning a saved view outside an active chat — use view.pin instead.\nArguments: Optional id or route (defaults to active view), optional revision (positive integer), and optional pinned (boolean, defaults to true).\nReturns: Object with id, revision, title, source, pinned, and route.\nSide effects: Marks the page as saved, sets its pinned state and pinOrder if newly pinned, and increments revision when state changes. Does not alter layout or content.\nFails when: Throws CommandRefusal with code INPUT if there is no active chat, missing target, or revision mismatch; StaleInverseError on concurrent edit; BUSY while undoing; UNAVAILABLE if disabled.\nKeywords: pin custom page, add to sidebar, unpin view. Examples: "Pin this page to my sidebar"; "Unpin the project dashboard from Custom".',
       input: pageTarget.extend({ pinned: z.boolean().optional() }),

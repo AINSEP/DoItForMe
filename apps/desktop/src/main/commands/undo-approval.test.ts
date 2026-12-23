@@ -42,7 +42,7 @@ function undoFixture(t: TestContext, actor: CommandCaller['actor'] = 'agent', be
       return ask(proposal);
     },
   });
-  registerActivityHistory({ registry, list: () => assert.fail('Unexpected history read.'),
+  registerActivityHistory({ now: () => 0, registry, list: () => assert.fail('Unexpected history read.'),
     listForChat: async () => ({ rows: [] }), redactTool: (id) => id });
   registry.register(command({
     id: 'sample.create', description: 'Create a sample item.', risk: 'local-reversible',
