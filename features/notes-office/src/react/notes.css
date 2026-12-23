@@ -21,7 +21,8 @@
   display: grid; align-content: start; gap: var(--space-2); min-width: 0; padding: var(--space-3);
   background: var(--surface); border-inline-start: var(--border-width) solid var(--border);
 }
-.difm-quick-note-details > .difm-icon-button { justify-self: end; }
+.difm-quick-note-details > header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.difm-quick-note-details h2 { margin: 0; font-size: var(--text-md); }
 .difm-quick-note-details :is(input, select) { min-width: 0; max-width: 100%; }
 @container difm-content (max-width: 550px) {
   .difm-quick-note-editor[data-details] { grid-template-columns: minmax(0, 1fr); }

@@ -51,6 +51,17 @@ it('keeps unsaved tags when the note body is saved, and saves them on the new re
   await act(async () => { for (const listener of listeners) listener(); });
 
   assert.equal(tags().value, 'old, unsaved');
-  await act(async () => host.querySelector<HTMLButtonElement>('button[type="submit"]')!.click());
+  const save = () => host.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+  // Two presses while the first save is still running write once.
+  await act(async () => { save(); save(); });
   assert.deepEqual(saved, [{ operation: 'update', id, title: 'Plan', body: 'second', tags: ['old', 'unsaved'], links: [], revision: 2 }]);
+
+  // A tag the store would refuse is explained here and not sent.
+  await act(async () => {
+    setValue.call(tags(), 'x'.repeat(49));
+    tags().dispatchEvent(new window.Event('input', { bubbles: true }));
+  });
+  await act(async () => save());
+  assert.equal(saved.length, 1);
+  assert.equal(host.querySelector('form [role="status"]')?.textContent, 'Use up to 30 tags, each no longer than 48 characters.');
 });

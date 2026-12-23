@@ -1,5 +1,5 @@
-import { useCallback, useState } from 'react';
-import type { Note, NoteLink, NotesOperations } from '@difm/contracts';
+import { useCallback, useRef, useState } from 'react';
+import { noteDraft, type Note, type NoteLink, type NotesOperations } from '@difm/contracts';
 import { Backlinks } from './Backlinks.js';
 import { NoteLinks } from './NoteLinks.js';
 import type { NotesUi } from './ports.js';
@@ -10,7 +10,7 @@ export function QuickNoteDetails({ id, notes, ui, close }: { id: string; notes: 
   const t = useT();
   return <aside className="difm-quick-note-details" aria-label={t('Note links and tags')}
     onKeyDown={(event) => { if (event.key === 'Escape' && !event.defaultPrevented) { event.stopPropagation(); close(); } }}>
-    <IconButton autoFocus icon="close-line" label={t('Close')} onClick={close} />
+    <header><h2>{t('Note links and tags')}</h2><IconButton autoFocus icon="close-line" label={t('Close')} onClick={close} /></header>
     <NoteDetails ui={ui} notes={notes} id={id} />
   </aside>;
 }
@@ -55,18 +55,27 @@ function NoteMetadata({ notes, note, ui }: { notes: NotesOperations; note: Note;
   const { tags, links, message } = details;
   const edit = (change: Partial<Details>) => setDetails((old) => ({ ...old, ...change }));
   const report = (message: string) => edit({ message });
+  // A second press while the first save runs would write on a revision that has already moved.
+  const saving = useRef(false);
+  const [busy, setBusy] = useState(false);
   const save = async () => {
+    if (saving.current) return;
+    const { updatedAt: _updated, ...draft } = note;
+    const next = tagList(tags);
+    if (!noteDraft.shape.tags.safeParse(next).success) { report('Use up to 30 tags, each no longer than 48 characters.'); return; }
+    saving.current = true;
+    setBusy(true);
     try {
-      const { updatedAt: _updated, ...draft } = note;
-      await ui.mutateNote({ ...draft, operation: 'update', links, tags: tagList(tags) });
+      await ui.mutateNote({ ...draft, operation: 'update', links, tags: next });
       report('Note details saved.');
     } catch (error) { report(notesError({ error })); }
+    finally { saving.current = false; setBusy(false); }
   };
   return <form className="difm-office-form" onSubmit={(event) => { event.preventDefault(); void save(); }}>
     <label>{t('Tags')} <input value={tags} onChange={(event) => edit({ tags: event.target.value })} /></label>
     <NoteLinks ui={ui} bridge={notes} links={links} exclude={note.id} onChange={({ links }) => edit({ links })} />
     <Backlinks ui={ui} bridge={notes} link={{ kind: 'note', id: note.id }} />
-    <button type="submit" className="difm-button">{t('Save details')}</button>
+    <button type="submit" className="difm-button" aria-disabled={busy}>{t('Save details')}</button>
     {message && <p role="status">{t(message)}</p>}
   </form>;
 }
