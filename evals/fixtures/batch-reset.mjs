@@ -1,4 +1,5 @@
 import { transaction } from '@difm/storage/transaction';
+import { errorMessage } from '../lib/redact.mjs';
 // Private commands on the runner's child-process channel. The browser and the agent have no access.
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -132,7 +133,7 @@ export function bindBatchReset({ dataDir, live }) {
     try {
       process.send({ command, result: await commands[command]() });
     } catch (error) {
-      process.send({ command, error: error.message });
+      process.send({ command, error: errorMessage(error) });
     }
   });
 }

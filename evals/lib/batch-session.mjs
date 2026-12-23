@@ -10,6 +10,7 @@ import { fill } from './scenarios.mjs';
 import { resolveChromiumExecutable } from './browser.mjs';
 import { startHost, stopHost } from './server.mjs';
 import { captureBaseline, resetSession } from './batches.mjs';
+import { errorMessage } from './redact.mjs';
 
 // The app resolves its data dir with realpath; the Codex session filter compares against it.
 async function makeDataDir(dir) {
@@ -31,7 +32,7 @@ async function openBrowserFixture({ r, directory, prepareAinsep, headed, cloud, 
         try { await companion.close(); } finally { await site.close(); }
       } };
   } catch (error) {
-    if (cloud) error.fixtureSite = site;
+    if (cloud && error instanceof Object) error.fixtureSite = site;
     else await site.close();
     throw error;
   }
@@ -50,7 +51,7 @@ function cleanupWith(log) {
     close: () => closing ??= (async () => {
       const errors = [];
       for (const stop of stops) {
-        try { await stop(); } catch (error) { log('  batch cleanup: ' + error.message); errors.push(error); }
+        try { await stop(); } catch (error) { log('  batch cleanup: ' + errorMessage(error)); errors.push(error); }
       }
       if (errors.length) throw new AggregateError(errors, 'Batch cleanup failed.');
     })(),
@@ -92,7 +93,7 @@ export async function openBatch({ r, profile, options, directory }) {
     const disabled = await openComparison({ profile, directory, repo, openApp, executable, batchReset, cloud, cleanup, log });
     return { ...primary, close: cleanup.close, directory, browserFixture, disabled };
   } catch (error) {
-    await cleanup.close().catch((cleanupError) => log('  could not close failed batch: ' + cleanupError.message));
+    await cleanup.close().catch((cleanupError) => log('  could not close failed batch: ' + errorMessage(cleanupError)));
     throw error;
   }
 }

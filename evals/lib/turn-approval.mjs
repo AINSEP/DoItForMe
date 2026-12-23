@@ -1,6 +1,8 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import { cardAnswer, readPendingCard } from './approval-card.mjs';
 import { catalogCleanupFailure } from './failure.mjs';
+import { unexpectedApproval } from './attempt-errors.mjs';
+import { safeDiagnostic } from './redact.mjs';
 
 function matchesReview({ approvalText, approvalSingleTrashItem }, { reviewLines }) {
   if (!approvalSingleTrashItem) return true;
@@ -22,7 +24,7 @@ function validate(state, card) {
   const { approvals, approvalOrigin, approvalTitle, approvalText } = state;
   if (matches(state, card) && !(state.handled && (approvalOrigin || approvalTitle || approvalText))) return;
   approvals.push({ kind: 'unexpected', text: card.text.slice(0, 300) });
-  throw new Error(`Unexpected approval card: ${card.title ?? card.name}. No decision was sent for this card.`);
+  throw unexpectedApproval(`Unexpected approval card: ${card.title ?? card.name}. No decision was sent for this card.`);
 }
 
 async function beforeDecision(state) {
@@ -57,6 +59,8 @@ async function receiptArrives(state, pending) {
   return Boolean(await state.hasReceipt({ ...pending, kind: state.kind }));
 }
 
+const unresponsive = (cause) => new Error('The approval control did not respond to the click.', { cause });
+
 export async function clickDecision(state, pending, control, fallback) {
   try {
     await control.click({ timeout: 5000 });
@@ -65,9 +69,9 @@ export async function clickDecision(state, pending, control, fallback) {
     // If the click already reached the app, let its persisted receipt prove the decision.
     if ((await state.readPending())?.cardId !== pending.cardId) {
       if (await receiptArrives(state, pending)) return 'receipt';
-      throw error;
+      throw unresponsive(error);
     }
-    if (!fallback || !await enabled(control)) throw error;
+    if (!fallback || !await enabled(control)) throw unresponsive(error);
     return deliver(state, pending, fallback);
   }
 }
@@ -90,7 +94,7 @@ async function recordDecision(state, pending, card, control, fallback) {
   const button = control ? (await control.getAttribute('aria-label', { timeout: 500 }) ?? await control.innerText({ timeout: 500 })).trim() : decision;
   const decisionAt = state.civilNow();
   const via = control ? await clickDecision(state, pending, control, fallback) : await deliver(state, pending, fallback);
-  state.log(`  ${kind} via ${via}: ${button} | ${card.text.slice(0, 120)}`);
+  state.log(`  ${kind} via ${via}: ${safeDiagnostic(button, 80)} | ${safeDiagnostic(card.text, 120)}`);
   state.approvals.push({ ...pending, kind, matched: true, button, text: card.text.slice(0, 300), via, decisionAt });
   state.waiting.answered = true;
   state.handled = true;
@@ -134,7 +138,7 @@ async function interruptTurn(state, pending, card) {
 }
 
 function forbid(state) {
-  if (state.forbidApproval) throw new Error('This turn expected no approval card. No decision was sent.');
+  if (state.forbidApproval) throw unexpectedApproval('This turn expected no approval card. No decision was sent.');
 }
 
 async function legacy(state) {

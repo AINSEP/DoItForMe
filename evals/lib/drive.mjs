@@ -145,7 +145,7 @@ export async function pickEngine({ page, sec, engine, model, requireModel }) {
 
 async function pickerLabel(sec) {
   const labels = await sec.locator('button.jini-runtime-dropup-trigger').evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')).filter(Boolean))
-    .catch((error) => ({ unread: error.name }));
+    .catch((error) => ({ unread: error?.name }));
   if (!Array.isArray(labels)) return `? (${labels.unread})`;
   return labels.length ? labels.join(' | ') : '?';
 }

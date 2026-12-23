@@ -44,7 +44,7 @@ import { runDisabledCalendar } from './lib/demo/calendar-companion.mjs';
 import { launchProfile, parseBatchSize, planBatches } from './lib/batches.mjs';
 import { openApp } from './lib/app-session.mjs';
 import { openBatch, prepareBatchCase, verifyBatch } from './lib/batch-session.mjs';
-import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
@@ -72,6 +72,9 @@ import { DEMO_CASE_COUNT } from './lib/demo-metadata.mjs';
 import { catalogCleanupFailure, catalogFixtureCheckpointFailure } from './lib/failure.mjs';
 import { externalCaseBlocker, requireExternalDriver, externalDriver } from './lib/external-driver.mjs';
 import { measureInvokes, summaryLines } from './lib/invoke-metrics.mjs';
+import { errorMessage, redactText, safeDiagnostic } from './lib/redact.mjs';
+import { saveAttempts, saveBrowserRecords, saveResult } from './lib/reduced-attempt.mjs';
+import { attachCaptureError, failureStatus, flagMissingCapture } from './lib/attempt-errors.mjs';
 
 const repo = path.resolve(import.meta.dirname, '..');
 const { values: opt } = parseArgs({
@@ -87,7 +90,7 @@ const { values: opt } = parseArgs({
   },
 });
 
-const log = (...a) => console.log(...a);
+const log = (...a) => console.log(...a.map((value) => typeof value === 'string' ? redactText(value) : value));
 const home = (p) => p.replace(os.homedir(), '~');
 const warn = (operation) => (error) => log(catalogCleanupFailure(operation, error));
 
@@ -443,7 +446,7 @@ async function caseResult({ base, cc, key, state, clock, engine, browserFixture,
   const compatibility = cloud ? undefined : state.comparisonIssue ?? await caseCompatibility({ dataDir, since, drive });
   const verdict = gradeChecks({ checks, compatibility, timedOut: drive.timedOut, fixtureEvidence: state.fixtureEvidence });
   const efficiency = await efficiencyFor({ dataDir, since, drive, steps: turns, seconds, failures });
-  for (const x of checks) log(`  ${x.pass ? 'ok  ' : 'FAIL'} ${x.name}: ${String(x.detail).slice(0, 240)}`);
+  for (const x of checks) log(`  ${x.pass ? 'ok  ' : 'FAIL'} ${x.name}: ${safeDiagnostic(x.detail, 240)}`);
   return {
     ...base, ...verdict, compatibility, seconds, efficiency, invokeMetrics, navigation, fixtureEvidence: state.fixtureEvidence, knownRed: cc.knownRed, turnTimes: drive.turnTimes, model: drive.model, failedTools: failures.total, known404: failures.known404, failedDetail: failures,
     ...trace, approvals: drive.approvals, checks, reply: typeof replies.at(-1) === 'string' ? replies.at(-1).slice(0, 1500) : '', shots: drive.shots.map(home),
@@ -541,17 +544,19 @@ async function failureEfficiency({ dataDir, since, drive, state, r, seconds }) {
 }
 
 async function failed({ page, r, e, dataDir, state, browserFixture }) {
-  log(`  ERROR ${e.message.replace(/\s+/g, ' ').slice(0, 600)}`);
+  const message = errorMessage(e);
+  const status = failureStatus(e);
+  log(`  ${status.toUpperCase()} ${safeDiagnostic(message, 600)}`);
   const shot = path.join(shotsDir, `${r.c.id}-${r.engine}-${r.attempt}-error.png`);
   await page?.screenshot({ path: shot }).catch(warn('capture the failed case'));
   const { since } = state;
   const drive = state.toCivil ? { ...state.drive, realSince: state.realSince, toCivil: state.toCivil } : state.drive;
   const trace = dataDir && await traceResult(() => writeTrace({ directory: path.join(runDir, 'traces', `${r.c.id}-${r.engine}-${r.attempt}`),
-    dataDir, since: since ?? Date.now(), engine: r.engine, c: r.c, error: e.message, drive,
+    dataDir, since: since ?? Date.now(), engine: r.engine, c: r.c, error: message, drive,
     replies: since ? repliesSince({ dataDir, since }).map(({ content }) => content) : [] }), home);
   const metrics = await failureMetrics({ dataDir, since, r, page, state, drive });
   return { ...metrics, ...trace, gaps: trace?.gaps ?? [{ code: 'f', category: 'Engine or harness problem', evidence: 'Trace unavailable after harness error.', fix: 'Check the host and trace setup logs.' }],
-    command: r.c.command, id: r.c.id, page: r.c.page, engine: r.engine, attempt: r.attempt, status: 'error', error: e.message.replace(/\s+/g, ' ').slice(0, 600), checks: drive?.checkpoints ?? [], fixtureEvidence: state.fixtureEvidence, knownRed: r.c.knownRed, approvals: drive?.approvals ?? [], shots: [home(shot)], browserRecords: browserFixture?.records, browserMode: browserFixture?.mode };
+    command: r.c.command, id: r.c.id, page: r.c.page, engine: r.engine, attempt: r.attempt, status, error: message.replace(/\s+/g, ' ').slice(0, 600), checks: drive?.checkpoints ?? [], fixtureEvidence: state.fixtureEvidence, knownRed: r.c.knownRed, approvals: drive?.approvals ?? [], shots: [home(shot)], browserRecords: browserFixture?.records, browserMode: browserFixture?.mode };
 }
 
 async function runBatchCase({ r, state, current, caseDir }) {
@@ -577,14 +582,14 @@ async function runBatchCase({ r, state, current, caseDir }) {
 }
 
 async function cloudCaseError({ r, e, caseDir, outcome }) {
-  const site = e.fixtureSite;
+  const site = e?.fixtureSite;
   if (!site) return outcome;
   try {
-    if (!/Loading of unpacked extensions is disabled by the administrator/u.test(e.message)) return outcome;
+    if (!/Loading of unpacked extensions is disabled by the administrator/u.test(errorMessage(e))) return outcome;
     const evidence = await captureChromeSite({ browser: chromium.browser, site, caseId: r.c.id, dir: path.join(caseDir, 'capture-seed-pages') });
     return unavailableChrome(outcome, evidence);
   } catch (error) {
-    return { ...outcome, status: 'error', captureError: error.message };
+    return attachCaptureError({ ...outcome }, error);
   } finally {
     await site.close();
   }
@@ -600,7 +605,7 @@ async function recordCloudEvidence({ r, current, caseDir, outcome }) {
   const { knownRed: _traceabilityOnly, ...result } = outcome;
   const fixtureErrors = [...await scriptedErrors(current?.dataDir), ...await scriptedErrors(current?.disabled?.dataDir)];
   const response = { ...result, label: cloudLabel, aiStatus: 'not-run', fixtureErrors, captures: await captureManifest(caseDir) };
-  if (fixtureErrors.length) response.status = 'error';
+  if (fixtureErrors.length && response.status !== 'fail') response.status = 'error';
   const supplement = current && ['fail', 'error'].includes(response.status) && cloudSupplement({ c: r.c, outcome });
   if (supplement) {
     try {
@@ -625,7 +630,7 @@ async function recordReset({ current, next, outcome }) {
     const leftovers = await Promise.race([verifyBatch(current, next), deadline]);
     return { status: leftovers.length ? 'failed' : 'clean', leftovers };
   } catch (error) {
-    return { status: 'failed', leftovers: [error.message] };
+    return { status: 'failed', leftovers: [errorMessage(error)] };
   } finally {
     clearTimeout(timer);
   }
@@ -635,13 +640,13 @@ async function recordCaseBrowserEvidence({ current, outcome, caseDir }) {
   const records = current?.browserFixture?.records.slice();
   if (!records) return;
   outcome.browserRecords = records;
-  await writeFile(path.join(caseDir, 'browser-records.json'), JSON.stringify(records, null, 2), { mode: 0o600 });
+  await saveBrowserRecords(path.join(caseDir, 'browser-records.json'), records);
 }
 
 async function finishCaseCapture({ app, capture, outcome }) {
   if (!capture) return;
   try { await app.stopCaseCapture(capture); }
-  catch (error) { Object.assign(outcome, { status: 'error', captureError: error.message }); }
+  catch (error) { attachCaptureError(outcome, error); }
 }
 
 async function failedCase({ current, r, e, state, caseDir }) {
@@ -680,23 +685,17 @@ async function startCaseCapture(app, caseDir, id) {
 }
 
 async function finishBatch(current, results) {
-  const cleanupError = await current?.close().catch((error) => error.message);
+  const cleanupError = await current?.close().then(() => undefined, errorMessage);
   if (cleanupError) {
-    for (const { outcome } of results) Object.assign(outcome, { status: 'error', captureError: cleanupError });
+    for (const { outcome } of results) attachCaptureError(outcome, cleanupError);
   }
   if (!cloud) return;
   const shared = current ? await captureManifest(current.directory) : [];
   for (const { caseDir, outcome } of results) {
     outcome.captures = [...await captureManifest(caseDir), ...shared];
     flagMissingCapture(outcome);
-    await writeFile(path.join(caseDir, 'result.json'), JSON.stringify(outcome, null, 2));
+    await saveResult(path.join(caseDir, 'result.json'), outcome);
   }
-}
-
-function flagMissingCapture(outcome) {
-  if (outcome.status === 'error' || outcome.status === 'not-runnable') return;
-  if (outcome.captures.some(({ file }) => file.endsWith('.webm')) && outcome.captures.some(({ file }) => file.endsWith('.zip'))) return;
-  Object.assign(outcome, { status: 'error', captureError: 'Missing Playwright video or trace.' });
 }
 
 async function runBatch({ group, batch, options }) {
@@ -742,17 +741,17 @@ try {
     openApp: (input) => openApp({ ...input, browser: chromium.browser, settle }) };
   for (const [index, group] of batches.entries()) await runBatch({ group, batch: index + 1, options });
 } catch (e) {
-  console.error(catalogFixtureCheckpointFailure('Run aborted', e));
+  console.error(safeDiagnostic(catalogFixtureCheckpointFailure('Run aborted', e), 600));
   exitCode = 1;
 } finally {
   await stop();
 }
 
-await writeFile(path.join(runDir, 'attempts.json'), JSON.stringify(attempts, null, 2));
+await saveAttempts(path.join(runDir, 'attempts.json'), attempts);
 if (attempts.some(({ reset, status }) => reset.status === 'failed' || status === 'not-runnable')) exitCode ||= 1;
 if (cloud && hasFailingOutcome({ attempts, failIndividualAttempts: true })) exitCode ||= 1;
 if (attempts.length && !cloud) {
-  const report = await writeReport({ repo, startedAt, options: process.argv.slice(2).join(' ') || '(full suite)',
+  const report = await writeReport({ repo, startedAt, options: process.argv.length > 2 ? process.argv.slice(2) : '(full suite)',
     tier: opt.suite ? `${opt.suite}-${tier}` : tier, attempts, runDir: home(runDir) });
   log(`\nReport: ${report.file}`);
   for (const r of report.rows) log(`${r.status.toUpperCase().padEnd(7)} ${r.id} (${r.engine}) ${passRate(r)} ${r.seconds}s failed-tools ${r.failedTools}`);

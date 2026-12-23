@@ -37,14 +37,15 @@ test('failed clicks need a persisted decision or confirmed bridge delivery', asy
   assert.equal(await confirmAppDialog({ page }), false);
   const pending = { cardId: 'id' };
   const state = { readPending: async () => null };
-  await assert.rejects(clickDecision(state, pending, control), /detached/u);
+  await assert.rejects(clickDecision(state, pending, control), (error) =>
+    error.message === 'The approval control did not respond to the click.' && /detached/u.test(error.cause.message));
   const pauses = [];
   const sleep = async (ms) => { pauses.push(ms); };
   let reads = 0;
   assert.equal(await clickDecision({ ...state, sleep, hasReceipt: () => ++reads === 3 }, pending, control), 'receipt');
   assert.deepEqual(pauses, [250, 250]);
   pauses.length = 0;
-  await assert.rejects(clickDecision({ ...state, sleep, hasReceipt: () => false }, pending, control), /detached/u);
+  await assert.rejects(clickDecision({ ...state, sleep, hasReceipt: () => false }, pending, control), /did not respond/u);
   assert.equal(pauses.reduce((total, ms) => total + ms, 0), 2000);
 });
 

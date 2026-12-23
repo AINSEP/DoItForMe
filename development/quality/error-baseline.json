@@ -11,7 +11,6 @@
     {"rule":"errors/catch-reporter-copy","file":"apps/desktop/src/main/window.ts","key":"guardContents/handOff/openExternalSafe(raw, openExternal).catch:b1f7303dc5ce75f2b496:e6970f33c4be86968928","related":[],"value":1},
     {"rule":"errors/catch-reporter-copy","file":"apps/desktop/src/renderer/audio/record-audio.ts","key":"8e348cbc747d16dac7d4:789d1755a4a1d3fe921c","related":[],"value":1},
     {"rule":"errors/catch-reporter-copy","file":"apps/desktop/src/web-host/index.ts","key":"openBrowser/openExternalSafe(url, launch).catch:b1f7303dc5ce75f2b496:5b1a0115cfa56047433c","related":[],"value":1},
-    {"rule":"errors/catch-reporter-copy","file":"evals/lib/checks.mjs","key":"runChecks:aad7b8d4f246ce4dc290","related":[],"value":1},
     {"rule":"errors/catch-reporter-copy","file":"evals/lib/judge.mjs","key":"parseScore:6f49cdbd80e1b95d5e64","related":[],"value":1},
     {"rule":"errors/catch-reporter-copy","file":"packages/pdf/src/adapters/browser.ts","key":"render:b95d2afe7e477d493fd5","related":[],"value":1},
     {"rule":"errors/catch-reporter-copy","file":"packages/pdf/src/adapters/pdf-lib-load.ts","key":"inspectStructure:a1574d557f15fe894d37","related":[],"value":1},

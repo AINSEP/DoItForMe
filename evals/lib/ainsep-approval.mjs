@@ -1,5 +1,7 @@
 import { bridge } from './drive.mjs';
 import { fixtureURL } from './ainsep-mcp.mjs';
+import { unexpectedApproval } from './attempt-errors.mjs';
+import { safeDiagnostic } from './redact.mjs';
 
 function ignoreDetachedApprovalFrame(error) {
   if (!(error instanceof Error) || !/detached|execution context was destroyed|cannot find context/iu.test(error.message)) throw error;
@@ -31,7 +33,7 @@ async function answerAinsepApproval({ page, browserFixture, expected, beforeAppr
   const target = details.title === 'Approve this browser action?' && fixtureURL(details.url, browserFixture.origin) &&
     new URL(details.url).href === new URL(expected.route, browserFixture.origin).href;
   if (!target || !expected.includes.every((part) => text?.toLowerCase().includes(part.toLowerCase()))) {
-    throw new Error('The pending approval did not match the scripted fixture destination and action. No decision was sent.');
+    throw unexpectedApproval('The pending approval did not match the scripted fixture destination and action. No decision was sent.');
   }
   if (expected.recordsBefore !== undefined && browserFixture.records.filter(({ kind }) => kind === (expected.recordKind ?? 'submit')).length !== expected.recordsBefore) {
     throw new Error('Fixture records changed before the approval was answered. No decision was sent.');
@@ -57,9 +59,9 @@ export function ainsepTurnControl({ page, step, since, approvals, beforeApproval
       if (await browserFixture.companion.duringTurn({ step, since: browserFixture.toReal?.(since) ?? since, done: actions })) actions++;
       const pending = await bridge({ page, call: 'chat.approvals.readPending', confirmDialogs: false });
       if (!pending || pending.cardId === lastCard) return false;
-      if (forbidApproval) throw new Error('This turn expected no approval card. No decision was sent.');
+      if (forbidApproval) throw unexpectedApproval('This turn expected no approval card. No decision was sent.');
       const expected = script[decisions];
-      if (!expected) throw new Error('Unexpected approval in this AINSEP turn. No decision was sent.');
+      if (!expected) throw unexpectedApproval('Unexpected approval in this AINSEP turn. No decision was sent.');
       waiting ??= Date.now();
       const record = await answerAinsepApproval({ page, browserFixture, expected, beforeApproval, pending });
       if (!record) {
@@ -67,7 +69,7 @@ export function ainsepTurnControl({ page, step, since, approvals, beforeApproval
         return true;
       }
       approvals.push(record);
-      log(`  ${record.kind}: ${record.route} | ${record.text.slice(0, 120)}`);
+      log(`  ${record.kind}: ${record.route} | ${safeDiagnostic(record.text, 120)}`);
       decisions++;
       lastCard = pending.cardId;
       waiting = undefined;
