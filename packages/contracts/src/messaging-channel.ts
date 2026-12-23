@@ -21,6 +21,8 @@ export const pluginChannel = z.object({
   continuous: z.boolean().optional(),
   replyResults: z.boolean().optional(),
   allowPairedSenderAcrossChats: z.boolean().optional(),
+  /** Variables of a server that takes its credential and one-use write approval from its environment. */
+  hostEnv: z.object({ credential: z.string().regex(/^JINI_[A-Z_]{1,60}$/u), approval: z.string().regex(/^JINI_[A-Z_]{1,60}$/u) }).optional(),
 }).refine(({ pairingCommand }) => pairingCommand.includes('{code}'));
 
 export type PluginChannel = z.output<typeof pluginChannel>;

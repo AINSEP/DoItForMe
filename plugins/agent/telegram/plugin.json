@@ -27,6 +27,10 @@
       "displayName": "Telegram",
       "channel": {
         "server": "telegram",
+        "hostEnv": {
+          "credential": "JINI_TELEGRAM_BOT_TOKEN",
+          "approval": "JINI_TELEGRAM_APPROVED_TOOL"
+        },
         "attachments": true,
         "phoneTasks": true,
         "replyResults": true,
