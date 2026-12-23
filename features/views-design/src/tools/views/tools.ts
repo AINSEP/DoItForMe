@@ -269,13 +269,38 @@ function openSavedPage(ports: Ports, view: PersistedView, runId: string) {
   return result;
 }
 
+type RowWrite = { collection: string; mutation: z.output<typeof recordMutation> };
+
+// A delete removes a row, and so does undoing the change that created it.
+function removedRow(records: ViewRecords, { collection, mutation }: RowWrite) {
+  if (mutation.operation !== 'delete' && mutation.operation !== 'undo') return undefined;
+  const row = records.row(collection, mutation.row);
+  if (!row?.values || (mutation.operation === 'undo' && !row.undoRemoves)) return undefined;
+  return { values: row.values, revision: row.revision, restorable: mutation.operation === 'delete' };
+}
+
+function rowRemovalReview(records: ViewRecords, input: RowWrite): ApprovalPreview {
+  const row = removedRow(records, input);
+  if (!row) throw new CommandRefusal('INPUT', 'This row changed. Read it again with collection.query.');
+  const { title, fields } = records.get(input.collection);
+  const named = fields.flatMap(({ id, title: label }) => row.values[id] == null ? [] : [`${label}: ${row.values[id]}`]);
+  const after = row.restorable ? 'You can restore it from the deleted rows of this collection.' : 'It cannot be restored.';
+  return { title: 'Delete row?', confirmLabel: 'Delete row', detail: `${title}\n${named.slice(0, 4).join('\n')}\n\n${after}` };
+}
+
 function collectionTools(ports: Ports) {
+  const write = z.strictObject({ collection: z.uuid(), mutation: recordMutation });
   return [
     viewCommand({ id: 'collection.query', input: collectionQuery, risk: 'read',
       description: 'Query rows from a local workspace collection with optional filtering, sorting, and pagination.\nUse when: Reading records from a collection or obtaining row IDs and rowRevision values before calling collection.write.\nDon\'t use when: Listing available collections and their schemas — use collection.list instead; creating, updating, or deleting rows — use collection.write instead.\nArguments: Required collection (UUID from collection.list or @key reference), plus optional filter (key-value map), sort ({ field, direction: "asc"|"desc" }), limit (1-100), offset (0-100000), format ("collection" or "table"), and fields (1-20 field IDs).\nReturns: Collection query result (schema, rows with id/revision/values/canUndo, deleted, more, or table rows when format is "table").\nSide effects: None (read-only).\nFails when: Throws CommandRefusal with code INPUT if there is no active chat or arguments fail schema validation; Error if the collection does not exist or filter/sort fields are invalid; UNAVAILABLE if disabled.\nKeywords: read collection rows, query records, filter table data. Examples: "Show me all open items in my contacts collection"; "Find the latest entries in my reading list".',
       run: (input, runId) => { conversationFor(ports, runId); return ports.records.query(input); } }),
-    viewCommand({ id: 'collection.write', risk: 'local-reversible', input: z.strictObject({ collection: z.uuid(), mutation: recordMutation }),
-      description: 'Create, patch, delete, or undo a row in a local workspace collection.\nUse when: Adding a new record to a collection, updating field values on an existing row, soft-deleting a row, or undoing a row change.\nDon\'t use when: Reading rows or checking current rowRevision values — use collection.query instead; discovering collection IDs and field schemas — use collection.list instead.\nArguments: Required collection (UUID from collection.list) and mutation with operation ("create" with values; "patch" with row UUID, rowRevision, and values; "delete" or "undo" with row UUID and rowRevision from collection.query).\nReturns: Result returned by the workspace record store for the applied row mutation.\nSide effects: Creates, updates, soft-deletes, or reverts one row in the local collection database. Does not modify the collection schema.\nFails when: Throws CommandRefusal with code INPUT if there is no active chat or schema validation fails; Error or StaleInverseError if the collection/row is missing, values violate field types, or rowRevision is stale; BUSY while undoing; UNAVAILABLE if disabled.\nKeywords: add collection row, update record, delete collection item. Examples: "Add a new entry to my reading list collection"; "Update the status on that collection row".',
+    viewCommand({ id: 'collection.write', risk: 'local-reversible', input: write,
+      // Only removing a row asks; adding, editing and restoring one do not.
+      riskFor: (input, { actor }) => actor === 'agent' && removedRow(ports.records, input) ? 'destructive' : 'local-reversible',
+      approvalBinding: revisionBinding('1', 'collection.write', write, ({ collection, mutation }) =>
+        JSON.stringify(mutation.operation === 'create' ? null : ports.records.row(collection, mutation.row) ?? null)),
+      approval: (input) => rowRemovalReview(ports.records, input),
+      description: 'Create, patch, delete, or undo a row in a local workspace collection. Removing a row (delete, or undoing its creation) runs after owner approval in chat.\nUse when: Adding a new record to a collection, updating field values on an existing row, soft-deleting a row, or undoing a row change.\nDon\'t use when: Reading rows or checking current rowRevision values — use collection.query instead; discovering collection IDs and field schemas — use collection.list instead.\nArguments: Required collection (UUID from collection.list) and mutation with operation ("create" with values; "patch" with row UUID, rowRevision, and values; "delete" or "undo" with row UUID and rowRevision from collection.query).\nReturns: Result returned by the workspace record store for the applied row mutation.\nSide effects: Creates, updates, soft-deletes, or reverts one row in the local collection database. Does not modify the collection schema.\nFails when: Throws CommandRefusal with code INPUT if there is no active chat or schema validation fails; Error or StaleInverseError if the collection/row is missing, values violate field types, or rowRevision is stale; BUSY while undoing; UNAVAILABLE if disabled.\nKeywords: add collection row, update record, delete collection item. Examples: "Add a new entry to my reading list collection"; "Update the status on that collection row".',
       run: ({ collection, mutation }, runId) => {
         conversationFor(ports, runId);
         return ports.records.write(collection, mutation);

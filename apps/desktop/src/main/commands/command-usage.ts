@@ -280,7 +280,7 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'view.delete': 'Trash a saved view or pinned page at its current revision. Use view.pin to remove only the sidebar pin.',
 
   'collection.query': 'Read or filter collection records before editing. Request up to 100 rows at a time.',
-  'collection.write': 'Create, patch, delete or undo a collection row. Existing rows require the row ID and rowRevision.',
+  'collection.write': 'Create, patch, delete or undo a collection row. Existing rows require the row ID and rowRevision. Removing a row requires approval.',
 
   'visualization.search': 'Find saved charts by name or notes before opening them. Request up to 100 results.',
   'visualization.save': 'Save a chart spec directly to Playground. Pie and donut values must be nonnegative with a positive finite total.',
