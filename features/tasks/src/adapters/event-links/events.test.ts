@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { createHmac, randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { test, type TestContext } from 'node:test';
+import { outsideTaskTitle } from '../../core/event-links/assistant-task.ts';
 import { bindEventReceiver } from '../../core/event-links/receiver.ts';
+import { bindTaskQuery, bindViewTaskQuery } from '../../core/page-query.ts';
 import { desktopTaskPluginId, desktopTaskState, todoDefinition } from '../action-items/todo.ts';
 import { createTaskService } from '../tasks/service.ts';
 import { bindEventTaskCreation } from './create-task.ts';
@@ -42,6 +44,18 @@ void test('simultaneous and repeated GitHub deliveries with changed unsigned hea
   const all = tasks.list({});
   assert.deepEqual(all.map(({ title, status }) => ({ title, status })), [{ title: 'Outside task', status: 'new' }]);
   assert.equal(db.prepare('SELECT link_name FROM task_event_sources').get()?.link_name, 'Incoming');
+});
+
+void test('a custom page shows the person the event title and gives the assistant the marked one', async (t) => {
+  const { tasks, register, send } = storage(t);
+  register();
+  await send();
+  const query = bindViewTaskQuery(bindTaskQuery(tasks), tasks.forAssistant);
+  const table = { format: 'table', fields: ['title', 'status'] };
+  assert.deepEqual(query(table), { rows: [['Outside task', 'new']], total: 1, more: false });
+  assert.deepEqual(query(table, undefined, 'agent'), { rows: [[outsideTaskTitle, 'new']], total: 1, more: false });
+  const [row] = query({}, undefined, 'agent') as { title: string }[];
+  assert.equal(row?.title, outsideTaskTitle);
 });
 
 void test('an unavailable task target keeps the event, and retry creates the task when the target returns', async (t) => {
