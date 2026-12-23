@@ -7,6 +7,7 @@ export const sheetLimits = {
   cells: 200_000,
   cellChars: 32_767,
   formulaChars: 8_192,
+  gridChars: 6_000_000,
   queryRows: 10_000,
   saveRows: 10_000,
   sqlChars: 8_000,

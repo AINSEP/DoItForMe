@@ -1,5 +1,5 @@
 import { checkSheetSize, sheetLimits, type SheetCell, type SheetEdit, type Worksheet } from '@difm/sheets';
-import { AddWorksheetMergeCommand, applyNumberFormat, calculateWorkbook, captureWorkbook, exportCsv, exportXlsx, numberFormats, restoreWorkbook, withSheetEngine, type NativeWorksheet } from '@difm/sheets/node';
+import { AddWorksheetMergeCommand, applyNumberFormat, calculateWorkbook, captureWorkbook, exportCsv, exportXlsx, restoreWorkbook, withSheetEngine, type NativeWorksheet } from '@difm/sheets/node';
 import { sheetGrid, type EmbeddedPatch, type WorkbookContent } from '@difm/contracts';
 
 type SheetPatch = Extract<EmbeddedPatch, { op: `sheet.${string}` }>;
@@ -221,6 +221,6 @@ function captureNative(next: WorkbookContent, grid: string) {
 
 export async function exportWorkbook(content: WorkbookContent, format: 'csv' | 'xlsx', name?: string, original?: Uint8Array) {
   if (format === 'csv') return { bytes: exportCsv(worksheet(content, name)), mime: 'text/csv' };
-  return { bytes: await exportXlsx(content.workbook.worksheets, original, numberFormats(content.workbook)),
+  return { bytes: await exportXlsx(content.workbook.worksheets, original, content.workbook.grid),
     mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' };
 }

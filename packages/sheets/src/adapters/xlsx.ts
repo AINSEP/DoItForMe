@@ -2,7 +2,8 @@ import ExcelJS from 'exceljs';
 import type { CellValue, Worksheet as ExcelSheet } from 'exceljs';
 import { fromBufferPromise, type Entry, type ZipFile } from 'yauzl';
 import { checkSheetSize, sheetLimits } from '../limits.js';
-import type { NumberFormat } from './workbook.js';
+import { mergedCellMessage } from '../merge.js';
+import { applyLayout, liftLayout, readLayout, seedGrid, type Layout } from './layout.js';
 import type { SheetCell, SheetEdit, SheetValue } from '../ports.js';
 
 async function validateEntrySize(zip: ZipFile, entry: Entry) {
@@ -83,6 +84,10 @@ export async function readXlsx({ bytes }: { bytes: Uint8Array }) {
   return readSheets({ workbook: await workbookFrom({ bytes }) });
 }
 
+export async function readXlsxGrid({ bytes, worksheets }: { bytes: Uint8Array; worksheets: ReturnType<typeof readSheets> }) {
+  return seedGrid(await workbookFrom({ bytes }), worksheets);
+}
+
 function formulaForCopy({ value, formula }: { value: CellValue; formula: string }) {
   // ExcelJS exposes array metadata at runtime without declaring it on the formula value type.
   if (value && typeof value === 'object' && 'shareType' in value && value.shareType === 'array' && 'ref' in value) {
@@ -108,7 +113,7 @@ function applyEdits({ workbook, edits }: { workbook: ExcelJS.Workbook; edits: Sh
     const target = workbook.getWorksheet(sheet);
     if (!target) throw new Error('The edited worksheet no longer exists.');
     const cell = target.getCell(row + 1, column + 1);
-    if (cell.isMerged && cell.master !== cell) throw new Error('Edit the top-left cell of a merged range.');
+    if (cell.isMerged && cell.master !== cell) throw new Error(mergedCellMessage);
     cell.value = formula ? { formula: formula.slice(1) } : value;
   }
 }
@@ -122,30 +127,32 @@ export async function saveXlsx({ bytes, edits }: { bytes: Uint8Array; edits: She
   return new Uint8Array(await workbook.xlsx.writeBuffer());
 }
 
-export async function exportXlsx(sheets: ReturnType<typeof readSheets>, original?: Uint8Array, formats?: Map<string, NumberFormat[]>) {
+export async function exportXlsx(sheets: ReturnType<typeof readSheets>, original?: Uint8Array, grid?: string) {
   const workbook = original ? await workbookFrom({ bytes: original }) : new ExcelJS.Workbook();
   const names = new Set(sheets.map(({ name }) => name));
   for (const existing of workbook.worksheets) if (!names.has(existing.name)) workbook.removeWorksheet(existing.id);
-  for (const sheet of sheets) putWorksheet(workbook, sheet, formats?.get(sheet.name) ?? []);
+  const layout = readLayout(grid);
+  for (const sheet of sheets) putWorksheet(workbook, sheet, layout);
   workbook.calcProperties.fullCalcOnLoad = true;
   const bytes = new Uint8Array(await workbook.xlsx.writeBuffer());
   if (bytes.length > sheetLimits.bytes) throw new Error('The XLSX export exceeds the file size limit.');
   return bytes;
 }
 
-function putWorksheet(workbook: ExcelJS.Workbook, sheet: ReturnType<typeof readSheet>, formats: NumberFormat[]) {
+function putWorksheet(workbook: ExcelJS.Workbook, sheet: ReturnType<typeof readSheet>, layout: Layout) {
   const target = workbook.getWorksheet(sheet.name) ?? workbook.addWorksheet(sheet.name);
+  const origins = liftLayout(target, layout);
   const next = new Map(sheet.cells.map((cell) => [cell.row * sheetLimits.columns + cell.column, cell]));
   for (const previous of readSheet({ sheet: target }).cells) {
     if (!next.has(previous.row * sheetLimits.columns + previous.column)) target.getCell(previous.row + 1, previous.column + 1).value = null;
   }
   for (const source of sheet.cells) putCell(target, source);
-  for (const { row, column, pattern } of formats) target.getCell(row + 1, column + 1).numFmt = pattern;
+  applyLayout(target, sheet.cells, layout, origins);
 }
 
 function putCell(target: ExcelSheet, { row, column, value, formula }: SheetCell) {
   const cell = target.getCell(row + 1, column + 1);
-  if (cell.isMerged && cell.master !== cell) throw new Error('Edit the top-left cell of a merged range.');
+  if (cell.isMerged && cell.master !== cell) throw new Error(mergedCellMessage);
   if (formula) {
     const result = value === null ? undefined : value;
     cell.value = { ...formulaForCopy({ value: cell.value, formula: formula.slice(1) }), result };
