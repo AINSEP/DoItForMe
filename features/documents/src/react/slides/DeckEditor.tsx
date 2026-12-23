@@ -43,12 +43,13 @@ function useStylePanel() {
   return { open, trigger, close, show: () => setOpen(true) };
 }
 
-function DeckToolbar({ ui, useEditorFullscreenHook = useEditorFullscreen, deck, slideId, disabled, bridge, write, present, action, style }: {
+export function DeckToolbar({ ui, useEditorFullscreenHook = useEditorFullscreen, deck, slideId, disabled, bridge, write, present, action, style }: {
   deck: SlideDeck; slideId: string; disabled: boolean; bridge: DecksBridge; write: Write; present: () => void; action: ReturnType<typeof useDeckAction>;
   style: ReturnType<typeof useStylePanel>;
 } & { ui: DocumentsUi; useEditorFullscreenHook?: typeof useEditorFullscreen }) {
   const { useT, IconButton, Glyph } = ui;
   const t = useT();
+  // The revision the typed title started from. A second press while the form is open keeps it.
   const [renaming, setRenaming] = useState<number>();
   const renameButton = useRef<HTMLButtonElement>(null);
   const closeRename = () => { setRenaming(undefined); renameButton.current?.focus(); };
@@ -65,7 +66,7 @@ function DeckToolbar({ ui, useEditorFullscreenHook = useEditorFullscreen, deck, 
       {renaming === undefined ? <h1>{deck.title}</h1> : <DeckTitleForm ui={ui} title={deck.title} onClose={closeRename}
         onSave={async (title) => { await write({ type: 'rename', id: deck.id, revision: renaming, title }); }} />}
       <IconButton ref={renameButton} label={t('Rename')} icon="edit-line" disabled={disabled} aria-expanded={renaming !== undefined}
-        onClick={() => setRenaming(deck.revision)} />
+        onClick={() => setRenaming((opened) => opened ?? deck.revision)} />
     </div>
     <div className="difm-slide-actions">
       {isHtmlDeck(deck) ? <>
