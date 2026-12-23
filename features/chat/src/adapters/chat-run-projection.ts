@@ -2,8 +2,10 @@ import { askChoiceToolId, choiceUriPrefix, geminiToolsSetupCode, redactSecrets }
 import { parseUIResource } from '@jini-ai/protocol/mcp-ui';
 import { viewRevisionPath } from '@difm/contracts';
 import { secretCard } from '@difm/contracts';
+import { describeFailureCause } from './chat-failure-causes.ts';
 import type { RunEndPayload, RunProtocolEvent } from '@jini-ai/protocol';
 import { classifyAgentServiceFailure } from '@jini-ai/agent-runtime';
+import { terminalReasonNotice } from '@jini-ai/chat/core/run-events';
 import { failureCopy, nativeToolApprovalText } from '../core/run-failure-i18n.js';
 import type { ChatReplyEvent, ChatSurfaceEvent } from '@difm/contracts';
 import { credentialCardDirective } from '@difm/contracts';
@@ -12,7 +14,8 @@ type Status = NonNullable<RunEndPayload['status']>;
 export type Reply = { content: string; events: ChatReplyEvent[]; status: Status; credentialRequest?: string };
 type Event = Pick<Extract<RunProtocolEvent, { kind: 'agent' }>, 'kind' | 'payload'>
   | Pick<Extract<RunProtocolEvent, { kind: 'error' }>, 'kind' | 'payload'>;
-type Publish = (event: { kind: 'text'; text: string } | ChatSurfaceEvent) => void;
+type StatusNotice = Extract<ChatReplyEvent, { kind: 'status' }>;
+type Publish = (event: { kind: 'text'; text: string } | StatusNotice | ChatSurfaceEvent) => void;
 
 const textAuthStarts = ['not logged in', 'please run /login', 'authentication required'];
 const authError = /\b(?:not logged in|please run \/login|unauthorized|authentication (?:failed|required|error)|(?:invalid|missing) api key|incorrect api key|(?:status(?: code)?[ :]+|http\s+)401)\b/i;
@@ -69,9 +72,14 @@ const codeNotices: ReadonlyMap<string, string> = new Map([
   ['UPSTREAM_UNAVAILABLE', failureCopy.unavailable],
 ]);
 
-export function describeChatRunFailure({ code, details, message }: { code?: string; details?: unknown; message: string }) {
+/** Failures that are part of normal use, so they need no local diagnostic. */
+export function describeExpectedChatFailure({ code, details, message }: { code?: string; details?: unknown; message: string }) {
   if (code === 'NATIVE_TOOL_APPROVAL_REQUIRED') return nativeToolApprovalText(details);
   return codeNotices.get(code ?? '') ?? codeNotices.get(classifyAgentServiceFailure({ text: message }) ?? '');
+}
+
+export function describeChatRunFailure(failure: { code?: string; details?: unknown; message: string }) {
+  return describeExpectedChatFailure(failure) ?? describeFailureCause(failure);
 }
 
 function errorField(error: Error, field: 'code' | 'details') {
@@ -99,6 +107,18 @@ function persistentSurface(event: ChatSurfaceEvent) {
   return event.name !== 'a2ui' || body?.updateDataModel?.path !== viewRevisionPath;
 }
 
+/** The run reports a reply cut off at its step limit as succeeded, so say it was cut off. */
+function stepLimited(reply: Reply, { reason, push }: { reason?: string; push?: Publish }): Reply {
+  const label = failureCopy.stepLimit;
+  const stopped = reply.status === 'succeeded' && terminalReasonNotice({ reason: reason ?? '', notice: { kind: 'status', label } });
+  if (!stopped) return reply;
+  const notice: StatusNotice = { kind: 'status', code: 'max_tool_turns', label };
+  const text = reply.content ? '\n\n' + label : label;
+  push?.({ kind: 'text', text });
+  push?.(notice);
+  return { ...reply, content: reply.content + text, events: [...reply.events, notice] };
+}
+
 function couldBeCredentialDirective(text: string) {
   const start = text.trimStart();
   return credentialCardDirective.startsWith(start) || start.startsWith(credentialCardDirective);
@@ -115,6 +135,7 @@ export function createChatRunProjection({ agentId, push, allowCredentialDirectiv
   let [content, held, error] = ['', '', ''];
   let needsSignIn = false;
   let failureMessage: string | undefined;
+  let endReason: string | undefined;
   const events: ChatReplyEvent[] = [];
   const choiceCalls = new Map<string, boolean>();
   const text = ({ delta }: { delta: string }) => {
@@ -155,9 +176,10 @@ export function createChatRunProjection({ agentId, push, allowCredentialDirectiv
     // Keep directives private even on failure, while still recording the terminal reason.
     if (status === 'failed') events.push(terminalFailure({ agentId, auth, notice: failureMessage ?? notice }));
     if (card) return card;
-    return finalText({ content, held, auth, push, status, events });
+    return stepLimited(finalText({ content, held, auth, push, status, events }), { reason: endReason, push });
   };
-  return { accept, awaitingChoice: () => [...choiceCalls.values()].includes(true), finish };
+  const noteEnd = ({ reason }: Pick<RunEndPayload, 'reason'>) => { endReason = reason; };
+  return { accept, noteEnd, awaitingChoice: () => [...choiceCalls.values()].includes(true), finish };
 }
 
 function finalText({ content, held, auth, push, status, events }: {

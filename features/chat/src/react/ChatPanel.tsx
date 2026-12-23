@@ -1,7 +1,7 @@
 import { useComposerVoiceInput } from '@jini-ai/voice/react';
 import { useShownChat } from './chat-on-screen.js';
 import type { useI18n, useT } from '@jini-ai/ui';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ChatStopOnExitPort, ComposerDiscoveryGroup, ComposerDiscoverySelection } from '@jini-ai/chat/react';
 import { ChatPane, type ChatPaneActivity, type ChatPaneRunContextInput, type ChatPaneComposerHandle } from '@jini-ai/chat/react/chat-pane';
 import { chatPaneAgent, localSelection } from './pane-selection.js';
@@ -20,7 +20,7 @@ import type { HistoryUi } from './PastChats.js';
 import type { RedactDraft } from './chat-actions.js';
 import { useDesktopChatPane, useStopRequests, type HeldMessage } from './ChatQueue.js';
 import type { ChatApprovalNotice } from './ChatApproval.js';
-import { keepPickedGroup, noteComposerPaste } from './skill-group-origin.js';
+import { DraftProvenanceContext, insertionHandlers, useSurfaceProvenance } from './draft-provenance.js';
 import type { ChatProgressLine } from './ChatProgress.js';
 import { LIBRARY_PANEL_ID } from '@difm/contracts';
 import { ChatSteps, ChatStepsStatus } from './ChatSteps.js';
@@ -95,10 +95,11 @@ function translatedDiscovery(t: ReturnType<typeof useT>) {
 
 function useChatDiscovery({ meeting, skillGroups, canChooseReferences, useT, openPage }: { meeting?: MeetingComposer; skillGroups?: ComposerDiscoveryGroup; canChooseReferences: boolean; useT: PanelRoom['useT']; openPage: (id: string) => void }) {
   const t = useT();
+  const provenance = useContext(DraftProvenanceContext);
   const [referencesOpen, setReferencesOpen] = useState(false);
   const groups = translatedDiscovery(t);
   const onDiscoverySelect = ({ item, source }: ComposerDiscoverySelection) => {
-    if (item.kind === 'skill-group') return keepPickedGroup({ item, source });
+    if (item.kind === 'skill-group') return provenance?.keepPickedGroup({ item, source });
     if (meeting?.select(item.id)) return;
     if (item.id === 'chat-references') {
       if (canChooseReferences) setReferencesOpen(true);
@@ -261,8 +262,8 @@ function waitingForChat({ header, meeting, session, selection, t, ui }: { ui: Pi
   </div></>;
 }
 
-function AssistantChat<B extends ChatBridge, R>({ ui, useHistory, useLink, useSample, useShown, bridge, inventory, dock, history, sample, agentPluginsMode, meetingReview, meeting, approvalSlot, stopOnExit, ...audio }: Audio & {
-  ui: ChatPanelUi<B, R>; useHistory: typeof useHistoryView; useLink: typeof useLinkedChat; useSample: typeof useSampleChat; useShown: typeof useShownChat;
+function AssistantChat<B extends ChatBridge, R>({ ui, useProvenance, useHistory, useLink, useSample, useShown, bridge, inventory, dock, history, sample, agentPluginsMode, meetingReview, meeting, approvalSlot, stopOnExit, ...audio }: Audio & {
+  ui: ChatPanelUi<B, R>; useProvenance: typeof useSurfaceProvenance; useHistory: typeof useHistoryView; useLink: typeof useLinkedChat; useSample: typeof useSampleChat; useShown: typeof useShownChat;
   bridge: B; inventory: Inventory; dock?: DockControls; history: History; sample?: Sample; agentPluginsMode: AgentPluginsMode; meetingReview?: R;
   meeting?: MeetingComposer; approvalSlot: HTMLElement | null; stopOnExit?: ChatStopOnExitPort;
 }) {
@@ -273,6 +274,7 @@ function AssistantChat<B extends ChatBridge, R>({ ui, useHistory, useLink, useSa
   const picker = ui.useAgentPicker({ bridge, agents: inventory.agents, loading: inventory.loading });
   const session = ui.useSessionChats({ history: bridge.history, redact: bridge.redact });
   const view = useHistory(history, ui.useNarrow());
+  const provenance = useProvenance();
   const [held, setHeld] = useState<ReadonlyMap<string, readonly HeldMessage[]>>(() => new Map());
   const [activity, setActivity] = useState<ChatPaneActivity>('ready');
   const busy = activity === 'queued' || activity === 'streaming';
@@ -282,16 +284,12 @@ function AssistantChat<B extends ChatBridge, R>({ ui, useHistory, useLink, useSa
   ui.useAgentPluginExclusions({ bridge, messages: session.messages });
   const chatId = session.active?.id;
   useShown(audio.hidden || session.loading, chatId);
-  const transport = useMemo(() => ui.createTransport({ bridge, threadId: chatId ?? '', copy: () => copy.current, onReply: (reply) => listen.current?.(reply) }), [bridge, chatId, ui]);
+  const transport = useMemo(() => ui.createTransport({ bridge, threadId: chatId ?? '', copy: () => copy.current, onReply: (reply) => listen.current?.(reply), ownWords: provenance.ownWords }), [bridge, chatId, provenance, ui]);
   const header = <ui.AssistantHeader dock={dock} session={session} busy={busy} history={dock ? undefined : view} search={bridge.history?.search}
     settings={<ChatBehaviorSettings ui={ui} history={history} stopOnExit={stopOnExit} />} />;
   return <ui.DesktopChatSurfaces transport={transport} approvals={bridge.approvals} conversationId={chatId}>
     <ui.ChatApprovalNotice approvals={bridge.approvals} visibleConversation={visibleConversation(audio.hidden, chatId)} slot={approvalSlot} />
-    <div className="difm-chat-conversation" ref={transcript} onPasteCapture={({ target, clipboardData }) => {
-      if (target instanceof HTMLTextAreaElement && target.classList.contains('jini-composer-input') && clipboardData.types.includes('text/plain')) {
-        noteComposerPaste({ draft: target.value, start: target.selectionStart });
-      }
-    }}>
+    <DraftProvenanceContext.Provider value={provenance}><div className="difm-chat-conversation" ref={transcript} {...insertionHandlers(provenance)}>
       {picker.selection && chatId
         ? <ui.ChatQueueBoundary key={chatId + '/' + session.transcriptRevision} conversationId={chatId} redact={bridge.redact} messages={held.get(chatId) ?? []} update={(apply) => setHeld((current) => {
           const next = new Map(current);
@@ -305,7 +303,7 @@ function AssistantChat<B extends ChatBridge, R>({ ui, useHistory, useLink, useSa
             agentPluginsMode={agentPluginsMode} meetingReview={meetingReview} meeting={meeting} />
         </ui.ChatQueueBoundary>
         : waitingForChat({ header, meeting, session, selection: picker.selection, t, ui })}
-    </div>
+    </div></DraftProvenanceContext.Provider>
     {!dock && <ui.ChatHistory session={session} busy={busy} open={view.open} overlay={view.overlay} history={bridge.history} close={view.toggle} />}
   </ui.DesktopChatSurfaces>;
 }
@@ -318,7 +316,7 @@ export function ChatPanel<B extends ChatBridge, R>({ ui, bridge, inventory, hidd
   return <section id={ui.assistantId} tabIndex={dock ? -1 : undefined} className="difm-chat" onClick={(event) => ui.followAnchor(event, true)}
     onAuxClick={(event) => ui.followAnchor(event, true)} aria-label={t(dock ? 'Assistant' : 'Chat')} hidden={hidden} data-view={dock ? 'dock' : 'page'}>
     {drawerHeader}
-    {bridge ? <AssistantChat ui={ui} useHistory={useHistoryView} useLink={useLinkedChat} useSample={useSampleChat} useShown={useShownChat} bridge={bridge} inventory={inventory} dock={dock} history={history} sample={sample} hidden={hidden} audio={audio} audioSettings={audioSettings}
+    {bridge ? <AssistantChat ui={ui} useProvenance={useSurfaceProvenance} useHistory={useHistoryView} useLink={useLinkedChat} useSample={useSampleChat} useShown={useShownChat} bridge={bridge} inventory={inventory} dock={dock} history={history} sample={sample} hidden={hidden} audio={audio} audioSettings={audioSettings}
       agentPluginsMode={agentPluginsMode} meetingReview={meetingReview} meeting={meeting} approvalSlot={approvalSlot} stopOnExit={stopOnExit} /> : <div className="difm-chat-conversation">
       {dock && <header className="difm-chat-head"><strong>{t('Assistant')}</strong>
         <ui.IconButton label={t('Close assistant')} icon="close-line" onClick={dock.onClose} /></header>}
