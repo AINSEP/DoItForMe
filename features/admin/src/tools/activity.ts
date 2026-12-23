@@ -1,4 +1,4 @@
-import { CommandRefusal } from '@difm/commands';
+import { CommandRefusal, revisionBinding, undoTrashReview } from '@difm/commands';
 import { defineCommand, type Caller, type CommandRegistry } from '@difm/commands';
 import { z } from 'zod';
 import type { ActivityBridge, ActivityQuery, ActivityRow } from '@difm/contracts';
@@ -8,7 +8,7 @@ type HistoryCaller = Caller & { timeZone?: string; historyAccess?: (id: string) 
 type Filters = { since?: string; changesOnly?: boolean };
 type ChatRow = Pick<ActivityRow, 'cursor' | 'at' | 'tool' | 'source' | 'risk' | 'approval' | 'outcome'>;
 type Ports<C extends HistoryCaller> = {
-  registry: Pick<CommandRegistry<C>, 'register' | 'undoTarget' | 'undo'>;
+  registry: Pick<CommandRegistry<C>, 'register' | 'undoTarget' | 'undo' | 'undoTrashes'>;
   list: (query: ActivityQuery, filters: Filters) => ReturnType<ActivityBridge['list']>;
   listForChat: (query: ActivityQuery, filters: Filters) => Promise<{ rows: ChatRow[]; next?: number }>;
   redactTool: (name: string) => string;
@@ -55,9 +55,15 @@ export function registerActivityHistory<C extends HistoryCaller>({ registry, lis
       return registry.undoTarget(caller, caller.historyAccess);
     },
   }));
+  const trashes = (caller: C) => caller.historyAccess ? registry.undoTrashes(caller, caller.historyAccess) : [];
+  const nothing = z.strictObject({});
   registry.register(command({
-    id: 'undo.apply', risk: 'local-reversible', input: z.strictObject({}), example: {}, output: z.json(),
-    description: 'Revert the latest mutating turn in this chat by running all available recorded command inverses.\nUse when: The user asks to undo the changes made in the most recent mutating turn of the current chat (preview first with undo.target).\nDon\'t use when: Only previewing what undo would affect — use undo.target instead; restoring a deleted item from Trash — use trash.restore instead; undoing a learned memory — use learning.undo instead.\nArguments: None (empty object {}).\nReturns: Object with turn (string or null), undone (array of reverted command IDs), and skipped (array of { command, status: "unavailable" | "stale" | "skipped", reason }).\nSide effects: Executes recorded inverses for the latest mutating turn in reverse order and removes undone operations from history. Skips commands without an inverse or whose target changed since.\nFails when: Throws CommandRefusal with code INPUT if called outside an interactive chat without historyAccess, BUSY if writes or another undo are in progress, or UNAVAILABLE if disabled.\nKeywords: undo last action, revert changes, roll back turn, undo that. Examples: "Undo what you just did"; "Revert the changes from the last turn".',
+    id: 'undo.apply', risk: 'local-reversible', input: nothing, example: {}, output: z.json(),
+    // Undoing a create or a duplicate moves the item to Trash, which needs the owner's approval.
+    riskFor: (_, caller) => caller.actor === 'agent' && trashes(caller).length ? 'destructive' : 'local-reversible',
+    approvalBinding: revisionBinding('1', 'undo.apply', nothing, (_, caller: C) => JSON.stringify(trashes(caller))),
+    approval: (_, caller) => undoTrashReview(trashes(caller).map(({ name }) => name)),
+    description: 'Revert the latest mutating turn in this chat by running all available recorded command inverses. If that would move a new item to Trash, it runs after owner approval in chat.\nUse when: The user asks to undo the changes made in the most recent mutating turn of the current chat (preview first with undo.target).\nDon\'t use when: Only previewing what undo would affect — use undo.target instead; restoring a deleted item from Trash — use trash.restore instead; undoing a learned memory — use learning.undo instead.\nArguments: None (empty object {}).\nReturns: Object with turn (string or null), undone (array of reverted command IDs), and skipped (array of { command, status: "unavailable" | "stale" | "skipped", reason }).\nSide effects: Executes recorded inverses for the latest mutating turn in reverse order and removes undone operations from history. Skips commands without an inverse or whose target changed since.\nFails when: Throws CommandRefusal with code INPUT if called outside an interactive chat without historyAccess, BUSY if writes or another undo are in progress, or UNAVAILABLE if disabled.\nKeywords: undo last action, revert changes, roll back turn, undo that. Examples: "Undo what you just did"; "Revert the changes from the last turn".',
     apply: (_, caller) => {
       if (!caller.historyAccess) throw new CommandRefusal('INPUT', 'Undo is available in an interactive chat.');
       return registry.undo(caller, caller.historyAccess);

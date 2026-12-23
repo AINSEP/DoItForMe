@@ -3,18 +3,18 @@ import { z } from 'zod';
 import { ApprovalChanged, CHANGED, canonical, freezeApproval, revalidateApproval, validateApprovalBinding, type ApprovalBinding, type Target } from './freshness.js';
 export { CHANGED, type ApprovalBinding, type Target } from './freshness.js';
 export { revisionBinding } from './revision-reader.js';
-export { agentDestructive, trashReview } from './trash-review.js';
+export { agentDestructive, trashReview, undoTrashReview } from './trash-review.js';
 import { CommandPreflightRefusal, CommandRefusal, type RunCommandOperation } from './failures.js';
 export { CommandPreflightRefusal, CommandRefusal, type CommandCallerLabels, type CommandRefusalCode, type RunCommandOperation } from './failures.js';
 import { minimalExample } from './examples.js';
-export { jsonResult, jsonOutput, withCommandUndo, recordedInverse } from './output.js';
+export { jsonResult, jsonOutput, withCommandUndo, recordedInverse, trashingInverse } from './output.js';
 
 export type Risk = 'read' | 'local-reversible' | 'bulk' | 'external' | 'destructive' | 'secret';
 /** Assigned by the calling transport. Command input never supplies the caller. */
 export type Caller = (
   { actor: 'user'; origin: 'renderer' } | { actor: 'agent'; origin: 'ai-run' }
 ) & { scope: string; turn: string; operationId?: string; signal?: AbortSignal };
-import type { Inverse } from './output.js';
+import { inverseTrashes, type Inverse } from './output.js';
 export type { Inverse } from './output.js';
 type BrowserAccess = 'read-only' | 'full' | 'none';
 type Schema = Record<string, unknown>;
@@ -487,6 +487,14 @@ export class CommandRegistry<C extends Caller> {
     const { turn, entries } = this.#undoPlan(caller);
     return { status: turn === null ? 'empty' : 'ready', turn, operations: entries.map((operation) =>
       undoIssue(operation, commandAllowed) ?? operation.inverseFailure ?? { command: operation.command, status: 'available' as const }) };
+  }
+
+  /** The items that undoing this caller's latest turn would leave in Trash. */
+  undoTrashes(caller: C, commandAllowed: (id: string) => boolean = () => true) {
+    return this.#undoPlan(caller).entries.flatMap((operation) => {
+      const name = !undoIssue(operation, commandAllowed) && operation.inverse && inverseTrashes(operation.inverse);
+      return name ? [{ operation: operation.id, name }] : [];
+    });
   }
 
   async undo(caller: C, commandAllowed: (id: string) => boolean = () => true) {

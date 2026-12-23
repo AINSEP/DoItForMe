@@ -18,3 +18,14 @@ export function withCommandUndo<T extends object>(output: T, inverse: Inverse) {
 
 export const recordedInverse = () => (_: unknown, raw: unknown) =>
   raw && typeof raw === 'object' ? recordedInverses.get(raw) : undefined;
+
+// Undoing a create or a duplicate is a delete, so the registry must know which inverses those are.
+const trashingInverses = new WeakMap<Inverse, string>();
+
+/** Marks an inverse that leaves the named item in Trash. The assistant asks before running it. */
+export function trashingInverse(name: string, inverse: Inverse) {
+  trashingInverses.set(inverse, name);
+  return inverse;
+}
+
+export const inverseTrashes = (inverse: Inverse) => trashingInverses.get(inverse);
