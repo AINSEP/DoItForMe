@@ -29,7 +29,7 @@ const pageSections: Partial<Record<keyof typeof pageNames, readonly string[]>> =
   secrets: ['saved', 'passwords'],
   connectors: ['add', 'external-mcp', 'always-allow'],
   integrations: ['mcp-server', 'webhooks'],
-  settings: ['execution', 'action-modes', 'instructions', 'notifications', 'messaging', 'voice', 'local-access', 'privacy', 'language', 'interface', 'memory', 'workspace', 'about'],
+  settings: ['execution', 'action-modes', 'notifications', 'messaging', 'voice', 'local-access', 'privacy', 'language', 'interface', 'workspace', 'about'],
 };
 
 const pageId = z.enum(Object.keys(pageNames) as [keyof typeof pageNames, ...(keyof typeof pageNames)[]]);
@@ -54,6 +54,14 @@ function taskContext(task: ReturnType<typeof readTaskLocation>, params: QueryPar
   const inboxQueue = task.inbox && params.get('queue') === 'phone' ? 'phone' : undefined;
   const taskView = task.inbox ? 'needs-you' as const : undefined;
   return { recordId: task.id, taskTypeId: task.typeId, taskStatus: task.status, taskOffset: task.offset, taskLayout: task.layout, taskPanel: task.panel, stickyId: task.stickyId, phoneRunId, inboxQueue, taskView };
+}
+
+export function legacySettingsRoute(hash: string) {
+  const [route, query] = hash.replace(/^#\/?/u, '').split('?', 2);
+  if (route !== 'settings') return;
+  const tab = new QueryParams(query).get('tab');
+  if (tab === 'memory') return '#/memory';
+  if (tab === 'instructions') return '#/settings?tab=execution';
 }
 
 export function readWorkspaceContext(hash: string, viewer?: ViewerContext): WorkspaceContext | undefined {

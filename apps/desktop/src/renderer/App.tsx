@@ -9,7 +9,7 @@ import { useAssistantCorner } from './components/AssistantLauncher.tsx';
 import type { TasksBridge } from '../contracts/tasks.ts';
 import type { DifmBridge } from '../contracts/bridge.ts';
 import {
-  libraryRouteAliases, HOME_PANEL_ID, type PageContent, legacyOfficeRoute, workspacePanels, createNavModel,
+  libraryRouteAliases, HOME_PANEL_ID, type PageContent, legacyOfficeRoute, legacySettingsRoute, workspacePanels, createNavModel,
   findPanel, sidebarActiveId, type NavModel,
 } from '@difm/contracts';
 import { fallbackViewPanel, isWorkspacePageRoute } from './views/routes.ts';
@@ -102,7 +102,7 @@ function showChat(bridge: DifmBridge['commands']) {
 export function App({ model: baseModel, bridge, slots, recovery = rendererRecovery, useDraftHook = useExampleDraft }: AppProps) {
   useWorkspaceModalFocus();
   const { model, types, error: taskNavError, saved } = useWorkspaceNav({ model: baseModel, bridge });
-  useLegacyOfficeRoute();
+  useLegacyRoutes();
   const { chat, appData, calendar, commands, audio, recording, plugins, logins } = bridge ?? {};
   const presentation = useInterfacePreferences({ bridge: appData });
   useRouteAddress(commands?.resolveRouteAddress);
@@ -237,10 +237,11 @@ function useAssistantOpenEvents(setOpen: (open: boolean) => void) {
   }, [setOpen]);
 }
 
-function useLegacyOfficeRoute() {
+function useLegacyRoutes() {
   useEffect(() => {
     const redirect = () => {
-      const route = legacyOfficeRoute(currentRouteHash());
+      const hash = currentRouteHash();
+      const route = legacyOfficeRoute(hash) ?? legacySettingsRoute(hash);
       if (route) replacePageHash(route);
     };
     redirect();

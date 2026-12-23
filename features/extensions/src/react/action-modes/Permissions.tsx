@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import type { ActionMode, InstalledPackage, McpSourceView, PluginCatalogs } from '@difm/contracts';
 import { useInstalledPackages } from '../PackageList.tsx';
+import { reportSettingsFailure } from '../failures.ts';
 import type { IntegrationActions } from '../ui-actions.ts';
 import type { ExtensionUi } from '../ui.ts';
 
@@ -63,26 +64,45 @@ function useAppName({ ui, app, fallback }: { ui: ExtensionUi; app: AllowableApp 
   return app.catalogs ? pluginText(app.name) : app.name;
 }
 
-function PermissionRow({ ui, target, app, change, useAppNameHook = useAppName }: {
-  target: string; app?: AllowableApp; change: Change; useAppNameHook?: typeof useAppName;
+function useCatalogApp(ui: ExtensionUi, target?: string) {
+  const search = ui.readBridge()?.plugins?.searchCatalog;
+  const [match, setMatch] = useState<AllowableApp>();
+  useEffect(() => {
+    if (!search || !target) return;
+    let current = true;
+    void search({ query: target, limit: 30 }).then((rows) => {
+      const row = rows.find(({ id }) => id === target);
+      if (current) setMatch(row && { id: row.id, name: row.name, catalogs: row.i18n, pickable: false });
+    }).catch((error: unknown) => reportSettingsFailure(error, 'plugin.search'));
+    return () => { current = false; };
+  }, [search, target]);
+  return match?.id === target ? match : undefined;
+}
+
+function PermissionRow({ ui, target, app, missing, change, useAppNameHook = useAppName }: {
+  target: string; app?: AllowableApp; missing: boolean; change: Change; useAppNameHook?: typeof useAppName;
 } & { ui: ExtensionUi }) {
   const { useT } = ui;
   const t = useT();
-  const name = useAppNameHook({ ui, app, fallback: target });
+  const catalog = useCatalogApp(ui, missing ? target : undefined);
+  const label = useAppNameHook({ ui, app: app ?? catalog, fallback: target });
+  const name = missing ? t('{name} (Not installed)', { name: label }) : label;
   return <li>
     <span>{name}</span><button className="difm-button" type="button" aria-label={t('Revoke access to {target}', { target: name })} onClick={() => change(target, false)}>{t('Revoke')}</button>
   </li>;
 }
 
-export function Permissions({ ui, mode, values, change, apps = [] }: {
-  mode: ActionMode; values: string[]; change: Change; apps?: readonly AllowableApp[];
+export function Permissions({ ui, mode, values, change, apps = [], loaded = true }: {
+  mode: ActionMode; values: string[]; change: Change; apps?: readonly AllowableApp[]; loaded?: boolean;
 } & { ui: ExtensionUi }) {
   const { useT } = ui;
   const t = useT();
   return <>
     <h4>{t(mode === 'browser-tab' ? 'Allowed sites' : 'Allowed apps')}</h4>
-    {values.length ? <ul className="difm-action-permissions">{values.map((target) =>
-      <PermissionRow ui={ui} key={target} target={target} app={apps.find(({ id }) => id === target)} change={change} />)}
+    {values.length ? <ul className="difm-action-permissions">{values.map((target) => {
+      const app = apps.find(({ id }) => id === target);
+      return <PermissionRow ui={ui} key={target} target={target} app={app} missing={mode === 'plugin' && loaded && !app} change={change} />;
+    })}
     </ul> : <p>{t('No permissions saved.')}</p>}
   </>;
 }
@@ -134,7 +154,7 @@ export function PluginPermissions({ ui, values, change, useAllowableAppsHook = u
   const { apps, loading, failed, retry } = useAllowableAppsHook({ ui });
   const choices = apps.filter(({ id, pickable }) => pickable && !values.includes(id));
   return <div>
-    <Permissions ui={ui} mode="plugin" values={values} change={change} apps={apps} />
+    <Permissions ui={ui} mode="plugin" values={values} change={change} apps={apps} loaded={!loading && !failed} />
     {loading && <p role="status">{t('Loading plugins and integrations…')}</p>}
     {failed && <>
       <p role="alert">{t('Could not load the list of plugins and integrations.')}</p>

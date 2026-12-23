@@ -28,9 +28,9 @@ export interface SettingsProps {
 }
 const fonts = ['inter', 'geist'] as const;
 
-function SettingsEmpty({ ui, title, hint, link }: { title: string; hint?: string; link?: { href: string; label: string } } & { ui: AdminUi }) {
+function SettingsEmpty({ ui, title, hint }: { title: string; hint?: string } & { ui: AdminUi }) {
   const { EmptyState } = ui;
-  return <div className="difm-card difm-settings-empty"><EmptyState title={title} {...(hint ? { hint } : {})} />{link && <a href={link.href}>{link.label}</a>}</div>;
+  return <div className="difm-card difm-settings-empty"><EmptyState title={title} {...(hint ? { hint } : {})} /></div>;
 }
 
 function SidebarOrderSettings({ ui, change }: { change: SettingsProps['sidebar']['changeOrder'] } & { ui: AdminUi }) {
@@ -146,7 +146,7 @@ function LanguageSettings({ ui, selected, onSelect }: {
 const defined = (section: SettingsSection | undefined): section is SettingsSection => section !== undefined;
 
 const settingsGroups = [
-  { label: 'Assistant', ids: ['execution', 'action-modes', 'instructions', 'memory'] },
+  { label: 'Assistant', ids: ['execution', 'action-modes'] },
   { label: 'Talk and notify', ids: ['voice', 'messaging', 'notifications'] },
   { label: 'App', ids: ['interface', 'language', 'workspace', 'local-access'] },
   { label: 'About', ids: ['privacy', 'about'] },
@@ -159,8 +159,6 @@ export function Settings({ ui, version, execution, sections, backups, openSetup,
   return <InlinePageTabs route="settings" label={t('Settings sections')} groups={settingsGroups} tabs={[
     execution,
     { id: 'action-modes', label: t('How the AI can act'), icon: <Glyph name="shield-check-line" />, panel: <><AgentPluginSettings ui={ui} mode={appearance.preferences.agentPlugins} onChange={appearance.onAgentPluginsChange} />{contributed.get('action-modes')?.panel}</> },
-    { id: 'instructions', label: t('Instructions'), icon: <Glyph name="file-list-3-line" />, panel: <SettingsEmpty ui={ui} title={t('No custom instructions')}
-      hint={t('Instructions shape how the assistant answers. You cannot write them here yet, so tell it in chat, for example “Remember I prefer short answers”.')} /> },
     ...['local-access', 'notifications', 'voice', 'messaging'].map((id) => contributed.get(id)).filter(defined),
     { id: 'privacy', label: t('Privacy'), icon: <Glyph name="lock-line" />,
       panel: <div className="difm-interface-settings">
@@ -175,8 +173,6 @@ export function Settings({ ui, version, execution, sections, backups, openSetup,
     { id: 'language', label: t('Language'), icon: <Glyph name="global-line" />,
       panel: <LanguageSettings ui={ui} selected={appearance.preferences.locale} onSelect={appearance.onLocaleChange} /> },
     { id: 'interface', label: t('User Interface'), subtitle: t('How controls behave for you.'), icon: <Glyph name="window-line" />, panel: <InterfaceSettings ui={ui} {...appearance} /> },
-    { id: 'memory', label: t('Memory'), icon: <Glyph name="time-line" />, panel: <SettingsEmpty ui={ui} title={t('Memory')} link={{ href: '#/memory', label: t('Open Memory') }}
-      hint={t('Memory keeps facts the assistant uses in later chats. Open the Memory page to add, review or forget them.')} /> },
     { id: 'workspace', label: t('Workspace'), icon: <Glyph name="layout-top-line" />, panel: <><WorkspaceSettings ui={ui} backups={backups} openSetup={openSetup} />{workspaceExtra}</> },
     { id: 'about', label: t('Info'), icon: <Glyph name="information-line" />,
       panel: <SettingsEmpty ui={ui} title={t('Do It For Me')} hint={version ? t('Version {version}', { version }) : undefined} /> },

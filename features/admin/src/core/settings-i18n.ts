@@ -73,12 +73,6 @@ export const settingsEs = {
   'On narrow screens, tabs wrap to stay visible.': 'En pantallas estrechas, las pestañas se ajustan para seguir visibles.',
   'AI agent': 'Agente de IA',
   'Choose Local CLI or BYOK.': 'Elige CLI local o tu propia clave.',
-  'Instructions': 'Instrucciones',
-  'No custom instructions': 'No hay instrucciones personalizadas',
-  'Instructions shape how the assistant answers. You cannot write them here yet, so tell it in chat, for example “Remember I prefer short answers”.':
-    'Las instrucciones definen cómo responde el asistente. Todavía no puedes escribirlas aquí, así que díselas en el chat; por ejemplo: «Recuerda que prefiero respuestas breves».',
-  'Memory keeps facts the assistant uses in later chats. Open the Memory page to add, review or forget them.':
-    'La memoria guarda datos que el asistente usa en chats posteriores. Abre la página Memoria para añadirlos, revisarlos u olvidarlos.',
   'Messaging': 'Mensajería',
   'Privacy': 'Privacidad',
   'Local transcripts': 'Transcripciones locales',

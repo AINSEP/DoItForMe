@@ -17,7 +17,7 @@ export { assistantAction, assistantContext, assistantCorner, type AssistantActio
 export { folderTreeLayout, folderTreeWidth, navigationLayout, savedFolderTreeWidth, type FolderTreePreferences, type NavigationLayout } from './file-layout.ts';
 export * from './notification-route.ts';
 export { dashboardInput, dashboardLimit, dashboardPage, dashboardSummary, type DashboardItem, type DashboardSummary } from './dashboard.ts';
-export { describeWorkspace, readWorkspaceContext, sectionsFor, workspaceContext, type WorkspaceContext } from './workspace-context.ts';
+export { describeWorkspace, legacySettingsRoute, readWorkspaceContext, sectionsFor, workspaceContext, type WorkspaceContext } from './workspace-context.ts';
 export { isAgentPageDestination } from './agent-page-route.ts';
 export * from './page-context.ts';
 export * from './chat-table.ts';

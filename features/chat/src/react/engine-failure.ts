@@ -1,3 +1,4 @@
+import { humanizeToolName } from '@jini-ai/chat';
 import type { UseChatPaneResult } from '@jini-ai/chat/react/chat-pane';
 import { EventType, type AGUIEvent } from '@ag-ui/core';
 import { engineFailureAfterStepsCode, engineFailureCode, MAX_CHAT_PROMPT_LENGTH } from '@difm/contracts';
@@ -39,14 +40,14 @@ type Translate = I18nContextValue['t'];
 
 function stepName({ name, input }: ToolUse) {
   const command = (input as { toolId?: unknown } | null)?.toolId;
-  return typeof command === 'string' ? command : name.replace(/^mcp__jini__/, '');
+  return humanizeToolName({ name: typeof command === 'string' ? command : name }, { input });
 }
 
-function toolSteps(replies: Messages) {
+function toolSteps(replies: Messages, t: Translate) {
   const events = replies.flatMap((message) => message.events ?? []);
   const succeeded = new Set(events.flatMap((event) => event.kind === 'tool_result' && !event.isError ? [event.toolUseId] : []));
   const uses = events.filter((event): event is ToolUse => event.kind === 'tool_use');
-  const names = (done: boolean) => [...new Set(uses.filter(({ id }) => succeeded.has(id) === done).map(stepName))].join(', ');
+  const names = (done: boolean) => [...new Set(uses.filter(({ id }) => succeeded.has(id) === done).map((use) => t(stepName(use))))].join(', ');
   return { finished: names(true), unconfirmed: names(false), any: uses.length > 0 };
 }
 
@@ -68,7 +69,7 @@ export function nextTryTurn({ messages, acted, t }: { messages: Messages; acted:
   const at = messages.findLastIndex(({ role }) => role === 'user');
   const user = messages[at];
   if (!user) return undefined;
-  const steps = toolSteps(messages.slice(at + 1));
+  const steps = toolSteps(messages.slice(at + 1), t);
   const text = acted || steps.any ? carryOnText({ request: user.content, ...steps, t }) : user.content;
   return { text, attachments: user.attachments, secretRedaction: user.secretRedaction };
 }

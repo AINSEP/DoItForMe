@@ -87,6 +87,8 @@ export const publishedChatEs = {
   'Todos': 'Tareas pendientes',
   'A step failed': 'Falló un paso',
   'Tool call': 'Llamada a herramienta',
+  'Note Create': 'Crear nota',
+  'Mail Send': 'Enviar correo',
   'Search tools': 'Buscar herramientas',
   'Describe tool': 'Describir herramienta',
   'Open {name} in a tab': 'Abrir {name} en una pestaña',
