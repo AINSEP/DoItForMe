@@ -1,4 +1,4 @@
-import { revisionBinding, CommandRefusal } from '@difm/commands';
+import { revisionBinding, trashReview, CommandRefusal } from '@difm/commands';
 import { z } from 'zod';
 import { maxPackageBytes, packageFile, packageId, packageServer, pluginFamily, pluginImprovement, pluginNotes,
   pluginControlRequest } from '@difm/contracts';
@@ -60,6 +60,8 @@ function registerPackageWrites({ registry, packages, mcp, changed, scoped }: Por
       const record = packages.find(input);
       return record ? JSON.stringify([record.root, record.digest, record.version, record.enabled]) : '';
     }),
+    approval: ({ id }) => ({ title: 'Remove plugin?', confirmLabel: 'Remove plugin',
+      detail: `${id}\n\nIts package files are deleted and cannot be restored. To use it again, install it again. Tasks, notes and local changes are kept.` }),
     description: 'Uninstall a non-bundled plugin and remove its package files and MCP registrations.\nUse when: The user asks to uninstall or remove a user-installed plugin package while keeping its tasks, notes, and local improvements.\nDon\'t use when: Disabling a bundled plugin — toggle it off instead; deleting a plugin’s local task data and saved answers — use plugin.trashData instead; removing a single file override — use plugin.removeImprovement instead.\nArguments: id (required pluginId from plugin.list or plugin.searchLocal).\nReturns: Undefined/null on success.\nSide effects: Disconnects and reconciles the plugin’s MCP servers, invalidates scoped controls, deletes the install record and package directory, and notifies listeners. Keeps tasks, notes, and local improvements. Requires owner confirmation in chat (destructive risk).\nFails when: Throws CommandRefusal with code INPUT on invalid id, CHANGED if the plugin changed during approval, CommandApprovalError if declined/cancelled, Error if the plugin is unavailable, bundled, or another package operation is in progress, BUSY while undoing, or UNAVAILABLE if disabled.\nKeywords: uninstall plugin, remove package, delete add-on. Examples: "Uninstall the custom plugin I added"; "Remove this third-party plugin package".',
     apply: async (input) => {
       try {
@@ -72,6 +74,7 @@ function registerPackageWrites({ registry, packages, mcp, changed, scoped }: Por
     } }));
   registry.register(command({ output: jsonOutput, id: 'plugin.trashData', input: packageId, risk: 'local-reversible', approvalBinding: revisionBinding('1', 'plugin.trashData', packageId, revision),
     riskFor: (_, { actor }) => actor === 'agent' ? 'destructive' : 'local-reversible',
+    approval: ({ id }) => trashReview('plugin data', `Tasks and saved answers of ${id}`),
     description: 'Move a plugin’s local task data and saved answers to Trash.\nUse when: The user explicitly asks to clear or delete a plugin’s stored task records and saved answers.\nDon\'t use when: Uninstalling the plugin package itself — use plugin.remove instead; clearing only plugin notes — use plugin.saveNotes with empty content instead; removing a prompt override — use plugin.removeImprovement instead.\nArguments: id (required pluginId from plugin.list or plugin.searchLocal).\nReturns: Undefined/null on success.\nSide effects: Moves the plugin’s local task data to Trash and notifies listeners. Does not uninstall the plugin or delete package files. Requires owner confirmation when called by the agent (destructive risk for agent, local-reversible for user).\nFails when: Throws CommandRefusal with code INPUT on invalid id, CHANGED if plugin revision changed during approval, CommandApprovalError if declined/cancelled, Error if the plugin is unavailable or another package operation is in progress, BUSY while undoing, or UNAVAILABLE if disabled.\nKeywords: clear plugin data, trash plugin tasks, wipe plugin answers. Examples: "Move this plugin’s saved task data to Trash"; "Clear the stored answers for this plugin".',
     apply: async (input, caller) => { await packages.trashData(input, caller); changed(); } }));
   registry.register(command({ output: jsonOutput, id: 'plugin.saveNotes', input: pluginNotes, risk: 'local-reversible',
