@@ -1,4 +1,4 @@
-import { revisionBinding, defineCommand, jsonOutput, recordedInverse, type Caller, type CommandRegistry } from '@difm/commands';
+import { revisionBinding, trashReview, defineCommand, jsonOutput, recordedInverse, type Caller, type CommandRegistry } from '@difm/commands';
 import { canvasAdd, canvasCardId, canvasMove, chartChanges, chartOpenInput, chartSaveInput, chartSearchInput, chartSpec } from '@difm/contracts';
 import type { createPlaygroundCanvas } from '../adapters/playground-canvas.ts';
 import type { createSavedCharts } from '../adapters/saved-charts.ts';
@@ -30,7 +30,8 @@ export function registerSavedChartCommands<C extends Caller>(registry: Registry<
     description: 'Rename, duplicate, pin to views, edit data or metadata, trash, or restore a saved Playground chart.\nUse when: Modifying an existing saved chart after finding its id with visualization.list or visualization.search.\nDon\'t use when: Moving, removing, or restoring a card on the Playground canvas — use playground.canvas.move, playground.canvas.remove, or playground.canvas.restore instead.\nArguments: Discriminated union by action: "rename" / "duplicate" / "pin" ({ id, title }), "trash" / "restore" ({ id }), "edit" ({ id, name, description?, notes? }), or "update" ({ id, revision, chart: { style, title, rows } }) to replace the chart data in place, with the revision that visualization.list or visualization.search returned for it; pinned views keep their own copy, and "update" can be undone. Obtain id from visualization.list or visualization.search.\nReturns: Object with id (the modified chart id, newly duplicated chart id, or pinned view id).\nSide effects: Updates or duplicates the saved visualization record, creates/pins a view on "pin", sets/clears trashed_at on "trash"/"restore", or rewrites the data of the saved chart and its linked canvas cards on "update". Trashing requires owner confirmation when invoked by the agent (destructive risk).\nFails when: Throws CommandRefusal with code INPUT on invalid arguments, CHANGED if the chart changed during approval or since the revision given to "update", CommandApprovalError if declined or cancelled, Error ("This chart is unavailable.") if id is missing or already trashed, BUSY while undoing, or UNAVAILABLE if disabled.\nKeywords: rename chart, duplicate visualization, pin chart, trash saved chart, edit chart notes. Examples: "Rename that saved sales chart to Q1 Revenue"; "Move that old saved chart to Trash".',
     input: chartChanges, risk: 'local-reversible', background: true, inverse: recordedInverse,
     riskFor: ({ action }, { actor }) => actor === 'agent' && action === 'trash' ? 'destructive' : 'local-reversible',
-    approvalBinding: revisionBinding('1', 'visualization.change', chartChanges, charts.revision), apply: charts.change,
+    approvalBinding: revisionBinding('1', 'visualization.change', chartChanges, charts.revision),
+    approval: ({ id }) => trashReview('chart', charts.title(id)), apply: charts.change,
   }));
 }
 

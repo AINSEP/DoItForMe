@@ -155,6 +155,10 @@ export function createSavedCharts(ports: Ports) {
       return result;
     },
     get: (id: string) => savedChart(records.get(id, 'edit')),
+    title: (id: string) => {
+      const chart = savedChart(records.get(id, 'edit'));
+      return chart.name ?? chartData(chart.spec).title;
+    },
     search: (input: ChartSearch) => searchCharts(records.list(), input),
     saveNamed: ({ spec, savedId, ...notes }: NamedChart) => {
       const result = (savedId ? records.live(savedId) : undefined) ?? records.insert(JSON.stringify(spec));
