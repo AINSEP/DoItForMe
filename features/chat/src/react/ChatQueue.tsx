@@ -2,9 +2,9 @@ import { reportRendererFailure } from './failures.js';
 import type { HistoryUi } from './PastChats.js';
 import type { RedactDraft } from './chat-actions.js';
 import { flushSync } from 'react-dom';
-import { redactUserText, type SetupEngine } from '@difm/contracts';
+import { redactUserText, stopAnswerEventName, type SetupEngine } from '@difm/contracts';
 import { nextTryTurn, type EngineFailure, type EngineFailureSource } from './engine-failure.js';
-import { createContext, useEffect, useContext, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { createContext, useEffect, useContext, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useChatPane, type UseChatPaneOptions, type UseChatPaneResult } from '@jini-ai/chat/react/chat-pane';
 import { groupSurfaceUpdates } from '@difm/contracts';
 import { noteComposerDraft, noteComposerSend } from './typed-mark.js';
@@ -159,6 +159,16 @@ function composeRedaction(first: UseChatPaneOptions['redactUserText']): NonNulla
   };
 }
 
+/** A stop asked for from outside the pane does what the Stop button does, and only while it would show. */
+export function useStopRequests(running: boolean, stop: () => void) {
+  const answer = useEffectEvent(() => { if (running) stop(); });
+  useEffect(() => {
+    const listener = () => answer();
+    window.addEventListener(stopAnswerEventName, listener);
+    return () => window.removeEventListener(stopAnswerEventName, listener);
+  }, []);
+}
+
 export function useDesktopChatPane(options: UseChatPaneOptions): UseChatPaneResult {
   const queue = useContext(QueueContext);
   const firstRedaction = options.redactUserText;
@@ -174,6 +184,15 @@ export function useDesktopChatPane(options: UseChatPaneOptions): UseChatPaneResu
   useEffect(() => { noteComposerDraft(draft); }, [draft]);
   const protectedSend = useProtectedSend(pane, queue?.redact, options.conversationId, redact);
   const messages = useMemo(() => groupSurfaceUpdates({ messages: pane.conversation.messages }), [pane.conversation.messages]);
+  const cancel = () => {
+    const held = pane.queuedMessages.map(({ id, text }) => ({ id, text }));
+    if (queue && held.length) {
+      queue.update((current) => [...current, ...held]);
+      pane.cancelQueued();
+    }
+    pane.conversation.cancel();
+  };
+  useStopRequests(pane.conversation.isStreaming, cancel);
   if (!queue) return { ...pane, conversation: { ...pane.conversation, messages } };
   queue.pane.current = pane;
   const blocked = size > MAX_CHAT_PROMPT_LENGTH || queue.sending;
@@ -181,14 +200,7 @@ export function useDesktopChatPane(options: UseChatPaneOptions): UseChatPaneResu
   return { ...pane, send, interruptSend: () => void send(), canSend: pane.canSend && !blocked,
     sendAsNewMessage: () => protectedSend('sendAsNewMessage'), retrySend: () => protectedSend('retrySend'),
     sendBlocker: blocked ? null : pane.sendBlocker,
-    conversation: { ...pane.conversation, messages, cancel: () => {
-      const held = pane.queuedMessages.map(({ id, text }) => ({ id, text }));
-      if (held.length) {
-        queue.update((current) => [...current, ...held]);
-        pane.cancelQueued();
-      }
-      pane.conversation.cancel();
-    } },
+    conversation: { ...pane.conversation, messages, cancel },
   };
 }
 
