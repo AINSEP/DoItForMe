@@ -80,7 +80,7 @@ test('eval host admission rejects unsupported engines before path setup', async 
   const policy = bindDesktopTurnPolicy({ ...base, readPath: () => { reads += 1; return undefined; },
     evalBrowser: { ainsep: { origin: 'https://example.test', root: '/tmp/ainsep' } } });
   await assert.rejects(async () => policy.plan({ ...args, input: { agentId: 'opencode', prompt: 'Open the page.' }, scope }),
-    { message: 'This eval host supports only Claude Code, Codex, and Gemini (Antigravity).' });
+    { message: 'This eval host supports only Claude Code, Codex, Gemini (Antigravity) and free OpenCode models.' });
   await assert.rejects(async () => policy.plan({ ...args, input: { agentId: 'antigravity', prompt: 'Open the page.' }, scope }),
     { message: 'AINSEP fixture runs require Claude Code or Codex. Gemini cannot enforce per-run browser isolation.' });
   assert.equal(reads, 0);

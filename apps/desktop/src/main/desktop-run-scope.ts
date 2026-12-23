@@ -4,6 +4,8 @@ import type { AutoPluginTurn } from './composition/bridges/extensions-adapters.t
 
 export type DesktopRunScope = ScopedCommandContext & {
   resumeSessionId?: string;
+  /** The model the turn was started with. Tool access for OpenCode depends on it. */
+  model?: string;
   skillGroupFromComposer?: boolean;
   reportProgress?: (message: string) => void;
   pdfFileIds?: readonly string[];

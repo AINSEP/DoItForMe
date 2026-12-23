@@ -31,15 +31,20 @@ async function clean(root) {
   for (const entry of await readdir(root, { withFileTypes: true })) if (entry.isDirectory()) await clean(join(root, entry.name));
 }
 
-async function startHost(root, port, withCompanion, ranker, hostChromium, telegramOrigin) {
+async function writeCli(bin, root, name, script) {
+  const engine = join(import.meta.dirname, script);
+  const wrapper = `#!${process.execPath}\nrequire('node:child_process').spawn(${JSON.stringify(process.execPath)}, [${JSON.stringify(engine)}, ${JSON.stringify(root)}, ...process.argv.slice(2)], {stdio: 'inherit'}).on('exit', code => {process.exitCode = code ?? 1});\n`;
+  await writeFile(join(bin, name), wrapper, { mode: 0o700 });
+}
+
+async function startHost(root, port, withCompanion, ranker, hostChromium, telegramOrigin, openCode) {
   const home = join(root, 'home');
   const bin = join(root, 'bin');
   const profile = join(root, 'data');
   const discovery = join(home, '.local/share/ainsep');
   await Promise.all([mkdir(discovery, { recursive: true }), mkdir(bin), mkdir(profile)]);
-  const engine = join(import.meta.dirname, 'fixture-engine.mjs');
-  const wrapper = `#!${process.execPath}\nrequire('node:child_process').spawn(${JSON.stringify(process.execPath)}, [${JSON.stringify(engine)}, ${JSON.stringify(root)}, ...process.argv.slice(2)], {stdio: 'inherit'}).on('exit', code => {process.exitCode = code ?? 1});\n`;
-  await writeFile(join(bin, 'claude'), wrapper, { mode: 0o700 });
+  await writeCli(bin, root, 'claude', 'fixture-engine.mjs');
+  if (openCode) await writeCli(bin, root, 'opencode', 'fixture-opencode.mjs');
   // The companion offers only local metadata, and never forwards a browser call.
   if (withCompanion) await publish(join(discovery, 'companion.json'), { schema: 1, bridgeVersion: 14, node: process.execPath,
     entry: resolve(import.meta.dirname, 'fixture-companion.mjs') });
@@ -78,7 +83,7 @@ function parseResult(result, name) {
   return content.output;
 }
 
-export async function createFixture(directory, label = 'fixture', { withCompanion = true, ranker = process.env.DIFM_COMMAND_RANKER, builtInBrowser = false, telegramOrigin } = {}) {
+export async function createFixture(directory, label = 'fixture', { withCompanion = true, ranker = process.env.DIFM_COMMAND_RANKER, builtInBrowser = false, telegramOrigin, openCode = false } = {}) {
   const root = await mkdtemp(join(tmpdir(), 'difm-tool-coverage-'));
   let browser;
   let host;
@@ -94,7 +99,7 @@ export async function createFixture(directory, label = 'fixture', { withCompanio
     const chromiumPath = process.env.DIFM_CHROMIUM_PATH || (process.env.DIFM_COVERAGE_CHROMIUM
       ?? (!existsSync(chromium.executablePath()) && existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined));
     const hostChromium = builtInBrowser ? chromiumPath ?? chromium.executablePath() : process.env.DIFM_CHROMIUM_PATH;
-    host = await startHost(root, await loopbackPort(), withCompanion, ranker, hostChromium, telegramOrigin);
+    host = await startHost(root, await loopbackPort(), withCompanion, ranker, hostChromium, telegramOrigin, openCode);
     browser = await chromium.launch({ headless: true, executablePath: chromiumPath,
       env: { HOME: join(root, 'home'), PATH: '/usr/bin:/bin', LANG: 'C.UTF-8' } });
     page = await browser.newPage();
