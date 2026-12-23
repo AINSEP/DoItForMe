@@ -1,0 +1,7 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.1.0/plugin.schema.json",
+  "name": "example-status",
+  "version": "1.0.0",
+  "description": "Read a fixed status from an example MCP server.",
+  "keywords": ["example status"]
+}

@@ -78,5 +78,10 @@
     "file": "evals/lib/demo/cloud-engine.mjs",
     "from": "observe the actual advertised human-only boundary. do not click retry on behalf of the assistant or substitute a fresh scheduler run.",
     "to": "a reminder retry is the assistant's own schedule.retrydelivery call. the fixture never clicks retry for the assistant or substitutes a fresh scheduler run."
+  },
+  {
+    "file": "apps/desktop/vite.config.mts",
+    "from": "excalidraw's fonts (except the 12 mb cjk set) are served from the app instead of a cdn the csp blocks.",
+    "to": "the renderer used to serve excalidraw fonts locally because its cdn was blocked. slides still embed data: fonts in their previews."
   }
 ]
