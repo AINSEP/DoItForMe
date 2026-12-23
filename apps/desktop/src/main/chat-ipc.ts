@@ -64,6 +64,7 @@ type ChatTurnPorts = Pick<ChatPorts, 'conversations' | 'runs' | 'files' | 'refer
 
 /** Typed means written in the app's own composer: the mark alone is not enough from a phone or channel. */
 const typedByPerson = (input: ChatStart, owner: string) => owner === 'app' && input.typed === true;
+const commandByPerson = (input: ChatStart, owner: string) => owner === 'app' && input.ownCommand === true;
 
 async function prepareConversationTurn({ input, conversations, files, references, typed, byPerson }: ChatTurnPorts & { input: ChatStart; byPerson: boolean }) {
   const conversationId = input.conversationId ?? (await conversations.create({})).id;
@@ -113,7 +114,7 @@ function chatTurnOptions({ input, conversationId, prepared, surfaces, priorAttac
   return { conversationId, ...(model === undefined ? {} : { model }), ...(reasoning === undefined ? {} : { reasoning }),
     attachments: prepared?.attachments, scope: { externalWritesAllowed: false, browserChat, approveInChat: ask, chooseInChat: choose, assistantContext: input.assistantContext, activeOfficeId: input.activeOfficeId, workspace: input.workspace, selectWorkspaceSection, openPage: (page: string) => turn.openPage(canonicalPage?.(page) ?? page), reportCommand, resumeSessionId, ...(turn.owner === 'app' && { liveDocument: turn.liveDocument.request, saveLiveDocument: turn.liveDocument.save, renderDeck: turn.liveDocument.renderDeck, pageControl: turn.liveDocument.pageControl, reloadPage: () => turn.reloadPage() }), ...(input.activeViewId ? { activeViewId: input.activeViewId } : {}), libraryChatId: conversationId, pdfFileIds, attachedFileIds, approvedFileIds, activeFileIds: activeFiles.library, surfaces, documentRefs: [...approved.documentRefs, ...documentReferences({ prompt: input.prompt }),
       ...libraryReferences({ prompt: input.prompt }), ...selected.map(({ reference }) => reference), ...approved.files], memoryQuery: input.prompt,
-      skillGroupFromComposer: typedByPerson(input, turn.owner), toolProfile: desktopToolProfile({ id: input.agentId }), ...(agentPlugins ? { agentPlugins } : {}) } };
+      skillGroupFromComposer: commandByPerson(input, turn.owner), toolProfile: desktopToolProfile({ id: input.agentId }), ...(agentPlugins ? { agentPlugins } : {}) } };
 }
 
 async function saveReply({ link, reply, runs, conversations, sessionId }: Pick<ChatTurnPorts, 'conversations' | 'runs'> & {

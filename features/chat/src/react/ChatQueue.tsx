@@ -1,7 +1,7 @@
 import { reportRendererFailure } from './failures.js';
 import type { HistoryUi } from './PastChats.js';
 import type { RedactDraft } from './chat-actions.js';
-import { checkGroupOrigin, useGroupOrigin } from './skill-group-origin.js';
+import { DraftProvenanceContext, useDraftProvenance, type DraftProvenance } from './draft-provenance.js';
 import { flushSync } from 'react-dom';
 import { redactUserText, stopAnswerEventName, type SetupEngine } from '@difm/contracts';
 import { nextTryTurn, type EngineFailure, type EngineFailureSource } from './engine-failure.js';
@@ -81,6 +81,7 @@ function useQueueControls({ messages, update, redact, readContext, goals, conver
   const [failed, setFailed] = useState(false);
   const [draftSize, setDraftSize] = useState(0);
   const sendingPorts = { pane, submitting, setSending, readContext };
+  const provenance = useContext(DraftProvenanceContext);
   const discard = ({ id }: { id: string }) => update((current) => current.filter((message) => message.id !== id));
   async function send(message: HeldMessage) {
     const current = pane.current;
@@ -91,6 +92,7 @@ function useQueueControls({ messages, update, redact, readContext, goals, conver
     try {
       // A held message keeps the mark it got when the person typed it; a goal follow-up never gets one.
       const context = { model, reasoning, ...readContext(), origin: message.origin };
+      provenance?.expectSend(message.text, provenance.ownWordsById(message.id));
       await current.conversation.sendMessage(message.text, { agentId, context,
         onAccepted: () => discard(message) });
     } finally {
@@ -118,20 +120,23 @@ function turnSize({ pane }: { pane: UseChatPaneResult }) {
   return joined.length;
 }
 
-function useProtectedSend(pane: UseChatPaneResult, redact: RedactDraft | undefined, conversationId: UseChatPaneOptions['conversationId']) {
+function useProtectedSend(pane: UseChatPaneResult, redact: RedactDraft | undefined, conversationId: UseChatPaneOptions['conversationId'], provenance: DraftProvenance | null) {
   const latest = useRef({ pane, conversationId });
   latest.current = { pane, conversationId };
   const preparing = useRef(false);
   return async (method: 'send' | 'sendAsNewMessage' | 'retrySend') => {
     if (preparing.current) return;
     const draft = pane.composer.draft;
-    checkGroupOrigin(pane.composer);
-    if (!draft.trim() || !redact) return pane[method]();
+    if (!draft.trim() || !redact) {
+      provenance?.prepareSend(pane.composer);
+      return pane[method]();
+    }
     preparing.current = true;
     try {
       const safe = await redact(draft);
       const current = latest.current;
       if (current.conversationId !== conversationId || current.pane.composer.draft !== draft) return;
+      provenance?.prepareSend(current.pane.composer, safe);
       if (safe !== draft) flushSync(() => current.pane.composer.setDraft(safe, { keepOrigin: true }));
       await latest.current.pane[method]();
     } catch (error) {
@@ -166,14 +171,15 @@ export function useDesktopChatPane(options: UseChatPaneOptions): UseChatPaneResu
   const firstRedaction = options.redactUserText;
   const redact = useMemo(() => composeRedaction(firstRedaction), [firstRedaction]);
   const pane = useChatPane({ ...options, redactUserText: redact });
-  useGroupOrigin(pane.composer);
+  const provenance = useDraftProvenance(pane.composer, options.conversationId);
+  useEffect(() => { provenance?.noteQueued(pane.queuedMessages); }, [provenance, pane.queuedMessages]);
   const setFailed = queue?.setFailed;
   const failed = Boolean(pane.conversation.error && !pane.conversation.sendError);
   useEffect(() => { setFailed?.(failed); }, [failed, setFailed]);
   const size = turnSize({ pane });
   const setDraftSize = queue?.setDraftSize;
   useEffect(() => { setDraftSize?.(size); }, [size, setDraftSize]);
-  const protectedSend = useProtectedSend(pane, queue?.redact, options.conversationId);
+  const protectedSend = useProtectedSend(pane, queue?.redact, options.conversationId, provenance);
   const messages = useMemo(() => groupSurfaceUpdates({ messages: pane.conversation.messages }), [pane.conversation.messages]);
   const cancel = () => {
     const held = pane.queuedMessages.map(({ id, text, origin }) => ({ id, text, origin }));
