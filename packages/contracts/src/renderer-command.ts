@@ -51,11 +51,18 @@ type DeckEditOperations = {
 type ViewOperation<Type extends ViewRequest['type'], Discriminated extends boolean = false> =
   [Discriminated extends true ? Extract<ViewRequest, { type: Type }> : Omit<Extract<ViewRequest, { type: Type }>, 'type'>,
     ViewReply<Extract<ViewRequest, { type: Type }>>];
+export type UpdateCheck = {
+  status: 'available' | 'current' | 'unpublished' | 'unavailable' | 'limited';
+  installed: string;
+  latest: string | null;
+};
+
 type CanvasPlacement = { id: string; x: number; y: number; w: number; h: number };
 
 export type MemoryRecallSummary = MemorySummary & { recall: { used: number; limit: number } };
 
 type RendererCommands = {
+  'app.checkUpdates': [Record<string, never>, UpdateCheck];
   'diagnostics.page.reload': [Record<string, never>, { requested: true }];
   'diagnostics.memory.get': [{ panelOpen?: boolean }, MemorySnapshot];
   'diagnostics.render.record': [RenderCrash, { id: string }];
@@ -214,6 +221,7 @@ type RendererCommands = {
 } & DeckEditOperations;
 
 export const rendererCommandId = z.enum({
+  'app.checkUpdates': 'app.checkUpdates',
   'diagnostics.page.reload': 'diagnostics.page.reload',
   'diagnostics.memory.get': 'diagnostics.memory.get',
   'diagnostics.render.record': 'diagnostics.render.record',

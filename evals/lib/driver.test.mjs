@@ -49,6 +49,14 @@ test('failed clicks need a persisted decision or confirmed bridge delivery', asy
   assert.equal(pauses.reduce((total, ms) => total + ms, 0), 2000);
 });
 
+test('a click that already reached the app is never resubmitted, even with another way to answer', async () => {
+  let delivered = 0;
+  const control = { click: async () => { throw new Error('timeout'); }, isEnabled: async () => true };
+  const state = { readPending: async () => null, hasReceipt: () => true, bridge: async () => { delivered++; return { delivered: true }; } };
+  assert.equal(await clickDecision(state, { cardId: 'id' }, control, 'synthetic answer'), 'receipt');
+  assert.equal(delivered, 0);
+});
+
 test('dock uses the visible launcher by stable ID only when closed', async () => {
   let open = false;
   let clicks = 0;
