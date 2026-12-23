@@ -1,6 +1,6 @@
 import { useT } from '@jini-ai/ui';
 import { StickiesBoard, StickySearch, StickyWindow } from '@difm/notes-office/react';
-import type { ComponentProps } from 'react';
+import type { ComponentProps, ComponentPropsWithRef } from 'react';
 import { invoke, readBridge } from '../bridge.ts';
 import { IconButton } from '../shared/IconButton.tsx';
 import { EmptyState } from '../shared/PageLayout.tsx';
@@ -10,7 +10,12 @@ import { useTaskAction } from '../shared/task-query.ts';
 import { taskError } from '../shared/operation-error.ts';
 import { stickyDraftControl } from '../page-publication.ts';
 
-const editorUi = { useT, useNotesRead, IconButton, describeFailure: (error: unknown) => taskError({ error }) };
+// Jini's screens name their buttons with their own classes; the app's button styles go by these.
+function StickyButton({ className, label, icon, ...props }: ComponentPropsWithRef<typeof IconButton>) {
+  return <IconButton {...props} icon={icon} label={label} className={className?.replace(/jini-office-(?=button|icon-button)/gu, 'difm-')} />;
+}
+
+const editorUi = { useT, useNotesRead, IconButton: StickyButton, describeFailure: (error: unknown) => taskError({ error }) };
 const boardUi = { ...editorUi, invoke, EmptyState, WorkspaceConfirmation, useTaskAction,
   draftControl: stickyDraftControl, navigate: (hash: string) => { window.location.hash = hash; } };
 const events = () => readBridge({ win: window })?.notes;

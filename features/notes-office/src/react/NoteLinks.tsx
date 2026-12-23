@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
-import type { NoteLink, NotesOperations } from '@difm/contracts';
+import type { NotesOperations } from '@difm/contracts';
+import type { NoteLink } from '@jini-ai/office/notes';
 import type { NotesUi } from './ports.js';
 
 const kindLabels = { note: 'Note', task: 'Task', pdf: 'PDF', document: 'Document' } as const;

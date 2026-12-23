@@ -1,7 +1,7 @@
 import { revisionBinding, defineCommand, type Caller } from '@difm/commands';
 import { stickiesListInput, stickiesPage, stickyCreateInput, stickyId, stickyMoveInput, stickyNote, stickyPatch, stickyWindowBounds } from '@difm/contracts';
 import { z } from 'zod';
-import type { Stickies } from '../core/stickies.js';
+import type { Stickies } from '../core/notes-ports.js';
 
 export function stickyTrashPreview(note: { title: string }) {
   return { title: 'Move sticky to Trash?', detail: note.title, confirmLabel: 'Move to Trash' };
