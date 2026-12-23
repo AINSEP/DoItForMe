@@ -7,14 +7,11 @@ function step(id: string, ddl: string) {
   return { id, checksum: sourceChecksum({ text: ddl }), up: (kernel: Kernel) => executeDdl({ kernel, ddl }) };
 }
 
-function apply(source: Parameters<typeof sqliteKernel>[0]['source'], ledgerTable: string, steps: ReturnType<typeof step>[]) {
-  // The migration runner and kernel must share the transaction owner in the bundled module.
-  const kernel = sqliteKernel({ source });
-  return migrate({ kernel, ledgerTable, steps }, { appName: 'DIFM Calendar', atomicity: 'batch', historyCheck: 'ordered-prefix' });
-}
+const options = { appName: 'DIFM Calendar', atomicity: 'batch', historyCheck: 'ordered-prefix' } as const;
 
 // This ledger belongs to the optional plugin. Uninstalling the plugin leaves user data intact.
-export const calendarSteps = [
+export function calendarSteps() {
+  return [
     step('0001_events', `CREATE TABLE IF NOT EXISTS difm_calendar_events (
     id TEXT PRIMARY KEY, title TEXT NOT NULL, start TEXT NOT NULL, end TEXT NOT NULL,
     all_day INTEGER NOT NULL, time_zone TEXT, location TEXT, notes TEXT,
@@ -42,18 +39,22 @@ export const calendarSteps = [
     source TEXT PRIMARY KEY CHECK (source IN ('task', 'event', 'schedule')),
     visible INTEGER NOT NULL CHECK (visible IN (0, 1))
   ) STRICT;`),
-];
+  ];
+}
 
 export async function migrateCalendar(source: Parameters<typeof sqliteKernel>[0]['source']) {
-  await apply(source, 'difm_calendar_migrations', calendarSteps);
+  // The migration runner and kernel must share the transaction owner in the bundled module.
+  const kernel = sqliteKernel({ source });
+  await migrate({ kernel, ledgerTable: 'difm_calendar_migrations', steps: [...calendarSteps()] }, options);
 }
 
 // A second ledger: released apps refuse to open the Calendar when the first one has a step they do not know.
 export async function migrateCalendarCarry(source: Parameters<typeof sqliteKernel>[0]['source']) {
-  await apply(source, 'difm_calendar_carry_migrations', [
+  const kernel = sqliteKernel({ source });
+  await migrate({ kernel, ledgerTable: 'difm_calendar_carry_migrations', steps: [
     step('0001_carry_marker', `CREATE TABLE difm_calendar_carry (
     workspace_id TEXT PRIMARY KEY, finished_at TEXT NOT NULL, old_rows INTEGER NOT NULL,
     newest_updated TEXT, refused INTEGER NOT NULL, refused_events TEXT NOT NULL
   ) STRICT;`),
-  ]);
+  ] }, options);
 }

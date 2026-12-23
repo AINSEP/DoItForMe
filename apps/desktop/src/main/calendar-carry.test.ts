@@ -270,7 +270,7 @@ for (const steps of [1, 2]) {
     const db = new DatabaseSync(file);
     test.after(() => { db.close(); rmSync(folder, { recursive: true, force: true }); });
     await migrate({ kernel: sqliteKernel({ source: sqliteClient({ db, file }) }), ledgerTable: 'difm_calendar_migrations',
-      steps: calendarSteps.slice(0, steps) }, { appName: 'DIFM Calendar', atomicity: 'batch', historyCheck: 'ordered-prefix' });
+      steps: calendarSteps().slice(0, steps) }, { appName: 'DIFM Calendar', atomicity: 'batch', historyCheck: 'ordered-prefix' });
     insertOld(db, { id: 'early' });
     const app = await open({ db, file });
     assert.equal(app.calendar.findEvent('early')?.title, 'Made-up early');
