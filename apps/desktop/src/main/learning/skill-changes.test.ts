@@ -36,7 +36,7 @@ function setup(context: TestContext) {
   let messages: Record<string, unknown>[] = [];
   const skillLearning = bindSkillLearning({
     skills, packages, changed: () => {}, runs: { drain: async () => {} }, eventLog: Promise.resolve({} as never),
-    conversations: { loadMessages: () => messages as never },
+    conversations: { loadMessages: () => messages as never, completedReplyRun: () => null },
     chat: async () => ({ isAgentInstalled: () => true, review: async ({ prompt }: { prompt: string }) => { prompts.push(prompt); return { content: JSON.stringify(answer) }; } }),
   });
   connectSkillChanges({ learning: { service } as never, skills, skillLearning: skillLearning as never, packages, changed: () => {} });

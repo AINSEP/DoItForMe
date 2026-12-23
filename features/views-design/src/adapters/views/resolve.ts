@@ -37,7 +37,7 @@ function readSlot(ports: Ports, input: Read) {
   return { binding, schema, params: view.params };
 }
 
-function checkCollectionSource(node: ViewDraft['spec']['nodes'][number], slot: string, source: Source) {
+export function checkCollectionSource(node: ViewDraft['spec']['nodes'][number], slot: string, source: Source) {
   if (node.component === 'Collection' && slot === 'data' &&
     (source.kind !== 'query' || source.command !== 'record.query' ||
       source.args?.['collection'] !== node.props['collection'])) {
@@ -50,7 +50,7 @@ function widgetSlot(ports: Ports, node: ViewDraft['spec']['nodes'][number], slot
   return accepts ? z.json().refine(accepts) : undefined;
 }
 
-function bindingPath(source: Source, args: Args, path: ViewBinding['select']) {
+export function bindingPath(source: Source, args: Args, path: ViewBinding['select']) {
   // Older table bindings read the rows directly or used numeric array paths.
   if (source.kind === 'query' && source.command === 'tasks.list' && args['format'] === 'table'
     && (!path?.length || typeof path[0] === 'number')) return ['rows', ...(path ?? [])];

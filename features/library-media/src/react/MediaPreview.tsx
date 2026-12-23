@@ -61,5 +61,6 @@ export function LibraryVideo({ id, actions, useTHook = useT }: { id: string; act
   if (error) return <p role="status">{t(error)}</p>;
   if (!src) return <p role="status">{t('Opening video…')}</p>;
   return <video className="difm-library-video" aria-label={t('Video player')} controls preload="metadata" src={src}
+    onKeyDown={(event) => { if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') event.stopPropagation(); }}
     onError={() => setError('Playback is unavailable for this video format.')} />;
 }

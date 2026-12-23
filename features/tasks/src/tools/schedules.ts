@@ -55,7 +55,7 @@ const reminderCreate = z.strictObject({
   severity: scheduleInput.shape.severity,
 });
 const createTiming = z.union([scheduleInput.shape.timing, scheduleInput.shape.timing.options[0].partial()]).optional()
-  .describe('Prompt runs default to once. Supply at in epoch milliseconds for a one-time run. Specify recurring timing only when requested.');
+  .describe('Use an explicit cadence or pass at in epoch milliseconds for a one-time prompt.');
 const createScheduleInput = z.strictObject({
   ...scheduleInput.shape, timezone: scheduleInput.shape.timezone.optional(), timing: createTiming,
 });
@@ -65,15 +65,19 @@ function resolveCreateTiming(input: z.output<typeof createScheduleInput>) {
   const { job, timing } = input;
   if (job.handler !== 'run-prompt') return timing;
   if (timing?.kind && timing.kind !== 'once') return timing;
-  if (timing?.at === undefined) throw new CommandRefusal('INPUT', 'What local date and time should this prompt run once?');
+  if (timing?.at === undefined) {
+    throw new CommandRefusal('INPUT', 'input.timing.at needs an epoch timestamp in milliseconds. What local date and time should this prompt run once?');
+  }
   return { kind: 'once', at: timing.at };
 }
 
 function scheduleToSave(request: z.output<typeof scheduleCreate>, timeZone?: string) {
   const timezone = timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
   if ('input' in request) {
-    if (request.input.recipe) throw new CommandRefusal('INPUT', 'Use schedule.previewRecipe and schedule.createFromRecipe for recipes.');
-    return scheduleInput.parse({ ...request.input, timing: resolveCreateTiming(request.input), timezone: request.input.timezone ?? timezone });
+    if (request.input.recipe) throw new CommandRefusal('INPUT', 'For input.recipe, use schedule.previewRecipe and schedule.createFromRecipe.');
+    const checked = scheduleInput.safeParse({ ...request.input, timing: resolveCreateTiming(request.input), timezone: request.input.timezone ?? timezone });
+    if (!checked.success) throw new CommandRefusal('INPUT', z.prettifyError(checked.error));
+    return checked.data;
   }
   return scheduleInput.parse({
     name: request.name ?? request.text.slice(0, 120), timezone, severity: request.severity,
@@ -94,7 +98,7 @@ function checkScheduleAccess({ input, previous }: { input: DesktopScheduleInput;
 }
 
 function registerScheduleCreate(registry: DesktopRegistry, schedules: Schedules) {
-  registry.register(command({ output: jsonOutput, id: 'schedule.create', description: 'Create a new one-time reminder or scheduled prompt/automation job (or update an equivalent match).\nUse when: Saving a one-time desktop reminder directly (pass text and at) or creating a one-time/recurring prompt job with input (from schedule.context; prompt runs default to once, allow 80000 tokens for Codex if none specified).\nDon\'t use when: Editing an existing schedule by ID — use schedule.update instead; creating a recipe-based schedule — use schedule.previewRecipe and schedule.createFromRecipe instead; monitoring an RSS/web feed — use watch.create instead; widening browser access — use work.setBrowserAccess instead.\nArguments: Either reminder shorthand { text, at (ISO datetime with offset or epoch ms), optional name, optional severity ("critical"|"high"|"normal"|"low") } OR { input } with name, job, limits, enabled, catchUp, optional timezone (defaults to workspace), optional timing (defaults to once with timing.at in epoch ms for run-prompt), optional delivery, and optional severity.\nReturns: Saved DesktopSchedule record with its id and schedule fields.\nSide effects: Saves the schedule locally and enables scheduling immediately. Does not grant wider browser access or run a recipe.\nFails when: Throws CommandRefusal with code INPUT if recipe is passed, timing.at is missing for a one-time prompt, browserAccess tries to widen access, or schema validation fails; BUSY while undoing; UNAVAILABLE if disabled.\nKeywords: set reminder, schedule prompt, create recurring job, alarm. Examples: "Remind me tomorrow at 9am to water the herbs"; "Run a daily morning summary prompt at 8am".',
+  registry.register(command({ output: jsonOutput, id: 'schedule.create', description: 'Create a new one-time reminder or scheduled prompt/automation job (or update an equivalent match).\nUse when: Saving a one-time desktop reminder directly (pass text and at) or creating a one-time/recurring prompt job with input (use schedule.context for engines and delivery routes).\nDon\'t use when: Editing an existing schedule by ID — use schedule.update instead; creating a recipe-based schedule — use schedule.previewRecipe and schedule.createFromRecipe instead; monitoring an RSS/web feed — use watch.create instead; widening browser access — use work.setBrowserAccess instead.\nArguments: Either reminder shorthand { text, at (ISO datetime with offset or epoch ms), optional name, optional severity ("critical"|"high"|"normal"|"low") } OR { input } with name, job, limits, enabled, catchUp, and timing. Use timing.kind and its fields for recurring jobs. For a one-time prompt, timing accepts { at } in epoch ms and defaults kind to once. For clock times use 24-hour HH:mm. limits requires timeMs, tokens (positive for prompts, 0 for model-free jobs), and costMicros (0). timezone defaults to the workspace. Set delivery for reminders; severity is optional.\nReturns: Saved DesktopSchedule record with its id and schedule fields.\nSide effects: Saves the schedule locally and enables scheduling immediately. Does not grant wider browser access or run a recipe.\nFails when: Throws CommandRefusal with code INPUT on invalid arguments, missing timing.at for a one-time prompt, or an attempt to widen browser access; BUSY while undoing; UNAVAILABLE if disabled.\nKeywords: set reminder, schedule prompt, create recurring job, alarm. Examples: "Remind me tomorrow at 9am to water the herbs"; "Run a daily morning summary prompt at 8am".',
     input: scheduleCreate, example: { text: 'Water the herbs', at: '2030-05-12T09:00:00-07:00' },
     risk: 'local-reversible', background: true, apply: (request, { timeZone, actor }) => {
       const input = scheduleToSave(request, timeZone);

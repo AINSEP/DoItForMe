@@ -130,7 +130,10 @@ type Ports = Inputs & {
     supportsFastModel?: (model: string) => boolean;
     review: (input: ReviewTurn) => Promise<{ content: string }>;
   }>;
-  conversations: { loadMessages: (input: { conversationId: string }) => readonly StoredReviewMessage[] | Promise<readonly StoredReviewMessage[]> };
+  conversations: {
+    loadMessages: (input: { conversationId: string }) => readonly StoredReviewMessage[] | Promise<readonly StoredReviewMessage[]>;
+    completedReplyRun: (input: ReplyReference) => string | null;
+  };
   runs: { drain: () => Promise<unknown> };
   eventLog: Promise<EventLog>;
   changed: () => void;
@@ -254,7 +257,10 @@ export function bindSkillLearning(ports: Ports) {
     const { runId } = saved;
     if (skills.reviews.begin(runId)) {
       const work = generate(ports, { saved, conversationId: reference.conversationId, trigger, hook })
-        .catch((error: unknown) => { reportExtensionFailure(error, 'Review a skill'); return skills.reviews.finish(runId, 'failed'); }).finally(changed);
+        .catch((error: unknown) => {
+          if (!(error instanceof DOMException && error.name === 'AbortError')) reportExtensionFailure(error, 'Review a skill');
+          return skills.reviews.finish(runId, 'failed');
+        }).finally(changed);
       pending.add(work);
       changed();
       void work.then(() => pending.delete(work), () => pending.delete(work));
@@ -265,8 +271,9 @@ export function bindSkillLearning(ports: Ports) {
     connect: (next: SkillLearningHook) => { hook = next; },
     status: async ({ conversationId, ...reference }: Omit<ReplyReference, 'conversationId'> & { conversationId?: string }) => {
       if (!conversationId) return skills.reviews.status(reference.runId);
-      const saved = await savedExchange(ports, { ...reference, conversationId });
-      return saved ? skills.reviews.status(saved.runId) : null;
+      await ports.runs.drain();
+      const runId = ports.conversations.completedReplyRun({ ...reference, conversationId });
+      return runId ? skills.reviews.status(runId) : null;
     },
     /** The person asked from a reply: the whole turn is read, so the proposal waits for them. */
     mark: (reference: ReplyReference) => start(reference, 'manual'),
