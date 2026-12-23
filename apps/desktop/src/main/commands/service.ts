@@ -53,7 +53,7 @@ function commandCard(proposal: Approval, signal: AbortSignal, info: ReturnType<D
       summary: metadata.summary ?? 'Review the details before allowing this action.',
       actionVerb: metadata.actionVerb ?? confirmLabel ?? 'Approve',
     } },
-    details: reviewDetails(proposal.preview), batchable: proposal.batchable,
+    details: reviewDetails(proposal.preview), batchable: proposal.batchable, revision: proposal.preview?.revision,
     ...browserAccessChoice(proposal),
   };
 }

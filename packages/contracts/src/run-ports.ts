@@ -14,7 +14,10 @@ export type ApprovalProposal = {
   details?: readonly (SurfaceDetail & { translateValue?: boolean })[];
   danger?: boolean;
   timeoutMs?: number;
-  batch?: ApprovalPlan & { accepted: (indices: number[]) => void };
+  /** `revisions` holds, per action, the state of its target when the checklist was shown. */
+  batch?: ApprovalPlan & { accepted: (indices: number[]) => void; revisions?: readonly (string | undefined)[] };
+  /** The target's state on this card. A checklist grant applies only while it is unchanged. */
+  revision?: string;
   browserAccessChoice?: { value: BrowserAccess; accepted: (value: BrowserAccess) => void };
   /** Trusted provider identity for a chat-wide grant. Never supplied by the model. */
   rememberKey?: string;

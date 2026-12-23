@@ -676,6 +676,24 @@ test('Review one plan and authorize only the exact task status selected in its c
     assert.equal(await fixture.page.evaluate(() => window.coverageCards.length), 0);
   }));
 
+test('Ask again when a task changed after its status was selected in a reviewed plan',
+  ['chat.reviewActions'], () => fixture.turn(async (turn) => {
+    const { invoke, get } = mcp(turn);
+    const task = await invoke('task.create', job('Batch changed target'));
+    const target = { id: task.id, status: 'follow-up' };
+    const review = invoke('chat.reviewActions', { actions: [
+      { tool: 'task.confirmStatus', target, label: 'Review Batch changed target', recommended: true },
+    ] });
+    await answerSigningChoice(review, 'Batch changed target', { selected: ['action-0'] });
+    assert.deepEqual((await review).approved, [0]);
+    await invoke('task.update', { id: task.id, title: 'Batch changed target, edited' });
+    const confirm = invoke('task.confirmStatus', target);
+    const declined = assert.rejects(() => confirm, /\[DIFM_APPROVAL\]/u);
+    await answerSigningChoice(confirm, 'Batch changed target, edited', { decision: 'cancel' });
+    await declined;
+    assert.equal((await get('task.get', { id: task.id })).task.status, 'new');
+  }));
+
 test('Set the exact saved task and scheduled-job browser access through their approval cards',
   ['work.setBrowserAccess'], () => fixture.turn(async (turn) => {
     const { invoke, get } = mcp(turn);

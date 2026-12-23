@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { taskIdInput, taskRecord, taskStatus, taskUpdateInput, type Task } from '@difm/contracts';
 import { dependenciesOnly } from '../adapters/tasks/dependency-edits.ts';
 import type { TaskService } from '../adapters/tasks/service.ts';
+import { taskDigest } from '../adapters/task-runner-workspace.ts';
 
 // A marked result hides the outside text, so undo compares the saved record that result stands for.
 function savedResult(tasks: TaskService, expected: Task): Task {
@@ -11,6 +12,26 @@ function savedResult(tasks: TaskService, expected: Task): Task {
   const current = tasks.detail(expected).task;
   if (current.updatedAt !== expected.updatedAt) throw new StaleInverseError('This task changed since the command ran.');
   return current;
+}
+
+/** The task state an approval shows. Prerequisites count by ID, so their own edits do not count here. */
+function reviewRevision(task: Task) {
+  return taskDigest({ text: JSON.stringify({ ...task, waitsFor: task.waitsFor?.map(({ id }) => id) }) });
+}
+
+const planTarget = z.object({ id: z.uuid() });
+
+/** What a plan checklist remembers for each status change, so a later change to the task asks again. */
+export function bindTaskPlanRevision(tasks: Pick<TaskService, 'detail'>) {
+  return ({ tool, target }: { tool: string; target: unknown }) => {
+    const parsed = planTarget.safeParse(target);
+    if (tool !== 'task.confirmStatus' || !parsed.success) return;
+    try { return reviewRevision(tasks.detail(parsed.data).task); } catch (error) {
+      // A task that cannot be read has no state to hold, so its own card asks.
+      if (error instanceof Error) return;
+      throw error;
+    }
+  };
 }
 
 export function registerTaskEdit({ registry, tasks }: { registry: DesktopRegistry; tasks: TaskService }) {
@@ -37,7 +58,7 @@ export function registerTaskEdit({ registry, tasks }: { registry: DesktopRegistr
     approvalBinding: revisionBinding('1', 'task.confirmStatus', statusInput, (input, caller) => JSON.stringify(target(input, caller)), 'input'),
     approval: (input, caller) => {
       const { task, before, after } = target(input, caller);
-      return { title: 'Confirm task status?', detail: task.title + '\n' + before + ' → ' + after, confirmLabel: 'Confirm' };
+      return { title: 'Confirm task status?', detail: task.title + '\n' + before + ' → ' + after, confirmLabel: 'Confirm', revision: reviewRevision(task) };
     },
     apply: (input, caller) => {
       target(input, caller);

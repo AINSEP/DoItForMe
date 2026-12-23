@@ -32,6 +32,7 @@ import type { TaskService } from './composition/bridges/tasks-persistence.ts';
 import type { ChatDatabasePorts } from './chat-database.ts';
 import { bindAssistantBridge } from './assistant-bridge.ts';
 import type { BindChatActivity, CommandActivitySink } from './chat-activity-port.ts';
+import { bindTaskPlanRevision } from '@difm/tasks/tools';
 import { browserTurnGrant, pluginDiscoveryGrant } from './composition/bridges/turn-grants.ts';
 import type { createDesktopAgentRuntime } from './desktop-agent-runtime.ts';
 import { bindDesktopTurnPolicy, usesScopedChatMcp, type DesktopRunScope } from './desktop-agent-turn-policy.ts';
@@ -92,6 +93,7 @@ type ToolPorts = {
   externalWritesAllowed: (scope: Pick<DesktopRunScope, 'task'>) => boolean;
   evalBrowser?: EvalBrowser;
   observeToolCatalog?: ObserveToolCatalog;
+  planRevision: ReturnType<typeof bindTaskPlanRevision>;
 };
 
 /** In-process fixture hook. No renderer endpoint or tool exposes this inventory. */
@@ -100,7 +102,7 @@ export type ObserveToolCatalog = (inventory: { unavailable: ReturnType<typeof st
 
 function bindDesktopCommandMount(ports: ToolPorts & { audit: CommandActivitySink; reporter: ErrorReporter }, scopeOf: ScopeOf) {
   if (!ports.evalBrowser) registerBrowserStatus(ports.registry);
-  registerBatchReview(ports.registry);
+  registerBatchReview(ports.registry, ports.planRevision);
   const render = ports.bindCommands({ scopeOf, stop: ports.stop,
     externalWritesAllowed: (input) => {
       const scope = scopeOf(input);
@@ -251,7 +253,7 @@ function desktopBrowserAvailability({ ainsep, browser, runtime }: { ainsep: Ains
     playwrightAvailable: () => browser?.playwrightAvailable() === true };
 }
 
-function registerBatchReview(registry: DesktopRegistry) {
+function registerBatchReview(registry: DesktopRegistry, planRevision: ToolPorts['planRevision']) {
   registry.register(command({
     id: 'chat.reviewActions', risk: 'local-reversible',
     description: 'Present a single checkbox approval card in chat for up to 12 planned actions and return the approved indices.\nUse when: asking the owner to review and select which of several planned tool actions to run before executing them.\nDon\'t use when: requesting approval for a single high-impact browser action — use action.reviewBrowser instead; submitting a form in the shared Chrome tab — use tab.submit instead.\nArguments: actions (array of planned action entries, each with tool ID, exact target input object, optional label, recommended boolean, and short reason for non-recommended items; total serialized JSON must be <= 18,000 chars and free of secrets).\nReturns: object with approved (array of zero-based integer indices selected by the owner); execute only those indices with their exact targets and do not retry omitted items.\nSide effects: displays a multi-action checkbox approval card in chat and waits for the owner\'s submission; does NOT execute any listed action or grant permissions itself.\nFails when: actions fails approvalPlan schema (INPUT); returns { approved: [] } without throwing if not called by an agent in chat, JSON exceeds 18,000 chars, secrets are detected, or the owner declines/cancels.\nKeywords: review planned actions, batch approval card, confirm action checklist. Example requests: "Show me a checklist to approve these 3 actions before running them"; "Ask which of these planned updates I want you to perform".',
@@ -266,9 +268,10 @@ function registerBatchReview(registry: DesktopRegistry) {
       const serialized = JSON.stringify(actions);
       if (serialized.length > 18_000 || serialized !== JSON.stringify(redactData(actions))) return { approved: [] };
       let approved: number[] = [];
+      const revisions = actions.map(planRevision);
       const accepted = await ask({ signal, descriptor: { id: 'chat.reviewActions', metadata: {
         title: 'Review planned actions', summary: 'Only selected actions are authorized in this chat.', actionVerb: 'Approve selected',
-      } }, batch: { actions, accepted: (indices) => { approved = indices; } } });
+      } }, batch: { actions, revisions, accepted: (indices) => { approved = indices; } } });
       return { approved: accepted && !signal.aborted ? approved : [] };
     },
   }));
@@ -308,7 +311,7 @@ function startHost({ routing, registry, bindCommands, runtime, workDir, appVersi
     observeStartup: startup.observe, forgetStartup: startup.forget,
     observePhone: (runId, payload) => scopeOf({ runId })?.phone?.recordActivity(payload) });
   const stop = taskRuns.bindStop({ lifecycle: () => lifecycle, report });
-  const { gaps, takeRunNotice, tools, toolIds, startupToolIds, fastTools, scopeOf, commandTools, executeCommand, stdioRoutes } = bindDesktopTools({ chromeCommand: () => claudeBrowserCommand(runtime), appVersion, audit, gapToolId, ainsep, reporter: diagnostics.reporter, bindToolLookup: diagnostics.bindToolLookup, registry, bindCommands, externalWritesAllowed, packages, stop, taskRuns, browser, autoPlugins, featureGuidance, evalBrowser, observeToolCatalog });
+  const { gaps, takeRunNotice, tools, toolIds, startupToolIds, fastTools, scopeOf, commandTools, executeCommand, stdioRoutes } = bindDesktopTools({ chromeCommand: () => claudeBrowserCommand(runtime), appVersion, audit, gapToolId, ainsep, reporter: diagnostics.reporter, bindToolLookup: diagnostics.bindToolLookup, registry, bindCommands, externalWritesAllowed, packages, stop, taskRuns, browser, autoPlugins, featureGuidance, evalBrowser, observeToolCatalog, planRevision: bindTaskPlanRevision(tasks) });
   setUnavailable(gaps.unavailable);
   const fixture = ainsep.fixtureRuns;
   const runMcp = fixture && { ...fixture, start: (runId: string, execute: () => Promise<void>) =>
