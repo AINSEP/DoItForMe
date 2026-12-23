@@ -170,3 +170,5 @@
 }
 .difm-sign-tab:is([data-active="true"], :hover, :focus-within) .difm-sign-delete { opacity: 1; }
 .difm-pdf-opening { padding-inline: var(--space-4); color: var(--muted); }
+/* The dark theme fills every plain button the same, so the chosen signature method also gets an edge. */
+.difm-sign-dialog .difm-button[aria-pressed='true'] { outline: 2px solid var(--accent); outline-offset: 2px; }
