@@ -1,4 +1,6 @@
 import type { MemorySummary } from '@difm/memory/model';
+
+export type MemoryRecallSummary = MemorySummary & { recall: { used: number; limit: number } };
 import type { BrowserAccess } from './browser-access.js';
 import type { StickiesPage, StickyNote, stickiesListInput, stickyCreateInput, stickyId, stickyMoveInput, stickyPatch, stickyWindowBounds } from './stickies.ts';
 import type { MemorySnapshot } from './diagnostics-memory.ts';
@@ -77,7 +79,7 @@ type RendererCommands = {
   'deck.capture': [z.input<typeof deckCapture>, SlideScreenshot];
   'deck.save_markup': [z.input<typeof deckMarkupSave>, { saved: true }];
   'dashboard.get': [z.input<typeof dashboardInput>, DashboardSummary];
-  'memory.summary': [Record<string, never>, MemorySummary];
+  'memory.summary': [Record<string, never>, MemoryRecallSummary];
   'learning.feed': [z.input<typeof learningFeedInput>, LearningFeedPage];
   'learning.get': [z.input<typeof learningEventId>, LearningEvent];
   'learning.undo': [z.input<typeof learningEventId>, LearningEvent];

@@ -1,3 +1,5 @@
+export const memoryRecallUsage = 'Default chat recall uses {used} of {limit} characters';
+
 export const memoryEs = {
   'Edit memory': 'Editar recuerdo',
   'Add memory': 'Añadir recuerdo',

@@ -1,18 +1,21 @@
+import type { MemoryRecallSummary } from '@difm/contracts/renderer-command';
 import { useEffect, useState } from 'react';
 import { recordFailureCopy } from './failures.js';
-import type { MemoryPage, MemoryPageInput, MemorySummary } from '@difm/memory/model';
 import type { MemoryBridge, MemoryMutation } from '@difm/contracts';
+
+type MemoryPageInput = Parameters<MemoryBridge['list']>[0];
+type MemoryPage = Awaited<ReturnType<MemoryBridge['list']>>;
 
 function failureMessage({ error }: { error: unknown }) {
   if (!(error instanceof Error)) return 'The memory operation could not finish.';
   return error.message.replace(/^Error invoking remote method '[^']+': (?:\w*Error: )?/, '');
 }
 
-function useMemoryList({ bridge, readSummary }: { bridge: MemoryBridge; readSummary: () => Promise<MemorySummary> }) {
+function useMemoryList({ bridge, readSummary }: { bridge: MemoryBridge; readSummary: () => Promise<MemoryRecallSummary> }) {
   const [filter, setFilter] = useState<MemoryPageInput>({ state: 'accepted', query: '', offset: 0 });
   const [read, setRead] = useState<{ filter: MemoryPageInput; data?: MemoryPage; error?: string }>();
   const [revision, setRevision] = useState(0);
-  const [summary, setSummary] = useState<MemorySummary>();
+  const [summary, setSummary] = useState<MemoryRecallSummary>();
   const [summaryError, setSummaryError] = useState<string>();
   const refresh = () => setRevision((value) => value + 1);
   useEffect(() => bridge.onChanged({ listener: refresh }), [bridge]);
@@ -40,7 +43,7 @@ function useMemoryList({ bridge, readSummary }: { bridge: MemoryBridge; readSumm
   return { filter, setFilter, data: current?.data, readError: current?.error, summary, summaryError };
 }
 
-export function useMemoryView({ bridge, readSummary, runMutation }: { bridge: MemoryBridge; readSummary: () => Promise<MemorySummary>; runMutation: (input: MemoryMutation) => Promise<void> }) {
+export function useMemoryView({ bridge, readSummary, runMutation }: { bridge: MemoryBridge; readSummary: () => Promise<MemoryRecallSummary>; runMutation: (input: MemoryMutation) => Promise<void> }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const list = useMemoryList({ bridge, readSummary });
