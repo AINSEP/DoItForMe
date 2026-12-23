@@ -28,9 +28,14 @@ NODE_USE_ENV_PROXY=1 corepack pnpm install --frozen-lockfile
 corepack pnpm run build:workspaces
 TSX_TSCONFIG_PATH=$PWD/development/coverage/tsconfig.json node --conditions=@difm/source --import tsx --import ./apps/desktop/scripts/register-test-renderer.mjs --disable-warning=ExperimentalWarning --test apps/desktop/src/main/{commands/agent-approval,commands/undo-approval,composition/lifecycle,delete-cards,skill-groups}.test.ts
 DIFM_GUARD_BASE=origin/batch/codex-1222h corepack pnpm run check:quick
+node --import tsx development/scripts/check-approval-freshness.mts
 git diff --check
 ```
 
-The pinned install and workspace build passed. The five focused files passed all 58 tests. Quick lint, type checking and the Jini check passed. The quick guard compares against `origin/main` and reports two inherited rationale findings in `evals/lib/app-session.mjs` and `evals/lib/demo/cloud-engine.mjs`. The same changed-file scanner returned zero findings against the requested base.
+The pinned install and workspace build passed. The five focused files passed all 58 tests. Quick lint, type checking and the Jini check passed. The quick guard compares against `origin/main` and reports two inherited rationale findings in `evals/lib/app-session.mjs` and `evals/lib/demo/cloud-engine.mjs`. The approval freshness guard covered 92 declarations. The same changed-file scanner returned zero findings against the requested base.
+
+```sh
+node --input-type=module -e 'import { changedFiles, root } from "./scripts/changed-files.mjs"; import { quickFindings } from "./development/scripts/lib/guard-quick.mjs"; const base = process.argv[1]; const findings = await quickFindings(root, base, changedFiles(/./u, base)); for (const finding of findings) console.error(finding); console.log(findings.length + " findings against " + base); process.exitCode = Number(findings.length > 0);' origin/batch/codex-1222h
+```
 
 Review the explicit input-target declaration policy for any additional revision-bound commands that should support checklist approval. The pinned Jini tool registry provides approval policy and forward batch chaining. App inverse projection and shutdown ownership remain app-specific. A real Electron run is still needed to observe operating-system quit ordering with an active recording and to confirm the rendered approval and Activity states on screen.
