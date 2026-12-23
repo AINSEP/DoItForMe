@@ -1,9 +1,11 @@
 /** Jini's PDF commands on this app's command registry, with this app's access rules, limits and error types. */
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { CommandRefusal, revisionBinding, StaleInverseError } from '@difm/commands';
+import { CommandRefusal, StaleInverseError } from '@difm/commands';
 import { ToolInputError } from '@jini-ai/core';
 import type { PdfFindMatch } from '@jini-ai/office/pdf';
-import { CommandRefusal as PdfRefusal, type PdfLibrary, type PdfSigningService } from '@jini-ai/office/pdf/signing';
+import {
+  CommandRefusal as PdfRefusal, StaleInverseError as PdfStaleInverse, type PdfLibrary, type PdfSigningService,
+} from '@jini-ai/office/pdf/signing';
 import {
   registerPdfAgentCommands as registerJiniAgentCommands, registerPdfCommands as registerJiniCommands,
   type PdfCommandDefinition, type PdfCommandPorts as JiniPorts, type PdfToolRegistry,
@@ -36,7 +38,7 @@ async function translated<T>(work: () => T | Promise<T>) {
 async function undoing(inverse: () => void | Promise<void>) {
   try { await inverse(); }
   catch (error) {
-    if (error instanceof PdfRefusal && error.code === 'CHANGED') throw new StaleInverseError(error.reason, { cause: error });
+    if (error instanceof PdfStaleInverse) throw new StaleInverseError(error.reason, { cause: error });
     throw hostError(error);
   }
 }
@@ -71,18 +73,6 @@ async function apply(definition: PdfCommandDefinition, input: unknown, caller: C
   return id === 'pdf.find_text' && caller.actor !== 'user' ? cutMatches(output as PdfFindMatch[]) : output;
 }
 
-/** The two screen-only writes keep the risk and hand-off this app gave them. */
-function screenOnly(definition: PdfCommandDefinition, library: Pick<PdfLibrary, 'entry'>) {
-  if (definition.id === 'pdf.export') {
-    return { risk: 'external' as const, approvalBinding: revisionBinding('1', 'pdf.export', definition.input,
-      (input) => JSON.stringify(library.entry(input as { id: string }) ?? null)) };
-  }
-  if (definition.id === 'pdf.signingEdit') {
-    return { risk: 'bulk' as const, humanStep: { reason: 'human-signature' as const,
-      hint: 'Open the PDF signing workspace to apply or clear the signing mark.', assistedBy: 'pdf.start_signing' } };
-  }
-}
-
 function hostBinding({ approvalBinding }: PdfCommandDefinition) {
   if (!approvalBinding) return;
   const { freshness, definitionVersion } = approvalBinding;
@@ -90,14 +80,11 @@ function hostBinding({ approvalBinding }: PdfCommandDefinition) {
     readRevision: (caller: CommandCaller, json: string) => translated(() => freshness.readRevision(caller as never, json)) } };
 }
 
-function hostCommand(definition: PdfCommandDefinition, library: Pick<PdfLibrary, 'entry'>) {
+function hostCommand(definition: PdfCommandDefinition) {
   const { approval, inverse } = definition;
   return command({
     ...definition,
-    // Jini reads every scanned page it is asked for.
-    description: definition.description.replace('; up to 8 new OCR pages per call', ''),
     approvalBinding: hostBinding(definition),
-    ...screenOnly(definition, library),
     ...(approval && { approval: (input: unknown, caller: CommandCaller) => translated(() => approval(input as never, caller as never)) }),
     ...(inverse && { inverse: (input: unknown, caller: CommandCaller) => {
       const record = inverse(input as never, caller as never);
@@ -110,8 +97,8 @@ function hostCommand(definition: PdfCommandDefinition, library: Pick<PdfLibrary,
   } as unknown as Parameters<typeof command>[0]);
 }
 
-function hostRegistry(registry: DesktopRegistry, library: Pick<PdfLibrary, 'entry'>): PdfToolRegistry {
-  return { register: (definition) => registry.register(hostCommand(definition as unknown as PdfCommandDefinition, library)) };
+function hostRegistry(registry: DesktopRegistry): PdfToolRegistry {
+  return { register: (definition) => registry.register(hostCommand(definition as unknown as PdfCommandDefinition)) };
 }
 
 export type PdfCommandPorts = Omit<JiniPorts, 'registry' | 'library' | 'canAccess' | 'signing'> & {
@@ -123,12 +110,12 @@ export type PdfCommandPorts = Omit<JiniPorts, 'registry' | 'library' | 'canAcces
 export function registerPdfCommands({ registry, library, visible, ...ports }: PdfCommandPorts) {
   const canAccess = (id: string, caller: CommandCaller) => caller.actor === 'user'
     || allowChatPdf({ scope: caller.chatScope, id, isShared: library.isShared, visible });
-  registerJiniCommands({ ...ports, library: countedLibrary(library), registry: hostRegistry(registry, library),
+  registerJiniCommands({ ...ports, library: countedLibrary(library), registry: hostRegistry(registry),
     canAccess: canAccess as JiniPorts['canAccess'] });
 }
 
 export function registerPdfAgentCommands({ registry, library, allowed, api }: {
   registry: DesktopRegistry; api: JiniPorts['api']; library: PdfLibrary; allowed: (id: string, caller: CommandCaller) => boolean;
 }) {
-  registerJiniAgentCommands({ api, library, registry: hostRegistry(registry, library), allowed: allowed as never });
+  registerJiniAgentCommands({ api, library, registry: hostRegistry(registry), allowed: allowed as never });
 }

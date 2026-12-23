@@ -8,11 +8,12 @@ import { test, type TestContext } from 'node:test';
 import { CommandRefusal, CommandRegistry, type Approval } from '@difm/commands';
 import type { LibraryItem, PdfListEntry } from '@difm/contracts';
 import { ToolInputError } from '@jini-ai/core';
+import { formatPdfSigningDate } from '@jini-ai/office/pdf';
 import { createNodePdf } from '@jini-ai/office/pdf/pdfjs-node';
-import { createPdfLibrary } from '@jini-ai/office/pdf/signing';
+import { createPdfLibrary, pdfMime } from '@jini-ai/office/pdf/signing';
 import { PDFDocument } from 'pdf-lib';
 import { createPdfSigning } from '../../adapters/pdf-signing.js';
-import { limitPdfFiles, maxCountedPdfBytes, maxPdfFileBytes, pdfMime } from '../../core/host-pdf.js';
+import { limitPdfFiles, maxCountedPdfBytes, maxPdfFileBytes } from '../../core/host-pdf.js';
 import type { DocumentLibrary } from '../../core/library-ports.js';
 import type { CommandCaller, DocumentChatScope } from '../command.js';
 import { registerPdfAgentCommands, registerPdfCommands } from './host.js';
@@ -76,7 +77,7 @@ async function setup(t: TestContext, approve: (card: Approval) => Promise<boolea
   const bytes = new Uint8Array(await doc.save());
   const file = path.join(folder, 'Outside.pdf');
   await writeFile(file, bytes);
-  return { registry, signing, cards, bytes, file, ...memory };
+  return { db, registry, signing, cards, bytes, file, ...memory };
 }
 
 test('an assistant path import asks first; the person\'s own import has no card', async (t) => {
@@ -124,7 +125,8 @@ test('export and signing edits stay for the screen only', async (t) => {
   for (const [command, input] of [['pdf.export', { id }], ['pdf.signingEdit', { id, revision: 0, change: { action: 'signer', signer: null } }]] as const) {
     await assert.rejects(s.registry.invoke(command, input, agent()), { code: 'HUMAN_REQUIRED' });
   }
-  assert.equal(s.registry.describe('pdf.export')!.risk, 'external');
+  assert.equal(s.registry.describe('pdf.export')!.risk, 'local-reversible');
+  assert.equal(s.registry.describe('pdf.export')!.humanStep?.reason, 'human-decision');
   assert.equal(s.registry.describe('pdf.signingEdit')!.humanStep?.reason, 'human-signature');
 });
 
@@ -177,4 +179,45 @@ test('Jini refusals arrive with this app\'s error type and code', async (t) => {
     assert.equal(error.message, '[INPUT] The signing draft changed. Reload it and try again.');
     return true;
   });
+});
+
+const ownerName = 'Sam Rivera';
+const otherName = 'Lee Chen';
+
+/** The owner's signature and signing date, then another signer's date boxes. */
+async function datedDraft(t: TestContext) {
+  const s = await setup(t);
+  const { id } = s.put({ bytes: s.bytes, shared: true });
+  s.db.prepare('INSERT INTO library_items VALUES (?)').run(id);
+  s.signing.adopt({ appearance: { kind: 'type', font: 'Allura', name: ownerName, initials: 'SR' } });
+  const boxes = [
+    { kind: 'signature', signer: ownerName }, { kind: 'date', signer: ownerName, label: 'Date signed' },
+    { kind: 'date', signer: otherName, label: 'Date of birth' }, { kind: 'date', signer: otherName, label: 'Start date' },
+    { kind: 'date', signer: otherName, label: 'Date signed' }, { kind: 'date', signer: otherName },
+  ] as const;
+  const fields = boxes.map((box, i) => ({ ...box, page: 1, x: 0.1, y: 0.1 + i * 0.1, width: 0.3, height: 0.05, required: false }));
+  const draft = await s.signing.update({ id, revision: 0, change: { action: 'add', fields } });
+  const texts = () => s.signing.state({ id }).draft.fields.map(({ value }) => value?.kind === 'text' ? value.text : undefined);
+  const fill = (index: number[], revision = draft.revision) => s.registry.invoke('pdf.fill_fields',
+    { id, revision, values: index.map((i) => ({ fieldId: draft.fields[i]!.id, value: '2001-02-03' })) }, agent());
+  return { ...s, id, draft, texts, fill };
+}
+
+test('a given date is taken for another signer\'s ordinary date, never for their signing date', async (t) => {
+  const s = await datedDraft(t);
+  for (const signingDate of [4, 5]) {
+    await assert.rejects(s.fill([2, signingDate]), { code: 'INPUT', message: /signing date/u });
+  }
+  assert.deepEqual(s.texts(), Array<undefined>(6).fill(undefined));
+  await s.fill([2, 3]);
+  const given = formatPdfSigningDate('2001-02-03');
+  assert.deepEqual(s.texts(), [undefined, undefined, given, given, undefined, undefined]);
+});
+
+test('signing dates only the owner\'s own signing date box', async (t) => {
+  const s = await datedDraft(t);
+  await s.registry.invoke('pdf.apply_saved_signature', { id: s.id, revision: s.draft.revision }, agent());
+  const [, owned, ...others] = s.texts();
+  assert.ok(owned);
+  assert.deepEqual(others, Array<undefined>(4).fill(undefined));
 });

@@ -1,4 +1,4 @@
-import { pdfDraftSource, pdfSignedSource } from '../../core/host-pdf.js';
+import { pdfDraftSource, pdfSignedSource } from '@jini-ai/office/pdf/signing';
 import type { CommandCaller, DocumentChatScope } from '../command.js';
 import type { VisibleDocument } from '../../core/library-ports.js';
 import { CommandRefusal } from '@difm/commands';
