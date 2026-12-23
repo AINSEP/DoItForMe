@@ -20,7 +20,6 @@ import type { HistoryUi } from './PastChats.js';
 import type { RedactDraft } from './chat-actions.js';
 import { useDesktopChatPane, type HeldMessage } from './ChatQueue.js';
 import type { ChatApprovalNotice } from './ChatApproval.js';
-import { noteInsertedText, notingInsertions, useNotingAgentControl } from './typed-mark.js';
 import type { ChatProgressLine } from './ChatProgress.js';
 import { LIBRARY_PANEL_ID } from '@difm/contracts';
 import { ChatSteps, ChatStepsStatus } from './ChatSteps.js';
@@ -76,8 +75,8 @@ export type ChatPanelUi<B extends ChatBridge, R> = PanelRoom & {
   DesktopChatSurfaces: ComponentType<{ transport: Transport; children: ReactNode; approvals?: ChatBridge['approvals']; conversationId?: string }>;
 };
 
-function agentRunContext({ selection }: ChatPaneRunContextInput, read: () => Context) {
-  return { model: selection.model, reasoning: selection.reasoning, ...read() };
+function agentRunContext({ selection, origin }: ChatPaneRunContextInput, read: () => Context) {
+  return { model: selection.model, reasoning: selection.reasoning, ...read(), origin };
 }
 
 function ChatNotices({ notices, ui }: { notices: (string | null)[]; ui: Pick<PanelRoom, 'useT'> }) {
@@ -115,7 +114,7 @@ function ChatTurnStatus<B extends ChatBridge, R>({ transport, busy, messages, ui
 function useComposeRequests(composer: { current: ChatPaneComposerHandle | null }) {
   useEffect(() => {
     const insert = (event: Event) => {
-      if (event instanceof CustomEvent && typeof event.detail === 'string') notingInsertions(composer).current?.insertText(event.detail);
+      if (event instanceof CustomEvent && typeof event.detail === 'string') composer.current?.insertText(event.detail);
     };
     window.addEventListener('difm:assistant-compose', insert);
     return () => window.removeEventListener('difm:assistant-compose', insert);
@@ -137,7 +136,6 @@ function AssistantPane<B extends ChatBridge, R>({ ui, useDiscovery, useCompose, 
   const { discoveryGroups, onDiscoverySelect, referencesOpen, closeReferences } = useDiscovery({ meeting, useT: ui.useT, openPage: ui.openPage, canChooseReferences: canChooseChatReferences(busy, session.loading) });
   useEffect(() => {
     if (!session.sample) return;
-    noteInsertedText(session.sample.prompt);
     session.clearSample();
   }, [session]);
   const fileAccess = ui.useAttachmentAccess({ bridge: files, conversationId });
@@ -145,11 +143,10 @@ function AssistantPane<B extends ChatBridge, R>({ ui, useDiscovery, useCompose, 
   const { composerHandle: composer, insertTranscript } = useComposerVoice<ChatPaneComposerHandle>();
   const voice = ui.useChatAudio({ bridge: audio, settings: audioSettings, active: !hidden && !session.loading,
     conversationId, listen, insert: insertTranscript });
-  const inserting = useMemo(() => notingInsertions(composer), [composer]);
-  const reviewError = ui.useMeetingReview({ review: meetingReview, conversationId, ready: !busy, composer: inserting });
+  const reviewError = ui.useMeetingReview({ review: meetingReview, conversationId, ready: !busy, composer });
   useCompose(composer);
   return <>
-    <ChatPane useTHook={ui.useT} useChatPaneHook={useDesktopChatPane} useChatPaneAgentControlHook={useNotingAgentControl} transport={transport} conversationId={conversationId ?? null}
+    <ChatPane useTHook={ui.useT} useChatPaneHook={useDesktopChatPane} transport={transport} conversationId={conversationId ?? null}
       redactUserText={redactChatCredentials}
       initialDraft={session.sample?.prompt} initialMessages={session.messages} onMessagesChange={session.setMessages} onActivityChange={onActivityChange}
       agents={agents} scanningAgents={inventory.loading} onRescanAgents={inventory.rescan}

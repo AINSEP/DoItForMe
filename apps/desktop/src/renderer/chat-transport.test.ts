@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
-import { it } from 'node:test';
+import { it, type TestContext } from 'node:test';
 import { EventType } from '@ag-ui/core';
 import { JSDOM } from 'jsdom';
 import type { ChatAgUiFrame } from '../contracts/chat-ag-ui.ts';
 import type { ChatBridge } from '../contracts/bridge.ts';
-import { noteComposerDraft, noteComposerSend, noteInsertedText, notingInsertions, notingPane } from '@difm/chat/react';
+import { useComposer, type UseComposerResult } from '@jini-ai/chat/react';
+import { act, createElement } from 'react';
 import { createChatTransport } from './chat-transport.ts';
 
 it('listens before IPC start resolves and delivers only the matching AG-UI reply', async (test) => {
@@ -122,46 +123,63 @@ async function marked(prompt: string, conversationId: string, context: Record<st
   return (await wire).typed === true;
 }
 
-it('marks only what the composer sent, once', async (test) => {
-  const dom = new JSDOM('', { url: 'http://localhost/#/chat' });
-  Object.assign(globalThis, { location: dom.window.location });
-  test.after(() => { Reflect.deleteProperty(globalThis, 'location'); dom.window.close(); });
-  const send = (conversationId: string, draft: string, sent = draft) => noteComposerSend({ conversationId, draft, sent });
+async function mountComposer(test: TestContext) {
+  const dom = new JSDOM('<main></main>', { url: 'http://localhost/#/chat' });
+  const globals = { window: dom.window, document: dom.window.document, location: dom.window.location, IS_REACT_ACT_ENVIRONMENT: true };
+  Object.assign(globalThis, globals);
+  const { createRoot } = await import('react-dom/client');
+  const root = createRoot(dom.window.document.querySelector('main')!);
+  type OriginComposer = UseComposerResult & Required<Pick<UseComposerResult, 'typeDraft' | 'restoreDraft' | 'readDraftOrigin'>>;
+  let composer!: OriginComposer;
+  function Composer() {
+    const draft = useComposer({});
+    const { typeDraft, restoreDraft, readDraftOrigin } = draft;
+    assert.ok(typeDraft && restoreDraft && readDraftOrigin);
+    composer = { ...draft, typeDraft, restoreDraft, readDraftOrigin };
+    return null;
+  }
+  test.after(async () => {
+    await act(async () => root.unmount());
+    for (const key of Object.keys(globals)) Reflect.deleteProperty(globalThis, key);
+    dom.window.close();
+  });
+  await act(async () => root.render(createElement(Composer)));
+  return {
+    change: (write: (draft: OriginComposer) => void) => act(async () => write(composer)),
+    send: (id: string) => marked(composer.draft, id, { origin: composer.readDraftOrigin() }),
+  };
+}
 
-  send('typed', ' Cut the filler. ');
-  assert.equal(await marked('Cut the filler.', 'typed'), true);
+it('marks the composer origin and keeps the same text sent by code unmarked', async (test) => {
+  const composer = await mountComposer(test);
+  await composer.change((draft) => draft.typeDraft('Cut the filler.'));
+  assert.equal(await composer.send('typed'), true);
   assert.equal(await marked('Cut the filler.', 'typed'), false, 'the same text sent by code afterwards');
+  assert.equal(await marked('Keep going.', 'follow', { origin: 'programmatic' }), false, 'a goal follow-up');
+  assert.equal(await marked('Delete the old notes.', 'agent', { origin: 'programmatic' }), false, 'an agent-control send');
 
-  send('follow', 'Keep going.');
-  assert.equal(await marked('Keep going.', 'follow', { appWritten: true }), false, 'a goal follow-up');
+  await composer.change((draft) => draft.typeDraft('My password is synthetic'));
+  await composer.change((draft) => draft.setDraft('My password is [hidden]', { keepOrigin: true }));
+  assert.equal(await composer.send('redacted'), true);
+});
 
-  send('redacted', 'My password is hunter2', 'My password is [hidden]');
-  assert.equal(await marked('My password is [hidden]', 'redacted'), true);
-
-  const sentByAgent: string[] = [];
-  const pane = notingPane({ sendPrompt: async (prompt: string) => { sentByAgent.push(prompt); }, composer: { setDraft: () => {} } } as never);
-  await pane.sendPrompt('Delete the old notes.');
-  assert.equal(await marked('Delete the old notes.', 'agent'), false, 'an agent-control send');
-
-  noteComposerDraft('');
-  pane.composer.setDraft('Always reply in French.');
-  send('set-draft', 'Always reply in French.');
-  assert.equal(await marked('Always reply in French.', 'set-draft'), false, 'a draft set by agent control');
-
-  noteComposerDraft('');
-  notingInsertions({ current: { insertText: () => {} } }).current?.insertText('Review this design.');
-  send('prefill', 'Review this design. Please.');
-  assert.equal(await marked('Review this design. Please.', 'prefill'), false, 'a prefilled draft');
-  noteComposerDraft('Look at this design.');
-  send('edited', 'Look at this design.');
-  assert.equal(await marked('Look at this design.', 'edited'), false, 'an edited prefilled draft');
-  noteComposerDraft('  ');
-  send('afresh', 'Review this design. My own words.');
-  assert.equal(await marked('Review this design. My own words.', 'afresh'), true, 'typed afresh after emptying the composer');
-  noteComposerDraft('');
-  send('restored', 'Look at this design.');
-  assert.equal(await marked('Look at this design.', 'restored'), false, 'a refused queued prefill put back in the draft');
-  noteInsertedText('');
-  send('empty', 'Plain words.');
-  assert.equal(await marked('Plain words.', 'empty'), true);
+it('keeps prefill edits and restored prefill unmarked until the composer is emptied', async (test) => {
+  const composer = await mountComposer(test);
+  await composer.change((draft) => draft.setDraft('Always reply in French.'));
+  assert.equal(await composer.send('set-draft'), false, 'a draft set by agent control');
+  await composer.change((draft) => draft.setDraft('Review this design.'));
+  assert.equal(await composer.send('prefill'), false, 'a prefilled draft');
+  await composer.change((draft) => draft.typeDraft('Look at this design.'));
+  assert.equal(await composer.send('edited'), false, 'an edited prefilled draft');
+  await composer.change((draft) => draft.typeDraft('  '));
+  await composer.change((draft) => draft.typeDraft('Still an edited prefill.'));
+  assert.equal(await composer.send('whitespace'), false, 'leaving spaces keeps the draft origin');
+  await composer.change((draft) => draft.setDraft(''));
+  await composer.change((draft) => draft.typeDraft('Review this design. My own words.'));
+  assert.equal(await composer.send('afresh'), true, 'typed afresh after emptying the composer');
+  await composer.change((draft) => draft.restoreDraft({ draft: 'Look at this design.', origin: 'programmatic' }));
+  assert.equal(await composer.send('restored'), false, 'a refused queued prefill put back in the draft');
+  await composer.change((draft) => draft.setDraft(''));
+  await composer.change((draft) => draft.typeDraft('Plain words.'));
+  assert.equal(await composer.send('empty'), true);
 });

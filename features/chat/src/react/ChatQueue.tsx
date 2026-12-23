@@ -7,10 +7,9 @@ import { nextTryTurn, type EngineFailure, type EngineFailureSource } from './eng
 import { createContext, useEffect, useContext, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useChatPane, type UseChatPaneOptions, type UseChatPaneResult } from '@jini-ai/chat/react/chat-pane';
 import { groupSurfaceUpdates } from '@difm/contracts';
-import { noteComposerDraft, noteComposerSend } from './typed-mark.js';
 import { MAX_CHAT_PROMPT_LENGTH } from '@difm/contracts';
 
-export type HeldMessage = { id: string; text: string };
+export type HeldMessage = Pick<UseChatPaneResult['queuedMessages'][number], 'id' | 'text' | 'origin'>;
 type QueueUi = Pick<HistoryUi, 'useT' | 'useI18n'>;
 type RetryUi = QueueUi & { readEngines?: () => Promise<readonly SetupEngine[]> };
 type Translate = ReturnType<QueueUi['useT']>;
@@ -53,7 +52,8 @@ function sendAgainWith({ pane, submitting, setSending, readContext }: SendingPor
     try {
       await current.conversation.sendMessage(turn.text, {
         agentId, attachments: turn.attachments, secretRedaction: turn.secretRedaction,
-        context: { model, reasoning, ...readContext(), appWritten: true },
+        // The app is sending this retry on the person's behalf, so it does not carry composer origin.
+        context: { model, reasoning, ...readContext(), origin: 'programmatic' },
       });
     } finally {
       submitting.current = false;
@@ -89,7 +89,7 @@ function useQueueControls({ messages, update, redact, readContext, goals, conver
     const { agentId, model, reasoning } = current.selection;
     try {
       // A held message keeps the mark it got when the person typed it; a goal follow-up never gets one.
-      const context = { model, reasoning, ...readContext(), ...(message.id === 'goal-follow-up' && { appWritten: true }) };
+      const context = { model, reasoning, ...readContext(), origin: message.origin };
       await current.conversation.sendMessage(message.text, { agentId, context,
         onAccepted: () => discard(message) });
     } finally {
@@ -117,30 +117,20 @@ function turnSize({ pane }: { pane: UseChatPaneResult }) {
   return joined.length;
 }
 
-type Scrub = NonNullable<UseChatPaneOptions['redactUserText']>;
-
-/** A retry resends an old turn, so only a fresh composer send is noted as typed. */
-function noteSend({ method, draft, conversationId, scrub }: { method: string; draft: string; conversationId: UseChatPaneOptions['conversationId']; scrub: Scrub }) {
-  if (method === 'retrySend' || !conversationId) return;
-  noteComposerSend({ conversationId, draft, sent: scrub({ text: draft.trim() }, {}).text });
-}
-
-function useProtectedSend(pane: UseChatPaneResult, redact: RedactDraft | undefined, conversationId: UseChatPaneOptions['conversationId'], scrub: Scrub) {
+function useProtectedSend(pane: UseChatPaneResult, redact: RedactDraft | undefined, conversationId: UseChatPaneOptions['conversationId']) {
   const latest = useRef({ pane, conversationId });
   latest.current = { pane, conversationId };
   const preparing = useRef(false);
   return async (method: 'send' | 'sendAsNewMessage' | 'retrySend') => {
     if (preparing.current) return;
     const draft = pane.composer.draft;
-    const note = (sent: string) => noteSend({ method, draft: sent, conversationId, scrub });
-    if (!draft.trim() || !redact) { note(draft); return pane[method](); }
+    if (!draft.trim() || !redact) return pane[method]();
     preparing.current = true;
     try {
       const safe = await redact(draft);
       const current = latest.current;
       if (current.conversationId !== conversationId || current.pane.composer.draft !== draft) return;
-      if (safe !== draft) flushSync(() => current.pane.composer.setDraft(safe));
-      note(safe);
+      if (safe !== draft) flushSync(() => current.pane.composer.setDraft(safe, { keepOrigin: true }));
       await latest.current.pane[method]();
     } catch (error) {
       // The draft remains available for a retry if the local bridge was interrupted.
@@ -170,9 +160,7 @@ export function useDesktopChatPane(options: UseChatPaneOptions): UseChatPaneResu
   const size = turnSize({ pane });
   const setDraftSize = queue?.setDraftSize;
   useEffect(() => { setDraftSize?.(size); }, [size, setDraftSize]);
-  const { draft } = pane.composer;
-  useEffect(() => { noteComposerDraft(draft); }, [draft]);
-  const protectedSend = useProtectedSend(pane, queue?.redact, options.conversationId, redact);
+  const protectedSend = useProtectedSend(pane, queue?.redact, options.conversationId);
   const messages = useMemo(() => groupSurfaceUpdates({ messages: pane.conversation.messages }), [pane.conversation.messages]);
   if (!queue) return { ...pane, conversation: { ...pane.conversation, messages } };
   queue.pane.current = pane;
@@ -182,7 +170,7 @@ export function useDesktopChatPane(options: UseChatPaneOptions): UseChatPaneResu
     sendAsNewMessage: () => protectedSend('sendAsNewMessage'), retrySend: () => protectedSend('retrySend'),
     sendBlocker: blocked ? null : pane.sendBlocker,
     conversation: { ...pane.conversation, messages, cancel: () => {
-      const held = pane.queuedMessages.map(({ id, text }) => ({ id, text }));
+      const held = pane.queuedMessages.map(({ id, text, origin }) => ({ id, text, origin }));
       if (held.length) {
         queue.update((current) => [...current, ...held]);
         pane.cancelQueued();
