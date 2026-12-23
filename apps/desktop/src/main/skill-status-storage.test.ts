@@ -1,0 +1,45 @@
+import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
+import { test } from 'node:test';
+import { initializeTrash } from './composition/bridges/admin-storage.ts';
+import { openChatDatabase } from './composition/bridges/chat-adapters.ts';
+import { sqliteClient, sqliteTransaction } from './sqlite-client.ts';
+
+void test('skill status looks up only a completed reply from the requested live chat', async (t) => {
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  const { conversations } = openChatDatabase({
+    userData: '', db, client: sqliteClient({ db, file: ':memory:' }), sqliteTransaction,
+    upgrades: () => [], isBrowserTool: () => false, liveChat: "ai_chats.id != 'hidden-chat'",
+    initializeTrash,
+  });
+  await conversations.ensure({ id: 'fixture-chat' });
+  const add = db.prepare(`INSERT INTO ai_chat_messages
+    (id, conversation_id, role, content, run_id, run_status, position, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, 1)`);
+  const samples = process.env.DIFM_BENCH_SKILL_STATUS ? 8_000 : 4;
+  const content = 'Synthetic transcript text. '.repeat(160);
+  for (let position = 0; position < samples; position++) {
+    const user = position % 2 === 0;
+    add.run(`message-${position}`, 'fixture-chat', user ? 'user' : 'assistant',
+      content, user ? null : `run-${position}`, user ? null : 'succeeded', position);
+  }
+  add.run('cancelled', 'fixture-chat', 'assistant', '', 'cancelled', 'canceled', samples);
+  await conversations.ensure({ id: 'hidden-chat' });
+  add.run('hidden-user', 'hidden-chat', 'user', '', null, null, 0);
+  add.run('hidden-reply', 'hidden-chat', 'assistant', '', 'hidden-run', 'succeeded', 1);
+  const reference = { conversationId: 'fixture-chat', runId: `run-${samples - 1}` };
+  assert.equal(conversations.completedReplyRun(reference), reference.runId);
+  assert.equal(conversations.completedReplyRun({ ...reference, runId: 'old', replyId: `message-${samples - 1}` }), reference.runId);
+  assert.equal(conversations.completedReplyRun({ ...reference, runId: 'cancelled' }), null);
+  assert.equal(conversations.completedReplyRun({ conversationId: 'hidden-chat', runId: 'hidden-run' }), null);
+  if (!process.env.DIFM_BENCH_SKILL_STATUS) return;
+  for (let trial = 0; trial < 5; trial++) {
+    const start = performance.now();
+    const transcript = await conversations.loadMessages(reference);
+    assert.equal(transcript.find(({ runId }) => runId === reference.runId)?.runId, reference.runId);
+    const baseline = performance.now() - start;
+    const lookupStart = performance.now();
+    assert.equal(conversations.completedReplyRun(reference), reference.runId);
+    t.diagnostic(`Status lookup with ${samples} messages, baseline ${baseline.toFixed(2)} ms, new ${(performance.now() - lookupStart).toFixed(2)} ms`);
+  }
+});
