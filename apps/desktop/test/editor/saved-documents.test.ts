@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { it, type TestContext } from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
 import * as React from 'react';
-import { bindEmbeddedEditors } from '../../../../features/views-design/src/adapters/views/embedded.ts';
-import { openEditorDom, type EditorElement } from './editor-test-dom.ts';
+import { bindEmbeddedEditors } from '@difm/views-design/adapters';
+import { openEditorDom, type EditorElement } from '../../src/renderer/editor-test-dom.ts';
 import { savedReport, savedReportLibraryId } from './saved-documents.fixture.ts';
 
 const address = { id: 'item' };
@@ -39,7 +39,7 @@ type Handle = { read(): { html: string; revision: number } };
 
 async function mount(test: TestContext, html: string, readOnly = false) {
   const { document, root } = await openEditorDom(test);
-  const { WordProcessor } = await import('@difm/editor');
+  const { WordProcessor } = await import('@jini-ai/office/docs/tiptap');
   const handle = React.createRef<Handle>();
   const changed = test.mock.fn((_html: string) => {});
   await React.act(async () => root.render(React.createElement(WordProcessor, {

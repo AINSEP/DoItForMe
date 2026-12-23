@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { RichTextEditor } from '@difm/editor';
+import { RichTextEditor } from '@jini-ai/canvas/document-editor';
 import type { NotesOperations } from '@difm/contracts';
 import type { NotesUi } from './ports.js';
-import '@difm/editor/style.css';
+import '@jini-ai/canvas/document-editor/style.css';
 import './notes.css';
 
 export function TaskArtifactDraft({ artifact, bridge, close, ui }: { artifact: { id: string; content: string; kind: string }; bridge: NotesOperations; close(): void; ui: NotesUi }) {

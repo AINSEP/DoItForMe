@@ -54,10 +54,6 @@
       "jini": "@jini-ai/ui sortable (#236)"
     },
     {
-      "path": "packages/editor",
-      "jini": "queued Jini move (rich-text editor)"
-    },
-    {
       "path": "packages/commands",
       "jini": "@jini-ai/core createToolRegistry (queued Jini move for previews/undo)"
     },

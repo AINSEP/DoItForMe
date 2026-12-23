@@ -1,11 +1,11 @@
 import { useRef, useState } from 'react';
-import { RichTextEditor } from '@difm/editor';
+import { RichTextEditor } from '@jini-ai/canvas/document-editor';
 import type { NotesOperations, NotesMutation } from '@difm/contracts';
 import type { Note, NoteDraft, NoteLink } from '@jini-ai/office/notes';
 import { Backlinks } from './Backlinks.js';
 import { NoteLinks } from './NoteLinks.js';
 import type { NotesUi } from './ports.js';
-import '@difm/editor/style.css';
+import '@jini-ai/canvas/document-editor/style.css';
 import './notes.css';
 
 export type EditorProps = { bridge: NotesOperations; ui: NotesUi; note?: Note; initial?: NoteDraft; onSaved(input: Note, state: { dirty: boolean }): void; onRemoved(): void; onEdit?(): void };
