@@ -83,5 +83,10 @@
     "file": "apps/desktop/vite.config.mts",
     "from": "excalidraw's fonts (except the 12 mb cjk set) are served from the app instead of a cdn the csp blocks.",
     "to": "the renderer used to serve excalidraw fonts locally because its cdn was blocked. slides still embed data: fonts in their previews."
+  },
+  {
+    "file": "features/admin/src/adapters/run-activity.ts",
+    "from": "jini cuts both texts at this length before it knows the saved secrets. the word at a cut can be part of one that no longer matches, so it is dropped here, also where the same text is repeated in the reason.",
+    "to": "jini cuts both texts to length. the host gives its lifecycle the saved secrets, so it masks them first and drops the word broken at a cut. no second cut-word pass is needed here."
   }
 ]

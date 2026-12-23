@@ -151,6 +151,9 @@ function safeText(run?: LiveRun) {
   return run.overflow ? 'The reply exceeded the display limit.' : redactSecrets({ input: run.text });
 }
 
+/** Jini cuts both texts to length. The host gives its lifecycle the saved secrets, so it masks them first and drops
+ *  the word broken at a cut. No second cut-word pass is needed here. */
+
 /** A failed run is stored with Jini's evidence: exit code, signal, vendor message and a bounded, redacted
  *  stderr tail, never the raw output. Those lines can quote an account or a number, so both are removed too. */
 function scrubFailure<T>(value: T) {
