@@ -10,7 +10,7 @@ import path from 'node:path';
 import { cycleFindings, scanBoundaries } from './lib/guard-boundaries.mjs';
 import { scanLint } from './lib/guard-lint.mjs';
 import { compareDebt, exactRenames } from './lib/guard-ratchet.mjs';
-import { git } from './lib/guard-source.mjs';
+import { git, sourceFiles } from './lib/guard-source.mjs';
 import { rewordingsFile, scanWhy } from './lib/guard-why.mjs';
 
 const root = mkdtempSync(path.join(os.tmpdir(), 'difm-guard-fixtures-'));
@@ -320,8 +320,10 @@ function toolsBoundary() {
 }
 
 function pluginBoundary() {
-  const file = 'plugins/regular/sample/index.ts';
-  const target = '../../../apps/desktop/src/renderer/page.ts';
+  const file = 'plugins/sample.ts';
+  const target = '../apps/desktop/src/renderer/page.ts';
+  put(file, 'import { page } from "' + target + '";');
+  assert.ok(sourceFiles(root).includes(file));
   const trusted = pluginAppImports(file, 'import type { Page } from "' + target + '";');
   const actual = pluginAppImports(file, 'import { page } from "' + target + '";');
   assert.equal(trusted.length, 1);
