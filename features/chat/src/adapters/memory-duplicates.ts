@@ -1,5 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { MemoryInputError, type Memory } from '@difm/memory';
+import { memoryDuplicateMessage, memoryRestoreFailure } from '../core/memory-i18n.js';
 import type { ChatSqliteTransaction } from './sqlite-port.js';
 
 type Draft = Parameters<Memory['create']>[0];
@@ -24,11 +25,24 @@ export function memoryDuplicates(db: DatabaseSync) {
       if (entry.id !== exclude && (entry.text === text || (key && wording(entry.text) === key))) return entry;
     }
   }
-  return { find, get: (id: string) => byId.get(id) as (Saved & Pick<Draft, 'kind'>) | undefined };
+  const restore = db.prepare(`
+    WITH input AS (SELECT CASE WHEN json_valid(?) THEN json_insert(?, '$.conversation_id', '') END AS payload)
+    SELECT payload, json_extract(payload, '$.text') AS text, json_extract(payload, '$.kind') AS kind,
+      json_extract(payload, '$.conversation_id') AS conversationId FROM input
+  `);
+  return {
+    find,
+    get: (id: string) => byId.get(id) as (Saved & Pick<Draft, 'kind'>) | undefined,
+    prepareRestore: (snapshot: string | null) => {
+      const row = restore.get(snapshot, snapshot) as (Draft & { payload: string | null }) | undefined;
+      if (!row?.payload || typeof row.text !== 'string') throw new Error(memoryRestoreFailure);
+      if (find(row)) throw new MemoryInputError(memoryDuplicateMessage);
+      return row.payload;
+    },
+  };
 }
 
 type Ports = { memory: Memory; duplicates: ReturnType<typeof memoryDuplicates>; db: DatabaseSync; sqliteTransaction: ChatSqliteTransaction };
-const duplicateMessage = 'An equivalent memory already exists in this scope.';
 
 function saveExisting({ memory, duplicates }: Ports, draft: Draft) {
   const text = draft.text.replace(/\r\n?/gu, '\n').trim();
@@ -48,6 +62,7 @@ export function withMemoryDuplicateWrites(ports: Ports) {
   }
   return {
     ...memory,
+    prepareRestore: duplicates.prepareRestore,
     create: (draft: Draft) => write(() => saveExisting(ports, draft)),
     propose: (input: Parameters<Memory['propose']>[0]) => write(() => memory.propose(input)),
     edit: (draft: Parameters<Memory['edit']>[0]) => write(() => {
@@ -55,13 +70,13 @@ export function withMemoryDuplicateWrites(ports: Ports) {
       const next = { ...draft, conversationId: draft.conversationId ?? current?.scope };
       const duplicate = duplicates.find(next, draft.id);
       if (duplicate && (!current || current.kind !== next.kind || current.scope !== (next.conversationId ?? '') ||
-        wording(current.text) !== wording(next.text))) throw new MemoryInputError(duplicateMessage);
+        wording(current.text) !== wording(next.text))) throw new MemoryInputError(memoryDuplicateMessage);
       memory.edit(draft);
     }),
     decide: (input: Parameters<Memory['decide']>[0]) => write(() => {
       const current = input.accept ? duplicates.get(input.id) : undefined;
       if (current?.state === 'candidate' && duplicates.find({ ...current, conversationId: current.scope }, current.id)?.state === 'accepted') {
-        throw new MemoryInputError(duplicateMessage);
+        throw new MemoryInputError(memoryDuplicateMessage);
       }
       memory.decide(input);
     }),

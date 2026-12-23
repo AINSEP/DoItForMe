@@ -12,7 +12,7 @@ export function wireDesktopMemory({ db, now, newId, changed, trash }: {
   db: DatabaseSync; trash: TrashService; now: () => number; newId: () => string; changed: () => void;
 }) {
   const memory = openChatMemory({ db, now, newId, sqliteTransaction });
-  bindMemoryTrash({ db, trash, changed });
+  bindMemoryTrash({ db, trash, changed, prepareRestore: memory.prepareRestore });
   let policy: MemoryProposalPolicy | undefined;
   return {
     digest: memory.digest,

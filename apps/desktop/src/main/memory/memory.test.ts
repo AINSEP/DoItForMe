@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
+import { createTrashService } from '../composition/bridges/admin-storage.ts';
+import { bindMemoryTrash } from '../composition/bridges/admin-trash-workspace.ts';
 import { openChatMemory } from '../composition/bridges/chat-adapters.ts';
 import { sqliteTransaction } from '../sqlite-client.ts';
 
@@ -65,4 +67,24 @@ test('budget usage matches the global digest without marking rows used', () => {
   assert.match(digest.split('\n')[2] ?? '', /This entry comes first\./u);
   assert.doesNotMatch(digest, /Entry 0 has extra details/u);
   assert.equal(memory.search({ query: 'entry 0 extra details' }).length, 1);
+});
+
+test('restoring a trashed memory checks for an equivalent entry in its original scope', () => {
+  using db = new DatabaseSync(':memory:');
+  const memory = openMemory(db);
+  const changed = () => {};
+  const trash = createTrashService({ db, retention: () => 'never', changed });
+  bindMemoryTrash({ db, trash, changed, prepareRestore: memory.prepareRestore });
+  const draft = { kind: 'fact', text: 'Use red notebooks.', conversationId: 'project-chat' } as const;
+  const original = memory.create(draft);
+  trash.move('memory', [original.id], { actor: 'user' });
+  const [item] = trash.list();
+  assert.ok(item);
+  const replacement = memory.create({ ...draft, text: 'USE RED NOTEBOOKS!' });
+  assert.equal(trash.restore([item.id]).failed.length, 1);
+  assert.equal(memory.summary().saved, 1);
+  memory.delete(replacement);
+  assert.deepEqual(trash.restore([item.id]).completed, [item.id]);
+  assert.equal(memory.search({ query: 'red notebooks' }).length, 0);
+  assert.equal(memory.search({ query: 'red notebooks', conversationId: 'project-chat' })[0]?.id, original.id);
 });

@@ -23,7 +23,7 @@ function visibleDigest(text: string) {
   return visible.length && safeMemoryText(digest) === digest ? digest : '';
 }
 
-function withVaultRedaction(memory: Memory, readGlobalDigest: () => string) {
+function withVaultRedaction(memory: ReturnType<typeof withMemoryDuplicateWrites>, readGlobalDigest: () => string) {
   const safe = <T extends { text: string }>(entry: T): T => ({ ...entry, text: safeMemoryText(entry.text) });
   return {
     ...memory,

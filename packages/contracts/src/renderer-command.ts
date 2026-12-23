@@ -1,6 +1,4 @@
 import type { MemorySummary } from '@difm/memory/model';
-
-export type MemoryRecallSummary = MemorySummary & { recall: { used: number; limit: number } };
 import type { BrowserAccess } from './browser-access.js';
 import type { StickiesPage, StickyNote, stickiesListInput, stickyCreateInput, stickyId, stickyMoveInput, stickyPatch, stickyWindowBounds } from './stickies.ts';
 import type { MemorySnapshot } from './diagnostics-memory.ts';
@@ -52,6 +50,8 @@ type ViewOperation<Type extends ViewRequest['type'], Discriminated extends boole
   [Discriminated extends true ? Extract<ViewRequest, { type: Type }> : Omit<Extract<ViewRequest, { type: Type }>, 'type'>,
     ViewReply<Extract<ViewRequest, { type: Type }>>];
 type CanvasPlacement = { id: string; x: number; y: number; w: number; h: number };
+
+export type MemoryRecallSummary = MemorySummary & { recall: { used: number; limit: number } };
 
 type RendererCommands = {
   'diagnostics.page.reload': [Record<string, never>, { requested: true }];

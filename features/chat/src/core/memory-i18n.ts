@@ -1,4 +1,6 @@
 export const memoryRecallUsage = 'Default chat recall uses {used} of {limit} characters';
+export const memoryDuplicateMessage = 'An equivalent memory already exists in this scope.';
+export const memoryRestoreFailure = 'This memory could not be restored.';
 
 export const memoryEs = {
   'Edit memory': 'Editar recuerdo',
