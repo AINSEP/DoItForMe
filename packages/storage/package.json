@@ -9,5 +9,8 @@
       "default": "./transaction.mjs"
     }
   },
+  "dependencies": {
+    "@jini-ai/db": "0.7.47"
+  },
   "files": ["transaction.mjs", "transaction.d.mts"]
 }

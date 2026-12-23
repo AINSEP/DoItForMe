@@ -1408,7 +1408,11 @@ importers:
         specifier: 5.9.3
         version: 5.9.3
 
-  packages/storage: {}
+  packages/storage:
+    dependencies:
+      '@jini-ai/db':
+        specifier: 0.7.47
+        version: 0.7.47(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
 
   plugins/agent/difm-calendar:
     dependencies:
