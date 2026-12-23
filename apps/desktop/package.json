@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "node --disable-warning=ExperimentalWarning scripts/launch-dev.ts web",
     "desktop": "node --disable-warning=ExperimentalWarning scripts/launch-dev.ts desktop",
-    "build:web": "pnpm run prebuild:main && node --disable-warning=ExperimentalWarning scripts/clean.ts dist/agent-plugins && node scripts/bundle-agent-plugins.ts && node scripts/bundle-browser-companion.ts && tsc -p tsconfig.web.json",
+    "build:web": "pnpm run prebuild:main && node --disable-warning=ExperimentalWarning scripts/clean.ts dist/agent-plugins && node scripts/bundle-agent-plugins.ts && node scripts/bundle-browser-companion.ts && tsc -p tsconfig.web.json && vite build",
     "start": "pnpm run build && electron .",
     "build": "pnpm run build:main && pnpm run build:renderer && tsc -p tsconfig.main.json",
     "build:main": "pnpm run prebuild:main && node --disable-warning=ExperimentalWarning scripts/clean.ts dist/main dist/contracts dist/features dist/agent-plugins && node scripts/bundle-agent-plugins.ts && node scripts/bundle-browser-companion.ts && tsc -p tsconfig.main.json && node scripts/build-preload.ts",

@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { chatRun, maxMessageAttachments, pluginId, type ChatFailureReporter, type ChatRunCaller } from '@difm/contracts';
 import { defineCommand, jsonOutput } from '@difm/commands';
 import type { startDesktopMessaging } from '../adapters/messaging.ts';
-import { partialDelivery, prepareMessageFiles, readApprovedFiles, sendMessageFiles, type MessageFileSource, type PreparedFile } from './message-files.ts';
+import { listFiles, partialDelivery, prepareMessageFiles, readApprovedFiles, sendMessageFiles, type MessageFileSource, type PreparedFile } from './message-files.ts';
 
 const command = defineCommand<ChatRunCaller>();
 export type ApproveSend = (input: {
@@ -33,8 +33,7 @@ export async function sendTarget({ messaging, files }: Pick<SendPorts, 'messagin
 }
 
 export function approvalArguments({ target, text, prepared }: { target: Target; text: string; prepared: readonly PreparedFile[] }) {
-  // One line per file: the card folds multi-line values, which would hide which files go out.
-  const listed = prepared.map(({ name, mime, size }) => `${name} (${mime.split('/')[1]!.toUpperCase()}, ${Math.max(1, Math.round(size / 1024))} KB)`);
+  const listed = listFiles(prepared);
   return { channel: target.name, account: target.account, recipient: target.peer.chatId, text, ...(listed.length ? { files: listed } : {}) };
 }
 

@@ -3,6 +3,7 @@ import { catalogCleanupFailure, catalogModelSelectionFailure } from './failure.m
 // engine, types prompts, confirms approval cards when the scenario allows it, and waits for idle.
 import path from 'node:path';
 import { pollApproval } from './turn-approval.mjs';
+import { runOwnerSetup } from './owner-setup.mjs';
 import { engineId, inventoryModel, requestedSelection, waitForEngine } from './preflight.mjs';
 
 const ENGINE_LABEL = { claude: 'Claude Code', codex: 'Codex CLI', agy: 'Gemini (agy)', opencode: 'OpenCode' };
@@ -302,8 +303,15 @@ async function surfaceAction(state, step) {
   return true;
 }
 
-async function prepareStep(state, step, index) {
+async function ownerSteps(state, step, index) {
   if (step.ownerCheckpoint) await state.ownerCheckpoint(step.ownerCheckpoint, index);
+  if (!step.ownerSetup) return false;
+  await runOwnerSetup(step.ownerSetup);
+  return true;
+}
+
+async function prepareStep(state, step, index) {
+  if (await ownerSteps(state, step, index)) return true;
   if (await state.beforeTurn?.(step, index)) return true;
   if (await surfaceAction(state, step)) return true;
   if (!step.engine && !step.newChat) return fixtureAction(state, step);

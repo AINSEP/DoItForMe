@@ -112,7 +112,8 @@ type CommandSpec<C extends Caller, I extends z.ZodType, O extends z.ZodType> = {
   approvalBinding?: ApprovalBinding<C>;
   serialize?: SerializeCommand;
   approvalCopy?: ApprovalCopy;
-  approval?: (input: z.output<I>, caller: C) => ApprovalPreview | Promise<ApprovalPreview>;
+  /** Undefined keeps the plain card for this input. */
+  approval?: (input: z.output<I>, caller: C) => ApprovalPreview | undefined | Promise<ApprovalPreview | undefined>;
   selectBrowserAccess?: (input: z.output<I>, access: BrowserAccess, caller: C) => z.output<I>;
   riskFor?: (input: z.output<I>, caller: C) => Risk;
   approvalDetails?: (input: z.output<I>, caller: C) => unknown;
@@ -212,7 +213,7 @@ export type Command<C extends Caller> = {
     selectBrowserAccess?: (value: BrowserAccess) => void;
     needsApprovalForInput?: boolean;
     requiresRendererApproval?: true;
-    approval?: () => ApprovalPreview | Promise<ApprovalPreview>;
+    approval?: () => ApprovalPreview | undefined | Promise<ApprovalPreview | undefined>;
     /** Resolves the reviewed description and payload asynchronously, for example a priced quote. */
     quote?: () => Promise<{ description: string; payload: unknown }>;
     apply: (reviewedTargets?: readonly Target[]) => Promise<{ output: unknown; inverse?: Inverse }>;

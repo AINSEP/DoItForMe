@@ -19,7 +19,7 @@ function sendableItem(source: MessageFileSource, { id, granted }: { id: string; 
   const item = source.item(id);
   if (!item) throw refuse('A Library file is unavailable.');
   if (!item.shared && !granted.includes(id)) throw refuse('A file is private. Ask the user to share it with the assistant or attach it to this chat.');
-  if (!fileName.test(item.name)) throw refuse('A file name cannot be sent on a chat channel. Rename it first.');
+  if (!fileName.test(item.name)) throw refuse('A file name cannot be sent. Rename it first.');
   const mime = item.name.toLowerCase().endsWith('.csv') ? 'text/csv' : item.mime;
   if (!(channelAttachmentTypes as readonly string[]).includes(mime)) throw refuse(`${item.name} is not a PDF, CSV or PNG file.`);
   if (!item.size || item.size > maxChannelAttachmentBytes) throw refuse(`${item.name} is empty or larger than 256 KB.`);
@@ -35,6 +35,19 @@ export function prepareMessageFiles(source: MessageFileSource, { ids, runId }: {
     if (!bytes?.length || bytes.length > maxChannelAttachmentBytes) throw refuse(`${item.name} could not be read within the size limit.`);
     return { id, ...item, size: bytes.length, sha256: sha256(bytes) };
   }));
+}
+
+/** One line per file: the card folds multi-line values, which would hide which files go out. */
+export function listFiles(files: readonly PreparedFile[]) {
+  return files.map(({ name, mime, size }) => `${name} (${mime.split('/')[1]!.toUpperCase()}, ${Math.max(1, Math.round(size / 1024))} KB)`);
+}
+
+/** The same checks and the same hash comparison for any other route a Library file leaves by. */
+export function bindOutgoingFiles(source: MessageFileSource, report?: ChatFailureReporter) {
+  return async (input: { ids: readonly string[]; runId: string }) => {
+    const prepared = await prepareMessageFiles(source, input);
+    return { listed: listFiles(prepared), read: () => readApprovedFiles(source, prepared, report) };
+  };
 }
 
 /** Reads each approved file once. The returned bytes are the ones that were compared, so they are the ones to send. */

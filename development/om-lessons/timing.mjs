@@ -299,10 +299,7 @@ async function mountedMedia(page) {
     return found.items.find((row) => row.name === name)?.id;
   }, name);
   assert(id);
-  const readSelection = () => page.evaluate(async () => {
-    const { capturePageContext } = await import('/composition/page-context.ts');
-    return capturePageContext({}).selection;
-  });
+  const readSelection = () => page.evaluate(() => window.difmHarness.capturePageContext({}).selection);
   const tile = page.getByRole('button', { name: new RegExp(name, 'u') });
   await tile.waitFor();
   assert.equal(await readSelection(), undefined);

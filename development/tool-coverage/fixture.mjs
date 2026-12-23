@@ -144,9 +144,9 @@ async function runTurn({ page, host, root, work, context = {}, says = '' }) {
         recordApproval(event);
         if (event.type === 'CUSTOM' && event.name === 'difm.open-page') location.hash = '/' + event.value;
         if (event.type === 'CUSTOM' && event.name === 'difm.live-document') {
-          live.push(import('/live-document.ts').then(({ answerLiveDocument }) => answerLiveDocument({
+          live.push(window.difmHarness.answerLiveDocument({
             token: event.value, bridge: window.difm.chat, editorHash: location.hash, signal: AbortSignal.timeout(10_000),
-          })));
+          }));
         }
       }
     }

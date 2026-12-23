@@ -14,7 +14,7 @@ const esc = (s) => String(s ?? '').replace(/\|/g, '\\|').replace(/\s+/g, ' ').tr
 
 export function hasFailingOutcome({ attempts, rows = [], failIndividualAttempts }) {
   return rows.some(({ status }) => status === 'fail') ||
-    attempts.some(({ status }) => ['error', 'unverified', 'not-runnable'].includes(status) || (failIndividualAttempts && status === 'fail'));
+    attempts.some(({ status }) => ['error', 'unverified', 'not-runnable', 'setup-failed'].includes(status) || (failIndividualAttempts && status === 'fail'));
 }
 
 export function aggregate(attempts) {
@@ -77,7 +77,7 @@ function previousRun({ dir, startedAt, tier }) {
 }
 
 const RANK = { pass: 4, flaky: 3, 'owner-required': 2, fail: 1 };
-const NO_EVIDENCE = ['unverified', 'error', 'not-runnable'];
+const NO_EVIDENCE = ['unverified', 'error', 'not-runnable', 'setup-failed'];
 
 function changeLabel(before, row) {
   if (['pass', 'flaky'].includes(before.status) && NO_EVIDENCE.includes(row.status)) {
@@ -131,7 +131,7 @@ function reportText({ date, tier, startedAt, options, runDir, rows, attempts, co
     '',
     `Run started ${startedAt}. Options: \`${options}\`. Run folder (screenshots, logs, data dir): \`${runDir}\`.`,
     '',
-    `**${rows.length} case/engine pairs: ${count('pass')} pass, ${count('fail')} fail, ${count('flaky')} flaky, ${count('error')} error, ${count('unverified')} unverified, ${count('not-runnable')} not runnable, ${count('skipped')} skipped, ${count('owner-required')} owner-required.**`,
+    `**${rows.length} case/engine pairs: ${count('pass')} pass, ${count('fail')} fail, ${count('flaky')} flaky, ${count('error')} error, ${count('unverified')} unverified, ${count('not-runnable')} not runnable, ${count('setup-failed')} setup failed, ${count('skipped')} skipped, ${count('owner-required')} owner-required.**`,
     '',
     '| Case | Page | Engine | Result | Pass rate | Errors | Unverified | Time (s, median) | Failed tools | Efficiency | Known 404 | Approvals | Notes |',
     '|---|---|---|---|---|---|---|---|---|---|---|---|---|',
