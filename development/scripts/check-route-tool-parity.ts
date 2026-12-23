@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { dialogKeys, dialogSources } from './dialog-inventory.ts';
 import { analyzeContracts, walk } from './parity-inventory.ts';
 import { legacyAliases } from '../../apps/desktop/src/main/commands/aliases.ts';
+import { registerDeckCommands, registerSlideReview } from '../../features/documents/src/tools/index.ts';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const app = 'apps/desktop/src/';
@@ -97,8 +98,20 @@ function ipcRoutes() {
   return entries;
 }
 
+/** The deck commands come from the Slides engine, so they are read by registering them rather than from source. */
+function addDeckCommands(visible: Set<string>, hidden: Set<string>) {
+  const registry: Parameters<typeof registerSlideReview>[0]['registry'] = {
+    register: ({ info }) => { (info.uiOnly ? hidden : visible).add(info.id); },
+  };
+  const unused = {} as never;
+  registerDeckCommands({ registry, store: unused, assets: unused, documents: unused, renderer: unused, exportFile: unused,
+    presentations: unused, navigate: unused, setWorkspace: unused });
+  registerSlideReview({ registry, store: unused, documents: unused, renderer: unused, markups: unused });
+}
+
 function commandIds() {
   const { visible: commands, hidden } = inventory.toolVisibility(candidates);
+  addDeckCommands(commands, hidden);
   // These are live A2UI/diagnostics bridges rather than feature action definitions.
   for (const id of ['assistant_render_ui', 'tool_gaps_list']) commands.add(id);
   walk(source('plugins/agent/browser-tab/protocol.mjs'), (node) => {

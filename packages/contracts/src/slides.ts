@@ -1,12 +1,13 @@
 import {
   deckAddSlide as engineAddSlide, deckCreate as engineCreate, deckMoveTo as engineMoveTo, deckPreview as enginePreview,
-  deckUpdateSlide as engineUpdateSlide, libraryAsset, slideContent as engineContent, slidePatch as enginePatch,
+  deckUpdateSlide as engineUpdateSlide, libraryAsset, chartSource, deckApplyTheme, deckDuplicateSlide, deckExport, deckGet,
+  deckMoveSlide, deckRemoveSlide, deckRename, deckSetStyle, deckUndo, slideContent as engineContent, slidePatch as enginePatch,
 } from '@jini-ai/office/slides';
 import { z } from 'zod';
 
 export {
   blankSlide, chartSource, deckAddress, deckApplyTheme, deckCapture, deckDuplicateSlide, deckExport, deckExportMime,
-  deckExportName, deckGet, deckMarkupSave, deckMoveSlide, deckPresent, deckRemoveSlide, deckRename, deckRequest,
+  deckExportName, deckGet, deckMarkupSave, deckMoveSlide, deckPresent, deckRemoveSlide, deckRename,
   deckSaved, deckSetStyle, deckStyle, deckStylePatch, deckTheme, deckTitle, deckUndo, defaultDeckStyle, escapeHtml, htmlSlide,
   isHtmlDeck, libraryAsset, libraryRefs, maxChromeHtml, maxSlideHtml, slideLayout, slideSize,
 } from '@jini-ai/office/slides';
@@ -33,3 +34,24 @@ export const deckMoveTo = engineMoveTo.extend({ position });
 export const deckUpdateSlide = engineUpdateSlide.extend({ patch: slidePatch });
 export const deckPreview = enginePreview.extend({ draft: slideContent.optional() });
 export const deckImport = z.strictObject({ source: libraryAsset });
+// The screen's request boundary validates with this app's limits.
+export const deckRequest = z.discriminatedUnion('type', [
+  z.strictObject({ type: z.literal('list') }),
+  deckGet.extend({ type: z.literal('get') }),
+  deckGet.extend({ type: z.literal('open') }),
+  deckCreate.extend({ type: z.literal('create') }),
+  deckAddSlide.extend({ type: z.literal('add_slide') }),
+  deckUpdateSlide.extend({ type: z.literal('update_slide') }),
+  deckApplyTheme.extend({ type: z.literal('apply_theme') }),
+  deckRename.extend({ type: z.literal('rename') }),
+  deckMoveSlide.extend({ type: z.literal('move_slide') }),
+  deckRemoveSlide.extend({ type: z.literal('remove_slide') }),
+  deckDuplicateSlide.extend({ type: z.literal('duplicate_slide') }),
+  deckMoveTo.extend({ type: z.literal('move_to') }),
+  deckSetStyle.extend({ type: z.literal('set_style') }),
+  deckPreview.extend({ type: z.literal('preview') }),
+  deckUndo.extend({ type: z.literal('undo') }),
+  deckExport.required({ id: true, revision: true }).extend({ type: z.literal('export') }),
+  z.strictObject({ type: z.literal('chart'), source: chartSource }),
+  z.strictObject({ type: z.literal('image'), reference: libraryAsset }),
+]);
