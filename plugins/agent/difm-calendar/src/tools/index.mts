@@ -5,7 +5,7 @@ import {
 } from '../core/schemas.mts';
 import { calendarHash, type Bounds, type CalendarContext, type CalendarRefusal } from '@difm/contracts/calendar';
 import type { CalendarEventFields, TrashActor } from '@difm/contracts';
-import { agentDestructive, revisionBinding, trashReview, type Caller, type CommandRegistry, type defineCommand } from '@difm/commands';
+import { agentDestructive, revisionBinding, trashingInverse, trashReview, type Caller, type CommandRegistry, type defineCommand } from '@difm/commands';
 import { collection, eventOf, fieldsOf, revisionOf, type CalendarStore, type Row } from '../adapters/store.mts';
 import { localEntries, type LocalSources } from '../core/sources.mts';
 import { eventTiming } from '../core/timing.mts';
@@ -66,7 +66,7 @@ function registerWrites({ registry, command, store, trash, changed, stale, refus
       changed();
       return eventOf(row);
     },
-    inverse: (_, caller) => (event) => () => { remove(inverseTarget(event), caller); },
+    inverse: (_, caller) => (event) => trashingInverse(`Event: ${event.title}`, () => { remove(inverseTarget(event), caller); }),
   }));
   registry.register(command({
     id: 'calendar.update', risk: 'local-reversible', input: updateEvent, output: localEvent,
@@ -90,7 +90,7 @@ function registerWrites({ registry, command, store, trash, changed, stale, refus
     riskFor: agentDestructive,
     approvalBinding: revisionBinding('1', 'calendar.delete', eventTarget, (input) => JSON.stringify(forTarget(input))),
     approval: (input, caller) => trashReview('event', eventLabel(forTarget(input), caller)),
-    description: 'Move a local Calendar event to Trash.\nUse when: the user asks to cancel, delete, or remove a local Calendar event.\nDon\'t use when: rescheduling or editing an event — use calendar.update instead; removing a task or scheduled job — use task.delete or schedule.delete instead.\nArguments: eventId and etag (obtain current values from calendar.read or calendar.refresh).\nReturns: object with trashId (string) to pass to trash.restore if recovering it later.\nSide effects: marks the event deleted in difm_calendar_events and records a Trash entry (undoable or restorable via trash.restore); does NOT permanently purge it or affect tasks or schedules. Assistant calls ask the owner for approval first.\nFails when: input is invalid (INPUT), the event does not exist or is already trashed (NOT_FOUND), etag does not match the current revision (CHANGED), or an undo is in progress (BUSY).\nKeywords: delete event, cancel meeting, remove appointment. Example requests: "Cancel tomorrow\'s dentist appointment"; "Delete the team sync from my calendar".',
+    description: 'Move a local Calendar event to Trash (after owner approval in chat).\nUse when: the user asks to cancel, delete, or remove a local Calendar event.\nDon\'t use when: rescheduling or editing an event — use calendar.update instead; removing a task or scheduled job — use task.delete or schedule.delete instead.\nArguments: eventId and etag (obtain current values from calendar.read or calendar.refresh).\nReturns: object with trashId (string) to pass to trash.restore if recovering it later.\nSide effects: marks the event deleted in difm_calendar_events and records a Trash entry (undoable or restorable via trash.restore); does NOT permanently purge it or affect tasks or schedules. Assistant calls ask the owner for approval first.\nFails when: input is invalid (INPUT), the event does not exist or is already trashed (NOT_FOUND), etag does not match the current revision (CHANGED), or an undo is in progress (BUSY).\nKeywords: delete event, cancel meeting, remove appointment. Example requests: "Cancel tomorrow\'s dentist appointment"; "Delete the team sync from my calendar".',
     apply: (input, caller) => ({ trashId: remove(forTarget(input), caller) }),
     inverse: (_, caller) => ({ trashId }) => () => {
       if (!trash.restore([trashId], caller.actor).completed.length) throw stale();

@@ -1,4 +1,4 @@
-import { revisionBinding, CommandRefusal } from '@difm/commands';
+import { revisionBinding, trashingInverse, CommandRefusal } from '@difm/commands';
 import { stickyTrashPreview } from './stickies.js';
 import { defineCommand, StaleInverseError, type ApprovalPreview, type Caller, type Command } from '@difm/commands';
 import { noteDraft, noteUpdate } from '@difm/contracts';
@@ -40,10 +40,10 @@ export function noteEdits<C extends Caller>({ service, reviewTrash, isSticky }: 
     description: 'Create a new local Markdown note with a title, body, and optional tags and links.\nUse when: Saving a standalone Markdown note in Notes.\nDon\'t use when: Creating a quick colored sticky on the Stickies board — use stickies.create instead; creating a formatted Office Document — use doc.create instead.\nArguments: title (trimmed string, 1-160 chars), body (string, max 120,000 chars), optional tags (up to 30 strings, default []), and optional links (up to 40 { kind, id } items from note.links, default []).\nReturns: Created Note object with id, title, body, tags, links, revision, and updatedAt.\nSide effects: Creates and saves the new note and records an undo inverse to remove it if undone.\nFails when: Throws CommandRefusal with code INPUT on missing title or invalid tags/links, BUSY while undoing, or UNAVAILABLE if disabled.\nKeywords: create note, new markdown note, write note, save quick note. Examples: "Create a note titled Grocery List with milk and eggs"; "Save these ideas as a new note tagged work".',
     input: noteDraft.extend({ tags: noteDraft.shape.tags.optional(), links: noteDraft.shape.links.optional() }),
     output: fullNote, risk: 'local-reversible', apply: (input) => service.create({ ...input, tags: input.tags ?? [], links: input.links ?? [] }),
-    inverse: (_, caller) => (saved) => () => {
+    inverse: (_, caller) => (saved) => trashingInverse(`Note: ${saved.title}`, () => {
       mutate({ operation: 'remove', id: saved.id, revision: undoRevision(saved) }, caller);
       restored.delete(saved.id);
-    },
+    }),
   }), noteRemoval<C>({ service, reviewTrash, isSticky })];
 }
 
