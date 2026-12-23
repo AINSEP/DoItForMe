@@ -170,7 +170,13 @@
   display: flex; align-items: center; justify-content: space-between; padding: var(--space-3) var(--space-4);
   border-block-start: 1px solid var(--border); color: var(--fg); font-size: var(--text-sm); font-weight: var(--weight-semibold); text-decoration: none;
 }
-.difm-settings-all:hover { background: var(--hover-bg); }
+.difm-settings-update .difm-settings-all {
+  inline-size: 100%; background: transparent; border: 0; border-block-start: 1px solid var(--border); border-radius: 0; cursor: pointer;
+}
+.difm-settings-update [role='status']:not(:empty) {
+  padding: 0 var(--space-4) var(--space-3); font-size: var(--text-sm); color: var(--fg-2);
+}
+.difm-settings-all:hover, .difm-settings-update .difm-settings-all:hover { background: var(--hover-bg); }
 
 @media (max-width: 720px) {
   .cms-nav:not(.is-rail) { width: clamp(132px, 30vw, 180px); }

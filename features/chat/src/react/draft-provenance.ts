@@ -45,7 +45,7 @@ export function createDraftProvenance() {
       surface.origin = composer.readDraftOrigin?.();
       marks.update(surface.key, composer.draft);
     },
-    noteInsertion: (input: { draft: string; start: number }) => marks.insert(surface.key, input),
+    noteInsertion: (input: { draft: string; start: number; landed?: () => boolean }) => marks.insert(surface.key, input),
     keepPickedGroup: (selection: Pick<ComposerDiscoverySelection, 'item' | 'source'>) =>
       keepPickedGroup({ surface, marks, ...selection }),
     /** Call before a send, with the text that will be sent. Marks a command that is not the person's own. */
@@ -66,23 +66,26 @@ export function createDraftProvenance() {
 export type DraftProvenance = ReturnType<typeof createDraftProvenance>;
 export const DraftProvenanceContext = createContext<DraftProvenance | null>(null);
 
-type Transfer = { types: readonly string[] } | null;
-type Insertion = { target: EventTarget; data: Transfer; start?: number };
+type Transfer = { types: readonly string[]; getData?: (type: string) => string } | null;
+/** The browser's own event: a handler that cancels it keeps the browser from inserting the text. */
+type Native = { defaultPrevented: boolean };
+type Insertion = { target: EventTarget; data: Transfer; start?: number; nativeEvent?: Native };
 
-function noteComposerInsertion(provenance: DraftProvenance, { target, data, start }: Insertion) {
+function noteComposerInsertion(provenance: DraftProvenance, { target, data, start, nativeEvent }: Insertion) {
   if (!(target instanceof HTMLTextAreaElement) || !target.classList.contains('jini-composer-input')) return;
-  if (!data?.types.includes('text/plain')) return;
+  // Empty text adds nothing to a textarea.
+  if (!data?.types.includes('text/plain') || data.getData?.('text/plain') === '') return;
   // Where a drop lands is not known here, so it counts as landing at the start.
-  provenance.noteInsertion({ draft: target.value, start: start ?? 0 });
+  provenance.noteInsertion({ draft: target.value, start: start ?? 0, landed: () => !nativeEvent?.defaultPrevented });
 }
 
 /** Records pasted and dropped text in the composer of one chat surface, before it reaches the draft. */
 export function insertionHandlers(provenance: DraftProvenance) {
   return {
-    onPasteCapture: ({ target, clipboardData }: { target: EventTarget; clipboardData: Transfer }) => noteComposerInsertion(provenance,
-      { target, data: clipboardData, start: (target as HTMLTextAreaElement).selectionStart }),
-    onDropCapture: ({ target, dataTransfer }: { target: EventTarget; dataTransfer: Transfer }) => noteComposerInsertion(provenance,
-      { target, data: dataTransfer }),
+    onPasteCapture: ({ target, clipboardData, nativeEvent }: { target: EventTarget; clipboardData: Transfer; nativeEvent?: Native }) =>
+      noteComposerInsertion(provenance, { target, data: clipboardData, start: (target as HTMLTextAreaElement).selectionStart, nativeEvent }),
+    onDropCapture: ({ target, dataTransfer, nativeEvent }: { target: EventTarget; dataTransfer: Transfer; nativeEvent?: Native }) =>
+      noteComposerInsertion(provenance, { target, data: dataTransfer, nativeEvent }),
   };
 }
 

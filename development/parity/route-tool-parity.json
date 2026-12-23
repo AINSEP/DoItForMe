@@ -4518,6 +4518,10 @@
       ],
       "note": "Settings, AI agent: the closed Chat usage section reads the same totals."
     },
+    "ipc difm:commands:invoke/app.checkUpdates": {
+      "tools": ["app.checkUpdates"],
+      "note": "Quick settings and chat check the same public release feed on request."
+    },
     "ipc difm:commands:invoke/diagnostics.memory.get": {
       "tools": ["diagnostics.memory.get"],
       "note": "Settings-wheel memory summary and process breakdown. The assistant reads the same local process tree."

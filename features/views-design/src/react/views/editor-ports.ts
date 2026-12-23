@@ -62,7 +62,9 @@ export type EditorUi = {
 
 export type GridSelection = { sheet: string; range?: string };
 export type WorkbookGrid = {
+  stylesOmitted: boolean;
   capture(): string;
+  csv(): { sheet: string; bytes: Uint8Array };
   editing(): boolean;
   selection(): GridSelection | undefined;
   activeSheet(): string;
@@ -75,6 +77,7 @@ export type MountWorkbookGrid = (input: {
   full: boolean; dark: boolean; locale: string;
   onChange(): void; onEditing(): void; onSelection(selection: GridSelection): void;
   initialSelection?: GridSelection;
+  restore?: string;
 }) => WorkbookGrid;
 
 export type WorkbookProps = {
