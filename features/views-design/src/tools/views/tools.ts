@@ -11,13 +11,14 @@ import { viewRevisionPath } from '@difm/contracts';
 import { collectionQuery, recordMutation } from '@difm/contracts';
 import { viewCatalog, viewContainers } from '@difm/contracts';
 import { catalogSearch, templateSelection } from '@difm/contracts';
-import { checkViewDraft, editableViewComponentId, isTaskBinding, lookupBinding, viewArguments, viewDraft, viewUpdate, type ViewSummary, type PersistedView, type ViewDraft } from '@difm/contracts';
+import { checkViewDraft, editableViewComponentId, lookupBinding, viewDraft, viewUpdate, type ViewSummary, type PersistedView, type ViewDraft } from '@difm/contracts';
 import { viewTaskQuery } from '@difm/contracts';
 import type { ContributionCatalog } from '../../adapters/views/contribution-catalog.ts';
 import type { TemplateService } from '../../adapters/views/templates.ts';
 import type { ViewFailure, ViewRecords } from '../../core/ports.ts';
 import { activeWidget } from '../../adapters/views/contribution-catalog.ts';
 import { type ViewStore } from '../../adapters/views/store.ts';
+import { checkPageQueries } from './query-bindings.ts';
 
 const command = defineCommand<ChatRunCaller>();
 
@@ -56,18 +57,8 @@ function assertAgentImage(ports: Ports, input: ReturnType<typeof imageInput>, ru
 }
 
 // A wrong filter value saved here would leave the page empty, so the assistant is told while it can still fix it.
-function checkTaskQueries({ bindings, params }: ViewDraft, previous?: ViewDraft) {
-  const unchanged = new Set(previous?.bindings.map((binding) => JSON.stringify(binding)));
-  for (const binding of bindings.filter(isTaskBinding)) {
-    const { source, node, slot } = binding;
-    if (source.kind !== 'query' || unchanged.has(JSON.stringify(binding))) continue;
-    const { error } = viewTaskQuery.safeParse(viewArguments(source.args, params));
-    if (error) throw new CommandRefusal('INPUT', `Fix the tasks.list arguments for ${node}.${slot}: ${z.prettifyError(error)}`);
-  }
-}
-
 function checkAgentSources(ports: Ports, draft: ViewDraft, runId: string, previous?: ViewDraft) {
-  checkTaskQueries(draft, previous);
+  checkPageQueries(ports.records, draft, previous);
   for (const node of draft.spec.nodes) {
     if (node.component === 'Spreadsheet' || node.component === 'Document') {
       checkEditorSource(ports, node, runId, previous);
@@ -216,8 +207,9 @@ function pageTools(ports: Ports) {
     viewCommand({ id: 'page.pin', risk: 'local-reversible', description: 'Save and pin a page to Custom in the sidebar, or unpin it.\nUse when: The user asks to pin a draft or saved page to Custom or unpin a pinned custom page.\nDon\'t use when: Saving a page without changing its pin state, or reordering pinned pages — use page.manage instead; pinning a saved view outside an active chat — use view.pin instead.\nArguments: Optional id or route (defaults to active view), optional revision (positive integer), and optional pinned (boolean, defaults to true).\nReturns: Object with id, revision, title, source, pinned, and route.\nSide effects: Marks the page as saved, sets its pinned state and pinOrder if newly pinned, and increments revision when state changes. Does not alter layout or content.\nFails when: Throws CommandRefusal with code INPUT if there is no active chat, missing target, or revision mismatch; StaleInverseError on concurrent edit; BUSY while undoing; UNAVAILABLE if disabled.\nKeywords: pin custom page, add to sidebar, unpin view. Examples: "Pin this page to my sidebar"; "Unpin the project dashboard from Custom".',
       input: pageTarget.extend({ pinned: z.boolean().optional() }),
       run: ({ pinned = true, ...target }, runId) => {
-        const { id, revision } = resolvePage(ports, runId, target);
-        return pageResult(store.mark({ id, revision }, pinned));
+        const view = resolvePage(ports, runId, target);
+        if (!view.saved) checkPageQueries(ports.records, view);
+        return pageResult(store.mark({ id: view.id, revision: view.revision }, pinned));
       } }),
     viewCommand({ id: 'page.list', description: 'List saved local custom pages with IDs, titles, revisions, sources, pin state, and routes.\nUse when: Finding saved custom pages or pages in Trash from a chat turn to get an id, route, or revision for view.get, page.update, page.pin, or page.manage.\nDon\'t use when: Listing built-in sample views — use view.samples.list instead; searching installable plugin templates or plugin pages — use template.search instead; reading one page\'s full spec — use view.get instead.\nArguments: Optional trashed (boolean; omit or false for active saved pages, true for pages in Trash).\nReturns: Array of page summary objects, each with id, title, revision, source, pinned, pinOrder, trashed, and route.\nSide effects: None (read-only).\nFails when: Throws CommandRefusal with code INPUT if there is no active chat or arguments are invalid; UNAVAILABLE if disabled.\nKeywords: list custom pages, saved views, pages in trash. Examples: "What custom pages do I have saved?"; "Show me custom pages I put in the trash".',
       risk: 'read', input: z.strictObject({ trashed: z.boolean().optional() }), run: (input, runId) => {
@@ -253,7 +245,9 @@ function manageSavedPage(ports: Ports) {
       const versioned = { id: view.id, revision: view.revision };
       const store = ports.store;
       switch (request.action) {
-        case 'save': return pageResult(store.mark(versioned));
+        case 'save':
+          checkPageQueries(ports.records, view);
+          return pageResult(store.mark(versioned));
         case 'duplicate': return pageResult(store.duplicate(versioned));
         case 'trash': return pageResult(store.trash(versioned, request.trashed, { actor: 'agent', turn: runId }));
         case 'move': return pageResult(store.reorder(versioned, request.direction));

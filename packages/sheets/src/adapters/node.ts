@@ -63,4 +63,5 @@ export { calculateWorkbook, withSheetEngine } from './calculate.js';
 export { exportCsv } from './csv.js';
 export { exportXlsx } from './xlsx.js';
 
+export { shareStyles } from './shared-styles.js';
 export { applyNumberFormat, captureWorkbook, restoreWorkbook } from './workbook.js';

@@ -46,6 +46,8 @@ export const officeEs = {
   'Opening note details…': 'Abriendo detalles de la nota…',
   'Save details': 'Guardar detalles',
   'Note details saved.': 'Detalles de la nota guardados.',
+  'Use up to 30 tags, each no longer than 48 characters.': 'Usa hasta 30 etiquetas, cada una de 48 caracteres como máximo.',
+  'Tags or links changed elsewhere. Save details to keep yours.': 'Las etiquetas o los enlaces cambiaron en otro lugar. Guarda los detalles para conservar los tuyos.',
   'Opening Office…': 'Abriendo Office…',
   'Could not load Office.': 'No se pudo cargar Office.',
   'Could not update Office.': 'No se pudo actualizar Office.',

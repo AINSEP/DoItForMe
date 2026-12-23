@@ -21,9 +21,12 @@ function credentialAliases(raw: string) {
   return aliases.safeParse(JSON.parse(raw)).data?.extensions?.difm?.credentialAliases ?? [];
 }
 
-export async function readPluginCredentials({ packages, pluginId }: { packages: { get(input: { id: string }): Pick<InstalledPackage, 'family'>; file(input: { id: string; file: string }): Promise<string> }; pluginId: string }) {
-  const { family } = packages.get({ id: pluginId });
-  const raw = await packages.file({ id: pluginId, file: family === 'agent' ? 'plugin.json' : 'jini.plugin.json' });
+export async function readPluginCredentials({ packages, pluginId }: { packages: { get(input: { id: string }): Pick<InstalledPackage, 'family' | 'files'>; file(input: { id: string; file: string }): Promise<string> }; pluginId: string }) {
+  const { family, files } = packages.get({ id: pluginId });
+  const file = family === 'agent' ? 'plugin.json' : 'jini.plugin.json';
+  // A skill-only agent package can have no manifest to declare credentials.
+  if (family === 'agent' && !files.includes(file)) return { cards: [], aliases: [] };
+  const raw = await packages.file({ id: pluginId, file });
   return { cards: pluginCredentialCards(raw), aliases: family === 'agent' ? credentialAliases(raw) : [] };
 }
 

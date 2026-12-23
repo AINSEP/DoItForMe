@@ -116,6 +116,8 @@ function FieldTab({ ui, useFieldGestureHook = useFieldGesture, target, field, ap
   const { preview, handle } = useFieldGestureHook({ layer, field, update, revision: target.revision });
   useEffect(() => {
     if (!active || !button.current) return;
+    // Opening a field's settings selects it here too; focus stays in that form.
+    if (button.current.ownerDocument.activeElement?.closest('.difm-sign-form')) return;
     button.current.focus({ preventScroll: true });
   }, [active]);
   const label = t(pdfSigningLabels[field.kind]);

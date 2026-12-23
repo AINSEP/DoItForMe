@@ -80,6 +80,7 @@ export interface DocumentsUi extends SlideExportControls {
   signatureInk: string;
   signatureFontStacks: Record<'Great Vibes' | 'Allura' | 'Sacramento', string>;
   IconButton: ComponentType<ButtonProps>;
+  DatePicker: ComponentType<{ date: string; onSelect: (date: string) => void; disabled?: boolean }>;
   Glyph: typeof RemixIcon;
   DialogX: ComponentType<Close & { disabled?: boolean; label?: string }>;
   FileDropHint: ComponentType<{ label: string; over?: boolean; busy?: boolean }>;

@@ -5,12 +5,12 @@ import { makeReporter } from '../diagnostics/reporter.ts';
 import type { PluginPackages } from './extensions-adapters.ts';
 import { pluginKeyDeclarations } from './vault-plugin-declarations.ts';
 
-const plugin = { id: 'fixture-plugin', name: 'Fixture', enabled: true, bundled: false, family: 'agent', files: [], mcpServers: [] } as unknown as InstalledPackage;
+const plugin = { id: 'fixture-plugin', name: 'Fixture', enabled: true, bundled: false, family: 'agent', files: ['plugin.json'], mcpServers: [] } as unknown as InstalledPackage;
 
-function fixture(manifest: () => string | undefined) {
+function fixture(manifest: () => string | undefined, installed = plugin) {
   const unreadable = () => { throw Object.assign(new Error('unreadable fixture'), { code: 'DIFM_PLUGIN_FILE' }); };
   const packages = {
-    list: () => [plugin], get: () => plugin, file: async () => manifest() ?? unreadable(),
+    list: () => [installed], get: () => installed, file: async () => manifest() ?? unreadable(),
   } as unknown as PluginPackages;
   const incidents: { operation: string; cause?: string }[] = [];
   const { reporter } = makeReporter({ ports: {}, version: '1.0.0', persist: ({ operation, cause }) => { incidents.push({ operation, cause }); } });
@@ -35,6 +35,12 @@ void test('a broken plugin manifest is recorded once, with a fixed cause, until 
 
 void test('a plugin with no connection card records nothing', async () => {
   const { incidents, list } = fixture(() => '{}');
+  assert.deepEqual(await list(), []);
+  assert.deepEqual(incidents, []);
+});
+
+void test('a manifestless skill package has no credentials to read', async () => {
+  const { incidents, list } = fixture(() => assert.fail('unexpected manifest read'), { ...plugin, files: ['skills/example/SKILL.md'] });
   assert.deepEqual(await list(), []);
   assert.deepEqual(incidents, []);
 });

@@ -15,7 +15,7 @@ export function discoverTests() {
 
 // Tests that start the workbook engine need Node's native loader. tsx compiles the engine's
 // untyped ES build to CommonJS, so it loads two copies of the engine core and cannot start it.
-const workbookRegressions = ['workbook-selection.mts', 'calculator-sheet.mts', 'sheet-grid.test.ts', 'sheet-export-format.test.ts'];
+const workbookRegressions = ['workbook-selection.mts', 'calculator-sheet.mts', 'sheet-grid.test.ts', 'sheet-export-format.test.ts', 'sheet-large-workbook.test.ts'];
 export function isNativeTest(file) {
   return workbookRegressions.includes(basename(file));
 }

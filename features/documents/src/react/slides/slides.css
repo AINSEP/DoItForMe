@@ -46,6 +46,10 @@
 }
 .difm-slide-toolbar-title > :first-child { margin-inline-end: var(--space-2); font-size: var(--text-sm); }
 .difm-slide-toolbar-title > span { color: var(--muted); }
+.difm-slide-inline-title { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); min-width: 0; }
+.difm-slide-inline-title input { min-width: 8ch; max-width: 100%; }
+/* The error sits under the field and its buttons, and does not widen the row. */
+.difm-slide-inline-title p { order: 1; flex-basis: 100%; contain: inline-size; margin: 0; color: var(--danger); }
 .difm-slide-theme { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--fg-2); }
 .difm-slide-workspace {
   display: grid; grid-template-columns: minmax(112px, 154px) minmax(0, 1fr) minmax(232px, 286px);
@@ -167,6 +171,17 @@
   .difm-slide-thumbnail { width: 120px; }
   .difm-slide-stage { order: -1; }
   .difm-slide-properties { border-inline: 0; border-block-start: 1px solid var(--border); }
+}
+@container difm-content (540px <= width <= 740px) {
+  .difm-slide-workspace[data-style-open="true"] { grid-template-columns: minmax(0, 1fr) minmax(210px, 36%); }
+  .difm-slide-workspace[data-style-open="true"] > .difm-slide-stage { grid-area: 1 / 1; }
+  .difm-slide-workspace[data-style-open="true"] > .difm-slide-filmstrip { grid-area: 2 / 1; }
+  .difm-slide-workspace[data-style-open="true"] > .difm-slide-properties {
+    grid-area: 1 / 2 / span 2; border-inline-start: var(--border-width) solid var(--border); border-block-start: 0;
+  }
+}
+@container difm-content (width < 540px) {
+  .difm-slide-workspace[data-style-open="true"] > .difm-slide-properties { order: -2; }
 }
 @media (max-width: 680px) {
   .difm-slide-presenter-body { grid-template-columns: 1fr; }

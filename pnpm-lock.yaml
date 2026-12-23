@@ -593,6 +593,9 @@ importers:
       react:
         specifier: 19.3.1
         version: 19.3.1
+      signature_pad:
+        specifier: 5.1.4
+        version: 5.1.4
       tailwindcss:
         specifier: 4.3.5
         version: 4.3.5
@@ -803,6 +806,9 @@ importers:
       unpdf:
         specifier: 1.9.1
         version: 1.9.1(@napi-rs/canvas@1.2.1)
+      wavesurfer.js:
+        specifier: 7.9.9
+        version: 7.9.9
       yauzl:
         specifier: 3.4.0
         version: 3.4.0
@@ -7188,6 +7194,9 @@ packages:
     resolution: {integrity: sha512-bzyZ1e88w9O1iNJbKnOlvYTrWPDl46O1bG0D3XInv+9tkPrxrN8jUUTiFlDkkmKWgn1M6CfIA13SuGqOa9Korw==}
     engines: {node: '>=14'}
 
+  signature_pad@5.1.4:
+    resolution: {integrity: sha512-q0wO5a+U+AWPVcVmiNXz7FY4Ad1QiE8wto/3Yn41WVqepoVVYMvkb1CTokaWPUUAHWDLLabH3/acODeWM9jCrg==}
+
   simple-update-notifier@2.0.0:
     resolution: {integrity: sha512-a2B9Y0KlNXl9u/vsW6sTIu9vGEpfKu2wRV6l1H3XEas/0gUIzGzBoP/IouTcUQbm9JWZLH3COxyn03TYlFax6w==}
     engines: {node: '>=10'}
@@ -7708,6 +7717,9 @@ packages:
     resolution: {integrity: sha512-fEMhfIzu9WOuAJdDcTT+aPjn0JHI2+UeJ+zWSEs/tgMvc+MFDZVmhlZ8C1uJWXax1ETYc4trUnHFHyx2DrG0jQ==}
     engines: {node: ^20.12||^22.13||>=24.0}
     hasBin: true
+
+  wavesurfer.js@7.9.9:
+    resolution: {integrity: sha512-8O/zu+RC7yjikxiuhsXzRZ8vvjV+Qq4PUKZBQsLLcq6fqbrSF3Vh99l7fT8zeEjKjDBNH2Qxsxq5mRJIuBmM3Q==}
 
   web-namespaces@2.0.1:
     resolution: {integrity: sha512-bKr1DkiNa2krS7qxNtdrtHAmzuYGFQLiQ13TsorsdT6ULTkPLKuu5+GsFpDlg6JFjUTwX2DyhMPG2be8uPrqsQ==}
@@ -13943,6 +13955,8 @@ snapshots:
 
   signal-exit@4.1.0: {}
 
+  signature_pad@5.1.4: {}
+
   simple-update-notifier@2.0.0:
     dependencies:
       semver: 7.8.6
@@ -14502,6 +14516,8 @@ snapshots:
   wasm-feature-detect@1.10.1: {}
 
   watskeburt@5.0.0: {}
+
+  wavesurfer.js@7.9.9: {}
 
   web-namespaces@2.0.1: {}
 
