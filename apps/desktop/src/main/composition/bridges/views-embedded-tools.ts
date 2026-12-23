@@ -1,10 +1,12 @@
+import { createNodeGuardedHttpPorts } from '@jini-ai/platform/http/guarded';
+import { bindPublicImage } from '../../adapters/public-web.ts';
 import { documentCatalog, documentReadCommands, officeCatalog } from '@difm/notes-office/tools';
 import { workspaceFileGrants } from '../../workspace-files.ts';
 import { visibleItem } from '@difm/library-media/tools';
 import { libraryItem } from './library-files.ts';
 import { chatRun, type OfficeSession } from '@difm/contracts';
 import { scopedRecordCommand } from '../../commands/scoped.ts';
-import { embeddedEdits, exportChatDocument, importOfficeFiles, readOfficeDocument, saveChatDocument, saveLocalDocument, sheetTools } from '@difm/views-design/tools';
+import { embeddedEdits, exportChatDocument, importOfficeFiles, insertDocumentImage, readOfficeDocument, saveChatDocument, saveLocalDocument, sheetTools } from '@difm/views-design/tools';
 import { updateRunWorkspace, type DesktopRunScope } from '../../desktop-agent-turn-policy.ts';
 import { patchDocument, readDocument } from './views-editor-io.ts';
 import { bounds, readRange } from './views-editor-io.ts';
@@ -30,8 +32,12 @@ function requireSource(ports: DocumentPorts, caller: CommandCaller, reference: s
 
 export function registerDocumentCommands(registry: DesktopRegistry, ports: DocumentPorts) {
   const saveExports: Parameters<typeof exportChatDocument>[0]['saveExports'] = (files, options) => saveOfficeExports(ports, files, options);
+  const readImage = bindPublicImage(createNodeGuardedHttpPorts({}));
+  const imageEditor = { ...ports, patchDocument, bounds, readRange, readImage };
   for (const item of documentCatalog<CommandCaller>({
     importFiles: (input, caller) => importOfficeFiles(ports, input, caller.actor, caller.chatScope, (reference) => requireSource(ports, caller, reference)),
+    insertImage: (input, caller) => insertDocumentImage(imageEditor, input, caller.chatScope, caller.signal ?? new AbortController().signal),
+    readImage: ({ url }, caller) => readImage({ url, signal: caller.signal }),
     saveChat: (input, caller) => saveChatDocument(ports, input, caller.chatScope, caller.signal ?? new AbortController().signal),
     saveLocal: (input) => saveLocalDocument(ports, input),
     exportChat: (input, caller) => exportChatDocument({ ...ports, saveExports }, input, caller.chatScope, caller.signal ?? new AbortController().signal),

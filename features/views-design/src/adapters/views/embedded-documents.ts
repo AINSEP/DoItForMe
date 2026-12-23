@@ -130,15 +130,23 @@ function fragment(root: HTMLElement, markdown: string) {
   return template.content;
 }
 
+function place(root: HTMLElement, content: Node, afterSection: number | undefined) {
+  if (afterSection === undefined) root.append(content);
+  else if (afterSection === 0) root.prepend(content);
+  else sectionBlocks(root, afterSection).at(-1)?.after(content);
+}
+
+function insertImage(root: HTMLElement, patch: Extract<DocumentPatch, { op: 'doc.insert_image' }>) {
+  const image = root.ownerDocument.createElement('img');
+  image.setAttribute('src', patch.image);
+  image.setAttribute('alt', 'Image');
+  place(root, image, patch.afterSection);
+}
+
 function insert(root: HTMLElement, patch: Extract<DocumentPatch, { op: 'doc.insert' | 'doc.replace_section' }>) {
   const content = fragment(root, patch.markdown);
   if (!content.childNodes.length) throw new ToolInputError({ message: 'Supply document text.' });
-  if (patch.op === 'doc.insert') {
-    if (patch.afterSection === undefined) root.append(content);
-    else if (patch.afterSection === 0) root.prepend(content);
-    else sectionBlocks(root, patch.afterSection).at(-1)?.after(content);
-    return;
-  }
+  if (patch.op === 'doc.insert') return place(root, content, patch.afterSection);
   const [heading, ...blocks] = sectionBlocks(root, patch.section);
   if (content.firstElementChild?.matches(headingSelector)) heading!.replaceWith(content);
   else heading!.after(content);
@@ -272,6 +280,7 @@ export async function patchDocument(content: DocumentContent, patch: DocumentPat
   switch (patch.op) {
     case 'doc.insert':
     case 'doc.replace_section': insert(root, patch); break;
+    case 'doc.insert_image': insertImage(root, patch); break;
     case 'doc.rewrite_selection': rewrite(root, patch.expected, patch.markdown, selection); break;
     case 'doc.replace_text': replaceText(root, patch); break;
     case 'doc.format': format(root, patch); break;

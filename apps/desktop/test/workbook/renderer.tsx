@@ -20,6 +20,7 @@ const ui: EditorUi = {
   open: (id) => fixtureOpen(id),
   onChanged: (listener) => { changed = listener; return () => { changed = undefined; }; },
   onNotesChanged: nothing, reportSelection: nothing, selection: async () => {},
+  readImageUrl: async () => { throw new Error('The fixture does not fetch images through the UI.'); },
   patch: async () => { throw new Error('The fixture does not edit through the UI.'); },
   exportFile: async () => { throw new Error('The fixture does not export through the UI.'); },
   download: nothing, registerLiveDocument: () => nothing, focusDocument: nothing,

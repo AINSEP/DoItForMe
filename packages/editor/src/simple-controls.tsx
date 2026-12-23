@@ -164,66 +164,42 @@ function ColorTools({ editor, Glyph }: { editor: Editor; Glyph: EditorIcon }) {
   </ToolMenu>;
 }
 
-async function readImageChunks(body: ReadableStream<Uint8Array>, limit: number) {
-  const reader = body.getReader();
-  const chunks: Uint8Array<ArrayBuffer>[] = [];
-  let received = 0;
-  try {
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      received += value.byteLength;
-      if (received > limit) throw new Error('The image is larger than 2 MB.');
-      chunks.push(new Uint8Array(value));
-    }
-  } catch (error) {
-    // Preserve the read failure if cancelling an already-failed stream also rejects.
-    await Promise.allSettled([reader.cancel(error)]);
-    throw error;
-  } finally {
-    reader.releaseLock();
-  }
-  return chunks;
-}
+export type ImageLink = {
+  read: (url: string) => Promise<{ image: string } | { problem: 'https' | 'private' | 'size' | 'type' | 'unreachable' }>;
+};
 
-async function readPublicImage(source: string) {
-  const url = new URL(source);
-  if (url.protocol !== 'https:' || url.username || url.password) throw new Error('Choose a public HTTPS image URL.');
-  const response = await fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(8000) });
-  const type = response.headers.get('content-type')?.split(';')[0] ?? '';
-  const limit = 2_000_000;
-  if (!response.ok || !/^image\/(?:png|jpeg|gif|webp)$/u.test(type) || Number(response.headers.get('content-length')) > limit || !response.body) {
-    throw new Error('Choose a PNG, JPEG, GIF, or WebP image up to 2 MB.');
-  }
-  const chunks = await readImageChunks(response.body, limit);
-  return new Blob(chunks, { type });
-}
+const imageReadFailed = 'Could not read the image address.';
+const imageProblems = {
+  https: 'Use an https image address.',
+  private: 'That address is not a public one.',
+  size: 'The image is larger than 2 MB.',
+  type: 'That address is not a PNG, JPEG, GIF or WebP image.',
+  unreachable: "Couldn't reach that address.",
+};
 
-function ImageUrl({ editor, toolbar }: { editor: Editor; toolbar: RefObject<HTMLDivElement | null> }) {
+function ImageUrl({ editor, toolbar, link: { read }, t }: {
+  editor: Editor; toolbar: RefObject<HTMLDivElement | null>; link: ImageLink; t: EditorTranslate;
+}) {
   const [url, setUrl] = useState('');
   const [status, setStatus] = useState('');
   // A URL insert may finish after the menu closes, while the toolbar still owns the editor.
   const isCurrent = () => toolbar.current !== null && !editor.isDestroyed;
   const insert = async () => {
-    setStatus('Reading image…');
-    try {
-      const blob = await readPublicImage(url);
-      if (!isCurrent()) return;
-      const reader = new FileReader();
-      reader.onerror = () => { if (isCurrent()) setStatus('Could not read the image.'); };
-      reader.onload = () => {
-        if (!isCurrent()) return;
-        editor.chain().focus().setImage({ src: String(reader.result), alt: 'Image' }).run();
-        setStatus('Image inserted.');
-      };
-      reader.readAsDataURL(blob);
-    } catch (error) {
-      if (isCurrent()) setStatus(error instanceof Error ? error.message : 'Could not load the image URL.');
-    }
+    setStatus(t('Reading image…'));
+    // The address stays out of logs and error text, so a failed call reads the same as an unreachable host.
+    const result = await read(url).catch((error: unknown) => {
+      const kind = error instanceof Error ? error.name : typeof error;
+      console.warn(imageReadFailed, kind);
+      return { problem: 'unreachable' as const };
+    });
+    if (!isCurrent()) return;
+    if ('problem' in result) return setStatus(t(imageProblems[result.problem]));
+    editor.chain().focus().setImage({ src: result.image, alt: 'Image' }).run();
+    setStatus(t('Image inserted.'));
   };
   return <form className="difm-simple-fields" onSubmit={(event) => { event.preventDefault(); void insert(); }}>
-    <label>Image URL <input type="url" value={url} onChange={(event) => setUrl(event.target.value)} /></label>
-    <button type="submit">Fetch and insert image</button>{status && <span role="status">{status}</span>}
+    <label>{t('Image URL')} <input type="url" value={url} onChange={(event) => setUrl(event.target.value)} /></label>
+    <button type="submit">{t('Fetch and insert image')}</button>{status && <span role="status">{status}</span>}
   </form>;
 }
 
@@ -241,8 +217,8 @@ function useCompactToolbar() {
   return { ref, compact: width < 965, narrow: width < 560 };
 }
 
-export function SimpleToolbar({ editor, images, upload, Glyph, extras, t }: {
-  editor: Editor; images: readonly EditorImage[]; upload: () => void; Glyph: EditorIcon; extras: ReactNode; t: EditorTranslate;
+export function SimpleToolbar({ editor, images, upload, Glyph, extras, imageLink, t }: {
+  imageLink?: ImageLink; editor: Editor; images: readonly EditorImage[]; upload: () => void; Glyph: EditorIcon; extras: ReactNode; t: EditorTranslate;
 }) {
   const state = useEditorState({ editor, selector: ({ editor }) => ({ undo: editor.can().undo(), redo: editor.can().redo() }) });
   const actions = blockActions(editor);
@@ -251,7 +227,7 @@ export function SimpleToolbar({ editor, images, upload, Glyph, extras, t }: {
     <ToolMenu label="Link" icon={<LinkIcon />}><LinkFields editor={editor} /></ToolMenu>
     <ToolMenu label="Image" icon={<ImagePlusIcon />}>
       <MenuAction name="Upload image" run={upload} />
-      <ImageUrl editor={editor} toolbar={ref} />
+      {imageLink && <ImageUrl editor={editor} toolbar={ref} link={imageLink} t={t} />}
       {images.map((image) => <MenuAction key={image.id} name={image.label} run={() => editor.chain().focus()
         .setImage({ src: imageReference(image), alt: image.label }).run()} />)}
     </ToolMenu>

@@ -4,6 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import type { LibraryItem } from '@difm/contracts';
 import { bindEmbeddedEditors } from './embedded.ts';
 import { exportDocument } from './embedded-exports.ts';
+import { patchDocument } from './embedded-documents.ts';
 
 const special = `A & <B> "C" 'D'`;
 const textEntities = `A &amp; &lt;B&gt; "C" 'D'`;
@@ -40,4 +41,16 @@ it('embedded HTML export preserves its title entity bytes', async () => {
     '[data-page-break]{break-after:page}[data-columns="2"]{columns:2}[data-columns="3"]{columns:3}' +
     '[data-paragraph-style="title"]{font-size:2em;font-weight:bold}[data-paragraph-style="subtitle"]{font-size:1.35em}' +
     '</style><p>Body</p>');
+});
+
+it('puts a fetched image at the top, after a section, or at the end', async () => {
+  const image = 'data:image/png;base64,iVBORw0KGgo=';
+  const html = '<h1>Plan</h1><p>One</p><h1>Notes</h1><p>Two</p>';
+  const unused = async () => assert.fail('Unexpected port call');
+  const insert = async (afterSection?: number) => (await patchDocument({ kind: 'Document', html },
+    { op: 'doc.insert_image', image, afterSection }, unused)).html;
+  const tag = `<img src="${image}" alt="Image"`;
+  assert.ok((await insert(0)).startsWith(tag));
+  assert.ok((await insert(1)).includes(`<p>One</p>${tag}`));
+  assert.ok((await insert()).includes(`<p>Two</p>${tag}`));
 });

@@ -86,7 +86,7 @@ test('Docs lists, opens, renames, duplicates, and trashes a handoff without touc
   }));
 
 test('Docs imports a Library file, edits its exact section and selection, undoes formatting, and exports real Markdown',
-  ['doc.import_files', 'doc.replace_section', 'doc.rewrite_selection', 'doc.format', 'doc.undo', 'office.export'],
+  ['doc.import_files', 'doc.replace_section', 'doc.rewrite_selection', 'doc.format', 'doc.insert_image', 'doc.undo', 'office.export'],
   async () => {
     const source = await drop('Proof notes.md', 'text/markdown',
       '## Dispatch\n\nMail the green proof.\n\n## Archive\n\nKeep the red proof.');
@@ -120,6 +120,10 @@ test('Docs imports a Library file, edits its exact section and selection, undoes
       edit = await invoke('doc.rewrite_selection', { ...target, revision: edit.revision, expected: selected, markdown: 'Courier the green proof.' });
       assert.match(editor(doc.id).content.html, /Courier the green proof/u);
       assert.doesNotMatch(editor(doc.id).content.html, /Ship the green proof/u);
+
+      const beforeImage = editor(doc.id);
+      await assert.rejects(invoke('doc.insert_image', { ...target, revision: edit.revision, url: 'https://127.0.0.1/map.png' }), /not a public one/u);
+      assert.deepEqual(editor(doc.id), beforeImage);
 
       const beforeFormat = editor(doc.id);
       edit = await invoke('doc.format', { ...target, revision: edit.revision, section: 1, bold: true });
