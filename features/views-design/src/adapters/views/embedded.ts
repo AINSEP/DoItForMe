@@ -355,10 +355,11 @@ function undoEdit(engine: EditorStore, block: Block, state: State, revision?: nu
 async function applyContentEdit(ports: Sources, state: State, patch: Exclude<EmbeddedPatch, { op: 'accept' | 'undo' }>, ai: boolean, selection?: EditorSelection) {
   if (!ai && state.pending) throw new ToolInputError({ message: 'Accept or undo the suggestions before editing.' });
   const next = await patchContent(ports, state.content, patch, selection);
-  if (JSON.stringify(state.content) === JSON.stringify(next) && patch.op !== 'sheet.recalc') return;
+  const nextText = JSON.stringify(next);
+  if (state.text === nextText && patch.op !== 'sheet.recalc') return;
   const review = patch.op === 'doc.edit' && patch.review;
   const pending = (ai || review) && state.content.kind === 'Document' ? state.pending + 1 : 0;
-  return { next, pending };
+  return { next, nextText, pending };
 }
 
 type ContentPatch = Exclude<EmbeddedPatch, { op: 'accept' | 'undo' }>;
