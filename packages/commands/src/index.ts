@@ -205,6 +205,7 @@ export type Approval = {
   id: string; command: string; description: string; payload: unknown;
   preview?: ApprovalPreview;
   risk?: Risk;
+  batchable?: false;
   chooseBrowserAccess?: (value: BrowserAccess) => void;
   /** Reports why a review was not accepted, before it resolves false. Sources that cannot know stay silent. */
   refused?: (reason: 'declined' | 'expired') => void;
@@ -446,7 +447,8 @@ export class CommandRegistry<C extends Caller> {
       input,
     });
     const binding = () => approvalBindingFor(command, readQuoteTargets);
-    const reviewed = await freezeInitialApproval(binding(), invocation());
+    const initial = binding();
+    const reviewed = await freezeInitialApproval(initial, invocation());
     const review = approvalPayload(quoted, details, input);
     const preview = await approval?.();
     let browserAccess: BrowserAccess | undefined;
@@ -454,6 +456,8 @@ export class CommandRegistry<C extends Caller> {
     const accepted = await this.#options.approve({
       id: this.#options.newId(), command: info.id, description: quoted?.description ?? info.description,
       payload: review, preview, risk,
+      // Checklist grants only identify the input, so they cannot represent state-bound consent.
+      ...(initial.freshness.kind === 'revision' || quote ? { batchable: false as const } : {}),
       refused: (reason) => { refusal = reason; },
       ...(selectBrowserAccess && preview?.browserAccess && { chooseBrowserAccess: (value: BrowserAccess) => { browserAccess = value; } }),
     }, caller);
