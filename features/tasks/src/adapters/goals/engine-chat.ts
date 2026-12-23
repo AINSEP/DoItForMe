@@ -12,28 +12,34 @@ function awaitsSettlement(goal: GoalRow, last: Attempt | undefined, attemptId?: 
   return !(attemptId && last.taskAttemptId && last.taskAttemptId !== attemptId);
 }
 
-function blockInterruptedGoal({ store, latestNo }: Kit, goal: GoalRow) {
-  if (goal.state === 'blocked') return;
-  store.transaction(() => {
-    if (store.update(goal, { state: 'blocked', stopReason: 'blocked:uncertain-write' })) {
-      store.finishAttempt(goal.id, latestNo(goal.id), 'interrupted');
-    }
-  });
+function blockInterruptedGoal({ store, stop }: Kit, goal: GoalRow, attemptId: string) {
+  const last = store.attempts(goal.id).at(-1);
+  if (goal.state === 'blocked' || last?.taskAttemptId !== attemptId || last.finishedAt !== undefined) return;
+  stop(goal, 'blocked', 'blocked:uncertain-write', () => store.finishAttempt(goal.id, last.attemptNo, 'interrupted'));
 }
 
-function blockInterruptedTasks(kit: Kit) {
+function recoverInterruptedTasks(kit: Kit) {
   const { ports, store } = kit;
   for (const goal of store.inStates(['active', 'checking', 'continuing'])) {
-    if (goal.subject.kind === 'task' && ports.interruptedTaskAttempt?.(goal.subject.taskId)) blockInterruptedGoal(kit, goal);
+    if (goal.subject.kind !== 'task') continue;
+    const id = ports.interruptedTaskAttempt?.(goal.subject.taskId);
+    if (id) blockInterruptedGoal(kit, goal, id);
   }
 }
 
 function bindTaskInterruption(kit: Kit) {
-  const { ports, store } = kit;
-  return (taskId: string) => {
+  return (taskId: string, attemptId: string) => {
+    const goal = kit.store.live({ kind: 'task', taskId });
+    if (goal) blockInterruptedGoal(kit, goal, attemptId);
+  };
+}
+
+function bindStarted({ store }: Kit) {
+  return (taskId: string, attemptId: string) => {
     const goal = store.live({ kind: 'task', taskId });
-    if (goal) blockInterruptedGoal(kit, goal);
-    ports.changed();
+    if (!goal || (goal.state !== 'active' && goal.state !== 'continuing')) return;
+    const last = store.attempts(goal.id).at(-1);
+    if (last && last.finishedAt === undefined) store.linkTaskAttempt(goal.id, last.attemptNo, attemptId);
   };
 }
 
@@ -76,10 +82,10 @@ export function createContinuations(kit: Kit, runner: Runner) {
     await runner.launchContinuation(goal, last.attemptNo, previous);
   };
   const recover = async () => {
-    blockInterruptedTasks(kit);
+    recoverInterruptedTasks(kit);
     for (const goal of store.inStates(['checking'])) await runner.evaluate(goal.id, { attemptNo: latestNo(goal.id) });
     for (const goal of store.inStates(['continuing'])) await resumeContinuation(goal);
     ports.changed();
   };
-  return { claimContinuation, expireUnclaimed, settled, recover, interruptTask: bindTaskInterruption(kit) };
+  return { claimContinuation, expireUnclaimed, settled, recover, interruptTask: bindTaskInterruption(kit), startTask: bindStarted(kit) };
 }

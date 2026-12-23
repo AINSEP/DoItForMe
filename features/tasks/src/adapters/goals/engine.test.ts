@@ -13,7 +13,7 @@ const taskId = '00000000-0000-4000-8000-000000000001';
 const task = { kind: 'task' as const, taskId };
 const cmdCheck = { kind: 'command' as const, commandId: 'pdf.signing_state', input: {}, expect: { path: 'signedCopy', op: 'truthy' as const }, label: 'Signed' };
 
-function setup(over: { facts?: () => { status: string; steps: { state: string }[]; drafts: { state: string }[] } | null; pending?: EnginePorts['pendingApproval']; describe?: CheckPorts['describe']; invoke?: CheckPorts['invoke']; running?: EnginePorts['runningTaskAttempt']; interrupted?: EnginePorts['interruptedTaskAttempt'] } = {}) {
+function setup(over: { facts?: () => { status: string; steps: { state: string }[]; drafts: { state: string }[] } | null; pending?: EnginePorts['pendingApproval']; describe?: CheckPorts['describe']; invoke?: CheckPorts['invoke']; running?: EnginePorts['runningTaskAttempt']; interrupted?: EnginePorts['interruptedTaskAttempt']; taskWaiting?: EnginePorts['taskWaiting']; notify?: EnginePorts['notify'] } = {}) {
   const db = new DatabaseSync(':memory:');
   db.exec(goalsDdl);
   let clock = 1_000;
@@ -25,6 +25,7 @@ function setup(over: { facts?: () => { status: string; steps: { state: string }[
     describe: over.describe ?? (() => ({ risk: 'read' })), invoke: over.invoke ?? (async (_id, _input, creator) => { callers.push(creator); return { signedCopy: null }; }) });
   const engine = createGoalEngine({ store, checks, now: () => clock, newId: () => `00000000-0000-4000-8000-0000000001${String(++n).padStart(2, '0')}`, changed: () => {},
     ...(over.interrupted && { interruptedTaskAttempt: over.interrupted }),
+    ...(over.taskWaiting && { taskWaiting: over.taskWaiting }), ...(over.notify && { notify: over.notify }),
     pendingApproval: over.pending ?? (() => null), subjectExists: () => true, runningTaskAttempt: over.running ?? (() => 'attempt-1'), timeoutMs: 50,
     launch: { task: async ({ attemptNo, prompt }) => { launches.push({ attemptNo, prompt }); return { taskAttemptId: `attempt-${attemptNo}` }; } } });
   return { db, engine, store, launches, callers, tick: (ms: number) => { clock += ms; } };
@@ -71,22 +72,25 @@ test('restart: recover launches a reserved attempt exactly once', async () => {
 });
 
 test('restart blocks a reserved continuation when its task has an interrupted run', async () => {
-  const { engine, store, launches } = setup({ running: () => undefined, interrupted: () => true });
+  const notices: string[] = [];
+  const { engine, store, launches } = setup({ running: () => undefined, interrupted: () => 'attempt-2', notify: ({ reason }) => notices.push(reason) });
   const { id } = engine.set(spec(), { caller: 'agent', scope: 's' });
   store.update(store.get(id)!, { state: 'continuing', attemptsUsed: 2 });
   store.reserve(id, 2);
+  store.linkTaskAttempt(id, 2, 'attempt-2');
   await engine.recover();
   await engine.recover();
   assert.equal(launches.length, 0);
   const view = engine.view(id);
   assert.equal(view.stopReason, 'blocked:uncertain-write');
   assert.equal(view.attempts.at(-1)?.outcome, 'interrupted');
+  assert.deepEqual(notices, ['blocked:uncertain-write']);
 });
 
 test('interrupting a live task goal does not launch its next attempt', () => {
   const { engine, launches } = setup();
   const { id } = engine.set(spec(), { caller: 'agent', scope: 's' });
-  engine.interruptTask(taskId);
+  engine.interruptTask(taskId, 'attempt-1');
   assert.equal(engine.view(id).stopReason, 'blocked:uncertain-write');
   assert.equal(launches.length, 0);
 });
@@ -240,4 +244,49 @@ test('adding tries to an exhausted task goal requests external approval before l
   approved = true;
   await registry.invoke('goal.resume', input, caller);
   assert.deepEqual(launches.map(({ attemptNo }) => attemptNo), [2]);
+});
+
+test('startup leaves a current goal alone when only an older task attempt was interrupted', async () => {
+  const { engine } = setup({ running: () => undefined, interrupted: () => 'older' });
+  const goal = engine.set(spec(), { caller: 'user', scope: 's' });
+  engine.startTask(taskId, 'current');
+  await engine.recover();
+  assert.equal(engine.view(goal.id).state, 'active');
+});
+
+test('a task goal waits for prerequisites before reserving a continuation', async () => {
+  let waiting = true;
+  const { engine, launches } = setup({ taskWaiting: () => waiting });
+  const { id } = engine.set(spec(), { caller: 'user', scope: 's' });
+  const blocked = await engine.evaluate(id, { attemptNo: 1 });
+  assert.equal(blocked.stopReason, 'blocked:prerequisites');
+  assert.equal(blocked.attemptsUsed, 1);
+  assert.equal(blocked.attempts.length, 1);
+  assert.deepEqual(launches, []);
+  waiting = false;
+  await engine.resume(id, { addAttempts: 0, expectedRevision: blocked.revision });
+  assert.equal(launches.length, 1);
+});
+
+test('resuming an interrupted goal with zero extra tries binds assistant approval to the revision', async () => {
+  const { engine, store, launches } = setup();
+  const { id } = engine.set(spec(), { caller: 'user', scope: 's' });
+  engine.interruptTask(taskId, 'attempt-1');
+  let approvals = 0;
+  const registry = new CommandRegistry<Caller>({ newId: randomUUID, now: Date.now, log: () => {},
+    approve: async () => {
+      approvals += 1;
+      const goal = store.get(id)!;
+      store.update(goal, { state: goal.state, stopReason: goal.stopReason });
+      return true;
+    } });
+  registerGoalCommands({ registry, engine, readCommands: () => [] });
+  const input = { goalId: id, expectedRevision: engine.view(id).revision };
+  await assert.rejects(registry.invoke('goal.resume', input, { actor: 'agent', origin: 'ai-run', scope: 's', turn: 'resume' }), /changed/iu);
+  assert.equal(approvals, 1);
+  assert.deepEqual(launches, []);
+  await registry.invoke('goal.resume', { ...input, expectedRevision: engine.view(id).revision },
+    { actor: 'user', origin: 'renderer', scope: 's', turn: 'resume-direct' });
+  assert.equal(approvals, 1);
+  assert.equal(launches.length, 1);
 });

@@ -17,8 +17,15 @@ export function createKit(ports: EnginePorts) {
     if (moved) changed();
     return moved;
   };
-  const stop = (goal: GoalRow, state: GoalRow['state'], reason: GoalStopReason) => {
-    if (move(goal, state, reason) && reason.startsWith('blocked')) ports.notify?.({ goal, reason });
+  const stop = (goal: GoalRow, state: GoalRow['state'], reason: GoalStopReason, finish?: () => void) => {
+    const stopped = store.transaction(() => {
+      if (!store.update(goal, { state, stopReason: reason })) return false;
+      finish?.();
+      return true;
+    });
+    if (!stopped) return;
+    changed();
+    if (reason.startsWith('blocked')) ports.notify?.({ goal, reason });
   };
   return { ports, store, need, latestNo, move, stop };
 }

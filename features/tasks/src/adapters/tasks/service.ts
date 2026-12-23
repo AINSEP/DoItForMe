@@ -7,6 +7,7 @@ import { bindTaskWorkspace } from '../task-runner-workspace.ts';
 import { sqliteTransaction } from '../transaction.ts';
 import { bindDependencyActivity } from './dependency-activity.ts';
 import { createTaskDependencies } from './dependencies.ts';
+import { dependenciesOnly } from './dependency-edits.ts';
 import { createTaskActivity } from './activity.ts';
 import { bindTaskWrites, createTaskRecords, type Actor } from './records.ts';
 import { filterTaskPage } from '../../core/query.ts';
@@ -15,7 +16,7 @@ import { initializeTasks } from './schema.ts';
 import { createTaskTypes } from './types.ts';
 
 type Id = { id: string };
-type Ports = Parameters<typeof createTaskTypes>[0] & { changed: () => void; liveTask: string };
+type Ports = Parameters<typeof createTaskTypes>[0] & { changed: () => void; liveTask: string; purgedTask?: string };
 
 function bindActivityWrites({ activity, typeFor, write, guard }: {
   activity: ReturnType<typeof createTaskActivity>;
@@ -63,7 +64,8 @@ function bindReviewedWrites({ writes, write, activity, guard }: Pick<Parameters<
       return task;
     } }),
     update: (input: Parameters<typeof writes.update>[0]) => write({ work: () => {
-      guard.write({ id: input.input.id, actor: input.actor, status: input.reviewedStatus ? undefined : input.input.status });
+      guard.write({ id: input.input.id, actor: input.actor, dependenciesOnly: dependenciesOnly(input.input),
+        status: input.reviewedStatus ? undefined : input.input.status });
       return writes.update(input);
     } }),
     setBrowserAccess: (input: Parameters<typeof writes.setBrowserAccess>[0]) => write({ work: () => {
@@ -71,7 +73,8 @@ function bindReviewedWrites({ writes, write, activity, guard }: Pick<Parameters<
       return writes.setBrowserAccess(input);
     } }),
     restore: (input: Parameters<typeof writes.restore>[0]) => write({ work: () => {
-      guard.write({ id: input.previous.id, actor: input.actor, status: input.previous.status });
+      guard.write({ id: input.previous.id, actor: input.actor,
+        dependenciesOnly: input.dependenciesOnly, status: input.dependenciesOnly ? undefined : input.previous.status });
       writes.restore(input);
     } }),
     createReviewed: ({ input, record }: { input: Parameters<typeof writes.create>[0]['input']; record: TaskRecordHook }) =>
@@ -84,13 +87,22 @@ function bindReviewedWrites({ writes, write, activity, guard }: Pick<Parameters<
   };
 }
 
-function bindTaskQueries(records: ReturnType<typeof createTaskRecords>) {
-  type ListInput = Omit<TaskQuery, 'timeZone'>;
-  const listPage = (input: ListInput, options?: { timeZone?: string; visible?: (task: Task) => boolean }) => {
-    const rows = records.list({ ...input, status: input.status === 'open' ? undefined : input.status });
-    return filterTaskPage(options?.visible ? rows.filter(options.visible) : rows, input, options?.timeZone);
+function bindTaskQueries(records: ReturnType<typeof createTaskRecords>, dependencies: ReturnType<typeof createTaskDependencies>, types: ReturnType<typeof createTaskTypes>) {
+  const forActor = ({ task, actor }: { task: Task; actor: Actor }) => {
+    if (actor === 'user' || !task.waitsFor?.length) return task;
+    const visibleTypes = new Set(types.list().filter(({ enabled }) => enabled).map(({ id }) => id));
+    return { ...task, waitsFor: dependencies.list({ id: task.id, visibleTypes }) };
   };
-  return { listPage, list: (...args: Parameters<typeof listPage>) => listPage(...args).rows };
+  type ListInput = Omit<TaskQuery, 'timeZone'>;
+  const listPage = (input: ListInput, options?: { timeZone?: string; visible?: (task: Task) => boolean; visibleTypes?: ReadonlySet<string> }) => {
+    const rows = records.list({ ...input, status: input.status === 'open' ? undefined : input.status });
+    const page = filterTaskPage(options?.visible ? rows.filter(options.visible) : rows, input, options?.timeZone);
+    if (!options?.visibleTypes) return page;
+    const { visibleTypes } = options;
+    return { ...page, rows: page.rows.map((task) => task.waitsFor?.length
+      ? { ...task, waitsFor: dependencies.list({ id: task.id, visibleTypes }) } : task) };
+  };
+  return { forActor, listPage, list: (...args: Parameters<typeof listPage>) => listPage(...args).rows };
 }
 
 function bindTaskTransaction({ db, changed }: Pick<Ports, 'db' | 'changed'>) {
@@ -109,10 +121,10 @@ function bindTaskTransaction({ db, changed }: Pick<Ports, 'db' | 'changed'>) {
   return { write, writeDraft };
 }
 
-export function createTaskService({ db, pluginState, changed, liveTask }: Ports, { newId = randomUUID, now = () => new Date().toISOString() } = {}) {
+export function createTaskService({ db, pluginState, changed, liveTask, purgedTask }: Ports, { newId = randomUUID, now = () => new Date().toISOString() } = {}) {
   initializeTasks({ db });
   const types = createTaskTypes({ db, pluginState });
-  const dependencies = createTaskDependencies({ db, liveTask });
+  const dependencies = createTaskDependencies({ db, liveTask, ...(purgedTask && { purgedTask }) });
   const records = createTaskRecords({ db, liveTask, dependencies });
   const activity = createTaskActivity({ db, newId, now });
   const afterStatus = bindDependencyActivity({ dependencies, log: activity.log });
@@ -131,7 +143,7 @@ export function createTaskService({ db, pluginState, changed, liveTask }: Ports,
     importTrackerRows: ({ rows }: { rows: readonly TrackerTask[] }) => write({ work: () => importTrackerRows({ writes, activity, rows }) }),
     types,
     references,
-    ...bindTaskQueries(records),
+    ...bindTaskQueries(records, dependencies, types),
     detail: ({ id }: Id) => ({
       task: records.get({ id }), execution: runner.view({ id }), steps: activity.steps.list({ id }),
       artifacts: activity.artifacts.list({ id }), events: activity.events({ id }),

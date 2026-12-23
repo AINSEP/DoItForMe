@@ -3,6 +3,10 @@ import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import test, { type TestContext } from 'node:test';
 import { desktopTaskPluginId, desktopTaskState, todoDefinition } from '../action-items/todo.ts';
+import { taskTypeDefinition } from '@difm/contracts';
+import { bindTaskQuery } from '../../core/page-query.ts';
+import { bindScheduledPrompt } from '../schedule/run-prompt.ts';
+import { readTaskProgress } from '../task-runner-context.ts';
 import { taskReadiness } from '../../core/readiness.ts';
 import { createTaskService } from './service.ts';
 import { initializeTasks } from './schema.ts';
@@ -11,13 +15,17 @@ function fixture(t: TestContext) {
   const db = new DatabaseSync(':memory:');
   t.after(() => db.close());
   db.exec('CREATE TABLE trashed_tasks (id TEXT PRIMARY KEY)');
-  const open = () => createTaskService({ db, changed: () => {}, pluginState: () => desktopTaskState,
+  let hiddenTypeEnabled = true;
+  db.exec('CREATE TABLE purged_tasks (id TEXT PRIMARY KEY)');
+  const open = () => createTaskService({ db, changed: () => {}, pluginState: ({ id }) => id === desktopTaskPluginId
+    ? desktopTaskState : { enabled: hiddenTypeEnabled, taskTypeIds: ['other'] },
+    purgedTask: 'EXISTS (SELECT 1 FROM purged_tasks WHERE purged_tasks.id = dependency_id)',
     liveTask: 'NOT EXISTS (SELECT 1 FROM trashed_tasks WHERE trashed_tasks.id = tasks.id)' });
   const tasks = open();
   tasks.types.register({ pluginId: desktopTaskPluginId, definitions: [todoDefinition] });
   const create = (title: string, dependencyIds?: string[]) =>
     tasks.create({ input: { title, dependencyIds, typeId: todoDefinition.id }, actor: 'user' });
-  return { db, tasks, create, open };
+  return { db, tasks, create, open, disableOther: () => { hiddenTypeEnabled = false; } };
 }
 
 test('dependency updates refuse loops, self links and missing targets atomically', (t) => {
@@ -51,7 +59,7 @@ test('prerequisite completion, Trash, restore, reopen and purge preserve the dep
   status('new');
   assert.equal(ready(), false);
   db.prepare('DELETE FROM tasks WHERE id = ?').run(first.id);
-  assert.deepEqual(open().detail(second).task.waitsFor, [{ id: first.id, title: null, status: null }]);
+  assert.deepEqual(open().detail(second).task.waitsFor, [{ id: first.id, title: null, status: null, unavailable: 'removed' }]);
   const expected = tasks.update({ input: { id: second.id, dependencyIds: [] }, actor: 'user' });
   assert.equal(taskReadiness(expected).ready, true);
 });
@@ -98,4 +106,73 @@ test('only the last prerequisite completion records readiness, including runner 
   setStatus(second.id, 'done');
   assert.equal(readyEvents().length, 2);
   assert.equal(tasks.runner.view(dependent).attempt, null);
+});
+
+test('assistant prerequisite context hides titles for disabled types and deleted records', (t) => {
+  const { db, tasks, create, disableOther } = fixture(t);
+  tasks.types.register({ pluginId: 'other-plugin', definitions: [taskTypeDefinition.parse({
+    id: 'other', name: 'Other', plural: 'Others', fields: [],
+  })] });
+  const hidden = tasks.create({ actor: 'user', input: { typeId: 'other', title: 'Hidden type title' } });
+  const trashed = create('Title in Trash');
+  const purged = create('Permanently deleted title');
+  const dependent = create('Dependent', [hidden.id, trashed.id, purged.id]);
+  disableOther();
+  db.prepare('INSERT INTO trashed_tasks VALUES (?)').run(trashed.id);
+  db.prepare('INSERT INTO purged_tasks VALUES (?)').run(purged.id);
+  db.prepare('DELETE FROM tasks WHERE id = ?').run(purged.id);
+  const list = bindTaskQuery(tasks)({ query: 'Dependent' }, { actor: 'agent' });
+  const progress = readTaskProgress({ id: dependent.id, tasks });
+  const links = progress.task.waitsFor;
+  assert.ok(links);
+  assert.deepEqual(list.rows[0]?.waitsFor, links);
+  assert.deepEqual(Object.fromEntries(links.map(({ id, unavailable }) => [id, unavailable])),
+    { [hidden.id]: 'unavailable', [trashed.id]: 'trash', [purged.id]: 'purged' });
+  assert.ok(links.every(({ title, status }) => title === null && status === null));
+});
+
+test('the assistant can edit only prerequisites after an attempt finishes or is interrupted', (t) => {
+  const { tasks, create } = fixture(t);
+  const prerequisite = create('Prerequisite');
+  for (const interrupted of [true, false]) {
+    const task = create('Dependent');
+    const input = { id: task.id, dependencyIds: [prerequisite.id] };
+    const claim = tasks.runner.start({ id: task.id, engine: 'fixture' });
+    assert.throws(() => tasks.update({ input, actor: 'agent' }), /runner/u);
+    if (interrupted) tasks.runner.finish({ ...claim, interrupted, notes: 'Run ended.' });
+    else {
+      const step = tasks.runner.active(claim)!;
+      tasks.runner.complete({ ...claim, key: step.key, version: step.attempt, outcome: 'done', notes: '' });
+    }
+    assert.throws(() => tasks.update({ input: { ...input, title: 'Different' }, actor: 'agent' }), /runner/u);
+    assert.deepEqual(tasks.update({ input, actor: 'agent' }).waitsFor?.map(({ id }) => id), [prerequisite.id]);
+  }
+});
+
+test('a scheduled prompt checks prerequisites before dispatch and before creating a task', async (t) => {
+  const { tasks, create } = fixture(t);
+  const prerequisite = create('Prerequisite');
+  const template = create('Template', [prerequisite.id]);
+  let calls = 0;
+  const runPrompt = bindScheduledPrompt({ tasks, watch: {} as never, runEngine: async () => {
+    calls += 1;
+    return 'Generated draft';
+  } });
+  const input = { engine: 'fixture', templateId: template.id, prompt: 'Prepare a draft' };
+  const context = { runId: 'run', scheduleId: 'schedule', signal: new AbortController().signal,
+    limits: { timeMs: 1_000, tokens: 1_000, costMicros: 0 }, reserve: () => {}, check: () => {}, record: () => {} };
+  await assert.rejects(runPrompt({ input, context }), /waiting for prerequisites/iu);
+  assert.equal(calls, 0);
+  const update = (status: 'done' | 'new') => tasks.update({ input: { id: prerequisite.id, status }, actor: 'user' });
+  update('done');
+  const stale = await runPrompt({ input, context });
+  update('new');
+  assert.throws(() => stale.commit?.(), /waiting for prerequisites/iu);
+  assert.equal(tasks.list({}).length, 2);
+  update('done');
+  const fresh = await runPrompt({ input, context });
+  fresh.commit?.();
+  const [generated] = tasks.list({ query: 'Template' });
+  assert.ok(generated && generated.id !== template.id);
+  assert.deepEqual(generated.waitsFor, []);
 });

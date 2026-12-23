@@ -21,6 +21,7 @@ type RunInput = z.output<typeof taskRunInput>;
 type Ports = { tasks: TaskService; packages: TaskPlugins; ready: Promise<TaskChatRun>; selected: () => AgentSelection | null; available: () => readonly { id: string; available: boolean }[]; validateSelection: (input: unknown) => AgentSelection | null; report?: ChatFailureReporter;
   /** Called after a run settles (not on shutdown), so a goal can check the outcome. */
   afterRun?: (claim: Claim) => void;
+  onStart?: (claim: Claim) => void;
   /** Hands the owner a way to start a follow-up run with extra instructions; used by goals. */
   exposeContinue?: (continueRun: (input: { id: string; prompt: string }) => Promise<{ attemptId: string } | undefined>) => void };
 
@@ -51,7 +52,7 @@ async function startAgent({ claim, tasks, packages, chat, selection, shutdown, r
   }
 }
 
-function bindStart({ tasks, packages, report, afterRun }: Pick<Ports, 'tasks' | 'packages' | 'report' | 'afterRun'>) {
+function bindStart({ tasks, packages, report, afterRun, onStart }: Pick<Ports, 'tasks' | 'packages' | 'report' | 'afterRun' | 'onStart'>) {
   const shutdown = new AbortController();
   const pending = new Set<Promise<void>>();
   const launch = (input: RunInput, chat: TaskChatRun, selection: AgentSelection, actor: CommandCaller['actor'], extra?: string) => {
@@ -62,6 +63,7 @@ function bindStart({ tasks, packages, report, afterRun }: Pick<Ports, 'tasks' | 
     if (input.browserAccess) tasks.setBrowserAccess({ id: input.id, browserAccess, actor });
     const claim = tasks.runner.start({ id: input.id, engine: selection.agentId, actor });
     if (claim.state === 'running') {
+      try { onStart?.(claim); } catch (error) { report?.({ operation: 'taskRun.onStart', error }); }
       const running: Promise<void> = startAgent({ claim, tasks, packages, chat, selection, shutdown: shutdown.signal, report, browserAccess, extra }).catch((error: unknown) => {
         report?.({ operation: 'taskRun.start', error });
         tasks.runner.finish({ ...claim, interrupted: shutdown.signal.aborted, notes: 'The task run could not start or settle. Check the selected agent and plugin.' });

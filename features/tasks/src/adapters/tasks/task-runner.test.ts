@@ -5,7 +5,7 @@ import { taskTypeDefinition } from '@difm/contracts';
 import { taskInterruptionCopy } from '../../core/task-runner-i18n.ts';
 import { createTaskService } from './service.ts';
 
-function fixture(t: TestContext, workOnly = false) {
+function fixture(t: TestContext, workOnly = false, protectedRestarts = false) {
   const db = new DatabaseSync(':memory:');
   t.after(() => db.close());
   let now = Date.parse('2026-12-19T12:00:00Z');
@@ -17,13 +17,14 @@ function fixture(t: TestContext, workOnly = false) {
   tasks.types.register({ pluginId: 'fixture', definitions: [taskTypeDefinition.parse({
     id: 'weekly-summary', name: 'Weekly summary', plural: 'Weekly summaries', fields: [],
     artifacts: ['Summary'],
+    ...(protectedRestarts ? { humanStatuses: ['drafting', 'new', 'screening', 'waiting-on-you'] } : {}),
     steps: workOnly ? [{ key: 'collect', label: 'Collect notes' }, { key: 'write', label: 'Write summary' }] : [
       { key: 'draft', label: 'Draft summary', draftKinds: ['Summary'] },
       { key: 'review', label: 'Review summary', humanOnly: true, requiredBeforeReady: true },
       { key: 'send', label: 'Send summary', humanOnly: true },
     ],
   })] });
-  const { id } = tasks.create({ actor: 'user', input: { typeId: 'weekly-summary', title: 'Write the Cedar weekly summary' } });
+  const { id } = tasks.create({ actor: 'user', input: { typeId: 'weekly-summary', title: 'Write the Cedar weekly summary', status: protectedRestarts ? 'in-progress' : 'new' } });
   const { attemptId } = tasks.runner.start({ id, engine: 'fixture' });
   const step = tasks.runner.active({ id, attemptId });
   assert.ok(step);
@@ -110,4 +111,14 @@ test('startup settles the interrupted attempt once and keeps completed work for 
   const fresh = secondRestart.runner.start({ id, engine: 'fixture', actor: 'user' });
   assert.notEqual(fresh.attemptId, attemptId);
   assert.equal(secondRestart.runner.active(fresh)?.key, 'write');
+});
+
+test('recovery moves an interrupted task that requires a person into review once', (t) => {
+  const { id, open, advance } = fixture(t, true, true);
+  advance(1_000);
+  const first = open().detail({ id }).task;
+  assert.equal(first.status, 'waiting-on-you');
+  assert.equal(first.reason, taskInterruptionCopy.needsReview);
+  advance(1_000);
+  assert.equal(open().detail({ id }).task.updatedAt, first.updatedAt);
 });

@@ -65,6 +65,10 @@ function createDecider(kit: Kit) {
   };
   const decide = async (goal: GoalRow, outcomes: CheckOutcome[]) => {
     if (allPassed(outcomes)) { move(goal, 'met', 'met'); return; }
+    if (goal.subject.kind === 'task' && ports.taskWaiting?.(goal.subject.taskId)) {
+      stop(goal, 'blocked', 'blocked:prerequisites');
+      return;
+    }
     const blocked = blocker(goal, outcomes);
     if (blocked) { stop(goal, 'blocked', blocked.reason); return; }
     if (goal.deadline !== undefined && ports.now() >= goal.deadline) { move(goal, 'exhausted', 'deadline'); return; }

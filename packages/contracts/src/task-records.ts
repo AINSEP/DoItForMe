@@ -17,7 +17,10 @@ const taskValues = z.strictObject({
   reason: text.nullable(), evidence: text.nullable(),
 });
 const dependencyIds = z.array(z.uuid()).optional();
-export const taskDependency = z.strictObject({ id: z.uuid(), title: z.string().nullable(), status: taskStatus.nullable() });
+export const taskDependency = z.strictObject({
+  id: z.uuid(), title: z.string().nullable(), status: taskStatus.nullable(),
+  unavailable: z.enum(['trash', 'removed', 'purged', 'unavailable']).optional(),
+});
 export type TaskDependency = z.infer<typeof taskDependency>;
 export const taskCreateInput = taskValues.partial().required({ title: true }).extend({ typeId: pluginId.default(todoTypeId), due: z.iso.date().optional(), priority: taskPriority.optional(), dependencyIds });
 export const taskUpdateInput = taskValues.partial().extend({ ...taskIdInput.shape, dependencyIds });

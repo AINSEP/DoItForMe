@@ -4,6 +4,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { z } from 'zod';
 import { defaultBrowserAccess, inboxStatuses, todoTypeId, type BrowserAccess, type Task, type TaskDetail, type TaskStep, type TaskType, type taskCreateInput,
   type taskUpdateInput } from '@difm/contracts';
+import { dependenciesOnly } from './dependency-edits.ts';
 import type { TaskStatusChanged } from './dependency-activity.ts';
 import type { createTaskDependencies } from './dependencies.ts';
 import type { createTaskTypes } from './types.ts';
@@ -146,10 +147,10 @@ export function bindTaskWrites(ports: WritePorts) {
       log({ id, actor, message: 'Browser access changed to ' + browserAccess + '.' });
       return task;
     },
-    restore: ({ previous, expected, actor }: { previous: Task; expected: Task; actor: Actor }) => {
+    restore: ({ previous, expected, actor, dependenciesOnly }: { previous: Task; expected: Task; actor: Actor; dependenciesOnly?: boolean }) => {
       if (!isDeepStrictEqual(dependencyRevision(records.find(expected)), dependencyRevision(expected))) throw new StaleInverseError('This task changed since the command ran.');
       const type = actor === 'agent' ? types.requireEnabled({ id: expected.typeId }) : types.get({ id: expected.typeId });
-      validate({ task: previous, type, actor, previous: expected });
+      if (!dependenciesOnly) validate({ task: previous, type, actor, previous: expected });
       // Restore the original revision so several changes to the same task can unwind in order.
       records.update({ task: previous });
       dependencies.replace({ id: previous.id, dependencyIds: previous.waitsFor?.map(({ id }) => id) ?? [], restoring: true });
@@ -162,8 +163,10 @@ export function bindTaskWrites(ports: WritePorts) {
       const at = new Date(Math.max(Date.parse(now()), Date.parse(previous.updatedAt) + 1)).toISOString();
       const { dependencyIds, ...changes } = input;
       const task: Task = { ...previous, ...changes, fields: { ...previous.fields, ...changes.fields }, updatedAt: at };
-      validate({ task, type, actor, previous, reviewedStatus });
-      ensureReadiness({ task, type, actor, readSteps });
+      if (!dependenciesOnly(input)) {
+        validate({ task, type, actor, previous, reviewedStatus });
+        ensureReadiness({ task, type, actor, readSteps });
+      }
       records.update({ task });
       if (dependencyIds) task.waitsFor = dependencies.replace({ id: task.id, dependencyIds });
       const message = previous.status === task.status ? 'Task updated.' : `Status changed from ${previous.status} to ${task.status}.`;

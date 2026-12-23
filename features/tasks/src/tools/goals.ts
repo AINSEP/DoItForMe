@@ -56,8 +56,12 @@ function registerWrites({ registry, engine }: GoalCommandPorts) {
     apply: ({ goalId }) => guarded(() => engine.check(goalId)) }));
   registry.register(command({ id: 'goal.resume', output: jsonOutput, input: goalResumeInput, risk: 'local-reversible',
     approvalBinding: revisionBinding('1', 'goal.resume', goalResumeInput, ({ goalId }) => String(engine.view(goalId).revision)),
-    // Extra tries can launch another engine run. Require consent on every agent transport.
-    agentNeedsPerson: ({ addAttempts }) => addAttempts > 0,
+    // Resuming an interrupted attempt can repeat work even without adding tries.
+    agentNeedsPerson: ({ goalId, addAttempts }) => {
+      if (addAttempts > 0) return true;
+      const goal = engine.view(goalId);
+      return goal.stopReason === 'blocked:uncertain-write' && goal.attempts.at(-1)?.outcome === 'interrupted';
+    },
     // Preparation precedes the approval card. A refused budget change must never ask for consent.
     riskFor: ({ goalId, addAttempts, expectedRevision }) => {
       if (!addAttempts) return 'local-reversible';
@@ -67,8 +71,10 @@ function registerWrites({ registry, engine }: GoalCommandPorts) {
       }
       return 'external';
     },
-    approvalCopy: { title: 'Give this goal more tries', summary: 'Each extra try runs the task again with its engine, which can act outside the app.', actionVerb: 'Add tries' },
-    description: 'Resume a blocked or exhausted goal, optionally adding up to 5 extra tries.\nUse when: Continuing a goal that stopped as blocked or out of tries after resolving the blocker or deciding to increase maxAttempts.\nDon\'t use when: Starting a new goal after one is met or cancelled — use goal.set instead; checking progress without resuming — use goal.check instead.\nArguments: goalId (required goal ID from goal.get/goal.list), addAttempts (required integer 0 to 5 added to maxAttempts, capped at 10; values > 0 require owner approval), expectedRevision (required current revision from goal.get).\nReturns: Updated GoalView after moving the goal back to active and evaluating checks.\nSide effects: Moves the goal to active, raises maxAttempts when addAttempts > 0, evaluates checks, and may launch another attempt. Requires owner approval when addAttempts > 0 (external risk).\nFails when: Throws CommandRefusal with code INPUT if goal is missing, finished (met/cancelled), still running, or revision mismatches; CHANGED if revision changed during approval; CommandApprovalError if declined/cancelled; BUSY while undoing; or UNAVAILABLE if disabled.\nKeywords: resume goal, add more tries, continue blocked goal. Examples: "Give this goal 2 more tries and resume it"; "Continue the blocked goal now that I fixed it".',
+    approval: ({ addAttempts }) => addAttempts
+      ? { title: 'Give this goal more tries', detail: 'Each extra try runs the task again with its engine, which can act outside the app.', confirmLabel: 'Add tries' }
+      : { title: 'Resume the interrupted goal?', detail: 'The previous run may have completed some work before it stopped.', confirmLabel: 'Resume goal' },
+    description: 'Resume a blocked or exhausted goal, optionally adding up to 5 extra tries.\nUse when: Continuing a goal that stopped as blocked or out of tries after resolving the blocker or deciding to increase maxAttempts.\nDon\'t use when: Starting a new goal after one is met or cancelled — use goal.set instead; checking progress without resuming — use goal.check instead.\nArguments: goalId (required goal ID from goal.get/goal.list), addAttempts (required integer 0 to 5 added to maxAttempts, capped at 10; values > 0 require owner approval), expectedRevision (required current revision from goal.get).\nReturns: Updated GoalView after moving the goal back to active and evaluating checks.\nSide effects: Moves the goal to active, raises maxAttempts when addAttempts > 0, evaluates checks, and may launch another attempt. An assistant needs owner approval to resume an interrupted goal or add extra tries.\nFails when: Throws CommandRefusal with code INPUT if goal is missing, finished (met/cancelled), still running, or revision mismatches; CHANGED if revision changed during approval; CommandApprovalError if declined/cancelled; BUSY while undoing; or UNAVAILABLE if disabled.\nKeywords: resume goal, add more tries, continue blocked goal. Examples: "Give this goal 2 more tries and resume it"; "Continue the blocked goal now that I fixed it".',
     apply: ({ goalId, ...rest }) => guarded(() => engine.resume(goalId, rest)) }));
   registry.register(command({ id: 'goal.cancel', output: jsonOutput, input: goalIdInput, risk: 'local-reversible',
     description: 'Cancel a live goal so no further automated tries will start.\nUse when: Stopping a goal from retrying further.\nDon\'t use when: Resuming a stopped goal — use goal.resume instead; deleting a task — use task.delete instead.\nArguments: goalId (required goal ID from goal.get or goal.list).\nReturns: Updated GoalView showing state "cancelled" if it was live.\nSide effects: Marks the live goal cancelled in SQLite and notifies listeners. An attempt that is already running continues to completion; no new try starts.\nFails when: Throws CommandRefusal with code INPUT if goalId is invalid or does not exist (GoalRefusal), BUSY while undoing, or UNAVAILABLE if disabled.\nKeywords: cancel goal, stop retrying, end goal. Examples: "Cancel this goal so it stops retrying"; "Stop the active goal on this chat".', apply: ({ goalId }) => guarded(() => engine.cancel(goalId)) }));

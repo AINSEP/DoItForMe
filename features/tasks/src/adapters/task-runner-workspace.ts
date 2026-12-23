@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import type { AttemptState, Definition, TaskWorkspace } from '../core/index.ts';
 import type { Task, TaskType } from '@difm/contracts';
+import { taskInterruptionCopy } from '../core/task-runner-i18n.ts';
 import type { TaskStatusChanged } from './tasks/dependency-activity.ts';
 import type { createTaskActivity } from './tasks/activity.ts';
 import type { createTaskRecords } from './tasks/records.ts';
@@ -60,8 +61,15 @@ function bindTaskStatus({ db, types, now, afterStatus }: Pick<Ports, 'db' | 'typ
     const task = stored.get(id) as Pick<Task, 'typeId' | 'status'> | undefined;
     if (!task) throw new Error('This task is unavailable.');
     const { humanStatuses } = types.get({ id: task.typeId });
-    if (state === 'interrupted' && task.status !== 'in-progress') return;
-    const status = state === 'interrupted' ? restartStatuses.find((candidate) => !humanStatuses.includes(candidate)) : statuses[state];
+    if (state === 'interrupted') {
+      if (task.status !== 'in-progress') return;
+      const restart = restartStatuses.find((candidate) => !humanStatuses.includes(candidate));
+      const status = restart ?? 'waiting-on-you';
+      update.run(status, restart ? reason : taskInterruptionCopy.needsReview, now(), id);
+      afterStatus({ id, before: task.status, after: status, actor: 'agent' });
+      return;
+    }
+    const status = statuses[state];
     if (status && humanStatuses.includes(status)) throw new Error('This status requires you.');
     update.run(status ?? null, reason, now(), id);
     afterStatus({ id, before: task.status, after: status, actor: 'agent' });
