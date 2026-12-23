@@ -1,5 +1,6 @@
 import type { TaskDependency } from '@difm/contracts';
 import type { DatabaseSync } from 'node:sqlite';
+import { taskDependencyCopy } from '../../core/tasks-i18n.ts';
 
 type Id = { id: string };
 
@@ -17,9 +18,9 @@ export function createTaskDependencies({ db, liveTask }: { db: DatabaseSync; liv
   const add = db.prepare('INSERT INTO task_dependencies (task_id, dependency_id) VALUES (?, ?)');
   const list = ({ id }: Id) => (select.all(id) as TaskDependency[]).map((row) => ({ ...row }));
   function assertLink({ id, dependencyId, restoring }: Id & { dependencyId: string; restoring: boolean }) {
-    if (id === dependencyId) throw new Error(`Task ${id} cannot wait for itself.`);
-    if (!restoring && !live.get(dependencyId)) throw new Error(`Task ${id} cannot wait for unavailable task ${dependencyId}.`);
-    if (reaches.get(dependencyId, id)) throw new Error(`Task ${id} cannot wait for task ${dependencyId}: that would create a loop.`);
+    if (id === dependencyId) throw new Error(taskDependencyCopy.linkToSelf(id));
+    if (!restoring && !live.get(dependencyId)) throw new Error(taskDependencyCopy.missingLink(id, dependencyId));
+    if (reaches.get(dependencyId, id)) throw new Error(taskDependencyCopy.cyclicLink(id, dependencyId));
   }
   function replace({ id, dependencyIds, restoring = false }: Id & { dependencyIds: readonly string[]; restoring?: boolean }) {
     const current = new Set(list({ id }).map((dependency) => dependency.id));

@@ -1,3 +1,4 @@
+import { taskInterruptionCopy } from './task-runner-i18n.ts';
 import { taskRunWaitMessage } from './readiness.js';
 import { bindReviews } from './review.js';
 import { bindAdvance, bindCompletion, bindSteps, nextStep } from './steps.js';
@@ -164,7 +165,7 @@ function bindRunActions({ write, store, workspace, steps, active, current, compl
     } }),
     recover: () => write({ work: () => {
       store.unknown({});
-      for (const attempt of store.running({})) fail({ attempt, state: 'interrupted', notes: 'The app closed before the run finished. Start a fresh attempt to continue.' });
+      for (const attempt of store.running({})) fail({ attempt, state: 'interrupted', notes: taskInterruptionCopy.recovered });
     } }),
   };
 }

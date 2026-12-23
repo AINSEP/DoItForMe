@@ -1,4 +1,5 @@
 import { CHANGED, revisionBinding, CommandRefusal, type Target } from '@difm/commands';
+import { taskInterruptionCopy } from '../core/task-runner-i18n.ts';
 import { taskRunWaitMessage } from '../core/readiness.ts';
 import { catalogTaskCopy } from '../core/failure-copy.ts';
 import type { TaskChatRun, TaskPlugins } from '../core/ports.ts';
@@ -38,12 +39,12 @@ async function startAgent({ claim, tasks, packages, chat, selection, shutdown, r
   try {
     runner.link({ ...claim, runId });
     const { state } = await host.lifecycle.waitForTerminal({ runId }, { signal });
-    runner.finish({ ...claim, interrupted: state === 'cancelled',
-      notes: state === 'succeeded' ? 'The agent ended before recording the step outcome.' : 'The agent stopped before completing this step.' });
+    runner.finish({ ...claim, interrupted: shutdown.aborted || state === 'cancelled',
+      notes: shutdown.aborted ? taskInterruptionCopy.closed : state === 'succeeded' ? 'The agent ended before recording the step outcome.' : 'The agent stopped before completing this step.' });
   } catch (error) {
     try {
       if (!signal.aborted) throw error;
-      runner.finish({ ...claim, interrupted: true, notes: shutdown.aborted ? 'The app closed during the run.' : 'The task run timed out.' });
+      runner.finish({ ...claim, interrupted: true, notes: shutdown.aborted ? taskInterruptionCopy.closed : 'The task run timed out.' });
     } finally {
       await host.lifecycle.cancel({ runId, reason: catalogTaskCopy('runCancel') }).catch((error: unknown) => report?.({ operation: 'taskRun.cancel', error }));
     }

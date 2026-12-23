@@ -1,4 +1,5 @@
 import type { Task } from '@difm/contracts';
+import { taskDependencyCopy } from './tasks-i18n.ts';
 
 export function taskReadiness({ waitsFor = [] }: Pick<Task, 'waitsFor'>) {
   const unfinished = waitsFor.filter(({ status }) => status !== 'done');
@@ -8,5 +9,5 @@ export function taskReadiness({ waitsFor = [] }: Pick<Task, 'waitsFor'>) {
 export function taskRunWaitMessage(task: Pick<Task, 'waitsFor'>, actor: 'agent' | 'user') {
   if (actor === 'user') return;
   const { ready, unfinished } = taskReadiness(task);
-  if (!ready) return 'This task is waiting for unfinished tasks: ' + unfinished.map(({ id }) => id).join(', ') + '.';
+  if (!ready) return taskDependencyCopy.blockedRun(unfinished.map(({ id }) => id));
 }

@@ -2,20 +2,22 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import test, { type TestContext } from 'node:test';
 import { taskTypeDefinition } from '@difm/contracts';
+import { taskInterruptionCopy } from '../../core/task-runner-i18n.ts';
 import { createTaskService } from './service.ts';
 
-function fixture(t: TestContext) {
+function fixture(t: TestContext, workOnly = false) {
   const db = new DatabaseSync(':memory:');
   t.after(() => db.close());
   let now = Date.parse('2026-12-19T12:00:00Z');
-  const tasks = createTaskService({
+  const open = () => createTaskService({
     db, liveTask: '1', changed: () => {},
     pluginState: () => ({ enabled: true, taskTypeIds: ['weekly-summary'] }),
   }, { now: () => new Date(now).toISOString() });
+  const tasks = open();
   tasks.types.register({ pluginId: 'fixture', definitions: [taskTypeDefinition.parse({
     id: 'weekly-summary', name: 'Weekly summary', plural: 'Weekly summaries', fields: [],
     artifacts: ['Summary'],
-    steps: [
+    steps: workOnly ? [{ key: 'collect', label: 'Collect notes' }, { key: 'write', label: 'Write summary' }] : [
       { key: 'draft', label: 'Draft summary', draftKinds: ['Summary'] },
       { key: 'review', label: 'Review summary', humanOnly: true, requiredBeforeReady: true },
       { key: 'send', label: 'Send summary', humanOnly: true },
@@ -26,7 +28,7 @@ function fixture(t: TestContext) {
   const step = tasks.runner.active({ id, attemptId });
   assert.ok(step);
   return {
-    tasks, id, attemptId, fence: { id, attemptId, key: step.key, version: step.attempt },
+    tasks, id, attemptId, db, open, fence: { id, attemptId, key: step.key, version: step.attempt },
     advance: (ms: number) => { now += ms; },
   };
 }
@@ -67,6 +69,7 @@ test('an interrupted external read is recorded as unknown and cannot complete a 
 
   tasks.runner.recover();
   assert.equal(tasks.runner.view({ id }).attempt?.state, 'interrupted');
+  assert.equal(tasks.detail({ id }).task.status, 'drafting');
   tasks.runner.finishReceipt({ receiptId, outcome: 'succeeded' });
   const [receipt] = tasks.runner.view({ id }).receipts;
   assert.ok(receipt);
@@ -77,4 +80,34 @@ test('an interrupted external read is recorded as unknown and cannot complete a 
   assert.throws(() => tasks.runner.complete(complete), /attempt is no longer active/u);
   assert.equal(tasks.runner.active({ id, attemptId: restarted.attemptId })?.attempt, fence.version + 1);
   assert.equal(tasks.detail({ id }).task.status, 'in-progress');
+});
+
+test('startup settles the interrupted attempt once and keeps completed work for manual restart', (t) => {
+  const { tasks, id, attemptId, fence, open, db } = fixture(t, true);
+  tasks.runner.complete({ ...fence, outcome: 'done', notes: '' });
+  assert.equal(tasks.runner.active({ id, attemptId })?.key, 'write');
+
+  const firstRestart = open();
+  const recovered = firstRestart.detail({ id });
+  assert.equal(recovered.task.status, 'drafting');
+  assert.equal(recovered.execution.attempt?.state, 'interrupted');
+  assert.deepEqual(recovered.steps.map(({ key, state }) => [key, state]), [['collect', 'done'], ['write', 'failed']]);
+  const countInterruptions = (service: typeof tasks) => service.detail({ id }).events.filter(
+    ({ message }) => message === taskInterruptionCopy.recovered,
+  ).length;
+  assert.equal(countInterruptions(firstRestart), 1);
+
+  // Older versions settled the attempt and wrote its activity but kept In progress.
+  db.prepare("UPDATE tasks SET status = 'in-progress' WHERE id = ?").run(id);
+  const legacyRestart = open();
+  assert.equal(legacyRestart.detail({ id }).task.status, 'drafting');
+  const secondRestart = open();
+  assert.equal(secondRestart.runner.view({ id }).attempt?.attemptId, attemptId);
+  assert.equal(countInterruptions(secondRestart), 1);
+
+  secondRestart.update({ input: { id, status: 'in-progress' }, actor: 'user' });
+  assert.equal(open().detail({ id }).task.status, 'in-progress');
+  const fresh = secondRestart.runner.start({ id, engine: 'fixture', actor: 'user' });
+  assert.notEqual(fresh.attemptId, attemptId);
+  assert.equal(secondRestart.runner.active(fresh)?.key, 'write');
 });

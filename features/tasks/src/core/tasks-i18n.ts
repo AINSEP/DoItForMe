@@ -172,4 +172,8 @@ export const taskDependencyCopy = {
   noMatches: 'No matching tasks',
   waiting: 'Waiting for prerequisites',
   becameReady: 'All prerequisites are done. This task is ready.',
+  linkToSelf: (id: string) => `Task ${id} cannot wait for itself.`,
+  missingLink: (id: string, dependencyId: string) => `Task ${id} cannot wait for unavailable task ${dependencyId}.`,
+  cyclicLink: (id: string, dependencyId: string) => `Task ${id} cannot wait for task ${dependencyId}: that would create a loop.`,
+  blockedRun: (ids: readonly string[]) => 'This task is waiting for unfinished tasks: ' + ids.join(', ') + '.',
 } as const;

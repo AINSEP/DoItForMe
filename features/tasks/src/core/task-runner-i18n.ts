@@ -25,3 +25,8 @@ export const taskRunnerEs = {
   'Codex': 'Codex',
   'Claude': 'Claude',
 };
+
+export const taskInterruptionCopy = {
+  recovered: 'The app closed before the run finished. Start a fresh attempt to continue.',
+  closed: 'The app closed during the run.',
+} as const;
