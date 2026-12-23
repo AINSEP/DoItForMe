@@ -26,7 +26,7 @@ type Ports<Audio extends NoteAudio> = {
   listChannels: () => readonly Channel[];
   channelEnabled: (id: string) => boolean;
   openVault: (input: { id: string; binding: string }) => ChannelVault & { close: () => void; last4: () => string | null };
-  openPlugin: (input: Pick<PluginChannel, 'server' | 'continuous' | 'attachments'> & { id: string; enabled: () => boolean; useWebhook: boolean }) =>
+  openPlugin: (input: Pick<PluginChannel, 'server' | 'continuous' | 'attachments' | 'hostEnv'> & { id: string; enabled: () => boolean; useWebhook: boolean }) =>
     ChannelAdapter & { loadAudio: (input: { mediaId: string; credential: string; signal: AbortSignal }) => Promise<Audio> };
   taskApprovals: ApprovalsPort;
   phone: Phone;
@@ -68,12 +68,12 @@ function openChannel<Audio extends NoteAudio>({ db, openVault, openPlugin, taskA
   channel: Channel; signal: AbortSignal;
 }) {
   const { id, name, config } = channel;
-  const { server, binding, legacyAccounts, webhook, continuous, attachments, phoneTasks, replyResults, allowPairedSenderAcrossChats, ...labels } = config;
+  const { server, binding, legacyAccounts, webhook, continuous, attachments, phoneTasks, replyResults, allowPairedSenderAcrossChats, hostEnv, ...labels } = config;
   const vault = openVault({ id, binding });
   const enabled = () => channelEnabled(id);
   const now = Date.now;
   const events = createMessagingEvents({ db, channel: id });
-  const adapter = openPlugin({ id, server, enabled, useWebhook: Boolean(webhook), continuous, attachments });
+  const adapter = openPlugin({ id, server, enabled, useWebhook: Boolean(webhook), continuous, attachments, hostEnv });
   const voice = bindMessagingVoice({ audio, loadAudio: adapter.loadAudio, enabled, report,
     receive: (input) => receive({ ...input, channel: name }) });
   const messaging: Messaging = createMessaging({

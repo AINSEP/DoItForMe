@@ -50,7 +50,7 @@ function fixture({ resolve = async () => 'fixture', list = async () => [], call 
       audio: { kind: 'server', server: 'fixture', transcribe: 'transcribe', credentialLabel: 'API key' },
     } }) } as unknown as Ports['packages'],
     refs: { get: () => { gets++; return 'fixture'; }, add: unexpected, set: unexpected, users: unexpected },
-    secrets: { resolve, list }, call: Object.assign(call, { refresh: unexpected, close: async () => [[], []] as [void[], void[]] }),
+    secrets: { resolve, list }, call: Object.assign(call, { scoped: unexpected, refresh: unexpected, close: async () => [[], []] as [void[], void[]] }),
     changed: () => {}, report: ({ operation }) => incidents.push(operation),
   });
   return { audio, client, incidents, refsRead: () => gets, reopen: () => {

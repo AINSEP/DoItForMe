@@ -41,7 +41,7 @@ const pluginAudio = z.discriminatedUnion('kind', [
     credentialLabel: text.optional(), voices: z.array(audioVoice).max(32).optional() }),
 ]).refine(({ transcribe, synthesize }) => Boolean(transcribe || synthesize));
 export const speechToTextProvider = z.object({
-  server: name, tool: name, credentialTarget: name, origin: httpsOrigin,
+  adapter: z.literal('deepgram'), credentialTarget: name, origin: httpsOrigin,
   maxBytes: z.number().int().positive().max(512 * 1024 * 1024),
 });
 

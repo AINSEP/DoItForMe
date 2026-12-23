@@ -7,6 +7,7 @@ import { mcpLimits } from '../external-mcp-connection.ts';
 import { mcpLogger } from '../external-mcp-credentials.ts';
 import type { PluginPackages } from './packages.ts';
 import { idleSession } from './idle-session.ts';
+import { bindScopedPluginCalls } from './scoped-mcp.ts';
 import type { PluginRecord } from './registry.ts';
 
 const resultText = z.array(z.object({ type: z.literal('text'), text: z.string().max(300) })).length(1);
@@ -92,6 +93,8 @@ function localEntry({ packages, id, server, expectedRoot }: Pick<Call, 'id' | 's
 
 export function bindLocalPluginMcp({ packages, appVersion }: { packages: PluginPackages; appVersion: string }) {
   const launchEnv = { DIFM_MCP_CLIENT_MODULE: import.meta.resolve('@jini-ai/mcp/federation'),
+    // Jini's bundled servers load their MCP runtime from the host.
+    JINI_PLUGIN_MCP_MODULE: import.meta.resolve('@jini-ai/mcp'),
     ...(process.versions.electron ? { ELECTRON_RUN_AS_NODE: '1' } : {}) };
   // The transport uses connection env values as literal secrets when scrubbing results.
   const resolver = { resolve: (input: Parameters<typeof IDENTITY_STDIO_LAUNCH_RESOLVER.resolve>[0]) => ({
@@ -105,6 +108,9 @@ export function bindLocalPluginMcp({ packages, appVersion }: { packages: PluginP
   } });
   const hold = bindHeldSessions(launch);
   const idle = bindIdleSessions(launch, packages);
+  const scoped = bindScopedPluginCalls({ packages, launchEnv, open: ({ id, label, tool, maxResultBytes = mcpLimits.maxResultBytes, launch: { command, args, cwd, env } }) =>
+    open({ connection: { launch: { command, args: [...args], cwd, env: { ...env } },
+      config: { ...mcpLimits, maxResultBytes, connectionId: id, label, allowedToolNames: [tool], writeAllowedToolNames: [tool] } } }) });
   const call = async ({ id, server, credential, endpoint, output, expectedRoot, beforeCall, sessionSignal, maxResultBytes = mcpLimits.maxResultBytes,
     callTimeoutMs = mcpLimits.callTimeoutMs, ...request }: Call & LaunchOptions & { sessionSignal?: AbortSignal }) => {
     request.signal.throwIfAborted();
@@ -126,7 +132,8 @@ export function bindLocalPluginMcp({ packages, appVersion }: { packages: PluginP
     try { return await invoke(session); }
     finally { await session.close({}); }
   };
-  return Object.assign(call, { refresh: idle.refresh, close: () => Promise.all([hold.close(), idle.close()]) });
+  const refresh = () => { idle.refresh(); scoped.refresh(); };
+  return Object.assign(call, { scoped: scoped.call, refresh, close: () => { scoped.close(); return Promise.all([hold.close(), idle.close()]); } });
 }
 
 export type LocalPluginMcp = ReturnType<typeof bindLocalPluginMcp>;

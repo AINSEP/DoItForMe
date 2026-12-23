@@ -2,24 +2,16 @@
   "note": "App modules queued to swap to Jini or to move into Jini (12-19 audit). Growing them, or adding these signals, fails scripts/check-jini-first-diff.mjs unless a commit has a 'Jini-check: <@jini-ai entry or JINI GAP: spec>' trailer. Remove an entry when its swap lands.",
   "modules": [
     {
-      "path": "features/chat/src/react/audio",
-      "jini": "@jini-ai/voice/react usePushToTalk / useComposerVoiceInput, @jini-ai/voice nextPushToTalkState (Space-hold rules)"
-    },
-    {
-      "path": "apps/desktop/src/renderer/audio",
-      "jini": "@jini-ai/voice/browser createMediaRecorderVoiceSource"
-    },
-    {
       "path": "apps/desktop/src/main/audio.ts",
-      "jini": "@jini-ai/voice/desktop registerNativeSpeechIpc"
+      "jini": "@jini-ai/voice/desktop registerNativeSpeechIpc; not yet swapped: the app’s audio IPC also picks the provider"
     },
     {
       "path": "plugins/agent/openai-voice",
-      "jini": "@jini-ai/voice"
+      "jini": "@jini-ai/voice; not yet compared"
     },
     {
       "path": "plugins/agent/browser-speech",
-      "jini": "@jini-ai/voice/browser"
+      "jini": "JINI GAP: @jini-ai/voice/browser reports every recognition error as one microphone failure and picks the default voice without the browser language"
     },
     {
       "path": "packages/sheets",
@@ -27,31 +19,15 @@
     },
     {
       "path": "packages/scheduler",
-      "jini": "@jini-ai/daemon RoutineService / parseCron / nextCronRunAt"
+      "jini": "@jini-ai/daemon RoutineService / parseCron / nextCronRunAt; not yet swapped"
     },
     {
       "path": "packages/memory",
-      "jini": "@jini-ai/memory createNoteStore"
-    },
-    {
-      "path": "packages/notifications",
-      "jini": "@jini-ai/infra/events/outbox"
+      "jini": "@jini-ai/memory createNoteStore; not yet swapped"
     },
     {
       "path": "packages/pdf",
-      "jini": "@jini-ai/file-processor/write/pdf mergePdfs"
-    },
-    {
-      "path": "packages/mcp-oauth",
-      "jini": "@jini-ai/oauth + @jini-ai/platform/secrets/credential-sets"
-    },
-    {
-      "path": "packages/storage",
-      "jini": "@jini-ai/db/kernel"
-    },
-    {
-      "path": "packages/sortable-nav",
-      "jini": "@jini-ai/ui sortable (#236)"
+      "jini": "@jini-ai/file-processor/write/pdf mergePdfs; not yet swapped"
     },
     {
       "path": "packages/editor",
@@ -62,80 +38,52 @@
       "jini": "@jini-ai/core createToolRegistry (queued Jini move for previews/undo)"
     },
     {
-      "path": "features/library-media/src/adapters/file-reader.ts",
-      "jini": "@jini-ai/file-processor createFileReader"
-    },
-    {
-      "path": "plugins/agent/image-gen",
-      "jini": "@jini-ai/integrations/media-providers"
-    },
-    {
-      "path": "plugins/agent/video-gen",
-      "jini": "@jini-ai/integrations/media-providers"
-    },
-    {
-      "path": "plugins/agent/higgsfield",
-      "jini": "@jini-ai/agent-plugins/higgsfield-media"
-    },
-    {
       "path": "plugins/agent/difm-calendar",
-      "jini": "@jini-ai/agent-plugins/calendar sqlite-store"
+      "jini": "@jini-ai/agent-plugins/calendar sqlite-store; being changed on another branch"
     },
     {
       "path": "plugins/agent/slack",
-      "jini": "queued Jini agent-plugin move"
+      "jini": "JINI GAP: @jini-ai/agent-plugins/slack drops the error class of a send that got no answer, so the app records nothing"
     },
     {
       "path": "plugins/agent/discord",
-      "jini": "queued Jini agent-plugin move"
-    },
-    {
-      "path": "plugins/agent/telegram",
-      "jini": "queued Jini agent-plugin move"
+      "jini": "JINI GAP: @jini-ai/agent-plugins/discord drops the error class of a send that got no answer, so the app records nothing"
     },
     {
       "path": "plugins/agent/whatsapp",
-      "jini": "queued Jini agent-plugin move"
+      "jini": "JINI GAP: @jini-ai/agent-plugins/whatsapp drops the error class of a send that got no answer, so the app records nothing"
     },
     {
       "path": "plugins/agent/signal",
-      "jini": "queued Jini agent-plugin move"
+      "jini": "JINI GAP: @jini-ai/agent-plugins/signal drops the error class of a send that got no answer, so the app records nothing"
     },
     {
       "path": "plugins/agent/email",
-      "jini": "@jini-ai/platform/mail/smtp (send); inbox is a queued Jini move"
+      "jini": "JINI GAP: @jini-ai/agent-plugins/email uses a \"uidValidity:uid\" text cursor; the app saves numeric cursors"
     },
     {
       "path": "plugins/agent/gmail",
-      "jini": "queued Jini agent-plugin move"
+      "jini": "JINI GAP: @jini-ai/agent-plugins/gmail create and update draft take no files and cannot rewrite a draft that has attachments"
     },
     {
       "path": "plugins/agent/google-calendar",
-      "jini": "queued Jini agent-plugin move"
+      "jini": "JINI GAP: Jini has no Google Calendar server with these calendar.* tool names and the OAuth proxy"
     },
     {
       "path": "plugins/agent/home-assistant",
-      "jini": "queued Jini agent-plugin move"
+      "jini": "JINI GAP: @jini-ai/agent-plugins/home-assistant grant options drop the scene and script warning and results drop room names"
     },
     {
       "path": "plugins/agent/weather",
-      "jini": "queued Jini agent-plugin move"
-    },
-    {
-      "path": "plugins/agent/web-search",
-      "jini": "queued Jini agent-plugin move"
-    },
-    {
-      "path": "plugins/agent/deepgram-transcription",
-      "jini": "queued Jini agent-plugin move"
+      "jini": "@jini-ai/agent-plugins/weather; not yet compared"
     },
     {
       "path": "plugins/agent/meetings",
-      "jini": "queued Jini agent-plugin move"
+      "jini": "@jini-ai/agent-plugins/meetings; not yet compared"
     },
     {
       "path": "plugins/agent/computer-use",
-      "jini": "queued Jini agent-plugin move"
+      "jini": "@jini-ai/agent-plugins/computer-use; not yet compared"
     }
   ],
   "signals": [
@@ -171,7 +119,7 @@
     },
     {
       "what": "app package queued for Jini",
-      "pattern": "from ['\"]@difm/(sheets|scheduler|memory|notifications|pdf|mcp-oauth|sortable-nav|storage)(/[^'\"]*)?['\"]",
+      "pattern": "from ['\"]@difm/(sheets|scheduler|memory|pdf)(/[^'\"]*)?['\"]",
       "jini": "the Jini entry for that package in development/jini-queued.json"
     }
   ]
