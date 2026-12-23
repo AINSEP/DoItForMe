@@ -100,7 +100,7 @@ function ComponentPicker({ add, ui }: { ui: ViewEditorUi; add: (component: ViewC
 
 function parsedDraft(source: string) {
   try { return viewDraft.safeParse(JSON.parse(source)).data; }
-  catch { return undefined; }
+  catch (error) { if (!(error instanceof SyntaxError)) throw error; return undefined; }
 }
 
 /** The text stays the draft, so nothing typed is lost. While it does not parse, the fields show the last draft, disabled. */
