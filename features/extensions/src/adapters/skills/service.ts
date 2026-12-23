@@ -1,3 +1,5 @@
+import path from 'node:path';
+import { inspectSkillFolder } from './inspection.ts';
 import type { SkillCatalogEntry } from '@difm/contracts';
 import type { PluginPackages } from '../plugins/packages.ts';
 import { checkSkill } from './compatibility.ts';
@@ -22,25 +24,34 @@ function installationStatus(packages: PluginPackages, source: string, selected: 
   const bundleEnabled = row.bundled ? packages.enabled({ id: row.bundled }) : false;
   const enabled = own ? own.enabled : bundleEnabled;
   const granted = grantsCover(capabilities, own?.importedSkill?.grants);
-  return { enabled, granted, installed: Boolean(own) || bundleEnabled };
+  return { enabled, granted, own, installed: Boolean(own) || bundleEnabled };
 }
 
-function catalogItem(packages: PluginPackages, source: string, selected: ImportedSourceSkill): SkillCatalogEntry {
+function catalogItem(packages: PluginPackages, source: string, selected: ImportedSourceSkill, deadline?: number): SkillCatalogEntry {
   const { skill, row, capabilities } = selected;
-  const { enabled, granted, installed } = installationStatus(packages, source, selected);
+  const { enabled, granted, installed, own } = installationStatus(packages, source, selected);
   const status = checkSkill({ skill, unsupported: row.unsupported, capabilities, granted: enabled && granted });
-  return { skill: skill.name, name: skill.name, description: skill.description, version: skill.version, author: skill.author, license: skill.license,
+  const findings = own
+    ? installedSkillFindings(packages, { source, skill: skill.name }, selected.findings, deadline)
+    : selected.findings;
+  return { findings, skill: skill.name, name: skill.name, description: skill.description, version: skill.version, author: skill.author, license: skill.license,
     category: skill.category, tags: skill.tags, ...status, capabilities, installed, enabled, bundled: Boolean(row.bundled) };
 }
 
 function describeSourceSkill(packages: PluginPackages, input: Parameters<typeof readSourceSkill>[0]): SkillCatalogEntry {
-  try { return catalogItem(packages, input.source, readSourceSkill(input)); }
+  try { return catalogItem(packages, input.source, readSourceSkill(input), input.deadline); }
   catch (error) {
     packages.report?.({ operation: 'extensions.skill.catalog', error });
     const { skill, category, bundled } = input.row;
     return { skill, name: skill, category, bundled: Boolean(bundled), description: '', version: '', author: '', license: '', tags: [],
       status: 'unsupported', reasons: ['The source skill is missing or its YAML frontmatter is invalid.'], capabilities: [], installed: false, enabled: false };
   }
+}
+
+export function installedSkillFindings(packages: PluginPackages, key: Key, sourceFindings: SkillCatalogEntry['findings'] = [], deadline?: number) {
+  const record = packages.get({ id: importedId(key) });
+  const current = inspectSkillFolder(path.join(record.root, 'skills', key.skill), deadline, record.root);
+  return [...new Set([...sourceFindings, ...(record.importedSkill?.findings ?? []), ...current])].sort();
 }
 
 export function bindSkillImports(packages: PluginPackages) {
@@ -58,7 +69,8 @@ export function bindSkillImports(packages: PluginPackages) {
     catalog: ({ source, query }: Query) => {
       const { root, entries } = sourceFor(source);
       const search = query?.toLowerCase().trim().split(/\s+/u) ?? [];
-      return entries.map((row) => describeSourceSkill(packages, { bundledDir, source, root, row }))
+      const deadline = performance.now() + 150;
+      return entries.map((row) => describeSourceSkill(packages, { bundledDir, source, root, row, deadline }))
         .filter((item) => search.every((word) => [item.name, item.description, item.category, ...item.tags].join(' ').toLowerCase().includes(word)));
     },
     install: async (input: Key) => {
@@ -67,8 +79,9 @@ export function bindSkillImports(packages: PluginPackages) {
       const { skill, row, capabilities } = selected;
       const result = checkSkill({ skill, unsupported: row.unsupported, capabilities });
       if (result.status !== 'works' && result.status !== 'needs capability') throw new Error(result.reasons.join(' '));
-      return withSkillPackage({ source, title, selected, work: (sourceDir) => packages.installImported({ sourceDir,
-        imported: { source, name: skill.name, platforms: skill.platforms, prerequisites: skill.prerequisites, capabilities, grants: [] } }) });
+      const installed = await withSkillPackage({ source, title, selected, work: (sourceDir) => packages.installImported({ sourceDir,
+        imported: { source, name: skill.name, platforms: skill.platforms, prerequisites: skill.prerequisites, capabilities, grants: [], findings: selected.findings } }) });
+      return { ...installed, findings: installedSkillFindings(packages, input, selected.findings) };
     },
   };
 }

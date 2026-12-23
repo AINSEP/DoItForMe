@@ -3,8 +3,9 @@ import { z } from 'zod';
 import { skillCatalogEntry, skillCatalogQuery, skillEnable, skillKey } from '@difm/contracts';
 import { jsonOutput, command, type DesktopRegistry } from '../commands.ts';
 import type { PluginPackages } from '../../adapters/plugins/packages.ts';
+import { noSkillFindings, skillFindingText } from '../../core/skills-i18n.ts';
 import { importedId } from '../../adapters/skills/package.ts';
-import { bindSkillImports } from '../../adapters/skills/service.ts';
+import { bindSkillImports, installedSkillFindings } from '../../adapters/skills/service.ts';
 
 type Ports = { registry: DesktopRegistry; packages: PluginPackages; changed: () => void };
 
@@ -30,8 +31,12 @@ export function bindSkillImportCommands(ports: Ports) {
       await packages.ready;
       return JSON.stringify([imports.load(input), packages.find({ id: importedId(input) })?.digest]);
     }),
+    approvalDetails: (input) => {
+      const { findings } = imports.load(input).selected;
+      return { findings: findings.length ? findings.map((finding) => skillFindingText[finding]) : [noSkillFindings] };
+    },
     riskFor: (_, caller) => caller.actor === 'agent' ? 'external' : 'local-reversible',
-    description: 'Import a skill from an external source as an agent plugin.\nUse when: installing a skill found via skill.catalog into the local plugin packages.\nDon\'t use when: browsing importable skills — use skill.catalog instead; or confirming terminal/file access to enable a restricted imported skill — use skill.enable instead.\nArguments: skillKey ({source, skill} identifying a skill from skill.catalog).\nReturns: Installed skill result object with id and enabled boolean (skills requiring terminal or file access start disabled until approved on the Skills page).\nSide effects: Prompts for external approval for agent callers, installs the imported skill package, and updates plugin state.\nFails when: Skill key is unknown or invalid (INPUT), approval is declined/stale (CommandApprovalError / CHANGED), or undo is running (BUSY).\nKeywords: import skill, install external skill, add hermes skill.\nExamples: "Import that skill from hermes"; "Install this catalog skill as a plugin."',
+    description: 'Import a skill from an external source as an agent plugin.\nUse when: installing a skill found via skill.catalog into the local plugin packages.\nDon\'t use when: browsing importable skills — use skill.catalog instead; or confirming terminal/file access to enable a restricted imported skill — use skill.enable instead.\nArguments: skillKey ({source, skill} identifying a skill from skill.catalog).\nReturns: Installed skill result object with id, findings, and enabled boolean (skills requiring terminal or file access start disabled until approved on the Skills page).\nSide effects: Prompts for external approval for agent callers, installs the imported skill package, and updates plugin state.\nFails when: Skill key is unknown or invalid (INPUT), approval is declined/stale (CommandApprovalError / CHANGED), or undo is running (BUSY).\nKeywords: import skill, install external skill, add hermes skill.\nExamples: "Import that skill from hermes"; "Install this catalog skill as a plugin."',
     apply: async (input) => {
       await packages.ready;
       const result = await imports.install(input);
@@ -39,13 +44,14 @@ export function bindSkillImportCommands(ports: Ports) {
       return { ...result, enabled: packages.enabled(result) };
     } }));
   registry.register(command({ output: jsonOutput, id: 'skill.enable', input: skillEnable, risk: 'local-reversible', uiOnly: true,
-    description: 'Enable an imported skill with the terminal or file access grants confirmed by the user.\nUse when: the human user approves requested file or terminal permissions on the Skills page to activate a disabled imported skill.\nDon\'t use when: importing the skill initially — use skill.import instead; or toggling a regular plugin — use plugin.enable instead.\nArguments: source, skill, and grants (confirmed permission grants per skillEnable).\nReturns: {id, enabled: true}.\nSide effects: Saves permission grants and enables the imported skill plugin; UI-only and never callable by agents.\nFails when: Called by an agent (HUMAN_REQUIRED), skill is missing or input fails validation (INPUT), or undo is running (BUSY).\nKeywords: enable imported skill, grant skill permissions, activate skill.\nExamples: "Approve file access and enable this imported skill"; "Turn on the imported skill with these permissions."',
+    description: 'Enable an imported skill with the terminal or file access grants confirmed by the user.\nUse when: the human user approves requested file or terminal permissions on the Skills page to activate a disabled imported skill.\nDon\'t use when: importing the skill initially — use skill.import instead; or toggling a regular plugin — use plugin.enable instead.\nArguments: source, skill, and grants (confirmed permission grants per skillEnable).\nReturns: {id, enabled: true, findings}.\nSide effects: Saves permission grants and enables the imported skill plugin; UI-only and never callable by agents.\nFails when: Called by an agent (HUMAN_REQUIRED), skill is missing or input fails validation (INPUT), or undo is running (BUSY).\nKeywords: enable imported skill, grant skill permissions, activate skill.\nExamples: "Approve file access and enable this imported skill"; "Turn on the imported skill with these permissions."',
     apply: async ({ source, skill, grants }) => {
       await packages.ready;
       const id = importedId({ source, skill });
+      const findings = installedSkillFindings(packages, { source, skill });
       await packages.enableImported({ id, grants, revision: packages.get({ id }).digest });
       changed();
-      return { id, enabled: true };
+      return { id, enabled: true, findings };
     } }));
   registerSkillSearch(ports);
 }

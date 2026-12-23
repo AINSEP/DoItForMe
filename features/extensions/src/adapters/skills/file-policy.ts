@@ -31,7 +31,7 @@ function pathKey(file: string) {
   return windows ? file.toLowerCase() : file;
 }
 
-function inside(root: string, file: string) {
+export function insideSkillBoundary(root: string, file: string) {
   const relative = path.relative(pathKey(root), pathKey(file));
   return relative === '' || (relative !== '..' && !relative.startsWith('..' + path.sep) && !path.isAbsolute(relative));
 }
@@ -42,7 +42,7 @@ function protectedName(segment: string) {
 }
 
 function publicPath(file: string, roots: string[]) {
-  return isLocalPath(file) && !roots.some((root) => inside(root, file)) && !file.split(separator).some(protectedName);
+  return isLocalPath(file) && !roots.some((root) => insideSkillBoundary(root, file)) && !file.split(separator).some(protectedName);
 }
 
 function assertPublic(file: string, roots: string[]) {

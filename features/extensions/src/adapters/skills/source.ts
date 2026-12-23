@@ -6,6 +6,8 @@ import { readText } from '../plugins/search-metadata.ts';
 import { parseSkillDocument } from './frontmatter.ts';
 import { translateSkill } from '../../core/skills/tool-map.ts';
 
+import { inspectSkillFolder } from './inspection.ts';
+
 const entry = z.strictObject({
   skill: pluginId, category: z.string().max(100), bundled: pluginId.optional(),
   unsupported: z.string().min(1).max(400).optional(), capabilities: z.array(skillCapability).max(2).default([]),
@@ -22,8 +24,8 @@ export function skillSourceCatalog({ bundledDir, source }: { bundledDir: string;
   return { root, name, entries };
 }
 
-export function readSourceSkill({ bundledDir, source, root, row }: {
-  bundledDir: string; source: string; root: string; row: z.output<typeof entry>;
+export function readSourceSkill({ bundledDir, source, root, row, deadline }: {
+  bundledDir: string; source: string; root: string; row: z.output<typeof entry>; deadline?: number;
 }) {
   const directory = row.bundled ? path.join(bundledDir, row.bundled, 'skills', row.skill) : path.join(root, row.skill);
   const skill = parseSkillDocument({ source, text: readText(directory, 'SKILL.md') });
@@ -32,7 +34,7 @@ export function readSourceSkill({ bundledDir, source, root, row }: {
   const translation = translateSkill(skill.body);
   const capabilities = [...new Set([...row.capabilities, ...translation.capabilities, ...(skill.prerequisites.commands.length ? ['terminal' as const] : [])])];
   skill.prerequisites.commands = [...new Set([...skill.prerequisites.commands, ...row.commands])];
-  return { skill, capabilities, body: translation.body, row, notices: {
+  return { skill, capabilities, findings: inspectSkillFolder(directory, deadline, row.bundled ? bundledDir : root), body: translation.body, row, notices: {
     'LICENSE': readText(root, 'LICENSE'), 'SKILL-LICENSE': readText(directory, 'LICENSE'),
   } };
 }

@@ -50,3 +50,15 @@ export const skillsEs = {
   '{name} is enabled. Start a chat request with /skill {name}.': '{name} está activada. Empieza una petición en el chat con /skill {name}.',
   '{name} was imported. Review its access to enable it.': 'Se importó {name}. Revisa su acceso para activarla.',
 };
+
+export const skillFindingText = {
+  scripts: 'Contains scripts or executables.',
+  network: 'Mentions network access.',
+  'sign-in': 'Mentions sign-in details or credentials.',
+  'outside-folder': 'References paths outside the skill folder.',
+  invisible: 'Contains hidden or invisible characters.',
+  override: 'Contains instructions to ignore the user or skip approvals.',
+  incomplete: 'Some files could not be checked within the review limits.',
+} as const;
+
+export const noSkillFindings = 'No findings in the files checked.';
