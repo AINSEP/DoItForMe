@@ -1,4 +1,3 @@
-import './shared/excalidraw-assets.ts';
 import { useT } from '@jini-ai/ui';
 import { StrictMode, useSyncExternalStore } from 'react';
 import { I18nProvider } from '@jini-ai/ui';

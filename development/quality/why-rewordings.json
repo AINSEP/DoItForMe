@@ -58,5 +58,10 @@
     "file": "features/chat/src/react/ChatQueue.tsx",
     "from": "a retry resends an old turn, so only a fresh composer send is noted as typed.",
     "to": "the app is sending this retry on the person's behalf, so it does not carry composer origin."
+  },
+  {
+    "file": "apps/desktop/vite.config.mts",
+    "from": "excalidraw's fonts (except the 12 mb cjk set) are served from the app instead of a cdn the csp blocks.",
+    "to": "the renderer used to serve excalidraw fonts locally because its cdn was blocked. slides still embed data: fonts in their previews."
   }
 ]
