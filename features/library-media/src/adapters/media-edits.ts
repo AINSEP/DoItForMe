@@ -76,12 +76,13 @@ async function inspectImage({ library, files, images }: Pick<Props, 'library' | 
 }
 
 async function commitPreview({ library, files, changed, images }: Omit<Props, 'db'>, history: ReturnType<typeof mediaLog>,
-  previews: Map<string, Proposal>, id: string, proposal: Proposal) {
+  previews: Map<string, Proposal>, id: string, proposal: Proposal, authorize?: () => void) {
   const draft = proposal.bytes && await files.stageBytes({ name: proposal.next.name, bytes: proposal.bytes });
   try {
     if (draft) await draft.publish({});
     const item = checkedImage(library, id, proposal.original);
     if (previews.get(id) !== proposal) throw new Error('This image preview changed.');
+    authorize?.();
     const next = draft ? { ...proposal.next, ...draft.info } : proposal.next;
     if (revisionOf(next) !== proposal.original) history.commit(item, next);
     previews.delete(id);
@@ -106,10 +107,11 @@ export function bindMediaEdits({ db, library, files, changed, images }: Props) {
     const { thumbnail: _thumbnail, ...result } = proposal.preview;
     return result;
   };
-  const review = async (id: string, token: string, accept: boolean) => {
+  const review = async (id: string, token: string, accept: boolean, authorize?: () => void) => {
     const proposal = previews.get(id);
     if (!proposal || proposal.preview.token !== token || isExpired(proposal)) throw new Error('This image preview expired.');
-    if (accept) return commitPreview({ library, files, changed, images }, log, previews, id, proposal);
+    if (accept) return commitPreview({ library, files, changed, images }, log, previews, id, proposal, authorize);
+    authorize?.();
     previews.delete(id);
     changed();
   };

@@ -111,12 +111,28 @@ function libraryEdits<C extends Caller>({ library, moveToTrash, reviewTrash, acc
     risk: 'local-reversible', uiOnly: true, input: fileId.extend({ shared: z.boolean() }), apply: library.share })];
 }
 
+function reviewMedia<C extends Caller>({ library, access, mediaEdits }: Ports<C>) {
+  const command = defineCommand<C>();
+  const input = fileId.extend({ token: z.uuid(), accept: z.boolean() });
+  const authorize = ({ id }: { id: string }, caller: C) => allowed({ library, id, caller, access });
+  return command({ id: 'library.mediaReview', output: jsonOutput, input,
+    inputSchema: z.toJSONSchema(input.extend({ accept: z.literal(true) }), { io: 'input' }),
+    risk: 'local-reversible', agentNeedsPerson: true,
+    description: 'Apply a pending edit to a visible Library image after the owner confirms.\nUse when: the user asks to apply a preview created by media.crop, media.rename, or another media edit command.\nDon\'t use when: staging a change or undoing one; use media.<op> or media.undo.\nArguments: id (Library image UUID), token (preview UUID returned by the edit command or media.read), and accept (true).\nReturns: null on success.\nSide effects: Commits the reviewed image edit. Use media.undo to restore the previous revision.\nFails when: the image is no longer visible, the preview changed or expired, or the owner declines.\nKeywords: apply image edit, confirm crop, save photo change. Examples: "Apply the crop I just previewed."',
+    approvalBinding: revisionBinding('1', 'library.mediaReview', input, (args, caller) => JSON.stringify(authorize(args, caller))),
+    approval: (args, caller) => ({ title: 'Apply the image edit?', detail: authorize(args, caller).name, confirmLabel: 'Apply edit' }),
+    apply: (args, caller) => {
+      if (caller.actor === 'agent' && !args.accept) throw new CommandRefusal('INPUT', 'Pass accept: true to apply a preview.');
+      authorize(args, caller);
+      return mediaEdits.review(args.id, args.token, args.accept, () => { authorize(args, caller); });
+    },
+  });
+}
+
 function libraryNative<C extends Caller>({ library, preview, play, readText, scan, actions, mediaEdits: media }: Ports<C>) {
   const command = defineCommand<C>();
   return [command({ ...nativeOutput, id: 'library.mediaState', input: fileId, risk: 'read',
     description: 'Inspect the current editing state and revision metadata of a Media Library item.\nUse when: loading a Media item\'s active edits, pending proposal, or revision info in the Media viewer.\nDon\'t use when: inspecting a non-media file\'s metadata (use files.get or library.getLocal).\nArguments: id is the Media Library item UUID.\nReturns: native Media inspection state from media.inspect(id).\nSide effects: none (read-only).\nFails when: CommandRefusal(\'INPUT\') if id is not a valid UUID or the media item is unavailable.\nKeywords: inspect media, image edit state, photo revision. Example requests: "check the edit state of this photo"; "inspect the current media item".', apply: ({ id }) => media.inspect(id) }),
-  command({ ...nativeOutput, id: 'library.mediaReview', input: fileId.extend({ token: z.uuid(), accept: z.boolean() }), risk: 'local-reversible',
-    description: 'Accept or reject a pending image edit proposal on a Media item.\nUse when: the user confirms or discards a staged image edit proposal by its review token.\nDon\'t use when: undoing an already-applied image edit (use library.mediaUndo) or inspecting current state (use library.mediaState).\nArguments: id is the Media item UUID; token is the proposal UUID from library.mediaState; accept is true to apply or false to discard.\nReturns: native review result from media.review(id, token, accept).\nSide effects: commits the proposed image edit when accept is true or discards it when false.\nFails when: CommandRefusal(\'INPUT\') if id, token, or accept is invalid or the proposal token does not match; CommandRefusal(\'BUSY\') during undo.\nKeywords: accept image edit, reject photo proposal, review media change. Example requests: "accept the edited version of this photo"; "discard the proposed image crop".', apply: ({ id, token, accept }) => media.review(id, token, accept) }),
   command({ ...nativeOutput, id: 'library.mediaUndo', input: fileId.extend({ revision: z.string().regex(/^[a-f0-9]{64}$/u) }), risk: 'local-reversible',
     description: 'Undo an applied image edit on a Media item by its revision hash.\nUse when: reverting a Media item\'s current image edit back to the prior state.\nDon\'t use when: rejecting an unapplied proposal (use library.mediaReview) or inspecting current media state (use library.mediaState).\nArguments: id is the Media item UUID; revision is the 64-character lowercase hex SHA revision from library.mediaState.\nReturns: native undo result from media.undo(id, revision).\nSide effects: restores the previous image bytes/revision for the Media item.\nFails when: CommandRefusal(\'INPUT\') if id or 64-hex revision is invalid or stale; CommandRefusal(\'BUSY\') during undo.\nKeywords: undo image edit, revert photo, restore original picture. Example requests: "undo my last edit to this photo"; "revert this image back".', apply: ({ id, revision }) => media.undo(id, revision) }),
   command({ ...nativeOutput, id: 'library.pick', input: z.strictObject({ taskId }), risk: 'bulk',
@@ -144,5 +160,5 @@ function libraryNative<C extends Caller>({ library, preview, play, readText, sca
 }
 
 export function libraryRendererCommands<C extends Caller>(ports: Ports<C>) {
-  return [...libraryLinks(ports), ...libraryEdits(ports), ...libraryNative(ports), ...scanCommands(ports)];
+  return [...libraryLinks(ports), ...libraryEdits(ports), reviewMedia(ports), ...libraryNative(ports), ...scanCommands(ports)];
 }
