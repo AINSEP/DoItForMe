@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { CanvasCommands, ChartStore, PlaygroundUi } from './ports.ts';
-import { chartData, viewHash, type ChartChange, type ChartNotes, type SavedChart } from '@difm/contracts';
+import { chartData, chartLabel, viewHash, type ChartChange, type ChartNotes, type SavedChart } from '@difm/contracts';
 import { chartStyleName } from './NewChart.tsx';
 import { chartHash } from './routes.ts';
 import { canvasHash } from './Canvas.tsx';
@@ -11,16 +11,11 @@ import { describeError, viewFailureCopy } from '../../core/errors.ts';
 type Change = (input: ChartChange) => Promise<boolean>;
 type RowActions = { change: Change; open: (id: string) => void; edit: (saved: SavedChart) => void; busy: boolean };
 
-const displayTitle = (saved: SavedChart) => {
-  const { title, rows } = chartData(saved.spec);
-  return saved.name ?? title ?? rows.map(({ name }) => name).join(', ');
-};
-
 function SavedRow({ ui, saved, actions }: { ui: PlaygroundUi; saved: SavedChart; actions: RowActions }) {
   const { t, IconButton } = ui;
   const { id } = saved;
   const { busy } = actions;
-  const name = displayTitle(saved).slice(0, 120);
+  const name = chartLabel(saved).slice(0, 120);
   const run = (input: ChartChange) => { void actions.change(input); };
   return <li className="difm-saved-row">
     <a className="difm-saved-name" href={chartHash(id)}>
@@ -48,7 +43,7 @@ function ChartDetail({ ui, saved, open }: { ui: PlaygroundUi; saved: SavedChart;
       {saved.viewId && <a className="difm-button" href={viewHash(saved.viewId)}>{t('Open View')}</a>}
     </div>
     <div className="difm-card">
-      <h2 className="difm-saved-detail-name">{displayTitle(saved)}</h2>
+      <h2 className="difm-saved-detail-name">{chartLabel(saved)}</h2>
       {saved.description && <p>{saved.description}</p>}
       <NumericChart {...chartData(saved.spec)} />
       {saved.notes && <p className="difm-saved-notes">{saved.notes}</p>}
@@ -107,7 +102,7 @@ function SavedList({ ui, canvas, charts, actions, useChartSearchHook = useChartS
     <SavedResults ui={ui} charts={found.charts} failed={found.failed} actions={{ ...actions, edit: setEditing }} />
     {editing && <ChartNotesDialog ui={ui} title={t('Edit name and notes')} submitLabel={t('Save')} submit={saveNotes}
       close={() => setEditing(undefined)}
-      initial={{ name: displayTitle(editing).slice(0, 120), description: editing.description, notes: editing.notes }} />}
+      initial={{ name: chartLabel(editing).slice(0, 120), description: editing.description, notes: editing.notes }} />}
   </>;
 }
 

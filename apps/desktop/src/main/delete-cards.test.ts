@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
+import { createSavedCharts } from '@difm/admin/adapters';
 import { registerActivityHistory, registerSavedChartCommands } from '@difm/admin/tools';
 import { CommandRegistry, defineCommand } from '@difm/commands';
 import { registerChatCommands, registerMemoryActions } from '@difm/chat/tools';
@@ -120,4 +122,18 @@ test('undo.apply: a declined assistant undo of a duplicate names the copy and ke
   assert.equal(cards[0]?.title, 'Undo and move to Trash?');
   assert.match(cards[0]?.detail ?? '', /Document: Lease draft/u);
   assert.equal(trashed, 0);
+});
+
+test('visualization.change: the card for a chart with no name or title uses the row names the list shows', async () => {
+  const db = new DatabaseSync(':memory:');
+  db.exec(`CREATE TABLE saved_visualizations (id TEXT PRIMARY KEY, spec TEXT NOT NULL, trashed_at INTEGER, view_id TEXT,
+    name TEXT, description TEXT, notes TEXT) STRICT`);
+  db.prepare('INSERT INTO saved_visualizations (id, spec) VALUES (?, ?)').run(uuid,
+    JSON.stringify({ chart: { style: 'bar', rows: [{ name: 'Jan', value: 12 }, { name: 'Feb', value: 18 }] } }));
+  const charts = createSavedCharts({ db, changed: () => {}, newId: randomUUID, views: ports({}) });
+  const { registry, cards } = setup({ id: 'visualization.change', title: '', name: /./u, input: {},
+    bind: (sink) => registerSavedChartCommands(ports(sink), charts) });
+  await assert.rejects(registry.invoke('visualization.change', { action: 'trash', id: uuid },
+    ports({ actor: 'agent', origin: 'ai-run', scope: 'other', turn: 'turn' })));
+  assert.match(cards[0]?.detail ?? '', /^Jan, Feb\n/u);
 });

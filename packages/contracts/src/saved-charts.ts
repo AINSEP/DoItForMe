@@ -56,6 +56,12 @@ export function chartData(spec: ChartSpec): z.infer<typeof viewChart> {
   return { style: 'pie', title, rows: data };
 }
 
+/** The name the Saved charts list shows: a chart with no name or title is known by its row names. */
+export function chartLabel({ name, spec }: Pick<SavedChart, 'name' | 'spec'>): string {
+  const { title, rows } = chartData(spec);
+  return name ?? title ?? rows.map((row) => row.name).join(', ');
+}
+
 /** Canvas cells. One cell is a fixed square on the board grid. */
 const cell = z.int().min(0).max(500);
 const width = z.int().min(4).max(24);
