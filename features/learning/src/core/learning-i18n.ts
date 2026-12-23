@@ -90,3 +90,10 @@ export const learningEs = {
   'Does much the same as the skill "{name}"': 'Hace casi lo mismo que la habilidad «{name}»',
   'Memory suggestions and skill changes that need your decision.': 'Sugerencias de memoria y cambios de habilidades que esperan tu decisión.',
 } as const;
+
+export const tidyUpText = {
+  tab: 'Tidy-up',
+  empty: 'No skill tidy-up entries yet.',
+  unused: 'Not used for a long time',
+  overlap: 'Does much the same as the skill "{name}"',
+} as const;
