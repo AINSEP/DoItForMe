@@ -76,6 +76,7 @@
         "calendar.refresh",
         "calendar.select",
         "calendar.tab",
+        "calendar.visibility",
         "calendar.create",
         "calendar.update",
         "calendar.moveTask",
@@ -122,6 +123,10 @@
     "ipc difm:calendar:request/tab": {
       "plugin": "difm-calendar",
       "tools": ["calendar.tab"]
+    },
+    "ipc difm:calendar:request/visibility": {
+      "plugin": "difm-calendar",
+      "tools": ["calendar.visibility", "calendar.context"]
     },
     "ipc difm:calendar:request/create": {
       "plugin": "difm-calendar",
@@ -935,9 +940,8 @@
       ]
     },
     "ipc difm:computer-use:request/provider": {
-      "reason": "gap",
-      "issue": "DIFM-AI-COMPUTER-USE-REQUEST-PROVIDER",
-      "note": "computer.state reads the selected driver. Changing the driver is still UI only."
+      "tools": ["computer.state", "computer.set_provider"],
+      "note": "Review both driver names before applying a change through Computer Use settings."
     },
     "ipc difm:computer-use:request/start": {
       "reason": "os-permission",
@@ -2309,9 +2313,28 @@
       ]
     },
     "ipc difm:views:request/editorPatch/sheet.capture": {
-      "reason": "gap",
-      "issue": "DIFM-AI-VIEWS-REQUEST-EDITORPATCH-SHEET-CAPTURE",
-      "note": "The editor saves the whole grid. Agent sheet tools set ranges, add rows, sheets and charts and set number formats, but cannot delete rows or columns, merge cells, style cells or size columns."
+      "tools": [
+        "sheet.set_range",
+        "sheet.add_rows",
+        "sheet.add_sheet",
+        "sheet.add_chart",
+        "sheet.format",
+        "sheet.delete_rows",
+        "sheet.delete_columns",
+        "sheet.merge_cells",
+        "sheet.style",
+        "sheet.set_column_width"
+      ]
+    },
+    "ipc difm:views:request/editorPatch/sheet.delete_rows": {
+      "tools": [
+        "sheet.delete_rows"
+      ]
+    },
+    "ipc difm:views:request/editorPatch/sheet.delete_columns": {
+      "tools": [
+        "sheet.delete_columns"
+      ]
     },
     "ipc difm:views:request/editorPatch/sheet.edit": {
       "tools": [
@@ -2323,14 +2346,29 @@
         "sheet.format"
       ]
     },
+    "ipc difm:views:request/editorPatch/sheet.merge_cells": {
+      "tools": [
+        "sheet.merge_cells"
+      ]
+    },
     "ipc difm:views:request/editorPatch/sheet.recalc": {
       "tools": [
         "sheet.recalc"
       ]
     },
+    "ipc difm:views:request/editorPatch/sheet.set_column_width": {
+      "tools": [
+        "sheet.set_column_width"
+      ]
+    },
     "ipc difm:views:request/editorPatch/sheet.set_range": {
       "tools": [
         "sheet.set_range"
+      ]
+    },
+    "ipc difm:views:request/editorPatch/sheet.style": {
+      "tools": [
+        "sheet.style"
       ]
     },
     "ipc difm:views:request/editorPatch/undo": {
@@ -3374,12 +3412,6 @@
         "navigation.open"
       ]
     },
-    "route /settings?tab=instructions": {
-      "note": "Switches tabs on the workspace page already open for this chat turn.",
-      "tools": [
-        "workspace_select_section"
-      ]
-    },
     "route /settings?tab=interface": {
       "note": "Read or set the color scheme and the saved Inter or Geist interface font from this tab.",
       "tools": [
@@ -3402,12 +3434,6 @@
         "workspace_select_section",
         "settings.local_access.get",
         "settings.local_access.set"
-      ]
-    },
-    "route /settings?tab=memory": {
-      "note": "Switches tabs on the workspace page already open for this chat turn.",
-      "tools": [
-        "workspace_select_section"
       ]
     },
     "route /settings?tab=messaging": {

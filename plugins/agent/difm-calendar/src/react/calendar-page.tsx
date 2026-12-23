@@ -1,7 +1,7 @@
 import type { CalendarPagePorts, CalendarUi } from '../../../../../apps/desktop/src/renderer/composition/calendar-ui.ts';
 import type FullCalendar from '@fullcalendar/react';
 import type { EventChangeArg } from '@fullcalendar/core';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { readCalendarHash } from '../core/schemas.mts';
 import type { CalendarEntry } from '@difm/contracts/calendar';
 import { CalendarEditor, MoveTaskDialog, type EventDraft } from './editor.tsx';
@@ -89,7 +89,11 @@ function eventSelection(ui: CalendarUi, entry?: CalendarEntry) {
 export default function CalendarPage(ports: CalendarPagePorts) {
   const { bridge, ui } = ports;
   const state = useCalendarState(ports);
-  const { context, data, saving, runRead, reportError } = state;
+  const { context, data: raw, saving, runRead, reportError } = state;
+  const visibility = context?.visibility;
+  const data = useMemo(() => ({
+    ...raw, entries: raw.entries.filter((entry) => visibility?.[entry.source]),
+  }), [raw, visibility]);
   const editing = useCalendarEditing(ports, state);
   const hash = ui.usePageHash();
   const linked = readCalendarHash(hash);
@@ -98,14 +102,16 @@ export default function CalendarPage(ports: CalendarPagePorts) {
     if (linkedId) void bridge.request({ action: 'select', input: { id: linkedId } }).catch(reportError);
   }, [bridge, linkedId, reportError]);
   const select = (id: string | null) => { void bridge.request({ action: 'select', input: { id } }).catch(reportError); };
-  const entry = data.entries.find(({ id }) => id === context?.selected);
+  // An explicit link can open details without enabling that entire source.
+  const entry = raw.entries.find(({ id }) => id === context?.selected);
   return <section className="difm-calendar" aria-labelledby="calendar-title" {...ui.pageTab(context?.tab ?? 'events')} {...eventSelection(ui, entry)}>
     <CalendarHeader ui={ui} state={state} create={editing.create} />
     <div className="difm-calendar-layout">
       {context && <CalendarGrid ui={ui} key={linked?.date ?? 'calendar'} linkedDate={linked?.date} calendar={editing.calendar} bridge={bridge} context={context} data={data} saving={saving}
         reportError={reportError} runRead={runRead} createDraft={editing.openDraft} select={select} shift={editing.shift} />}
       <CalendarSidePanel ui={ui} editor={editing.editor} data={data} tab={editing.editor ? 'events' : context?.tab ?? 'events'} entry={entry} select={select} edit={editing.edit}
-        tabTo={(tab) => { void bridge.request({ action: 'tab', input: { tab } }).catch(reportError); }} />
+        tabTo={(tab) => { void bridge.request({ action: 'tab', input: { tab } }).catch(reportError); }}
+        visibility={visibility} setVisibility={(change) => { void bridge.request({ action: 'visibility', input: change }).catch(reportError); }} />
     </div>
     {editing.dialog}
   </section>;

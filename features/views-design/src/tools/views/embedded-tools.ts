@@ -1,7 +1,7 @@
-import { CommandRefusal } from '@difm/commands';
+import { CommandRefusal, defineCommand, jsonOutput, revisionBinding } from '@difm/commands';
 import { ToolInputError } from '@jini-ai/core';
 import { recordedInverse, withCommandUndo, type Caller, type Command } from '@difm/commands';
-import { editorAddress, editorRevision, embeddedPatch, officeHref, officeTarget as target, parseOfficeTarget, rangeInput,
+import { chatRun, sheetSpan, editorAddress, editorRevision, embeddedPatch, officeHref, officeTarget as target, parseOfficeTarget, rangeInput,
   type AssistantContext, type AssistantObject, type ChatRunCaller, type EditorAddress, type EditorDownload, type EditorSnapshot,
   type EmbeddedPatch, type ImageUrlResult, type LibraryItem, type OfficeSession } from '@difm/contracts';
 import { z } from 'zod';
@@ -231,7 +231,39 @@ function sheetDefaults(ports: EditPorts, runId: string, address: z.output<typeof
   if (!op.startsWith('sheet.') || op === 'sheet.add_sheet' || op === 'sheet.recalc') return {};
   const selection = activeSheet(ports, runId, address);
   if (!selection) return {};
-  return ['sheet.set_range', 'sheet.add_chart', 'sheet.format'].includes(op) ? { sheet: selection.sheet, range: selection.range } : { sheet: selection.sheet };
+  return ['sheet.set_range', 'sheet.add_chart', 'sheet.format', 'sheet.style', 'sheet.merge_cells'].includes(op) ? { sheet: selection.sheet, range: selection.range } : { sheet: selection.sheet };
+}
+
+const deleteSpan = versioned.extend(sheetSpan.shape);
+const sheetCommand = defineCommand<ChatRunCaller>();
+
+function deleteCells(ports: Ports, id: 'sheet.delete_rows' | 'sheet.delete_columns', description: string) {
+  const title = id === 'sheet.delete_rows' ? 'Delete spreadsheet rows?' : 'Delete spreadsheet columns?';
+  const confirmLabel = 'Delete';
+  const locate = (data: z.output<typeof deleteSpan>, caller: ChatRunCaller) =>
+    open(ports, data, chatRun(caller).runId, 'Spreadsheet');
+  return sheetCommand({
+    id, description, input: deleteSpan, output: jsonOutput, inverse: recordedInverse,
+    risk: 'local-reversible', agentNeedsPerson: true,
+    approvalCopy: { title, summary: 'This removes the selected cells and shifts the remaining data.', actionVerb: confirmLabel },
+    approvalBinding: revisionBinding('1', id, deleteSpan, async (data, caller: ChatRunCaller) => {
+      const { selected, snapshot } = await locate(data, caller);
+      if (snapshot.revision !== data.revision) throw new CommandRefusal('INPUT', 'Read the current workbook revision before deleting cells.');
+      return JSON.stringify([selected.id, selected.node, snapshot.revision]);
+    }),
+    approval: async (data, caller) => {
+      const { selected } = await locate(data, caller);
+      const name = selected.node ? selected.node : ports.editors.officeItem(selected.id).title;
+      return { title, confirmLabel, detail: '', rows: [
+        { label: 'Workbook', value: name }, { label: 'Worksheet', value: data.sheet },
+        { label: 'Positions', value: [data.start, data.start + data.count - 1].join('–') },
+      ] };
+    },
+    apply: (data, caller) => {
+      const { runId, signal } = chatRun(caller);
+      return applyEdit(ports, { kind: 'Spreadsheet', id, data, runId, signal });
+    },
+  });
 }
 
 export function sheetTools(ports: Ports) {
@@ -249,6 +281,11 @@ export function sheetTools(ports: Ports) {
     edit('sheet.add_sheet', 'Add a new named worksheet tab to an embedded workbook.\nUse when: Creating an additional worksheet tab inside an existing Office spreadsheet or embedded Spreadsheet component.\nDon\'t use when: Adding rows to an existing tab — use sheet.add_rows instead; creating a brand-new standalone spreadsheet file — use office.create instead.\nArguments: Required revision (integer from sheet.read_range) and name (new worksheet name), plus optional id/officeId/node (defaults to active workbook).\nReturns: Object with id (and officeId or node), revision, pending, and undoable.\nSide effects: Adds the named tab to the workbook at the next revision (undoable). Does not populate cells in the new tab.\nFails when: Throws CommandRefusal with code INPUT if there is no active chat, missing workbook, duplicate/invalid sheet name, or stale revision; BUSY while undoing; UNAVAILABLE if disabled.\nKeywords: new worksheet tab, add sheet, create spreadsheet tab. Examples: "Add a new tab called Q2 Summary to this spreadsheet"; "Create a separate worksheet for expenses".'),
     edit('sheet.add_chart', 'Add a live chart to an embedded workbook from an A1 range.\nUse when: Plotting two adjacent columns of labels and numbers directly inside an Office spreadsheet or embedded Spreadsheet component.\nDon\'t use when: Saving a standalone chart card or rendering an in-chat chart — use visualization.save or assistant_render_ui instead; editing cell data — use sheet.set_range instead.\nArguments: Required revision (integer from sheet.read_range), title (1-120 chars), and style ("bar", "line", "area", or "pie"), plus optional id/officeId/node, sheet (worksheet name), and range (A1 range of two adjacent label/number columns; defaults to active selection).\nReturns: Object with id (and officeId or node), revision, pending, and undoable.\nSide effects: Adds the chart definition to the workbook at the next revision (undoable). Does not modify underlying cell values.\nFails when: Throws CommandRefusal with code INPUT if there is no active chat, missing workbook, invalid range/style/title, or stale revision; BUSY while undoing; UNAVAILABLE if disabled.\nKeywords: spreadsheet chart, graph sheet data, plot workbook columns. Examples: "Make a bar chart from A1:B8 titled Monthly Spend"; "Add a pie chart to this spreadsheet".'),
     edit('sheet.format', 'Apply number formatting to cells or columns in an embedded spreadsheet.\nUse when: Formatting an A1 range, whole column (such as "B:B"), or the active selection as currency, number, percent, date, or general.\nDon\'t use when: Changing cell values or formulas — use sheet.set_range instead; formatting a text document — use doc.format instead.\nArguments: Required revision (integer from sheet.read_range) and format ("currency", "number", "percent", "date", or "general"), plus optional id/officeId/node, sheet, range (A1 range or column range like "B:B"; defaults to active selection), and currency ("USD", "EUR", "GBP", "JPY", "CAD", or "AUD"; defaults to USD).\nReturns: Object with id (and officeId or node), revision, pending, and undoable.\nSide effects: Updates cell number format metadata at the next revision (undoable). Does not alter underlying numeric values or formulas.\nFails when: Throws CommandRefusal with code INPUT if there is no active chat, missing workbook, invalid range/format, or stale revision; BUSY while undoing; UNAVAILABLE if disabled.\nKeywords: format currency, percent cells, spreadsheet number format. Examples: "Format column B as US dollars"; "Show cells C2:C10 as percentages".'),
+    deleteCells(ports, 'sheet.delete_rows', 'Delete consecutive rows from a saved worksheet.\nUse when: Removing entire rows and moving later rows up.\nDon\'t use when: Clearing a few cells. Use sheet.set_range for that.\nArguments: Required revision from sheet.read_range, optional officeId or page id and node. Required sheet name, start (one-based row number) and count (number of rows).\nReturns: Workbook target, new revision, pending count and undoable flag.\nSide effects: Asks for approval before removing rows. Saves one undoable edit.\nFails when: The target is missing, the revision is stale, or the rows are outside the grid or deletion affects a chart.\nKeywords: remove rows, delete sheet rows. Examples: "Delete row 3"; "Remove the first two rows".'),
+    deleteCells(ports, 'sheet.delete_columns', 'Delete consecutive columns from a saved worksheet.\nUse when: Removing entire columns and moving later columns left.\nDon\'t use when: Resizing columns. Use sheet.set_column_width for that.\nArguments: Required revision from sheet.read_range, optional officeId or page id and node. Required sheet name, start (one-based column number, A is 1) and count (number of columns).\nReturns: Workbook target, new revision, pending count and undoable flag.\nSide effects: Asks for approval before removing columns. Saves one undoable edit.\nFails when: The target is missing, the revision is stale, or the columns are outside the grid or deletion affects a chart.\nKeywords: remove columns, delete sheet columns. Examples: "Delete column B"; "Remove the first two columns".'),
+    edit('sheet.merge_cells', 'Merge a rectangle of worksheet cells.\nUse when: Spanning a heading across several cells.\nDon\'t use when: Combining text or overwriting populated cells.\nArguments: Required revision from sheet.read_range, optional officeId or page id and node. Optional sheet and A1 range, defaulting to the active selection.\nReturns: Workbook target, new revision, pending count and undoable flag.\nSide effects: Merges cells while preserving the top left value. Saves one undoable edit.\nFails when: The target is missing, the revision is stale, or fewer than two cells, overlapping merges or any other populated cell would be included.\nKeywords: merge cells, span heading. Examples: "Merge A1 through D1"; "Merge the selected cells".'),
+    edit('sheet.style', 'Set font properties on worksheet cells.\nUse when: Changing text appearance in an A1 range.\nDon\'t use when: Applying currency or number formats. Use sheet.format for those.\nArguments: Required revision from sheet.read_range, optional officeId or page id and node. Optional sheet and A1 range, defaulting to the active selection. Supply at least one of bold (boolean), italic (boolean), fontSize (integer 6 to 72).\nReturns: Workbook target, new revision, pending count and undoable flag.\nSide effects: Changes only the requested font properties. Saves one undoable edit.\nFails when: The target is missing, the revision is stale, or the range is outside the grid or no font setting is supplied.\nKeywords: bold cells, italic, font size. Examples: "Make A1 bold"; "Italicize the selected cells".'),
+    edit('sheet.set_column_width', 'Resize consecutive columns in a worksheet.\nUse when: Setting one or more column widths.\nDon\'t use when: Removing columns. Use sheet.delete_columns for that.\nArguments: Required revision from sheet.read_range, optional officeId or page id and node. Optional sheet, required start (one-based column number, A is 1), count and pixels (integer 20 to 1000).\nReturns: Workbook target, new revision, pending count and undoable flag.\nSide effects: Sets each specified column to the same width. Saves one undoable edit.\nFails when: The target is missing, the revision is stale, or any column is outside the grid.\nKeywords: resize columns, column width. Examples: "Set column B to 120 pixels"; "Widen columns A through C to 160 pixels".'),
     edit('sheet.recalc', 'Recalculate all formulas in an embedded workbook.\nUse when: Refreshing cached formula results across a workbook after edits or before reading/exporting values.\nDon\'t use when: Writing or changing a formula — use sheet.set_range instead; reading cached values — use sheet.read_range instead.\nArguments: Required revision (integer from sheet.read_range), plus optional id/officeId/node (defaults to active workbook).\nReturns: Object with id (and officeId or node), revision, pending, and undoable.\nSide effects: Recomputes cached formula outputs at the next revision (undoable). Does not change formula text or formatting.\nFails when: Throws CommandRefusal with code INPUT if there is no active chat, missing workbook, or stale revision; BUSY while undoing; UNAVAILABLE if disabled.\nKeywords: recalculate formulas, refresh spreadsheet totals, compute sheet. Examples: "Recalculate all formulas in this spreadsheet"; "Refresh the totals in my workbook".'),
   ];
 }

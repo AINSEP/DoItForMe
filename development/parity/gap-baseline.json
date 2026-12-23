@@ -8,7 +8,6 @@
   "ipc difm:action-modes:request/state": "DIFM-AI-ACTION-MODES-REQUEST-STATE",
   "ipc difm:action-modes:request/stop": "DIFM-AI-ACTION-MODES-REQUEST-STOP",
   "ipc difm:action-modes:request/toggle": "DIFM-AI-ACTION-MODES-REQUEST-TOGGLE",
-  "ipc difm:computer-use:request/provider": "DIFM-AI-COMPUTER-USE-REQUEST-PROVIDER",
   "ipc difm:decks:request/move_slide": "DIFM-AI-DECKS-REQUEST-MOVE-SLIDE",
   "ipc difm:decks:request/remove_slide": "DIFM-AI-DECKS-REQUEST-REMOVE-SLIDE",
   "ipc difm:decks:request/rename": "DIFM-AI-DECKS-REQUEST-RENAME",
@@ -24,6 +23,5 @@
   "ipc difm:secrets:list": "DIFM-AI-SECRETS-LIST",
   "ipc difm:skills:request/list": "DIFM-AI-SKILLS-REQUEST-LIST",
   "ipc difm:trash:request/retention": "DIFM-AI-TRASH-REQUEST-RETENTION",
-  "ipc difm:trash:request/setRetention": "DIFM-AI-TRASH-REQUEST-SETRETENTION",
-  "ipc difm:views:request/editorPatch/sheet.capture": "DIFM-AI-VIEWS-REQUEST-EDITORPATCH-SHEET-CAPTURE"
+  "ipc difm:trash:request/setRetention": "DIFM-AI-TRASH-REQUEST-SETRETENTION"
 }

@@ -1,6 +1,6 @@
 import { checkSheetSize, sheetLimits, type SheetCell, type SheetEdit, type Worksheet } from '@difm/sheets';
-import { applyNumberFormat, calculateWorkbook, captureWorkbook, exportCsv, exportXlsx, numberFormats } from '@difm/sheets/node';
-import type { EmbeddedPatch, WorkbookContent } from '@difm/contracts';
+import { AddWorksheetMergeCommand, applyNumberFormat, calculateWorkbook, captureWorkbook, exportCsv, exportXlsx, numberFormats, restoreWorkbook, withSheetEngine, type NativeWorksheet } from '@difm/sheets/node';
+import { sheetGrid, type EmbeddedPatch, type WorkbookContent } from '@difm/contracts';
 
 type SheetPatch = Extract<EmbeddedPatch, { op: `sheet.${string}` }>;
 type Matrix = Extract<SheetPatch, { op: 'sheet.set_range' }>['values'];
@@ -121,20 +121,85 @@ function formatCells(content: WorkbookContent, patch: Extract<SheetPatch, { op: 
   return content;
 }
 
+type GridPatch = Extract<SheetPatch, { op: 'sheet.delete_rows' | 'sheet.delete_columns' | 'sheet.set_column_width' | 'sheet.merge_cells' | 'sheet.style' }>;
+
+function editSpan(content: WorkbookContent, sheet: NativeWorksheet, patch: Extract<GridPatch, { start: number }>) {
+  const { start, count } = patch;
+  const rows = patch.op === 'sheet.delete_rows';
+  const limit = rows ? sheet.getMaxRows() : sheet.getMaxColumns();
+  if (start + count - 1 > limit) throw new Error('The range is outside the workbook.');
+  if (patch.op === 'sheet.set_column_width') return sheet.setColumnWidths(start - 1, count, patch.pixels);
+  if (count === limit) throw new Error('Keep at least one row and one column.');
+  // Charts live outside the native grid, so the engine cannot shift their source references.
+  const axis = rows ? 'row' : 'column';
+  if (content.charts.some((chart) => chart.sheet === patch.sheet && bounds(chart.range).end[axis] >= start - 1)) {
+    throw new Error('This deletion would move or remove chart data.');
+  }
+  if (rows) sheet.deleteRows(start - 1, count);
+  else sheet.deleteColumns(start - 1, count);
+  if ((rows ? sheet.getMaxRows() : sheet.getMaxColumns()) !== limit - count) throw new Error('The sheet could not apply this deletion.');
+}
+
+function setFont(range: ReturnType<NativeWorksheet['getRange']>, patch: Extract<GridPatch, { op: 'sheet.style' }>) {
+  const { bold, italic, fontSize } = patch;
+  if (bold === undefined && italic === undefined && fontSize === undefined) throw new Error('Choose at least one font setting.');
+  if (bold !== undefined) range.setFontWeight(bold ? 'bold' : 'normal');
+  if (italic !== undefined) range.setFontStyle(italic ? 'italic' : 'normal');
+  if (fontSize !== undefined) range.setFontSize(fontSize);
+}
+
+function editRange(tab: Worksheet, sheet: NativeWorksheet, patch: Extract<GridPatch, { range: string }>) {
+  const { start, end, size } = bounds(patch.range);
+  if (size > sheetLimits.cells || end.row >= sheet.getMaxRows() || end.column >= sheet.getMaxColumns()) {
+    throw new Error('The range is outside the workbook.');
+  }
+  const range = sheet.getRange(start.row, start.column, end.row - start.row + 1, end.column - start.column + 1);
+  if (patch.op === 'sheet.style') { setFont(range, patch); return; }
+  if (size < 2 || range.isPartOfMerge()) throw new Error('Choose two or more unmerged cells.');
+  if (tab.cells.some(({ row, column }) => row >= start.row && row <= end.row && column >= start.column && column <= end.column
+    && (row !== start.row || column !== start.column))) throw new Error('Only the top left cell may contain data.');
+  return range;
+}
+
+async function editGrid(next: WorkbookContent, patch: GridPatch) {
+  const tab = worksheet(next, patch.sheet);
+  const grid = await withSheetEngine(async (_univer, api) => {
+    const book = api.createWorkbook(restoreWorkbook(next.workbook, 'Workbook'));
+    const sheet = book.getSheetByName(tab.name);
+    if (!sheet) throw new Error('Choose an existing worksheet.');
+    if ('start' in patch) editSpan(next, sheet, patch);
+    else {
+      const merge = editRange(tab, sheet, patch);
+      if (merge) {
+        // The range facade starts the asynchronous merge without returning its promise.
+        const applied = await api.executeCommand(AddWorksheetMergeCommand.id, {
+          unitId: book.getId(), subUnitId: sheet.getSheetId(), selections: [merge.getRange()], defaultMerge: true,
+        });
+        if (!applied || !merge.isMerged()) throw new Error('The sheet could not merge these cells.');
+      }
+    }
+    return sheetGrid.parse(JSON.stringify(book.save()));
+  });
+  captureNative(next, grid);
+  if (patch.op === 'sheet.delete_rows' || patch.op === 'sheet.delete_columns') next.workbook = await calculateWorkbook(next.workbook);
+  return next;
+}
+
 export async function patchWorkbook(content: WorkbookContent, patch: SheetPatch, emptyWorksheet: (name: string) => Worksheet) {
   const next = structuredClone(content);
-  if (patch.op === 'sheet.capture') return captureNative(next, patch.grid);
-  if (patch.op === 'sheet.format') return formatCells(next, patch);
   switch (patch.op) {
+    case 'sheet.capture': return captureNative(next, patch.grid);
+    case 'sheet.format': return formatCells(next, patch);
     case 'sheet.edit':
     case 'sheet.set_range':
     case 'sheet.add_rows': applyCells(next, patch); break;
     case 'sheet.add_sheet': addSheet(next, patch.name, emptyWorksheet); break;
-    case 'sheet.add_chart': addChart(next, patch); break;
+    case 'sheet.add_chart': addChart(next, patch); checkWorkbookSize(next); return next;
     case 'sheet.recalc': break;
+    default: return editGrid(next, patch);
   }
   checkWorkbookSize(next);
-  if (patch.op !== 'sheet.add_chart') next.workbook = await calculateWorkbook(next.workbook);
+  next.workbook = await calculateWorkbook(next.workbook);
   return next;
 }
 

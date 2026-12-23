@@ -168,6 +168,34 @@ test('Docs replaces literal text in a doc without headings, keeps the near match
     assert.ok(edit.revision > revision);
   }));
 
+test('Sheet edits bind the saved revision and undo restores the native grid',
+  ['sheet.delete_rows', 'sheet.delete_columns', 'sheet.merge_cells', 'sheet.style', 'sheet.set_column_width'],
+  () => fixture.turn(async (turn) => {
+    const { invoke } = subject(turn);
+    const { id } = await invoke('sheet.create', { title: 'Grid edits' });
+    const edit = (tool, data) => invoke(tool, { officeId: id, revision: editor(id).revision, ...data });
+    await edit('sheet.set_range', { range: 'A1:B2', values: [['Title', null], [4, 5]] });
+    const stale = editor(id).revision;
+    await edit('sheet.merge_cells', { range: 'A1:B1' });
+    await assert.rejects(edit('sheet.style', { revision: stale, range: 'A1', bold: true }));
+    await edit('sheet.style', { range: 'A1', bold: true });
+    await edit('sheet.set_column_width', { start: 1, count: 1, pixels: 140 });
+    const before = editor(id).content;
+    const grid = JSON.parse(before.workbook.grid);
+    const tab = grid.sheets[grid.sheetOrder[0]];
+    assert.equal(tab.columnData[0].w, 140);
+    assert.equal(tab.mergeData.length, 1);
+    assert.ok(tab.cellData[0][0].s);
+    for (const dimension of ['rows', 'columns']) {
+      const pending = edit('sheet.delete_' + dimension, { sheet: 'Sheet1', start: 2, count: 1 });
+      await turn.approve(['Delete spreadsheet ' + dimension + '?', 'Grid edits', 'Sheet1']);
+      await pending;
+      assert.ok(editor(id).content.workbook.worksheets[0].cells.every(({ value }) => value !== 5));
+      await edit('sheet.undo', {});
+      assert.deepEqual(editor(id).content, before);
+    }
+  }));
+
 test('Sheets builds a budget, checks formulas, formatting and a chart, then undoes and trashes only the copy',
   ['sheet.create', 'sheet.list', 'sheet.open', 'sheet.read_range', 'sheet.set_range', 'sheet.add_rows', 'sheet.add_sheet',
     'sheet.add_chart', 'sheet.format', 'sheet.recalc', 'sheet.undo', 'sheet.rename', 'sheet.duplicate', 'sheet.trash'],

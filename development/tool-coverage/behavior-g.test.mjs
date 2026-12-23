@@ -116,7 +116,7 @@ test('Activity identifies assistant writes and undo previews and reverses the ex
   });
 
 test('Track the real Calendar view, switch its panel, and reschedule only the selected task',
-  ['calendar.open', 'calendar.navigate', 'calendar.context', 'calendar.range', 'calendar.refresh', 'calendar.select', 'calendar.tab', 'calendar.moveTask'],
+  ['calendar.open', 'calendar.navigate', 'calendar.context', 'calendar.range', 'calendar.refresh', 'calendar.select', 'calendar.tab', 'calendar.visibility', 'calendar.moveTask'],
   () => fixture.turn(async (turn) => {
     const { invoke, get } = subject(turn);
     const date = '2030-06-12';
@@ -133,7 +133,14 @@ test('Track the real Calendar view, switch its panel, and reschedule only the se
       assert.equal(value.range.date, date);
     });
     await invoke('calendar.tab', { tab: 'sources' });
-    assert.equal((await get('calendar.context')).tab, 'sources');
+    await invoke('calendar.visibility', { source: 'event', visible: false });
+    const hidden = await get('calendar.context');
+    assert.equal(hidden.tab, 'sources');
+    assert.equal(hidden.selected, null);
+    assert.equal(hidden.visibility.event, false);
+    const unfiltered = await get('calendar.read', { bounds: hidden.range.bounds });
+    assert.ok(unfiltered.entries.some(({ eventId }) => eventId === event.eventId));
+    await invoke('calendar.visibility', { source: 'event', visible: true });
     await invoke('calendar.select', { id: 'event:' + event.eventId });
     const context = await get('calendar.context');
     assert.equal(context.selected, 'event:' + event.eventId);
@@ -998,7 +1005,8 @@ test('Check a real loopback integration, grant one read, call only that tool and
         await assert.rejects(approvalCall(invoke('integration.signIn', { id: added.id }), 'confirm', (card) => {
           assert.ok(card.includes(added.id));
         }));
-        await approvalCall(invoke('integration.remove', { id: added.id }), 'confirm');
+        await approvalCall(invoke('integration.remove', { id: added.id }), 'confirm',
+          (card) => assert.ok(card.includes('Coverage added by assistant')));
         await assert.rejects(invoke('integration.add', { transport: 'stdio', command: 'node', args: ['--api-key=sk-proj-abcdefghijklmnopqrstuvwxyz0123456789'], label: 'Coverage key' }));
         await approvalCall(invoke('integration.remove', { id: target }), 'confirm',
           (card) => assert.match(card, /Move integration to Trash\?/u));

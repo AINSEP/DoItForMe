@@ -1,0 +1,42 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { embeddedPatch, type WorkbookContent } from '@difm/contracts';
+import { patchWorkbook, readRange } from '../adapters/views/embedded-sheets.ts';
+
+const blank = (name: string) => ({ name, rows: 0, columns: 0, cells: [] });
+const initial: WorkbookContent = { kind: 'Spreadsheet', charts: [],
+  workbook: { format: 'xlsx', worksheets: [blank('Other'), blank('Budget')] } };
+
+function patch(content: WorkbookContent, op: string, input: object) {
+  const data = embeddedPatch.parse({ op, sheet: 'Budget', ...input });
+  if (!('sheet' in data)) throw new Error('Expected a worksheet edit.');
+  return patchWorkbook(content, data, blank);
+}
+
+test('deletion shifts the right worksheet and preserves earlier revisions', async () => {
+  const before = await patch(initial, 'sheet.set_range', { range: 'A1:B2', values: [[1, 2], [3, 4]] });
+  const rows = await patch(before, 'sheet.delete_rows', { start: 1, count: 1 });
+  const result = await patch(rows, 'sheet.delete_columns', { start: 1, count: 1 });
+  assert.deepEqual(readRange(result, 'Budget', 'A1:B2').values, [[4, null], [null, null]]);
+  assert.deepEqual(readRange(rows, 'Budget', 'A1:B1').values, [[3, 4]]);
+  assert.deepEqual(readRange(before, 'Budget', 'A1:B1').values, [[1, 2]]);
+  assert.deepEqual(readRange(result, 'Other', 'A1').values, [[null]]);
+  await assert.rejects(patch(result, 'sheet.delete_rows', { start: 50001, count: 1 }), /outside/u);
+});
+
+test('merge, font and width survive subsequent native captures without overwriting data', async () => {
+  const before = await patch(initial, 'sheet.set_range', { range: 'A1:B1', values: [['Cost', 0]] });
+  await assert.rejects(patch(before, 'sheet.merge_cells', { range: 'A1:B1' }), /top left/u);
+  const merged = await patch(before, 'sheet.merge_cells', { range: 'A1:A2' });
+  await assert.rejects(patch(merged, 'sheet.merge_cells', { range: 'A2:B2' }), /unmerged/u);
+  const styled = await patch(merged, 'sheet.style', { range: 'A1', bold: true, italic: true, fontSize: 14 });
+  const sized = await patch(styled, 'sheet.set_column_width', { start: 2, count: 2, pixels: 145 });
+  const grid = JSON.parse(sized.workbook.grid!);
+  const tab = grid.sheets[grid.sheetOrder[1]];
+  const style = tab.cellData[0][0].s;
+  const font = typeof style === 'string' ? grid.styles[style] : style;
+  assert.deepEqual([font.bl, font.it, font.fs], [1, 1, 14]);
+  assert.deepEqual([tab.columnData[1].w, tab.columnData[2].w], [145, 145]);
+  assert.deepEqual(tab.mergeData.map(({ startRow, endRow }: Record<string, number>) => [startRow, endRow]), [[0, 1]]);
+  assert.deepEqual(readRange(sized, 'Budget', 'A1:B1').values, [['Cost', 0]]);
+});

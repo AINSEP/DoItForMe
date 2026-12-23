@@ -115,7 +115,8 @@
 .difm-calendar-notice[role='alert'] { background: var(--danger-soft); color: var(--danger); }
 .difm-calendar-sources, .difm-calendar-entry-list { display: grid; gap: var(--space-2); list-style: none; margin: 0; padding: 0; }
 .difm-calendar-sources + p { margin-block-start: var(--space-3); }
-.difm-calendar-sources li { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.difm-calendar-sources label { display: flex; align-items: center; gap: var(--space-2); min-block-size: var(--space-6); cursor: pointer; }
+.difm-calendar-sources input { margin: 0; accent-color: var(--calendar-source); cursor: pointer; }
 .difm-calendar-dot {
   flex: 0 0 var(--space-2);
   inline-size: var(--space-2);
@@ -155,7 +156,9 @@
 .difm-calendar-form-dates { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--space-16) * 3)), 1fr)); gap: var(--space-3); }
 @container difm-content (width < 57rem) {
   .difm-calendar-layout { grid-template-columns: minmax(0, 1fr); }
-  .difm-calendar-panel-content { max-block-size: calc(var(--space-16) * 4); }
+  .difm-calendar-panel { grid-row: 1; }
+  .difm-calendar-sources { display: flex; flex-wrap: wrap; column-gap: var(--space-4); }
+  .difm-calendar-panel-content { max-block-size: calc(var(--space-16) * 3); }
 }
 @container difm-content (width < 37rem) {
   .difm-calendar-grid { overflow-x: auto; }

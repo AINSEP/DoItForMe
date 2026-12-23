@@ -177,6 +177,7 @@ export const commandUsage: Readonly<Record<string, string>> = {
 
   'calendar.range': 'Publish the rendered range as visible context while reading it. Use offset-aware bounds spanning at most 50 days.',
   'calendar.select': 'Highlight a calendar entry and switch to events. Pass null to clear selection.',
+  'calendar.visibility': 'Show or hide tasks, events or schedules in every calendar view. Scheduled jobs keep running.',
   'calendar.update': 'Edit a local event using eventId and the latest etag from calendar.read. Supply just start to move it without changing duration.',
   'calendar.delete': 'Trash a local event using its eventId and current etag. Read it again if it changed. Requires approval.',
   'calendar.moveTask': 'Change a task due date on the calendar. Supply the task UUID and an ISO date.',
@@ -315,7 +316,8 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'trash.restore': 'Recover selected records using Trash item IDs from trash.list.',
   'trash.purge': 'Request approval to permanently delete selected Trash items. Verify the IDs with trash.list first.',
   'keys.status': 'Read which API key slots are saved, missing or rejected. Values are never returned; open ui.open_keys so the user can enter one.',
-  'computer.state': 'Read whether computer control is on, the selected driver and the granted apps. Settings and sessions stay with the user.',
+  'computer.state': 'Read whether computer control is on, the selected driver and the granted apps. Use computer.set_provider to change the driver with approval.',
+  'computer.set_provider': 'Use a provider ID from computer.state. Changing drivers ends the active session. The user grants apps and starts control.',
   'computer.available_apps': 'List desktop apps the user could grant. It refuses while computer control is off or a session is active.',
   'plugin.controlSettings.get': 'Read whether a plugin with scoped controls is connected and to which endpoint. The token is never returned.',
   'plugin.controlSettings.inventory': 'List the devices a connected plugin can control and which are granted. Get connectionId from plugin.controlSettings.get; the user changes grants.',

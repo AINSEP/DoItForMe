@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { CalendarUi } from '../../../../../apps/desktop/src/renderer/composition/calendar-ui.ts';
 import { useId } from 'react';
-import type { CalendarEntry, CalendarRead, PanelTab } from '@difm/contracts/calendar';
+import type { CalendarContext, CalendarEntry, CalendarRead, CalendarSource, PanelTab, SourceVisibilityChange } from '@difm/contracts/calendar';
 
 export const sources = { task: 'Tasks', schedule: 'Schedules', event: 'Calendar events' } as const;
 export const sourceType = { task: 'Task due', schedule: 'Schedule', event: 'Calendar event' } as const;
@@ -22,10 +22,11 @@ function eventDate(locale: string, start: string, allDay: boolean) {
 type Props = {
   ui: CalendarUi; editor?: ReactNode; data: CalendarRead; tab: PanelTab; entry?: CalendarEntry;
   select: (id: string | null) => void; tabTo: (tab: PanelTab) => void;
+  visibility?: CalendarContext['visibility']; setVisibility: (change: SourceVisibilityChange) => void;
   edit: (entry: CalendarEntry) => void;
 };
 
-export function CalendarSidePanel({ ui, editor, data, tab, entry, select, tabTo, edit }: Props) {
+export function CalendarSidePanel({ ui, editor, data, tab, entry, select, tabTo, visibility, setVisibility, edit }: Props) {
   const { t } = ui.useI18n();
   const id = useId();
   return <aside className="difm-calendar-panel" aria-label={t('Calendar sidebar')}>
@@ -43,23 +44,28 @@ export function CalendarSidePanel({ ui, editor, data, tab, entry, select, tabTo,
           onClick={() => tabTo(name)}>{t(tabs[name])}</button>)}
     </div>
     <div id={id + '-panel'} role="tabpanel" aria-labelledby={id + tab} className="difm-calendar-panel-content">
-      {tab === 'sources' ? <SourceList ui={ui} /> : editor ?? <EventDetails ui={ui} data={data} entry={entry} select={select} edit={edit} />}
+      {tab === 'sources' ? <SourceList ui={ui} visibility={visibility} setVisibility={setVisibility} /> : editor ?? <EventDetails ui={ui} data={data} entry={entry} select={select} edit={edit} />}
     </div>
   </aside>;
 }
 
-function SourceList({ ui }: { ui: CalendarUi }) {
+function SourceList({ ui, visibility, setVisibility }: Pick<Props, 'ui' | 'visibility' | 'setVisibility'>) {
   const { t } = ui.useI18n();
-  return <>
-        <ul className="difm-calendar-sources">
-          {Object.entries(sources).map(([source, label]) => <li key={source} className={'difm-calendar-source-' + source}>
-            <span className="difm-calendar-dot" aria-hidden="true" />{t(label)}
-          </li>)}
-        </ul>
-      </>;
+  return <ul className="difm-calendar-sources">
+    {(Object.keys(sources) as CalendarSource[]).map((source) => (
+      <li key={source} className={'difm-calendar-source-' + source}>
+        <label>
+          <input type="checkbox" {...ui.agentControl(`calendar-source-${source}`, t(sources[source]))}
+            checked={visibility?.[source] ?? false} disabled={!visibility}
+            onChange={(event) => setVisibility({ source, visible: event.currentTarget.checked })} />
+          <span className="difm-calendar-dot" aria-hidden="true" />{t(sources[source])}
+        </label>
+      </li>
+    ))}
+  </ul>;
 }
 
-type DetailsProps = Omit<Props, 'tab' | 'tabTo' | 'editor'>;
+type DetailsProps = Omit<Props, 'tab' | 'tabTo' | 'editor' | 'visibility' | 'setVisibility'>;
 
 function SelectedEvent({ ui, data, entry, select, edit }: DetailsProps & { entry: CalendarEntry }) {
   const { t, locale } = ui.useI18n();

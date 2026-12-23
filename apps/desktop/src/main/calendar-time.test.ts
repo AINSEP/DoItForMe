@@ -74,7 +74,7 @@ async function calendarHarness(test: TestContext) {
     const globals = Object.assign(globalThis, { React });
     test.after(() => Reflect.deleteProperty(globals, 'React'));
     const markup = renderToStaticMarkup(React.createElement(CalendarSidePanel, {
-      data, entry, tab: 'events', select: noop, tabTo: noop, edit: noop,
+      data, entry, tab: 'events', select: noop, tabTo: noop, setVisibility: noop, edit: noop,
       ui: { useI18n: () => ({ t: (s: string) => s, locale: 'en-US' }), IconButton: () => null } as unknown as Parameters<typeof CalendarSidePanel>[0]['ui'],
     })).replace(/[\u00a0\u202f]/gu, ' ');
     assert.match(markup, /class="difm-calendar-details"/u);
