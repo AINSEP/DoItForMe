@@ -1,5 +1,3 @@
-import type { EventLinkDispositionResult, EventLinkOverview, EventLinksUiBridge } from '@difm/tasks';
-import type { EventLinkDesktopBridge } from '../../contracts/event-links.ts';
 import { StickiesRoute } from './stickies.tsx';
 import { TabBar, TabPanel } from '../components/SectionTabs.tsx';
 import { useI18n, useT } from '@jini-ai/ui';
@@ -8,7 +6,7 @@ import type { ComponentProps } from 'react';
 import { TasksPage, ActionItemsPage, MeetingActionReview, SchedulesPage, PriorityField, PriorityIndicator, type TaskUi, type TaskLibrary } from '@difm/tasks/react';
 import { TaskFiles } from '@difm/library-media/react';
 import { ActionRunModes } from './extensions.tsx';
-import { invoke, libraryViewActions, readBridge, requestSchedule } from '../bridge.ts';
+import { bindEventLinks, invoke, libraryViewActions, readBridge, requestSchedule } from '../bridge.ts';
 import { agentControl } from '../page-publication.ts';
 import { replacePageHash } from '../page-history.ts';
 import { useFormats } from '../i18n/index.ts';
@@ -59,17 +57,7 @@ export function ActionReview(props: Omit<ComponentProps<typeof MeetingActionRevi
   return <MeetingActionReview {...props} ui={ui} />;
 }
 
-function eventLinkUi(bridge: EventLinkDesktopBridge): EventLinksUiBridge {
-  return {
-    overview: () => bridge.request<EventLinkOverview>({ action: 'overview' }),
-    create: (input) => bridge.request({ action: 'create', input }),
-    change: (input) => bridge.request({ action: 'change', input }),
-    event: (input) => bridge.request<EventLinkDispositionResult>({ action: 'event', input }),
-    reveal: bridge.reveal,
-  };
-}
-
 export function SchedulesRoute(props: Omit<ComponentProps<typeof SchedulesPage>, 'ui'>) {
   const events = readBridge({ win: window })?.eventLinks;
-  return <SchedulesPage {...props} ui={ui} eventLinks={events && eventLinkUi(events)} />;
+  return <SchedulesPage {...props} ui={ui} eventLinks={events && bindEventLinks(events)} />;
 }
