@@ -43,5 +43,10 @@
     "file": "packages/editor/src/simple-controls.tsx",
     "from": "preserve the read failure if cancelling an already-failed stream also rejects.",
     "to": "the app reads the image and keeps the first failure, so this file has no stream left to cancel."
+  },
+  {
+    "file": "features/admin/src/adapters/canvas-history.ts",
+    "from": "declared by name: the inferred type would expand a @jini-ai/core type that package does not export.",
+    "to": "inference is safe because jini now exports the command history identity used by a step."
   }
 ]
