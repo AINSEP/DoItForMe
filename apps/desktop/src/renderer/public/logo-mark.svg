@@ -1,23 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-  <!-- Do It For Me mark: yellow squircle, white task list with two checked rows. One mark everywhere: build/icon.svg (Dock and app icon), renderer/public/logo-mark.svg and favicon.svg. -->
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffd23f"/>
-      <stop offset="1" stop-color="#ffb800"/>
-    </linearGradient>
-  </defs>
-  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#bg)"/>
-  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <!-- row 1: done -->
-    <rect x="250" y="270" width="120" height="120" rx="28" fill="#ffffff"/>
-    <path d="M280 332 l26 26 l40 -52" stroke="#d99a00" stroke-width="22"/>
-    <path d="M430 330 H770" stroke="#ffffff" stroke-width="40"/>
-    <!-- row 2: done -->
-    <rect x="250" y="452" width="120" height="120" rx="28" fill="#ffffff"/>
-    <path d="M280 514 l26 26 l40 -52" stroke="#d99a00" stroke-width="22"/>
-    <path d="M430 512 H720" stroke="#ffffff" stroke-width="40"/>
-    <!-- row 3: open -->
-    <rect x="261" y="645" width="98" height="98" rx="22" stroke="#ffffff" stroke-width="22"/>
-    <path d="M430 694 H750" stroke="#ffffff" stroke-width="40"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="-10 -1 116 116">
+  <!-- Do It For Me mascot, small version: face only, no checklist lines. logo-mark.svg and favicon.svg are the same drawing; the full version is build/icon.svg. -->
+  <g>
+    <rect x="25" y="100" width="15" height="9" rx="4.5" fill="#0A0A0A"/>
+    <rect x="56" y="100" width="15" height="9" rx="4.5" fill="#0A0A0A"/>
+    <rect x="8" y="14" width="80" height="90" rx="16" fill="#FFD400" stroke="#0A0A0A" stroke-width="4"/>
+    <rect x="18" y="26" width="60" height="68" rx="8" fill="#FFFFFF" stroke="#0A0A0A" stroke-width="3"/>
+    <rect x="30" y="5" width="36" height="20" rx="7" fill="#0A0A0A"/>
+    <rect x="41" y="9.5" width="14" height="6" rx="3" fill="#FFD400"/>
+    <ellipse cx="35.5" cy="53" rx="9.5" ry="11" fill="#FFFFFF" stroke="#0A0A0A" stroke-width="4"/>
+    <circle cx="35.5" cy="53" r="6" fill="#0A0A0A"/>
+    <circle cx="37.42" cy="50.84" r="1.80" fill="#FFFFFF"/>
+    <ellipse cx="60.5" cy="53" rx="9.5" ry="11" fill="#FFFFFF" stroke="#0A0A0A" stroke-width="4"/>
+    <circle cx="60.5" cy="53" r="6" fill="#0A0A0A"/>
+    <circle cx="62.42" cy="50.84" r="1.80" fill="#FFFFFF"/>
+    <path d="M38 74q10 9 20 0" fill="none" stroke="#0A0A0A" stroke-width="4.5" stroke-linecap="round"/>
   </g>
 </svg>
