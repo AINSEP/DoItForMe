@@ -7,7 +7,7 @@ import { failureCopy } from '../core/run-failure-i18n.js';
 import { flushSync } from 'react-dom';
 import { redactUserText, stopAnswerEventName, type SetupEngine } from '@difm/contracts';
 import { nextTryTurn, type EngineFailure, type EngineFailureSource } from './engine-failure.js';
-import { createContext, useEffect, useContext, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { createContext, useEffect, useContext, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useChatPane, type UseChatPaneOptions, type UseChatPaneResult } from '@jini-ai/chat/react/chat-pane';
 import { groupSurfaceUpdates } from '@difm/contracts';
 import { MAX_CHAT_PROMPT_LENGTH } from '@difm/contracts';
@@ -41,6 +41,8 @@ function useGoalFollowUp({ goals, conversationId, pane, submitting, send }: { go
 type SendingPorts = { pane: { current: UseChatPaneResult | null };
   submitting: { current: boolean }; setSending: (sending: boolean) => void; readContext: ReadChatContext };
 type Selection = UseChatPaneResult['selection'];
+type Recovery = { retryTurn: boolean; continueQueue: boolean };
+type UploadLedger = ReturnType<typeof useHeldUploads>['ledger'];
 
 /** Tries the unanswered turn again. Whatever already ran for it is reported to the engine, never requested anew. */
 function sendAgainWith({ pane, submitting, setSending, readContext }: SendingPorts) {
@@ -82,6 +84,7 @@ function useQueueControls({ messages, update, redact, readContext, goals, conver
   const [sending, setSending] = useState(false);
   const [failed, setFailed] = useState(false);
   const [draftSize, setDraftSize] = useState(0);
+  const [recovery, setRecovery] = useState<Recovery>({ retryTurn: false, continueQueue: false });
   const sendingPorts = { pane, submitting, setSending, readContext };
   const discard = ({ id, release }: HeldMessage) => {
     release?.();
@@ -104,7 +107,7 @@ function useQueueControls({ messages, update, redact, readContext, goals, conver
     }
   }
   useGoalFollowUp({ goals, conversationId, pane, submitting, send });
-  return { pane, messages, update, discard, send, sending, redact, retry: retryWith(sendingPorts), takeOver: sendAgainWith(sendingPorts), failed, setFailed, draftSize, setDraftSize };
+  return { pane, messages, update, discard, send, sending, redact, retry: retryWith(sendingPorts), takeOver: sendAgainWith(sendingPorts), failed, setFailed, draftSize, setDraftSize, recovery, setRecovery };
 }
 
 const QueueContext = createContext<ReturnType<typeof useQueueControls> | null>(null);
@@ -169,13 +172,44 @@ export function useStopRequests(running: boolean, stop: () => void) {
   }, []);
 }
 
+/** A replayed turn repeats whatever ran for it, so Jini's Retry turn is offered only when nothing did. */
+const ranSteps = (pane: UseChatPaneResult) =>
+  Boolean(pane.conversation.messages.at(-1)?.events?.some((event) => event.kind === 'tool_use'));
+
+/** Offers Jini's ways out of a stopped or failed reply to the app's own buttons. */
+function useRecovery(pane: UseChatPaneResult, setRecovery: ((recovery: Recovery) => void) | undefined) {
+  const retryTurn = Boolean(pane.retryTurn) && !ranSteps(pane);
+  // A refused queued batch keeps Jini's own button, beside the error that explains it.
+  const continueQueue = Boolean(pane.continueQueue) && !pane.queuedBatchPaused;
+  useEffect(() => { setRecovery?.({ retryTurn, continueQueue }); }, [retryTurn, continueQueue, setRecovery]);
+}
+
+/** A pane that is replaced hands its waiting messages to the app, which outlives it. */
+function useCarriedQueue(pane: UseChatPaneResult, ledger: UploadLedger, update: Update | undefined) {
+  const latest = useRef({ waiting: pane.queuedMessages, update });
+  latest.current = { waiting: pane.queuedMessages, update };
+  // A layout cleanup runs before the pane's own cleanup aborts the uploads.
+  useLayoutEffect(() => () => { if (latest.current.update) ledger.carry(latest.current.waiting, latest.current.update); }, [ledger]);
+}
+
+/** What the app keeps about the pane's queue: who owns each upload, what survives the pane, and what can be offered. */
+function useQueueBridge(pane: UseChatPaneResult, ledger: UploadLedger, queue: ReturnType<typeof useQueueControls> | null) {
+  useEffect(() => { ledger.noteQueued(pane.queuedMessages); }, [ledger, pane.queuedMessages]);
+  useCarriedQueue(pane, ledger, queue?.update);
+  useRecovery(pane, queue?.setRecovery);
+}
+
+/** The app draws Retry turn and Continue queue itself. A refused batch keeps Jini's Continue beside its error. */
+const appRecovery = (pane: UseChatPaneResult) =>
+  ({ retryTurn: undefined, continueQueue: pane.queuedBatchPaused ? pane.continueQueue : undefined });
+
 export function useDesktopChatPane(options: UseChatPaneOptions): UseChatPaneResult {
   const queue = useContext(QueueContext);
   const firstRedaction = options.redactUserText;
   const redact = useMemo(() => composeRedaction(firstRedaction), [firstRedaction]);
   const { ledger, uploadAttachments } = useHeldUploads(options.uploadAttachments);
   const pane = useChatPane({ ...options, redactUserText: redact, ...(uploadAttachments && { uploadAttachments }) });
-  useEffect(() => { ledger.noteQueued(pane.queuedMessages); }, [ledger, pane.queuedMessages]);
+  useQueueBridge(pane, ledger, queue);
   const provenance = useDraftProvenance(pane.composer, options.conversationId);
   useEffect(() => { provenance?.noteQueued(pane.queuedMessages); }, [provenance, pane.queuedMessages]);
   const setFailed = queue?.setFailed;
@@ -186,18 +220,14 @@ export function useDesktopChatPane(options: UseChatPaneOptions): UseChatPaneResu
   useEffect(() => { setDraftSize?.(size); }, [size, setDraftSize]);
   const protectedSend = useProtectedSend(pane, queue?.redact, options.conversationId, provenance);
   const messages = useMemo(() => groupSurfaceUpdates({ messages: pane.conversation.messages }), [pane.conversation.messages]);
-  const cancel = () => {
-    if (queue && pane.queuedMessages.length) ledger.hold(pane, queue.update);
-    pane.conversation.cancel();
-  };
   if (!queue) return { ...pane, conversation: { ...pane.conversation, messages } };
   queue.pane.current = pane;
   const blocked = size > MAX_CHAT_PROMPT_LENGTH || queue.sending;
   const send = async () => { if (!blocked) await protectedSend('send'); };
-  return { ...pane, send, interruptSend: () => void send(), canSend: pane.canSend && !blocked,
+  return { ...pane, ...appRecovery(pane), send, interruptSend: () => void send(), canSend: pane.canSend && !blocked,
     sendAsNewMessage: () => protectedSend('sendAsNewMessage'), retrySend: () => protectedSend('retrySend'),
     sendBlocker: blocked ? null : pane.sendBlocker,
-    conversation: { ...pane.conversation, messages, cancel },
+    conversation: { ...pane.conversation, messages },
   };
 }
 
@@ -228,12 +258,31 @@ export function ChatRetry({ busy, ui, failure = noFailure, useOtherEngineHook = 
   const current = useSyncExternalStore(failure.subscribe, failure.get, failure.get);
   const shown = !busy && queue?.failed ? queue : null;
   const engine = useOtherEngineHook(shown ? current : null, ui.readEngines);
-  if (!shown) return null;
+  if (!shown) return !busy && queue ? <QueueRecovery queue={queue} t={t} /> : null;
   return <>
-    <button className="difm-button" type="button" disabled={shown.sending} onClick={() => void shown.retry({ acted: current?.acted ?? false, t })}>{t('Retry')}</button>
-    {current && engine && <button className="difm-button" type="button" disabled={shown.sending} onClick={() => void shown.takeOver({ agentId: engine.id, acted: current.acted, t })}>
+    <QueueRecovery queue={shown} t={t} />
+    <FailedReplyActions queue={shown} failure={current} engine={engine} t={t} />
+  </>;
+}
+
+function FailedReplyActions({ queue, failure, engine, t }: {
+  queue: ReturnType<typeof useQueueControls>; failure: EngineFailure | null; engine?: SetupEngine; t: Translate;
+}) {
+  return <>
+    <button className="difm-button" type="button" disabled={queue.sending} onClick={() => void queue.retry({ acted: failure?.acted ?? false, t })}>{t('Retry')}</button>
+    {failure && engine && <button className="difm-button" type="button" disabled={queue.sending} onClick={() => void queue.takeOver({ agentId: engine.id, acted: failure.acted, t })}>
       {t('Continue with {engine}', { engine: engine.name })}
     </button>}
+  </>;
+}
+
+function QueueRecovery({ queue, t }: { queue: ReturnType<typeof useQueueControls>; t: Translate }) {
+  const { recovery, failed, sending, pane } = queue;
+  return <>
+    {recovery.retryTurn && !failed && <button className="difm-button" type="button" disabled={sending}
+      onClick={() => pane.current?.retryTurn?.()}>{t('Retry turn')}</button>}
+    {recovery.continueQueue && <button className="difm-button" type="button" disabled={sending}
+      onClick={() => pane.current?.continueQueue?.()}>{t('Continue queue')}</button>}
   </>;
 }
 
@@ -251,7 +300,7 @@ export function ChatQueueFooter({ busy, ui }: { busy: boolean; ui: QueueUi }) {
   const locked = busy || queue?.sending;
   return <>
     {queue?.messages.map((message) => <div className="difm-chat-held" key={message.id}>
-      <div><strong role="status">{t('Queued message held after Stop')}</strong><p>{message.text}</p>
+      <div><strong role="status">{t('Queued message kept from before')}</strong><p>{message.text}</p>
         {Boolean(message.uploading) && <p role="status">{t(failureCopy.uploadPending)}</p>}
         {message.uploadLost && <p role="alert">{t(failureCopy.uploadLost)}</p>}</div>
       <div className="difm-chat-held-actions">
