@@ -1,10 +1,13 @@
 import type { ComponentType, FormEventHandler, ReactNode } from 'react';
 import type { Translate } from '../types.ts';
 import { describeError } from '../../core/errors.ts';
+import { hasUnparsedInput } from '@jini-ai/canvas/settings-form';
 import { useState, type FormEvent } from 'react';
 import { z } from 'zod';
-import { componentName, viewCatalog, type ViewComponent } from '@difm/contracts';
+import { componentName, viewCatalog, viewDraft, type ViewComponent } from '@difm/contracts';
 import { checkViewDraft, draftOf, type PersistedView, type ViewDraft } from '@difm/contracts';
+import { BlockFields } from './BlockFields.tsx';
+import { blockProblems, type BlockSources } from './block-schema.ts';
 
 function blank(t: Translate): ViewDraft {
   return { spec: { title: t('Untitled view'), root: 'root', nodes: [{ id: 'root', component: 'Stack', props: {} }] },
@@ -95,8 +98,56 @@ function ComponentPicker({ add, ui }: { ui: ViewEditorUi; add: (component: ViewC
   </div>;
 }
 
+function parsedDraft(source: string) {
+  try { return viewDraft.safeParse(JSON.parse(source)).data; }
+  catch { return undefined; }
+}
+
+/** The text stays the draft, so nothing typed is lost. While it does not parse, the fields show the last draft, disabled. */
+function useFields(source: string) {
+  const current = parsedDraft(source);
+  const [last, setLast] = useState(current);
+  if (current && JSON.stringify(current) !== JSON.stringify(last)) setLast(current);
+  return { draft: current ?? last, broken: !current };
+}
+
+function NodeFields({ draft, index, sources, t, edit }: { draft: ViewDraft; index: number; sources: BlockSources; t: Translate; edit(draft: ViewDraft): void }) {
+  const node = draft.spec.nodes[index]!;
+  const own = draft.bindings.filter((binding) => binding.node === node.id);
+  return <fieldset>
+    <legend>{node.label ?? node.id} · {t(node.component)}</legend>
+    <BlockFields node={node} props={node.props} bindings={own} params={draft.params} sources={sources} t={t} change={({ props, bindings }) => edit({
+      ...draft, spec: { ...draft.spec, nodes: draft.spec.nodes.map((old) => old === node ? { ...node, props } : old) },
+      bindings: [...draft.bindings.filter((binding) => binding.node !== node.id), ...bindings],
+    })} />
+  </fieldset>;
+}
+
+function DraftFields({ source, setSource, sources, t, useFieldsHook = useFields }: {
+  source: string; setSource(source: string): void; sources: BlockSources; t: Translate; useFieldsHook?: typeof useFields;
+}) {
+  const { draft, broken } = useFieldsHook(source);
+  if (!draft) return null;
+  const edit = (next: ViewDraft) => setSource(JSON.stringify(next, null, 2));
+  return <fieldset className="difm-view-fields" disabled={broken}>
+    <label>{t('View title')} <input value={draft.spec.title} maxLength={120}
+      onChange={(event) => edit({ ...draft, spec: { ...draft.spec, title: event.currentTarget.value } })} /></label>
+    {draft.spec.nodes.map((node, index) => <NodeFields key={node.id} draft={draft} index={index} sources={sources} t={t} edit={edit} />)}
+  </fieldset>;
+}
+
+/** Why the draft cannot be saved from what is on screen, before the view's own checks run. */
+function fieldProblem(form: HTMLFormElement, source: string, { widgets }: BlockSources) {
+  if (hasUnparsedInput({ element: form })) return 'Finish the field that is not valid JSON.';
+  const draft = parsedDraft(source);
+  const problem = draft?.spec.nodes.flatMap((node) => blockProblems({ component: node.component, props: node.props,
+    bindings: draft.bindings.filter((binding) => binding.node === node.id) }, widgets))[0];
+  return problem && 'Fix the marked fields before saving.';
+}
+
 type ViewEditorUi = {
   t: Translate;
+  useBlockSources(): BlockSources;
   useDeckList(enabled: boolean): { value?: { id: string; title: string }[]; error: string };
   WorkspaceDialog: ComponentType<{ title: string; size: 'large'; pending: boolean; onClose(): void; children: ReactNode }>;
   DialogForm: ComponentType<{ onSubmit: FormEventHandler<HTMLFormElement>; actions: ReactNode; children: ReactNode }>;
@@ -111,6 +162,7 @@ export function ViewEditor({ view, initial, onClose, onSave, ui }: {
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
   const stale = original !== view?.revision;
+  const sources = ui.useBlockSources();
   const add = (component: ViewComponent, props: ViewDraft['params']) => {
     try { setSource(appendComponent(source, component, props)); setStatus(''); }
     catch (error) { setStatus(describeError(error, 'Fix the view JSON before adding a component.')); }
@@ -118,7 +170,9 @@ export function ViewEditor({ view, initial, onClose, onSave, ui }: {
   const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (busy || stale) return;
-    setStatus('');
+    const problem = fieldProblem(event.currentTarget, source, sources);
+    setStatus(problem ?? '');
+    if (problem) return;
     setBusy(true);
     try { await onSave(checkViewDraft(JSON.parse(source)), original); }
     catch (error) { setStatus(describeError(error, 'Could not save the view.')); }
@@ -134,8 +188,11 @@ export function ViewEditor({ view, initial, onClose, onSave, ui }: {
           setSource(JSON.stringify(draftOf(view), null, 2)); setOriginal(view.revision); setStatus('');
         }}>{t('Load latest and discard draft')}</button></p>}
         <ComponentPicker ui={ui} add={add} />
-        <label htmlFor="difm-view-source">{t('View JSON')}</label>
-        <textarea id="difm-view-source" spellCheck={false} rows={18} value={source} onChange={(event) => setSource(event.currentTarget.value)} />
+        <DraftFields key={original} source={source} setSource={setSource} sources={sources} t={t} />
+        <details open={!parsedDraft(source) || undefined}><summary>{t('Layout, data and settings as JSON')}</summary>
+          <label htmlFor="difm-view-source">{t('View JSON')}</label>
+          <textarea id="difm-view-source" spellCheck={false} rows={18} value={source} onChange={(event) => setSource(event.currentTarget.value)} />
+        </details>
       </fieldset>
       {status && <p role="alert">{t(status)}</p>}
     </DialogForm>

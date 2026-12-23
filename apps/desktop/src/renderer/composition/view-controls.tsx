@@ -1,8 +1,8 @@
 import { useT } from '@jini-ai/ui';
-import { createContext, useContext, type ComponentProps } from 'react';
+import { createContext, useContext, useEffect, useState, type ComponentProps } from 'react';
 import type { OfficeKind } from '@difm/contracts';
 import { CollectionView as Collection, EmbeddedSource as Source, PageDialog as Dialog,
-  ViewEditor as Editor, ViewTable as Table } from '@difm/views-design/react';
+  ViewEditor as Editor, ViewTable as Table, BlockFields as Fields, type BlockSources, type DataTool } from '@difm/views-design/react';
 import { useTaskTableWindow } from './page-check.ts';
 import { useDeckList } from '@difm/documents/react';
 import { readBridge } from '../bridge.ts';
@@ -37,6 +37,27 @@ function usePickerDecks(enabled: boolean) {
   return useDeckList(enabled ? readBridge({ win: window })?.decks : undefined);
 }
 
+/** Only tools the person granted read access in Connectors can feed a view. */
+async function listTools(): Promise<DataTool[]> {
+  const servers = await readBridge({ win: window })?.mcp?.list() ?? [];
+  return servers.flatMap(({ id, label, tools }) => tools.filter(({ grant }) => grant === 'read')
+    .map(({ name }) => ({ id, tool: name, label: `${label}: ${name}` })));
+}
+
+export function useBlockSources(): BlockSources {
+  const [widgets, setWidgets] = useState<BlockSources['widgets']>([]);
+  useEffect(() => {
+    // Without a widget's schema its settings stay a JSON box, and the main process still checks them on save.
+    void readBridge({ win: window })?.views?.request({ type: 'widgetSearch' })
+      .then(setWidgets, (error: unknown) => { console.warn('[difm]', 'widget.search', error instanceof Error ? 'error' : 'rejection'); });
+  }, []);
+  return { widgets, listTools };
+}
+
+export function BlockFields(props: Omit<ComponentProps<typeof Fields>, 't'>) {
+  return <Fields {...props} t={useT()} />;
+}
+
 export function ViewEditor(props: Omit<ComponentProps<typeof Editor>, 'ui'>) {
-  return <Editor {...props} ui={{ t: useT(), useDeckList: usePickerDecks, WorkspaceDialog, DialogForm }} />;
+  return <Editor {...props} ui={{ t: useT(), useDeckList: usePickerDecks, useBlockSources, WorkspaceDialog, DialogForm }} />;
 }

@@ -1046,6 +1046,9 @@ importers:
       '@jini-ai/agentic':
         specifier: 0.7.48
         version: 0.7.48(@jini-ai/core@0.7.48)(react@19.3.1)
+      '@jini-ai/canvas':
+        specifier: 0.7.48
+        version: 0.7.48(a7286d33cd17afa840e0ac7a320d9545)
       '@jini-ai/core':
         specifier: 0.7.48
         version: 0.7.48
