@@ -57,8 +57,8 @@ function sizeReport(current, initial) {
 
 // Hook injection updates these two frozen sources. Continue checking their exact bytes.
 const frozenHookInjection = new Map([
-  ['apps/desktop/src/renderer/views/CanvasEditor.tsx', '07672b13b53243f6499a0b83c757b562a09fa69d23a56f0c88a2b8ff40d6c0da'],
-  ['apps/desktop/src/renderer/views/ViewCanvas.tsx', '0ecf73db1de79c29c2a3e4eceb2a78b8389e92a42136ab3754cb10dfd2a8ded4'],
+  ['apps/desktop/src/renderer/views/CanvasEditor.tsx', 'a09e18f5500ca88a6f0d2363004bc7c60be016d457ec4ff2e1803a50a1059734'],
+  ['apps/desktop/src/renderer/views/ViewCanvas.tsx', 'a3e9f6d8807d429c16aefcd6a16c02bb5171a8056b83a24eb481cf96d78177e3'],
 ]);
 
 function frozenChanges(source) {

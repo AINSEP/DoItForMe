@@ -294,6 +294,8 @@ function errorCopy() {
   assert.deepEqual(scan("try { work(); } catch (error) { report(error); setError(foo('Raw words')); }"), ['errors/catch-reporter-copy']);
   assert.deepEqual(scan('import { operationError as copy } from "@difm/contracts"; try { work(); } catch (problem) { setError(copy({ error: problem, fallback: "Retry the export." })); }'), []);
   assert.deepEqual(scan('try { work(); } catch (error) { setError(describeFailure(error)); }'), ['errors/catch-reporter-copy']);
+  assert.deepEqual(scan('function catalogFailure(error) { return error.message; } try { work(); } catch (error) { setError(catalogFailure(error)); }'), ['errors/catch-reporter-copy']);
+  assert.deepEqual(scan('import { operationError } from "./lookalike"; try { work(); } catch (error) { setError(operationError(error)); }'), ['errors/catch-reporter-copy']);
   assert.deepEqual(scan('import { operationError } from "@difm/contracts"; function run(operationError) { try { work(); } catch (error) { setError(operationError(error)); } }'), ['errors/catch-reporter-copy']);
   const old = scanErrorSource(file, 'try { work(); } catch { return null; }');
   const fixed = scanErrorSource(file, good);

@@ -1,3 +1,4 @@
+import { operationError } from '@difm/contracts';
 import { followExternalAnchor, openBrowserLink } from '../external-link.ts';
 import { pageEntity } from '../../features/first-call/renderer/index.ts';
 import type { useFormats } from '../i18n/index.ts';
@@ -24,7 +25,7 @@ import { CollectionView } from './CollectionView.tsx';
 import type { RecordMutation } from '../../contracts/records.ts';
 import { ViewForm } from './ViewForm.tsx';
 import { ViewTable } from './ViewTable.tsx';
-import { describeError, type useLiveData } from './live-data.ts';
+import type { useLiveData } from './live-data.ts';
 import { isTaskBinding, resolveNodeDisplay } from '../../features/page-check/contracts/index.ts';
 
 const EmbeddedEditor = lazy(() => import('./EmbeddedEditor.tsx'));
@@ -41,7 +42,7 @@ function openViewLink({ props, slot, params, values, report }: {
   if (action?.command !== 'link.open') return false;
   try {
     openBrowserLink(publicViewLink.parse(viewArguments(action.args, params, values).url));
-  } catch (error) { report(describeError(error, 'Could not apply the action.')); }
+  } catch (error) { report(operationError({ error, fallback: 'Could not apply the action.' })); }
   return true;
 }
 
@@ -172,7 +173,7 @@ function bindNode({ node, view, slots, bridge, report, preview, approve }: NodeP
   const run = <R extends ViewRequest>(request: R, message = '') => {
     if (preview) { report('Change simulated in preview.'); return; }
     report('');
-    void bridge.request(request).then(() => report(message)).catch((error: unknown) => report(describeError(error, 'Could not apply the change.')));
+    void bridge.request(request).then(() => report(message)).catch((error: unknown) => report(operationError({ error, fallback: 'Could not apply the change.' })));
   };
   const target = { id: view.id, revision: view.revision, node: id };
   const controls: Controls = {
@@ -189,7 +190,7 @@ function bindNode({ node, view, slots, bridge, report, preview, approve }: NodeP
       void bridge.request({ type: 'action', ...target, slot, values }).then((result) => {
         if ('approval' in result) approve(result.approval);
         else report('Action completed.');
-      }).catch((error) => report(describeError(error, 'Could not apply the action.')));
+      }).catch((error) => report(operationError({ error, fallback: 'Could not apply the action.' })));
     },
     write: (slot, value) => run({ type: 'writeSlot', ...target, slot, value }),
     writable: (slot) => !bindings.some((binding) => binding.slot === slot && binding.source.kind !== 'literal'),

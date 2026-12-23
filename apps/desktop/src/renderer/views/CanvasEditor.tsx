@@ -1,3 +1,4 @@
+import { operationError } from '@difm/contracts';
 import { rebaseCanvas } from './rebase-canvas.ts';
 import type { useT as useTranslation } from '@jini-ai/ui';
 import { selectAssistantObject } from '../assistant-context.ts';
@@ -9,7 +10,6 @@ import { addBlock, blockTree, changeBlock, moveBlock, parentOf, removeBlock } fr
 import { PageDialog } from './PageDialog.tsx';
 import type { ViewCanvas } from './ViewCanvas.tsx';
 import { ViewEditor } from './ViewEditor.tsx';
-import { describeError } from './live-data.ts';
 
 type DraftEdit = { draft: ViewDraft; base: ViewDraft; revision: number };
 type Selection = { dialog?: ViewNode; active: string };
@@ -45,7 +45,7 @@ function BlockSettings({ draft, node, close, apply, validation, useT }: {
       if (!Array.isArray(sources)) throw new Error('Enter a JSON array of bindings.');
       if (apply((next) => changeBlock(next, { ...node, label, props }, sources.map((source) => ({ ...source, node: node.id })),
         String(inputs.get('parent') ?? '')))) close();
-    } catch (problem) { report(describeError(problem, 'Could not configure the component.')); }
+    } catch (problem) { report(operationError({ error: problem, fallback: 'Could not configure the component.' })); }
   };
   return <PageDialog title={t('Configure {component}', { component: node.component })} close={close}>
     <form className="difm-block-settings" onSubmit={submit}>
@@ -132,7 +132,7 @@ export function useCanvasEdit(view: PersistedView) {
       setEdit({ ...edit, draft: checkViewDraft(next) });
       report('');
       return true;
-    } catch (problem) { report(describeError(problem, 'Could not change the layout.')); return false; }
+    } catch (problem) { report(operationError({ error: problem, fallback: 'Could not change the layout.' })); return false; }
   };
   const reload = () => {
     setEdit(draftEdit(view));
@@ -158,7 +158,7 @@ export function CanvasEditor({ bridge, view, close, save, useT, useCanvasEdit, C
     setWorking(true);
     report('');
     try { await save(edit.draft, edit.revision); }
-    catch (problem) { report(describeError(problem, 'Could not save the layout.')); }
+    catch (problem) { report(operationError({ error: problem, fallback: 'Could not save the layout.' })); }
     finally { setWorking(false); }
   };
   if (advanced) return <ViewEditor view={view} initial={edit.draft} onClose={() => showAdvanced(false)} onSave={async (draft, revision) => {

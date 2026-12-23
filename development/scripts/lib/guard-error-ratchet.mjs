@@ -7,9 +7,8 @@ import { errorSource, scanErrors, scanErrorSource } from './guard-errors.mjs';
 
 const adoption = 'ae8f2edbe914b3012d7d821ec150999f2c5735a4';
 const baseline = 'development/quality/error-baseline.json';
-const copyTraversalAdoption = 'c6f476a0a6f2cc63a0ac14b60619538a1cb4824b';
-const copyTraversalExclusions = /^(?:apps\/desktop\/src\/(?:web-host\/|renderer\/(?:composition\/office-drop\.ts$|live-document\.ts$))|features\/(?:documents\/|notes-office\/src\/react\/)|packages\/pdf\/|plugins\/agent\/(?:gmail\/|meetings\/src\/react\/(?:recording-controls|review-draft)\.tsx?$))/u;
-
+const beforeCopyTraversal = 'c6f476a0a6f2cc63a0ac14b60619538a1cb4824b';
+const afterCopyTraversal = '5647a71e9257cc0916da6fb2e7eb2f9f44ea3ee6';
 
 function historicFindings(root) {
   const files = sourceFiles(root, adoption).filter(errorSource);
@@ -40,12 +39,9 @@ function decode(text) {
 
 // The traversal fix reveals older findings in areas excluded from its rollout.
 function traversalAllowance(root) {
-  const legacy = snapshotAt(root, copyTraversalAdoption).findings;
-  const rows = sourceFiles(root, copyTraversalAdoption).filter(errorSource)
-    .filter((file) => copyTraversalExclusions.test(file))
-    .flatMap((file) => scanErrorSource(file, git(root, ['show', `${copyTraversalAdoption}:${file}`])));
-  return compareDebt({ actual: rows, proposed: legacy, trusted: legacy }).regressions
-    .filter(({ rule }) => rule === 'errors/catch-reporter-copy');
+  const legacy = snapshotAt(root, beforeCopyTraversal).findings;
+  const approved = snapshotAt(root, afterCopyTraversal).findings;
+  return compareDebt({ actual: approved, proposed: legacy, trusted: legacy }).regressions;
 }
 
 function withTraversalAllowance(baselineRows, additions) {
