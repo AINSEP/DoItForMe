@@ -9,8 +9,8 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { CalendarRefusal } from '@difm/contracts/calendar';
 import { CommandRegistry } from '@difm/commands';
-import { createDesktopNotes, createNotes } from '@difm/notes-office';
-import { createDocuments, createSqliteNotesStorage, documentLibrarySchemaV1, migrateStickies, notesSchemaV1 } from '../../src/main/composition/bridges/notes-office.ts';
+import { createDesktopNotes } from '@difm/notes-office';
+import { createDocuments, createLimitedNotes, createSqliteNotesStorage, documentLibrarySchemaV1, migrateStickies, notesSchemaV1 } from '../../src/main/composition/bridges/notes-office.ts';
 import { createMemory, createSqliteMemoryStorage, migrateMemory } from '@difm/memory';
 import { createNodePdf } from '@jini-ai/office/pdf/pdfjs-node';
 import { createScheduler } from '@difm/scheduler';
@@ -73,7 +73,7 @@ async function services(userData: string, db: DatabaseSync, file: string) {
   const transaction = ({ work }: { work: () => void }) => db.isTransaction ? work() : sqliteTransaction({ db, work });
   transaction({ work: () => {
     db.exec(notesSchemaV1 + documentLibrarySchemaV1 + actionItemsSchemaV1);
-  migrateStickies(db);
+  migrateStickies(sqliteClient({ db, file }));
     migrateActionItemKinds(db);
     migrateMemory({ db });
   } });
@@ -81,7 +81,7 @@ async function services(userData: string, db: DatabaseSync, file: string) {
     db, file, userData, changed, vision: { engine: () => null, start: async () => { throw new Error('Demo seed never runs OCR.'); } },
   });
   const notes = createDesktopNotes({
-    notes: createNotes({ storage: createSqliteNotesStorage({ db: sqliteClient({ db, file }), transaction, live: (id) => liveRecord('note', id) }), now: Date.now, newId: randomUUID }),
+    notes: createLimitedNotes({ storage: createSqliteNotesStorage({ db: sqliteClient({ db, file }), transaction, live: (id) => liveRecord('note', id) }), now: Date.now, newId: randomUUID }),
     documents: createDocuments({ db, newId: randomUUID }), pdfs: pdf, tasks, changed,
     moveToTrash: (kind, id, caller) => { trash.move(kind, [id], caller); },
     isLegacyDocument: (id) => library.get({ id })?.source === legacyDocumentSource,

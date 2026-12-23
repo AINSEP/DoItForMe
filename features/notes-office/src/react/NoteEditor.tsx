@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { RichTextEditor } from '@difm/editor';
-import type { Note, NoteDraft, NoteLink, NotesOperations, NotesMutation } from '@difm/contracts';
+import type { NotesOperations, NotesMutation } from '@difm/contracts';
+import type { Note, NoteDraft, NoteLink } from '@jini-ai/office/notes';
 import { Backlinks } from './Backlinks.js';
 import { NoteLinks } from './NoteLinks.js';
 import type { NotesUi } from './ports.js';

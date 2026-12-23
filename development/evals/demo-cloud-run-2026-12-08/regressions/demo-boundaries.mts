@@ -19,13 +19,15 @@ test('the chat renderer accepts the exact Action Item evidence and retry-history
 test('generic Office export cannot stage Library bytes while suggestions remain', async () => {
   let pendingSuggestions = 1;
   let saves = 0;
+  const bytes = new TextEncoder().encode('accepted bytes');
   const action = officeExportAction({
     check: () => {},
-    read: async () => ({ file: 'accepted bytes', pendingSuggestions, validateRevision: () => {} }),
+    open: async () => ({ kind: 'Document', revision: 2, pendingSuggestions, validateRevision: () => {},
+      write: async () => ({ name: 'Fixture.pdf', mime: 'application/pdf', bytes }) }),
     save: async (file, _chat, validate) => {
       validate();
       saves++;
-      return { file };
+      return { id, name: file.name };
     },
   });
   const caller = { actor: 'agent', chatScope: { libraryChatId: id } } as const;
@@ -33,7 +35,8 @@ test('generic Office export cannot stage Library bytes while suggestions remain'
   await assert.rejects(action.apply(input, caller), /review pending suggestions/u);
   assert.equal(saves, 0);
   pendingSuggestions = 0;
-  assert.deepEqual(await action.apply(input, caller), { file: 'accepted bytes', pendingSuggestions: 0 });
+  assert.deepEqual(await action.apply(input, caller),
+    { name: 'Fixture.pdf', reference: `LIB:${id}`, page: `#/library/${id}`, pendingSuggestions: 0 });
   assert.equal(saves, 1);
 });
 

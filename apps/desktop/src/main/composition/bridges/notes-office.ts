@@ -2,8 +2,9 @@ import { bindHostWordReader } from './notes-word.ts';
 import { liveRecord, type TrashService } from './admin-storage.ts';
 import { legacyDocumentSource, type NoteLink, type OfficeNotesReader } from '@difm/contracts';
 import { visibleItem } from '@difm/library-media/tools';
-import { createStickies, type WordProcess } from '@difm/notes-office';
-import { bindDocumentImport, createSqliteStickies, openNotesOffice } from '@difm/notes-office/adapters';
+import type { WordProcess } from '@difm/notes-office';
+import { bindDocumentImport, createStickies, openNotesOffice } from '@difm/notes-office/adapters';
+import { createSqliteStickies } from '@jini-ai/office/stickies/sqlite';
 import { buildNotesTools, notesCatalog, stickyCommands } from '@difm/notes-office/tools';
 import { workspaceFileGrants } from '../../workspace-files.ts';
 import { chatRun } from '../../commands/scoped.ts';
@@ -106,5 +107,6 @@ function noteLinkAccess({ tasks, pdfs, library, report }: Pick<Ports, 'tasks' | 
   };
 }
 
-export { createDocuments, createSqliteNotesStorage, documentLibrarySchemaV1, migrateStickies, notesSchemaV1 } from '@difm/notes-office/adapters';
+export { createDocuments, createLimitedNotes, documentLibrarySchemaV1 } from '@difm/notes-office/adapters';
+export { createSqliteNotesStorage, migrateStickies, notesSchemaV1 } from '@jini-ai/office/notes/sqlite';
 export type DesktopNotesWiring = ReturnType<typeof wireDesktopNotes>;

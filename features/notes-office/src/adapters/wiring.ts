@@ -1,13 +1,13 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { SqliteClient } from '@jini-ai/core/contracts/storage';
-import { createNotes, createDesktopNotes, type DesktopNotes, type NotesServicePorts } from '../core/index.js';
-import { createSqliteNotesStorage } from './sqlite.js';
+import { createDesktopNotes, type DesktopNotes, type NotesServicePorts } from '../core/index.js';
+import { createSqliteNotesStorage, migrateStickies, notesSchemaV1 } from '@jini-ai/office/notes/sqlite';
 import { createDocuments } from './documents.js';
+import { createLimitedNotes } from './jini-notes.js';
 import { documentLibrarySchemaV1 } from './documents-migration.js';
-import { migrateStickies, notesSchemaV1 } from './notes-migration.js';
 
 type Ports = Omit<NotesServicePorts, 'notes' | 'documents'> & {
-  db: DatabaseSync; client: Pick<SqliteClient, 'prepare'>;
+  db: DatabaseSync; client: Pick<SqliteClient, 'prepare' | 'exec'>;
   transaction: (input: { work: () => void }) => void;
   now: () => number; newId: () => string; liveNote: (id: string) => string; liveDocument: string;
 };
@@ -15,9 +15,9 @@ type Ports = Omit<NotesServicePorts, 'notes' | 'documents'> & {
 export function openNotesOffice({ db, client, transaction, now, newId, liveNote, liveDocument, ...ports }: Ports): DesktopNotes {
   transaction({ work: () => {
     db.exec(notesSchemaV1 + documentLibrarySchemaV1);
-    migrateStickies(db);
+    migrateStickies(client);
   } });
-  const notes = createNotes({ storage: createSqliteNotesStorage({ db: client, transaction, live: liveNote }), now, newId });
+  const notes = createLimitedNotes({ storage: createSqliteNotesStorage({ db: client, transaction, live: liveNote }), now, newId });
   const documents = createDocuments({ db, newId, live: liveDocument });
   return createDesktopNotes({ ...ports, notes, documents });
 }
