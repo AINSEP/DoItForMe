@@ -1,3 +1,4 @@
+import { eventLinkChannel } from '../../contracts/event-links.ts';
 import { approvalChannels } from '../../contracts/chat-approval.ts';
 import { openBrowserLink } from '../external-link.ts';
 import { openExternalSafe } from '../../contracts/external-link.ts';
@@ -322,6 +323,7 @@ function buildBrowserBridge(transport: BrowserTransport & { token: string; onDis
       onChanged: ({ listener }) => subscribe({ channel: MEMORY_CHANNELS.changed, listener }),
     },
     calendar: { request: (input) => call({ channel: calendarChannel, input }), onChanged: ({ listener }) => subscribe({ channel: calendarChanged, listener }) },
+    eventLinks: { request: (input) => call({ channel: eventLinkChannel, input }) },
     schedules: { request: (input) => call({ channel: scheduleChannel, input }), onChanged: ({ listener }) => subscribe({ channel: scheduleChangedChannel, listener }) },
     notifications: buildNotificationsBridge(transport),
   };

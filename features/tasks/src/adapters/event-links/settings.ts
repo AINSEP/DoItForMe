@@ -1,0 +1,94 @@
+import { eventLinkCopy } from '../../core/tasks-i18n.ts';
+import { CommandRefusal } from '@difm/commands';
+import type { EventLinkChange, EventLinkConfig, EventLinkDisposition, EventLinkOverview, EventLinkTarget } from '../../core/event-links/settings.ts';
+import type { bindIncomingEvents } from './events.ts';
+import type { bindEventLinks, SavedEventLink } from './links.ts';
+
+type Vault = {
+  create: (id: string, profile: EventLinkConfig['profile']) => Promise<void>;
+  replace: (id: string, profile: EventLinkConfig['profile'], endNow: boolean) => Promise<void>;
+  endOverlap: (id: string) => Promise<void>;
+  remove: (id: string) => Promise<void>;
+  status: (id: string) => Promise<{ unseen: boolean; overlap: boolean }>;
+  reveal: (id: string) => Promise<string | undefined>;
+};
+type Ports = {
+  links: ReturnType<typeof bindEventLinks>; events: ReturnType<typeof bindIncomingEvents>; vault: Vault;
+  targets: () => EventLinkTarget[]; newId: () => string; address: (id: string) => string;
+  unavailable: () => boolean; changed: () => void;
+};
+
+async function safe<T>(work: () => Promise<T>) {
+  try { return await work(); } catch (error) {
+    if (error instanceof CommandRefusal) throw error;
+    throw new CommandRefusal('UNAVAILABLE');
+  }
+}
+
+function bindLinkManagement({ links, vault, newId, changed, targets }: Ports) {
+  const getLink = (id: string) => {
+    const link = links.findLink(id);
+    if (!link) throw new CommandRefusal('INPUT');
+    return link;
+  };
+  const targetName = (id: string) => targets().find((target) => target.id === id)?.name ?? id;
+  const remove = async (link: SavedEventLink) => {
+    if (!links.setPaused(link, true)) throw new CommandRefusal('CHANGED');
+    changed();
+    await vault.remove(link.id);
+    if (!links.remove(getLink(link.id))) throw new CommandRefusal('CHANGED');
+  };
+  return {
+    getLink, targetName,
+    create: (config: EventLinkConfig) => safe(async () => {
+      const target = targets().find(({ id }) => id === config.targetId);
+      if (!target || (config.priority && !target.priority)) throw new CommandRefusal('INPUT');
+      const id = newId();
+      await vault.create(id, config.profile);
+      try { links.add(id, config); } catch (error) {
+        await vault.remove(id);
+        throw error;
+      }
+      changed();
+      return { id, name: config.name, message: eventLinkCopy.created };
+    }),
+    change: ({ id, action, endNow }: EventLinkChange) => safe(async () => {
+      const link = getLink(id);
+      if (action === 'delete') await remove(link);
+      else {
+        if (action === 'replace') await vault.replace(id, link.profile, endNow === true);
+        if (action === 'end-overlap') await vault.endOverlap(id);
+        if (!links.setPaused(link, action === 'pause' || (action !== 'resume' && link.paused))) throw new CommandRefusal('CHANGED');
+      }
+      changed();
+      return { id, action };
+    }),
+  };
+}
+
+export function bindEventLinkSettings(ports: Ports) {
+  const { links, events, vault, targets, address, unavailable, changed } = ports;
+  const management = bindLinkManagement(ports);
+  return {
+    ...management, targets,
+    overview: (owner: boolean): Promise<EventLinkOverview> => safe(async () => {
+      const saved = await Promise.all(links.list().map(async ({ revision: _revision, ...link }) => ({
+        ...link, address: address(link.id), targetName: management.targetName(link.targetId), ...await vault.status(link.id),
+      })));
+      const attention = events.attention().map(({ details: _details, title, ...event }) => ({ ...event, title: owner ? title : null }));
+      return { links: saved, targets: targets(), attention, listenerUnavailable: unavailable() };
+    }),
+    event: ({ id, action }: EventLinkDisposition) => safe(async () => {
+      const handled = action === 'retry' ? events.retry(id) : events.dismiss(id);
+      if (!handled) throw new CommandRefusal('INPUT');
+      changed();
+      return { id, action };
+    }),
+    reveal: (id: string) => safe(async () => {
+      management.getLink(id);
+      const secret = await vault.reveal(id);
+      changed();
+      return secret ?? null;
+    }),
+  };
+}

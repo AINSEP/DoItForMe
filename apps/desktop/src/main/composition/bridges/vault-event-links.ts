@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import type { VaultContext, VaultQuery } from '@jini-ai/core/contracts/vault';
+import type { VaultContext, VaultMeta, VaultQuery } from '@jini-ai/core/contracts/vault';
 import { createDesktopVault } from '@difm/secrets-vault/adapters';
 import { rememberSecret } from '../../../contracts/redaction.ts';
 import { openDesktopDatabase } from '../../desktop-database.ts';
@@ -9,7 +9,8 @@ const scope = { workspaceId: 'desktop', kind: 'vendor', ownerKey: 'task-event-li
 const provider = 'task-event-links';
 const overlapMs = 24 * 60 * 60 * 1000;
 type Profile = 'standard' | 'github';
-type State = { current: string; unseen: boolean; previous: string | null; expiresAt: number; revision: number };
+type PreviousKey = { secret: string; expiresAt: number };
+type State = { current: string; unseen: boolean; previous: PreviousKey[]; revision: number };
 
 function authorized(context: VaultContext | VaultQuery) {
   return context.workspaceId === scope.workspaceId && context.kind === scope.kind && context.ownerKey === scope.ownerKey
@@ -41,9 +42,24 @@ function decodeKey(secret: string, profile: Profile) {
   return profile === 'standard' ? Buffer.from(secret.slice(6), 'base64') : Buffer.from(secret);
 }
 
-export function activeEventKeys(state: Pick<State, 'current' | 'previous' | 'expiresAt'>, profile: Profile, now: number) {
-  const current = decodeKey(state.current, profile);
-  return state.previous !== null && now < state.expiresAt ? [current, decodeKey(state.previous, profile)] : [current];
+function previousKeys(payload: VaultMeta): PreviousKey[] {
+  if (typeof payload.previous === 'string' && typeof payload.expiresAt === 'number') {
+    return [{ secret: payload.previous, expiresAt: payload.expiresAt }];
+  }
+  if (!Array.isArray(payload.previous)) return [];
+  return payload.previous.flatMap((key) => {
+    if (!key || typeof key !== 'object' || Array.isArray(key)) return [];
+    const { secret, expiresAt } = key;
+    return typeof secret === 'string' && typeof expiresAt === 'number' ? [{ secret, expiresAt }] : [];
+  });
+}
+
+function unexpired(previous: State['previous'], now: number) {
+  return previous.filter(({ expiresAt }) => now < expiresAt);
+}
+
+export function activeEventKeys(state: Pick<State, 'current' | 'previous'>, profile: Profile, now: number) {
+  return [decodeKey(state.current, profile), ...unexpired(state.previous, now).map(({ secret }) => decodeKey(secret, profile))];
 }
 
 function bindCredentialStore(vault: ReturnType<typeof openVault>['vault']) {
@@ -53,8 +69,7 @@ function bindCredentialStore(vault: ReturnType<typeof openVault>['vault']) {
       const payload = record?.payload;
       if (!payload || typeof payload.current !== 'string') return;
       return { current: payload.current, unseen: payload.unseen === true,
-        previous: typeof payload.previous === 'string' ? payload.previous : null,
-        expiresAt: typeof payload.expiresAt === 'number' ? payload.expiresAt : 0, revision: record.summary.revision };
+        previous: previousKeys(payload), revision: record.summary.revision };
     },
     write: async (id: string, expectedRevision: number | null, payload: Omit<State, 'revision'>) => {
       await vault.put({ ...scope, id, label: 'Event link', provider, expectedRevision,
@@ -69,17 +84,18 @@ function bindCredentialStore(vault: ReturnType<typeof openVault>['vault']) {
 function bindSecretChanges(store: ReturnType<typeof bindCredentialStore>, now: () => number) {
   return {
     create: (id: string, profile: Profile) =>
-      store.write(id, null, { current: newSecret(profile), unseen: true, previous: null, expiresAt: 0 }),
+      store.write(id, null, { current: newSecret(profile), unseen: true, previous: [] }),
     replace: async (id: string, profile: Profile, endNow: boolean) => {
       const state = await store.read(id);
       if (!state) throw new Error('Event link credential is unavailable.');
-      await store.write(id, state.revision, { current: newSecret(profile), unseen: true,
-        previous: endNow ? null : state.current, expiresAt: endNow ? 0 : now() + overlapMs });
+      const at = now();
+      const previous = endNow ? [] : [...unexpired(state.previous, at), { secret: state.current, expiresAt: at + overlapMs }];
+      await store.write(id, state.revision, { current: newSecret(profile), unseen: true, previous });
     },
     endOverlap: async (id: string) => {
       const state = await store.read(id);
-      if (!state?.previous) return;
-      await store.write(id, state.revision, { current: state.current, unseen: state.unseen, previous: null, expiresAt: 0 });
+      if (!state?.previous.length) return;
+      await store.write(id, state.revision, { current: state.current, unseen: state.unseen, previous: [] });
     },
     remove: async (id: string) => {
       const state = await store.read(id);
@@ -100,13 +116,13 @@ export function bindEventLinkVault({ userData, now = Date.now }: { userData: str
     },
     status: async (id: string) => {
       const state = await store.read(id);
-      return { unseen: state?.unseen === true, overlap: Boolean(state?.previous && now() < state.expiresAt) };
+      return { unseen: state?.unseen === true, overlap: Boolean(state && unexpired(state.previous, now()).length) };
     },
     reveal: async (id: string) => {
       const state = await store.read(id);
       if (!state?.unseen) return;
       const { revision, ...payload } = state;
-      await store.write(id, revision, { ...payload, unseen: false });
+      await store.write(id, revision, { ...payload, unseen: false, previous: unexpired(payload.previous, now()) });
       rememberSecret(state.current);
       return state.current;
     },

@@ -29,6 +29,7 @@ function githubVerified({ body, keys, proof }: VerifyInput & { proof: EventProof
 }
 
 export const verifyEventSignature: EventReceiverPorts['verify'] = ({ profile, body, proof, keys, now }) => {
+  if (profile !== 'standard' && profile !== 'github') return;
   const delivery = profile === 'standard'
     ? standardDelivery({ body, keys, now, proof: proof.standard })
     : githubVerified({ body, keys, proof: proof.github });

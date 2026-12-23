@@ -38,7 +38,6 @@ function response(out: ServerResponse, { status, body }: WebhookResponse) {
 
 function bindDispatcher(ports: Ports, work: Set<Promise<void>>) {
   return async ({ incoming, out }: { incoming: IncomingMessage; out: ServerResponse }, connection: { signal: AbortSignal }) => {
-    if (ports.signal.aborted || !ports.active()) return response(out, { status: 404 });
     const pending = dispatchRequest(ports, incoming, out, connection.signal);
     work.add(pending);
     try { await pending; } finally { work.delete(pending); }
@@ -48,6 +47,7 @@ function bindDispatcher(ports: Ports, work: Set<Promise<void>>) {
 async function dispatchRequest(ports: Ports, incoming: IncomingMessage, out: ServerResponse, disconnected: AbortSignal) {
   const signal = AbortSignal.any([ports.signal, disconnected, AbortSignal.timeout(20_000)]);
   try {
+    if (ports.signal.aborted || !ports.active()) return response(out, { status: 404 });
     const reply = await ports.dispatch({ url: requestUrl(incoming.url), method: incoming.method,
       header: (name) => {
         const value = incoming.headers[name];
@@ -84,6 +84,7 @@ export function bindLoopbackWebhook(ports: Ports) {
   sync();
   return {
     sync,
+    origin: listener.origin,
     problem: () => problem,
     stop: () => { stopped = true; clearInterval(timer); sync(); },
     drain: async () => {

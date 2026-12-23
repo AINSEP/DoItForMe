@@ -182,6 +182,10 @@ const bridge: DifmBridge = {
       return () => { ipcRenderer.removeListener(channel, receive); };
     },
   },
+  eventLinks: {
+    request: (input) => ipcRenderer.invoke('difm:event-links:request', input),
+    reveal: (input) => ipcRenderer.invoke('difm:event-links:reveal', input),
+  },
   schedules: {
     request: (input) => ipcRenderer.invoke('difm:schedules:request', input),
     onChanged: ({ listener }) => {

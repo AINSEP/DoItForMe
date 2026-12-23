@@ -13,6 +13,7 @@ function decode(row: LinkRow): SavedEventLink {
 export function bindEventLinks(db: DatabaseSync) {
   const read = db.prepare('SELECT id, paused, revision, config FROM task_event_links WHERE id = ?');
   const list = db.prepare('SELECT id, paused, revision, config FROM task_event_links ORDER BY rowid');
+  const any = db.prepare('SELECT 1 FROM task_event_links LIMIT 1');
   const insert = db.prepare('INSERT INTO task_event_links (id, paused, config) VALUES (?, 0, ?)');
   const remove = db.prepare('DELETE FROM task_event_links WHERE id = ? AND revision = ?');
   const update = db.prepare('UPDATE task_event_links SET paused = ?, revision = revision + 1 WHERE id = ? AND revision = ?');
@@ -21,6 +22,7 @@ export function bindEventLinks(db: DatabaseSync) {
       const row = read.get(id) as LinkRow | undefined;
       return row && decode(row);
     },
+    any: () => Boolean(any.get()),
     list: () => (list.all() as LinkRow[]).map(decode),
     add: (id: string, config: Config) => { insert.run(id, JSON.stringify(config)); },
     remove: (link: SavedEventLink) => remove.run(link.id, link.revision).changes === 1,

@@ -18,7 +18,7 @@ export * from './goals/index.ts';
 export { bindEventLinks } from './event-links/links.ts';
 export { bindIncomingEvents } from './event-links/events.ts';
 export { bindEventTaskCreation } from './event-links/create-task.ts';
-export { migrateTaskEventLinks } from './event-links/migration.ts';
 export { bindEventReceiver } from '../core/event-links/receiver.ts';
 export { verifyEventSignature } from './event-links/signatures.ts';
 export { bindTaskEventWebhook } from './event-links/webhook.ts';
+export { bindEventLinkSettings } from './event-links/settings.ts';

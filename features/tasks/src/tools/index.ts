@@ -21,3 +21,4 @@ export { registerWorkBrowserAccess } from './browser-access.ts';
 export { registerRecipeCatalog } from './recipes.ts';
 export { registerGoalCommands, type GoalCommandPorts } from './goals.ts';
 export * from './turn-guidance.js';
+export { registerEventLinkCommands } from './event-links.ts';
