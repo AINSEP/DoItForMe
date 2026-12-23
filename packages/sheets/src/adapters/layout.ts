@@ -63,18 +63,24 @@ function seedSizes(tab: Partial<IWorksheetData>, sheet: ExcelSheet) {
 
 /** The editable grid for an imported workbook, carrying the file's formatting so edits move it. */
 export function seedGrid(workbook: Workbook, worksheets: Worksheet[]): string | undefined {
+  const styled = gridText(workbook, worksheets, true);
+  if (styled.length <= sheetLimits.gridChars) return styled;
+  // Too big to carry every style: keep the merges, which edits must respect. Export then keeps the file's styles.
+  const plain = gridText(workbook, worksheets, false);
+  return plain.length <= sheetLimits.gridChars ? plain : undefined;
+}
+
+function gridText(workbook: Workbook, worksheets: Worksheet[], styled: boolean) {
   const grid = initialWorkbook({ name: 'Workbook', worksheets });
   for (const [index, { name }] of worksheets.entries()) {
     const sheet = workbook.getWorksheet(name);
     const tab = grid.sheets?.[idFor({ index })];
     if (!sheet || !tab) continue;
-    seedCells(tab, sheet);
+    if (styled) seedCells(tab, sheet);
     seedSizes(tab, sheet);
     tab.mergeData = mergeRanges(sheet);
   }
-  const text = JSON.stringify({ ...grid, custom: { [seeded]: true } });
-  // Past the editor's grid limit the workbook opens with values only, and export keeps the file's layout.
-  return text.length > sheetLimits.gridChars ? undefined : text;
+  return JSON.stringify(styled ? { ...grid, custom: { [seeded]: true } } : grid);
 }
 
 export function readLayout(grid?: string) {

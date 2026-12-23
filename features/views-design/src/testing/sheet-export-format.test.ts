@@ -91,3 +91,21 @@ test('imported formatting follows rows and columns that are deleted or moved', a
   assert.deepEqual([after.getCell('B1').value, after.getCell('B1').fill.fgColor.argb, after.getCell('B1').border.bottom.style], [12, 'FF00FF00', 'thin']);
   assert.equal(after.getCell('A2').font.size, 16);
 });
+
+test('a file too richly styled for the grid limit still has its merges checked', async () => {
+  const workbook = new ExcelJS.Workbook();
+  const sheet = workbook.addWorksheet('Budget');
+  for (let row = 0; row < 1_000; row++) sheet.addRow(Array.from({ length: 64 }, () => 1));
+  sheet.eachRow((line: { eachCell(work: (cell: object) => void): void }) => line.eachCell((cell) => {
+    Object.assign(cell, { font: { bold: true, name: 'Calibri' }, fill: { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF00FF00' } } });
+  }));
+  sheet.mergeCells('A1001:B1001');
+  const bytes = new Uint8Array(await workbook.xlsx.writeBuffer());
+  const codec = createNodeSheetCodec({});
+  const worksheets = await codec.open({ bytes, format: 'xlsx' });
+  const grid = await codec.grid({ bytes, format: 'xlsx', worksheets });
+  const content: WorkbookContent = { kind: 'Spreadsheet', charts: [], workbook: { format: 'xlsx', worksheets, grid } };
+  await assert.rejects(patches(content, [{ op: 'sheet.set_range', sheet: 'Budget', range: 'B1001', values: [['hidden']] }]), /merged range/u);
+  const kept = await exported(content, bytes);
+  assert.equal(kept.getCell('A1').fill.fgColor.argb, 'FF00FF00');
+});
