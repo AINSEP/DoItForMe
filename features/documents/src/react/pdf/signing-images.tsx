@@ -1,7 +1,8 @@
 import type { DocumentsUi } from '../ports.js';
 import { useRef, useState, type PointerEvent } from 'react';
 import type { PdfSignatureImage } from '@jini-ai/office/pdf';
-import { maxSignatureImageLength, operationError } from '@difm/contracts';
+import { maxSignatureImageLength } from '@jini-ai/office/pdf';
+import { operationError } from '@difm/contracts';
 
 function png(canvas: HTMLCanvasElement): PdfSignatureImage {
   const data = canvas.toDataURL('image/png').split(',')[1]!;

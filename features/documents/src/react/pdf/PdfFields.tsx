@@ -1,7 +1,6 @@
 import type { DocumentsUi } from '../ports.js';
-import type { PdfFormTarget } from '@difm/contracts';
+import type { PdfFormTarget, PdfField, PdfFormWidget, PdfValue } from '@jini-ai/office/pdf';
 import { useId } from 'react';
-import type { PdfField, PdfFormWidget, PdfValue } from '@jini-ai/office/pdf';
 
 type Form = {
   values: Readonly<Record<string, PdfValue>>;
