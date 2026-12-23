@@ -11,15 +11,16 @@ import type { ViewStore } from './store.ts';
 
 type Args = ViewDraft['params'];
 type Source = Exclude<ViewBinding['source'], { kind: 'literal' }>;
-type Ports = { records: ViewRecords; widgets?: ReturnType<typeof bindWidgets>; store: ViewStore; readConnector: ConnectorReader; calendarToday: () => Promise<unknown>; queryTasks: (args: unknown, timeZone?: string) => unknown };
+type Ports = { records: ViewRecords; widgets?: ReturnType<typeof bindWidgets>; store: ViewStore; readConnector: ConnectorReader; calendarToday: () => Promise<unknown>; queryTasks: (args: unknown, timeZone?: string, reader?: Reader) => unknown };
+type Reader = 'user' | 'agent';
 type Read = Extract<ViewRequest, { type: 'resolve' }>;
 
-function readSource({ queryTasks, calendarToday, readConnector, records }: Ports, source: Source, args: Args, params: Args, timeZone?: string) {
+function readSource({ queryTasks, calendarToday, readConnector, records }: Ports, source: Source, args: Args, params: Args, { timeZone, reader }: { timeZone?: string; reader: Reader }) {
   if (source.kind === 'query') {
     if (source.command === 'view.params') return params;
     if (source.command === 'calendar.today') { z.strictObject({}).parse(args); return calendarToday(); }
     if (source.command === 'record.query') return records.query(collectionQuery.parse(args));
-    return queryTasks(args, timeZone);
+    return queryTasks(args, timeZone, reader);
   }
   const signal = AbortSignal.timeout(30_000);
   return readConnector(source, args, signal);
@@ -58,15 +59,15 @@ export function bindingPath(source: Source, args: Args, path: ViewBinding['selec
 
 export function bindViewResolution(ports: Ports) {
   const pending = new Map<string, Promise<unknown>>();
-  return async (input: Read) => {
+  return async (input: Read, reader: Reader = 'user') => {
     const { binding, schema, params } = readSlot(ports, input);
     const { source } = binding;
     if (source.kind === 'literal') throw new Error('Expected a live binding.');
     const args = viewArguments(source.args, params);
-    const key = JSON.stringify([input.id, input.revision, source.kind, source.kind === 'query' ? source.command : [source.target, source.id, source.tool], args, input.timeZone]);
+    const key = JSON.stringify([input.id, input.revision, source.kind, source.kind === 'query' ? source.command : [source.target, source.id, source.tool], args, input.timeZone, reader]);
     let work = pending.get(key);
     if (!work) {
-      work = Promise.resolve().then(() => readSource(ports, source, args, params, input.timeZone)).finally(() => { pending.delete(key); });
+      work = Promise.resolve().then(() => readSource(ports, source, args, params, { timeZone: input.timeZone, reader })).finally(() => { pending.delete(key); });
       pending.set(key, work);
     }
     try {
