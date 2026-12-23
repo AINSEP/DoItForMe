@@ -177,7 +177,7 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'calendar.range': 'Publish the rendered range as visible context while reading it. Use offset-aware bounds spanning at most 50 days.',
   'calendar.select': 'Highlight a calendar entry and switch to events. Pass null to clear selection.',
   'calendar.update': 'Edit a local event using eventId and the latest etag from calendar.read. Supply just start to move it without changing duration.',
-  'calendar.delete': 'Trash a local event using its eventId and current etag. Read it again if it changed.',
+  'calendar.delete': 'Trash a local event using its eventId and current etag. Read it again if it changed. Requires approval.',
   'calendar.moveTask': 'Change a task due date on the calendar. Supply the task UUID and an ISO date.',
 
   'chat.history': 'Load the current conversation transcript. An agent cannot read another conversation by ID here.',
@@ -237,12 +237,12 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'plugin.prepareInstall': 'Stage a bundled package before requesting installation. Keep the returned request ID and package details.',
   'plugin.install': 'Request approval to install the exact package from plugin.prepareInstall. New installations start enabled.',
   'plugin.enable': 'Turn an installed plugin on or off. Install an available package first.',
-  'plugin.remove': 'Uninstall a non-bundled package. Tasks, notes, and local improvements are kept.',
+  'plugin.remove': 'Uninstall a non-bundled package. Tasks, notes, and local improvements are kept. Requires approval.',
   'plugin.load': 'Load task guidance for the current run using the plugin ID from plugin.searchLocal. Specify a skill or file to narrow the request.',
   'plugin.readFile': 'Read effective text from an enabled plugin. Check truncated before relying on the entire file.',
   'plugin.saveNotes': 'Save plugin-wide notes for an enabled plugin. Limit content to 16,000 characters.',
   'plugin.saveImprovement': 'Save a file-specific improvement for an enabled plugin. Skill changes require owner review in Skills.',
-  'plugin.trashData': 'Move tasks and saved answers to Trash after the owner explicitly asks to remove plugin data.',
+  'plugin.trashData': 'Move tasks and saved answers to Trash after the owner explicitly asks to remove plugin data. Requires approval.',
   'plugin.removeImprovement': 'Request approval to remove a single file improvement while keeping the plugin installed.',
 
   'integration.add': 'Request approval to add an MCP server by URL or local command. Never pass keys; request them with secrets.requestCredential afterwards.',
@@ -307,7 +307,7 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'workspace.backup.schedule': 'Set automatic backups to daily, weekly or off with interval, or pass retention with daily or weekly counts. Read the current values with workspace.backup.list. Use workspace.backup.createLocal for an immediate manual backup.',
 
   'activity.list': 'Audit recent tool attempts in interactive chat. Set changesOnly to focus on changes.',
-  'undo.apply': 'Reverse available operations from the latest mutating chat turn. Preview with undo.target first.',
+  'undo.apply': 'Reverse available operations from the latest mutating chat turn. Preview with undo.target first. Moving a new item to Trash requires approval.',
   'diagnostics.errors.get': 'Inspect one logged issue by ID. Use diagnostics.errors.list to find its reference.',
 
   'trash.audit': 'Inspect the deletion entry for one Trash item without restoring it.',
