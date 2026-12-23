@@ -3,10 +3,13 @@ import type { FWorkbook } from '@univerjs/sheets/facade';
 import { UniverSheetsCorePreset } from '@univerjs/preset-sheets-core';
 import enUS from '@univerjs/preset-sheets-core/locales/en-US';
 import esES from '@univerjs/preset-sheets-core/locales/es-ES';
+import { stringify } from 'csv-stringify/browser/esm/sync';
 import { CommandType, createUniver, LocaleType, mergeLocales, type IRange, type IWorksheetData } from '@univerjs/presets';
 import { idFor, readGridCell, restoreWorkbook } from './workbook.js';
 import { sheetLimits } from '../limits.js';
-import type { SheetCell, SheetDocument, SheetEdit, Worksheet } from '../ports.js';
+import { escapeFormulaText } from './csv-safe.js';
+import { shareStyles, stylesOmitted } from './shared-styles.js';
+import type { SheetCell, SheetDocument, SheetEdit, SheetValue, Worksheet } from '../ports.js';
 import '@univerjs/preset-sheets-core/lib/index.css';
 
 function cellKey({ row, column }: Pick<SheetCell, 'row' | 'column'>) { return row * sheetLimits.columns + column; }
@@ -44,11 +47,24 @@ function collectEdits({ grid, sheet }: { grid: Partial<IWorksheetData>; sheet: W
   return edits;
 }
 
+/** One tab as it is on screen, so changes that cannot be saved can still be taken out. */
+function tabCsv(tab: Partial<IWorksheetData>) {
+  const cells = [...currentCells(tab).values()];
+  const height = cells.reduce((rows, { row }) => Math.max(rows, row + 1), 0);
+  const width = cells.reduce((columns, { column }) => Math.max(columns, column + 1), 0);
+  const rows = Array.from({ length: height }, () => Array<SheetValue>(width).fill(null));
+  for (const { row, column, value } of cells) rows[row]![column] = value;
+  const text = stringify(escapeFormulaText(rows), { cast: { boolean: (value) => String(value) } });
+  return { sheet: tab.name!, bytes: new TextEncoder().encode(text) };
+}
+
 type Selection = { sheet: string; range?: string };
 
 type GridOptions = {
   container: HTMLElement; name: string; document: SheetDocument; onChange?: () => void;
   onEditing?: () => void; onSelection?: (selection: Selection) => void; initialSelection?: Selection; full?: boolean; dark?: boolean; locale?: string;
+  /** A captured grid to show as it was, in place of the saved document. */
+  restore?: string;
 };
 
 function nativeChanges(id: string, type?: CommandType) {
@@ -95,7 +111,12 @@ function gridLocale(locale: string) {
   return locale.split('-')[0] === 'es' ? LocaleType.ES_ES : LocaleType.EN_US;
 }
 
-export function mountSheetGrid({ container, name, document, onChange, onEditing, onSelection, initialSelection, full = false, dark = false, locale = 'en' }: GridOptions) {
+function gridData({ document, name, restore }: Pick<GridOptions, 'document' | 'name' | 'restore'>) {
+  const data = restore ? JSON.parse(restore) as ReturnType<typeof restoreWorkbook> : restoreWorkbook(document, name);
+  return { data, omitted: data.custom?.[stylesOmitted] === true };
+}
+
+export function mountSheetGrid({ container, name, document, onChange, onEditing, onSelection, initialSelection, restore, full = false, dark = false, locale = 'en' }: GridOptions) {
   const { univer, univerAPI } = createUniver({
     locale: gridLocale(locale), locales: { [LocaleType.EN_US]: mergeLocales(enUS), [LocaleType.ES_ES]: mergeLocales(esES) }, darkMode: dark,
     presets: [UniverSheetsCorePreset({ container, header: full, toolbar: full, ribbonType: 'simple', contextMenu: full, formulaBar: full,
@@ -103,7 +124,8 @@ export function mountSheetGrid({ container, name, document, onChange, onEditing,
       disableAutoFocus: true, sheets: { enableFillHandle: full }, formula: { functionScreenTips: full } })],
   });
   try {
-    const workbook = univerAPI.createWorkbook(restoreWorkbook(document, name));
+    const { data, omitted } = gridData({ document, name, restore });
+    const workbook = univerAPI.createWorkbook(data);
     restoreSelection(workbook, initialSelection);
     const changes = full
       ? workbook.onCommandExecuted(({ id, type }) => { if (nativeChanges(id, type)) onChange?.(); })
@@ -122,7 +144,9 @@ export function mountSheetGrid({ container, name, document, onChange, onEditing,
       setDark: (value: boolean) => univerAPI.toggleDarkMode(value),
       activeSheet: () => workbook.getActiveSheet().getSheetName(),
       editing: () => workbook.isCellEditing(),
-      capture: () => JSON.stringify(workbook.save()),
+      stylesOmitted: omitted,
+      capture: () => JSON.stringify(shareStyles(workbook.save())),
+      csv: () => tabCsv(workbook.save().sheets[workbook.getActiveSheet().getSheetId()]!),
       edits: async (_input: Record<string, never>) => {
         if (workbook.isCellEditing() && !await workbook.endEditingAsync(true)) throw new Error('Finish the active cell edit to save.');
         const snapshot = workbook.save();
