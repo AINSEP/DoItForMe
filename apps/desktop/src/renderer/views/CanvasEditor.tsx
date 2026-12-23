@@ -1,20 +1,20 @@
 import { rebaseCanvas } from './rebase-canvas.ts';
-import { useT } from '@jini-ai/ui';
+import type { useT as useTranslation } from '@jini-ai/ui';
 import { selectAssistantObject } from '../assistant-context.ts';
 import { EmbeddedSource } from './EmbeddedSource.tsx';
-import { useState, type FormEvent } from 'react';
+import { useState, type ComponentProps, type ComponentType, type FormEvent } from 'react';
 import { componentName, componentSlots, viewContainers, type ViewComponent } from '../../contracts/view-catalog.ts';
 import { checkViewDraft, draftOf, type PersistedView, type ViewDraft, type ViewNode, type ViewsBridge } from '../../contracts/views.ts';
 import { addBlock, blockTree, changeBlock, moveBlock, parentOf, removeBlock } from './canvas-draft.ts';
 import { PageDialog } from './PageDialog.tsx';
-import { ViewCanvas } from './ViewCanvas.tsx';
+import type { ViewCanvas } from './ViewCanvas.tsx';
 import { ViewEditor } from './ViewEditor.tsx';
 import { describeError } from './live-data.ts';
 
 type DraftEdit = { draft: ViewDraft; base: ViewDraft; revision: number };
 type Selection = { dialog?: ViewNode; active: string };
 
-function BindingsInput({ node, value }: { node: ViewNode; value: string }) {
+function BindingsInput({ node, value, useT }: { node: ViewNode; value: string; useT: typeof useTranslation }) {
   const t = useT();
   const slots = Object.keys(componentSlots(node.component)).filter((slot) => slot !== 'action' && slot !== 'onChange');
   return <>
@@ -24,7 +24,8 @@ function BindingsInput({ node, value }: { node: ViewNode; value: string }) {
   </>;
 }
 
-function BlockSettings({ draft, node, close, apply, validation }: {
+function BlockSettings({ draft, node, close, apply, validation, useT }: {
+  useT: typeof useTranslation;
   draft: ViewDraft; node: ViewNode; validation: string; close: () => void; apply: (edit: (next: ViewDraft) => void) => boolean;
 }) {
   const t = useT();
@@ -55,7 +56,7 @@ function BlockSettings({ draft, node, close, apply, validation }: {
       {embedded ? <><label>{t('Editor title')} <input name="editorTitle" defaultValue={String(node.props['title'] ?? '')} maxLength={120} /></label>
         <EmbeddedSource kind={embedded} initial={String(node.props['reference'] ?? '')} /></> : <>
       <label>{t('Properties')} <textarea name="props" rows={7} spellCheck={false} defaultValue={JSON.stringify(node.props, null, 2)} /></label>
-      <BindingsInput node={node} value={JSON.stringify(bindings, null, 2)} /></>}
+      <BindingsInput useT={useT} node={node} value={JSON.stringify(bindings, null, 2)} /></>}
       {(error || validation) && <p role="alert">{error || validation}</p>}
       <div className="difm-view-controls"><button className="difm-button" type="submit">{t('Apply component changes')}</button>
         <button className="difm-button" type="button" onClick={close}>{t('Cancel')}</button></div>
@@ -73,7 +74,7 @@ function editorProperties(inputs: FormData) {
   return { ...(title ? { title } : {}), ...(reference ? { reference } : {}) };
 }
 
-function AddBlock({ add }: { add: (component: ViewComponent) => void }) {
+function AddBlock({ add, useT }: { add: (component: ViewComponent) => void; useT: typeof useTranslation }) {
   const t = useT();
   const [component, select] = useState<ViewComponent>('Markdown');
   return <div className="difm-view-controls">
@@ -84,7 +85,8 @@ function AddBlock({ add }: { add: (component: ViewComponent) => void }) {
   </div>;
 }
 
-function BlockToolbar({ draft, node, choose, run }: {
+function BlockToolbar({ draft, node, choose, run, useT }: {
+  useT: typeof useTranslation;
   draft: ViewDraft; node: ViewNode; choose: (selection: Selection) => void; run: (edit: (next: ViewDraft) => void) => boolean;
 }) {
   const t = useT();
@@ -118,7 +120,7 @@ function refreshCanvasEdit(edit: DraftEdit, view: PersistedView) {
   return draft ? { ...current, draft } : edit;
 }
 
-function useCanvasEdit(view: PersistedView) {
+export function useCanvasEdit(view: PersistedView) {
   const [savedDraft, setEdit] = useState<DraftEdit>(() => draftEdit(view));
   const edit = refreshCanvasEdit(savedDraft, view);
   const [selection, choose] = useState<Selection>({ active: edit.draft.spec.root });
@@ -140,7 +142,10 @@ function useCanvasEdit(view: PersistedView) {
   return { edit, selection, choose, error, report, modify, reload };
 }
 
-export function CanvasEditor({ bridge, view, close, save }: {
+type UseCanvasEdit = typeof useCanvasEdit;
+
+export function CanvasEditor({ bridge, view, close, save, useT, useCanvasEdit, Canvas }: {
+  useT: typeof useTranslation; useCanvasEdit: UseCanvasEdit; Canvas: ComponentType<Omit<ComponentProps<typeof ViewCanvas>, 'hooks'>>;
   bridge: ViewsBridge; view: PersistedView; close: () => void; save: (draft: ViewDraft, revision: number) => Promise<void>;
 }) {
   const t = useT();
@@ -161,7 +166,7 @@ export function CanvasEditor({ bridge, view, close, save }: {
   }} />;
   return <div className="difm-view-editor">
     <div className="difm-view-controls">
-      <AddBlock add={(component) => {
+      <AddBlock useT={useT} add={(component) => {
         let id = selection.active;
         if (modify((next) => { id = addBlock(next, component, selection.active); })) choose({ active: id });
       }} />
@@ -172,12 +177,12 @@ export function CanvasEditor({ bridge, view, close, save }: {
     <p>{t('Adding to')} <strong>{selection.active}</strong>{t('. Select a component to change the insertion point.')}</p>
     {stale && <p role="status">{t('This page has a newer revision.')} <button type="button" onClick={reload}>{t('Load latest and discard draft')}</button></p>}
     {error && <p role="alert">{error}</p>}
-    <ViewCanvas bridge={bridge} view={{ ...view, ...edit.draft }} visible={false} preview fixture
-      decorate={(node) => <BlockToolbar draft={edit.draft} node={node} choose={(next) => {
+    <Canvas bridge={bridge} view={{ ...view, ...edit.draft }} visible={false} preview fixture
+      decorate={(node) => <BlockToolbar useT={useT} draft={edit.draft} node={node} choose={(next) => {
         selectAssistantObject({ id: view.id, kind: 'component', node: node.id, title: node.label ?? node.component });
         choose(next);
       }} run={modify} />} />
-    {selection.dialog && <BlockSettings key={selection.dialog.id} draft={edit.draft} node={selection.dialog} validation={error}
+    {selection.dialog && <BlockSettings useT={useT} key={selection.dialog.id} draft={edit.draft} node={selection.dialog} validation={error}
       close={() => choose({ active: selection.active })} apply={modify} />}
   </div>;
 }

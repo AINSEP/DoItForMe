@@ -3,6 +3,7 @@ import { quickFindings } from './lib/guard-quick.mjs';
 import { frozenCanvasFiles } from '../../apps/desktop/eslint.config.mjs';
 import { checkStorageRatchet } from './lib/guard-storage.mjs';
 import { checkErrorRatchet } from './lib/guard-error-ratchet.mjs';
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { scanI18n } from '../../apps/desktop/scripts/i18n-check.mjs';
@@ -54,9 +55,20 @@ function sizeReport(current, initial) {
   }
 }
 
+// Hook injection updates these two frozen sources. Continue checking their exact bytes.
+const frozenHookInjection = new Map([
+  ['apps/desktop/src/renderer/views/CanvasEditor.tsx', '07672b13b53243f6499a0b83c757b562a09fa69d23a56f0c88a2b8ff40d6c0da'],
+  ['apps/desktop/src/renderer/views/ViewCanvas.tsx', '0ecf73db1de79c29c2a3e4eceb2a78b8389e92a42136ab3754cb10dfd2a8ded4'],
+]);
+
 function frozenChanges(source) {
-  return git(source, ['diff', '--name-only', '-z', adoptionSource, '--', ...frozenCanvasFiles]).split('\0').filter(Boolean)
-    .map((file) => `  ${file} differs from the post-R0a frozen source.`);
+  const original = frozenCanvasFiles.filter((file) => !frozenHookInjection.has(file));
+  const changed = git(source, ['diff', '--name-only', '-z', adoptionSource, '--', ...original]).split('\0').filter(Boolean);
+  for (const [file, expected] of frozenHookInjection) {
+    const absolute = path.join(source, file);
+    if (!existsSync(absolute) || createHash('sha256').update(readFileSync(absolute)).digest('hex') !== expected) changed.push(file);
+  }
+  return changed.map((file) => `  ${file} differs from its frozen source.`);
 }
 
 function captureRoot(argument) {
