@@ -54,4 +54,11 @@ test('a half-typed folder rename survives its row scrolling out of the list and 
   await scrollTo(0);
 
   assert.equal(name()?.value, 'Half typed');
+
+  await act(async () => { name()!.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
+  assert.equal(name(), null);
+  // The row was rebuilt, so focus belongs on its new Edit button.
+  const focused = window.document.activeElement!;
+  assert.equal(focused.getAttribute('aria-label'), 'Edit {name}');
+  assert.equal(focused.closest('[data-row-index]')?.getAttribute('data-row-index'), '0');
 });

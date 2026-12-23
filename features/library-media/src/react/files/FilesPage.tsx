@@ -138,15 +138,29 @@ function EmptyFolder({ useTHook = useT, ui, searching, inside }: { searching: bo
     hint={t(searching ? 'Try another search or label.' : inside ? 'Drop files here or add items from Library or Media.' : 'Create a folder to organize your items.')} />;
 }
 
+function focusRowButton(opener: HTMLButtonElement, row: string | null) {
+  if (opener.isConnected) { opener.focus(); return; }
+  const label = opener.getAttribute('aria-label');
+  [...opener.ownerDocument.querySelectorAll<HTMLButtonElement>(`[data-row-index="${row}"] button`)]
+    .find((button) => button.getAttribute('aria-label') === label)?.focus();
+}
+
 export function FolderResults({ useTHook = useT, useRenamesHook = useHeldRenames, ui, state, title, inside, reveal }: { state: Workspace; title: string; inside: boolean; reveal?: string } & { useTHook?: typeof useT; useRenamesHook?: typeof useHeldRenames; ui: FilesUi }) {
   const t = useTHook();
   const { filtering: { rows, globalSearch, searching, loading }, view: { preferences, update }, run, files, open, drop, edit } = state;
   const [card, setCard] = useState<CardRequest>();
   // Rows are virtual, so a half-typed name and a running save are held here.
   const renames = useRenamesHook();
+  // A row that scrolled away and back has a new Edit button, so its place in the list is kept too.
+  const openerRow = useRef<string | null>(null);
+  const openCard = (next: CardRequest) => {
+    renames.reset();
+    openerRow.current = next.opener?.closest('[data-row-index]')?.getAttribute('data-row-index') ?? null;
+    setCard(next);
+  };
   const closeCard = () => {
     setCard((current) => current === card ? undefined : current);
-    card?.opener?.focus();
+    if (card?.opener) focusRowButton(card.opener, openerRow.current);
   };
   const cardActions = useMemo(() => cardFileActions(files.run), [files]);
   const error = state.error || state.filtering.error;
@@ -162,7 +176,7 @@ export function FolderResults({ useTHook = useT, useRenamesHook = useHeldRenames
       if (row.type === 'folder') open(row.folder.id);
       else run(async () => { await files.run({ type: 'open', key: row.entry.key, folderId: row.entry.folderId }); });
     }}
-    manage={(row) => edit(row, document.activeElement as HTMLElement)} request={(next) => { renames.reset(); setCard(next); }} drop={drop}
+    manage={(row) => edit(row, document.activeElement as HTMLElement)} request={openCard} drop={drop}
     renameFor={(row) => card?.mode === 'edit' && row.type === 'item' && row.entry.key === card.file.key
       ? <InlineCardRename file={card.file} hold={renames.hold(card.file.key)} rename={cardActions.rename} close={closeCard} t={t} IconButton={ui.IconButton} /> : null} />
     <CardDialog request={card} Dialog={ui.Dialog} t={t} close={closeCard} actions={{
