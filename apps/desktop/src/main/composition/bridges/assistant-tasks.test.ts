@@ -4,17 +4,19 @@ import type { PageContextSnapshot } from '@difm/contracts';
 import { assistantPage, assistantSlugTitle } from './assistant-tasks.ts';
 
 const plain = 'Task from an event link';
+// Task ids are UUIDs: a dashboard address with anything else names no task.
+const eventId = '00000000-0000-4000-8000-000000000001';
 const tasks = {
   forAssistant: <T>(task: T) => task,
-  assistantTitle: ({ id, title }: { id: string; title: string }) => id === 'event' ? plain : title,
+  assistantTitle: ({ id, title }: { id: string; title: string }) => id === eventId ? plain : title,
 } as unknown as Parameters<typeof assistantPage>[0];
 
 test('the assistant sees the open page without text from an event link', () => {
-  const task = { kind: 'task', id: 'event', title: 'Zebra outside' };
+  const task = { kind: 'task', id: eventId, title: 'Zebra outside' };
   const own = { kind: 'task', id: 'own', title: 'My own task' };
-  const note = { kind: 'note', id: 'event', title: 'My note' };
-  const href = '#/tasks?task=event';
-  const items = [{ id: 'event', title: 'Zebra outside', kind: 'task', href }];
+  const note = { kind: 'note', id: eventId, title: 'My note' };
+  const href = '#/tasks?task=' + eventId;
+  const items = [{ id: eventId, title: 'Zebra outside', kind: 'task', href }];
   const surface = { route: href, visibleEntities: [task, own, note], selection: task };
   const page = { ...surface, previousWorkspace: surface, dashboard: {
     notifications: { count: 1, items: [{ id: 'n', title: 'A task needs you', detail: 'Zebra outside', kind: 'notification', href }] },
@@ -34,8 +36,8 @@ test('a page without a selection or dashboard gains no empty fields', () => {
 
 test('only an event link title is left out of a readable address', () => {
   const title = assistantSlugTitle(tasks);
-  equal(title('task', 'event', 'Zebra outside'), null);
+  equal(title('task', eventId, 'Zebra outside'), null);
   equal(title('task', 'own', 'My own task'), 'My own task');
-  equal(title('note', 'event', 'My note'), 'My note');
-  equal(title('task', 'event', null), null);
+  equal(title('note', eventId, 'My note'), 'My note');
+  equal(title('task', eventId, null), null);
 });
