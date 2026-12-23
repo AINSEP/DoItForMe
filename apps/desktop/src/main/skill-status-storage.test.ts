@@ -1,9 +1,24 @@
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
-import { test } from 'node:test';
+import { test, type TestContext } from 'node:test';
 import { initializeTrash } from './composition/bridges/admin-storage.ts';
 import { openChatDatabase } from './composition/bridges/chat-adapters.ts';
 import { sqliteClient, sqliteTransaction } from './sqlite-client.ts';
+
+async function benchmarkStatus({ t, conversations, reference, samples }: {
+  t: TestContext; conversations: ReturnType<typeof openChatDatabase>['conversations'];
+  reference: { conversationId: string; runId: string }; samples: number;
+}): Promise<void> {
+  for (let trial = 0; trial < 5; trial++) {
+    const start = performance.now();
+    const transcript = await conversations.loadMessages(reference);
+    assert.equal(transcript.find(({ runId }) => runId === reference.runId)?.runId, reference.runId);
+    const baseline = performance.now() - start;
+    const lookupStart = performance.now();
+    assert.equal(conversations.completedReplyRun(reference), reference.runId);
+    t.diagnostic(`Status lookup with ${samples} messages, baseline ${baseline.toFixed(2)} ms, new ${(performance.now() - lookupStart).toFixed(2)} ms`);
+  }
+}
 
 void test('skill status looks up only a completed reply from the requested live chat', async (t) => {
   const db = new DatabaseSync(':memory:');
@@ -33,17 +48,8 @@ void test('skill status looks up only a completed reply from the requested live 
   assert.equal(conversations.completedReplyRun({ ...reference, runId: 'cancelled' }), null);
   // A chat that cannot be read fails the same way as loading its transcript does.
   for (const conversationId of ['hidden-chat', 'missing-chat']) {
-    await assert.rejects(conversations.loadMessages({ conversationId }), /This conversation is unavailable\./u);
+    await assert.rejects(async () => conversations.loadMessages({ conversationId }), /This conversation is unavailable\./u);
     assert.throws(() => conversations.completedReplyRun({ conversationId, runId: 'hidden-run' }), /This conversation is unavailable\./u);
   }
-  if (!process.env.DIFM_BENCH_SKILL_STATUS) return;
-  for (let trial = 0; trial < 5; trial++) {
-    const start = performance.now();
-    const transcript = await conversations.loadMessages(reference);
-    assert.equal(transcript.find(({ runId }) => runId === reference.runId)?.runId, reference.runId);
-    const baseline = performance.now() - start;
-    const lookupStart = performance.now();
-    assert.equal(conversations.completedReplyRun(reference), reference.runId);
-    t.diagnostic(`Status lookup with ${samples} messages, baseline ${baseline.toFixed(2)} ms, new ${(performance.now() - lookupStart).toFixed(2)} ms`);
-  }
+  if (process.env.DIFM_BENCH_SKILL_STATUS) await benchmarkStatus({ t, conversations, reference, samples });
 });

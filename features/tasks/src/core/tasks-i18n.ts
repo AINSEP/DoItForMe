@@ -1,5 +1,6 @@
 export const tasksEs = {
   'Choose date': 'Elegir fecha',
+  'YYYY-MM-DD': 'AAAA-MM-DD',
   'Pagination': 'Paginación',
   'Page {page}': 'Página {page}',
   '{first}–{last} of {total}': '{first}–{last} de {total}',

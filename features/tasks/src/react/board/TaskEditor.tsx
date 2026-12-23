@@ -44,7 +44,7 @@ function TaskDueDate({ ui, initial = '', label, required }: { ui: TaskUi; initia
   return <div className="difm-date-field">
     <label>{label}<input name="field-due-date" value={value} onChange={(event) => setValue(event.currentTarget.value)} required={required}
       ref={(input) => input?.setCustomValidity(problem)}
-      maxLength={4000} placeholder="YYYY-MM-DD" {...agentControl('task-due-date', label)} /></label>
+      maxLength={4000} placeholder={t('YYYY-MM-DD')} {...agentControl('task-due-date', label)} /></label>
     <DatePicker date={date} onSelect={(next) => {
       // Preserve a due time and offset when the user changes only the day in the calendar.
       setValue(next && dueTime.safeParse(typed).success ? next + typed.slice(10) : next);
