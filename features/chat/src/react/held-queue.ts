@@ -57,6 +57,7 @@ export function createUploadLedger() {
   /** Moves the waiting messages out of a pane that is going away. The composer's own uploads stay with it. */
   const carry = (waiting: readonly QueuedInput[], update: Update) => {
     if (!waiting.length) return;
+    // Each message takes only its own uploads, so one carried earlier stays with that message.
     const held = waiting.map((input) => {
       const uploads = [...running].filter((upload) => upload.owner === input.id);
       for (const upload of uploads) upload.keep = true;

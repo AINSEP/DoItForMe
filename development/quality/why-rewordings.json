@@ -98,5 +98,10 @@
     "file": "features/chat/src/react/held-queue.ts",
     "from": "only uploads the queue owned were aborted; the composer's own stay with the composer.",
     "to": "moves the waiting messages out of a pane that is going away. the composer's own uploads stay with it."
+  },
+  {
+    "file": "features/chat/src/react/held-queue.ts",
+    "from": "an upload an earlier stop already moved to its own held message stays with that message.",
+    "to": "each message takes only its own uploads, so one carried earlier stays with that message."
   }
 ]
