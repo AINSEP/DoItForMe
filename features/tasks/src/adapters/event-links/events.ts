@@ -37,8 +37,12 @@ function bindAttention({ db, findLink, now }: Ports, { attempt, handled }: Retur
     FROM task_incoming_events WHERE reason IS NOT NULL`;
   const read = db.prepare(pending + ' AND id = ?');
   const list = db.prepare(pending + ' ORDER BY received_at DESC');
+  const open = db.prepare('SELECT count(*) AS count FROM task_incoming_events WHERE link_id = ? AND handled_at IS NULL');
   return {
     attention: () => list.all() as AttentionRow[],
+    find: (id: string) => read.get(id) as AttentionRow | undefined,
+    /** Events a link still holds, which deleting the link removes with it. */
+    pending: (linkId: string) => (open.get(linkId) as { count: number }).count,
     /** Why an event is still waiting; undefined once a task was made or it was dismissed. */
     failure: (id: string) => (read.get(id) as AttentionRow | undefined)?.reason,
     retry: (id: string) => transaction(db, () => {

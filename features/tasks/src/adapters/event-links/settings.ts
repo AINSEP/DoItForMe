@@ -80,9 +80,16 @@ export function bindEventLinkSettings(ports: Ports) {
   const management = bindLinkManagement(ports);
   return {
     ...management, targets,
+    pendingEvents: (linkId: string) => events.pending(linkId),
+    getEvent: (id: string) => {
+      const event = events.find(id);
+      if (!event) throw new CommandRefusal('INPUT');
+      return event;
+    },
     overview: (owner: boolean): Promise<EventLinkOverview> => safe(async () => {
       const saved = await Promise.all(links.list().map(async ({ revision: _revision, ...link }) => ({
         ...link, address: address(link.id), targetName: management.targetName(link.targetId), ...await vault.status(link.id),
+        pending: events.pending(link.id),
         // GitHub signs the body only, so its delivery id cannot be trusted to tell two deliveries apart.
         ...(link.profile === 'github' && { note: eventLinkCopy.githubDuplicates }),
       })));

@@ -1,5 +1,7 @@
 import { eventLinkCopy, eventLinkTaskCopy } from '../core/tasks-i18n.ts';
+import { redactSecrets } from '@difm/contracts';
 import { revisionBinding } from '@difm/commands';
+import type { z } from 'zod';
 import { eventLinkChange, eventLinkConfig, eventLinkDisposition } from '../core/event-links/settings.ts';
 import type { bindEventLinkSettings } from '../adapters/event-links/settings.ts';
 import { command, emptyInput, jsonOutput, type TaskCommandSink } from './shared.ts';
@@ -15,14 +17,55 @@ function serializeEventChanges() {
   };
 }
 
-function approval(name: string, board: string, action: string) {
-  return { title: action + ' event link', detail: eventLinkCopy.approval, confirmLabel: action,
+type LinkAction = z.output<typeof eventLinkChange>['action'];
+
+const changeTitles = {
+  replace: 'Replace secret for', resume: 'Resume', delete: 'Delete', 'end-overlap': 'End previous secret for', pause: 'Pause',
+} as const satisfies Record<LinkAction, string>;
+
+function approval(name: string, board: string, action: string, detail: string = eventLinkCopy.approval) {
+  return { title: action + ' event link', detail, confirmLabel: action,
     rows: [{ label: eventLinkTaskCopy.source, value: name }, { label: eventLinkCopy.approvalTarget, value: board }] };
 }
 
-function linkRisk(action: 'pause' | 'resume' | 'replace' | 'end-overlap' | 'delete') {
+function changeCard(settings: Settings, { id, action, endNow }: z.output<typeof eventLinkChange>) {
+  const link = settings.getLink(id);
+  const board = settings.targetName(link.targetId);
+  const count = String(settings.pendingEvents(id));
+  const warnings: Partial<Record<LinkAction, string>> = {
+    delete: eventLinkCopy.deleteWarning.replace('{count}', count),
+    'end-overlap': eventLinkCopy.endOverlapWarning,
+    ...(endNow && { replace: eventLinkCopy.endOverlapWarning }),
+  };
+  const card = approval(link.name, board, changeTitles[action], warnings[action]);
+  return action === 'delete' ? { ...card, rows: [...card.rows, { label: eventLinkCopy.eventsRow, value: count }] } : card;
+}
+
+function dismissCard(settings: Settings, id: string) {
+  const event = settings.getEvent(id);
+  const link = settings.getLink(event.linkId);
+  return { title: 'Dismiss incoming event', detail: eventLinkCopy.dismissWarning, confirmLabel: 'Dismiss',
+    rows: [{ label: eventLinkCopy.eventRow, value: redactSecrets({ input: event.title ?? eventLinkCopy.untitledEvent }) },
+      { label: eventLinkTaskCopy.source, value: link.name },
+      { label: eventLinkCopy.approvalTarget, value: settings.targetName(link.targetId) }] };
+}
+
+/** The state an approval was given for: a card approved for one state does not run on another. */
+function changeState(settings: Settings, id: string) {
+  const link = settings.getLink(id);
+  return JSON.stringify([link.revision, settings.targetName(link.targetId), settings.pendingEvents(id)]);
+}
+
+function eventState(settings: Settings, { id, action }: z.output<typeof eventLinkDisposition>) {
+  if (action !== 'dismiss') return action;
+  const event = settings.getEvent(id);
+  return JSON.stringify([event, settings.getLink(event.linkId).revision]);
+}
+
+function linkRisk(action: LinkAction) {
   switch (action) {
-    case 'delete': return 'destructive';
+    case 'delete':
+    case 'end-overlap': return 'destructive';
     case 'resume':
     case 'replace': return 'external';
     default: return 'local-reversible';
@@ -41,20 +84,19 @@ export function registerEventLinkCommands({ registry, settings }: { registry: Ta
     approval: ({ name, targetId }) => approval(name, settings.targetName(targetId), 'Create'),
     apply: settings.create }));
   registry.register(command({ id: 'eventLink.change', input: eventLinkChange, output: jsonOutput, risk: 'external',
-    requiresRendererApproval: true, agentNeedsPerson: ({ action }) => linkRisk(action) !== 'local-reversible',
+    // The assistant gets a card for these; the person's own clicks do not.
+    agentNeedsPerson: ({ action }) => linkRisk(action) !== 'local-reversible',
     riskFor: ({ action }) => linkRisk(action), serialize,
-    description: 'Manage an event link by ID from eventLink.overview. Actions are pause, resume, replace, end-overlap, and delete. Replacing starts a 24-hour overlap unless endNow is true. End-overlap invalidates the previous secret immediately. Resume, replace, and delete ask for approval. The Event links panel shows a replacement signing secret once.\nKeywords: pause event link, resume webhook, rotate event secret, delete event link. Examples: "Pause the GitHub event link"; "Replace the event secret and end the old one now".',
-    approvalBinding: revisionBinding('1', 'event-link', eventLinkChange, ({ id }) => {
-      const link = settings.getLink(id);
-      return JSON.stringify([link.revision, settings.targetName(link.targetId)]);
-    }),
-    approval: ({ id, action }) => {
-      const link = settings.getLink(id);
-      return approval(link.name, settings.targetName(link.targetId), action === 'replace' ? 'Replace secret for' : action === 'resume' ? 'Resume' : 'Delete');
-    },
+    description: 'Manage an event link by ID from eventLink.overview. Actions are pause, resume, replace, end-overlap, and delete. Replacing starts a 24-hour overlap unless endNow is true. End-overlap invalidates the previous secret immediately. Resume, replace, end-overlap, and delete ask for approval. Deleting also removes the link\'s waiting and failed events. The Event links panel shows a replacement signing secret once.\nKeywords: pause event link, resume webhook, rotate event secret, delete event link. Examples: "Pause the GitHub event link"; "Replace the event secret and end the old one now".',
+    approvalBinding: revisionBinding('2', 'event-link', eventLinkChange, ({ id }) => changeState(settings, id)),
+    approval: (input) => changeCard(settings, input),
     apply: settings.change }));
   registry.register(command({ id: 'eventLink.event', input: eventLinkDisposition, output: jsonOutput,
     risk: 'local-reversible', serialize,
-    description: 'Retry or dismiss an incoming event that needs attention using its ID from eventLink.overview. Retry uses the saved task fields and original link and creates a task if the target is available. Dismiss resolves the event with no task.\nKeywords: retry incoming event, dismiss failed webhook delivery. Examples: "Retry the event after I restore its task board"; "Dismiss the failed incoming event".',
+    riskFor: ({ action }) => action === 'dismiss' ? 'destructive' : 'local-reversible',
+    agentNeedsPerson: ({ action }) => action === 'dismiss',
+    approvalBinding: revisionBinding('1', 'event-link-event', eventLinkDisposition, (input) => eventState(settings, input)),
+    approval: ({ id }) => dismissCard(settings, id),
+    description: 'Retry or dismiss an incoming event that needs attention using its ID from eventLink.overview. Retry uses the saved task fields and original link and creates a task if the target is available. Dismiss resolves the event with no task and asks for approval.\nKeywords: retry incoming event, dismiss failed webhook delivery. Examples: "Retry the event after I restore its task board"; "Dismiss the failed incoming event".',
     apply: settings.event }));
 }

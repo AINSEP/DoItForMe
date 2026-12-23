@@ -32,7 +32,7 @@ export type EventLinkDisposition = z.output<typeof eventLinkDisposition>;
 export type EventLinkTarget = { id: string; name: string; priority: boolean };
 export type EventLinkOverview = {
   targets: EventLinkTarget[];
-  links: (EventLink & { address: string; targetName: string; unseen: boolean; overlap: boolean; note?: string })[];
+  links: (EventLink & { address: string; targetName: string; unseen: boolean; overlap: boolean; pending: number; note?: string })[];
   attention: { id: string; linkId: string; title: string | null; receivedAt: number; reason: 'target-unavailable' | 'unusable-fields' }[];
   listenerUnavailable: boolean;
 };

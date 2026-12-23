@@ -8,9 +8,9 @@ import { EventLinksEditor } from './EventLinksEditor.tsx';
 type Link = EventLinkOverview['links'][number];
 type Secret = { link: Link; value: string };
 
-function EventLinkActions({ ui, link, busy, change, reveal, replace }: {
+function EventLinkActions({ ui, link, busy, change, reveal, replace, remove }: {
   ui: TaskUi; link: Link; busy: boolean; change: (input: EventLinkChange) => void;
-  reveal?: () => void; replace: () => void;
+  reveal?: () => void; replace: () => void; remove: () => void;
 }) {
   const { IconButton, useT } = ui;
   const t = useT();
@@ -22,7 +22,7 @@ function EventLinkActions({ ui, link, busy, change, reveal, replace }: {
     <IconButton icon="refresh-line" label={t(copy.replace, { name })} disabled={busy} onClick={replace} />
     {overlap && <IconButton icon="lock-line" label={t(copy.endOverlap, { name })} disabled={busy}
       onClick={() => change({ id, action: 'end-overlap' })} />}
-    <IconButton icon="delete-bin-line" label={t(copy.delete, { name })} disabled={busy} onClick={() => change({ id, action: 'delete' })} />
+    <IconButton icon="delete-bin-line" label={t(copy.delete, { name })} disabled={busy} onClick={remove} />
   </div>;
 }
 
@@ -49,6 +49,13 @@ function ReplacementDialog({ ui, link, close, replace }: {
       <label><input type="checkbox" name="endNow" /> {t(copy.endNow)}</label>
     </DialogForm>
   </WorkspaceDialog>;
+}
+
+function DeleteDialog({ ui, link, close, remove }: { ui: TaskUi; link: Link; close: () => void; remove: () => void }) {
+  const { WorkspaceConfirmation, useT } = ui;
+  const t = useT();
+  return <WorkspaceConfirmation title={t(copy.delete, { name: link.name })} body={t(copy.deleteWarning, { count: link.pending })}
+    confirmLabel={t(copy.deleteConfirm)} tone="danger" onCancel={close} onConfirm={remove} />;
 }
 
 function AttentionList({ ui, rows, links, events, busy }: {
@@ -91,8 +98,8 @@ function useEventLinks({ ui, bridge, changes }: { ui: TaskUi; bridge: EventLinks
 
 type Panel = ReturnType<typeof useEventLinks>;
 
-function EventLinkRows({ ui, links, bridge, panel, replace }: {
-  ui: TaskUi; links: Link[]; bridge: EventLinksUiBridge; panel: Panel; replace: (link: Link) => void;
+function EventLinkRows({ ui, links, bridge, panel, replace, remove }: {
+  ui: TaskUi; links: Link[]; bridge: EventLinksUiBridge; panel: Panel; replace: (link: Link) => void; remove: (link: Link) => void;
 }) {
   const t = ui.useT();
   if (!links.length) return null;
@@ -100,13 +107,13 @@ function EventLinkRows({ ui, links, bridge, panel, replace }: {
     <div><strong>{link.name}</strong> · {link.targetName} · {t(link.paused ? copy.paused : copy.active)}
       <small>{link.address}</small>{link.note && <small>{t(link.note)}</small>}</div>
     <EventLinkActions ui={ui} link={link} busy={panel.busy} change={(input) => panel.run(() => bridge.change(input))}
-      reveal={bridge.reveal && (() => panel.reveal(link))} replace={() => replace(link)} />
+      reveal={bridge.reveal && (() => panel.reveal(link))} replace={() => replace(link)} remove={() => remove(link)} />
   </li>)}</ul>;
 }
 
-function EventLinkDialogs({ ui, bridge, panel, creating, stopCreating, replacement, stopReplacing }: {
+function EventLinkDialogs({ ui, bridge, panel, creating, stopCreating, replacement, stopReplacing, removal, stopRemoving }: {
   ui: TaskUi; bridge: EventLinksUiBridge; panel: Panel; creating: boolean; stopCreating: () => void;
-  replacement?: Link; stopReplacing: () => void;
+  replacement?: Link; stopReplacing: () => void; removal?: Link; stopRemoving: () => void;
 }) {
   const { data, run, secret, setSecret } = panel;
   return <>
@@ -114,6 +121,8 @@ function EventLinkDialogs({ ui, bridge, panel, creating, stopCreating, replaceme
       save={(input) => { stopCreating(); run(() => bridge.create(input)); }} />}
     {replacement && <ReplacementDialog ui={ui} link={replacement} close={stopReplacing}
       replace={(endNow) => { stopReplacing(); run(() => bridge.change({ id: replacement.id, action: 'replace', endNow })); }} />}
+    {removal && <DeleteDialog ui={ui} link={removal} close={stopRemoving}
+      remove={() => { stopRemoving(); run(() => bridge.change({ id: removal.id, action: 'delete' })); }} />}
     {secret && <SecretDialog ui={ui} secret={secret} close={() => setSecret(undefined)} />}
   </>;
 }
@@ -128,6 +137,7 @@ export function EventLinksPanel({ ui, bridge, changes, useEventLinksHook = useEv
   const panel = useEventLinksHook({ ui, bridge, changes });
   const [creating, setCreating] = useState(false);
   const [replacement, setReplacement] = useState<Link>();
+  const [removal, setRemoval] = useState<Link>();
   const { data = emptyOverview, busy, error, notice, dispose } = panel;
   return <section className="difm-schedule-section difm-event-links" aria-label={t(copy.title)}>
     <div className="difm-event-link-row"><h2>{t(copy.title)}</h2>
@@ -135,9 +145,10 @@ export function EventLinksPanel({ ui, bridge, changes, useEventLinksHook = useEv
     {error && <p role="alert">{t(error)}</p>}
     {notice && <p role="alert">{t(notice)}</p>}
     {data.listenerUnavailable && <p role="status">{t(copy.unavailable)}</p>}
-    <EventLinkRows ui={ui} bridge={bridge} panel={panel} links={data.links} replace={setReplacement} />
+    <EventLinkRows ui={ui} bridge={bridge} panel={panel} links={data.links} replace={setReplacement} remove={setRemoval} />
     <AttentionList ui={ui} rows={data.attention} links={data.links} busy={busy} events={dispose} />
     <EventLinkDialogs ui={ui} bridge={bridge} panel={panel} creating={creating} stopCreating={() => setCreating(false)}
-      replacement={replacement} stopReplacing={() => setReplacement(undefined)} />
+      replacement={replacement} stopReplacing={() => setReplacement(undefined)}
+      removal={removal} stopRemoving={() => setRemoval(undefined)} />
   </section>;
 }

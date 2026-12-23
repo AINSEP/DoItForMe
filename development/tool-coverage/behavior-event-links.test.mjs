@@ -17,7 +17,7 @@ function pendingEvent(linkId) {
   const db = new DatabaseSync(join(fixture.host.profile, 'app.db'), { timeout: 2000 });
   try {
     db.prepare(`INSERT INTO task_incoming_events (id, link_id, duplicate_key, body_hash, received_at, reason)
-      VALUES (?, ?, ?, ?, ?, 'unusable-fields')`).run(id, linkId, 'fixture-key', 'fixture-hash', Date.now());
+      VALUES (?, ?, ?, ?, ?, 'unusable-fields')`).run(id, linkId, id, 'fixture-hash', Date.now());
     return id;
   } finally { db.close(); }
 }
@@ -43,13 +43,20 @@ test('Create an event link with approval, inspect the saved target, pause it and
     return result;
   });
   const event = pendingEvent(created.id);
-  await fixture.turn(async ({ call }) => {
+  await fixture.turn(async ({ call, approve }) => {
     await command(call, 'eventLink.change', { id: created.id, action: 'pause' });
     const view = await command(call, 'eventLink.overview');
     assert.equal(view.links.find(({ id }) => id === created.id)?.paused, true);
+    assert.equal(view.links.find(({ id }) => id === created.id)?.pending, 1);
     assert.equal(view.attention.find(({ id }) => id === event)?.reason, 'unusable-fields');
-    await command(call, 'eventLink.event', { id: event, action: 'dismiss' });
+    await Promise.all([command(call, 'eventLink.event', { id: event, action: 'dismiss' }), approve([name, 'cannot be undone'])]);
     assert.equal((await command(call, 'eventLink.overview')).attention.some(({ id }) => id === event), false);
+  });
+  pendingEvent(created.id);
+  await fixture.turn(async ({ call, approve }) => {
+    await Promise.all([command(call, 'eventLink.change', { id: created.id, action: 'delete' }),
+      approve([name, 'removed with this link: 1'])]);
+    assert.equal((await command(call, 'eventLink.overview')).links.some(({ id }) => id === created.id), false);
   });
 });
 
