@@ -51,6 +51,8 @@ type ViewOperation<Type extends ViewRequest['type'], Discriminated extends boole
     ViewReply<Extract<ViewRequest, { type: Type }>>];
 type CanvasPlacement = { id: string; x: number; y: number; w: number; h: number };
 
+export type MemoryRecallSummary = MemorySummary & { recall: { used: number; limit: number } };
+
 type RendererCommands = {
   'diagnostics.page.reload': [Record<string, never>, { requested: true }];
   'diagnostics.memory.get': [{ panelOpen?: boolean }, MemorySnapshot];
@@ -78,7 +80,7 @@ type RendererCommands = {
   'deck.capture': [z.input<typeof deckCapture>, SlideScreenshot];
   'deck.save_markup': [z.input<typeof deckMarkupSave>, { saved: true }];
   'dashboard.get': [z.input<typeof dashboardInput>, DashboardSummary];
-  'memory.summary': [Record<string, never>, MemorySummary];
+  'memory.summary': [Record<string, never>, MemoryRecallSummary];
   'learning.feed': [z.input<typeof learningFeedInput>, LearningFeedPage];
   'learning.get': [z.input<typeof learningEventId>, LearningEvent];
   'learning.undo': [z.input<typeof learningEventId>, LearningEvent];

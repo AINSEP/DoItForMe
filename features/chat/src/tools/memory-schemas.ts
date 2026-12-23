@@ -10,6 +10,7 @@ export const memorySummaryOutput = z.strictObject({
   saved: z.int().nonnegative(),
   pending: z.int().nonnegative(),
   previews: z.array(z.string()).max(3),
+  recall: z.strictObject({ used: z.int().nonnegative(), limit: z.int().positive() }),
 });
 export const memoryListInput = z.strictObject({
   state: z.enum(['accepted', 'candidate']), query, offset: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),

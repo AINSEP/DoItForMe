@@ -279,6 +279,8 @@ test('Memory summary publishes a strict read command with usage guidance', ['mem
   assert.equal(invalid.isError, true);
   assert.match(JSON.stringify(invalid), /invalid_command_arguments/u);
   const summary = await call(execute, { toolId, input: {} });
+  assert.equal(summary.recall.limit, 2200);
+  assert.ok(summary.recall.used >= 0 && summary.recall.used <= summary.recall.limit);
   assert.deepEqual(summary, await browser(() => window.difm.commands.invoke({ id: 'memory.summary', input: {} })));
 }));
 
