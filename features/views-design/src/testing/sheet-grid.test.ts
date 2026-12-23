@@ -7,10 +7,13 @@ const blank = (name: string) => ({ name, rows: 0, columns: 0, cells: [] });
 const initial: WorkbookContent = { kind: 'Spreadsheet', charts: [],
   workbook: { format: 'xlsx', worksheets: [blank('Other'), blank('Budget')] } };
 
+// Cell edits and grids saved from the screen name their sheets themselves.
+const wholeWorkbook = ['sheet.edit', 'sheet.capture'];
+
 function patch(content: WorkbookContent, op: string, input: object) {
-  const data = embeddedPatch.parse({ op, sheet: 'Budget', ...input });
-  if (!('sheet' in data)) throw new Error('Expected a worksheet edit.');
-  return patchWorkbook(content, data, blank);
+  const data = embeddedPatch.parse({ op, ...(wholeWorkbook.includes(op) ? {} : { sheet: 'Budget' }), ...input });
+  if (!data.op.startsWith('sheet.')) throw new Error('Expected a worksheet edit.');
+  return patchWorkbook(content, data as Parameters<typeof patchWorkbook>[1], blank);
 }
 
 test('deletion shifts the right worksheet and preserves earlier revisions', async () => {
@@ -45,8 +48,7 @@ test('nothing is written into a cell that a merge hides, by command or from the 
   const merged = await patch(await patch(initial, 'sheet.set_range', { range: 'A1', values: [['Title']] }), 'sheet.merge_cells', { range: 'A1:B2' });
   const refused = /Edit the top-left cell of a merged range/u;
   await assert.rejects(patch(merged, 'sheet.set_range', { range: 'A1:B1', values: [['Title', 'hidden']] }), refused);
-  const edited = embeddedPatch.parse({ op: 'sheet.edit', edits: [{ sheet: 'Budget', row: 1, column: 0, value: 'hidden' }] });
-  await assert.rejects(patchWorkbook(merged, edited as Parameters<typeof patchWorkbook>[1], blank), refused);
+  await assert.rejects(patch(merged, 'sheet.edit', { edits: [{ sheet: 'Budget', row: 1, column: 0, value: 'hidden' }] }), refused);
   await assert.rejects(patch(merged, 'sheet.set_range', { range: 'B2', values: [[{ formula: '=1+1' }]] }), refused);
   await assert.rejects(patch(merged, 'sheet.add_rows', { values: [['hidden']] }), refused);
   const grid = JSON.parse(merged.workbook.grid!);
