@@ -6,9 +6,10 @@ export function revisionBinding<Input, Actor>(
   kind: string,
   schema: { parse(raw: unknown): Input },
   read: (input: Input, actor: Actor) => string | readonly Target[] | Promise<string | readonly Target[]>,
+  target?: 'input',
 ): ApprovalBinding<Actor> {
   return {
-    definitionVersion,
+    definitionVersion, target,
     freshness: {
       kind: 'revision',
       async readRevision(actor, inputJson) {

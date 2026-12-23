@@ -15,13 +15,14 @@ export function ftsTerms({ query }: { query: string }) {
 }
 
 export function createNotes({ storage, now, newId }: Ports) {
+  const findById = (id: string) => storage.get({ id });
   const get = ({ id }: { id: string }) => {
-    const note = storage.get({ id });
+    const note = findById(id);
     if (!note) throw new Error('This note is unavailable.');
     return note;
   };
   return {
-    get,
+    get, findById,
     find: ({ query }: { query: string }) => {
       const terms = ftsTerms({ query });
       const matches = query.trim() && !terms ? [] : storage.find({ terms });

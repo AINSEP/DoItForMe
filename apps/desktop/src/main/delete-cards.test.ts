@@ -7,6 +7,7 @@ import { registerActivityHistory, registerSavedChartCommands } from '@difm/admin
 import { CommandRegistry, defineCommand } from '@difm/commands';
 import { registerChatCommands, registerMemoryActions } from '@difm/chat/tools';
 import { bindIntegrationCommands, bindPackageCommands } from '@difm/extensions/tools';
+import { bindOfficeCatalog } from '@difm/notes-office/adapters';
 import { notesCatalog, officeCatalog } from '@difm/notes-office/tools';
 import { registerScheduleCatalog } from '@difm/tasks/tools';
 import { buildViewTools, registerViewCommands } from '@difm/views-design/tools';
@@ -136,4 +137,24 @@ test('visualization.change: the card for a chart with no name or title uses the 
   await assert.rejects(registry.invoke('visualization.change', { action: 'trash', id: uuid },
     ports({ actor: 'agent', origin: 'ai-run', scope: 'other', turn: 'turn' })));
   assert.match(cards[0]?.detail ?? '', /^Jan, Feb\n/u);
+});
+
+test('Office file creation can be undone after undoing a rename in the same turn', async (t) => {
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  db.exec('CREATE TABLE notes (id TEXT, title TEXT, updated_at INTEGER); CREATE TABLE desktop_library_documents (id TEXT, title TEXT, body TEXT)');
+  const catalog = bindOfficeCatalog(ports<Parameters<typeof bindOfficeCatalog>[0]>({ db, engine: { open: () => {} }, changed: () => {}, fromMarkdown: (text: string) => text }));
+  const editors = { officeItem: catalog.get, createDocument: catalog.createDocument,
+    officeRequest: (request: Parameters<typeof catalog.request>[0]) => catalog.request(request, () => assert.fail('Unexpected content read')) };
+  const registry = new CommandRegistry<CalendarCaller>({ newId: randomUUID, now: Date.now, log: () => {}, approve: async () => true });
+  officeCatalog<CalendarCaller>(ports({ editors, chatRun: () => ({ runId: 'run', signal }), chatForRun: () => 'chat',
+    editorScope: () => undefined, undo: () => ({ info: { id: 'unused' } }) }))
+    .filter(({ info }) => ['doc.create', 'doc.rename'].includes(info.id)).forEach((entry) => registry.register(entry));
+  registerActivityHistory<CalendarCaller>(ports({ registry, list: () => [], listForChat: () => [], redactTool: (value: unknown) => value }));
+  const caller: CalendarCaller = ports({ actor: 'agent', origin: 'ai-run', scope: 'office', turn: 'write', historyAccess: () => true });
+  const { id, revision } = ports<typeof lease>(await registry.invoke('doc.create', { title: 'First draft', markdown: 'Draft body' }, caller));
+  await registry.invoke('doc.rename', { id, revision, title: 'Renamed' }, caller);
+  await registry.invoke('undo.apply', {}, { ...caller, turn: 'undo' });
+  assert.equal(catalog.get(id).trashed, true);
+  assert.equal(catalog.get(id).title, 'First draft');
 });

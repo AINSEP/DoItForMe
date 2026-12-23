@@ -58,5 +58,15 @@
     "file": "features/chat/src/react/ChatQueue.tsx",
     "from": "a retry resends an old turn, so only a fresh composer send is noted as typed.",
     "to": "the app is sending this retry on the person's behalf, so it does not carry composer origin."
+  },
+  {
+    "file": "apps/desktop/src/main/commands/service.ts",
+    "from": "the abort listener shares expire; only the deadline means nobody answered.",
+    "to": "only the deadline means nobody answered."
+  },
+  {
+    "file": "packages/commands/src/index.ts",
+    "from": "registry review only. the boolean approval port reports expiry as a decline.",
+    "to": "decision for the registry review, when one was requested."
   }
 ]
