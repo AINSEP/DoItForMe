@@ -7,6 +7,7 @@ export const failureCopy = {
   unavailable: 'The selected agent service is temporarily unavailable.',
   start: 'The assistant could not start. You can retry your message.',
   generic: 'The assistant could not finish the reply. You can retry your message.',
+  stepLimit: 'This reply stopped at its step limit. Continue to let it finish.',
 };
 
 export function nativeToolApprovalText(details: unknown) {
