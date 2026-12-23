@@ -83,7 +83,9 @@ function checkQuery(records: ViewRecords, node: ViewDraft['spec']['nodes'][numbe
     const schema = componentSlots(node.component)[slot];
     if (schema && value !== freeText && !schema.safeParse(value).success) throw new Error('Select a result compatible with this slot.');
   } catch (error) {
-    const details = error instanceof z.ZodError ? z.prettifyError(error) : error instanceof Error ? error.message : 'Check the arguments and select path.';
+    // Only the arguments are parsed with a schema that throws, so its errors are about them.
+    if (error instanceof z.ZodError) throw new CommandRefusal('INPUT', `Fix the ${source.command} arguments for ${node.id}.${slot}: ${z.prettifyError(error)}`);
+    const details = error instanceof Error ? error.message : 'Check the arguments and select path.';
     throw new CommandRefusal('INPUT', `Fix the ${source.command} binding for ${node.id}.${slot} (select ${JSON.stringify(select ?? [])}): ${details}`);
   }
 }
