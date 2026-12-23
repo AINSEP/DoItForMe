@@ -92,6 +92,7 @@ export * from './plugin-control.js';
 export { pluginFamily, packageId, packageToggle, pluginNotes, packageFile, pluginImprovement, packageServer, packageInstall, catalogInstall, pluginCatalogQuery, catalogPlugin, type CatalogPlugin, pluginSetupItems, type PluginSetupItems, pluginListQuery, pluginListEntry, maxPackageBytes, type PluginFamily, type InstalledPackage, type PackagePreview, type PackageReviewFile, type PackageUpload, type PluginOverlay, type PluginLayers, PLUGIN_CHANNELS, type PluginBridge } from './plugins.js';
 export * from './records.js';
 export * from './skill-import.js';
+export * from './skill-groups.js';
 export * from './skills.js';
 export { audioMime } from './audio-mime.js';
 export { audioVoice } from './audio-voice.js';

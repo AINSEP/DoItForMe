@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { selectedSkillGroup } from './groups.ts';
 import { inspectSkillFolder } from './inspection.ts';
 import type { SkillCatalogEntry } from '@difm/contracts';
 import type { PluginPackages } from '../plugins/packages.ts';
@@ -108,6 +109,12 @@ function accessIssue(record: ReturnType<typeof enabledImportedSkill>, scopedTool
 }
 
 export async function selectedSkillInstructions(packages: PluginPackages, prompt: string, scopedTools: boolean) {
+  const group = selectedSkillGroup(prompt);
+  if (group && !selectedSkillName(prompt)) return packages.skillGroups.instructions(group);
+  return selectedIndividualSkill(packages, prompt, scopedTools);
+}
+
+async function selectedIndividualSkill(packages: PluginPackages, prompt: string, scopedTools: boolean) {
   const name = selectedSkillName(prompt);
   if (!name) return '';
   const own = enabledImportedSkill(packages, name);

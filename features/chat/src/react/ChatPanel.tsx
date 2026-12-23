@@ -58,6 +58,7 @@ export type ChatPanelUi<B extends ChatBridge, R> = PanelRoom & {
   useNarrow: () => boolean;
   useAgentPicker: (input: { bridge: B; agents: Inventory['agents']; loading: boolean }) => Picker;
   useSessionChats: (input: { history?: ConversationBridge; redact?: RedactDraft }) => Session;
+  useSkillGroupDiscovery?: () => ComposerDiscoveryGroup | undefined;
   useAgentPluginExclusions: (input: { bridge: B; messages: Session['messages'] }) => void;
   useAttachmentAccess: (input: { bridge?: ChatFilesBridge; conversationId?: string }) => ReturnType<typeof import('./use-attachment-access.js').useAttachmentAccess>;
   useChatAudio: (input: Omit<Parameters<typeof import('./audio/ChatAudio.js').useChatAudio>[0], 'ui' | 'voicePorts'>) => ReturnType<typeof import('./audio/ChatAudio.js').useChatAudio>;
@@ -91,19 +92,19 @@ function translatedDiscovery(t: ReturnType<typeof useT>) {
   }));
 }
 
-function useChatDiscovery({ meeting, canChooseReferences, useT, openPage }: { meeting?: MeetingComposer; canChooseReferences: boolean; useT: PanelRoom['useT']; openPage: (id: string) => void }) {
+function useChatDiscovery({ meeting, skillGroups, canChooseReferences, useT, openPage }: { meeting?: MeetingComposer; skillGroups?: ComposerDiscoveryGroup; canChooseReferences: boolean; useT: PanelRoom['useT']; openPage: (id: string) => void }) {
   const t = useT();
   const [referencesOpen, setReferencesOpen] = useState(false);
   const groups = translatedDiscovery(t);
   const onDiscoverySelect = ({ item }: ComposerDiscoverySelection) => {
-    if (meeting?.select(item.id)) return;
+    if (item.kind === 'skill-group' || meeting?.select(item.id)) return;
     if (item.id === 'chat-references') {
       if (canChooseReferences) setReferencesOpen(true);
       return;
     }
     openPage(item.id);
   };
-  return { discoveryGroups: meeting ? [...groups, meeting.group] : groups, onDiscoverySelect,
+  return { discoveryGroups: [...groups, ...[meeting?.group, skillGroups].filter((group) => group !== undefined)], onDiscoverySelect,
     referencesOpen, closeReferences: () => setReferencesOpen(false) };
 }
 
@@ -122,19 +123,24 @@ function useComposeRequests(composer: { current: ChatPaneComposerHandle | null }
   }, [composer]);
 }
 
+function useSkillGroups(ui: { useSkillGroupDiscovery?: () => ComposerDiscoveryGroup | undefined }) {
+  const useDiscovery = ui.useSkillGroupDiscovery ?? (() => undefined);
+  return useDiscovery();
+}
+
 function canChooseChatReferences(busy: boolean, loading: boolean) {
   return !busy && !loading;
 }
 
-function AssistantPane<B extends ChatBridge, R>({ ui, useDiscovery, useCompose, useComposerVoice, session, inventory, picker, transport, header, onActivityChange, busy, files, audio, audioSettings, hidden, listen, agentPluginsMode, meetingReview, meeting }: Audio & {
-  ui: ChatPanelUi<B, R>; useDiscovery: typeof useChatDiscovery; useCompose: typeof useComposeRequests; useComposerVoice: typeof useComposerVoiceInput;
+function AssistantPane<B extends ChatBridge, R>({ ui, useDiscovery, useCompose, useComposerVoice, useGroups, session, inventory, picker, transport, header, onActivityChange, busy, files, audio, audioSettings, hidden, listen, agentPluginsMode, meetingReview, meeting }: Audio & {
+  ui: ChatPanelUi<B, R>; useDiscovery: typeof useChatDiscovery; useCompose: typeof useComposeRequests; useComposerVoice: typeof useComposerVoiceInput; useGroups: typeof useSkillGroups;
   session: Session; inventory: Inventory; picker: Picker; transport: Transport; agentPluginsMode: AgentPluginsMode; meetingReview?: R;
   meeting?: MeetingComposer;
   listen: ReplyListener; files?: ChatBridge['files']; header: React.ReactNode; busy: boolean; onActivityChange: (activity: ChatPaneActivity) => void;
 }) {
   const t = ui.useT();
   const conversationId = session.active?.id;
-  const { discoveryGroups, onDiscoverySelect, referencesOpen, closeReferences } = useDiscovery({ meeting, useT: ui.useT, openPage: ui.openPage, canChooseReferences: canChooseChatReferences(busy, session.loading) });
+  const { discoveryGroups, onDiscoverySelect, referencesOpen, closeReferences } = useDiscovery({ meeting, skillGroups: useGroups(ui), useT: ui.useT, openPage: ui.openPage, canChooseReferences: canChooseChatReferences(busy, session.loading) });
   useEffect(() => {
     if (!session.sample) return;
     noteInsertedText(session.sample.prompt);
@@ -288,7 +294,7 @@ function AssistantChat<B extends ChatBridge, R>({ ui, useHistory, useLink, useSa
           else next.delete(chatId);
           return next;
         })}>
-          <AssistantPane ui={ui} useDiscovery={useChatDiscovery} useCompose={useComposeRequests} useComposerVoice={useComposerVoiceInput} session={session} inventory={inventory} picker={picker} busy={busy}
+          <AssistantPane ui={ui} useDiscovery={useChatDiscovery} useCompose={useComposeRequests} useComposerVoice={useComposerVoiceInput} useGroups={useSkillGroups} session={session} inventory={inventory} picker={picker} busy={busy}
             transport={transport} header={header} onActivityChange={setActivity} files={bridge.files} listen={listen} {...audio}
             agentPluginsMode={agentPluginsMode} meetingReview={meetingReview} meeting={meeting} />
         </ui.ChatQueueBoundary>

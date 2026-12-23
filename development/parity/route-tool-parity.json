@@ -3452,12 +3452,24 @@
       "reason": "transport",
       "note": "Legacy alias for a Library item deep link."
     },
+    "ipc difm:commands:invoke/skill.group.list": {
+      "tools": ["skill.group.list"]
+    },
+    "ipc difm:commands:invoke/skill.group.save": {
+      "tools": ["skill.group.save"]
+    },
+    "ipc difm:commands:invoke/skill.group.delete": {
+      "tools": ["skill.group.delete"]
+    },
     "route /skills": {
-      "note": "Reads skills for enabled plugins.",
+      "note": "Reads enabled skills and manages skill groups.",
       "tools": [
         "read_installed_plugin",
         "skill.learned",
-        "skill.read"
+        "skill.read",
+        "skill.group.list",
+        "skill.group.save",
+        "skill.group.delete"
       ]
     },
     "route /skills?tab=add": {

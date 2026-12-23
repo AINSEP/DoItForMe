@@ -6,7 +6,7 @@ import { chatEngineOptions, scopedToolsAvailable, usesScopedChatMcp } from '@dif
 export { desktopToolProfile, backgroundToolProfile, usesScopedChatMcp } from '@difm/chat';
 import { activeWorkspaceFiles, workspaceFileGrants } from './workspace-files.ts';
 import type { AssistantContext } from '../contracts/assistant-context.ts';
-import { selectedSkillName } from './composition/bridges/extensions-adapters.ts';
+import { selectedSkillGroup, selectedSkillName } from './composition/bridges/extensions-adapters.ts';
 import { createToolNameMap } from '@jini-ai/core';
 import type { TaskTurnPlanner } from './task-run-ports.ts';
 import type { AssistantHostRequired, TurnPlan } from '@jini-ai/daemon/host';
@@ -188,7 +188,7 @@ function bindChatPlan({ toolIds, pluginGuidance, skillInventory, evalBrowser, ro
 }
 
 function withSelectedSkill(plan: TurnPlan, request: string | undefined, agentId: string, read?: (prompt: string, scopedTools: boolean) => Promise<string>) {
-  if (!read || !request || !selectedSkillName(request)) return plan;
+  if (!read || !request || !(selectedSkillName(request) || selectedSkillGroup(request))) return plan;
   return read(request, usesScopedChatMcp({ id: agentId }))
     .then((instructions) => ({ ...plan, prompt: instructions + '\n\nUser request:\n' + plan.prompt }));
 }

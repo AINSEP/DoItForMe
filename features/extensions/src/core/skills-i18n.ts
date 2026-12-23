@@ -62,3 +62,15 @@ export const skillFindingText = {
 } as const;
 
 export const noSkillFindings = 'No findings in the files checked.';
+
+export const skillGroupText = {
+  groups: 'Skill groups',
+  add: 'Add skill group',
+  edit: 'Edit skill group',
+  remove: 'Delete skill group',
+  confirmRemove: 'Delete {name}?',
+  name: 'Group name',
+  members: 'Skills in this group',
+  unavailable: 'Unavailable',
+  error: 'The skill group request could not finish.',
+} as const;

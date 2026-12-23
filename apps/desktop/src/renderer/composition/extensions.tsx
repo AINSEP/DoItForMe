@@ -15,7 +15,10 @@ import { Glyph } from '../shared/IconButton.tsx';
 import { EmptyState, PageHeading } from '../shared/PageLayout.tsx';
 import { DialogX, WorkspaceDialog, WorkspaceConfirmation } from '../shared/WorkspaceDialog.tsx';
 
+import { skillGroupActions } from './skill-groups.ts';
+
 const ui: views.ExtensionUi = {
+  skillGroups: skillGroupActions,
   readBridge: () => bindExtensionActions(readBridge({ win: window })),
   ainsepStatus: () => invoke('browser.ainsep_status', {}),
   usePageTab, useFormats, useI18n, usePluginText, useT, useZipDrop,
