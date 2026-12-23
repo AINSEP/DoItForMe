@@ -69,16 +69,38 @@ async function prepareHistory({ messages, definitions }: { messages: ChatMessage
   return safe;
 }
 
+// Skill status needs a reply identity, without loading the transcript or its tool events.
+function bindCompletedReply(db: DatabaseSync, liveChat: string) {
+  const reply = db.prepare(`SELECT CASE WHEN EXISTS (SELECT 1 FROM ai_chat_messages u
+        WHERE u.conversation_id = m.conversation_id AND u.position < m.position AND u.role = 'user')
+      THEN m.run_id END AS runId FROM ai_chat_messages m
+    JOIN ai_chats ON ai_chats.id = m.conversation_id
+    WHERE ai_chats.id = ? AND ai_chats.scope_id = ? AND ai_chats.owner_kind = ? AND ai_chats.owner_id = ?
+      AND ${liveChat} AND m.role = 'assistant' AND m.run_status = 'succeeded' AND (m.run_id = ? OR m.id = ?)
+    ORDER BY m.position LIMIT 1`);
+  return ({ conversationId, runId, replyId }: { conversationId: string; runId: string; replyId?: string }) => {
+    const match = reply.get(conversationId, chatOwner.scopeId, chatOwner.ownerKind, chatOwner.ownerId, runId, replyId ?? null);
+    return typeof match?.runId === 'string' && match.runId ? match.runId : null;
+  };
+}
+
+type DesktopConversations = ConversationStorePort<ChatMessage> & {
+  ensure: (input: { id: string }) => Promise<unknown>;
+  completedReplyRun: ReturnType<typeof bindCompletedReply>;
+};
+
 function bindConversations({ db, store, migrationError, upgrades, liveChat, isBrowserTool }: {
   db: DatabaseSync; store: ReturnType<typeof createSqliteChatStore>; migrationError: unknown; upgrades: () => readonly ChatSurfaceUpgrade[]; liveChat: string; isBrowserTool: (name: string) => boolean;
-}, { newId = randomUUID } = {}): ConversationStorePort<ChatMessage> & { ensure: (input: { id: string }) => Promise<unknown> } {
+}, { newId = randomUUID } = {}): DesktopConversations {
   const requireHistory = () => { if (migrationError) throw migrationError; };
   const visible = db.prepare(`SELECT 1 FROM ai_chats WHERE id = ? AND ${liveChat}`);
   const trashed = db.prepare("SELECT 1 FROM trash_items WHERE collection = 'chat' AND record_id = ?");
   const requireVisible = (id: string) => {
     if (!visible.get(id)) throw new Error('This conversation is unavailable.');
   };
+  const completedReplyRun = bindCompletedReply(db, liveChat);
   return {
+    completedReplyRun: (input) => { requireHistory(); requireVisible(input.conversationId); return completedReplyRun(input); },
     ...gapStore({ db, isBrowserTool }),
     list: async () => { requireHistory(); return redactData((await store.list()).filter(({ id }) => visible.get(id))); },
     create: () => { requireHistory(); return store.create({ id: newId() }); },

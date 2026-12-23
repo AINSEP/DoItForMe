@@ -31,7 +31,7 @@ export type LibraryCommand =
   | ({ type: 'pick' } & TaskId)
   | ({ type: 'delete' | 'export' } & Id)
   | ({ type: 'preview' | 'play' | 'mediaState' | 'get' } & Id)
-  | ({ type: 'mediaReview'; token: string; accept: boolean } & Id)
+  | ({ type: 'mediaReview'; previewId: string; accept: boolean } & Id)
   | ({ type: 'mediaUndo'; revision: string } & Id)
   | ({ type: 'links' } & Id)
   | ({ type: 'link' | 'unlink' } & Link)

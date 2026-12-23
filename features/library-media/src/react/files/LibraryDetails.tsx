@@ -78,17 +78,17 @@ export function ItemReferences({ useTHook = useT, useLibraryQueryHook = useLibra
   </>;
 }
 
-function ImageProposal({ useTHook = useT, useBlobUrlHook = useBlobUrl, preview, review, busy }: { preview: MediaPreviewChange; review: (token: string, accept: boolean) => void; busy: boolean } & { useTHook?: typeof useT; useBlobUrlHook?: typeof useBlobUrl }) {
+function ImageProposal({ useTHook = useT, useBlobUrlHook = useBlobUrl, preview, review, busy }: { preview: MediaPreviewChange; review: (previewId: string, accept: boolean) => void; busy: boolean } & { useTHook?: typeof useT; useBlobUrlHook?: typeof useBlobUrl }) {
   const t = useTHook();
   const url = useBlobUrlHook({ bytes: preview.thumbnail });
-  const { name, operation, token, width, height } = preview;
+  const { name, operation, previewId, width, height } = preview;
   return <section className="difm-media-proposal" aria-label={t('Image edit preview')}>
     <h3>{t('Image edit preview')}</h3><p>{name} · {operation}{width ? t(' · {width} × {height} px', { width, height: height ?? 0 }) : ''}</p>
     {operation === 'tag' && <p>{preview.tags.join(', ')}</p>}
     {url && <img src={url} alt={t('Proposed image')} />}
     <div className="difm-library-controls">
-      <button type="button" className="difm-button is-primary" disabled={busy} onClick={() => review(token, true)}>{t('Apply image edit')}</button>
-      <button type="button" className="difm-button" disabled={busy} onClick={() => review(token, false)}>{t('Dismiss preview')}</button>
+      <button type="button" className="difm-button is-primary" disabled={busy} onClick={() => review(previewId, true)}>{t('Apply image edit')}</button>
+      <button type="button" className="difm-button" disabled={busy} onClick={() => review(previewId, false)}>{t('Dismiss preview')}</button>
     </div>
   </section>;
 }
@@ -100,8 +100,8 @@ export function ImageReview({ useTHook = useT, useLibraryQueryHook = useLibraryQ
   const state = useLibraryQueryHook({ bridge: library, read });
   const action = useLibraryActionHook();
   const { data, error } = state ?? {};
-  const review = (token: string, accept: boolean) => action.run({ work: async () => {
-    await actions.run({ type: 'mediaReview', id, token, accept });
+  const review = (previewId: string, accept: boolean) => action.run({ work: async () => {
+    await actions.run({ type: 'mediaReview', id, previewId, accept });
     return accept ? 'Image edit applied.' : 'Preview dismissed.';
   } });
   const undo = (revision: string) => action.run({ work: async () => {
@@ -110,7 +110,7 @@ export function ImageReview({ useTHook = useT, useLibraryQueryHook = useLibraryQ
   } });
   const issue = action.error || error;
   return <div className="difm-media-review">
-    {data && <ImageReviewState state={data} action={action} review={(token, accept) => { void review(token, accept); }} undo={(revision) => { void undo(revision); }} />}
+    {data && <ImageReviewState state={data} action={action} review={(previewId, accept) => { void review(previewId, accept); }} undo={(revision) => { void undo(revision); }} />}
     {action.status && <p role="status">{t(action.status)}</p>}
     {issue && <p role="alert">{t(issue)}</p>}
   </div>;
@@ -118,7 +118,7 @@ export function ImageReview({ useTHook = useT, useLibraryQueryHook = useLibraryQ
 
 function ImageReviewState({ useTHook = useT, state, action, review, undo }: {
   state: MediaEditState; action: ReturnType<typeof useLibraryAction>;
-  review: (token: string, accept: boolean) => void; undo: (revision: string) => void;
+  review: (previewId: string, accept: boolean) => void; undo: (revision: string) => void;
 } & { useTHook?: typeof useT }) {
   const t = useTHook();
   return <>

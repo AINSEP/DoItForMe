@@ -6,6 +6,7 @@ import { filesViewInput, type FilesView } from '@difm/contracts/files';
 import { registerFilesCommands, type FilesCommandPorts } from '../../tools/files.js';
 import { bindContentReader, type ReadText } from './search.js';
 import { createFilesService, type FilesPorts } from './service.js';
+import { bindFilePreview } from './preview.js';
 
 export type FilesWiring<C extends Caller> = FilesPorts & Omit<FilesCommandPorts<C>, 'service' | 'view' | 'read' | 'preview'> & {
   readText: ReadText;
@@ -15,13 +16,7 @@ export type FilesWiring<C extends Caller> = FilesPorts & Omit<FilesCommandPorts<
 export function wireFiles<C extends Caller>({ db, library, files, readText, raster, ...ports }: FilesWiring<C>) {
   const service = createFilesService({ db, library, files, ...ports });
   const read = bindContentReader({ db, library, readText, report: ports.report });
-  const preview = async (key: string) => {
-    const entry = service.find(key);
-    const item = entry.libraryId ? library.get({ id: entry.libraryId }) : undefined;
-    if (item?.kind !== 'image') return {};
-    const result = await raster({ filePath: files.blobPath(item), mime: item.mime });
-    return result ? { bytes: new Uint8Array(result.data) } : {};
-  };
+  const preview = bindFilePreview({ service, library, files, raster });
   const view = createFilesView(db, ports.changed);
   registerFilesCommands({ ...ports, service, read, preview, view });
   return service;

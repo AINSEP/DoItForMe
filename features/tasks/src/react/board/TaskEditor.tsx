@@ -3,6 +3,10 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { taskStatuses, todoTypeId, type ListedTaskType, type Task, type TaskDependency, type TaskStatus, type TasksBridge } from '@difm/contracts';
 import { TaskDependencies } from './TaskDependencies.tsx';
 import { displayStatus } from './TaskBoard.tsx';
+import { z } from 'zod';
+
+const dueDay = z.iso.date();
+const dueTime = z.iso.datetime({ offset: true, local: true });
 
 type EditorProps = { bridge: TasksBridge; types: readonly ListedTaskType[]; task?: Task | undefined; onClose: () => void; onSave: (id: string) => void };
 
@@ -17,14 +21,35 @@ function readForm({ form, type, status }: { form: FormData; type: ListedTaskType
 }
 
 function CustomField({ ui, field, task, type }: { field: ListedTaskType['fields'][number]; task: Task | undefined; type: ListedTaskType } & { ui: TaskUi }) {
-  const { PriorityField, agentControl, usePluginText } = ui;
+  const { PriorityField, usePluginText } = ui;
   const t = usePluginText(type.i18n);
   const { key, label, required, multiline } = field;
   if (type.id === todoTypeId && key === 'priority') return <PriorityField name="field-priority" value={task?.fields.priority} />;
+  if (type.id === todoTypeId && key === 'due-date') return <TaskDueDate ui={ui} initial={task?.fields[key]} label={t(label)} required={required} />;
   const attributes = { name: `field-${key}`, maxLength: 4000, required, defaultValue: task?.fields[key] };
   return <label className={multiline ? 'difm-task-wide' : undefined}>
-    {t(label)}{multiline ? <textarea {...attributes} rows={6} /> : <input {...attributes} {...(type.id === todoTypeId && key === 'due-date' ? agentControl('task-due-date', t(label)) : {})} />}
+    {t(label)}{multiline ? <textarea {...attributes} rows={6} /> : <input {...attributes} />}
   </label>;
+}
+
+function TaskDueDate({ ui, initial = '', label, required }: { ui: TaskUi; initial?: string; label: string; required?: boolean }) {
+  const { DatePicker, agentControl, useT } = ui;
+  const t = useT();
+  const [value, setValue] = useState(initial);
+  const date = /^\d{4}-\d{2}-\d{2}/u.exec(value)?.[0] ?? '';
+  const typed = value.trim();
+  // A task saved with other text can still be edited; only a changed value has to be a real date.
+  const wrong = value !== initial && typed !== '' && !dueDay.safeParse(typed).success && !dueTime.safeParse(typed).success;
+  const problem = wrong ? t('Use a date like 2030-05-14, or a date and time like 2030-05-14T09:00-04:00.') : '';
+  return <div className="difm-date-field">
+    <label>{label}<input name="field-due-date" value={value} onChange={(event) => setValue(event.currentTarget.value)} required={required}
+      ref={(input) => input?.setCustomValidity(problem)}
+      maxLength={4000} placeholder={t('YYYY-MM-DD')} {...agentControl('task-due-date', label)} /></label>
+    <DatePicker date={date} onSelect={(next) => {
+      // Preserve a due time and offset when the user changes only the day in the calendar.
+      setValue(next && dueTime.safeParse(typed).success ? next + typed.slice(10) : next);
+    }} />
+  </div>;
 }
 
 function StatusEvidence({ ui, status, task }: { status: TaskStatus; task: Task | undefined } & { ui: TaskUi }) {

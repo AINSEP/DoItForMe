@@ -1,6 +1,6 @@
-import { assertNothingNewlyHidden, assertVisible, checkSheetSize, mergedRanges, rowPastMerges, sheetLimits, type MergeRange, type SheetCell, type SheetEdit, type Worksheet } from '@difm/sheets';
-import { AddWorksheetMergeCommand, applyNumberFormat, calculateWorkbook, captureWorkbook, exportCsv, exportXlsx, restoreWorkbook, withSheetEngine, type NativeWorksheet } from '@difm/sheets/node';
-import { sheetGrid, type EmbeddedPatch, type WorkbookContent } from '@difm/contracts';
+import { assertNothingNewlyHidden, assertVisible, checkGridSize, checkSheetSize, mergedRanges, rowPastMerges, sheetLimits, type MergeRange, type SheetCell, type SheetEdit, type Worksheet } from '@difm/sheets';
+import { AddWorksheetMergeCommand, applyNumberFormat, calculateWorkbook, captureWorkbook, exportCsv, exportXlsx, restoreWorkbook, shareStyles, withSheetEngine, type NativeWorksheet } from '@difm/sheets/node';
+import { type EmbeddedPatch, type WorkbookContent } from '@difm/contracts';
 
 type SheetPatch = Extract<EmbeddedPatch, { op: `sheet.${string}` }>;
 type Matrix = Extract<SheetPatch, { op: 'sheet.set_range' }>['values'];
@@ -128,6 +128,7 @@ function formatCells(content: WorkbookContent, patch: Extract<SheetPatch, { op: 
   const symbol = currencies[patch.currency ?? 'USD'];
   const pattern = patch.format === 'currency' ? `"${symbol}"#,##0${patch.currency === 'JPY' ? '' : '.00'}` : formats[patch.format];
   content.workbook = applyNumberFormat(content.workbook, tab.name, area, pattern);
+  checkGridSize(content.workbook.grid!);
   return content;
 }
 
@@ -188,7 +189,7 @@ async function editGrid(next: WorkbookContent, patch: GridPatch) {
         if (!applied || !merge.isMerged()) throw new Error('The sheet could not merge these cells.');
       }
     }
-    return sheetGrid.parse(JSON.stringify(book.save()));
+    return checkGridSize(JSON.stringify(shareStyles(book.save())));
   });
   captureNative(next, grid);
   if (patch.op === 'sheet.delete_rows' || patch.op === 'sheet.delete_columns') next.workbook = await calculateWorkbook(next.workbook);

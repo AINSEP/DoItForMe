@@ -62,6 +62,7 @@ import { bridge, goto, runTurns } from './lib/drive.mjs';
 import { hasFailingOutcome, writeReport } from './lib/report.mjs';
 import { demoRoutes, fill, loadScenarios, SUITES, selectRuns } from './lib/scenarios.mjs';
 import { dropFiles } from './lib/drop-files.mjs';
+import { beginPageErrors, pageErrorEvidence } from './lib/page-errors.mjs';
 import { feedUrl, publishFeed } from './fixtures/fake-feed.mjs';
 import { createComputerState, showComputerScreen } from './fixtures/fake-computer.mjs';
 import { buildApp, FORBIDDEN_PORTS } from './lib/server.mjs';
@@ -563,6 +564,7 @@ async function runBatchCase({ r, state, current, caseDir }) {
   const { app: { page }, dataDir, browserFixture, clock, disabled } = current;
   await prepareBatchCase({ session: current, r, cloud, publishFeed, createComputerState });
   await showCaseBanner(page, `${r.c.id} · ${r.engine}`, 'Setting up');
+  state.pageErrors = beginPageErrors(page);
   const disabledCompanion = disabled && (async ({ engine }) => {
     const result = await runDisabledCalendar({
       session: disabled, r, engine, confirmBrowserIsolation, shotsDir, log,
@@ -669,6 +671,7 @@ async function executeCase({ r, caseDir, getSession }) {
     if (e?.code === 'EVAL_MODEL_UNVERIFIED') throw e;
     outcome = await failedCase({ current, r, e, state, caseDir });
   }
+  Object.assign(outcome, pageErrorEvidence(state.pageErrors));
   if (cloud) outcome = await recordCloudEvidence({ r, current, caseDir, outcome });
   await keepCaseOpen(current?.app.page, r, outcome);
   await finishCaseCapture({ app: current?.app, capture, outcome });

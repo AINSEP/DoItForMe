@@ -4,7 +4,7 @@ import { useMemo, useRef, useState, type DragEvent } from 'react';
 import { RemixIcon as Glyph } from '@jini-ai/ui';
 import type { FileFolder, FilesSnapshot, FilesView } from '@difm/contracts/files';
 import { FilesBrowser } from './FilesBrowser.js';
-import { CardDialog, cardFileActions, type CardRequest } from './CardActions.js';
+import { CardDialog, InlineCardRename, cardFileActions, useHeldRenames, type CardRequest } from './CardActions.js';
 import { ItemPicker, ManageRow, NewFolder } from './FolderPanels.js';
 import { acceptFolderDrop, dropIntoFolder, uploadToFolder } from './folder-drag.js';
 import { directRows, folderPath, folderRow, itemRow, sortRows, type Row } from './files-model.js';
@@ -138,10 +138,30 @@ function EmptyFolder({ useTHook = useT, ui, searching, inside }: { searching: bo
     hint={t(searching ? 'Try another search or label.' : inside ? 'Drop files here or add items from Library or Media.' : 'Create a folder to organize your items.')} />;
 }
 
-function FolderResults({ useTHook = useT, ui, state, title, inside, reveal }: { state: Workspace; title: string; inside: boolean; reveal?: string } & { useTHook?: typeof useT; ui: FilesUi }) {
+function focusRowButton(opener: HTMLButtonElement, row: string | null) {
+  if (opener.isConnected) { opener.focus(); return; }
+  const label = opener.getAttribute('aria-label');
+  [...opener.ownerDocument.querySelectorAll<HTMLButtonElement>(`[data-row-index="${row}"] button`)]
+    .find((button) => button.getAttribute('aria-label') === label)?.focus();
+}
+
+export function FolderResults({ useTHook = useT, useRenamesHook = useHeldRenames, ui, state, title, inside, reveal }: { state: Workspace; title: string; inside: boolean; reveal?: string } & { useTHook?: typeof useT; useRenamesHook?: typeof useHeldRenames; ui: FilesUi }) {
   const t = useTHook();
   const { filtering: { rows, globalSearch, searching, loading }, view: { preferences, update }, run, files, open, drop, edit } = state;
   const [card, setCard] = useState<CardRequest>();
+  // Rows are virtual, so a half-typed name and a running save are held here.
+  const renames = useRenamesHook();
+  // A row that scrolled away and back has a new Edit button, so its place in the list is kept too.
+  const openerRow = useRef<string | null>(null);
+  const openCard = (next: CardRequest) => {
+    renames.reset();
+    openerRow.current = next.opener?.closest('[data-row-index]')?.getAttribute('data-row-index') ?? null;
+    setCard(next);
+  };
+  const closeCard = () => {
+    setCard((current) => current === card ? undefined : current);
+    if (card?.opener) focusRowButton(card.opener, openerRow.current);
+  };
   const cardActions = useMemo(() => cardFileActions(files.run), [files]);
   const error = state.error || state.filtering.error;
   if (error) return <p role="alert" className="difm-folders-message">{t(error)}</p>;
@@ -156,8 +176,10 @@ function FolderResults({ useTHook = useT, ui, state, title, inside, reveal }: { 
       if (row.type === 'folder') open(row.folder.id);
       else run(async () => { await files.run({ type: 'open', key: row.entry.key, folderId: row.entry.folderId }); });
     }}
-    manage={(row) => edit(row, document.activeElement as HTMLElement)} request={setCard} drop={drop} />
-    <CardDialog request={card} Dialog={ui.Dialog} t={t} close={() => setCard(undefined)} actions={{
+    manage={(row) => edit(row, document.activeElement as HTMLElement)} request={openCard} drop={drop}
+    renameFor={(row) => card?.mode === 'edit' && row.type === 'item' && row.entry.key === card.file.key
+      ? <InlineCardRename file={card.file} hold={renames.hold(card.file.key)} rename={cardActions.rename} close={closeCard} t={t} IconButton={ui.IconButton} /> : null} />
+    <CardDialog request={card} Dialog={ui.Dialog} t={t} close={closeCard} actions={{
       rename: cardActions.rename,
       trash: async (file) => { await cardActions.trash(file); run(async () => t('Moved {name} to Trash.', { name: file.name })); },
     }} />

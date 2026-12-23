@@ -18,8 +18,10 @@
   --jini-office-stickies-card-ink: var(--fg);
 }
 :is(.jini-office-sticky-card, .jini-office-sticky-window) {
-  --jini-office-stickies-card-bg: color-mix(in srgb, var(--jini-office-sticky-color) 17%, var(--surface));
+  --jini-office-stickies-card-bg: var(--difm-sticky-paper, color-mix(in srgb, var(--jini-office-sticky-color) 17%, var(--surface)));
 }
+/* Yellow is the app's own brighter paper rather than a tint. */
+:is(.jini-office-sticky-card, .jini-office-sticky-window)[data-color='yellow'] { --difm-sticky-paper: var(--difm-sticky-yellow); }
 .jini-office-page-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
 .jini-office-card { border: var(--border-width) solid var(--border); border-radius: var(--r-lg); }
 /* The pinned window has no frame, so its title bar is what drags it. */

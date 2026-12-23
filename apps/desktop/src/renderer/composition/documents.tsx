@@ -11,6 +11,7 @@ import { useFormats } from '../i18n/index.ts';
 import { diagnostic } from '../i18n/diagnostics.ts';
 import { composeForAssistant } from './command-effects.ts';
 import { Glyph, IconButton } from '../shared/IconButton.tsx';
+import { DatePicker } from '../shared/DatePicker.tsx';
 import { importMessage } from '../shared/library-ui.ts';
 import { usePageHash } from '../shared/page-hash.ts';
 import { EmptyState, PageHeading } from '../shared/PageLayout.tsx';
@@ -41,7 +42,7 @@ export const documentsUi: DocumentsUi = {
   useT, useFormats, usePageHash, useLibraryAction, useLibraryQuery, useFileDrop, invoke,
   diagnostic, pageEntity: pageContextMarks.entity, pageTab: pageContextMarks.tab, clearAssistantObject, selectAssistantObject, composeForAssistant,
   importMessage, formatSize, libraryError, dropLibraryFiles, signatureFontStacks, signatureInitialsFont, signatureInk,
-  IconButton, Glyph, DialogX, FileDropHint, ImportButton, RecordBacklinks, PageHeading, EmptyState, PageDialog, TabBar, TabPanel,
+  IconButton, DatePicker, Glyph, DialogX, FileDropHint, ImportButton, RecordBacklinks, PageHeading, EmptyState, PageDialog, TabBar, TabPanel,
 };
 
 const File = lazy(loadPdfFile);

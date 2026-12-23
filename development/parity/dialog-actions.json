@@ -108,12 +108,6 @@
         "pdf.create_signature"
       ]
     },
-    "dialog features/documents/src/react/pdf/SigningFieldDialogs.tsx#EditSigningField": {
-      "tools": [
-        "pdf.update_field",
-        "pdf.remove_field"
-      ]
-    },
     "dialog features/documents/src/react/pdf/SigningFieldDialogs.tsx#ApplySigningField": {
       "tools": [
         "pdf.apply_saved_signature",
@@ -137,13 +131,7 @@
     },
     "dialog features/documents/src/react/slides/DeckTitleDialog.tsx#DeckTitleDialog": {
       "tools": [
-        "deck.create",
-        "deck.rename"
-      ]
-    },
-    "dialog features/documents/src/react/slides/HtmlDeckTools.tsx#DeckStyleDialog": {
-      "tools": [
-        "deck.set_style"
+        "deck.create"
       ]
     },
     "dialog features/documents/src/react/slides/HtmlDeckTools.tsx#SlideMarkupDialog": {
@@ -208,11 +196,6 @@
         "files.delete"
       ]
     },
-    "dialog features/library-media/src/react/files/CardActions.tsx#EditDialog": {
-      "tools": [
-        "files.rename"
-      ]
-    },
     "dialog features/library-media/src/react/ocr/ScanDialog.tsx#ScanDialog": {
       "tools": [
         "file.ocr",
@@ -240,12 +223,6 @@
         "doc.trash",
         "sheet.trash",
         "doc.duplicate"
-      ]
-    },
-    "dialog features/notes-office/src/react/QuickNoteDetails.tsx#QuickNoteDetails": {
-      "tools": [
-        "note.links",
-        "note.backlinks"
       ]
     },
     "dialog features/notes-office/src/react/stickies/StickiesBoard.tsx#StickiesBoard": {

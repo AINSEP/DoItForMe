@@ -55,6 +55,8 @@
 .difm-media-review { margin-block: var(--space-3); }
 /* Edit and Trash sit over the card's top corner so the card itself stays one button. */
 .difm-library-card { position: relative; }
+.difm-library-lightbox .jini-lightbox-stage { overflow: auto; align-items: safe center; justify-content: safe center; }
+.difm-library-lightbox-media { flex: none; }
 .difm-library-card > .difm-card-actions { position: absolute; top: var(--space-2); right: var(--space-2); }
 .difm-library-card > .difm-card-actions .difm-icon-button { background: var(--surface); border: var(--border-width) solid var(--border); }
 .difm-library-row-actions { width: 1%; white-space: nowrap; text-align: end; }
@@ -68,3 +70,10 @@
 .difm-library-tile .difm-library-filename {
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere;
 }
+/* While a card is renamed, its edge moves to the list item so the form sits inside the card. */
+.difm-library-card:has(> .difm-card-details-name) { background: var(--surface); border: var(--border-width) solid var(--border); border-radius: var(--r-lg); }
+.difm-library-card:has(> .difm-card-details-name) > .difm-library-tile { border: 0; padding-bottom: var(--space-2); }
+.difm-library-card > .difm-card-details-name { flex-wrap: wrap; justify-content: flex-end; padding: 0 var(--space-2) var(--space-2); }
+/* A card is narrow, so Save and Cancel take their own line and the name keeps its width. */
+.difm-library-card > .difm-card-details-name input { flex-basis: 70%; }
+.difm-library-card .difm-card-details-error { position: static; flex-basis: 100%; }
