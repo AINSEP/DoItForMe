@@ -13,11 +13,11 @@ const openCodeModels = [
 
 // Configured non-free models come first, then free ones in discovery order. `unknown/model` and `default` stay hidden.
 const listedOpenCodeModels = [
-  { id: 'configured/demo', label: 'configured · Model', reasoning: [] },
+  { id: 'configured/demo', label: 'configured · Model · no app tools', reasoning: [] },
   { id: 'opencode/beam-free', label: 'opencode · Model (Free)', reasoning: [] },
-  { id: 'configured/beam-free', label: 'configured · Model (Free)', reasoning: [] },
-  { id: 'configured/router:free', label: 'configured · Model (Free)', reasoning: [] },
-  { id: 'configured/trial', label: 'configured · Preview (Free)', reasoning: [] },
+  { id: 'configured/beam-free', label: 'configured · Model (Free) · no app tools', reasoning: [] },
+  { id: 'configured/router:free', label: 'configured · Model (Free) · no app tools', reasoning: [] },
+  { id: 'configured/trial', label: 'configured · Preview (Free) · no app tools', reasoning: [] },
 ];
 
 function openCodeScan({ models, providers = [], source, preferred, settings }: {

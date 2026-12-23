@@ -13,7 +13,7 @@ import type { PhoneRunStore } from './phone-run-store.ts';
 
 type Ports = {
   store: PhoneRunStore; selection: { read: () => AgentSelection | null }; chat: () => Promise<PhoneExecutionPort>;
-  history: Promise<EventLog>; link: (id: string) => string; artifacts: { load: (item: { id: string; name: string }) => Promise<PhoneAttachment | undefined> }; usesScopedChatMcp: (input: { id: string }) => boolean; report?: import('@difm/contracts').ChatFailureReporter;
+  history: Promise<EventLog>; link: (id: string) => string; artifacts: { load: (item: { id: string; name: string }) => Promise<PhoneAttachment | undefined> }; usesScopedChatMcp: (input: { id: string; model?: string }) => boolean; report?: import('@difm/contracts').ChatFailureReporter;
 };
 
 type Active = { id: string; thread: string; prompt: string; route: PhoneRoute; controller: AbortController; signal: AbortSignal };
@@ -43,8 +43,8 @@ function bindExecution({ store, selection, chat, history, usesScopedChatMcp, rep
     const { agentId, model, reasoning } = selected;
     const { host, isAgentInstalled } = await chat();
     scope.check();
-    if (!usesScopedChatMcp({ id: agentId }) || !isAgentInstalled({ id: agentId })) {
-      return { status: 'failed' as const, text: 'Choose an installed Codex or Claude agent in the Do It For Me assistant picker.' };
+    if (!usesScopedChatMcp({ id: agentId, model }) || !isAgentInstalled({ id: agentId })) {
+      return { status: 'failed' as const, text: 'Choose Claude Code, Codex or a free OpenCode model in the Do It For Me assistant picker.' };
     }
     const previous = store.previous(run.thread).map(({ prompt, result }) => ({
       user: prompt, assistant: result.slice(0, 1800),

@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { approvalPlan, askChoiceToolId, choiceAnswer, redactData, type EvalBrowser } from '@difm/contracts';
 import { bindChatExecutor, desktopCredentials, hostRunPorts, hostMcpPorts } from './composition/bridges/chat-adapters.ts';
 import type { OperationDispatcher } from './composition/diagnostics/dispatcher.ts';
-import { desktopStartupToolIds } from '@difm/chat';
+import { desktopStartupToolIds, openCodeRunOptions } from '@difm/chat';
 import { embeddedGuidance } from '@difm/notes-office/tools';
 import { describeLearnedSkills, bindCapabilityGuidance, pluginDiscoveryGuidance } from '@difm/extensions/tools';
 import {
@@ -300,6 +300,14 @@ function bindRunEnd(browser?: BrowserCompanion, endComputerRun?: (runId: string)
   };
 }
 
+type AssistantHost = Awaited<ReturnType<typeof createAssistantHost<DesktopRunScope, null, ChatMessage>>>;
+
+function withStartup(host: AssistantHost, startup: ChatStartup): AssistantHost {
+  return { ...host, startTurn: (input, options) =>
+    // The turn policy sees the scope, not the options, and OpenCode's tool access depends on the model.
+    startup.turn(input.agentId, () => host.startTurn(input, options?.scope ? { ...options, scope: { ...options.scope, model: options.model } } : options)) };
+}
+
 function startHost({ routing, registry, bindCommands, runtime, workDir, appVersion, diagnostics, conversations, eventLog, packages, tasks, taskRuns, isPdfShared, memory, bindActivity, agentPluginGuidance, fastApi, skills, browser, endComputerRun, postWrite, autoPlugins, featureGuidance, startup, ainsep, bindFastApiExecutor, evalBrowser, observeToolCatalog }: {
   routing: TurnGuidance; registry: DesktopRegistry; bindCommands: CommandRunBinding; tasks: TaskService; taskRuns: TaskRunPorts; isPdfShared?: (input: { id: string }) => boolean; memory: DesktopMemory; packages: PluginPackages; runtime: DesktopRuntime; workDir: string; appVersion: string; diagnostics: ChatDiagnostics; conversations: ChatDatabasePorts['conversations']; eventLog: EventLog;
   browser?: BrowserCompanion; endComputerRun?: (runId: string) => void; fastApi?: FastApiKeys; skills?: SkillLearningStore; bindActivity: BindChatActivity; agentPluginGuidance?: AgentPluginGuidance; postWrite?: PostWrite;
@@ -346,7 +354,7 @@ function startHost({ routing, registry, bindCommands, runtime, workDir, appVersi
     hasReplyText: activityLog.hasReplyText, onLifecycle: (value) => { lifecycle = value; } }) })
     .then((host) => {
       if (!lifecycle) throw new Error('The assistant run lifecycle is unavailable.');
-      return { host: { ...host, startTurn: (...args: Parameters<typeof host.startTurn>) => startup.turn(args[0].agentId, () => host.startTurn(...args)) },
+      return { host: withStartup(host, startup),
         scopeOf, finishRun: lifecycle.finish, bufferedText: activityLog.textForRun, rawReplyText: activityLog.rawTextForRun };
     });
 }
@@ -370,7 +378,9 @@ export async function createDesktopChat({ routing, registry, bindCommands, userD
       host, workDir, scopeOf, finishRun, bufferedText, rawReplyText, autoPlugins, measureStartup: startup.turn,
       geminiTools, geminiToolsStatus: geminiTools && (() => geminiTools.status(workDir)), evaluation: Boolean(evalBrowser),
       supportsFastModel: fastApi?.supports,
-      canResumeSession: (id: string) => runtime.bindings.defs.get({ id })?.resumesSessionViaCli === true,
+      // An isolated OpenCode run keeps its session in a private home that is removed with the run.
+      canResumeSession: (id: string, model?: string) => !openCodeRunOptions({ id, model }).openCodeIsolatedProviders
+        && runtime.bindings.defs.get({ id })?.resumesSessionViaCli === true,
       isAgentInstalled: ({ id }: { id: string }) => id === fastApiId ? fastApi?.supports() === true : runtime.isAgentInstalled({ id }),
       close: async () => {
         try { await host.close({}); } finally { await runtime.dispose(); }

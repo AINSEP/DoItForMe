@@ -4,10 +4,10 @@ import { createProcessControlPort, nodeCommandShell, nodeSpawnPort } from '@jini
 import { backupOriginalOnce, withFileLock, writeFileAtomicAsync, writeJsonFileAtomicAsync } from '@jini-ai/platform/fs';
 import { readLoginShellEnvironment } from '@jini-ai/platform/child-environment';
 import { listProcessSnapshots, stopProcesses, waitForProcessExit } from '@jini-ai/platform/process';
-import { readFile } from 'node:fs/promises';
+import { readFile, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { isProviderModel } from '../core/open-code.ts';
+import { isProviderModel, managedOpenCodeNotice } from '../core/open-code.ts';
 import { bindAgentScan, desktopAgentDef, scanSetupEngines, type ScanAgents } from './desktop-agent-inventory.ts';
 import { bindDesktopCliCapabilities } from './cli-capabilities.js';
 
@@ -50,7 +50,26 @@ function codexIsolatedArgs(argv: readonly string[]) {
     argv.some((value, i) => argv[i - 1] === '-c' && value === `features.${key}=false`));
 }
 
-function bindDesktopRuntime({ runtime, readEnv, bindings, usesScopedChatMcp }: { runtime: NativeRuntime; readEnv: () => NodeJS.ProcessEnv; bindings: RuntimeBindings; usesScopedChatMcp: (input: { id: string }) => boolean }) {
+/** Jini refuses to stage a private OpenCode home when a managed configuration exists, with no reason a person can read. */
+async function hasManagedOpenCode(launch: RuntimeBindings['launch'], hostEnv: NodeJS.ProcessEnv) {
+  try {
+    const { home } = await launch.stageConfigHome({ policy: { openCodeIsolatedProviders: {} }, hostEnv });
+    await rm(home, { recursive: true, force: true });
+    return false;
+  } catch (error) {
+    // A file system error is not a managed configuration. The run itself reports that one.
+    return !(error instanceof Error && 'code' in error);
+  }
+}
+
+function bindConfigHomePlan(launch: RuntimeBindings['launch'], managed: boolean): RuntimeBindings['launch']['planConfigHome'] {
+  return (input) => {
+    const plan = launch.planConfigHome(input);
+    return plan === true && managed ? managedOpenCodeNotice : plan;
+  };
+}
+
+function bindDesktopRuntime({ runtime, readEnv, bindings, usesScopedChatMcp, managedOpenCode }: { runtime: NativeRuntime; readEnv: () => NodeJS.ProcessEnv; bindings: RuntimeBindings; usesScopedChatMcp: (input: { id: string }) => boolean; managedOpenCode: boolean }) {
   return {
     ...bindings,
     defs: {
@@ -68,6 +87,7 @@ function bindDesktopRuntime({ runtime, readEnv, bindings, usesScopedChatMcp }: {
     },
     launch: {
       ...bindings.launch,
+      planConfigHome: bindConfigHomePlan(bindings.launch, managedOpenCode),
       resolve: (required: Parameters<typeof resolveAgentLaunch>[0], optional?: Parameters<typeof resolveAgentLaunch>[1]) => {
         const env = readEnv();
         const resolvedEnv = { ...env, PATH: optional?.configuredEnv?.PATH ?? env.PATH };
@@ -154,7 +174,9 @@ export async function createDesktopAgentRuntime({ baseEnv, bundledDir, userData,
   const execution = bindDesktopExecution({ env: hostEnv });
   const nativeBindings = createAgentRuntimeBindings({ runtime });
   const adapters = await loadEngines?.({ bindings: nativeBindings, bundledDir, userData, files: execution, env: hostEnv });
-  const bindings = bindDesktopRuntime({ runtime, readEnv, bindings: adapters?.bindings ?? nativeBindings, usesScopedChatMcp });
+  const loaded = adapters?.bindings ?? nativeBindings;
+  const managedOpenCode = await hasManagedOpenCode(loaded.launch, hostEnv);
+  const bindings = bindDesktopRuntime({ runtime, readEnv, bindings: loaded, usesScopedChatMcp, managedOpenCode });
   return {
     hostEnv, bindings, scanAgents, setupEngines, dispose: () => runtime.dispose({}),
     execution, geminiTools: adapters?.geminiTools,
