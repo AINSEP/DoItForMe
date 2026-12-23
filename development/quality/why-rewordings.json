@@ -113,5 +113,15 @@
     "file": "features/library-media/src/react/files/CardActions.tsx",
     "from": "the open edit or trash dialog for a card; lives above virtual rows so scrolling never closes it.",
     "to": "the open trash confirmation for a card; lives above virtual rows so scrolling never closes it."
+  },
+  {
+    "file": "apps/desktop/src/main/composition/bridges/notes-word.ts",
+    "from": "electron spawns its utilityprocess entry here. the browser adapter substitutes its node ipc worker.",
+    "to": "jini reads the body in its own worker, with the same parser and character limit for .doc and .docx."
+  },
+  {
+    "file": "features/views-design/src/adapters/views/embedded-exports.ts",
+    "from": "keep the original entity bytes in downloaded html titles.",
+    "to": "jini's print writer keeps the original entity bytes in downloaded html titles."
   }
 ]

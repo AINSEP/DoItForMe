@@ -89,7 +89,7 @@ async function startWebHost({ appRoot, origin, port, userData, version, env, dia
     services = await startServices({
       backupConditions,
       localAccess: bindLocalAccess(local, clients, ipc),
-      ...browser, diagnostics, startupPhase, ipcMain: ipc.ipcMain, sender: ipc.sender, commandNavigationTarget: ipc.sender.ownContents, word: createWordProcess({}),
+      ...browser, diagnostics, startupPhase, ipcMain: ipc.ipcMain, sender: ipc.sender, commandNavigationTarget: ipc.sender.ownContents, word: createWordProcess(),
       userData, browserUrl: url, appVersion: version, bundledDir: path.join(appRoot, 'dist', 'agent-plugins'), browserWidgets: true,
       unshareableOrigin: origin.origin, ...overrides,
       env: runtimeEnvironment({ env }), runtimeEnv: runtimeEnvironment({ env: process.env }), platform: process.platform, fetch, logger: console, focus: () => {},

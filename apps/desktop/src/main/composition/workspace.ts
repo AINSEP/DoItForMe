@@ -41,7 +41,7 @@ export async function prepareWorkspace({ ports, integrations, library, commands,
   values: ReturnType<typeof createAppValues>; selection: ReturnType<typeof createAgentSelectionStore>;
 }) {
   const { db, file, tasks, packages, mcp, secrets, fastApi, pluginRefs, scoped, trash } = integrations;
-  const { userData, word, window, ipcMain, sender, publishChange } = ports;
+  const { userData, window, ipcMain, sender, publishChange } = ports;
   const { dialog } = integrations;
   registerSkillAccess({ registry, packages, userData, workDir: path.join(userData, 'chat-work') });
   const pluginTools = { packages, call: mcp.callPlugin, credentials: { secrets: vaultReferenceUse(secrets), pluginRefs }, scoped, router: integrations.modes.router };
@@ -52,7 +52,7 @@ export async function prepareWorkspace({ ports, integrations, library, commands,
   const pdf = slices.documents.wirePdf({ db, library: library.pdf, publishChange, systemLocale: ports.systemLocale });
   const memory = wireDesktopMemory({ db, trash, now: Date.now, newId: randomUUID, changed: () => publishChange({ channel: MEMORY_CHANNELS.changed }) });
   const learning = await startLearning({ db, file, memory, runs, registry, loadMessages: conversations.loadMessages, changed: () => publishChange({ channel: MEMORY_CHANNELS.changed }) });
-  const notes = slices.bindNotesOffice({ db, file, trash, library, pdf, packages, tasks, dialog, word, window, stickyDesktop: ports.stickyDesktop, publishChange, report: ports.diagnostics?.record });
+  const notes = slices.bindNotesOffice({ db, file, trash, library, pdf, packages, tasks, dialog, window, stickyDesktop: ports.stickyDesktop, publishChange, report: ports.diagnostics?.record });
   const views = slices.viewsDesign.wireViews({ ...ports, db, tasks, packages, mcp, registry, pluginTools, trash,
     ...viewDocumentSources(library, notes.service) });
   const cleanup = wireTrashCollections({ db, trash, library, chats, runs, publishChange, packages, mcp, report: ports.diagnostics?.record });

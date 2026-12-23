@@ -16,7 +16,7 @@ import { viewChannels } from '../../contracts/views.ts';
 import { createAgentSelectionStore } from '../desktop-agent-selection.ts';
 import { bindScanVision } from './bridges/library-vision.ts';
 import { bindHostFileReader } from './bridges/library-reader.ts';
-import { bindHostWordReader } from './bridges/notes-word.ts';
+import { readWord } from './bridges/notes-word.ts';
 import { scheduleChangedChannel } from '../../contracts/schedules.ts';
 import { bindRecipeToolAvailability, bindScheduledEngine } from './bridges/tasks-schedules.ts';
 import { bindEvalWorkspace } from './eval-workspace.ts';
@@ -60,7 +60,7 @@ export async function startServices(input: ServicePorts): Promise<CompositionSer
   const { db, file, values, trash, trashChanged, tasks, packages, skills, mcp, secrets, fastApi, cards, mcpRefs, pluginRefs, pluginsChanged, controlStore, scoped } = integrations;
   const selection = createAgentSelectionStore({ userData, values });
   const library = await slices.libraryMedia.startDesktopLibrary({ db, file, userData, changed: libraryDocumentChanged({ publishChange }),
-    report: diagnostics.record, readWord: bindHostWordReader(word), readExcerpt: bindHostFileReader(word, diagnostics.record), vision: bindScanVision({ current: selection.read, chat: () => ready, userData, report: diagnostics.record }) }).then(startupMilestone('libraryReady', startupPhase));
+    report: diagnostics.record, readWord, readExcerpt: bindHostFileReader(word, diagnostics.record), vision: bindScanVision({ current: selection.read, chat: () => ready, userData, report: diagnostics.record }) }).then(startupMilestone('libraryReady', startupPhase));
   const { commands, registry } = bindCommands(integrations, diagnostics, ports);
   const navigate = (href: string) => commands.navigate({ page: href.slice(2) });
   const workspace = await prepareWorkspace({ ports, integrations, library, commands, registry, values, selection }).then(startupMilestone('workspaceReady', startupPhase));

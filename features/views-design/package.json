@@ -64,19 +64,13 @@
     "marked": "^17.0.6",
     "pdfmake": "^0.2.20",
     "react": "19.3.1",
-    "sanitize-html": "^2.18.2",
-    "turndown": "^7.2.5",
     "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/node": "^24.13.3",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.4",
-    "@types/html-to-pdfmake": "^2.5.0",
     "@types/jsdom": "28.0.3",
-    "@types/pdfmake": "^0.2.12",
-    "@types/sanitize-html": "^2.16.2",
-    "@types/turndown": "^5.0.6",
     "react-dom": "19.3.1"
   }
 }
