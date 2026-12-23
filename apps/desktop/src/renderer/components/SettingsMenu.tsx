@@ -1,3 +1,5 @@
+import type { UpdateCheck } from '@difm/contracts/renderer-command';
+import { invoke } from '../bridge.ts';
 import { MemoryMenuEntry, MemoryUsage } from '@difm/admin/react';
 import { adminUi } from '../composition/admin-ui.ts';
 import { useAppMemory } from '../composition/admin-memory.ts';
@@ -15,10 +17,10 @@ const fonts = { inter: 'Inter', geist: 'Geist' } as const satisfies Record<Displ
  * setting. Each choice saves through `settings.set`, the same command the assistant uses, so the
  * assistant can change all of these too.
  */
-export function SettingsMenu({ theme, font, locale, onThemeChange, onFontChange, onLocaleChange, useTranslate = useT, useMemory = useAppMemory }: {
+export function SettingsMenu({ theme, font, locale, onThemeChange, onFontChange, onLocaleChange, useTranslate = useT, useMemory = useAppMemory, run = invoke }: {
   theme: DisplaySettings['theme']; font: DisplaySettings['font']; locale: DisplaySettings['locale'];
   onThemeChange: (theme: DisplaySettings['theme']) => void; onFontChange: (font: DisplaySettings['font']) => void;
-  useTranslate?: typeof useT; useMemory?: typeof useAppMemory;
+  useTranslate?: typeof useT; useMemory?: typeof useAppMemory; run?: typeof invoke;
   onLocaleChange: (locale: DisplaySettings['locale']) => void;
 }) {
   const t = useTranslate();
@@ -53,6 +55,7 @@ export function SettingsMenu({ theme, font, locale, onThemeChange, onFontChange,
       </div>
       <MenuLanguage ui={adminUi} panelId={panelId} locale={locale} onLocaleChange={onLocaleChange} />
       <MemoryMenuEntry ui={adminUi} snapshot={memory} open={openMemory} />
+      <UpdateMenuEntry t={t} run={run} />
       <a className="difm-settings-all" href="#/settings" onClick={() => setOpen(false)}>
         {t('All settings')}<Glyph name="arrow-right-s-line" size={16} />
       </a>
@@ -60,6 +63,43 @@ export function SettingsMenu({ theme, font, locale, onThemeChange, onFontChange,
   </div>
     {memoryOpen && <MemoryUsage ui={adminUi} snapshot={memory} close={() => { setMemoryOpen(false); trigger.current?.focus(); }} />}
   </>;
+}
+
+function UpdateMenuEntry({ t, run }: { t: ReturnType<typeof useT>; run: typeof invoke }) {
+  const [checking, setChecking] = useState(false);
+  const [result, setResult] = useState<UpdateCheck | 'failed'>();
+  const check = async () => {
+    if (checking) return;
+    setChecking(true);
+    setResult(undefined);
+    try { setResult(await run('app.checkUpdates', {})); }
+    catch { setResult('failed'); }
+    finally { setChecking(false); }
+  };
+  const openRelease = () => {
+    void run('chat.openPublicLink', { url: 'https://github.com/AINSEP/DoItForMe/releases/latest' })
+      .catch(() => setResult('failed'));
+  };
+  return <div className="difm-settings-update">
+    <button className="difm-settings-all" type="button" aria-disabled={checking} onClick={() => void check()}>
+      {checking ? t('Checking for updates…') : t('Check for updates')}<Glyph name="refresh-line" size={16} />
+    </button>
+    <div role="status">{result && <UpdateResult t={t} result={result} open={openRelease} />}</div>
+  </div>;
+}
+
+const updateProblems = {
+  unpublished: 'No releases have been published yet.',
+  limited: 'GitHub is limiting requests. Try again later.',
+  unavailable: 'Could not reach the release page. Try again later.',
+  failed: 'Could not reach the release page. Try again later.',
+} as const;
+
+function UpdateResult({ t, result, open }: { t: ReturnType<typeof useT>; result: UpdateCheck | 'failed'; open: () => void }) {
+  if (result === 'failed') return <>{t(updateProblems.failed)}</>;
+  if (result.status === 'current') return <>{t('Version {version} is up to date.', { version: result.installed })}</>;
+  if (result.status !== 'available') return <>{t(updateProblems[result.status])}</>;
+  return <button type="button" className="jini-btn" onClick={open}>{t('View version {version} on GitHub', { version: result.latest! })}</button>;
 }
 
 function MenuLanguage({ ui, panelId, locale, onLocaleChange }: {
