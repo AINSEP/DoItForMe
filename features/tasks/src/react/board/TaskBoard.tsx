@@ -74,7 +74,7 @@ function TaskTable({ ui, rows, types, onSelect, showType, showPriority }: TableP
     <tbody>{rows.map((task) => {
       const type = types.get(task.typeId);
       return <tr key={task.id} {...pageEntity({ kind: 'task', id: task.id, title: task.title, revision: task.updatedAt })}>
-        <td><TaskName task={task} onSelect={onSelect} /></td>
+        <td><BoardTaskName ui={ui} task={task} onSelect={onSelect} /></td>
         {showType && <td className="difm-task-type">{typeName(type, task.typeId, { t, locale }, ui)}</td>}
         {showPriority && <td>{task.typeId === todoTypeId && <PriorityIndicator value={task.fields.priority} />}</td>}
         <td><TaskLabel ui={ui} task={task} type={type} /></td>

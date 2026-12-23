@@ -94,13 +94,13 @@ function bindTaskQueries(records: ReturnType<typeof createTaskRecords>, dependen
     return { ...task, waitsFor: dependencies.list({ id: task.id, visibleTypes }) };
   };
   type ListInput = Omit<TaskQuery, 'timeZone'>;
-  const listPage = (input: ListInput, options?: { timeZone?: string; visible?: (task: Task) => boolean; visibleTypes?: ReadonlySet<string> }) => {
-    const rows = records.list({ ...input, status: input.status === 'open' ? undefined : input.status });
-    const page = filterTaskPage(options?.visible ? rows.filter(options.visible) : rows, input, options?.timeZone);
-    if (!options?.visibleTypes) return page;
-    const { visibleTypes } = options;
-    return { ...page, rows: page.rows.map((task) => task.waitsFor?.length
-      ? { ...task, waitsFor: dependencies.list({ id: task.id, visibleTypes }) } : task) };
+  const listPage = (input: ListInput, options?: { timeZone?: string; visibleTypes?: ReadonlySet<string> }) => {
+    // Locale-dependent title and due-date matching still uses the workspace's existing rules.
+    const inSql = !input.query && !input.due && (!input.sort || input.sort === 'updated');
+    const selected = records.readList(input, options?.visibleTypes, inSql);
+    const page = inSql ? selected : filterTaskPage(selected.rows, { ...input, readiness: undefined }, options?.timeZone);
+    const waitsFor = dependencies.grouped(page.rows.map(({ id }) => id), options?.visibleTypes);
+    return { ...page, rows: page.rows.map((task) => ({ ...task, waitsFor: waitsFor.get(task.id) ?? [] })) };
   };
   return { forActor, listPage, list: (...args: Parameters<typeof listPage>) => listPage(...args).rows };
 }

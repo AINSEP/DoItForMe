@@ -2,7 +2,7 @@ import { StaleInverseError } from '@difm/commands';
 import { isDeepStrictEqual } from 'node:util';
 import type { DatabaseSync } from 'node:sqlite';
 import type { z } from 'zod';
-import { defaultBrowserAccess, inboxStatuses, todoTypeId, type BrowserAccess, type Task, type TaskDetail, type TaskStep, type TaskType, type taskCreateInput,
+import { defaultBrowserAccess, inboxStatuses, todoTypeId, type BrowserAccess, type Task, type TaskDetail, type TaskQuery, type TaskStep, type TaskType, type taskCreateInput,
   type taskUpdateInput } from '@difm/contracts';
 import { dependenciesOnly } from './dependency-edits.ts';
 import type { TaskStatusChanged } from './dependency-activity.ts';
@@ -40,9 +40,6 @@ export function createTaskRecords({ db, liveTask, dependencies }: {
 }) {
   const read = (row: Row) => ({ ...decode({ row }), waitsFor: dependencies.list({ id: row.id }) });
   const select = db.prepare(`SELECT ${taskColumns} FROM tasks WHERE id = ? AND ${liveTask}`);
-  const list = db.prepare(`SELECT ${taskColumns} FROM tasks
-    WHERE ${liveTask} AND type_id = coalesce(?, type_id) AND status = coalesce(?, status)
-      AND (? = 0 OR status IN (?, ?)) ORDER BY updated_at DESC, rowid DESC`);
   const insert = db.prepare(`INSERT INTO tasks (id, type_id, title, status, fields, source_url, reason, evidence, created_at, updated_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
   const update = db.prepare(`UPDATE tasks SET title = :title, status = :status, fields = :fields, source_url = :sourceUrl,
@@ -53,8 +50,7 @@ export function createTaskRecords({ db, liveTask, dependencies }: {
   };
   return {
     find,
-    list: ({ typeId, status, inbox }: { typeId?: string; status?: Task['status']; inbox?: boolean }) =>
-      (list.all(typeId ?? null, status ?? null, Number(Boolean(inbox)), ...inboxStatuses) as Row[]).map(read),
+    ...bindTaskLists(db, liveTask, dependencies.waiting),
     get: ({ id }: { id: string }) => {
       const task = find({ id });
       if (!task) throw new Error('This task is unavailable.');
@@ -69,6 +65,34 @@ export function createTaskRecords({ db, liveTask, dependencies }: {
       update.run({ ':title': title, ':status': status, ':fields': JSON.stringify(fields), ':sourceUrl': sourceUrl, ':reason': reason,
         ':evidence': evidence, ':updatedAt': updatedAt, ':browserAccess': browserAccess, ':id': id });
     },
+  };
+}
+
+function bindTaskLists(db: DatabaseSync, liveTask: string, waiting: string) {
+  const where = `WHERE ${liveTask} AND type_id = coalesce(:type, type_id)
+    AND (:status IS NULL OR status = :status)
+    AND (:open = 0 OR status NOT IN ('done', 'skipped', 'submitted'))
+    AND (:inbox = 0 OR status IN ('${inboxStatuses.join("','")}'))
+    AND (:ready IS NULL OR (${waiting}) = :ready)
+    AND (:visible IS NULL OR type_id IN (SELECT value FROM json_each(:visible)))
+    AND id NOT IN (SELECT value FROM json_each(:excluded))`;
+  const count = db.prepare(`SELECT COUNT(*) AS total FROM tasks ${where}`);
+  const list = db.prepare(`SELECT ${taskColumns} FROM tasks ${where} ORDER BY updated_at DESC, rowid DESC LIMIT ? OFFSET ?`);
+  return {
+    readList: (input: TaskQuery, visible: ReadonlySet<string> | undefined, paged: boolean) => {
+      const params = taskListParams(input, visible);
+      const rows = (list.all(params, paged ? input.limit ?? -1 : -1, paged ? input.offset ?? 0 : 0) as Row[]).map((row) => decode({ row }));
+      return { rows, total: paged ? Number(count.get(params)?.total) : rows.length };
+    },
+  };
+}
+
+function taskListParams(input: TaskQuery, visible: ReadonlySet<string> | undefined) {
+  return {
+    ':type': input.typeId ?? null, ':status': input.status === 'open' ? null : input.status ?? null,
+    ':open': Number(input.status === 'open'), ':inbox': Number(Boolean(input.inbox)),
+    ':ready': input.readiness === undefined ? null : Number(input.readiness === 'waiting'),
+    ':visible': visible ? JSON.stringify([...visible]) : null, ':excluded': JSON.stringify(input.excludeIds ?? []),
   };
 }
 

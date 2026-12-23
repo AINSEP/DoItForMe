@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import test, { type TestContext } from 'node:test';
 import { desktopTaskPluginId, desktopTaskState, todoDefinition } from '../action-items/todo.ts';
-import { taskTypeDefinition } from '@difm/contracts';
+import { taskCreateInput, taskTypeDefinition, taskUpdateInput } from '@difm/contracts';
 import { bindTaskQuery } from '../../core/page-query.ts';
 import { bindScheduledPrompt } from '../schedule/run-prompt.ts';
 import { readTaskProgress } from '../task-runner-context.ts';
@@ -175,4 +175,46 @@ test('a scheduled prompt checks prerequisites before dispatch and before creatin
   const [generated] = tasks.list({ query: 'Template' });
   assert.ok(generated && generated.id !== template.id);
   assert.deepEqual(generated.waitsFor, []);
+});
+
+test('dependency limits and duplicate errors apply to create and update', (t) => {
+  const { tasks, create } = fixture(t);
+  const prerequisite = create('Prerequisite');
+  const task = create('Dependent');
+  const dependencyIds = [prerequisite.id, prerequisite.id];
+  const duplicate = { id: task.id, dependencyIds };
+  assert.throws(() => taskCreateInput.parse({ title: 'Dependent', dependencyIds }), /duplicate prerequisite/iu);
+  assert.throws(() => taskUpdateInput.parse(duplicate), /duplicate prerequisite/iu);
+  assert.throws(() => tasks.update({ input: duplicate, actor: 'user' }), /duplicate prerequisite/iu);
+  const oversized = { id: task.id, dependencyIds: Array.from({ length: 51 }, randomUUID) };
+  assert.throws(() => taskUpdateInput.parse(oversized), /at most 50/iu);
+  assert.throws(() => tasks.update({ input: oversized, actor: 'user' }), /at most 50/iu);
+  assert.deepEqual(tasks.detail(task).task, task);
+});
+
+test('a page of twenty tasks loads prerequisites with a constant number of queries', (t) => {
+  const { db, create, open } = fixture(t);
+  const prerequisite = create('Prerequisite');
+  db.exec(`WITH RECURSIVE n(i) AS (VALUES (1) UNION ALL SELECT i + 1 FROM n WHERE i < 1000)
+    INSERT INTO tasks (id, type_id, title, status, fields, created_at, updated_at)
+    SELECT printf('00000000-0000-4000-8000-%012d', i), 'to-do', 'Dependent', 'new', '{}',
+      '2026-12-01T00:00:00Z', '2026-12-01T00:00:00Z' FROM n`);
+  db.prepare(`INSERT INTO task_dependencies SELECT id, ? FROM tasks WHERE title = 'Dependent'`).run(prerequisite.id);
+  let reads = 0;
+  const prepare = db.prepare.bind(db);
+  t.mock.method(db, 'prepare', (sql: string) => {
+    const statement = prepare(sql);
+    const all = statement.all.bind(statement);
+    const get = statement.get.bind(statement);
+    t.mock.method(statement, 'all', (...args: Parameters<typeof all>) => { reads += 1; return all(...args); });
+    t.mock.method(statement, 'get', (...args: Parameters<typeof get>) => { reads += 1; return get(...args); });
+    return statement;
+  });
+  const tasks = open();
+  reads = 0;
+  const { rows, total } = tasks.listPage({ readiness: 'waiting', limit: 20, offset: 20, excludeIds: [prerequisite.id] });
+  assert.equal(total, 1000);
+  assert.equal(rows.length, 20);
+  assert.ok(rows.every(({ waitsFor }) => waitsFor?.[0]?.id === prerequisite.id));
+  assert.ok(reads <= 3, `expected at most three SQL reads, got ${reads}`);
 });

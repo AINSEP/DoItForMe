@@ -167,6 +167,8 @@ export const taskDependencyCopy = {
   add: 'Add prerequisite',
   remove: 'Remove prerequisite',
   search: 'Search tasks',
+  pickerPage: 'Page {page}',
+  atLimit: 'Remove a prerequisite before adding another',
   unavailable: 'Prerequisite unavailable',
   loadError: 'The prerequisite list could not load.',
   noMatches: 'No matching tasks',

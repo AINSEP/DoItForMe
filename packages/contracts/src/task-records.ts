@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { TaskExecution } from './task-execution.ts';
 import { pluginId } from './plugin-id.ts';
 import { browserAccessInput } from './browser-access.js';
-import { taskStatus, todoTypeId } from './tasks.ts';
+import { maxTaskDependencies, taskStatus, todoTypeId } from './tasks.ts';
 
 export const stepState = z.enum(['todo', 'doing', 'waiting-on-you', 'done', 'failed']);
 export const taskFields = z.record(pluginId, z.string().trim().max(4_000));
@@ -16,7 +16,10 @@ const taskValues = z.strictObject({
   title: label, status: taskStatus, fields: taskFields, sourceUrl: url.nullable(),
   reason: text.nullable(), evidence: text.nullable(),
 });
-const dependencyIds = z.array(z.uuid()).optional();
+export const duplicateTaskDependencies = 'Remove duplicate prerequisite IDs.';
+export const tooManyTaskDependencies = 'Choose at most 50 prerequisites.';
+const dependencyIds = z.array(z.uuid()).max(maxTaskDependencies, tooManyTaskDependencies)
+  .refine((ids) => new Set(ids).size === ids.length, duplicateTaskDependencies).optional();
 export const taskDependency = z.strictObject({
   id: z.uuid(), title: z.string().nullable(), status: taskStatus.nullable(),
   unavailable: z.enum(['trash', 'removed', 'purged', 'unavailable']).optional(),
