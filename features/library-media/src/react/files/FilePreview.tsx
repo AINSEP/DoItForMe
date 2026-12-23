@@ -72,6 +72,8 @@ function MediaPreview({ useTHook = useT, entry, ports }: PreviewProps & { useTHo
   const [src, setSrc] = useState('');
   const [error, setError] = useState('');
   const audio = useRef<HTMLAudioElement>(null);
+  const { files } = ports;
+  const readAudio = useCallback(() => files.run({ type: 'preview', key: entry.key }).then((value) => value.bytes), [files, entry.key]);
   useEffect(() => {
     let live = true;
     void libraryActions.run({ type: 'play', id: entry.id }).then((url) => { if (live) setSrc(url); },
@@ -84,7 +86,7 @@ function MediaPreview({ useTHook = useT, entry, ports }: PreviewProps & { useTHo
   return entry.preview === 'audio'
     ? <div className="difm-audio-preview">
       <audio ref={audio} aria-label={t('Audio player')} controls preload="metadata" src={src} onError={failed} />
-      <AudioWaveform key={src} audio={audio} src={src} size={entry.size} />
+      <AudioWaveform key={src} audio={audio} read={readAudio} size={entry.size} />
     </div>
     : <video aria-label={t('Video player')} controls preload="metadata" src={src} onError={failed} />;
 }
