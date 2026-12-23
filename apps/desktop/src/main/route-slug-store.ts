@@ -1,6 +1,7 @@
 import { transaction } from '@difm/storage/transaction';
 import type { DatabaseSync } from 'node:sqlite';
-import { allocateRecordSlug, recordSlugBase } from '@difm/contracts';
+import { recordSlugBase } from '@difm/contracts';
+import { openSlugAllocator, type SlugAllocator } from './route-slug-allocator.ts';
 
 type Change = { seq: number; family: string; id: string; title: string | null; deleted: number };
 type Address = { id: string; slug: string };
@@ -34,22 +35,40 @@ function capture(db: DatabaseSync, { family, table, id = 'id', title, when = '1'
   db.prepare('INSERT INTO route_slug_sources VALUES (?)').run(family);
 }
 
-function applyChange(db: DatabaseSync, { family, id, title, deleted }: Omit<Change, 'seq'>) {
-  const current = db.prepare('SELECT slug, base FROM route_record_slugs WHERE family = ? AND id = ?').get(family, id);
-  const base = recordSlugBase(title, family.split(':')[0]!);
-  if (current?.base === base && !deleted) return;
+function slugWriter(db: DatabaseSync) {
+  const allocator = openSlugAllocator(db);
+  const current = db.prepare('SELECT slug, base FROM route_record_slugs WHERE family = ? AND id = ?');
   const reserve = db.prepare('INSERT OR IGNORE INTO route_slug_aliases VALUES (?, ?, ?)');
-  if (current) reserve.run(family, current.slug!, id);
-  if (deleted) {
-    db.prepare('DELETE FROM route_record_slugs WHERE family = ? AND id = ?').run(family, id);
-    return;
-  }
-  const occupied = db.prepare(`SELECT 1 FROM route_record_slugs WHERE family = ? AND slug = ? AND id != ?
-    UNION ALL SELECT 1 FROM route_slug_aliases WHERE family = ? AND slug = ? AND id != ?`);
-  const slug = allocateRecordSlug(title, family.split(':')[0]!, (key) => Boolean(occupied.get(family, key, id, family, key, id)));
-  db.prepare(`INSERT INTO route_record_slugs VALUES (?, ?, ?, ?)
-    ON CONFLICT(family,id) DO UPDATE SET slug = excluded.slug, base = excluded.base`).run(family, id, slug, base);
+  const remove = db.prepare('DELETE FROM route_record_slugs WHERE family = ? AND id = ?');
+  const save = db.prepare(`INSERT INTO route_record_slugs VALUES (?, ?, ?, ?)
+    ON CONFLICT(family,id) DO UPDATE SET slug = excluded.slug, base = excluded.base`);
+  const apply = ({ family, id, title, deleted }: Omit<Change, 'seq'>) => {
+    const row = current.get(family, id) as { slug: string; base: string } | undefined;
+    const base = recordSlugBase(title, family.split(':')[0]!);
+    if (row?.base === base && !deleted) return;
+    if (row) reserve.run(family, row.slug, id);
+    if (deleted) { remove.run(family, id); return; }
+    save.run(family, id, allocator.allocate({ family, id, base }), base);
+  };
+  return { apply, write: (work: () => void) => writeSlugs({ db, allocator, work }) };
 }
+
+function writeSlugs({ db, allocator, work }: { db: DatabaseSync; allocator: SlugAllocator; work: () => void }) {
+  try { transaction(db, work); }
+  catch (error) {
+    // A rolled-back write frees the numbers the allocator counted as taken.
+    allocator.forget();
+    throw error;
+  }
+}
+
+// One indexed search per way of naming a record: a single OR condition reads every record of the family.
+const addressQuery = `SELECT id, slug FROM (
+  SELECT id, slug, 0 AS rank FROM route_record_slugs WHERE family = ? AND id = ?
+  UNION ALL SELECT id, slug, 1 FROM route_record_slugs WHERE family = ? AND slug = ?
+  UNION ALL SELECT r.id, r.slug, 1 FROM route_slug_aliases AS a
+    JOIN route_record_slugs AS r ON r.family = a.family AND r.id = a.id WHERE a.family = ? AND a.slug = ?
+) ORDER BY rank LIMIT 1`;
 
 export function openRouteSlugStore(db: DatabaseSync, sources: readonly SlugSource[],
   { captureChildren, slugTitle }: { captureChildren?: (db: DatabaseSync) => void; slugTitle?: SlugTitle } = {}) {
@@ -60,27 +79,27 @@ export function openRouteSlugStore(db: DatabaseSync, sources: readonly SlugSourc
     captureChildren?.(db);
   });
   const next = db.prepare('SELECT seq,family,id,title,deleted FROM route_slug_changes ORDER BY seq');
+  const writer = slugWriter(db);
+  const applied = db.prepare('DELETE FROM route_slug_changes WHERE seq <= ?');
   const flush = () => {
     const changes = next.all() as Change[];
     if (!changes.length) return;
-    transaction(db, () => {
-      for (const change of changes) applyChange(db, readable(change));
-      db.prepare('DELETE FROM route_slug_changes WHERE seq <= ?').run(changes.at(-1)!.seq);
+    writer.write(() => {
+      for (const change of changes) writer.apply(readable(change));
+      applied.run(changes.at(-1)!.seq);
     });
   };
-  const lookup = db.prepare(`SELECT id,slug FROM route_record_slugs WHERE family = ? AND
-    (id = ? OR slug = ? OR id = (SELECT id FROM route_slug_aliases WHERE family = ? AND slug = ?))
-    ORDER BY id = ? DESC LIMIT 1`);
+  const lookup = db.prepare(addressQuery);
   flush();
   return {
     observe: (family: string, records: readonly { id: string; title: string | null }[]) => {
-      transaction(db, () => {
-        for (const record of records) applyChange(db, readable({ family, ...record, deleted: 0 }));
+      writer.write(() => {
+        for (const record of records) writer.apply(readable({ family, ...record, deleted: 0 }));
       });
     },
     lookup: (family: string, address: string) => {
       flush();
-      const row = lookup.get(family, address, address, family, address, address) as Address | undefined;
+      const row = lookup.get(family, address, family, address, family, address) as Address | undefined;
       return row && { ...row };
     },
   };
