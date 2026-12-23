@@ -1,5 +1,5 @@
 import { slideSize } from '@difm/contracts';
-import type { OpenSlideCapture } from '@difm/documents';
+import type { OpenSlideCapture } from '@jini-ai/office/slides';
 import { createElectronSlideCapture } from '@jini-ai/office/slides/capture-electron';
 import { bindSlideScreenshot, slideReady } from './screenshot-port.ts';
 

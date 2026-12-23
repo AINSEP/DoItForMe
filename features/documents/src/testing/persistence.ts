@@ -4,7 +4,7 @@ import type { PdfSigningDraft } from '@difm/contracts';
 import type { PdfSignatureAppearance } from '@difm/pdf';
 import { signingStore } from '../adapters/pdf/signing-store.js';
 import { openSlideMarkups } from '../adapters/slides/markups.js';
-import type { SlideMarkups } from '../core/slide-markups.js';
+import type { SlideMarkups } from '@jini-ai/office/slides';
 
 type SigningStore = ReturnType<typeof signingStore>;
 type Fixture<Storage> = { storage: Storage; close?: () => void };

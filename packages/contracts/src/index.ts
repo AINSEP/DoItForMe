@@ -112,7 +112,6 @@ export type { TasksBridge } from './task-bridge.ts';
 
 export * from './document-style.ts';
 export * from './slides.ts';
-export * from './slide-html.ts';
 export * from './documents-pdf.ts';
 export * from './documents-sheets.ts';
 export * from './trash.ts';

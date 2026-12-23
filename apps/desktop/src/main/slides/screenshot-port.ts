@@ -1,5 +1,5 @@
 import { slideSize } from '@difm/contracts';
-import type { SlideCapture } from '@difm/documents';
+import type { SlideCapture } from '@jini-ai/office/slides';
 import { ToolInputError } from '@jini-ai/core';
 
 export const slideReady = 'Promise.race([Promise.all([document.fonts.ready,...Array.from(document.images, i => i.decode().catch(() => {}))]),new Promise(r => setTimeout(r,5000))]).then(() => true)';

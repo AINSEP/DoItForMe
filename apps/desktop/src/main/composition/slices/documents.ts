@@ -4,7 +4,9 @@ import { CommandRefusal } from '@difm/commands';
 import { startLocalOcr } from '@difm/library-media/adapters';
 import { deckChannels, deckRequest, PDF_CHANNELS, SHEETS_CHANNEL } from '@difm/contracts';
 import { type DesktopSheets, type DocumentFailure, type PdfPageReader, type PdfSigningService, type Presentations } from '@difm/documents';
-import { compileSlideCss, createPdfSigning, createPdfPageReader, createSlideDocuments, createSlideRenderer, readPresentation, openSlideDecks, openSlideMarkups } from '@difm/documents/adapters';
+import { compileSlideCss } from '@jini-ai/office/slides/html';
+import { createSlideRenderer } from '@jini-ai/office/slides/pptx';
+import { createPdfSigning, createPdfPageReader, createSlideDocuments, readPresentation, openSlideDecks, openSlideMarkups } from '@difm/documents/adapters';
 import { allowChatPdf, buildSheetTools, registerDeckCommands, registerLocalSheetCommands, registerPdfAgentCommands,
   registerPdfCommands, registerSlideReview, sheetRequest, type PdfCommandPorts } from '@difm/documents/tools';
 import type { DatabaseSync } from 'node:sqlite';

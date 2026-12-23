@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import JSZip from 'jszip';
 import type { SlideDeck } from '@difm/contracts';
-import { createSlideRenderer } from '../adapters/slides/render.js';
+import { slideTextScript } from '@jini-ai/office/slides/capture';
+import { createElectronSlideCapture } from '@jini-ai/office/slides/capture-electron';
+import { createSlideRenderer } from '@jini-ai/office/slides/pptx';
 import { createSlideCaptureDouble } from './index.js';
 
 const png = Buffer.from(
@@ -28,15 +30,35 @@ test('a designed slide exports to PowerPoint with its text editable over the pic
   assert.equal(double.calls.filter((call) => call === 'close').length, 1);
 });
 
-for (const operation of ['load', 'separateText', 'captureScreenshot'] as const) {
+type Operation = 'load' | 'read-text' | 'screenshot';
+
+/** A window whose chosen step never answers. */
+function hangingWindow(operation: Operation, closed: string[]) {
+  const never = () => new Promise<never>(() => {});
+  return class {
+    destroyed = false;
+    debugger = { attach: () => {}, detach: () => {}, isAttached: () => false,
+      sendCommand: () => operation === 'screenshot' ? never() : Promise.resolve({ data: png.toString('base64') }) };
+    webContents = {
+      debugger: this.debugger, setWindowOpenHandler: () => {}, on: () => {}, setZoomFactor: () => {},
+      session: { setPermissionRequestHandler: () => {}, setPermissionCheckHandler: () => {}, webRequest: { onBeforeRequest: () => {} } },
+      executeJavaScript: (code: string) => operation === 'read-text' && code === slideTextScript ? never() : Promise.resolve(true),
+      printToPDF: never,
+    };
+    loadURL = () => operation === 'load' ? never() : Promise.resolve();
+    setContentSize = () => {};
+    isDestroyed = () => this.destroyed;
+    destroy = () => { this.destroyed = true; closed.push('close'); };
+  };
+}
+
+for (const operation of ['load', 'read-text', 'screenshot'] as const) {
   test(`a PowerPoint export stops with a clear message when ${operation} never answers`, async () => {
-    const double = createSlideCaptureDouble({ png, pdf: new Uint8Array() });
-    const renderer = createSlideRenderer({ timeoutMs: 20, open: async (input) => ({
-      ...await double.open(input),
-      separateText: async () => ({ pictureText: true, boxes: [] }),
-      [operation]: () => new Promise<never>(() => {}),
-    }) });
-    await assert.rejects(renderer.render(deck, async () => '<p>slide</p>', 'pptx', 0), /took longer than 0\.02 seconds/u);
-    assert.equal(double.calls.filter((call) => call === 'close').length, 1);
+    const closed: string[] = [];
+    const Window = hangingWindow(operation, closed) as unknown as Parameters<typeof createElectronSlideCapture>[0];
+    const renderer = createSlideRenderer({ open: createElectronSlideCapture(Window, { timeoutMs: 20 }) });
+    await assert.rejects(renderer.render(deck, async () => '<p>slide</p>', 'pptx', 0),
+      { message: `Slide capture step "${operation}" on slide 1 timed out after 20 ms.` });
+    assert.deepEqual(closed, ['close']);
   });
 }

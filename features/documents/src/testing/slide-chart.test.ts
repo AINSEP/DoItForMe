@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { pointsFrom } from '../core/slide-chart.js';
+import { pointsFrom } from '@jini-ai/office/slides';
 
 const chart = (values: string[]) => pointsFrom({
   rows: values.length, columns: 2,

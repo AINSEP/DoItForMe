@@ -1168,6 +1168,9 @@ importers:
       '@jini-ai/diagnostics':
         specifier: 0.7.49
         version: 0.7.49(kysely@0.29.9)
+      '@jini-ai/office':
+        specifier: 0.7.49
+        version: 0.7.49(db8d6f154aae0e5ab63680c0e5158363)
       '@jini-ai/protocol':
         specifier: 0.7.49
         version: 0.7.49
@@ -1177,6 +1180,10 @@ importers:
       zod:
         specifier: 4.6.7
         version: 4.6.7
+    devDependencies:
+      parse5:
+        specifier: 8.0.1
+        version: 8.0.1
 
   packages/editor:
     dependencies:
