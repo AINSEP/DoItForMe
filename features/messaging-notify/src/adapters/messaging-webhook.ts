@@ -8,7 +8,7 @@ type Incoming = {
 
 export type WebhookListener = (input: {
   port: number; active: () => boolean; signal: AbortSignal;
-  dispatch: (request: Incoming) => Promise<WebhookResponse>;
+  dispatch: (request: Incoming) => Promise<{ status: number; body?: string }>;
   report: (operation: 'receive' | 'listen', error: unknown) => void;
 }) => { problem: () => string | null; stop: () => void; drain: () => Promise<void> };
 
@@ -18,15 +18,15 @@ type ListenerPorts = {
   receive: (input: { request: WebhookRequest; signal: AbortSignal }) => Promise<WebhookResponse>;
 };
 
-function readRequest(incoming: Incoming, signatureHeader: string) {
+async function readRequest(incoming: Incoming, signatureHeader: string): Promise<WebhookRequest | WebhookResponse> {
   if (incoming.method === 'GET') {
     if (incoming.url.search.length > 1024) return { status: 400 } as const;
     return { method: 'GET', query: incoming.url.search } as const;
   }
   const signature = incoming.header(signatureHeader);
   if (typeof signature !== 'string' || signature.length > 256) return { status: 403 } as const;
-  return incoming.readBody().then((body) => body === undefined ? { status: 413 } as const
-    : { method: 'POST', body: Buffer.from(body).toString('base64'), signature } as const);
+  const body = await incoming.readBody();
+  return body === undefined ? { status: 413 } : { method: 'POST', body: Buffer.from(body).toString('base64'), signature };
 }
 
 function bindMinuteLimit() {
