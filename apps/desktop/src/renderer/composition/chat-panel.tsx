@@ -20,6 +20,7 @@ import { ChatSkillMark as SkillMark } from './chat-skill-feedback.tsx';
 import { DesktopChatSurfaces } from './chat-surfaces.tsx';
 import { ChatMemoryReceipt } from './chat-memory-receipt.tsx';
 import { useChatAudio } from './chat-audio.tsx';
+import { useSkillGroupDiscovery } from './skill-groups.ts';
 
 function ChatSkillMark(props: Omit<Parameters<typeof SkillMark>[0], 'bridge'>) {
   return <SkillMark {...props} bridge={readBridge({ win: window })?.skills} />;
@@ -29,7 +30,7 @@ const ui: ChatPanelUi<ChatBridge, MeetingReviewDraft> = {
   readContext: currentAssistantContext, followAnchor: followExternalAnchor,
   openPage: (id) => { location.hash = `/${id}`; }, useNarrow: () => useNarrowWindow({ below: DRAWER_BELOW }),
   useMeetingReview: useMeetingReviewDraft, useAttachmentAccess: useBoundAttachmentAccess, useAgentPluginExclusions: useBoundPluginExclusions,
-  createTransport: createChatTransport,
+  createTransport: createChatTransport, useSkillGroupDiscovery,
   AssistantHeader, ChatHistory, ChatApprovalNotice, ChatProgressLine, ChatQueueBoundary, ChatQueueFooter,
   ChatReferencePicker, ChatRetry, ChatSkillMark, ChatMemoryReceipt, DesktopChatSurfaces,
 };

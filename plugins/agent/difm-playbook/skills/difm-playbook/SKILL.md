@@ -19,6 +19,8 @@ For watches, new-post alerts and desktop banner permissions, load `references/wa
 
 Use typed commands and verify the resulting records before reporting success. A route change does not imply a write. Read the current revision again after a write or a correction. When a review or approval appears, the owner decides. Continue independent steps after a decline and say what remains pending. Use the requested visible page at the end and check its context.
 
+Use skill.group.list to find skill groups and their members, skill.group.save to create or edit one, and skill.group.delete to request removal. The composer offers each group as a slash command.
+
 After moving something to Trash, stay on the current page. Do not open Trash unless asked. Use a read tool if you need to verify the move.
 
 En el panel lateral, consulta primero `get_page_context`. Para ayuda en español, carga la referencia de la página con `plugin.load`. Comprueba los cambios y respeta las decisiones de aprobación del usuario.

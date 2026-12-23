@@ -2937,7 +2937,7 @@
       ]
     },
     "route /learning": {
-      "note": "Chat reads the feed, undoes or edits entries and decides Needs review items.",
+      "note": "Chat reads the feed, including the Tidy-up view with kind curator, undoes or edits entries and decides Needs review items.",
       "tools": [
         "learning.feed",
         "learning.get",
@@ -3483,12 +3483,30 @@
       "reason": "transport",
       "note": "Legacy alias for a Library item deep link."
     },
+    "dialog features/extensions/src/react/skills/SkillGroups.tsx#GroupEditor": {
+      "tools": ["skill.group.list", "skill.group.save"]
+    },
+    "dialog features/extensions/src/react/skills/SkillGroups.tsx#GroupDelete": {
+      "tools": ["skill.group.delete"]
+    },
+    "ipc difm:commands:invoke/skill.group.list": {
+      "tools": ["skill.group.list"]
+    },
+    "ipc difm:commands:invoke/skill.group.save": {
+      "tools": ["skill.group.save"]
+    },
+    "ipc difm:commands:invoke/skill.group.delete": {
+      "tools": ["skill.group.delete"]
+    },
     "route /skills": {
-      "note": "Reads skills for enabled plugins.",
+      "note": "Reads enabled skills and manages skill groups.",
       "tools": [
         "read_installed_plugin",
         "skill.learned",
-        "skill.read"
+        "skill.read",
+        "skill.group.list",
+        "skill.group.save",
+        "skill.group.delete"
       ]
     },
     "route /skills?tab=add": {

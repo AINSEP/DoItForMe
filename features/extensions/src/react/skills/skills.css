@@ -15,3 +15,28 @@
 .difm-skill-diff span[data-change="add"] { background: color-mix(in srgb, var(--success) 21%, transparent); }
 .difm-skill-diff span[data-change="remove"] { background: color-mix(in srgb, var(--danger) 21%, transparent); }
 .difm-skill-row > div { min-width: 0; overflow-wrap: anywhere; }
+
+.difm-skill-group-editor,
+.difm-skill-group-editor > label,
+.difm-skill-group-members {
+  display: grid;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.difm-skill-group-members {
+  max-block-size: 40vh;
+  overflow: auto;
+}
+
+.difm-skill-group-members label {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  overflow-wrap: anywhere;
+}
+
+.difm-skill-groups .difm-skill-row {
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}

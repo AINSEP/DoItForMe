@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import type { LearningEvent, LearningFeedPage, LearningSettingsState } from '@difm/contracts/learning';
 
-export type LearningTab = 'needs-review' | 'feed';
+export type LearningTab = 'needs-review' | 'feed' | 'tidy-up';
 
 /** The commands the page uses. The desktop renderer binds these to the same registry commands the assistant calls. */
 export type LearningCommands = {
-  feed: (input: { status?: LearningEvent['status']; query?: string; offset?: number }) => Promise<LearningFeedPage>;
+  feed: (input: { status?: LearningEvent['status']; kind?: LearningEvent['kind']; query?: string; offset?: number }) => Promise<LearningFeedPage>;
   undo: (input: { id: string }) => Promise<LearningEvent>;
   undoGroup: (input: { id: string }) => Promise<{ undone: number }>;
   edit: (input: { id: string; text: string }) => Promise<LearningEvent>;
@@ -20,16 +20,16 @@ const message = (error: unknown) => error instanceof Error ? error.message
   .replace(/^Cannot run operation learning\.[\w.]+\. /u, '') : 'That did not work.';
 
 function useFeed({ commands, tab, query, offset, revision }: { commands: LearningCommands; tab: LearningTab; query: string; offset: number; revision: number }) {
-  const [page, setPage] = useState<LearningFeedPage>();
+  const [result, setResult] = useState<{ tab: LearningTab; page: LearningFeedPage }>();
   const [error, setError] = useState('');
   useEffect(() => {
     let active = true;
-    commands.feed({ status: tab === 'needs-review' ? 'pending' : undefined, query: query || undefined, offset }).then((next) => {
-      if (active) { setPage(next); setError(''); }
+    commands.feed({ status: tab === 'needs-review' ? 'pending' : undefined, kind: tab === 'tidy-up' ? 'curator' : undefined, query: query || undefined, offset }).then((next) => {
+      if (active) { setResult({ tab, page: next }); setError(''); }
     }, (failure: unknown) => { if (active) setError(message(failure)); });
     return () => { active = false; };
   }, [commands, tab, query, offset, revision]);
-  return { page, error };
+  return { page: result?.tab === tab ? result.page : undefined, error };
 }
 
 export function useLearningView({ commands }: { commands: LearningCommands }) {

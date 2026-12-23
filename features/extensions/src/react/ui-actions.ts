@@ -1,3 +1,4 @@
+import type { SkillGroup, SkillGroupInventory, SkillGroupSave } from '@difm/contracts';
 import type { ActionModesBridge, ComputerUseBridge, ConnectorSearchResult, ExternalMcpBridge, PluginBridge, SkillsBridge } from '@difm/contracts';
 
 export interface PackageActions extends Pick<PluginBridge, 'list' | 'onChanged' | 'searchCatalog' | 'preview' | 'previewBundled'> {
@@ -29,3 +30,10 @@ export interface IntegrationActions extends Pick<ExternalMcpBridge, 'list'> {
 export type ActionModeActions = Pick<ActionModesBridge, 'onChanged'> & { run: ActionModesBridge['request'] };
 export type ComputerActions = Pick<ComputerUseBridge, 'onChanged'> & { run: ComputerUseBridge['request'] };
 export type SkillReviewActions = Pick<SkillsBridge, 'onChanged'> & { run: SkillsBridge['request'] };
+
+export type SkillGroupActions = {
+  list: () => Promise<SkillGroupInventory>;
+  save: (input: SkillGroupSave) => Promise<SkillGroup>;
+  remove: (id: string) => Promise<{ id: string }>;
+  subscribe: (listener: () => void) => () => void;
+};

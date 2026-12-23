@@ -37,6 +37,8 @@ import type { GoalView, goalClaimInput, goalGetInput, goalIdInput, goalListInput
 import type { learningDecideInput, learningEditInput, learningEventId, learningFeedInput, learningSettingsUpdate, LearningEvent, LearningFeedPage, LearningSettingsState } from './learning.ts';
 import type { LoginRedactResult, loginRedact, secretRedact } from './secrets.ts';
 
+import type { SkillGroup, SkillGroupInventory, SkillGroupSave } from './skill-groups.ts';
+
 export { editorExportInput };
 export const assistantMove = z.strictObject({ corner: assistantCorner });
 
@@ -81,6 +83,9 @@ type RendererCommands = {
   'deck.save_markup': [z.input<typeof deckMarkupSave>, { saved: true }];
   'dashboard.get': [z.input<typeof dashboardInput>, DashboardSummary];
   'memory.summary': [Record<string, never>, MemoryRecallSummary];
+  'skill.group.list': [Record<string, never>, SkillGroupInventory];
+  'skill.group.save': [SkillGroupSave, SkillGroup];
+  'skill.group.delete': [{ id: string }, { id: string }];
   'learning.feed': [z.input<typeof learningFeedInput>, LearningFeedPage];
   'learning.get': [z.input<typeof learningEventId>, LearningEvent];
   'learning.undo': [z.input<typeof learningEventId>, LearningEvent];
@@ -233,6 +238,9 @@ export const rendererCommandId = z.enum({
   'deck.save_markup': 'deck.save_markup',
   'dashboard.get': 'dashboard.get',
   'memory.summary': 'memory.summary',
+  'skill.group.list': 'skill.group.list',
+  'skill.group.save': 'skill.group.save',
+  'skill.group.delete': 'skill.group.delete',
   'learning.feed': 'learning.feed',
   'learning.get': 'learning.get',
   'learning.undo': 'learning.undo',
