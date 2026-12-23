@@ -40,7 +40,13 @@ function records(db: DatabaseSync) {
   const byId = db.prepare('SELECT * FROM office_items WHERE id=?');
   const byKey = db.prepare('SELECT * FROM office_items WHERE resource=?');
   const insert = db.prepare('INSERT OR IGNORE INTO office_items (id,kind,title,resource,reference,quick_note,updated) VALUES (?,?,?,?,?,?,?)');
-  const find = (id: string) => byId.get(id) as Row | undefined;
+  const noteTitle = db.prepare('SELECT title FROM notes WHERE id=?');
+  // A quick note can be renamed on the Notes page, which leaves the title stored here behind.
+  const find = (id: string) => {
+    const row = byId.get(id) as Row | undefined;
+    const note = row?.quick_note ? noteTitle.get(id) as { title: string } | undefined : undefined;
+    return row && note ? { ...row, title: note.title.slice(0, 120) } : row;
+  };
   const get = (id: string) => {
     const row = find(id);
     if (!row) throw new Error('This Office item is unavailable.');
@@ -112,7 +118,7 @@ function lifecycle<S extends Sheet>(ports: Ports<S>, record: ReturnType<typeof r
     if (row.revision !== input.revision) throw new StaleInverseError('This item changed. Refresh its details and try again.');
     const title = input.type === 'rename' ? input.title : row.title;
     const trash = input.type === 'trash' ? Number(input.trashed) : row.trashed;
-    noteName(ports, row, title);
+    if (input.type === 'rename') noteName(ports, row, title);
     const result = db.prepare('UPDATE office_items SET title=?,trashed=?,revision=revision+1,updated=? WHERE id=? AND revision=?')
       .run(title, trash, Date.now(), row.id, row.revision);
     if (!result.changes) throw new StaleInverseError('This item changed. Refresh its details and try again.');

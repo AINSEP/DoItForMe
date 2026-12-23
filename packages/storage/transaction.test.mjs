@@ -53,19 +53,25 @@ test('reports the work and rollback errors together', (t) => {
   const { db, add } = open(t);
   const cleanup = new Error('rollback failed');
   const work = new Error('work failed');
+  let workFailed = false;
+  const refused = [];
   const connection = {
     get isTransaction() { return db.isTransaction; },
     exec(sql) {
-      if (sql === 'ROLLBACK') throw cleanup;
-      return db.exec(sql);
+      if (!workFailed) return db.exec(sql);
+      refused.push(sql);
+      throw cleanup;
     },
   };
   assert.throws(() => transaction(connection, () => {
     add('uncommitted');
+    workFailed = true;
     throw work;
   }), (error) => {
     assert.ok(error instanceof AggregateError);
     assert.deepEqual(error.errors, [work, cleanup]);
     return true;
   });
+  assert.equal(refused.length, 1);
+  assert.match(refused[0], /^rollback$/iu);
 });

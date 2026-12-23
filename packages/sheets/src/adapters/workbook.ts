@@ -166,26 +166,3 @@ export function applyNumberFormat(document: SheetDocument, name: string, range: 
   formatGridCells(tab, grid.styles, range, pattern);
   return { ...document, grid: JSON.stringify(grid) };
 }
-
-export type NumberFormat = { row: number; column: number; pattern: string };
-
-function formatPattern(cell: ICellData | undefined, styles: Partial<IWorkbookData>['styles']) {
-  const style = cell?.s;
-  return (typeof style === 'string' ? styles?.[style] : style)?.n?.pattern;
-}
-
-export function numberFormats(document: SheetDocument) {
-  const grid = workbookGrid(document.grid);
-  const formats = new Map<string, NumberFormat[]>();
-  for (const [index, tab] of document.worksheets.entries()) {
-    const id = worksheetId(tab.name, index, grid);
-    const data = grid.sheets?.[id]?.cellData;
-    if (!data) continue;
-    const cells = tab.cells.flatMap(({ row, column }) => {
-      const pattern = formatPattern(data[row]?.[column], grid.styles);
-      return pattern ? [{ row, column, pattern }] : [];
-    });
-    if (cells.length) formats.set(tab.name, cells);
-  }
-  return formats;
-}

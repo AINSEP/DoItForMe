@@ -4,7 +4,7 @@ import path from 'node:path';
 import { wireRouteAddresses } from './transport/route-addresses.ts';
 import type { ChatDelivery } from '../../contracts/chat-delivery.ts';
 import { userCall } from '../commands/service.ts';
-import { bindServiceShutdown } from './lifecycle.ts';
+import { bindServiceLifecycle, bindServiceShutdown } from './lifecycle.ts';
 import { stageChat } from './chat-runtime.ts';
 import { slices } from './manifest.ts';
 import { bindTasksChat } from './bridges/tasks-chat.ts';
@@ -98,28 +98,18 @@ export async function startServices(input: ServicePorts): Promise<CompositionSer
   { registry, ipcMain, assertSender, trash, values, changed: trashChanged, cleanup, logger, historyReady, report: diagnostics.record },
   [eventLinks.close, audio.stop, detachReaders, () => recording?.close(), commands.close, closeLogins, () => computer.close(), () => integrations.modes.close()]);
   await startWorkspaceChat(startChat, { db, file, chatDb: chats.db, chatFile: path.join(userData, 'chats.db'), commands, ipcMain, assertSender, pendingApproval: () => chat.pendingApproval() });
-  return publishServices(ports, { chat, commands, db, chatDb: chats.db, schedules, notifications }, { closeWindow: bindWindowClose(audio.closeWindow, () => values.read({ key: 'stopOnExit' }) === true ? chat.stopAppRuns() : undefined, recording), stickyDesktop: bindStickyDesktop(notes.stickies, integrations.locale, registry), widgetFrame: views.widgetFrame, close });
+  return publishServices(ports, { chat, commands, db, chatDb: chats.db, schedules, notifications }, { stickyDesktop: bindStickyDesktop(notes.stickies, integrations.locale, registry), widgetFrame: views.widgetFrame }, [close, audio.closeWindow, () => values.read({ key: 'stopOnExit' }) === true ? chat.stopAppRuns() : undefined, recording]);
 }
 
 function publishServices(ports: Pick<ServicePorts, 'bindEvalWorkspace'>, workspace: Parameters<typeof bindEvalWorkspace>[0],
-  services: Omit<CompositionServices, 'chat'>): CompositionServices {
+  services: Pick<CompositionServices, 'stickyDesktop' | 'widgetFrame'>, lifecycle: Parameters<typeof bindServiceLifecycle>): CompositionServices {
   ports.bindEvalWorkspace?.(bindEvalWorkspace(workspace));
-  return { chat: workspace.chat, ...services };
+  return { chat: workspace.chat, ...services, ...bindServiceLifecycle(...lifecycle) };
 }
 
 async function startWorkspaceChat(startChat: () => void, routes: Parameters<typeof wireRouteAddresses>[0]) {
   await wireRouteAddresses(routes);
   startChat();
-}
-
-function bindWindowClose(closeAudio: (contents: WebContents) => void, stopChat: () => Promise<unknown> | undefined,
-  recording?: Pick<CompositionServices, 'closeWindow'>): CompositionServices['closeWindow'] {
-  return (contents) => {
-    closeAudio(contents);
-    const chat = stopChat();
-    const capture = recording?.closeWindow(contents);
-    return chat ? Promise.all([chat, capture]) : capture;
-  };
 }
 
 function bindStickyDesktop(store: CompositionServices['stickyDesktop']['store'], locale: () => string, registry: ReturnType<typeof bindCommands>['registry']) {
@@ -152,8 +142,7 @@ function bindShutdown(
   const close = bindServiceShutdown(resources);
   const stopTrash = slices.admin.wireTrashMaintenance(trash);
   const stops = [...detach, stopTrash, trash.cleanup, close];
-  let closing: Promise<void> | undefined;
-  return () => closing ??= (async () => {
+  return async () => {
     for (const stop of stops) await stop();
-  })();
+  };
 }

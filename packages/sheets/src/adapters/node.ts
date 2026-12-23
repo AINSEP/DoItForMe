@@ -1,7 +1,7 @@
 import { sheetLimits } from '../limits.js';
 import type { SheetCodec, SheetEdit } from '../ports.js';
 import { encodeResult, readCsv, saveCsv } from './csv.js';
-import { readXlsx, saveXlsx } from './xlsx.js';
+import { readXlsx, readXlsxGrid, saveXlsx } from './xlsx.js';
 
 export { writeSheetRows } from './xlsx.js';
 export { createDuckDbAnalysis } from './duckdb.js';
@@ -41,6 +41,10 @@ export function createNodeSheetCodec(_input: Record<string, never>): SheetCodec 
       if (input.format === 'csv') return [readCsv(input)];
       return readXlsx(input);
     },
+    grid: async (input) => {
+      checkBytes(input);
+      return input.format === 'xlsx' ? readXlsxGrid(input) : undefined;
+    },
     save: async (input) => {
       checkBytes(input);
       checkEdits(input);
@@ -59,4 +63,4 @@ export { calculateWorkbook, withSheetEngine } from './calculate.js';
 export { exportCsv } from './csv.js';
 export { exportXlsx } from './xlsx.js';
 
-export { applyNumberFormat, captureWorkbook, numberFormats, restoreWorkbook } from './workbook.js';
+export { applyNumberFormat, captureWorkbook, restoreWorkbook } from './workbook.js';

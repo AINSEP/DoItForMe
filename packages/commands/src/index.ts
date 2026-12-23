@@ -6,6 +6,8 @@ export { revisionBinding } from './revision-reader.js';
 export { agentDestructive, trashReview, undoTrashReview } from './trash-review.js';
 import { CommandPreflightRefusal, CommandRefusal, type RunCommandOperation } from './failures.js';
 export { CommandPreflightRefusal, CommandRefusal, type CommandCallerLabels, type CommandRefusalCode, type RunCommandOperation } from './failures.js';
+import { projectUndoRevisions, StaleInverseError } from './inverse-revisions.js';
+export { revisionedInverses, StaleInverseError } from './inverse-revisions.js';
 import { minimalExample } from './examples.js';
 export { jsonResult, jsonOutput, withCommandUndo, recordedInverse, trashingInverse } from './output.js';
 
@@ -96,12 +98,16 @@ type ApprovalDelegation<C extends Caller> = true | ((caller: C) => boolean);
 
 type SerializeCommand = <T>(run: () => Promise<T>) => Promise<T>;
 
+type PlannedEffect<O extends z.ZodType> = {
+  risk: Risk;
+  approval?: () => ApprovalPreview;
+  apply: () => z.input<O> | Promise<z.input<O>>;
+};
+
 type CommandSpec<C extends Caller, I extends z.ZodType, O extends z.ZodType> = {
   id: string; description: string; risk: Risk;
   input: I; output: O;
   inputSchema?: Schema; outputSchema?: Schema; usageNotes?: string; uiOnly?: boolean; humanStep?: HumanStep; example?: z.input<I>; background?: boolean; guidanceCapabilities?: readonly string[];
-  /** Use reviewed target IDs for actions whose targets are resolved from changing application state. */
-  apply: (input: z.output<I>, caller: C, reviewedTargets?: readonly Target[]) => z.input<O> | Promise<z.input<O>>;
   inverse?: (input: z.output<I>, caller: C) => (output: z.output<O>, raw: z.input<O>) => Inverse | undefined;
   approvalBinding?: ApprovalBinding<C>;
   serialize?: SerializeCommand;
@@ -116,25 +122,43 @@ type CommandSpec<C extends Caller, I extends z.ZodType, O extends z.ZodType> = {
   agentNeedsPerson?: true | ((input: z.output<I>) => boolean);
   handlesApproval?: ApprovalDelegation<C>;
   localRiskFor?: (input: z.output<I>, caller: C) => Exclude<Risk, 'external' | 'destructive'>;
-};
+} & ({
+  /** Use reviewed target IDs for actions whose targets are resolved from changing application state. */
+  apply: (input: z.output<I>, caller: C, reviewedTargets?: readonly Target[]) => z.input<O> | Promise<z.input<O>>;
+  plan?: never;
+} | {
+  /** Plan cards and effects from the same state at preparation time. */
+  plan: (input: z.output<I>, caller: C) => PlannedEffect<O>;
+  apply?: never;
+});
 
 function prepareCommand<C extends Caller, I extends z.ZodType, O extends z.ZodType>(spec: CommandSpec<C, I, O>, raw: unknown, caller: C): ReturnType<Command<C>['prepare']> {
   let input = parseInput(spec.input, raw);
+  const plan = spec.plan?.(input, caller);
+  const approval = plan?.approval ?? (spec.approval && (() => spec.approval!(input, caller)));
   return {
-    risk: spec.riskFor?.(input, caller) ?? spec.localRiskFor?.(input, caller) ?? spec.risk,
+    risk: plan?.risk ?? commandRisk(spec, input, caller),
     serialize: spec.serialize,
     approvalDetails: spec.approvalDetails ? () => spec.approvalDetails!(input, caller) : undefined,
     selectBrowserAccess: spec.selectBrowserAccess ? (value) => { input = parseInput(spec.input, spec.selectBrowserAccess!(input, value, caller)); } : undefined,
     needsApprovalForInput: typeof spec.agentNeedsPerson === 'function' && spec.agentNeedsPerson(input),
     requiresRendererApproval: spec.requiresRendererApproval,
-    ...(spec.approval ? { approval: () => spec.approval!(input, caller) } : {}),
+    approval,
     apply: async (reviewedTargets) => {
       const undo = spec.inverse?.(input, caller);
-      const raw = await spec.apply(input, caller, reviewedTargets);
+      const raw = await (plan ? plan.apply() : spec.apply!(input, caller, reviewedTargets));
       const output = parseOutput(spec.output, raw);
       return { output, inverse: undo?.(output, raw) };
     },
   };
+}
+
+function commandRisk<C extends Caller, I extends z.ZodType, O extends z.ZodType>(spec: CommandSpec<C, I, O>, input: z.output<I>, caller: C) {
+  return spec.riskFor?.(input, caller) ?? spec.localRiskFor?.(input, caller) ?? spec.risk;
+}
+
+function commandMayPrompt<C extends Caller, I extends z.ZodType, O extends z.ZodType>(spec: CommandSpec<C, I, O>) {
+  return Boolean(spec.plan || spec.riskFor || spec.agentNeedsPerson);
 }
 
 function approvalMetadata<C extends Caller, I extends z.ZodType, O extends z.ZodType>(spec: CommandSpec<C, I, O>) {
@@ -149,6 +173,7 @@ export function defineCommand<C extends Caller>() {
   return <I extends z.ZodType, O extends z.ZodType>(spec: CommandSpec<C, I, O>): Command<C> => {
     const inputSchema = spec.inputSchema ?? z.toJSONSchema(spec.input, { io: 'input' });
     const inputIssues = (raw: unknown) => spec.input.safeParse(raw).error;
+    const mayPrompt = commandMayPrompt(spec);
     if (spec.example !== undefined && inputIssues(spec.example)) throw new Error(`Invalid example for ${spec.id}.`);
     return {
       info: {
@@ -161,7 +186,7 @@ export function defineCommand<C extends Caller>() {
         get example() { return spec.uiOnly ? undefined : spec.example ?? minimalExample(inputSchema, (raw) => !inputIssues(raw)); },
         outputSchema: spec.outputSchema ?? z.toJSONSchema(spec.output),
       },
-      inputIssues, approvalBinding: spec.approvalBinding, mayPrompt: Boolean(spec.riskFor || spec.agentNeedsPerson),
+      inputIssues, approvalBinding: spec.approvalBinding, mayPrompt,
       requiresRendererApproval: spec.requiresRendererApproval, oncePerAgentTurn: spec.oncePerAgentTurn, handlesApproval: spec.handlesApproval,
       prepare: (raw, caller) => prepareCommand(spec, raw, caller),
     };
@@ -197,14 +222,15 @@ export type Command<C extends Caller> = {
 export type Operation = {
   id: string; command: string; actor: Caller['actor']; scope: string; turn: string;
   risk: Risk; at: number; state: 'started' | 'applied' | 'failed' | 'undone';
-  /** Registry review only. The boolean approval port reports expiry as a decline. */
-  approvalDecision?: 'approved' | 'declined' | 'cancelled';
+  /** Decision for the registry review, when one was requested. */
+  approvalDecision?: 'approved' | 'declined' | 'expired' | 'cancelled';
 };
 export type ApprovalPreview = { title: string; detail: string; confirmLabel: string; rows?: { label: string; value: string }[]; browserAccess?: BrowserAccess };
 export type Approval = {
   id: string; command: string; description: string; payload: unknown;
   preview?: ApprovalPreview;
   risk?: Risk;
+  batchable?: false;
   chooseBrowserAccess?: (value: BrowserAccess) => void;
   /** Reports why a review was not accepted, before it resolves false. Sources that cannot know stay silent. */
   refused?: (reason: 'declined' | 'expired') => void;
@@ -219,6 +245,34 @@ type ResultObserver<C> = (input: { id: string; input: unknown; caller: C; output
 
 type UndoIssue = { command: string; status: 'unavailable' | 'stale' | 'skipped'; reason: string };
 type Applied = Operation & { inverse?: Inverse; inverseFailure?: UndoIssue };
+type UndoPlan = { turn: string | null; entries: Applied[] };
+
+function undoPlanIdentity({ turn, entries }: UndoPlan) {
+  return JSON.stringify([turn, entries.map(({ id }) => id)]);
+}
+
+function staleIssue(command: string): UndoIssue {
+  return { command, status: 'stale', reason: 'The target changed after the original command.' };
+}
+
+function projectedUndo({ entries }: UndoPlan, allowed: (id: string) => boolean) {
+  const project = projectUndoRevisions();
+  return entries.map((operation) => {
+    const { inverse, inverseFailure, command } = operation;
+    const issue = undoIssue(operation, allowed) ??
+      (inverseFailure?.status === 'stale' || (inverse && !project(inverse)) ? staleIssue(command) : undefined);
+    return { operation, issue };
+  });
+}
+
+function plannedTrashes(plan: UndoPlan, allowed: (id: string) => boolean) {
+  return projectedUndo(plan, allowed).flatMap(({ operation, issue }) => {
+    const name = !issue && operation.inverse && inverseTrashes(operation.inverse);
+    return name ? [{ operation: operation.id, name }] : [];
+  });
+}
+
+type UndoSnapshot = { plan: UndoPlan; trashes: ReturnType<typeof plannedTrashes> };
 
 function undoIssue({ command, inverse }: Applied, allowed: (id: string) => boolean): UndoIssue | undefined {
   if (!allowed(command)) return { command, status: 'skipped', reason: 'This command is unavailable in this chat.' };
@@ -226,12 +280,9 @@ function undoIssue({ command, inverse }: Applied, allowed: (id: string) => boole
 }
 
 function undoFailure({ command, error, reported }: { command: string; error: unknown; reported: boolean }): UndoIssue {
-  if (error instanceof StaleInverseError) return { command, status: 'stale', reason: 'The target changed after the original command.' };
+  if (error instanceof StaleInverseError) return staleIssue(command);
   return { command, status: 'skipped', reason: reported && error instanceof Error ? error.message : 'Review the change before trying to undo it again.' };
 }
-
-/** An inverse refused to overwrite state that changed after the original command. */
-export class StaleInverseError extends Error {}
 
 const approvalFailures = {
   declined: 'Command approval was declined, so nothing ran.',
@@ -256,6 +307,10 @@ function approvalGated<C extends Caller>(command: Command<C>) {
   if (command.handlesApproval === true) return false;
   if (info.uiOnly && !command.requiresRendererApproval) return false;
   return command.mayPrompt || info.agentNeedsPerson || ['external', 'destructive'].includes(info.risk);
+}
+
+function checklistReview<C>(binding: ApprovalBinding<C>, quoted: boolean): Pick<Approval, 'batchable'> {
+  return quoted || (binding.freshness.kind === 'revision' && binding.target !== 'input') ? { batchable: false } : {};
 }
 
 function approvalBindingFor<C extends Caller>(command: Command<C>, readQuoteTargets?: () => Promise<readonly Target[]>) {
@@ -429,10 +484,11 @@ export class CommandRegistry<C extends Caller> {
   }
 
   #recordApproval(entry: Operation, { accepted, refusal, signal }: { accepted: boolean; refusal?: 'declined' | 'expired'; signal?: AbortSignal }) {
-    entry.approvalDecision = accepted ? 'approved' : signal?.aborted ? 'cancelled' : 'declined';
+    const aborted = signal?.aborted;
+    entry.approvalDecision = accepted ? 'approved' : aborted ? 'cancelled' : refusal ?? 'declined';
     // Persist consent before any side effect, even if the command never finishes.
     this.#options.log({ ...entry });
-    if (!accepted || signal?.aborted) throw new CommandApprovalError(signal?.aborted ? 'cancelled' : refusal ?? 'not-approved');
+    if (!accepted || aborted) throw new CommandApprovalError(aborted ? 'cancelled' : refusal ?? 'not-approved');
   }
 
   async #requireApproval(entry: Operation, command: Command<C>, input: unknown, { readQuoteTargets, approval, approvalDetails: details, selectBrowserAccess, quote, risk }: ReturnType<Command<C>['prepare']>, caller: C) {
@@ -446,7 +502,8 @@ export class CommandRegistry<C extends Caller> {
       input,
     });
     const binding = () => approvalBindingFor(command, readQuoteTargets);
-    const reviewed = await freezeInitialApproval(binding(), invocation());
+    const initial = binding();
+    const reviewed = await freezeInitialApproval(initial, invocation());
     const review = approvalPayload(quoted, details, input);
     const preview = await approval?.();
     let browserAccess: BrowserAccess | undefined;
@@ -454,6 +511,8 @@ export class CommandRegistry<C extends Caller> {
     const accepted = await this.#options.approve({
       id: this.#options.newId(), command: info.id, description: quoted?.description ?? info.description,
       payload: review, preview, risk,
+      // Checklist grants only identify the input, so they cannot represent state-bound consent.
+      ...checklistReview(initial, Boolean(quote)),
       refused: (reason) => { refusal = reason; },
       ...(selectBrowserAccess && preview?.browserAccess && { chooseBrowserAccess: (value: BrowserAccess) => { browserAccess = value; } }),
     }, caller);
@@ -476,7 +535,7 @@ export class CommandRegistry<C extends Caller> {
     finally { this.#writes--; }
   }
 
-  #undoPlan({ scope, actor }: C) {
+  #undoPlan({ scope, actor }: C): UndoPlan {
     const operations = this.#history.filter((item) => item.scope === scope && item.actor === actor);
     const turn = operations.at(-1)?.turn ?? null;
     return { turn, entries: operations.filter((item) => item.turn === turn).reverse() };
@@ -484,35 +543,45 @@ export class CommandRegistry<C extends Caller> {
 
   undoTarget(caller: C, commandAllowed: (id: string) => boolean = () => true) {
     if (this.#writes || this.#undoing) return { status: 'busy' as const, turn: null, operations: [] };
-    const { turn, entries } = this.#undoPlan(caller);
-    return { status: turn === null ? 'empty' : 'ready', turn, operations: entries.map((operation) =>
-      undoIssue(operation, commandAllowed) ?? operation.inverseFailure ?? { command: operation.command, status: 'available' as const }) };
+    const plan = this.#undoPlan(caller);
+    return { status: plan.turn === null ? 'empty' : 'ready', turn: plan.turn, operations: projectedUndo(plan, commandAllowed)
+      .map(({ operation, issue }) => issue ?? operation.inverseFailure ?? { command: operation.command, status: 'available' as const }) };
   }
 
   /** The items that undoing this caller's latest turn would leave in Trash. */
   undoTrashes(caller: C, commandAllowed: (id: string) => boolean = () => true) {
-    return this.#undoPlan(caller).entries.flatMap((operation) => {
-      const name = !undoIssue(operation, commandAllowed) && operation.inverse && inverseTrashes(operation.inverse);
-      return name ? [{ operation: operation.id, name }] : [];
-    });
+    return plannedTrashes(this.#undoPlan(caller), commandAllowed);
+  }
+
+  prepareUndo(caller: C, commandAllowed: (id: string) => boolean = () => true) {
+    const plan = this.#undoPlan(caller);
+    const trashes = plannedTrashes(plan, commandAllowed);
+    const work = () => this.#undo(caller, commandAllowed, { plan, trashes });
+    return {
+      trashes,
+      apply: () => this.#options.run ? this.#options.run('commands.undo', work) : work(),
+    };
   }
 
   async undo(caller: C, commandAllowed: (id: string) => boolean = () => true) {
-    const work = () => this.#undo(caller, commandAllowed);
-    return this.#options.run ? this.#options.run('commands.undo', work) : work();
+    return this.prepareUndo(caller, commandAllowed).apply();
   }
 
-  async #undo(caller: C, commandAllowed: (id: string) => boolean) {
+  async #undo(caller: C, commandAllowed: (id: string) => boolean, { plan, trashes }: UndoSnapshot) {
     if (this.#writes || this.#undoing) throw new CommandRefusal('BUSY');
-    const { turn: target, entries } = this.#undoPlan(caller);
+    const current = this.#undoPlan(caller);
+    if (undoPlanIdentity(plan) !== undoPlanIdentity(current) ||
+        JSON.stringify(trashes) !== JSON.stringify(plannedTrashes(current, commandAllowed))) throw new ApprovalChanged();
+    const { turn: target, entries } = plan;
     const result = { turn: target, undone: [] as string[], skipped: [] as UndoIssue[] };
     if (target === null) return result;
     const entry = this.#operation({ command: 'undo', caller, risk: 'local-reversible' });
-    this.#options.log(entry);
     this.#undoing = true;
     try {
+      this.#options.log(entry);
+      const reviewedTrash = new Set(trashes.map(({ operation }) => operation));
       for (const operation of entries) {
-        const issue = await this.#undoOne(operation, commandAllowed);
+        const issue = await this.#undoOne(operation, commandAllowed, reviewedTrash);
         if (issue) result.skipped.push(issue);
         else result.undone.push(operation.command);
       }
@@ -524,11 +593,12 @@ export class CommandRegistry<C extends Caller> {
     } finally { this.#undoing = false; }
   }
 
-  async #undoOne(operation: Applied, commandAllowed: (id: string) => boolean): Promise<UndoIssue | undefined> {
+  async #undoOne(operation: Applied, commandAllowed: (id: string) => boolean, reviewedTrash: ReadonlySet<string>): Promise<UndoIssue | undefined> {
     const issue = undoIssue(operation, commandAllowed);
     if (issue) return issue;
     const { inverse, command } = operation;
     if (!inverse) return { command, status: 'unavailable', reason: 'No inverse was recorded for this change.' };
+    if (inverseTrashes(inverse) && !reviewedTrash.has(operation.id)) return staleIssue(command);
     const undo = this.#options.run ?? ((_name, work) => work());
     try { await undo('commands.apply_inverse', async () => {
       try { await inverse(); }

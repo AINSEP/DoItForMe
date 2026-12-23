@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import { CommandRefusal, StaleInverseError } from '@difm/commands';
+import { CommandRefusal, revisionedInverses, StaleInverseError } from '@difm/commands';
 import { skillGroup, type SkillGroup, type SkillGroupSave } from '@difm/contracts';
 import { skillGroupText as text } from '../../core/skills-i18n.ts';
 import type { ExtensionReporter } from '../failures.ts';
@@ -116,17 +116,19 @@ export function bindSkillGroupStorage(ports: Ports) {
   const reads = groupReads(ports);
   const { save } = bindGroupSaves(ports, reads);
   const trash = bindGroupTrash(ports, reads);
+  const inverse = revisionedInverses((id) => reads.find(id)?.revision);
   return {
     ...reads, ...trash, save,
-    undoSave: (expected: SkillGroup, previous: SkillGroup | undefined, actor: TrashActor) => {
-      const revision = { id: expected.id, expectedRevision: expected.revision };
-      try {
-        if (previous) save({ ...revision, name: previous.name, members: previous.members }, () => {});
-        else trash.remove(revision, actor);
-      } catch (error) {
-        if (error instanceof CommandRefusal) throw new StaleInverseError(error.message);
-        throw error;
-      }
-    },
+    undoSave: (expected: SkillGroup, previous: SkillGroup | undefined, actor: TrashActor) =>
+      inverse(expected, previous?.revision, (expectedRevision) => {
+        const revision = { id: expected.id, expectedRevision };
+        try {
+          if (previous) return save({ ...revision, name: previous.name, members: previous.members }, () => {}).revision;
+          trash.remove(revision, actor);
+        } catch (error) {
+          if (error instanceof CommandRefusal) throw new StaleInverseError(error.message);
+          throw error;
+        }
+      }),
   };
 }

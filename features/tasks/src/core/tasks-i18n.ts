@@ -177,7 +177,7 @@ export const taskDependencyCopy = {
   linkToSelf: (id: string) => `Task ${id} cannot wait for itself.`,
   missingLink: (id: string, dependencyId: string) => `Task ${id} cannot wait for unavailable task ${dependencyId}.`,
   cyclicLink: (id: string, dependencyId: string) => `Task ${id} cannot wait for task ${dependencyId}: that would create a loop.`,
-  blockedRun: (ids: readonly string[]) => 'This task is waiting for unfinished tasks: ' + ids.join(', ') + '.',
+  blockedRun: 'This task is waiting for unfinished prerequisites. Read it with task.get to see which ones.',
 } as const;
 
 export const eventLinkTaskCopy = { source: 'Event link', details: 'Event details', labels: 'Labels' } as const;

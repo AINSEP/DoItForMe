@@ -7,10 +7,10 @@ import { defaultBrowserAccess, inboxStatuses, todoTypeId, type BrowserAccess, ty
 import { dependenciesOnly } from './dependency-edits.ts';
 import type { TaskStatusChanged } from './dependency-activity.ts';
 import type { createTaskDependencies } from './dependencies.ts';
+import type { Actor } from './activity.ts';
 import type { createTaskTypes } from './types.ts';
 import { validateFields } from './types.ts';
 
-export type Actor = 'user' | 'agent';
 type Create = z.infer<typeof taskCreateInput>;
 type Update = z.infer<typeof taskUpdateInput>;
 type Row = Omit<Task, 'fields' | 'waitsFor'> & { fields: string };

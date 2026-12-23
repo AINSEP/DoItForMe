@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { test, type TestContext } from 'node:test';
+import { registerActivityHistory } from '@difm/admin/tools';
 import { CommandRegistry, type Caller } from '@difm/commands';
 import { skillGroup } from '@difm/contracts';
 import { bindSkillGroups, migrateSkillGroups, type PluginRecord } from '@difm/extensions/adapters';
@@ -76,4 +77,44 @@ test('skill group commands protect revisions, undo edits and restore the origina
   assert.equal(restored.id, saved.id);
   assert.ok(restored.revision > rolledBack.revision);
   assert.deepEqual(groups.list().groups[0]?.members, saved.members);
+});
+
+async function undoFixture(t: TestContext) {
+  const { groups, member, trash } = await fixture(t);
+  const cards: string[] = [];
+  const registry = new CommandRegistry<Caller>({ newId: randomUUID, now: Date.now, log: () => {},
+    approve: async ({ preview }) => { cards.push(preview?.detail ?? ''); return true; } });
+  registerSkillGroupCommands({ registry, packages: { skillGroups: groups, ready: Promise.resolve() } });
+  registerActivityHistory({ registry, list: () => assert.fail('Unexpected history read.'),
+    listForChat: async () => ({ rows: [] }), redactTool: (id) => id });
+  const caller = { actor: 'agent', origin: 'ai-run', scope: 'skills', turn: 'create-and-edit', historyAccess: () => true } as const;
+  const save = async (name: string, expected?: { id: string; revision: number }) =>
+    skillGroup.parse(await registry.invoke('skill.group.save', {
+      name, members: [member.key], ...(expected && { id: expected.id, expectedRevision: expected.revision }),
+    }, caller));
+  return { cards, groups, trash, save, undo: () => registry.invoke('undo.apply', {}, { ...caller, turn: 'undo' }) };
+}
+
+test('undoing same-turn skill group edits lets the creation inverse use the restored revision', async (t) => {
+  const { cards, groups, trash, save, undo } = await undoFixture(t);
+  const saved = await save('Weekly');
+  const edited = await save('First edit', saved);
+  await save('Second edit', edited);
+  await undo();
+  assert.equal(groups.find(saved.id), undefined);
+  assert.deepEqual(trash.list().map(({ title }) => title), ['Weekly']);
+  assert.equal(cards.length, 1);
+});
+
+test('a skill group with a later revision stays out of the approval preview', async (t) => {
+  const { cards, groups, save, undo } = await undoFixture(t);
+  await save('Current group');
+  const stale = await save('Changed group');
+  groups.save({ id: stale.id, members: stale.members, name: 'Outside edit', expectedRevision: stale.revision });
+  const result = await undo();
+  assert.equal(cards.length, 1);
+  assert.match(cards[0] ?? '', /Current group/u);
+  assert.doesNotMatch(cards[0] ?? '', /Changed group/u);
+  assert.equal(groups.find(stale.id)?.name, 'Outside edit');
+  assert.match(JSON.stringify(result), /stale/u);
 });

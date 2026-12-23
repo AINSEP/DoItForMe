@@ -93,7 +93,8 @@ test('readiness filters before paging and only a person can start a waiting task
   assert.deepEqual(tasks.list({ readiness: 'waiting', limit: 1 }).map(({ id }) => id), [second.id]);
   assert.deepEqual(tasks.list({ readiness: 'ready', limit: 1 }).map(({ id }) => id), [first.id]);
   assert.throws(() => tasks.runner.start({ id: second.id, engine: 'fixture', actor: 'agent' }),
-    (error: Error) => error.message.includes(first.id) && error.message.includes('unfinished'));
+    /waiting for unfinished prerequisites\. Read it with task\.get/u);
+  assert.deepEqual(tasks.detail(second).task.waitsFor?.map(({ id }) => id), [first.id]);
   assert.equal(tasks.runner.view(second).attempt, null);
   assert.equal(tasks.runner.start({ id: second.id, engine: 'fixture', actor: 'user' }).state, 'running');
 });

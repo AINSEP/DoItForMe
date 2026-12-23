@@ -84,6 +84,13 @@ export function inspectSkillFolder(directory: string, boundary = directory): Ski
   return [...review.findings].sort();
 }
 
+function inspectArchiveEntry(review: Review, name: string, bytes: Buffer) {
+  const withinLimit = bytes.length <= maxFileBytes && bytes.length <= maxBytes - review.bytes;
+  if (!withinLimit) review.findings.add('incomplete');
+  else review.bytes += bytes.length;
+  inspectText(review, name, withinLimit ? bytes.toString('utf8') : '', false);
+}
+
 // Package staging has already read and validated archive paths using the shared reader.
 export function inspectSkillArchive(files: ReadonlyMap<string, Buffer>): SkillFinding[] | undefined {
   if (files.size > maxArchivePaths) return ['incomplete'];
@@ -93,11 +100,7 @@ export function inspectSkillArchive(files: ReadonlyMap<string, Buffer>): SkillFi
     const bytes = files.get(name)!;
     if (!hasBudget(review)) { review.findings.add('incomplete'); break; }
     review.entries++;
-    const withinLimit = bytes.length <= maxFileBytes && bytes.length <= maxBytes - review.bytes;
-    if (!withinLimit) review.findings.add('incomplete');
-    const text = withinLimit ? bytes.toString('utf8') : '';
-    if (withinLimit) review.bytes += bytes.length;
-    inspectText(review, name, text, false);
+    inspectArchiveEntry(review, name, bytes);
   }
   if (names.length || review.findings.size) return [...review.findings].sort();
 }

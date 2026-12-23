@@ -8,6 +8,6 @@ export function taskReadiness({ waitsFor = [] }: Pick<Task, 'waitsFor'>) {
 
 export function taskRunWaitMessage(task: Pick<Task, 'waitsFor'>, actor: 'agent' | 'user') {
   if (actor === 'user') return;
-  const { ready, unfinished } = taskReadiness(task);
-  if (!ready) return taskDependencyCopy.blockedRun(unfinished.map(({ id }) => id));
+  // No task IDs here: the tool server masks long IDs in error text.
+  if (!taskReadiness(task).ready) return taskDependencyCopy.blockedRun;
 }

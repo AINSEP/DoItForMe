@@ -30,6 +30,7 @@ export function createSheets({ codec, analysis }: { codec: SheetCodec; analysis:
   };
   return {
     open: codec.open,
+    grid: codec.grid,
     save: codec.save,
     inspect: async (input: Selection) => {
       const { table: data, ...source } = await table(input);

@@ -1,7 +1,9 @@
 import { reportRendererFailure } from './failures.js';
 import type { HistoryUi } from './PastChats.js';
 import type { RedactDraft } from './chat-actions.js';
-import { checkGroupOrigin, useGroupOrigin } from './skill-group-origin.js';
+import { DraftProvenanceContext, useDraftProvenance, type DraftProvenance } from './draft-provenance.js';
+import { heldTurn, useHeldUploads, type HeldMessage } from './held-queue.js';
+import { failureCopy } from '../core/run-failure-i18n.js';
 import { flushSync } from 'react-dom';
 import { redactUserText, stopAnswerEventName, type SetupEngine } from '@difm/contracts';
 import { nextTryTurn, type EngineFailure, type EngineFailureSource } from './engine-failure.js';
@@ -10,7 +12,7 @@ import { useChatPane, type UseChatPaneOptions, type UseChatPaneResult } from '@j
 import { groupSurfaceUpdates } from '@difm/contracts';
 import { MAX_CHAT_PROMPT_LENGTH } from '@difm/contracts';
 
-export type HeldMessage = Pick<UseChatPaneResult['queuedMessages'][number], 'id' | 'text' | 'origin'>;
+export type { HeldMessage };
 type QueueUi = Pick<HistoryUi, 'useT' | 'useI18n'>;
 type RetryUi = QueueUi & { readEngines?: () => Promise<readonly SetupEngine[]> };
 type Translate = ReturnType<QueueUi['useT']>;
@@ -81,17 +83,20 @@ function useQueueControls({ messages, update, redact, readContext, goals, conver
   const [failed, setFailed] = useState(false);
   const [draftSize, setDraftSize] = useState(0);
   const sendingPorts = { pane, submitting, setSending, readContext };
-  const discard = ({ id }: { id: string }) => update((current) => current.filter((message) => message.id !== id));
+  const discard = ({ id, release }: HeldMessage) => {
+    release?.();
+    update((current) => current.filter((message) => message.id !== id));
+  };
   async function send(message: HeldMessage) {
     const current = pane.current;
-    if (!current || current.sendBlocker !== null || submitting.current) return;
+    if (!current || current.sendBlocker !== null || submitting.current || message.uploading) return;
     submitting.current = true;
     setSending(true);
     const { agentId, model, reasoning } = current.selection;
     try {
       // A held message keeps the mark it got when the person typed it; a goal follow-up never gets one.
       const context = { model, reasoning, ...readContext(), origin: message.origin };
-      await current.conversation.sendMessage(message.text, { agentId, context,
+      await current.conversation.sendMessage(message.text, { agentId, context, ...heldTurn(message),
         onAccepted: () => discard(message) });
     } finally {
       submitting.current = false;
@@ -118,20 +123,23 @@ function turnSize({ pane }: { pane: UseChatPaneResult }) {
   return joined.length;
 }
 
-function useProtectedSend(pane: UseChatPaneResult, redact: RedactDraft | undefined, conversationId: UseChatPaneOptions['conversationId']) {
+function useProtectedSend(pane: UseChatPaneResult, redact: RedactDraft | undefined, conversationId: UseChatPaneOptions['conversationId'], provenance: DraftProvenance | null) {
   const latest = useRef({ pane, conversationId });
   latest.current = { pane, conversationId };
   const preparing = useRef(false);
   return async (method: 'send' | 'sendAsNewMessage' | 'retrySend') => {
     if (preparing.current) return;
     const draft = pane.composer.draft;
-    checkGroupOrigin(pane.composer);
-    if (!draft.trim() || !redact) return pane[method]();
+    if (!draft.trim() || !redact) {
+      provenance?.prepareSend(pane.composer);
+      return pane[method]();
+    }
     preparing.current = true;
     try {
       const safe = await redact(draft);
       const current = latest.current;
       if (current.conversationId !== conversationId || current.pane.composer.draft !== draft) return;
+      provenance?.prepareSend(current.pane.composer, safe);
       if (safe !== draft) flushSync(() => current.pane.composer.setDraft(safe, { keepOrigin: true }));
       await latest.current.pane[method]();
     } catch (error) {
@@ -165,22 +173,21 @@ export function useDesktopChatPane(options: UseChatPaneOptions): UseChatPaneResu
   const queue = useContext(QueueContext);
   const firstRedaction = options.redactUserText;
   const redact = useMemo(() => composeRedaction(firstRedaction), [firstRedaction]);
-  const pane = useChatPane({ ...options, redactUserText: redact });
-  useGroupOrigin(pane.composer);
+  const { ledger, uploadAttachments } = useHeldUploads(options.uploadAttachments);
+  const pane = useChatPane({ ...options, redactUserText: redact, ...(uploadAttachments && { uploadAttachments }) });
+  useEffect(() => { ledger.noteQueued(pane.queuedMessages); }, [ledger, pane.queuedMessages]);
+  const provenance = useDraftProvenance(pane.composer, options.conversationId);
+  useEffect(() => { provenance?.noteQueued(pane.queuedMessages); }, [provenance, pane.queuedMessages]);
   const setFailed = queue?.setFailed;
   const failed = Boolean(pane.conversation.error && !pane.conversation.sendError);
   useEffect(() => { setFailed?.(failed); }, [failed, setFailed]);
   const size = turnSize({ pane });
   const setDraftSize = queue?.setDraftSize;
   useEffect(() => { setDraftSize?.(size); }, [size, setDraftSize]);
-  const protectedSend = useProtectedSend(pane, queue?.redact, options.conversationId);
+  const protectedSend = useProtectedSend(pane, queue?.redact, options.conversationId, provenance);
   const messages = useMemo(() => groupSurfaceUpdates({ messages: pane.conversation.messages }), [pane.conversation.messages]);
   const cancel = () => {
-    const held = pane.queuedMessages.map(({ id, text, origin }) => ({ id, text, origin }));
-    if (queue && held.length) {
-      queue.update((current) => [...current, ...held]);
-      pane.cancelQueued();
-    }
+    if (queue && pane.queuedMessages.length) ledger.hold(pane, queue.update);
     pane.conversation.cancel();
   };
   if (!queue) return { ...pane, conversation: { ...pane.conversation, messages } };
@@ -244,9 +251,11 @@ export function ChatQueueFooter({ busy, ui }: { busy: boolean; ui: QueueUi }) {
   const locked = busy || queue?.sending;
   return <>
     {queue?.messages.map((message) => <div className="difm-chat-held" key={message.id}>
-      <div><strong role="status">{t('Queued message held after Stop')}</strong><p>{message.text}</p></div>
+      <div><strong role="status">{t('Queued message held after Stop')}</strong><p>{message.text}</p>
+        {Boolean(message.uploading) && <p role="status">{t(failureCopy.uploadPending)}</p>}
+        {message.uploadLost && <p role="alert">{t(failureCopy.uploadLost)}</p>}</div>
       <div className="difm-chat-held-actions">
-        <button className="difm-button" type="button" disabled={locked} onClick={() => void queue.send(message)}>{t('Send')}</button>
+        <button className="difm-button" type="button" disabled={locked || Boolean(message.uploading)} onClick={() => void queue.send(message)}>{t('Send')}</button>
         <button className="difm-button" type="button" disabled={queue.sending} onClick={() => queue.discard(message)}>{t('Discard')}</button>
       </div>
     </div>)}

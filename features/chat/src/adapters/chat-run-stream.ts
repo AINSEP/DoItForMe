@@ -109,6 +109,7 @@ function projectChatStream({ agentId, push, finish, observe, stopSignal, allowCr
       if (event.payload.failure) projection.accept({ kind: 'error', payload: { message: '', failure: event.payload.failure } });
       const text = terminalReplyText(event.payload);
       if (text) live.finish(text);
+      projection.noteEnd(event.payload);
       end(event.payload.status ?? 'failed');
     }
   };

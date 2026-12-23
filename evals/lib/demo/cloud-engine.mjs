@@ -223,6 +223,8 @@ async function chrome({ prompt, cmd, tool }) {
   }
 }
 
+// A reminder retry is the assistant's own schedule.retryDelivery call. The fixture never clicks
+// Retry for the assistant or substitutes a fresh scheduler run.
 const actions = { calendar, docs, slides, todo, files, stickies, memory, plate, chrome, sheet, signing, inbox, reminder };
 
 async function turn(prompt, { tool, invoke: cmd }) {

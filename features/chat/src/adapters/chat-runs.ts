@@ -39,6 +39,7 @@ export function recoveredRun({ entries, agentId }: { entries: Extract<Awaited<Re
     if (event === 'end') {
       const payload = data as RunEndPayload;
       projectRecoveredText(projection, payload);
+      projection.noteEnd(payload);
       status = payload.status ?? 'failed';
       terminalSession = nativeSessionId(payload.sessionRef) ?? initializedSession;
     }

@@ -264,8 +264,7 @@ test('Set, read, filter and clear prerequisites through the existing task comman
     await invoke('task.update', { id: second.id, dependencyIds: [first.id] });
     assert.deepEqual((await get('task.get', task(second.id))).task.waitsFor.map(({ id }) => id), [first.id]);
     assert.deepEqual((await get('task.list', { query: title, readiness: 'waiting' })).rows.map(({ id }) => id), [second.id]);
-    await assert.rejects(invoke('task.run', { id: second.id }), (error) =>
-      error.message.includes(first.id) && error.message.includes('unfinished'));
+    await assert.rejects(invoke('task.run', { id: second.id }), /waiting for unfinished prerequisites\. Read it with task\.get/u);
     assert.equal(row('SELECT id FROM task_attempts WHERE task_id=?', second.id), undefined);
     await invoke('task.update', { id: second.id, dependencyIds: [] });
     assert.equal((await get('task.list', { query: title, readiness: 'ready' })).total, 2);
