@@ -33,6 +33,11 @@ export function rememberSecret(value: string | undefined, owner?: string) {
   refresh();
 }
 
+/** For Jini's run lifecycle, which must mask saved values before it cuts a failure text to length. */
+export function knownSecretValues() {
+  return knownSecrets;
+}
+
 /** Stop redacting every value remembered for one user secret (Trash, delete or "Redact in chat" off). */
 export function forgetSecret(owner: string) {
   if (userSecrets.delete(owner)) refresh();

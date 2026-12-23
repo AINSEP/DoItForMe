@@ -9,7 +9,7 @@ export type HeldMessage = Pick<QueuedInput, 'id' | 'text' | 'origin'> & Partial<
   & { uploading?: number; uploadLost?: boolean; release?: () => void };
 type Update = (change: (messages: readonly HeldMessage[]) => readonly HeldMessage[]) => void;
 type Upload = NonNullable<UseChatPaneOptions['uploadAttachments']>;
-type Running = { keep: boolean; owner?: string; queue: AbortSignal; own: AbortController; result: Promise<ChatAttachment[]> };
+type Running = { keep: boolean; owner?: string; own: AbortController; result: Promise<ChatAttachment[]> };
 
 /** What a held message is sent with: itself, under the same id. A goal follow-up has no queued input behind it. */
 export function heldTurn({ uploading: _, uploadLost: __, release, ...input }: HeldMessage) {
@@ -31,8 +31,8 @@ function follow(upload: Running, update: Update, id: string) {
 }
 
 /**
- * Cancelling Jini's queue aborts the unfinished uploads its messages own. Uploads run through this
- * ledger so the held message can take them over instead.
+ * Jini keeps the queue through Stop and a failed reply, but a pane that is replaced (another conversation is shown)
+ * loses it and aborts its uploads. Uploads run through this ledger so the carried message can take them over.
  */
 export function createUploadLedger() {
   const running = new Set<Running>();
@@ -40,7 +40,7 @@ export function createUploadLedger() {
   const wrap = (upload: Upload): Upload => (files, options) => {
     if (!options?.signal) return upload(files, options);
     const own = new AbortController();
-    const entry = { keep: false, queue: options.signal, own } as Running;
+    const entry = { keep: false, own } as Running;
     options.signal.addEventListener('abort', () => { if (!entry.keep) own.abort(); }, { once: true });
     entry.result = upload(files, { ...options, signal: own.signal });
     running.add(entry);
@@ -54,23 +54,19 @@ export function createUploadLedger() {
     for (const { id } of added) seen.add(id);
     for (const upload of running) upload.owner ??= added.at(-1)?.id;
   };
-  const hold = (pane: Pick<UseChatPaneResult, 'queuedMessages' | 'cancelQueued'>, update: Update) => {
-    // An upload an earlier Stop already moved to its own held message stays with that message.
-    const kept = [...running].filter((upload) => !upload.keep);
-    for (const upload of kept) upload.keep = true;
-    pane.cancelQueued();
-    // Only uploads the queue owned were aborted; the composer's own stay with the composer.
-    const owned = kept.filter((upload) => upload.queue.aborted);
-    for (const upload of kept) upload.keep = upload.queue.aborted;
-    const last = pane.queuedMessages.at(-1)!.id;
-    const held = pane.queuedMessages.map((input) => {
-      const uploads = owned.filter((upload) => (upload.owner ?? last) === input.id);
+  /** Moves the waiting messages out of a pane that is going away. The composer's own uploads stay with it. */
+  const carry = (waiting: readonly QueuedInput[], update: Update) => {
+    if (!waiting.length) return;
+    // Each message takes only its own uploads, so one carried earlier stays with that message.
+    const held = waiting.map((input) => {
+      const uploads = [...running].filter((upload) => upload.owner === input.id);
+      for (const upload of uploads) upload.keep = true;
       return { ...input, uploading: uploads.length, release: () => uploads.forEach((upload) => upload.own.abort()) };
     });
     update((current) => [...current, ...held]);
-    for (const upload of owned) follow(upload, update, upload.owner ?? last);
+    for (const upload of running) if (upload.keep && upload.owner) follow(upload, update, upload.owner);
   };
-  return { wrap, noteQueued, hold };
+  return { wrap, noteQueued, carry };
 }
 
 export function useHeldUploads(upload: Upload | undefined) {

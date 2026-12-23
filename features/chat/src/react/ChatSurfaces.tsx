@@ -11,6 +11,7 @@ import type { ChatTransport } from '@jini-ai/chat';
 import { A2uiSurfaceCard, ChatSurfacesProvider, createExtEventRendererRegistry, JiniChatProvider, McpUiSurfaceCard, QuestionForm, mcpUiSurfaceSlotKey, type ExtEventRenderProps, type ChatSurfaces } from '@jini-ai/chat/react';
 import { a2uiSurfaceIdOf } from '@jini-ai/protocol/a2ui';
 import { buildA2uiCatalogFromRegistry } from '@jini-ai/ui/a2ui';
+import { ChartDrawReportContext } from '@jini-ai/ui/charts/react';
 import type { z } from 'zod/v3';
 import { secretCardSlot } from './ChatSecretCard.js';
 import { recordFailureCopy } from './failures.js';
@@ -37,10 +38,14 @@ function makePieEntry(ui: ChatSurfaceUi) {
 function bindSurfaceCatalog(entries: SurfaceEntry[]): ChatSurfaces {
   return {
     mcpUi: { Host: McpUiHost },
-    interactiveUi: { defaultRegistry: {
-      list: () => entries,
-      resolveById: ({ id }) => entries.find((entry) => entry.id === id) ?? null,
-    } },
+    interactiveUi: {
+      // Without it a drawn chart and its data table look the same to the card, and stay unconfirmed.
+      DrawReportProvider: ChartDrawReportContext.Provider,
+      defaultRegistry: {
+        list: () => entries,
+        resolveById: ({ id }) => entries.find((entry) => entry.id === id) ?? null,
+      },
+    },
     a2ui: { catalogFromRegistry: buildA2uiCatalogFromRegistry },
     page: { getModelContext: () => undefined },
   };

@@ -1,0 +1,108 @@
+import assert from 'node:assert/strict';
+import { test, type TestContext } from 'node:test';
+import { JSDOM } from 'jsdom';
+import { act, type ComponentProps } from 'react';
+import type { ViewDraft } from '@difm/contracts';
+import type { BlockSources } from '../react/views/block-schema.ts';
+
+const draft = (component: ViewDraft['spec']['nodes'][number]['component'], props: ViewDraft['params']): ViewDraft =>
+  ({ spec: { title: 'Page', root: 'block', nodes: [{ id: 'block', component, props }] }, bindings: [], params: { total: 7 } });
+
+async function mount(t: TestContext, initial: ViewDraft, sources: BlockSources = { widgets: [], listTools: async () => [] }) {
+  const { window } = new JSDOM('<main></main>', { pretendToBeVisual: true });
+  const globals = { window, document: window.document, IS_REACT_ACT_ENVIRONMENT: true, HTMLElement: window.HTMLElement, Element: window.Element };
+  Object.assign(globalThis, globals);
+  // React DOM reads the DOM globals when first imported.
+  const { createRoot } = await import('react-dom/client');
+  const { ViewEditor } = await import('../react/views/ViewEditor.js');
+  const saved: ViewDraft[] = [];
+  const ui: ComponentProps<typeof ViewEditor>['ui'] = {
+    t: (text) => text, useDeckList: () => ({ error: '' }), useBlockSources: () => sources,
+    WorkspaceDialog: ({ children }) => <div>{children}</div>,
+    DialogForm: ({ onSubmit, actions, children }) => <form onSubmit={onSubmit}>{children}{actions}</form>,
+  };
+  const container = window.document.querySelector('main')!;
+  const root = createRoot(container);
+  t.after(() => {
+    act(() => root.unmount());
+    for (const key of Object.keys(globals)) Reflect.deleteProperty(globalThis, key);
+    window.close();
+  });
+  await act(async () => root.render(<ViewEditor ui={ui} initial={initial} onClose={() => {}} onSave={async (next) => { saved.push(next); }} />));
+  /** Sets a value the way typing does, so React's change handler sees it. */
+  const type = (field: Element, value: string) => act(async () => {
+    Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), 'value')!.set!.call(field, value);
+    field.dispatchEvent(new window.Event('input', { bubbles: true }));
+  });
+  const blur = (field: Element) => act(async () => { field.dispatchEvent(new window.FocusEvent('focusout', { bubbles: true })); });
+  const save = () => act(async () => { container.querySelector('form')!.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })); });
+  const click = (name: string) => act(async () => {
+    const button = [...container.querySelectorAll('button')].find((found) => found.textContent?.startsWith(name) || found.getAttribute('aria-label') === name);
+    assert.ok(button, name);
+    button.click();
+  });
+  const field = (label: string) => {
+    const found = [...container.querySelectorAll('label')].find((element) => element.textContent?.trim() === label);
+    assert.ok(found, label);
+    return container.querySelector(`[id="${found.htmlFor}"]`) ?? found.querySelector('input')!;
+  };
+  return { container, saved, type, blur, save, click, field };
+}
+
+test('a component is edited as fields, and saving sends the changed values', async (t) => {
+  const editor = await mount(t, draft('Stat', { label: 'Total', value: 'many' }));
+  await editor.type(editor.field('Label'), 'Spent');
+  await editor.type(editor.field('View title'), 'Money');
+  await editor.save();
+  assert.equal(editor.saved[0]?.spec.title, 'Money');
+  assert.deepEqual(editor.saved[0]?.spec.nodes[0]?.props, { label: 'Spent', value: 'many' });
+});
+
+test('a select field without options blocks saving', async (t) => {
+  const editor = await mount(t, draft('Form', { fields: [{ name: 'size', label: 'Size', kind: 'select' }], action: { command: 'view.setParams', args: {} } }));
+  await editor.save();
+  assert.equal(editor.saved.length, 0);
+  assert.match(editor.container.textContent ?? '', /Select fields need options\./u);
+  assert.match(editor.container.textContent ?? '', /Fix the marked fields before saving\./u);
+});
+
+test('text that is not valid JSON blocks saving and is kept', async (t) => {
+  const editor = await mount(t, draft('DataTable', { columns: ['Name'], rows: [['A']] }));
+  const rows = editor.container.querySelector<HTMLTextAreaElement>('.difm-block-fields textarea')!;
+  await editor.type(rows, '[["B"');
+  await editor.blur(rows);
+  await editor.save();
+  assert.equal(editor.saved.length, 0);
+  assert.equal(rows.value, '[["B"');
+  assert.match(editor.container.textContent ?? '', /Finish the field that is not valid JSON\./u);
+  const source = editor.container.querySelector<HTMLTextAreaElement>('#difm-view-source')!;
+  await editor.type(source, '{ not json');
+  assert.equal(source.value, '{ not json');
+  assert.equal(editor.container.querySelector<HTMLFieldSetElement>('.difm-view-fields')!.disabled, true);
+});
+
+test('a property can take a page setting or a granted read tool, saved as a view binding', async (t) => {
+  const editor = await mount(t, draft('Stat', { label: 'Total', value: 1 }),
+    { widgets: [], listTools: async () => [{ id: 'crm', tool: 'count', label: 'CRM: count' }] });
+  await editor.click('Use data for Value');
+  await editor.click('CRM: count');
+  await editor.save();
+  assert.deepEqual(editor.saved[0]?.bindings, [{ node: 'block', slot: 'value', refresh: { mode: 'onOpen' },
+    source: { kind: 'connector', target: 'external', id: 'crm', tool: 'count', args: {} } }]);
+  await editor.click('Stop using data for Value');
+  await editor.click('Use data for Value');
+  await editor.click('Page setting');
+  await editor.save();
+  assert.deepEqual(editor.saved[1]?.bindings[0]?.source, { kind: 'query', command: 'view.params', args: {} });
+  assert.deepEqual(editor.saved[1]?.bindings[0]?.select, ['total']);
+});
+
+test('a widget’s settings are drawn and checked from the plugin’s own schema', async (t) => {
+  const widgets = [{ qualifiedId: 'plugin/clock', propsSchema: { type: 'object' as const, properties: { city: { type: 'string' as const } }, required: ['city'] } }];
+  const editor = await mount(t, draft('Widget', { widget: 'plugin/clock', version: '1.0.0', config: {} }), { widgets, listTools: async () => [] });
+  await editor.save();
+  assert.equal(editor.saved.length, 0);
+  await editor.type(editor.field('city'), 'Lima');
+  await editor.save();
+  assert.deepEqual(editor.saved[0]?.spec.nodes[0]?.props['config'], { city: 'Lima' });
+});

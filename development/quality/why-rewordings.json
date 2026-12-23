@@ -93,5 +93,25 @@
     "file": "features/library-media/src/react/files/CardActions.tsx",
     "from": "the open edit or trash dialog for a card; lives above virtual rows so scrolling never closes it.",
     "to": "the open trash confirmation for a card; lives above virtual rows so scrolling never closes it."
+  },
+  {
+    "file": "features/admin/src/adapters/run-activity.ts",
+    "from": "jini cuts both texts at this length before it knows the saved secrets. the word at a cut can be part of one that no longer matches, so it is dropped here, also where the same text is repeated in the reason.",
+    "to": "jini cuts both texts to length. the host gives its lifecycle the saved secrets, so it masks them first and drops the word broken at a cut. no second cut-word pass is needed here."
+  },
+  {
+    "file": "features/chat/src/react/held-queue.ts",
+    "from": "cancelling jini's queue aborts the unfinished uploads its messages own. uploads run through this ledger so the held message can take them over instead.",
+    "to": "jini keeps the queue through stop and a failed reply, but a pane that is replaced (another conversation is shown) loses it and aborts its uploads. uploads run through this ledger so the carried message can take them over."
+  },
+  {
+    "file": "features/chat/src/react/held-queue.ts",
+    "from": "only uploads the queue owned were aborted; the composer's own stay with the composer.",
+    "to": "moves the waiting messages out of a pane that is going away. the composer's own uploads stay with it."
+  },
+  {
+    "file": "features/chat/src/react/held-queue.ts",
+    "from": "an upload an earlier stop already moved to its own held message stays with that message.",
+    "to": "each message takes only its own uploads, so one carried earlier stays with that message."
   }
 ]
