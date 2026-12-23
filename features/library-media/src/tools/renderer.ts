@@ -10,6 +10,7 @@ import { ocrExcerpt } from '../core/scan/excerpt.js';
 import { nativeOutput, type LibraryAccess } from './native.js';
 import { visibleItem } from './library.js';
 import { scanCommands } from './scan.js';
+import { imageEditApproval } from './media-approval.js';
 
 const id = z.uuid();
 const taskId = id.optional();
@@ -113,14 +114,14 @@ function libraryEdits<C extends Caller>({ library, moveToTrash, reviewTrash, acc
 
 function reviewMedia<C extends Caller>({ library, access, mediaEdits }: Ports<C>) {
   const command = defineCommand<C>();
-  const input = fileId.extend({ previewId: z.uuid(), accept: z.boolean() });
+  const reviewInput = fileId.extend({ previewId: z.uuid(), accept: z.boolean() });
   const authorize = ({ id }: { id: string }, caller: C) => allowed({ library, id, caller, access });
-  return command({ id: 'library.mediaReview', output: jsonOutput, input,
-    inputSchema: z.toJSONSchema(input.extend({ accept: z.literal(true) }), { io: 'input' }),
+  return command({ id: 'library.mediaReview', output: jsonOutput, input: reviewInput,
+    inputSchema: z.toJSONSchema(reviewInput.extend({ accept: z.literal(true) }), { io: 'input' }),
     risk: 'local-reversible', agentNeedsPerson: true,
     description: 'Apply a pending edit to a visible Library image after the owner confirms.\nUse when: the user asks to apply a preview created by media.crop, media.rename, or another media edit command.\nDon\'t use when: staging a change or undoing one; use media.<op> or media.undo.\nArguments: id (Library image UUID), previewId (UUID from the edit command, or pendingPreviewId from media.read), and accept (true).\nReturns: null on success.\nSide effects: Commits the reviewed image edit. Use media.undo to restore the previous revision.\nFails when: the image is no longer visible, the preview changed or expired, or the owner declines.\nKeywords: apply image edit, confirm crop, save photo change. Examples: "Apply the crop I just previewed."',
-    approvalBinding: revisionBinding('1', 'library.mediaReview', input, (args, caller) => JSON.stringify(authorize(args, caller))),
-    approval: (args, caller) => ({ title: 'Apply the image edit?', detail: authorize(args, caller).name, confirmLabel: 'Apply edit' }),
+    approvalBinding: revisionBinding('1', 'library.mediaReview', reviewInput, (args, caller) => JSON.stringify(authorize(args, caller))),
+    approval: (args, caller) => imageEditApproval({ item: authorize(args, caller), previewId: args.previewId, mediaEdits }),
     apply: (args, caller) => {
       if (caller.actor === 'agent' && !args.accept) throw new CommandRefusal('INPUT', 'Pass accept: true to apply a preview.');
       authorize(args, caller);
