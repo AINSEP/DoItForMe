@@ -5,6 +5,7 @@ import type { draftInput, eventInput, stepInput, taskListInput, Task } from '@di
 import { initializeTaskExecution } from '../task-runner-storage.ts';
 import { bindTaskWorkspace } from '../task-runner-workspace.ts';
 import { sqliteTransaction } from '../transaction.ts';
+import { createTaskDependencies } from './dependencies.ts';
 import { createTaskActivity } from './activity.ts';
 import { bindTaskWrites, createTaskRecords, type Actor } from './records.ts';
 import { filterTaskPage } from '../../core/query.ts';
@@ -91,16 +92,7 @@ function bindTaskQueries(records: ReturnType<typeof createTaskRecords>) {
   return { listPage, list: (...args: Parameters<typeof listPage>) => listPage(...args).rows };
 }
 
-export function createTaskService({ db, pluginState, changed, liveTask }: Ports, { newId = randomUUID, now = () => new Date().toISOString() } = {}) {
-  initializeTasks({ db });
-  const types = createTaskTypes({ db, pluginState });
-  const records = createTaskRecords({ db, liveTask });
-  const activity = createTaskActivity({ db, newId, now });
-  const workspace = bindTaskWorkspace({ db, activity, records, types, now, pluginState });
-  const { runner, guard } = initializeTaskExecution({ db, workspace, changed, now: () => Date.parse(now()), newId });
-  const references = createTaskReferences({ db, now });
-  const writes = bindTaskWrites({ types, records, newId, now, readSteps: activity.steps.list,
-    initializeSteps: activity.steps.initialize, log: activity.log });
+function bindTaskTransaction({ db, changed }: Pick<Ports, 'db' | 'changed'>) {
   const write = <T,>({ work }: { work: () => T }): T => {
     let completed!: T;
     sqliteTransaction({ db, work: () => { completed = work(); } });
@@ -113,6 +105,21 @@ export function createTaskService({ db, pluginState, changed, liveTask }: Ports,
     changed();
     return result;
   };
+  return { write, writeDraft };
+}
+
+export function createTaskService({ db, pluginState, changed, liveTask }: Ports, { newId = randomUUID, now = () => new Date().toISOString() } = {}) {
+  initializeTasks({ db });
+  const types = createTaskTypes({ db, pluginState });
+  const dependencies = createTaskDependencies({ db, liveTask });
+  const records = createTaskRecords({ db, liveTask, dependencies });
+  const activity = createTaskActivity({ db, newId, now });
+  const workspace = bindTaskWorkspace({ db, activity, records, types, now, pluginState });
+  const { runner, guard } = initializeTaskExecution({ db, workspace, changed, now: () => Date.parse(now()), newId });
+  const references = createTaskReferences({ db, now });
+  const writes = bindTaskWrites({ types, records, newId, now, dependencies, readSteps: activity.steps.list,
+    initializeSteps: activity.steps.initialize, log: activity.log });
+  const { write, writeDraft } = bindTaskTransaction({ db, changed });
   const typeFor = ({ id, actor }: Id & { actor: Actor }) => {
     const { typeId } = records.get({ id });
     return actor === 'agent' ? types.requireEnabled({ id: typeId }) : types.get({ id: typeId });
