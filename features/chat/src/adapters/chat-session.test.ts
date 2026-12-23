@@ -175,8 +175,10 @@ test('an approval card shows both message lines in the open card', { timeout: 20
   assert.ok(html);
   const { window } = new JSDOM(html);
   t.after(() => window.close());
-  const visible = [...window.document.querySelectorAll('.mcpui-detail-text')]
-    .find((element) => element.textContent === message && !element.closest('details:not([open])'));
+  // A long value is drawn whole in its row's summary, which shows while the disclosure is closed.
+  const visible = [...window.document.querySelectorAll('.mcpui-detail-preview, .mcpui-detail-text')]
+    .find((element) => element.textContent === message
+      && (element.closest('summary') !== null || element.closest('details:not([open])') === null));
   assert.ok(visible, 'both message lines are in one visible value');
   assert.equal(window.getComputedStyle(visible).whiteSpace, 'pre-wrap');
   lifetime.abort();

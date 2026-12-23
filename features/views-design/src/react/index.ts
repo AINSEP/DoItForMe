@@ -24,6 +24,7 @@ export { CollectionView } from './views/CollectionView.tsx';
 export { EmbeddedSource } from './views/EmbeddedSource.tsx';
 export { PageDialog } from './views/PageDialog.tsx';
 export { ViewEditor, defaultProps } from './views/ViewEditor.tsx';
+export type { BlockSources, DataTool } from './views/block-schema.ts';
 export { ViewTable } from './views/ViewTable.tsx';
 export { useLiveData, useView, type ViewEvents } from './views/live-data.ts';
 export { usePluginPages, useSavedViews } from './views/view-lists.ts';

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createInMemoryEventLog, createRunLifecycle } from '@jini-ai/daemon';
 import type { EventLog } from '@jini-ai/protocol';
-import { rememberSecret } from '@difm/contracts';
+import { knownSecretValues, rememberSecret } from '@difm/contracts';
 import { bindRunActivity } from './run-activity.ts';
 
 const bearer = 'abcdefghijklmnopqrstuvwxyz123456';
@@ -17,7 +17,7 @@ async function finishedRun({ status, code, signal, output = `fatal: model not fo
   const eventLog: EventLog = { ...inner, append: (input, options) => { stored.push(input); return inner.append(input, options); } };
   const activity = { begin: () => {}, finish: () => {} } as unknown as Parameters<typeof bindRunActivity>[0]['activity'];
   const { log } = bindRunActivity({ eventLog, activity, observeResult: () => {}, isStepPayload: () => false });
-  const lifecycle = createRunLifecycle({ eventLog: log });
+  const lifecycle = createRunLifecycle({ eventLog: log }, { readExactSecrets: () => knownSecretValues() });
   const { run } = await lifecycle.start({ contextRef: 'test' });
   await lifecycle.emit({ runId: run.id, input: { event: 'stderr',
     data: { chunk: output } } });
