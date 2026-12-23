@@ -4,6 +4,7 @@ import { scanStorageSource } from './lib/guard-storage.mjs';
 import { scanErrorSource } from './lib/guard-errors.mjs';
 // An explicit Cloud guard smoke command. No desktop, network calls or test runner.
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -331,6 +332,26 @@ function pluginBoundary() {
   assert.deepEqual(pluginAppImports(file, 'import { contract } from "@difm/contracts";'), []);
 }
 
+function savedChartsQueue() {
+  const workspace = path.join(root, 'charts');
+  const write = fixtureWriter(workspace);
+  const queued = 'development/jini-queued.json';
+  const charts = 'features/admin/src/adapters/saved-charts.ts';
+  write(queued, { modules: [], signals: [] });
+  write(charts, 'export const empty = [];\n');
+  git(workspace, ['init', '-q']);
+  git(workspace, ['add', '.']);
+  git(workspace, ['-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-qm', 'Initial files']);
+  write(queued, { modules: [{ path: charts, jini: 'queued Jini move' }], signals: [] });
+  write(charts, 'export const empty = [];\nexport const more = [];\n');
+  const script = path.resolve(import.meta.dirname, '../../scripts/check-jini-first-diff.mjs');
+  const result = spawnSync(process.execPath, [script], {
+    cwd: workspace, encoding: 'utf8', env: { ...process.env, JINI_FIRST_BASE: 'HEAD' },
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /saved-charts\.ts grew by 1 line/u);
+}
+
 try {
   await boundaries();
   const typeCycle = cycleFindings([{ from: 'a.ts', to: 'b.ts', kind: 'module' }, { from: 'b.ts', to: 'a.ts', kind: 'type' }]);
@@ -345,6 +366,7 @@ try {
   appSql();
   toolsBoundary();
   pluginBoundary();
+  savedChartsQueue();
   storage();
   await demoFixtureMetadata();
   console.log('Guard fixture diagnostics confirmed. Edge, bind, exact rename, moved and increased debt, CSS, feature TSX, rationale, and error handling.');
