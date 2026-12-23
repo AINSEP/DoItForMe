@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { createTrashService, initializeTrash, registerTrashTable } from '@difm/admin/adapters';
-import { openNotesHost } from './notes-test-host.ts';
+import { openNotesHost } from './testing/notes-host.ts';
 
 // Frozen copy of the schema installed profiles already hold (including the later `sticky` column).
 const savedSchema = `
@@ -74,7 +74,7 @@ const dump = (db: DatabaseSync) => ({
 // SQLite rows have no prototype; compare their fields.
 const plainRows = <T extends object>(rows: T[]) => rows.map((row) => ({ ...row }));
 
-function assertReadsBack({ wiring, trash }: ReturnType<typeof openNotesHost>) {
+function assertReadsBack({ wiring, trash }: Awaited<ReturnType<typeof openNotesHost>>) {
   const { notes } = wiring.service;
   for (const [noteId, title, body, tags, revision, updatedAt, sticky] of made) {
     if (noteId === trashed || sticky) continue;

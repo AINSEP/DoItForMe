@@ -23,6 +23,7 @@ export const stickiesEs = {
   'This sticky is unavailable.': 'Esta nota adhesiva no está disponible.',
   'Pinning is available in the desktop app.': 'Puedes fijar notas en la aplicación de escritorio.',
   'Write something before converting this sticky.': 'Escribe algo antes de convertir esta nota.',
+  'The sticky changed before conversion.': 'La nota adhesiva cambió antes de convertirla.',
   'Choose a position on the Stickies board.': 'Elige una posición en el tablero de notas adhesivas.',
   'Pin sticky to desktop': 'Fijar la nota al escritorio',
   'Unpin sticky': 'Desfijar la nota',
