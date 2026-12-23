@@ -3,7 +3,7 @@ import type { JobContext } from '@difm/scheduler';
 import type { ScheduledEngine } from './run-prompt.ts';
 
 type RunEvent = Parameters<Parameters<ChatRunStreamPort['stream']>[0]['onEvent']>[0];
-type Reply = { status: string; content: string; events: readonly ChatReplyEvent[] };
+type Reply = { status: string; content: string; events: readonly ChatReplyEvent[]; cutOff?: string };
 type Lifecycle = ChatRunStreamPort & {
   cancel(input: { runId: string; reason: string }): Promise<unknown>;
   waitForTerminal(input: { runId: string }, options: { signal: AbortSignal }): Promise<unknown>;
@@ -72,7 +72,7 @@ export function bindScheduledEngine({ chat, toolProfile, streamChatRun, report }
       await host.lifecycle.waitForTerminal({ runId }, { signal });
       const result = await reply;
       context.check();
-      if (result.status !== 'succeeded') {
+      if (result.status !== 'succeeded' || result.cutOff) {
         const detail = result.events.find((event) => event.kind === 'status');
         throw new Error(detail?.kind === 'status' ? detail.label : 'The engine could not finish the prompt.');
       }

@@ -12,7 +12,7 @@ async function reviewTurn({ host, agentId, model, prompt }: { host: DesktopChat[
     await host.lifecycle.waitForTerminal({ runId }, { signal });
     const result = await reply;
     if (result.status === 'canceled') throw new DOMException('The skill review was cancelled.', 'AbortError');
-    if (result.status !== 'succeeded') throw new Error('The skill review turn failed.');
+    if (result.status !== 'succeeded' || result.cutOff) throw new Error('The skill review turn failed.');
     return result;
   } catch (error) {
     if (!(error instanceof DOMException && error.name === 'AbortError')) await cancelReview(host, runId);

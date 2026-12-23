@@ -15,7 +15,7 @@ async function reviewTurn({ host, agentId, model, reasoning, prompt }: { host: D
     await streamChatRun({ lifecycle: host.lifecycle, runId, agentId, finish });
     await host.lifecycle.waitForTerminal({ runId }, { signal });
     const result = await reply;
-    if (result.status !== 'succeeded') throw new Error('The learning review turn failed.');
+    if (result.status !== 'succeeded' || result.cutOff) throw new Error('The learning review turn failed.');
     return result.content;
   } catch (error) {
     await stopReview(host, runId, error);

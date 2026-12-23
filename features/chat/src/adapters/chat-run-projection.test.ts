@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { credentialCardDirective, geminiToolsSetupCode } from '@difm/contracts';
 import { createChatRunProjection, describeChatLaunchFailure, describeChatRunFailure } from './chat-run-projection.ts';
+import { turnPrompt } from '../core/turn-prompt.ts';
 import { engineFailure } from './engine-failure.ts';
+import { renderTurnHistory } from './turn-transcript.ts';
 import { streamChatRun } from './chat-run-stream.ts';
 
 test('a silent failed run saves a terminal reason even without a forced shutdown', () => {
@@ -87,4 +89,22 @@ test('refused permissions, empty replies and a failed tool server are told apart
   assert.match(label({ message: 'Codex returned no assistant text or tool activity. Please retry.' }) ?? '', /returned no reply/u);
   assert.match(label({ message: 'Codex failed: no output produced. fatal: detail' }) ?? '', /returned no reply/u);
   assert.match(label({ message: 'Could not load tools. (LIVE_CHAT_TOOL_SERVER_FAILED)', error: { code: 'AGENT_SPAWN_FAILED', message: 'x' } }) ?? '', /tools this chat needs/u);
+});
+
+test('a reply cut off at its output limit keeps its partial answer and is marked incomplete, not step limited', () => {
+  const run = createChatRunProjection({ agentId: 'codex' });
+  run.accept({ kind: 'agent', payload: { type: 'text_delta', delta: 'Half of it.' } });
+  run.noteEnd({ reason: 'output_limit' });
+  const label = 'This reply was cut off at its output limit, so it is incomplete. Continue to get the rest.';
+  assert.deepEqual(run.finish({ status: 'succeeded' }), { content: 'Half of it.\n\n' + label, status: 'succeeded', cutOff: label,
+    events: [{ kind: 'status', code: 'output_limit', label }] });
+});
+
+test('after Stop, a turn without a resumed session still sets the new message apart as the one to answer', () => {
+  const prompt = turnPrompt({ prompt: 'What about the lighthouse?' } as never, { history: [
+    { id: 'u1', role: 'user', content: 'Tell me about the harbour' },
+    { id: 'a1', role: 'assistant', content: 'The harbour is', runStatus: 'canceled' },
+  ], priorAttachments: { prompt: '' }, approved: { prompt: '' }, referenceText: '', surfaceText: '' } as never, renderTurnHistory);
+  assert.match(prompt, /^Continue the conversation below\. Respond to the latest user message\./u);
+  assert.match(prompt, /## Latest user message\nWhat about the lighthouse\?$/u);
 });
