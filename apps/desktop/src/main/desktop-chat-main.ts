@@ -325,10 +325,10 @@ function startHost({ routing, registry, bindCommands, runtime, workDir, appVersi
     mcp: hostMcpPorts(runtime, workDir, Boolean(evalBrowser), requireGeminiTools),
     turn: bindDesktopTurnPolicy({ routing, readPath: runtime.readPath, taskTurnPlan: taskRuns.plan, toolIds, evalBrowser, memoryDigest: memory.digest, allowExternalWrites: externalWritesAllowed,
       browserAvailability: desktopBrowserAvailability({ ainsep, browser, runtime }),
-      agentPluginGuidance,
+      agentPluginGuidance, skillInventory: () => describeLearnedSkills({ skills }),
       skillInstructions: (prompt, scopedTools) => selectedSkillInstructions(packages, prompt, scopedTools),
-      isPdfShared, pluginGuidance: (scope) => pluginDiscoveryGuidance + describeLearnedSkills({ skills })
-        + (scope.scheduled || scope.channelMessage || scope.phone ? '' : taskGuidance(scope) + (scope.browserFixture && browser ? ' ' + browser.guidance() + ' ' : '') + embeddedGuidance + (libraryGuidance + sheetGuidance + scanGuidance) + ' ' + deckGuidance + ' ' + (featureGuidance?.prompt ?? '')) }),
+      isPdfShared, pluginGuidance: (scope) => pluginDiscoveryGuidance
+        + (scope.scheduled || scope.channelMessage || scope.phone ? describeLearnedSkills({ skills }) : taskGuidance(scope) + (scope.browserFixture && browser ? ' ' + browser.guidance() + ' ' : '') + embeddedGuidance + (libraryGuidance + sheetGuidance + scanGuidance) + ' ' + deckGuidance + ' ' + (featureGuidance?.prompt ?? '')) }),
     diagnostics: {
       versions: { app: appVersion, jini: '0.7.17' },
       createReporter: () => diagnostics.reporter,

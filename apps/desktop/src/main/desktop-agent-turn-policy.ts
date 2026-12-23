@@ -163,13 +163,15 @@ function chatTurnContext(scope: DesktopRunScope | null, scopedMcp: boolean, rout
     browserRunGuidance(scope, evalBrowser), ...interactivePageGuidance(scope, scopedMcp, routing)].filter(Boolean);
 }
 
-function bindChatPlan({ toolIds, pluginGuidance, evalBrowser, routing }: ChatPlanPorts) {
+function bindChatPlan({ toolIds, pluginGuidance, skillInventory, evalBrowser, routing }: ChatPlanPorts & { skillInventory: () => string }) {
   const toolNames = createToolNameMap({ toolIds });
   const approvedTools = [...(!evalBrowser ? ['WebSearch'] : []), ...toolIds.map((toolId) => `mcp__jini__${toolNames.wireNameFor({ toolId }) ?? toolId}`), ...['execute_delegated_tool', 'execute_readonly_delegated_tool', 'search_tools', 'describe_tool', 'read_tool_result'].map((name) => `mcp__jini__${name}`)];
   return ({ input, workDir, scope, path }: ChatPlan): TurnPlan => {
     const scopedMcp = scopedToolsAvailable({ id: input.agentId });
     const memoryGuidance = memoryGuidanceFor({ id: input.agentId });
     const currentContext = chatTurnContext(scope, scopedMcp, routing, evalBrowser);
+    // Resumed engines retain their earlier system prompt. Include the current list in each turn's context.
+    if (scopedMcp && !evalBrowser?.ainsep) currentContext.push(skillInventory());
     const guidance = scopedMcp
       ? `${COMMAND_SURFACE_GUIDANCE} ${routing.approvals} ${routing.download} ${routing.pdfSigning}`
       : routing.attachments;
@@ -281,16 +283,17 @@ function assertEvalEngine(evalBrowser: EvalBrowser | undefined, agentId: string)
   if (evalBrowser?.ainsep && agentId === 'antigravity') throw new Error('AINSEP fixture runs require Claude Code or Codex. Gemini cannot enforce per-run browser isolation.');
 }
 
-export function bindDesktopTurnPolicy({ routing, readPath, taskTurnPlan, toolIds = [renderUiToolId], isPdfShared, pluginGuidance = () => '', memoryDigest = () => '', allowExternalWrites = () => true, skillInstructions, agentPluginGuidance, evalBrowser, browserAvailability }: {
+export function bindDesktopTurnPolicy({ routing, readPath, taskTurnPlan, toolIds = [renderUiToolId], isPdfShared, pluginGuidance = () => '', skillInventory = () => '', memoryDigest = () => '', allowExternalWrites = () => true, skillInstructions, agentPluginGuidance, evalBrowser, browserAvailability }: {
   routing: TurnGuidance; readPath: () => string | undefined; taskTurnPlan: TaskTurnPlanner; toolIds?: readonly string[]; agentPluginGuidance?: AgentPluginGuidance;
   isPdfShared?: (input: { id: string }) => boolean;
+  skillInventory?: () => string;
   pluginGuidance?: (scope: DesktopRunScope) => string; allowExternalWrites?: (scope: Pick<DesktopRunScope, 'task'>) => boolean;
   memoryDigest?: (input: { query: string; conversationId?: string }) => string;
   evalBrowser?: EvalBrowser;
   browserAvailability?: BrowserAvailability;
   skillInstructions?: (prompt: string, scopedTools: boolean) => Promise<string>;
 }): TurnPolicy {
-  const chatPlan = bindChatPlan({ toolIds, pluginGuidance, evalBrowser, routing });
+  const chatPlan = bindChatPlan({ toolIds, pluginGuidance, skillInventory, evalBrowser, routing });
   return {
     snapshotScope: ({ scope }) => scope?.task || isTextScope(scope) ? {
       ...scope, externalWritesAllowed: false, browserControl: 'none',

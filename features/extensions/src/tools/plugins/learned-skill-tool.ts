@@ -17,7 +17,9 @@ export function registerLearnedSkillList(registry: DesktopRegistry, skills: Skil
 
 export function describeLearnedSkills({ skills }: { skills?: SkillLearningStore }) {
   const names = skills?.list().filter(({ key, archived }) => isLearnedSkill(key) && !archived).slice(0, 30).map(({ name }) => name);
-  return names?.length ? ` User-approved skills: ${names.join(', ')}. Use skill.learned to check names and enabled status, and skill.read to read one by name.` : '';
+  if (!names) return '';
+  const listed = names.length ? names.join(', ') : 'none';
+  return ` Current user-approved skills: ${listed}. This list supersedes earlier turns. Use skill.learned to check names and enabled status, and skill.read to read one by name.`;
 }
 
 export function buildLearnedSkillTool({ skills }: { skills: SkillLearningStore }) {
