@@ -7,8 +7,7 @@ function LostSave({ draft }: { draft: LostDraft }) {
   const t = useT();
   const { key, title, body } = draft;
   return <p>{title || t('New note')}: {t('Your last note changes were not saved.')}{' '}
-    {body === undefined ? <a href="#/notes">{t('Open Notes')}</a>
-      : <button type="button" className="difm-button" onClick={() => void navigator.clipboard.writeText(body)}>{t('Copy draft text')}</button>}{' '}
+    {body !== undefined && <button type="button" className="difm-button" onClick={() => void navigator.clipboard.writeText(body)}>{t('Copy draft text')}</button>}{' '}
     <button type="button" className="difm-button" onClick={() => dropLostDraft(key)}>{t('Discard unsaved draft')}</button></p>;
 }
 

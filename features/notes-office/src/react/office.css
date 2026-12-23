@@ -17,6 +17,7 @@
 .difm-office-tab { display: flex; align-items: center; gap: var(--space-1); padding-inline-start: var(--space-2); border-radius: var(--r-sm); }
 .difm-office-tab[data-selected='true'] { background: var(--selected-bg); }
 .difm-office-form, .difm-office-form label:has(input:not([type='checkbox'])) { display: grid; gap: var(--space-2); }
+.jini-office-office-form, .jini-office-office-form label { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
 .difm-office-form footer { display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-3); }
 
 .difm-page-content:has(> .difm-office [data-office='true']) { padding: 0; }
@@ -34,7 +35,7 @@
 .difm-quick-note-slot:empty { display: none; }
 .difm-quick-note-editor:has(.difm-quick-note-details) { grid-template-columns: minmax(0, 1fr) minmax(188px, min(28%, 280px)); }
 .difm-quick-note-details {
-  display: grid; align-content: start; gap: var(--space-2); min-width: 0; padding: var(--space-3);
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--space-2); min-width: 0; padding: var(--space-3);
   background: var(--surface); border-inline-start: var(--border-width) solid var(--border);
 }
 .difm-quick-note-details > header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }

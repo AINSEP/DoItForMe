@@ -20,8 +20,8 @@
   --jini-office-docs-leading-relaxed: var(--leading-relaxed);
   --jini-office-docs-link: var(--link);
   --jini-office-docs-muted: var(--muted);
-  --jini-office-docs-paper: var(--paper);
-  --jini-office-docs-paper-ink: var(--paper-ink);
+  --jini-office-docs-paper: var(--surface);
+  --jini-office-docs-paper-ink: var(--fg);
   --jini-office-docs-r-md: var(--r-md);
   --jini-office-docs-r-sm: var(--r-sm);
   --jini-office-docs-r-xs: var(--r-xs);
@@ -74,3 +74,7 @@
 :root .document-editor .tiptap .selectedCell { background: var(--selected-bg); }
 :root .jini-office-docs-simple-tool:hover:not(:disabled) { background: var(--hover-bg); }
 :root .jini-office-docs-simple-tool[aria-pressed='true'], :root .jini-office-docs-simple-tool[aria-expanded='true'] { background: var(--selected-bg); }
+/* Jini's paged page is roomier and taller than the app's. */
+:root .jini-office-docs-word-processor[data-paged='true'] .tiptap.ProseMirror { margin: 0 auto; }
+:root .jini-office-docs-word-processor[data-paged='true'][data-margin='normal'] .tiptap.ProseMirror { padding: clamp(22px, 5%, 62px); }
+:root .jini-office-docs-word-processor[data-paged='true']:not([data-paper='legal'], [data-orientation='landscape']) .tiptap.ProseMirror { min-height: 420px; }
