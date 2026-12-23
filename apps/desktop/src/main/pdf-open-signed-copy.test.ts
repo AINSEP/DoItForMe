@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 import { CommandRegistry } from '@difm/commands';
 import type { LibraryItem, PdfLibraryEntry } from '@difm/contracts';
-import type { PdfLibrary, PdfSigningService } from '@difm/documents';
+import type { PdfLibrary, PdfSigningService } from '@jini-ai/office/pdf/signing';
 import { registerPdfCommands } from '@difm/documents/tools';
 import type { Library } from '@difm/library-media';
 import { visibleItem } from '@difm/library-media/tools';

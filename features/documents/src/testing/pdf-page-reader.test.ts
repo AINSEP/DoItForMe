@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createPdfPageReader } from '../adapters/pdf/page-reader.js';
+import { createPdfPageReader } from '@jini-ai/office/pdf/tools';
 import { movedOrder } from '../react/pdf/page-order.js';
 
 const word = (text: string) => ({ text, left: 0.1, top: 0.2, right: 0.3, bottom: 0.25, confidence: 0.9 });

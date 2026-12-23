@@ -9,14 +9,16 @@ import { formatPdfSigningDate } from '@jini-ai/office/pdf';
 import type { PdfApi, PdfSignatureAppearance, PdfSigningFieldInput, PdfSigningRect, PdfSigningSuggestion } from '@jini-ai/office/pdf';
 import { createNodePdf } from '@jini-ai/office/pdf/pdfjs-node';
 import { PDFDocument, PDFName, PDFString, rgb, StandardFonts } from 'pdf-lib';
-import { createPdfSigning } from '../../adapters/pdf/signing.js';
-import { pdfSignedSource, type PdfLibrary, type PdfLibraryFile } from '../../core/pdf-library.js';
+import type { PdfLibrary } from '@jini-ai/office/pdf/signing';
+import { createViews } from '@jini-ai/office/pdf/tools';
+import { createPdfSigning } from '../../adapters/pdf-signing.js';
+import { pdfSignedSource } from '../../core/host-pdf.js';
 import type { VisibleDocument } from '../../core/library-ports.js';
 import type { CommandCaller } from '../command.js';
-import { registerPdfCommands } from './viewer-tools.js';
-import { createViews } from './view-commands.js';
+import { registerPdfCommands } from './host.js';
 import { fieldGeometry } from '../../react/pdf/field-geometry.js';
 
+type PdfLibraryFile = NonNullable<Awaited<ReturnType<PdfLibrary['read']>>>;
 const signer = 'Sam Rivera';
 const saved = { kind: 'type', font: 'Allura', name: signer, initials: 'SR' } satisfies PdfSignatureAppearance;
 const agent: CommandCaller = { scope: 'test', turn: 'autofill', actor: 'agent', origin: 'ai-run', chatScope: {} };
@@ -52,6 +54,7 @@ function signingLibrary(source: PdfLibraryFile) {
   const library = {
     entry: ({ id }: { id: string }) => files.get(id), read: async ({ id }: { id: string }) => files.get(id),
     isShared: (input: { id: string }) => input.id === source.id,
+    digest: (id: string) => hash(files.get(id)!.bytes),
     addSigned: async ({ id, file, link, onInsert }: Parameters<PdfLibrary['addSigned']>[0]) => {
       const copy = { id, ...file, status: 'local', signed: true } as const;
       const item = { id, name: file.name, sha256: hash(file.bytes), source: pdfSignedSource } as LibraryItem;

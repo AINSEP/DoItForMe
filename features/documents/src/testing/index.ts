@@ -6,7 +6,7 @@ import type { DocumentFile, FileExporter } from '../core/library-ports.js';
 import type { OpenSlideCapture } from '../core/slide-ports.js';
 import { sqliteDeckPersistence } from '../adapters/slides/store.js';
 
-// Let Slides tests load their adapter and commands without loading the PDF adapter.
+// Let Slides tests load their adapter and commands on their own.
 export { openSlideDecks } from '../adapters/slides/store.js';
 export { registerDeckCommands } from '../tools/slides/tools.js';
 
@@ -88,5 +88,4 @@ export function createFileExporterDouble() {
   return { files, exportFile };
 }
 
-export { createMemoryPdfSigningStore, createSqlitePdfSigningFixture, runPdfSigningStoreContractTests,
-  createMemorySlideMarkups, createSqliteSlideMarkupFixture, runSlideMarkupsContractTests } from './persistence.js';
+export { createMemorySlideMarkups, createSqliteSlideMarkupFixture, runSlideMarkupsContractTests } from './persistence.js';

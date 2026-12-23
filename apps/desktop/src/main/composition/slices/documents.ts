@@ -3,8 +3,10 @@ import { readFile } from 'node:fs/promises';
 import { CommandRefusal } from '@difm/commands';
 import { startLocalOcr } from '@difm/library-media/adapters';
 import { deckChannels, deckRequest, PDF_CHANNELS, SHEETS_CHANNEL } from '@difm/contracts';
-import { type DesktopSheets, type DocumentFailure, type PdfPageReader, type PdfSigningService, type Presentations } from '@difm/documents';
-import { compileSlideCss, createPdfSigning, createPdfPageReader, createSlideDocuments, createSlideRenderer, readPresentation, openSlideDecks, openSlideMarkups } from '@difm/documents/adapters';
+import { type DesktopSheets, type DocumentFailure, type Presentations } from '@difm/documents';
+import type { PdfSigningService } from '@jini-ai/office/pdf/signing';
+import { createPdfPageReader } from '@jini-ai/office/pdf/tools';
+import { compileSlideCss, createPdfSigning, createSlideDocuments, createSlideRenderer, readPresentation, openSlideDecks, openSlideMarkups } from '@difm/documents/adapters';
 import { allowChatPdf, buildSheetTools, registerDeckCommands, registerLocalSheetCommands, registerPdfAgentCommands,
   registerPdfCommands, registerSlideReview, sheetRequest, type PdfCommandPorts } from '@difm/documents/tools';
 import type { DatabaseSync } from 'node:sqlite';
@@ -22,7 +24,7 @@ import { mountPdfCommands } from '../transport/pdf.ts';
 import type { ServicePorts } from '../ports.ts';
 
 type IpcPorts = Pick<ServicePorts, 'ipcMain'> & { assertSender: AssertSender; registry: DesktopRegistry };
-type PdfServices = { api: ReturnType<typeof createNodePdf>; library: DesktopLibrary['pdf']; signing: PdfSigningService; pageReader: PdfPageReader; sheetHeight: PdfCommandPorts['sheetHeight'] };
+type PdfServices = { api: ReturnType<typeof createNodePdf>; library: DesktopLibrary['pdf']; signing: PdfSigningService; pageReader: ReturnType<typeof createPdfPageReader>; sheetHeight: PdfCommandPorts['sheetHeight'] };
 
 export function wirePdf({ db, library, publishChange, systemLocale }: { db: DatabaseSync; library: DesktopLibrary['pdf'] } & Pick<ServicePorts, 'publishChange' | 'systemLocale'>): PdfServices {
   const api = createNodePdf();

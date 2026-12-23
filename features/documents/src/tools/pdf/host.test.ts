@@ -1,0 +1,180 @@
+import assert from 'node:assert/strict';
+import { createHash, randomUUID } from 'node:crypto';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import { test, type TestContext } from 'node:test';
+import { CommandRefusal, CommandRegistry, type Approval } from '@difm/commands';
+import type { LibraryItem, PdfListEntry } from '@difm/contracts';
+import { ToolInputError } from '@jini-ai/core';
+import { createNodePdf } from '@jini-ai/office/pdf/pdfjs-node';
+import { createPdfLibrary } from '@jini-ai/office/pdf/signing';
+import { PDFDocument } from 'pdf-lib';
+import { createPdfSigning } from '../../adapters/pdf-signing.js';
+import { limitPdfFiles, maxCountedPdfBytes, maxPdfFileBytes, pdfMime } from '../../core/host-pdf.js';
+import type { DocumentLibrary } from '../../core/library-ports.js';
+import type { CommandCaller, DocumentChatScope } from '../command.js';
+import { registerPdfAgentCommands, registerPdfCommands } from './host.js';
+import { allowChatPdf } from './access.js';
+
+const signal = new AbortController().signal;
+const owner: CommandCaller = { actor: 'user', origin: 'renderer', scope: 'desktop', turn: 'owner' };
+const agent = (chatScope: Partial<DocumentChatScope> = {}): CommandCaller => ({
+  actor: 'agent', origin: 'ai-run', scope: 'test', turn: randomUUID(), signal, chatScope: chatScope as DocumentChatScope,
+  tool: { context: { principal: { id: 'desktop-operator' }, signal } } as NonNullable<CommandCaller['tool']>,
+});
+
+function memoryLibrary() {
+  const files = new Map<string, { item: LibraryItem; bytes: Uint8Array }>();
+  const reads: string[] = [];
+  const put = ({ bytes, size = bytes.length, shared = false, name = 'File.pdf' }: {
+    bytes: Uint8Array; size?: number; shared?: boolean; name?: string;
+  }) => {
+    const item: LibraryItem = { id: randomUUID(), kind: 'document', mime: pdfMime, name, size, shared, source: 'import', tags: [],
+      sha256: createHash('sha256').update(bytes).update(name).digest('hex'), created: '2026-12-01T00:00:00.000Z' };
+    files.set(item.id, { item, bytes });
+    return item;
+  };
+  const documents: DocumentLibrary = {
+    get: ({ id }) => files.get(id)?.item,
+    list: () => ({ items: [...files.values()].map(({ item }) => item), more: false }),
+    read: async ({ sha256 }) => {
+      const found = [...files.values()].find(({ item }) => item.sha256 === sha256)!;
+      reads.push(found.item.id);
+      return found.bytes;
+    },
+    save: async (input) => put(input),
+    saveBatch: async (inputs) => inputs.map((input) => put(input)),
+    rename: async () => { throw new Error('Unused.'); },
+    share: async ({ id, shared }) => { files.get(id)!.item.shared = shared; },
+  };
+  return { put, reads, files, library: createPdfLibrary({ library: limitPdfFiles(documents) }) };
+}
+
+async function setup(t: TestContext, approve: (card: Approval) => Promise<boolean> = async () => true) {
+  const db = new DatabaseSync(':memory:');
+  const folder = await mkdtemp(path.join(tmpdir(), 'difm-pdf-rules-'));
+  t.after(async () => { db.close(); await rm(folder, { recursive: true, force: true }); });
+  db.exec('CREATE TABLE library_items (id TEXT PRIMARY KEY) STRICT');
+  const memory = memoryLibrary();
+  const api = createNodePdf();
+  const signing = createPdfSigning({ db, library: memory.library, api, changed: () => {} });
+  const cards: Approval[] = [];
+  const registry = new CommandRegistry<CommandCaller>({ newId: randomUUID, now: Date.now, log: () => {},
+    approve: async (card) => { cards.push(card); return approve(card); } });
+  registerPdfCommands({ registry, signing, library: memory.library, api, importPdfs: async () => [], exportPdf: async () => true,
+    loadAsset: async () => new Uint8Array(), readPdf: async ({ filePath }) => ({ name: path.basename(filePath), bytes: new Uint8Array(await readFile(filePath)) }),
+    invokeAsUser: (id, input) => registry.invoke(id, input, owner), changed: () => {},
+    pageReader: { image: async () => { throw new Error('Unused.'); },
+      ocr: async ({ pages }) => ({ skipped: [], pages: pages.map((page) => ({ page,
+        words: Array.from({ length: 40 }, () => ({ text: 'w'.repeat(500), left: 0, top: 0, right: 1, bottom: 1 })) })) }) } });
+  registerPdfAgentCommands({ registry, api, library: memory.library, allowed: (id, caller) =>
+    allowChatPdf({ id, scope: caller.chatScope, isShared: memory.library.isShared }) });
+  const doc = await PDFDocument.create();
+  doc.addPage();
+  const bytes = new Uint8Array(await doc.save());
+  const file = path.join(folder, 'Outside.pdf');
+  await writeFile(file, bytes);
+  return { registry, signing, cards, bytes, file, ...memory };
+}
+
+test('an assistant path import asks first; the person\'s own import has no card', async (t) => {
+  const s = await setup(t);
+  await s.registry.invoke('pdf.import', { path: s.file }, agent());
+  assert.equal(s.cards.length, 1);
+  assert.match(s.cards[0]!.preview!.detail, /Outside\.pdf/u);
+  await s.registry.invoke('pdf.import', { path: s.file }, owner);
+  assert.equal(s.cards.length, 1);
+  assert.equal(s.files.size, 2);
+});
+
+test('an import is refused when the file changed while its card was open', async (t) => {
+  let file = '';
+  const s = await setup(t, async () => { await writeFile(file, 'changed'); return true; });
+  file = s.file;
+  await assert.rejects(s.registry.invoke('pdf.import', { path: file }, agent()), (error) => {
+    assert.ok(error instanceof CommandRefusal);
+    assert.equal(error.code, 'CHANGED');
+    return true;
+  });
+  assert.equal(s.files.size, 0);
+});
+
+test('the assistant reads and changes only shared or granted PDFs', async (t) => {
+  const s = await setup(t);
+  const hidden = s.put({ bytes: s.bytes, name: 'Hidden.pdf' });
+  const shared = s.put({ bytes: s.bytes, shared: true, name: 'Shared.pdf' });
+  const listed = async (caller: CommandCaller) => (await s.registry.invoke('pdf.list', {}, caller) as PdfListEntry[]).map(({ id }) => id);
+  assert.deepEqual(await listed(agent()), [shared.id]);
+  const refused = { name: 'ToolInputError', message: /Use a PDF the user shared/u };
+  await assert.rejects(s.registry.invoke('pdf.open', { id: hidden.id }, agent()), ToolInputError);
+  await assert.rejects(s.registry.invoke('pdf.rename', { id: hidden.id, name: 'x' }, agent()), ToolInputError);
+  await assert.rejects(s.registry.invoke('pdf.signing_state', { id: hidden.id }, agent()), refused);
+  await assert.rejects(s.registry.invoke('pdf.inspect', { fileId: hidden.id }, agent()), /Use a PDF the user shared/u);
+  await s.registry.invoke('pdf.signing_state', { id: hidden.id }, agent({ approvedFileIds: [hidden.id] }));
+  // A task run is given only its own files: another run's grant does not reach it.
+  await assert.rejects(s.registry.invoke('pdf.signing_state', { id: hidden.id }, agent({ attachedFileIds: [] })), ToolInputError);
+  await assert.rejects(s.registry.invoke('pdf.inspect', { fileId: shared.id }, owner), /requires a chat run/u);
+});
+
+test('export and signing edits stay for the screen only', async (t) => {
+  const s = await setup(t);
+  const { id } = s.put({ bytes: s.bytes, shared: true });
+  for (const [command, input] of [['pdf.export', { id }], ['pdf.signingEdit', { id, revision: 0, change: { action: 'signer', signer: null } }]] as const) {
+    await assert.rejects(s.registry.invoke(command, input, agent()), { code: 'HUMAN_REQUIRED' });
+  }
+  assert.equal(s.registry.describe('pdf.export')!.risk, 'external');
+  assert.equal(s.registry.describe('pdf.signingEdit')!.humanStep?.reason, 'human-signature');
+});
+
+test('files over 64 MB are refused and files over 16 MB are listed without reading them', async (t) => {
+  const s = await setup(t);
+  const large = s.put({ bytes: s.bytes, size: maxCountedPdfBytes + 1, name: 'Large.pdf' });
+  const huge = s.put({ bytes: s.bytes, size: maxPdfFileBytes + 1, name: 'Huge.pdf' });
+  const list = await s.registry.invoke('pdf.list', { query: 'Large' }, owner) as PdfListEntry[];
+  assert.equal(list[0]!.pages, null);
+  assert.deepEqual(s.reads, []);
+  await assert.rejects(s.registry.invoke('pdf.readLocal', { id: huge.id }, owner),
+    { code: 'INPUT', message: '[INPUT] The PDF viewer supports files up to 64 MB.' });
+  assert.ok(large);
+});
+
+test('a signature image larger than 900 by 300 is refused', async (t) => {
+  const s = await setup(t);
+  const png = (width: number, height: number) => {
+    const bytes = Buffer.alloc(40);
+    bytes.set(Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex'));
+    bytes.writeUInt32BE(width, 16);
+    bytes.writeUInt32BE(height, 20);
+    return { kind: 'image', png: bytes.toString('base64') } as const;
+  };
+  const adopt = (width: number, height: number) => s.registry.invoke('pdf.signingAdopt',
+    { appearance: { kind: 'draw', name: 'Sam Rivera', signature: png(width, height), initials: png(10, 10) } }, owner);
+  await assert.rejects(adopt(901, 300), { code: 'INPUT', message: '[INPUT] The signing image exceeds the supported size.' });
+  await assert.rejects(adopt(900, 301), { code: 'INPUT' });
+  await adopt(900, 300);
+});
+
+test('search text given to the assistant is cut at the output limit and says so', async (t) => {
+  const s = await setup(t);
+  const { id } = s.put({ bytes: s.bytes, shared: true });
+  const find = async (caller: CommandCaller) => await s.registry.invoke('pdf.find_text', { id, query: 'w' }, caller) as
+    { text: string; source: string; reason?: string }[];
+  const cut = await find(agent());
+  assert.ok(cut.reduce((total, { text }) => total + text.length, 0) <= 32_000);
+  assert.equal(cut.at(-1)!.source, 'lines-skipped');
+  assert.match(cut.at(-1)!.reason!, /cut at 32,000 characters/u);
+  assert.ok((await find(owner)).every(({ source }) => source !== 'lines-skipped'));
+});
+
+test('Jini refusals arrive with this app\'s error type and code', async (t) => {
+  const s = await setup(t);
+  const { id } = s.put({ bytes: s.bytes, shared: true });
+  await assert.rejects(s.registry.invoke('pdf.remove_field', { id, revision: 5, fieldId: randomUUID() }, owner), (error) => {
+    assert.ok(error instanceof CommandRefusal);
+    assert.equal(error.code, 'INPUT');
+    assert.equal(error.message, '[INPUT] The signing draft changed. Reload it and try again.');
+    return true;
+  });
+});

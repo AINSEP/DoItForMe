@@ -1,6 +1,7 @@
-import { pdfDraftSource, pdfSignedSource } from '../../core/pdf-library.js';
-import type { DocumentChatScope } from '../command.js';
+import { pdfDraftSource, pdfSignedSource } from '../../core/host-pdf.js';
+import type { CommandCaller, DocumentChatScope } from '../command.js';
 import type { VisibleDocument } from '../../core/library-ports.js';
+import { CommandRefusal } from '@difm/commands';
 import { ToolInputError } from '@jini-ai/core';
 
 export function workspaceFileGrants(scope?: DocumentChatScope | null) {
@@ -32,4 +33,13 @@ function allowLinkedPdf(scope: DocumentChatScope, id: string, visible?: VisibleD
     if (error instanceof ToolInputError) return false;
     throw error;
   }
+}
+
+/** The PDF tools run only for the desktop owner's chat run. `localUser` lets the person's own screen call through. */
+export function requireChatRun(caller: CommandCaller, { localUser }: { localUser: boolean }) {
+  if (localUser && caller.actor === 'user') return;
+  const context = caller.tool?.context;
+  if (!context) throw new CommandRefusal('INPUT', 'This command requires a chat run.');
+  if (context.principal.id !== 'desktop-operator') throw new CommandRefusal('UNAVAILABLE');
+  context.signal.throwIfAborted();
 }

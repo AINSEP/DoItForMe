@@ -9,23 +9,21 @@ import { CommandRegistry } from '@difm/commands';
 import type { PdfFillDraftResult, PdfViewState } from '@difm/contracts';
 import { createNodePdf } from '@jini-ai/office/pdf/pdfjs-node';
 import type { PdfInspection, PdfResult, PdfValue } from '@jini-ai/office/pdf';
-import type { PdfLibrary, PdfLibraryFile } from '../core/pdf-library.js';
-import type { PdfSigningService } from '../core/pdf-signing-service.js';
+import type { PdfLibrary, PdfSigningService } from '@jini-ai/office/pdf/signing';
 import type { CommandCaller } from '../tools/command.js';
-import { registerPdfAgentCommands } from '../tools/pdf/tools.js';
-import { registerSigningCommands } from '../tools/pdf/signing-commands.js';
-import { registerPdfViewCommands } from '../tools/pdf/view-commands.js';
+import { registerPdfAgentCommands, registerPdfCommands } from '../tools/pdf/host.js';
 import type { DocumentsUi } from '../react/ports.js';
 import { PdfSigningPage } from '../react/pdf/PdfSigningPage.js';
 import { PdfFields, PdfFormPage, formWidgets } from '../react/pdf/PdfFields.js';
 
+type PdfLibraryFile = NonNullable<Awaited<ReturnType<PdfLibrary['read']>>>;
 const identity = (message: string) => message;
 const ui = { useT: () => identity, useFormats: () => ({ t: identity, number: String }) } as unknown as DocumentsUi;
 const internalName = 'topmostSubform[0].Page1[0].f1_01[0]';
 const owner: CommandCaller = { actor: 'user', origin: 'renderer', scope: 'desktop', turn: 'form-save' };
 const signal = new AbortController().signal;
 const agent: CommandCaller = {
-  actor: 'agent', origin: 'ai-run', scope: 'form', turn: 'form-save', signal,
+  actor: 'agent', origin: 'ai-run', scope: 'form', turn: 'form-save', signal, chatScope: {},
   tool: { context: { principal: { id: 'desktop-operator' }, signal } } as NonNullable<CommandCaller['tool']>,
 };
 
@@ -146,6 +144,7 @@ function createDraftLibrary(source: PdfLibraryFile) {
   const library = {
     entry: ({ id }: { id: string }) => files.get(id),
     read: async ({ id }: { id: string }) => files.get(id),
+    isShared: ({ id }: { id: string }) => id === source.id,
     add: async ({ files: newFiles, status }: Parameters<PdfLibrary['add']>[0]) => newFiles.map((file) => {
       const draft = { ...file, status, id: randomUUID() };
       files.set(draft.id, draft);
@@ -176,9 +175,8 @@ test('viewer edits and AI fill use the same draft command and reopen with all va
     inspect: async () => inspection, pageCount: async () => inspection.pageCount,
     state: () => ({ draft: { revision: 0, fields: [], appearances: {} }, saved: null }),
   } as unknown as PdfSigningService;
-  const signingPorts = { registry, signing, library, requireAccess: (id: string) => assert.equal(id, source.id) };
-  registerSigningCommands(signingPorts);
-  registerPdfViewCommands({ ...signingPorts, changed: () => {}, show: () => {} });
+  registerPdfCommands({ registry, signing, library, api, importPdfs: async () => [], exportPdf: async () => false,
+    loadAsset: async () => new Uint8Array(), readPdf: async () => source, invokeAsUser: async () => undefined, changed: () => {} });
   const state = await registry.invoke('pdf.signing_state', { id: source.id }, agent) as { acroFormFields: PdfInspection['fields'] };
   assert.equal(state.acroFormFields[0]?.label, form.fields[0]?.label);
   assert.deepEqual(state.acroFormFields[2]?.optionLabels, form.fields[2]?.optionLabels);
