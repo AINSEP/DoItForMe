@@ -6,6 +6,7 @@ import { createConnectorPorts } from './connector-ports.ts';
 import { ExternalMcpPanel } from './ExternalMcpPanel.tsx';
 import type { IntegrationActions } from './ui-actions.ts';
 import type { ExtensionUi } from './ui.ts';
+import '@jini-ai/ui-kit/react/native/dialog.css';
 import '@jini-ai/connectors/react/styles.css';
 import './integrations.css';
 

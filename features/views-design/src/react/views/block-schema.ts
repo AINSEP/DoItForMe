@@ -10,11 +10,17 @@ type Block = { component: ViewComponent; props: ViewDraft['params']; bindings: V
 
 const heading = (key: string) => key.charAt(0).toUpperCase() + key.slice(1).replace(/([A-Z])/g, ' $1').toLowerCase();
 
+type Node = { properties?: Record<string, Node>; items?: Node };
+
+/** Names each field from its key, so a row reads "Name" and not "name". */
+function titled({ properties, items, ...rest }: Node): Node {
+  return { ...rest, ...(items && { items: titled(items) }),
+    ...(properties && { properties: Object.fromEntries(Object.entries(properties).map(([key, value]) => [key, { title: heading(key), ...titled(value) }])) }) };
+}
+
 /** The component's own zod rules as JSON Schema, so the form and the assistant's commands read one definition. */
 export function blockSchema(component: ViewComponent): JsonSchema {
-  const schema = z.toJSONSchema(viewCatalog[component], { io: 'input', unrepresentable: 'any' }) as { properties?: Record<string, object> };
-  const properties = Object.fromEntries(Object.entries(schema.properties ?? {}).map(([key, value]) => [key, { title: heading(key), ...value }]));
-  return { ...schema, properties };
+  return titled(z.toJSONSchema(viewCatalog[component], { io: 'input', unrepresentable: 'any' }) as Node) as JsonSchema;
 }
 
 /** A widget's settings are described by the plugin that draws it. */
