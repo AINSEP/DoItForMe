@@ -1,3 +1,4 @@
+import { appPrepareCalls } from './lib/guard-structure.mjs';
 import { demoFixtureMetadata } from './lib/guard-demo-fixtures.mjs';
 import { scanStorageSource } from './lib/guard-storage.mjs';
 import { scanErrorSource } from './lib/guard-errors.mjs';
@@ -300,6 +301,14 @@ function errorCopy() {
   assert.equal(compareDebt({ actual: old, proposed: old, trusted: fixed }).raised.length, 1);
 }
 
+function appSql() {
+  const actual = appPrepareCalls('apps/desktop/src/main/example.ts', 'db.prepare("SELECT 1"); db["prepare"]("SELECT 2");');
+  const trusted = appPrepareCalls('apps/desktop/src/main/example.ts', 'db.prepare("SELECT 1");');
+  assert.equal(compareDebt({ actual, proposed: trusted, trusted }).regressions.length, 1);
+  assert.deepEqual(appPrepareCalls('apps/desktop/src/main/migrations/example.ts', 'db.prepare("SELECT 1");'), []);
+  assert.deepEqual(appPrepareCalls('apps/desktop/src/main/example.test.ts', 'db.prepare("SELECT 1");'), []);
+}
+
 try {
   await boundaries();
   const typeCycle = cycleFindings([{ from: 'a.ts', to: 'b.ts', kind: 'module' }, { from: 'b.ts', to: 'a.ts', kind: 'type' }]);
@@ -311,6 +320,7 @@ try {
   rationale();
   rationaleRewordings();
   errorCopy();
+  appSql();
   storage();
   await demoFixtureMetadata();
   console.log('Guard fixture diagnostics confirmed. Edge, bind, exact rename, moved and increased debt, CSS, feature TSX, rationale, and error handling.');

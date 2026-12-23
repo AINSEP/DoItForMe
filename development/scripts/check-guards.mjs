@@ -14,6 +14,7 @@ import { adoptionSource, baselineFile, compareDebt, exactRenames, resolvedBase, 
 import { code, git, sourceFiles } from './lib/guard-source.mjs';
 import { scanCommandInput } from './lib/guard-command-input.mjs';
 import { scanWhy } from './lib/guard-why.mjs';
+import { checkStructure } from './lib/guard-structure.mjs';
 import { scanSqlPlaceholders } from './lib/guard-sql-placeholders.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
@@ -86,6 +87,7 @@ async function main(args) {
   if (mode === '--changed' && args.length === 1) {
     const base = changeBase();
     const findings = [...await quickFindings(root, base, changedFiles(/./u, base)), ...scanDocPaths(root)];
+    findings.push(...checkStructure({ root, base }));
     show('Changed-file guards', findings);
     return findings.length === 0;
   }
@@ -139,6 +141,9 @@ async function main(args) {
   show('Stale or unreduced allowance', result.stale);
   if (hard.length || Object.values(result).some((rows) => rows.length)) return false;
   if (mode === '--i18n') return true;
+  const structure = checkStructure({ root, base, prepare: preparing });
+  show('Structure guard ratchet', structure);
+  if (structure.length) return false;
   const errors = checkErrorRatchet({ root, files, base, prepare: preparing });
   show('Error lint ratchet', errors);
   if (errors.length) return false;

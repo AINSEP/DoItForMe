@@ -23,3 +23,7 @@ export { bindEventReceiver } from '../core/event-links/receiver.ts';
 export { verifyEventSignature } from './event-links/signatures.ts';
 export { bindTaskEventWebhook } from './event-links/webhook.ts';
 export { bindEventLinkSettings } from './event-links/settings.ts';
+
+export { registerTasksTrash } from './workspace-trash.ts';
+
+export { bindScheduleRunCursor } from './schedule/run-cursor.ts';

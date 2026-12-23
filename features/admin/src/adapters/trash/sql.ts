@@ -1,15 +1,11 @@
+import type { TrashTableOptions } from '@difm/contracts';
 import type { DatabaseSync } from 'node:sqlite';
 import type { TrashService } from './service.ts';
 
 /** Registers a host-owned SQLite collection. Identifiers and expressions are defined in source. */
 export function registerTrashTable(trash: TrashService, name: string, db: DatabaseSync, table: string, {
   title, kind, key = 'id', slug = 'NULL', where = '1', changed, remove, restore, beforePurge, ownerOnlyRestore,
-}: {
-  title: string; kind: string; key?: string; slug?: string; where?: string; changed?: () => void; ownerOnlyRestore?: boolean;
-  remove?: (id: string) => void;
-  restore?: (id: string) => void;
-  beforePurge?: (id: string) => void;
-}) {
+}: TrashTableOptions) {
   const details = db.prepare(`SELECT ${title} AS title, ${kind} AS kind, ${slug} AS slug FROM ${table} WHERE (${key}) = ? AND (${where})`);
   const exists = db.prepare(`SELECT 1 FROM ${table} WHERE (${key}) = ?`);
   const purge = db.prepare(`DELETE FROM ${table} WHERE (${key}) = ?`);
