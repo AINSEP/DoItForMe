@@ -46,10 +46,16 @@ export function groupStatus(list) {
 }
 
 function issue(attempt) {
+  // A proven failure keeps its own evidence beside any later capture or close error.
+  if (attempt.status === 'fail' && attempt.captureError) return [attempt.error ?? failedChecks(attempt), attempt.captureError].filter(Boolean).join('; ');
   if (attempt.error) return attempt.error;
   if (attempt.captureError) return attempt.captureError;
   if (attempt.status === 'owner-required') return 'Native evidence still required.';
-  return attempt.checks?.filter((c) => !c.pass).map((c) => `${c.name}: ${c.detail}`).join(' / ');
+  return failedChecks(attempt);
+}
+
+function failedChecks({ checks }) {
+  return checks?.filter((c) => !c.pass).map((c) => `${c.name}: ${c.detail}`).join(' / ');
 }
 
 export function summarize(list) {

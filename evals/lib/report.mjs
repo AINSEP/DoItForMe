@@ -7,6 +7,7 @@ import { isBehavior, passRate, summarize } from './outcome.mjs';
 import { summaryLines } from './invoke-metrics.mjs';
 import { gapLines } from './trace.mjs';
 import { efficiencyLabel } from './efficiency.mjs';
+import { folderName, optionsText, reportAttempt } from './reduced-attempt.mjs';
 
 const median = (xs) => { const s = [...xs].sort((a, b) => a - b); return s.length ? s[Math.floor((s.length - 1) / 2)] : 0; };
 const esc = (s) => String(s ?? '').replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim();
@@ -102,7 +103,10 @@ function diff({ prev, rows }) {
   return { lines: lines.length ? lines : ['No status changes.'], regressions };
 }
 
-export async function writeReport({ repo, startedAt, options, tier, attempts, runDir }) {
+export async function writeReport({ repo, startedAt, options: rawOptions, tier, attempts: rawAttempts, runDir: rawRunDir }) {
+  const attempts = rawAttempts.map(reportAttempt);
+  const options = optionsText(rawOptions);
+  const runDir = folderName(rawRunDir);
   const dir = path.join(repo, 'development', 'evals');
   await mkdir(dir, { recursive: true });
   const rows = aggregate(attempts);
@@ -117,7 +121,7 @@ export async function writeReport({ repo, startedAt, options, tier, attempts, ru
   const native = attempts.flatMap((a) => a.fixtureEvidence ?? []).filter(({ status }) => status === 'owner-required').length;
   const md = reportText({ date, tier, startedAt, options, runDir, rows, attempts, count, native, prev, d });
   await writeFile(path.join(dir, `${base}.md`), md);
-  await writeFile(path.join(dir, `${base}.json`), `${JSON.stringify({ startedAt, options, tier, rows, attempts: attempts.map(({ transcript, ...a }) => a) }, null, 2)}\n`);
+  await writeFile(path.join(dir, `${base}.json`), `${JSON.stringify({ startedAt, options, tier, rows, attempts }, null, 2)}\n`);
   return { file: path.join(dir, `${base}.md`), rows, regressions: d.regressions };
 }
 
@@ -125,7 +129,7 @@ function reportText({ date, tier, startedAt, options, runDir, rows, attempts, co
   return [
     `# AI evals ${date} (${tier} tier)`,
     '',
-    `Run started ${startedAt}. Options: \`${options}\`. Artifacts (screenshots, logs, data dir): \`${runDir}\`.`,
+    `Run started ${startedAt}. Options: \`${options}\`. Run folder (screenshots, logs, data dir): \`${runDir}\`.`,
     '',
     `**${rows.length} case/engine pairs: ${count('pass')} pass, ${count('fail')} fail, ${count('flaky')} flaky, ${count('error')} error, ${count('unverified')} unverified, ${count('not-runnable')} not runnable, ${count('skipped')} skipped, ${count('owner-required')} owner-required.**`,
     '',
@@ -159,7 +163,7 @@ function reportText({ date, tier, startedAt, options, runDir, rows, attempts, co
       `### Fixture and owner evidence · ${id} · ${engine} · Attempt ${attempt}`, '',
       ...(knownRed ? [`Known red (still graded): ${esc(knownRed.issue)} — ${esc(knownRed.reason)}`, ''] : []),
       ...fixtureEvidence.map(({ id: name, instructions, status, detail }) =>
-        `- **${esc(status)}** ${esc(name)}${instructions ? ` — ${esc(instructions)}` : ''}. ${esc(typeof detail === 'string' ? detail : JSON.stringify(detail))}`),
+        `- **${esc(status)}** ${esc(name)}${instructions ? ` — ${esc(instructions)}` : ''}. ${esc(detail)}`),
       '',
     ]),
     '## Flaky',
