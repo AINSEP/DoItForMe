@@ -129,9 +129,9 @@ type DesktopPorts = {
 
 function bindDashboard(service: Service) {
   const safe = (input: string, max: number) => redactSecrets({ input }).slice(0, max);
-  return (limit: number) => {
+  return (limit: number, view: (event: DesktopNotification) => DesktopNotification = (event) => event) => {
     const { critical, high, events } = service.urgent({ channel, limit });
-    const items = events.map(({ id, title, body, at, severity, target }): DashboardItem => ({
+    const items = events.map(view).map(({ id, title, body, at, severity, target }): DashboardItem => ({
       id, title: safe(title, 240), detail: safe(body, 400), at, severity, kind: 'notification',
       href: target.kind === 'inbox' ? '#/dashboard?notification=' + encodeURIComponent(id) : notificationHash({ target }),
     }));

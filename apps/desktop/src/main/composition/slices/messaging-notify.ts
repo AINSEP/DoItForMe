@@ -25,12 +25,14 @@ import { PLUGIN_CHANNELS } from '../../../contracts/plugins.ts';
 import { nativeText } from '../../localized-dialog.ts';
 import { createAppValues } from '../../app-values.ts';
 import { openDesktopDatabase } from '../../desktop-database.ts';
+import { assistantNotifications } from '../bridges/assistant-tasks.ts';
 import { scheduleChangedChannel } from '../../../contracts/schedules.ts';
 import type { ServicePorts } from '../ports.ts';
 import type { openChatHistory } from './chat.ts';
 import type { createDesktopIntegrations } from '../integrations.ts';
 
-export function wireDesktopNotifications({ db, messaging, assertSender, registry, t, ...ports }: ServicePorts & {
+export function wireDesktopNotifications({ db, messaging, assertSender, registry, t, tasks, ...ports }: ServicePorts & {
+  tasks: Parameters<typeof assistantNotifications>[0];
   registry: DesktopRegistry; db: ReturnType<typeof openDesktopDatabase>['db']; messaging: ReturnType<typeof startDesktopMessaging>;
   t?: ReturnType<typeof nativeText>;
   assertSender: (input: { event: IpcMainInvokeEvent }) => void;
@@ -43,7 +45,7 @@ export function wireDesktopNotifications({ db, messaging, assertSender, registry
   const notifications = createDesktopNotifications({ db, outbox, extra: messaging.notifications, focus, report, sink: notificationSink(notification, t, report),
     transaction: (work) => sqliteTransaction({ db, work }),
     changed: () => { publishChange({ channel: notificationsChangedChannel }); publishChange({ channel: scheduleChangedChannel }); } });
-  for (const command of bindNotificationCommands(notifications)) registry.register(command);
+  for (const command of bindNotificationCommands(notifications, assistantNotifications(tasks))) registry.register(command);
   ipcMain.handle(notificationChannel, async (event, raw: unknown) => {
     assertSender({ event });
     const request = notificationRequest.parse(raw);

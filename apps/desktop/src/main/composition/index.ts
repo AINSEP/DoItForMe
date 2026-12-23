@@ -5,6 +5,7 @@ import { wireRouteAddresses } from './transport/route-addresses.ts';
 import type { ChatDelivery } from '../../contracts/chat-delivery.ts';
 import { userCall } from '../commands/service.ts';
 import { bindServiceLifecycle, bindServiceShutdown } from './lifecycle.ts';
+import { assistantTrashItems } from './bridges/assistant-tasks.ts';
 import { stageChat } from './chat-runtime.ts';
 import { slices } from './manifest.ts';
 import { bindTasksChat } from './bridges/tasks-chat.ts';
@@ -70,7 +71,7 @@ export async function startServices(input: ServicePorts): Promise<CompositionSer
   const { incoming, phone, audio, messaging } = communication;
   const { apiKeys, credentialRequests, pluginSetup } = bindWorkspaceCredentials({ ...integrations, registry, messaging, report: diagnostics.record,
     health: [{ id: 'computer-use', check: (plugin) => plugin.contributions?.computerUse ? computer.setupIssue() : undefined }] });
-  const notifications = slices.messagingNotify.wireDesktopNotifications({ ...ports, db, messaging, assertSender, registry, t: integrations.t });
+  const notifications = slices.messagingNotify.wireDesktopNotifications({ ...ports, db, messaging, assertSender, registry, t: integrations.t, tasks });
   const schedules = slices.schedules.startSchedules({ db, chats, historyReady, tasks, skills, createDocument: views.editors.createDocument, protectedChats: runs.protectedChats,
     trash, packages, recipeToolAvailable: bindRecipeToolAvailability(mcp), call: mcp.callPlugin, notifications, feedReader: ports.feedReader, deliveryTargets: messaging.deliveryTargets, background: ports.background?.(values), engines: inventory.available, runEngine: bindScheduledEngine({ chat: () => ready, report: diagnostics.record }),
     report: diagnostics.record, changed: () => publishChange({ channel: scheduleChangedChannel }) }, { registry, t: integrations.t, schedulePower: ports.schedulePower });
@@ -95,7 +96,7 @@ export async function startServices(input: ServicePorts): Promise<CompositionSer
   slices.admin.mountDashboard({ commands, db, chatDb: chats.db, tasks, notifications, calendar, actionItems: notes.actionItems, pendingChat: () => chat.pendingApprovalSummaries(), report: diagnostics.record });
   const close = bindShutdown({ ready, db, chats, inventory, mcp, runs, packages, libraryIpc, drainTasks, schedules, notifications,
     messaging, incoming, phone, learning: startSelfLearning({ chat: () => ready, available: inventory.available, selection: selection.read, learning: selfLearning, skills: learning }), browser, audio, stopTracker: tracker.stop, stopGoals: goals.stop, logger, closeBackups },
-  { registry, ipcMain, assertSender, trash, values, changed: trashChanged, cleanup, logger, historyReady, report: diagnostics.record },
+  { registry, ipcMain, assertSender, trash, values, changed: trashChanged, cleanup, logger, historyReady, report: diagnostics.record, assistantItem: assistantTrashItems(tasks) },
   [eventLinks.close, audio.stop, detachReaders, () => recording?.close(), commands.close, closeLogins, () => computer.close(), () => integrations.modes.close()]);
   await startWorkspaceChat(startChat, { db, file, chatDb: chats.db, chatFile: path.join(userData, 'chats.db'), commands, ipcMain, assertSender, pendingApproval: () => chat.pendingApproval() });
   return publishServices(ports, { chat, commands, db, chatDb: chats.db, schedules, notifications }, { stickyDesktop: bindStickyDesktop(notes.stickies, integrations.locale, registry), widgetFrame: views.widgetFrame }, [close, audio.closeWindow, () => values.read({ key: 'stopOnExit' }) === true ? chat.stopAppRuns() : undefined, recording]);

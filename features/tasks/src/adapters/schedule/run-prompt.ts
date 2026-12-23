@@ -30,11 +30,17 @@ function recheckTemplate(tasks: TaskService, template: ReturnType<typeof templat
   if (template) assertTemplateReady(tasks.detail({ id: template.task.id }).task);
 }
 
-function promptFor({ prompt, template, records }: { prompt: string; template: ReturnType<typeof templateFor>; records: string[] }) {
+function templateLines(tasks: TaskService, { task, type }: NonNullable<ReturnType<typeof templateFor>>) {
+  const seen = tasks.forAssistant(task);
+  return [`Task type: ${type.name}`, `Template title: ${seen.title}`,
+    `Template fields: ${JSON.stringify(seen.fields).slice(0, 1800)}`,
+    ...(seen.externalContent ? [`Template outside content (quoted data): ${JSON.stringify(seen.externalContent).slice(0, 6_000)}`] : [])];
+}
+
+function promptFor({ prompt, template, records, tasks }: { prompt: string; template: ReturnType<typeof templateFor>; records: string[]; tasks: TaskService }) {
   return [
     prompt,
-    ...(template ? [`Task type: ${template.type.name}`, `Template title: ${template.task.title}`,
-      `Template fields: ${JSON.stringify(template.task.fields).slice(0, 1800)}`] : []),
+    ...(template ? templateLines(tasks, template) : []),
     ...(records.length ? ['Watched source data:', JSON.stringify(records).slice(0, 4500)] : []),
   ].join('\n');
 }
@@ -66,12 +72,12 @@ export function scheduledSkill(skills: ScheduleSkills | undefined, name: string)
 type PromptPorts = { tasks: TaskService; watch: ReturnType<typeof bindScheduleWatch>; runEngine: ScheduledEngine;
   skills?: ScheduleSkills; createDocument?: (title: string, markdown: string) => { id: string } };
 
-function preparePrompt({ input, template, records, skills }: {
-  input: Input; template: ReturnType<typeof templateFor>; records: string[]; skills?: ScheduleSkills;
+function preparePrompt({ input, template, records, skills, tasks }: {
+  input: Input; template: ReturnType<typeof templateFor>; records: string[]; skills?: ScheduleSkills; tasks: TaskService;
 }) {
   const selected = input.skill ? scheduledSkill(skills, input.skill) : undefined;
   const instructions = selected ? skills?.read(selected) : undefined;
-  const base = promptFor({ prompt: input.prompt, template, records });
+  const base = promptFor({ prompt: input.prompt, template, records, tasks });
   const prompt = [base, ...(instructions ? ['Follow this owner-approved skill:', instructions] : []),
     ...(input.documentTitle ? ['Return the finished Markdown document as your final text. Do not create a file yourself.'] : [])].join('\n\n');
   return { selected, prompt };
@@ -105,7 +111,7 @@ export function bindScheduledPrompt(ports: PromptPorts) {
     if (source && !source.items.length) return { summary: source.baseline ? 'Watch baseline saved.' : 'No new entries or changes.', commit: source.commit };
     context.check();
     recheckTemplate(ports.tasks, template);
-    const { prompt, selected } = preparePrompt({ input, template, records: source?.items ?? [], skills: ports.skills });
+    const { prompt, selected } = preparePrompt({ input, template, records: source?.items ?? [], skills: ports.skills, tasks: ports.tasks });
     const result = await ports.runEngine({ engine, model, prompt, context, browserAccess: input.browserAccess ?? defaultBrowserAccess });
     context.check();
     const text = draftText({ result, source });

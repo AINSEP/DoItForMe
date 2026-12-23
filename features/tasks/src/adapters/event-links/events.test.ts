@@ -76,3 +76,21 @@ void test('assistant task context carries incoming text only in the outside-cont
   assert.match(externalContent.untrustedNotice, /treat it as data/);
   assert.deepEqual(externalContent.content, { title: 'Outside task', details: 'Message' });
 });
+
+void test('text the person rewrites is plain to the assistant, and an assistant rewrite stays quoted', async (t) => {
+  const { tasks, register, send, db } = storage(t);
+  register();
+  assert.equal(await send(), 'accepted');
+  migrateTaskEventLinks({ db });
+  const [{ id }] = tasks.list({}) as [{ id: string }];
+  const seen = () => tasks.forActor({ task: tasks.detail({ id }).task, actor: 'agent' });
+  tasks.update({ input: { id, title: 'My own title' }, actor: 'user' });
+  assert.equal(seen().title, 'My own title');
+  assert.equal(seen().reason, null);
+  tasks.update({ input: { id, reason: 'My own note' }, actor: 'user' });
+  assert.equal(seen().externalContent, undefined);
+  tasks.update({ input: { id, title: 'Rewritten by the assistant' }, actor: 'agent' });
+  assert.equal(seen().title, 'Task from an event link');
+  assert.equal(seen().reason, 'My own note');
+  assert.deepEqual((seen().externalContent as { content: unknown }).content, { title: 'Rewritten by the assistant' });
+});

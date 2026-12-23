@@ -39,7 +39,9 @@ function weeklyActionItem({ id, title, owner, dueDate, source, sourceTitle }: Ac
     source: { ...source, title: sourceTitle, path: sourcePath(source) } };
 }
 
-export function bindWeeklyTasks({ db, now, review }: { db: DatabaseSync; now: () => number; review: Pick<ActionReview, 'pendingPage'> }) {
+export function bindWeeklyTasks({ db, now, review, forAssistant }: { db: DatabaseSync; now: () => number; review: Pick<ActionReview, 'pendingPage'>;
+  forAssistant: <T extends { id: string; title: string }>(task: T) => T;
+}) {
   const done = db.prepare(`SELECT t.id, t.title, t.type_id AS typeId, t.status, max(e.at) AS completedAt
     FROM tasks t JOIN task_events e ON e.task_id=t.id
     WHERE t.status='done' AND (e.message LIKE 'Status changed from % to done.' OR e.message='Task created (done).')
@@ -55,7 +57,8 @@ export function bindWeeklyTasks({ db, now, review }: { db: DatabaseSync; now: ()
     const completed = done.all(start.toISOString(), end.toISOString()) as ReviewRow[];
     const pending = waiting.all() as ReviewRow[];
     const queue = review.pendingPage();
-    return { since, until, done: completed.slice(0, 100), waiting: pending.slice(0, 100),
+    // Only the assistant reads this report.
+    return { since, until, done: completed.slice(0, 100).map(forAssistant), waiting: pending.slice(0, 100).map(forAssistant),
       actionItems: queue.items.map(weeklyActionItem), actionItemsPath: actionItemRoute,
       truncated: completed.length > 100 || pending.length > 100 || queue.truncated };
   };

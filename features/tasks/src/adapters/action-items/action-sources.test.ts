@@ -52,6 +52,7 @@ test('weekly input accepts an inclusive UTC date range and defaults to seven UTC
   const weekly = bindWeeklyTasks({
     db, now: () => Date.parse('2026-12-19T10:00:00.000Z'),
     review: { pendingPage: () => ({ items: [], truncated: false }) },
+    forAssistant: (task) => task,
   });
   const explicit = weekly(weeklyInput.parse({ since: '2026-12-13', until: '2026-12-19' }));
 

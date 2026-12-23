@@ -13,3 +13,4 @@ export { callTaskExternalRead, taskReadAllowed, type ObservedRead, type TaskRead
 export { bindTaskQuery, bindViewTaskQuery } from './page-query.ts';
 export { taskReadiness } from './readiness.ts';
 export * from './event-links/settings.ts';
+export { outsideTaskTitle } from './event-links/assistant-task.ts';

@@ -23,7 +23,7 @@ function registerScheduleReads(registry: DesktopRegistry, schedules: Schedules) 
   registry.register(command({ output: jsonOutput, id: 'schedule.context', description: 'Read available engines, schedule templates, feed readers, delivery routes, background preferences, and the workspace IANA timeZone.\nUse when: Gathering valid engines, models, templates, delivery targets, skills, or the user\'s IANA timeZone before creating or editing a prompt schedule.\nDon\'t use when: Listing existing schedules or proposals — use schedule.overview or schedule.list instead; listing ready-made recipes — use schedule.recipes instead.\nArguments: None (empty object {}).\nReturns: Object with timeZone (IANA string), engines, templates, deliveryTargets, readers, optional skills and background preferences (plus chats and recipeTitles for user callers).\nSide effects: None (read-only).\nFails when: Throws CommandRefusal with code INPUT if extra fields are supplied, or UNAVAILABLE if disabled.\nKeywords: schedule options, timezone, delivery routes, schedule engines. Examples: "What timezone and engines can I use for a scheduled job?"; "Check what delivery channels are available for reminders".',
     input: context.omit({ action: true }), risk: 'read', background: true,
     apply: async (_input, caller) => {
-      const { chats, ...options } = await schedules.context();
+      const { chats, ...options } = await schedules.context(caller.actor);
       const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
       if (caller.actor !== 'user') return { ...options, timeZone };
       const recipeTitles = Object.fromEntries((schedules.recipes?.list({ includeDisabled: true }) ?? [])

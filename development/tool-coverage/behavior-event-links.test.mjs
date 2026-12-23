@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { after, before } from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
 import { createFixture } from './fixture.mjs';
 import { coverageTests } from './record.mjs';
 
@@ -49,5 +50,67 @@ test('Create an event link with approval, inspect the saved target, pause it and
     assert.equal(view.attention.find(({ id }) => id === event)?.reason, 'unusable-fields');
     await command(call, 'eventLink.event', { id: event, action: 'dismiss' });
     assert.equal((await command(call, 'eventLink.overview')).attention.some(({ id }) => id === event), false);
+  });
+});
+
+const outsideTitle = 'Zebra outside title';
+const outsideDetails = 'Zebra outside details';
+
+/** Marks an existing task as made from a web event, the way the receiver records it. */
+function fromEventLink(taskId) {
+  const db = new DatabaseSync(join(fixture.host.profile, 'app.db'), { timeout: 2000 });
+  try {
+    db.prepare(`INSERT INTO task_event_sources (task_id, link_id, link_name, labels) VALUES (?, 'fixture', 'Fixture link', '[]')`).run(taskId);
+  } finally { db.close(); }
+}
+
+/** Everything the result says outside its quoted outside-content blocks. */
+function unquoted(result) {
+  return JSON.stringify(result ?? null, (key, value) => key === 'externalContent' ? undefined : value);
+}
+
+function assertMarked(toolId, result) {
+  assert.ok(!/zebra[- ]outside/iu.test(unquoted(result)), toolId + ' returned outside text unmarked: ' + unquoted(result));
+}
+
+test('Every assistant command that returns a task title or details marks text from an event link', [
+  'task.list', 'task.get', 'task.create', 'task.update', 'task.delete', 'note.links', 'schedule.context',
+  'actionItems.weeklyTasks', 'dashboard.get', 'calendar.read', 'trash.list', 'notification.inbox',
+], async () => {
+  const due = new Date().toISOString().slice(0, 10);
+  await fixture.turn(async ({ call, approve }) => {
+    const task = await command(call, 'task.create', { title: outsideTitle, reason: outsideDetails, due, status: 'waiting-on-you' });
+    const trashed = await command(call, 'task.create', { title: outsideTitle + ' to delete' });
+    fromEventLink(task.id);
+    fromEventLink(trashed.id);
+    await Promise.all([command(call, 'task.delete', { id: trashed.id }), approve([outsideTitle])]);
+    const dependent = await command(call, 'task.create', { title: 'Waits on the event', dependencyIds: [task.id] });
+    assertMarked('task.create', dependent);
+    const cases = [
+      ['task.list', {}], ['task.get', { id: task.id }], ['task.get', { id: dependent.id }],
+      ['task.update', { id: task.id, status: 'new' }], ['task.update', { id: task.id, status: 'waiting-on-you' }],
+      ['task.update', { id: dependent.id, status: 'in-progress' }],
+      ['note.links', { query: 'Zebra' }], ['schedule.context', {}], ['actionItems.weeklyTasks', {}],
+      ['dashboard.get', {}], ['calendar.read', { start: new Date(Date.now() - 5 * 86_400_000).toISOString(), end: new Date(Date.now() + 5 * 86_400_000).toISOString() }],
+      ['trash.list', {}],
+    ];
+    for (const [toolId, input] of cases) {
+      const result = await command(call, toolId, input);
+      assertMarked(toolId, result);
+      if (['task.list', 'task.get', 'note.links', 'trash.list'].includes(toolId)) {
+        assert.ok(JSON.stringify(result).includes('Zebra outside'), toolId + ' lost the quoted text');
+      }
+      // An empty reply would pass the marking check without proving anything.
+      if (toolId === 'calendar.read') assert.ok(result.entries.some(({ taskId }) => taskId === task.id), 'calendar.read has no task entry');
+      if (toolId === 'actionItems.weeklyTasks') assert.ok(result.waiting.some(({ id }) => id === task.id), 'weekly report has no task');
+    }
+    // Notifications are written by a background pump.
+    let inbox = await command(call, 'notification.inbox');
+    for (let tries = 0; tries < 40 && !inbox.entries.some(({ event }) => event.target.id === task.id); tries++) {
+      await delay(250);
+      inbox = await command(call, 'notification.inbox');
+    }
+    assert.ok(inbox.entries.some(({ event }) => event.target.id === task.id), 'no task notification arrived');
+    assertMarked('notification.inbox', inbox);
   });
 });

@@ -1,4 +1,3 @@
-import { eventTaskContext } from '../adapters/event-links/source.ts';
 import { revisionBinding, defineCommand, type ApprovalPreview } from '@difm/commands';
 import { emptyInput, jsonOutput, type TaskCommandCaller, type TaskCommandSink } from './shared.ts';
 import { redactData } from '@difm/contracts';
@@ -21,7 +20,7 @@ export function registerTaskRecords<C extends TaskCommandCaller>({ registry, tas
       tracker.available({ typeId: type.id, pluginId: type.pluginId }) ? { ...type, trackerImport: true } : type) }));
   registry.register(command({ id: 'task.list',
     description: 'List tasks filtered by title text, task type, status, inbox state, due date window, or dependency readiness, with sorting and pagination.\nUse when: Finding tasks, checking upcoming or overdue to-dos, filtering open or inbox ("Needs you") items, or looking up a task id before calling task.get, task.update, task.setStep, or task.delete.\nDon\'t use when: Reading a known task’s steps, drafts, and activity — use task.get instead; listing task type definitions — use task.types instead; opening a task view in the UI — use task.open instead.\nArguments: query (optional title substring up to 120 chars), typeId (optional task type ID from task.types), status (optional status or "open" to exclude completed tasks), inbox (optional boolean for waiting-on-you / ready-to-submit items), readiness (optional: "ready" when every prerequisite is done, or "waiting"), due (optional ISO date, relative window like "today" / "tomorrow" / "this-week" / "next-week" / "next-7-days" / "overdue" / "none", or { from, to } date range), sort (optional: "due", "due-asc", "due-desc", "updated", "title"), limit (optional 1–500; defaults to 100 in chat), offset (optional non-negative integer), excludeIds (optional task IDs to omit before paging).\nReturns: Object { rows: Task[], total } where total is the matching count before pagination; waitsFor lists the prerequisites (redacted for agent callers).\nSide effects: None (read-only).\nFails when: Throws CommandRefusal with code INPUT on invalid filters or reversed due date range, or UNAVAILABLE if disabled.\nKeywords: list tasks, search to-dos, upcoming due tasks. Examples: "Show my open to-dos due this week"; "Find tasks mentioning stamps".',
-    input: taskQueryInput, output: z.strictObject({ rows: z.array(taskRecord.extend({ externalContent: z.unknown().optional() })), total: z.number().int().nonnegative() }),
+    input: taskQueryInput, output: z.strictObject({ rows: z.array(taskRecord), total: z.number().int().nonnegative() }),
     risk: 'read', example: { query: 'stamps', status: 'open', due: 'this-week', sort: 'due-asc' },
     apply: (input, caller) => caller.actor === 'user' ? queryTasks(input, caller)
       : assistantTaskList(tasks, queryTasks({ ...input, limit: input.limit ?? 100 }, caller)) }));
@@ -31,7 +30,8 @@ export function registerTaskRecords<C extends TaskCommandCaller>({ registry, tas
       const detail = tasks.detail(input);
       if (actor === 'user') return detail;
       const { eventSource, ...record } = detail;
-      return { ...record, ...eventTaskContext(tasks.forActor({ task: detail.task, actor }), eventSource) };
+      const { externalContent, ...task } = tasks.forActor({ task: detail.task, actor });
+      return { ...record, task, ...(externalContent !== undefined && { externalContent }) };
     } }));
   registry.register(command({ id: 'task.create', description: 'Create a new To-do or typed task record with title, optional due date, priority, and type-specific fields.\nUse when: Creating a single To-do explicitly requested by the user (record time-without-date in the title/reason rather than guessing a date; use ISO timestamp with offset in fields["due-date"] for date+time; omit sourceUrl, evidence, and source-* fields for a plain To-do) or creating a task of a type from task.types.\nDon\'t use when: Extracting multiple action items from a document — use Action Items review instead; editing an existing task — use task.update or task.setStep instead; jotting a quick board sticky note — use stickies.create instead.\nArguments: title (required), optional typeId (defaults to "to-do"; check task.types for other types), due (optional ISO date), priority (optional: "low", "normal", "high"), fields (optional record of task type fields), dependencyIds (optional list of up to 50 distinct prerequisite task IDs from task.list), and other taskCreateInput fields.\nReturns: Created Task record including id, typeId, title, status, due, priority, and fields.\nSide effects: Inserts the new task and initializes its steps in SQLite, then notifies listeners.\nFails when: Throws CommandRefusal with code INPUT on invalid fields/dates, Error if the task type is unknown or disabled or required fields are missing, BUSY while undoing, or UNAVAILABLE if disabled.\nKeywords: create task, add to-do, new reminder. Examples: "Add a to-do to buy stamps"; "Create a high-priority task due Friday".',
     example: { title: 'Buy stamps' },
@@ -53,8 +53,5 @@ export function registerTaskRecords<C extends TaskCommandCaller>({ registry, tas
 }
 
 function assistantTaskList(tasks: TaskService, page: { rows: Task[]; total: number }) {
-  return redactData({ ...page, rows: page.rows.map((task) => {
-    const projected = eventTaskContext(task, tasks.eventSource(task.id));
-    return { ...projected.task, externalContent: projected.externalContent };
-  }) });
+  return redactData({ ...page, rows: page.rows.map((task) => tasks.forAssistant(task)) });
 }

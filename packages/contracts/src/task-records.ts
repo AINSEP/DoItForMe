@@ -23,6 +23,7 @@ const dependencyIds = z.array(z.uuid()).max(maxTaskDependencies, tooManyTaskDepe
 export const taskDependency = z.strictObject({
   id: z.uuid(), title: z.string().nullable(), status: taskStatus.nullable(),
   unavailable: z.enum(['trash', 'removed', 'purged', 'unavailable']).optional(),
+  externalContent: z.unknown().optional(),
 });
 export type TaskDependency = z.infer<typeof taskDependency>;
 export const taskCreateInput = taskValues.partial().required({ title: true }).extend({ typeId: pluginId.default(todoTypeId), due: z.iso.date().optional(), priority: taskPriority.optional(), dependencyIds });
@@ -39,7 +40,7 @@ export const referenceWriteInput = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('fact'), key: label, value: text, source: label }),
 ]);
 
-export const taskRecord = taskValues.extend({ browserAccess: browserAccessInput.optional(), waitsFor: z.array(taskDependency).optional(), id: z.uuid(), typeId: pluginId, createdAt: z.string(), updatedAt: z.string() });
+export const taskRecord = taskValues.extend({ browserAccess: browserAccessInput.optional(), waitsFor: z.array(taskDependency).optional(), externalContent: z.unknown().optional(), id: z.uuid(), typeId: pluginId, createdAt: z.string(), updatedAt: z.string() });
 export type Task = z.infer<typeof taskRecord>;
 export type TaskStep = { key: string; state: z.infer<typeof stepState>; attempt: number; notes: string | null };
 export type TaskArtifact = { id: string; kind: string; state: 'draft' | 'approved'; content: string; fileRef: string | null; createdAt: string };

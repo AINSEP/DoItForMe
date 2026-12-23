@@ -29,8 +29,10 @@ function purgePreview(items: TrashItem[]) {
   return { title, confirmLabel: 'Delete permanently', detail: [total, ...rows].join('\n\n') };
 }
 
-export function registerTrashCommands<C extends AdminCaller>({ registry, trash, values, changed, cleanup }: {
+export function registerTrashCommands<C extends AdminCaller>({ registry, trash, values, changed, cleanup, assistantItem }: {
   registry: Pick<CommandRegistry<C>, 'register'>; trash: TrashService; values: AdminValues; changed: () => void; cleanup: () => Promise<void>;
+  /** An item as the assistant may see it, with text from outside the app marked. */
+  assistantItem: (item: TrashItem) => TrashItem;
 }) {
   const command = defineCommand<C>();
   const allIds = () => trash.list().map(({ id }) => id);
@@ -46,7 +48,10 @@ export function registerTrashCommands<C extends AdminCaller>({ registry, trash, 
   };
   registry.register(command({ output: jsonOutput, id: 'trash.list',
     description: 'Search and list deleted records currently in Trash, newest first.\nUse when: Finding a Trash item\'s id before calling trash.restore, trash.purge, or trash.audit.\nDon\'t use when: Reading the deletion audit log for a single known Trash id — use trash.audit instead; checking automatic purge days — use trash.retention instead.\nArguments: Optional query (matches title, kind, slug, or recordId, max 240 chars), kind (exact kind filter, max 80 chars), deletedDay ("today" or "yesterday"), timeZone (IANA zone, defaults to caller timeZone), deletedAfter and deletedBefore (ISO 8601 datetime strings with offset).\nReturns: Array of TrashItem objects with id, recordId, kind, title, slug, deletedAt, purgeAt, deletedBy, and daysLeft.\nSide effects: None (read-only).\nFails when: Throws CommandRefusal with code INPUT on invalid filter values or datetime formats, or UNAVAILABLE if disabled.\nKeywords: list trash, deleted items, find in trash, recently deleted. Examples: "What did I delete today?"; "Find that deleted note in Trash so I can restore it".',
-    input: filter, risk: 'read', apply: (input, caller) => trash.list({ ...input, timeZone: input.timeZone ?? caller.timeZone }) }));
+    input: filter, risk: 'read', apply: (input, caller) => {
+      const items = trash.list({ ...input, timeZone: input.timeZone ?? caller.timeZone });
+      return caller.actor === 'agent' ? items.map(assistantItem) : items;
+    } }));
   registry.register(command({ output: jsonOutput, id: 'trash.restore',
     description: 'Restore one or more deleted records from Trash back to their original collections.\nUse when: Recovering deleted records after obtaining their Trash item IDs from trash.list.\nDon\'t use when: Permanently deleting items from Trash — use trash.purge or trash.empty instead; undoing the last assistant chat turn — use undo.apply instead.\nArguments: ids (required non-empty array of Trash item UUIDs from trash.list).\nReturns: TrashResult object with completed (restored Trash IDs) and failed ({ id, message }[] for missing items or owner-only collections).\nSide effects: Restores eligible items to their original stores, removes their Trash markers, and notifies listeners. Does not restore owner-only collections when called by the agent (reported in failed).\nFails when: Throws CommandRefusal with code INPUT if ids is empty or contains invalid UUIDs, BUSY while undoing, or UNAVAILABLE if disabled.\nKeywords: restore from trash, undelete, recover deleted item, bring back record. Examples: "Restore that task I accidentally deleted"; "Recover those two items from Trash".',
     input: selected, risk: 'local-reversible', apply: ({ ids }, caller) => trash.restore(ids, caller.actor) }));

@@ -1,6 +1,6 @@
 import { revisionBinding, CommandRefusal } from '@difm/commands';
 import { defineCommand, jsonOutput } from '@difm/commands';
-import { notificationRequest, testNotificationInput, type ChatRunCaller, redactSecrets } from '@difm/contracts';
+import { notificationRequest, testNotificationInput, type ChatRunCaller, redactSecrets, type DesktopNotification } from '@difm/contracts';
 import { z } from 'zod';
 import type { createDesktopNotifications } from '../adapters/notifications.ts';
 
@@ -10,18 +10,23 @@ const channel = 'desktop';
 
 type Notifications = ReturnType<typeof createDesktopNotifications>;
 
-export function bindNotificationCommands(notifications: Notifications) {
-  return [...notificationViewCommands(notifications), ...notificationDeliveryCommands(notifications)];
+type AssistantView = <T extends Pick<DesktopNotification, 'body' | 'target'>>(event: T) => T;
+
+export function bindNotificationCommands(notifications: Notifications, assistantView: AssistantView) {
+  return [...notificationViewCommands(notifications, assistantView), ...notificationDeliveryCommands(notifications)];
 }
 
-function notificationViewCommands(notifications: Notifications) {
+function notificationViewCommands(notifications: Notifications, assistantView: AssistantView) {
   const { service, navigation, wake, changed } = notifications;
   const [, preferences, save, , retry] = notificationRequest.options;
   return [
     command({ output: jsonOutput, id: 'notification.inbox',
       description: 'Read the desktop notification inbox (up to 30 recent items) and unread count.\nUse when: Checking recent alerts, unread desktop notifications, or finding a notification id before calling notification.open, notification.read, or notification.retry.\nDon\'t use when: Reading notification trigger settings or quiet hours — use notification.preferences instead; reading the urgent dashboard summary — use dashboard.get instead.\nArguments: None (empty object {}).\nReturns: Object with entries (array of desktop notification records with id, title, body, target, severity, read/delivery state) and unread count (plus open navigation request for user callers).\nSide effects: None (read-only).\nFails when: Throws CommandRefusal with code INPUT on unexpected fields, or UNAVAILABLE if disabled.\nKeywords: notification inbox, alerts, unread notifications, bell list. Examples: "Show me my recent notifications"; "Do I have any unread alerts?".',
       input: emptyInput, risk: 'read',
-    apply: (_, caller) => ({ ...service.inbox({ channel, limit: 30 }), ...(caller.actor === 'user' && { open: navigation.current() }) }),
+    apply: (_, caller) => {
+      const inbox = service.inbox({ channel, limit: 30 });
+      return caller.actor === 'user' ? { ...inbox, open: navigation.current() } : { ...inbox, entries: inbox.entries.map((entry) => ({ ...entry, event: assistantView(entry.event) })) };
+    },
   }),
     command({ output: jsonOutput, id: 'notification.setOpen',
       description: 'Open or close the desktop notification bell popover.\nUse when: The user asks to show, open, hide, or dismiss the notification bell popover.\nDon\'t use when: Reading the contents of the inbox — use notification.inbox instead; opening a specific notification target — use notification.open instead.\nArguments: open (required boolean; true opens the bell popover, false dismisses it).\nReturns: Nothing (void).\nSide effects: Sets the pending notification popover open/dismiss navigation request and notifies UI listeners. Does not mark notifications read.\nFails when: Throws CommandRefusal with code INPUT if open is missing or non-boolean, BUSY while undoing, or UNAVAILABLE if disabled.\nKeywords: notification bell, open notifications, close notifications popover, hide alerts. Examples: "Open the notification bell"; "Close the notifications panel".',

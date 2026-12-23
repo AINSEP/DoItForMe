@@ -8,6 +8,7 @@ export type NotesServicePorts = {
   tasks: {
     detail(input: { id: string }): unknown;
     list(input: Record<string, never>): { id: string; title: string }[];
+    forAssistant<T extends { id: string; title: string }>(task: T): T & { externalContent?: unknown };
   };
   moveToTrash(kind: 'note' | 'document' | 'library', id: string, actor: Actor): void;
   isLegacyDocument(id: string): boolean;
@@ -24,9 +25,12 @@ function assertLink({ link, notes, documents, pdfs, tasks }: Pick<Ports, 'notes'
   throw new Error('A linked Library item is unavailable.');
 }
 
-function linkedTasks({ tasks, query }: { tasks: Ports['tasks']; query: string }): LinkOption[] {
+function linkedTasks({ tasks, query, actor }: { tasks: Ports['tasks']; query: string; actor: Actor['actor'] }): LinkOption[] {
   return tasks.list({}).filter(({ title }) => title.toLowerCase().includes(query.toLowerCase())).slice(0, 100)
-    .map(({ id, title }) => ({ id, title, kind: 'task' }));
+    .map(({ id, title }) => {
+      const option = { id, title, kind: 'task' as const };
+      return actor === 'agent' ? tasks.forAssistant(option) : option;
+    });
 }
 
 export function createDesktopNotes({ notes, documents, pdfs, tasks, changed, moveToTrash, isLegacyDocument }: Ports) {
@@ -69,7 +73,7 @@ export function createDesktopNotes({ notes, documents, pdfs, tasks, changed, mov
     moveToTrash(isLegacyDocument(id) ? 'library' : 'document', id, actor);
   };
   return { notes, documents, deleteDocument, library, mutate, create, preview, changed,
-    links: ({ query }: { query: string }) => [...linkedTasks({ tasks, query }), ...library({ query })] };
+    links: ({ query }: { query: string }, actor: Actor['actor']) => [...linkedTasks({ tasks, query, actor }), ...library({ query })] };
 }
 
 export type DesktopNotes = ReturnType<typeof createDesktopNotes>;

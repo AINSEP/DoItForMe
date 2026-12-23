@@ -4,8 +4,18 @@ import { transaction } from '@difm/storage/transaction';
 export function migrateTaskEventLinks({ db }: { db: DatabaseSync }) {
   transaction(db, () => {
     db.exec('CREATE TABLE IF NOT EXISTS difm_task_event_link_migrations (version INTEGER PRIMARY KEY) STRICT');
-    if (db.prepare('SELECT 1 FROM difm_task_event_link_migrations WHERE version = 1').get()) return;
-    db.exec(`
+    createTables(db);
+    addPersonText(db);
+  });
+}
+
+function applied(db: DatabaseSync, version: number) {
+  return Boolean(db.prepare('SELECT 1 FROM difm_task_event_link_migrations WHERE version = ?').get(version));
+}
+
+function createTables(db: DatabaseSync) {
+  if (applied(db, 1)) return;
+  db.exec(`
     CREATE TABLE IF NOT EXISTS task_event_links (
       id TEXT PRIMARY KEY, paused INTEGER NOT NULL CHECK (paused IN (0, 1)), revision INTEGER NOT NULL DEFAULT 0,
       config TEXT NOT NULL CHECK (json_valid(config))
@@ -24,5 +34,14 @@ export function migrateTaskEventLinks({ db }: { db: DatabaseSync }) {
     ) STRICT;
     INSERT INTO difm_task_event_link_migrations VALUES (1) ON CONFLICT DO NOTHING;
     `);
-  });
+}
+
+/** Text the person wrote over an event's title or details, which is no longer outside content. */
+function addPersonText(db: DatabaseSync) {
+  if (applied(db, 2)) return;
+  db.exec(`
+    ALTER TABLE task_event_sources ADD COLUMN person_title TEXT;
+    ALTER TABLE task_event_sources ADD COLUMN person_reason TEXT;
+    INSERT INTO difm_task_event_link_migrations VALUES (2) ON CONFLICT DO NOTHING;
+  `);
 }

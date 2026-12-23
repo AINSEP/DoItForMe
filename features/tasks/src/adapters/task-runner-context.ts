@@ -1,4 +1,3 @@
-import { eventTaskContext } from './event-links/source.ts';
 import { redactSecrets } from '@difm/contracts';
 import type { TaskType } from '@difm/contracts';
 import type { TaskPlugins } from '../core/ports.ts';
@@ -16,11 +15,12 @@ export const taskSystemPrompt = [
 ].join(' ');
 
 export function readTaskProgress({ id, tasks }: { id: string; tasks: TaskService }) {
-  const { task, steps, artifacts, eventSource } = tasks.detail({ id });
+  const { task, steps, artifacts } = tasks.detail({ id });
   const type = tasks.typeFor({ id, actor: 'agent' });
   const drafts = artifacts.slice(-6).map(({ id, kind, state, content }) => ({ id, kind, state, content: content.slice(0, 2_000) }));
   const fields = Object.fromEntries(Object.entries(task.fields).map(([key, value]) => [key, value.slice(0, type.fields.some((field) => field.key === key && field.multiline) ? 4_000 : 800)]));
-  return { ...eventTaskContext({ ...tasks.forActor({ task, actor: 'agent' }), fields }, eventSource), type, steps, drafts };
+  const { externalContent, ...seen } = tasks.forActor({ task: { ...task, fields }, actor: 'agent' });
+  return { task: seen, ...(externalContent !== undefined && { externalContent }), type, steps, drafts };
 }
 
 export function taskPlaybook({ pluginId, packages }: { pluginId: string; packages: TaskPlugins }) {

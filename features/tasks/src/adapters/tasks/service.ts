@@ -1,6 +1,8 @@
 import { migrateTaskEventLinks } from '../event-links/migration.ts';
 import { bindEventTaskSource } from '../event-links/source.ts';
+import { bindAssistantTask } from '../../core/event-links/assistant-task.ts';
 import { randomUUID } from 'node:crypto';
+import { UNTRUSTED_NOTICE } from '@jini-ai/platform/web';
 import type { z } from 'zod';
 import type { TrackerTask } from '@difm/contracts';
 import type { draftInput, eventInput, stepInput, TaskQuery, Task } from '@difm/contracts';
@@ -56,8 +58,8 @@ function bindActivityWrites({ activity, typeFor, write, guard }: {
 
 type TaskRecordHook = (input: { task: ReturnType<ReturnType<typeof bindTaskWrites>['create']> }) => void;
 
-function bindReviewedWrites({ writes, write, activity, guard }: Pick<Parameters<typeof bindActivityWrites>[0], 'write' | 'activity' | 'guard'> & {
-  writes: ReturnType<typeof bindTaskWrites>;
+function bindReviewedWrites({ writes, write, activity, guard, records, sources }: Pick<Parameters<typeof bindActivityWrites>[0], 'write' | 'activity' | 'guard'> & {
+  writes: ReturnType<typeof bindTaskWrites>; records: ReturnType<typeof createTaskRecords>; sources: ReturnType<typeof bindEventTaskSource>;
 }) {
   return {
     create: ({ record, ...input }: Parameters<typeof writes.create>[0] & { record?: TaskRecordHook }) => write({ work: () => {
@@ -68,7 +70,10 @@ function bindReviewedWrites({ writes, write, activity, guard }: Pick<Parameters<
     update: (input: Parameters<typeof writes.update>[0]) => write({ work: () => {
       guard.write({ id: input.input.id, actor: input.actor, dependenciesOnly: dependenciesOnly(input.input),
         status: input.reviewedStatus ? undefined : input.input.status });
-      return writes.update(input);
+      const before = records.get(input.input);
+      const task = writes.update(input);
+      if (input.actor === 'user') sources.personWrote(before, task);
+      return task;
     } }),
     setBrowserAccess: (input: Parameters<typeof writes.setBrowserAccess>[0]) => write({ work: () => {
       guard.write({ id: input.id, actor: input.actor });
@@ -89,12 +94,15 @@ function bindReviewedWrites({ writes, write, activity, guard }: Pick<Parameters<
   };
 }
 
-function bindTaskQueries(records: ReturnType<typeof createTaskRecords>, dependencies: ReturnType<typeof createTaskDependencies>, types: ReturnType<typeof createTaskTypes>) {
-  const forActor = ({ task, actor }: { task: Task; actor: Actor }) => {
-    if (actor === 'user' || !task.waitsFor?.length) return task;
+function bindTaskQueries(records: ReturnType<typeof createTaskRecords>, dependencies: ReturnType<typeof createTaskDependencies>, types: ReturnType<typeof createTaskTypes>,
+  assistant: ReturnType<typeof bindAssistantTask>) {
+  const visibleLinks = (task: Task) => {
+    if (!task.waitsFor?.length) return task;
     const visibleTypes = new Set(types.list().filter(({ enabled }) => enabled).map(({ id }) => id));
     return { ...task, waitsFor: dependencies.list({ id: task.id, visibleTypes }) };
   };
+  const forActor = ({ task, actor }: { task: Task; actor: Actor }): Task & { externalContent?: unknown } =>
+    actor === 'user' ? task : assistant(visibleLinks(task));
   type ListInput = Omit<TaskQuery, 'timeZone'>;
   const listPage = (input: ListInput, options?: { timeZone?: string; visibleTypes?: ReadonlySet<string> }) => {
     // Locale-dependent title and due-date matching still uses the workspace's existing rules.
@@ -126,7 +134,9 @@ function bindTaskTransaction({ db, changed }: Pick<Ports, 'db' | 'changed'>) {
 export function createTaskService({ db, pluginState, changed, liveTask, purgedTask }: Ports, { newId = randomUUID, now = () => new Date().toISOString() } = {}) {
   initializeTasks({ db });
   migrateTaskEventLinks({ db });
-  const eventSource = bindEventTaskSource(db);
+  const sources = bindEventTaskSource(db);
+  const eventSource = sources.source;
+  const assistant = bindAssistantTask(sources.record, UNTRUSTED_NOTICE);
   const types = createTaskTypes({ db, pluginState });
   const dependencies = createTaskDependencies({ db, liveTask, ...(purgedTask && { purgedTask }) });
   const records = createTaskRecords({ db, liveTask, dependencies });
@@ -145,10 +155,13 @@ export function createTaskService({ db, pluginState, changed, liveTask, purgedTa
   return {
     runner,
     eventSource,
+    forAssistant: assistant,
+    /** For a list that can show only a title: the outside text is left out, not quoted. */
+    assistantTitle: ({ id, title }: { id: string; title: string }): string => assistant<{ id: string; title: string }>({ id, title }).title,
     importTrackerRows: ({ rows }: { rows: readonly TrackerTask[] }) => write({ work: () => importTrackerRows({ writes, activity, rows }) }),
     types,
     references,
-    ...bindTaskQueries(records, dependencies, types),
+    ...bindTaskQueries(records, dependencies, types, assistant),
     detail: ({ id }: Id) => ({
       task: records.get({ id }), eventSource: eventSource(id), execution: runner.view({ id }), steps: activity.steps.list({ id }),
       artifacts: activity.artifacts.list({ id }), events: activity.events({ id }),
@@ -163,8 +176,8 @@ export function createTaskService({ db, pluginState, changed, liveTask, purgedTa
         throw new Error('Only the user can delete this confirmed task.');
       }
     },
-    createDraftFromTemplate: bindDraftTemplate({ write: writeDraft, records, types, writes, activity }),
-    ...bindReviewedWrites({ writes, write, activity, guard }), ...bindActivityWrites({ activity, typeFor, write, guard }),
+    createDraftFromTemplate: bindDraftTemplate({ write: writeDraft, records, types, writes, activity, sources }),
+    ...bindReviewedWrites({ writes, write, activity, guard, records, sources }), ...bindActivityWrites({ activity, typeFor, write, guard }),
   };
 }
 
@@ -180,7 +193,8 @@ function bindDraftReader({ activity, typeFor, records }: {
     };
 }
 
-function bindDraftTemplate({ write, records, types, writes, activity }: {
+function bindDraftTemplate({ write, records, types, writes, activity, sources }: {
+  sources: ReturnType<typeof bindEventTaskSource>;
   write: <T>(input: { work: () => T }) => T; records: ReturnType<typeof createTaskRecords>;
   types: ReturnType<typeof createTaskTypes>; writes: ReturnType<typeof bindTaskWrites>; activity: ReturnType<typeof createTaskActivity>;
 }) {
@@ -188,6 +202,7 @@ function bindDraftTemplate({ write, records, types, writes, activity }: {
     const { typeId, title, fields, sourceUrl } = records.get({ id: templateId });
     const type = types.requireEnabled({ id: typeId });
     const { id } = writes.create({ input: { typeId, title, fields, sourceUrl }, actor: 'agent' });
+    sources.copy(templateId, id);
     activity.artifacts.add({ input: { id, kind, content }, type });
     activity.log({ id, actor: 'agent', message: `Draft saved: ${kind}.` });
     const task = writes.update({ input: { id, status: 'waiting-on-you' }, actor: 'agent' });

@@ -1,9 +1,17 @@
-import { revisionBinding, CommandRefusal } from '@difm/commands';
+import { revisionBinding, CommandRefusal, StaleInverseError } from '@difm/commands';
 import { command, jsonOutput, type TaskCommandSink as DesktopRegistry } from './shared.ts';
 import { z } from 'zod';
-import { taskIdInput, taskRecord, taskStatus, taskUpdateInput } from '@difm/contracts';
+import { taskIdInput, taskRecord, taskStatus, taskUpdateInput, type Task } from '@difm/contracts';
 import { dependenciesOnly } from '../adapters/tasks/dependency-edits.ts';
 import type { TaskService } from '../adapters/tasks/service.ts';
+
+// A marked result hides the outside text, so undo compares the saved record that result stands for.
+function savedResult(tasks: TaskService, expected: Task): Task {
+  if (expected.externalContent === undefined) return expected;
+  const current = tasks.detail(expected).task;
+  if (current.updatedAt !== expected.updatedAt) throw new StaleInverseError('This task changed since the command ran.');
+  return current;
+}
 
 export function registerTaskEdit({ registry, tasks }: { registry: DesktopRegistry; tasks: TaskService }) {
   registry.register(command({
@@ -12,7 +20,7 @@ export function registerTaskEdit({ registry, tasks }: { registry: DesktopRegistr
     apply: (input, { actor }) => tasks.forActor({ task: tasks.update({ input, actor }), actor }),
     inverse: (input, { actor }) => {
       const previous = tasks.detail(input).task;
-      return (expected) => () => tasks.restore({ previous, expected, actor, dependenciesOnly: dependenciesOnly(input) });
+      return (expected) => () => tasks.restore({ previous, expected: savedResult(tasks, expected), actor, dependenciesOnly: dependenciesOnly(input) });
     },
   }));
   const statusInput = taskIdInput.extend({ status: taskStatus.exclude(['submitted']) });
