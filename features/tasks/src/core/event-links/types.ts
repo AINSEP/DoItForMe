@@ -25,7 +25,7 @@ export type MappedEvent = {
 export type EventReceiverPorts = {
   findLink: (id: string) => EventLink | undefined;
   secrets: (link: EventLink, now: number) => Promise<readonly Uint8Array[]>;
-  record: (link: EventLink, event: MappedEvent) => void;
+  record: (link: EventLink, event: MappedEvent) => boolean;
   now: () => number;
   newId: () => string;
 };

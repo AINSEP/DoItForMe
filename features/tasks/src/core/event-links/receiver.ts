@@ -42,9 +42,9 @@ export function bindEventReceiver(ports: EventReceiverPorts) {
       const verified = authenticate({ link, body, proof, keys, now });
       if (!verified) return 'unauthenticated';
       const bodyHash = createHash('sha256').update(body).digest('hex');
-      ports.record(link, { id: ports.newId(), receivedAt: now, bodyHash,
+      const accepted = ports.record(link, { id: ports.newId(), receivedAt: now, bodyHash,
         duplicateKey: verified === true ? bodyHash : verified, fields: mapFields(body, link.fields) });
-      return 'accepted';
+      return accepted ? 'accepted' : 'missing';
     } catch (error) {
       // Only a fixed outcome crosses the transport boundary.
       if (error instanceof Error) return 'unavailable';

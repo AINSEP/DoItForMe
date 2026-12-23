@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict';
+import { createHmac, randomUUID } from 'node:crypto';
+import { DatabaseSync } from 'node:sqlite';
+import { test, type TestContext } from 'node:test';
+import { bindEventReceiver } from '../../core/event-links/receiver.ts';
+import { desktopTaskPluginId, desktopTaskState, todoDefinition } from '../action-items/todo.ts';
+import { createTaskService } from '../tasks/service.ts';
+import { bindEventTaskCreation } from './create-task.ts';
+import { bindIncomingEvents } from './events.ts';
+import { bindEventLinks } from './links.ts';
+import { migrateTaskEventLinks } from './migration.ts';
+
+const now = () => 1_800_000_000_000;
+const signingKey = Buffer.alloc(32, 1);
+const body = Buffer.from('{"title":"Outside task","details":"Message"}');
+
+function storage(t: TestContext) {
+  const db = new DatabaseSync(':memory:', { enableForeignKeyConstraints: true });
+  t.after(() => db.close());
+  const tasks = createTaskService({ db, liveTask: '1', changed: () => {}, pluginState: () => desktopTaskState });
+  const register = () => tasks.types.register({ pluginId: desktopTaskPluginId, definitions: [todoDefinition] });
+  migrateTaskEventLinks({ db });
+  migrateTaskEventLinks({ db });
+  const links = bindEventLinks(db);
+  links.add('link', { name: 'Incoming', profile: 'github', targetId: todoDefinition.id, fields: { title: 'title', details: 'details', fallbackTitle: 'Fallback' } });
+  const events = bindIncomingEvents({ db, now, findLink: links.findLink, create: bindEventTaskCreation(db, tasks) });
+  const receive = bindEventReceiver({ ...links, ...events, now, newId: randomUUID, secrets: async () => [signingKey] });
+  const send = (deliveryId = 'first', eventName = 'issues') => {
+    const github = { signature: 'sha256=' + createHmac('sha256', signingKey).update(body).digest('hex'), deliveryId, eventName };
+    return receive({ linkId: 'link', body, proof: { github } });
+  };
+  return { events, tasks, register, send, db, links };
+}
+
+void test('simultaneous and repeated GitHub deliveries with changed unsigned headers create one task', async (t) => {
+  const { tasks, register, send, db } = storage(t);
+  register();
+  assert.deepEqual(await Promise.all([send(), send()]), ['accepted', 'accepted']);
+  assert.equal(await send('new-delivery'), 'accepted');
+  assert.equal(await send('first', 'push'), 'accepted');
+  const all = tasks.list({});
+  assert.deepEqual(all.map(({ title, status }) => ({ title, status })), [{ title: 'Outside task', status: 'new' }]);
+  assert.equal(db.prepare('SELECT link_name FROM task_event_sources').get()?.link_name, 'Incoming');
+});
+
+void test('an unavailable task target keeps the event, and retry creates the task when the target returns', async (t) => {
+  const { events, tasks, register, send } = storage(t);
+  assert.equal(await send(), 'accepted');
+  assert.equal(tasks.list({}).length, 0);
+  const [item] = events.attention();
+  assert.ok(item);
+  assert.equal(item.reason, 'target-unavailable');
+  register();
+  assert.equal(events.retry(item.id), true);
+  assert.equal(events.retry(item.id), false);
+  assert.equal(events.attention().length, 0);
+  assert.equal(tasks.list({}).length, 1);
+});

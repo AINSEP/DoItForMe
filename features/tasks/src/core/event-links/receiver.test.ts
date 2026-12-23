@@ -19,6 +19,7 @@ function fixture(profile: EventLink['profile'] = 'standard') {
     record: (saved, event) => {
       const key = saved.id + ':' + event.duplicateKey;
       if (!records.has(key)) records.set(key, { saved, event });
+      return true;
     },
   });
   return { link, receive, records, reads: () => reads };
