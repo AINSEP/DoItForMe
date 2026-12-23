@@ -2,13 +2,13 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { test, type TestContext } from 'node:test';
 import { createChatApprovalCards } from '@difm/chat/adapters';
-import { CHANGED, trashingInverse } from '@difm/commands';
+import { CHANGED, revisionBinding, trashingInverse } from '@difm/commands';
 import { registerActivityHistory } from '@difm/admin/tools';
 import type { ApprovalProposal, CommandCaller } from '@difm/contracts';
 import { z } from 'zod';
 import { command, createDesktopCommands } from './service.ts';
 
-type ApprovalAnswer = { decision: 'confirm' } | { selected: string[] };
+type ApprovalAnswer = { decision: 'confirm' | 'cancel' } | { selected: string[] };
 
 async function answerReview(reviews: ReturnType<typeof createChatApprovalCards>, conversationId: string, runId: string, answer: ApprovalAnswer) {
   await new Promise<void>((resolve) => setImmediate(resolve));
@@ -56,10 +56,11 @@ function undoFixture(t: TestContext, actor: CommandCaller['actor'] = 'agent', be
   const caller: CommandCaller = { ...identity, scope, turn: 'undo',
     signal, historyAccess: () => true };
   return {
-    cards, visible,
+    cards, visible, registry, caller,
+    pending: reviews.pending,
     approve: (answer: ApprovalAnswer) => answerReview(reviews, scope, turn.daemonRunId, answer),
-    approveChecklist: () => ask({ signal, descriptor: { id: 'chat.reviewActions' }, batch: {
-      actions: [{ tool: 'undo.apply', target: {}, recommended: true }], accepted: () => {},
+    approveChecklist: (tool = 'undo.apply', target = {}) => ask({ signal, descriptor: { id: 'chat.reviewActions' }, batch: {
+      actions: [{ tool, target, recommended: true }], accepted: () => {},
     } }),
     create: (name: string, turn: string) => registry.invoke('sample.create', { name }, { ...caller, turn }),
     undo: () => registry.invoke('undo.apply', {}, caller),
@@ -110,3 +111,27 @@ for (const actor of ['agent', 'user'] as const) {
     }
   });
 }
+
+test('a checklist grant still approves the exact input of a fixed-target write', async (t) => {
+  const { registry, caller, approve, approveChecklist, pending } = undoFixture(t);
+  const input = z.strictObject({ id: z.string() });
+  const tool = 'sample.confirm';
+  registry.register(command({
+    id: tool, description: 'Confirm a named item.', input, output: z.string(), risk: 'external',
+    approvalBinding: revisionBinding('1', tool, input, () => '1', 'input'),
+    apply: ({ id }) => id,
+  }));
+  const target = { id: 'fixed target' };
+  const checklist = approveChecklist(tool, target);
+  await approve({ selected: ['action-0'] });
+  assert.equal(await checklist, true);
+  const invocation = registry.invoke(tool, target, caller);
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  const card = pending();
+  if (card) {
+    await approve({ decision: 'cancel' });
+    await assert.rejects(invocation);
+  }
+  assert.equal(card, undefined);
+  assert.equal(await invocation, target.id);
+});

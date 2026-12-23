@@ -294,6 +294,10 @@ function approvalGated<C extends Caller>(command: Command<C>) {
   return command.mayPrompt || info.agentNeedsPerson || ['external', 'destructive'].includes(info.risk);
 }
 
+function checklistReview<C>(binding: ApprovalBinding<C>, quoted: boolean): Pick<Approval, 'batchable'> {
+  return quoted || (binding.freshness.kind === 'revision' && binding.target !== 'input') ? { batchable: false } : {};
+}
+
 function approvalBindingFor<C extends Caller>(command: Command<C>, readQuoteTargets?: () => Promise<readonly Target[]>) {
   const binding = validateApprovalBinding(command.info.id, command.approvalBinding);
   const { freshness } = binding;
@@ -492,7 +496,7 @@ export class CommandRegistry<C extends Caller> {
       id: this.#options.newId(), command: info.id, description: quoted?.description ?? info.description,
       payload: review, preview, risk,
       // Checklist grants only identify the input, so they cannot represent state-bound consent.
-      ...(initial.freshness.kind === 'revision' || quote ? { batchable: false as const } : {}),
+      ...checklistReview(initial, Boolean(quote)),
       refused: (reason) => { refusal = reason; },
       ...(selectBrowserAccess && preview?.browserAccess && { chooseBrowserAccess: (value: BrowserAccess) => { browserAccess = value; } }),
     }, caller);
