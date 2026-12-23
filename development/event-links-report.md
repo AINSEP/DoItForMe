@@ -18,6 +18,8 @@ The draft targets main and starts from the requested integration branch. The bas
 - `node --conditions=@difm/source --import tsx --test features/tasks/src/adapters/event-links/receiver.test.ts features/tasks/src/adapters/event-links/events.test.ts apps/desktop/src/main/composition/bridges/vault-event-links.test.ts apps/desktop/src/main/composition/transport/loopback-webhook.test.ts features/messaging-notify/test/messaging.test.mjs` passed 11 tests with an isolated writable temporary directory.
 - `node --conditions=@difm/source --import tsx development/scripts/check-route-tool-parity.ts` reported 836 classified routes, IPC actions and dialogs with zero errors.
 - `node --conditions=@difm/source --import tsx development/scripts/check-approval-freshness.mts` covered both approval-bearing event link commands.
+- `node --import tsx development/scripts/check-transport-contracts.ts` verifies both new channels and the native-only reveal.
+- `node development/scripts/check-feature-packages.mjs` stops at the base branch's undeclared `jsdom` import in `features/tasks/src/testing/task-dependency-ui.test.tsx`.
 - `node --check development/tool-coverage/behavior-event-links.test.mjs` passed. The live synthetic-engine behavior case was added without running an assistant session.
 
 ## Review decisions
