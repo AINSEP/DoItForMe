@@ -39,7 +39,9 @@ export function chatEngineOptions({ agentId, approvedTools, evalBrowser, fixture
   if (agentId === 'antigravity') return { nativeCapabilities: { userMcp: true } };
   return {
     chromeIntegration,
-    ...(scopedToolsAvailable({ id: agentId }) ? { nativeToolAccess: false, nativeCapabilities: { userMcp: false, userSettings: false, web: !isolated, workflows: false } } : {}),
+    // No subagents yet: browser tools that run inside the CLI ask for approval only because the instructions
+    // say so, and a subagent may not get those instructions.
+    ...(scopedToolsAvailable({ id: agentId }) ? { nativeToolAccess: false, nativeCapabilities: { userMcp: false, userSettings: false, web: !isolated, workflows: false, subagents: false } } : {}),
     ...(agentId === 'claude' ? claudeToolRules({ approvedTools, fixtureBrowser, isolated, browserDenies }) : {}),
   };
 }
