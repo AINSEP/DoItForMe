@@ -81,8 +81,7 @@ export async function startServices(input: ServicePorts): Promise<CompositionSer
   const chatFiles = bindChatFiles({ ...ports, library, conversations, references, registry });
   wireAppData({ db, ipcMain, assertSender, values, registry, views, publishChange, commands, tasks, library, trash, calendar, report: diagnostics.record, dialogs: { dialog: integrations.dialog, getWindow: ports.window, downloads: ports.downloads } });
   const closeBackups = await slices.admin.wireWorkspaceManagement({ ...ports, dialog: integrations.dialog }, assertSender, registry, values, readyRuntime);
-  const { tracker, drainTasks, goals } = bindTasksChat({ ...ports, registry, assertSender, db, notifications, tasks, packages, mcp, ready, selection, inventory, library, notes, navigate, fastApi });
-  const eventLinks = slices.tasks.openEventLinks({ db, tasks, userData, configuredPort: ports.env['DIFM_EVENT_LINK_PORT'] });
+  const { tracker, drainTasks, goals, eventLinks } = bindTasksChat({ ...ports, registry, assertSender, db, notifications, tasks, packages, mcp, ready, selection, inventory, library, notes, navigate, fastApi });
   const pluginsUpdated = () => { pluginsChanged(); views.refreshPageAccess(); publishChange({ channel: viewChannels.changed }); };
   const libraryIpc = registerWorkspaceSurfaces({ ...ports, dialog: integrations.dialog, db, registry, commands, assertSender, packages, mcp, secrets,
     cards, mcpRefs, pluginRefs, messaging, apiKeys, trash, tasks, tracker, memory, notes, library, schedules, pdf, pluginsChanged: pluginsUpdated, pluginSetup, fastApi, controlStore, scoped,

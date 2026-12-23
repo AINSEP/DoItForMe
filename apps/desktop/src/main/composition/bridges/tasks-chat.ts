@@ -14,14 +14,14 @@ import { bindDesktopMcp } from '../../desktop-mcp-wiring.ts';
 import { createAgentSelectionStore, readAgentSelection } from '../../desktop-agent-selection.ts';
 import { startDesktopInventory } from '../../desktop-inventory-cache.ts';
 import { startDesktopLibrary } from './library-resources.ts';
-import { mountTasks } from '../slices/tasks.ts';
+import { mountTasks, openEventLinks } from '../slices/tasks.ts';
 import { registerAgentPickerCommands } from '@difm/chat/tools';
 import type { ServicePorts } from '../ports.ts';
 import { workspaceFileGrants } from '../../workspace-files.ts';
 
-export function bindTasksChat({ registry, ipcMain, publishChange, diagnostics, assertSender, tasks, packages, mcp, ready, selection, inventory, library, notes, navigate, fastApi, db, notifications }:
+export function bindTasksChat({ userData, env, registry, ipcMain, publishChange, diagnostics, assertSender, tasks, packages, mcp, ready, selection, inventory, library, notes, navigate, fastApi, db, notifications }:
   { db: Parameters<typeof bindGoals>[0]['db']; notifications: Parameters<typeof bindGoals>[0]['notifications']; tasks: TaskService; packages: ReturnType<typeof createPluginPackages>; mcp: ReturnType<typeof bindDesktopMcp>; fastApi: FastApiKeys } &
-  Pick<ServicePorts, 'ipcMain' | 'publishChange' | 'diagnostics'> & {
+  Pick<ServicePorts, 'userData' | 'env' | 'ipcMain' | 'publishChange' | 'diagnostics'> & {
     registry: DesktopRegistry; assertSender: (input: { event: IpcMainInvokeEvent }) => void; ready: Parameters<typeof registerTaskRunnerIpc>[0]['ready'];
     selection: ReturnType<typeof createAgentSelectionStore>; inventory: ReturnType<typeof startDesktopInventory>;
     library: Awaited<ReturnType<typeof startDesktopLibrary>>; notes: ReturnType<typeof wireDesktopNotes>; navigate: (href: string) => void;
@@ -35,5 +35,6 @@ export function bindTasksChat({ registry, ipcMain, publishChange, diagnostics, a
     readTracker(reference, { chatId: chatScope?.libraryChatId, approved: workspaceFileGrants(chatScope) }) });
   registerAgentPickerCommands({ registry, supportsTaskRuns, listAgents: inventory.listAgents, ...selection, validate: (input) => readAgentSelection({ input }),
     fastModelAvailable: fastApi.supports, changed: () => publishChange({ channel: agentSelectionChanged }) });
-  return { tracker, drainTasks, goals };
+  const eventLinks = openEventLinks({ db, tasks, userData, configuredPort: env['DIFM_EVENT_LINK_PORT'] });
+  return { tracker, drainTasks, goals, eventLinks };
 }
