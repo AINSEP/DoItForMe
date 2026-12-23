@@ -1,0 +1,27 @@
+/* The board, editor and pinned window come from Jini; this maps its tokens and plain classes to the app's look. */
+.difm-stickies-host { display: contents; }
+:is(.jini-office-stickies, .jini-office-sticky-window, .jini-office-sticky-search) {
+  --jini-office-space-1: var(--space-1);
+  --jini-office-space-2: var(--space-2);
+  --jini-office-space-3: var(--space-3);
+  --jini-office-space-4: var(--space-4);
+  --jini-office-surface: var(--surface);
+  --jini-office-border: var(--border);
+  --jini-office-border-width: var(--border-width);
+  --jini-office-r-sm: var(--r-sm);
+  --jini-office-text-xs: var(--text-xs);
+  --jini-office-weight-medium: var(--weight-medium);
+  --jini-office-icon-button-size: var(--icon-button-size);
+  --jini-office-leading-relaxed: var(--leading-relaxed, 1.5);
+  --jini-office-link: var(--link);
+  --jini-office-stickies-drag-shadow: var(--shadow-md);
+  --jini-office-stickies-card-ink: var(--fg);
+}
+:is(.jini-office-sticky-card, .jini-office-sticky-window) {
+  --jini-office-stickies-card-bg: color-mix(in srgb, var(--jini-office-sticky-color) 17%, var(--surface));
+}
+.jini-office-page-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
+.jini-office-card { border: var(--border-width) solid var(--border); border-radius: var(--r-lg); }
+/* The pinned window has no frame, so its title bar is what drags it. */
+.jini-office-sticky-window-title { app-region: drag; -webkit-app-region: drag; }
+.jini-office-sticky-window-title button { app-region: no-drag; -webkit-app-region: no-drag; }
