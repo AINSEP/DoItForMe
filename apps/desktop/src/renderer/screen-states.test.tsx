@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { it, type TestContext } from 'node:test';
 import { JSDOM } from 'jsdom';
-import { act, type ReactNode } from 'react';
+import { act, type ComponentProps, type ReactNode } from 'react';
 import * as React from 'react';
 import { ChatUsagePanel, RoutePreview } from '@difm/extensions/react';
 import { loadLearningPage, type LearningUi } from '@difm/learning/react';
@@ -80,7 +80,7 @@ it('says what accepting a tidy-up does, and does not call it done while it waits
     useLearningView: () => learning,
     PageHeading: ({ title }: { title: string }) => <h1>{title}</h1>,
     EmptyState: ({ title }: { title: string }) => <p>{title}</p>,
-    IconButton: ({ label, icon: _icon, children, ...props }: Parameters<LearningUi['IconButton']>[0]) =>
+    IconButton: ({ label, icon: _icon, children, ...props }: ComponentProps<LearningUi['IconButton']>) =>
       <button type="button" aria-label={label} {...props}>{children}</button>,
     openPage: () => undefined,
   };
