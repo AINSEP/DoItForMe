@@ -62,12 +62,16 @@ function SigningDate({ ui, field, text, setText, busy }: { ui: DocumentsUi; fiel
   const { DatePicker, useT } = ui;
   const t = useT();
   const [date, setDate] = useState(() => new Date().toLocaleDateString('sv-SE'));
+  const [typed, setTyped] = useState<string>();
+  // A picked day is submitted as ISO, because the host may read a local date in a different order.
+  const shown = typed ?? (text && formatPdfSigningDate(text, field.dateFormat));
   return <div className="difm-date-field">
-    <label>{t('Date signed')} <input required maxLength={100} value={text} disabled={busy}
-      onChange={(event) => setText(event.currentTarget.value)} /></label>
+    <label>{t('Date signed')} <input required maxLength={100} value={shown} disabled={busy}
+      onChange={(event) => { setTyped(event.currentTarget.value); setText(event.currentTarget.value); }} /></label>
     <DatePicker date={date} disabled={busy} onSelect={(day) => {
       setDate(day);
-      setText(day ? formatPdfSigningDate(day, field.dateFormat) : '');
+      setTyped(undefined);
+      setText(day);
     }} />
   </div>;
 }
@@ -116,7 +120,7 @@ export function ApplySigningField(props: ApplyProps & { ui: DocumentsUi }) {
   const { useT } = ui;
   const t = useT();
   const { field, appearance, close, busy, error, apply } = props;
-  const [text, setText] = useState(() => field.kind === 'date' ? formatPdfSigningDate(new Date().toLocaleDateString('sv-SE'), field.dateFormat) : '');
+  const [text, setText] = useState(() => field.kind === 'date' ? new Date().toLocaleDateString('sv-SE') : '');
   const [checked, setChecked] = useState(false);
   const mark = field.kind === 'signature' || field.kind === 'initials';
   const { disabled, label } = applyButton({ field, appearance, text, checked, busy });
