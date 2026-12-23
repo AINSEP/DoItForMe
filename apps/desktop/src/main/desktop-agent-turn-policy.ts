@@ -6,7 +6,7 @@ import { chatEngineOptions, scopedToolsAvailable, usesScopedChatMcp } from '@dif
 export { desktopToolProfile, backgroundToolProfile, usesScopedChatMcp } from '@difm/chat';
 import { activeWorkspaceFiles, workspaceFileGrants } from './workspace-files.ts';
 import type { AssistantContext } from '../contracts/assistant-context.ts';
-import { selectedSkillName } from './composition/bridges/extensions-adapters.ts';
+import { selectedSkillGroup, selectedSkillName } from './composition/bridges/extensions-adapters.ts';
 import { createToolNameMap } from '@jini-ai/core';
 import type { TaskTurnPlanner } from './task-run-ports.ts';
 import type { AssistantHostRequired, TurnPlan } from '@jini-ai/daemon/host';
@@ -163,13 +163,15 @@ function chatTurnContext(scope: DesktopRunScope | null, scopedMcp: boolean, rout
     browserRunGuidance(scope, evalBrowser), ...interactivePageGuidance(scope, scopedMcp, routing)].filter(Boolean);
 }
 
-function bindChatPlan({ toolIds, pluginGuidance, evalBrowser, routing }: ChatPlanPorts) {
+function bindChatPlan({ toolIds, pluginGuidance, skillInventory, evalBrowser, routing }: ChatPlanPorts & { skillInventory: () => string }) {
   const toolNames = createToolNameMap({ toolIds });
   const approvedTools = [...(!evalBrowser ? ['WebSearch'] : []), ...toolIds.map((toolId) => `mcp__jini__${toolNames.wireNameFor({ toolId }) ?? toolId}`), ...['execute_delegated_tool', 'execute_readonly_delegated_tool', 'search_tools', 'describe_tool', 'read_tool_result'].map((name) => `mcp__jini__${name}`)];
   return ({ input, workDir, scope, path }: ChatPlan): TurnPlan => {
     const scopedMcp = scopedToolsAvailable({ id: input.agentId });
     const memoryGuidance = memoryGuidanceFor({ id: input.agentId });
     const currentContext = chatTurnContext(scope, scopedMcp, routing, evalBrowser);
+    // Resumed engines retain their earlier system prompt. Include the current list in each turn's context.
+    if (scopedMcp && !evalBrowser?.ainsep) currentContext.push(skillInventory());
     const guidance = scopedMcp
       ? `${COMMAND_SURFACE_GUIDANCE} ${routing.approvals} ${routing.download} ${routing.pdfSigning}`
       : routing.attachments;
@@ -185,10 +187,15 @@ function bindChatPlan({ toolIds, pluginGuidance, evalBrowser, routing }: ChatPla
   };
 }
 
-function withSelectedSkill(plan: TurnPlan, request: string | undefined, agentId: string, read?: (prompt: string, scopedTools: boolean) => Promise<string>) {
-  if (!read || !request || !selectedSkillName(request)) return plan;
-  return read(request, usesScopedChatMcp({ id: agentId }))
-    .then((instructions) => ({ ...plan, prompt: instructions + '\n\nUser request:\n' + plan.prompt }));
+type SkillSelection = { prompt: string; scopedTools: boolean; runId: string; allowGroup: boolean };
+type SkillInstructions = (selection: SkillSelection) => Promise<string>;
+
+function withSelectedSkill(plan: TurnPlan, { scope, agentId, runId }: { scope: DesktopRunScope | null; agentId: string; runId: string }, read?: SkillInstructions) {
+  const prompt = scope?.memoryQuery;
+  const allowGroup = scope?.skillGroupFromComposer === true;
+  if (!read || !prompt || !(selectedSkillName(prompt) || (allowGroup && selectedSkillGroup(prompt)))) return plan;
+  return read({ prompt, scopedTools: usesScopedChatMcp({ id: agentId }), runId, allowGroup })
+    .then((instructions) => instructions ? { ...plan, prompt: instructions + '\n\nUser request:\n' + plan.prompt } : plan);
 }
 
 type AgentPluginGuidance = (input: { scope: Pick<DesktopRunScope, 'agentPlugins' | 'libraryChatId'>; query: string; agentId: string }) => Promise<string>;
@@ -281,16 +288,17 @@ function assertEvalEngine(evalBrowser: EvalBrowser | undefined, agentId: string)
   if (evalBrowser?.ainsep && agentId === 'antigravity') throw new Error('AINSEP fixture runs require Claude Code or Codex. Gemini cannot enforce per-run browser isolation.');
 }
 
-export function bindDesktopTurnPolicy({ routing, readPath, taskTurnPlan, toolIds = [renderUiToolId], isPdfShared, pluginGuidance = () => '', memoryDigest = () => '', allowExternalWrites = () => true, skillInstructions, agentPluginGuidance, evalBrowser, browserAvailability }: {
+export function bindDesktopTurnPolicy({ routing, readPath, taskTurnPlan, toolIds = [renderUiToolId], isPdfShared, pluginGuidance = () => '', skillInventory = () => '', memoryDigest = () => '', allowExternalWrites = () => true, skillInstructions, agentPluginGuidance, evalBrowser, browserAvailability }: {
   routing: TurnGuidance; readPath: () => string | undefined; taskTurnPlan: TaskTurnPlanner; toolIds?: readonly string[]; agentPluginGuidance?: AgentPluginGuidance;
   isPdfShared?: (input: { id: string }) => boolean;
+  skillInventory?: () => string;
   pluginGuidance?: (scope: DesktopRunScope) => string; allowExternalWrites?: (scope: Pick<DesktopRunScope, 'task'>) => boolean;
   memoryDigest?: (input: { query: string; conversationId?: string }) => string;
   evalBrowser?: EvalBrowser;
   browserAvailability?: BrowserAvailability;
-  skillInstructions?: (prompt: string, scopedTools: boolean) => Promise<string>;
+  skillInstructions?: SkillInstructions;
 }): TurnPolicy {
-  const chatPlan = bindChatPlan({ toolIds, pluginGuidance, evalBrowser, routing });
+  const chatPlan = bindChatPlan({ toolIds, pluginGuidance, skillInventory, evalBrowser, routing });
   return {
     snapshotScope: ({ scope }) => scope?.task || isTextScope(scope) ? {
       ...scope, externalWritesAllowed: false, browserControl: 'none',
@@ -301,7 +309,7 @@ export function bindDesktopTurnPolicy({ routing, readPath, taskTurnPlan, toolIds
       ...sharedPdfIds({ scope, isPdfShared }),
     }),
     readSignals: () => null,
-    plan: async ({ input, workDir, scope }) => {
+    plan: async ({ input, workDir, scope, runId }) => {
       assertEvalEngine(evalBrowser, input.agentId);
       const path = readPath();
       const browserGuidance = await prepareBackgroundBrowser({ scope, agentId: input.agentId, evalBrowser, browserAvailability });
@@ -317,7 +325,7 @@ export function bindDesktopTurnPolicy({ routing, readPath, taskTurnPlan, toolIds
       // Jini plans before it prepares the run's catalog. Both receive this same scope.
       if (scope?.browserChat && !evalBrowser) scope.browserControl = await selectBrowserControl(input.agentId, scope.libraryChatId, browserAvailability);
       const plan = addMemory({ plan: chatPlan({ input, workDir, scope, path }), scope, prompt: input.prompt, memoryDigest });
-      return withAgentPlugins({ planned: withSelectedSkill(plan, scope?.memoryQuery, input.agentId, skillInstructions), scope, agentId: input.agentId }, agentPluginGuidance);
+      return withAgentPlugins({ planned: withSelectedSkill(plan, { scope, agentId: input.agentId, runId }, skillInstructions), scope, agentId: input.agentId }, agentPluginGuidance);
     },
   };
 }

@@ -4,6 +4,8 @@ export type Target = { readonly kind: string; readonly id: string; readonly vers
 
 export interface ApprovalBinding<Actor> {
   readonly definitionVersion: string;
+  /** The complete approved target is identified by the command input. */
+  readonly target?: 'input';
   readonly freshness:
     | { readonly kind: 'revision'; readRevision(actor: Actor, inputJson: string): Promise<readonly Target[]> }
     | { readonly kind: 'stateless'; readonly reason: string };

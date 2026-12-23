@@ -1,4 +1,5 @@
 import { revisionBinding } from '@difm/commands';
+import { geminiToolsSetupCode } from '@difm/contracts';
 import { geminiToolStatus, type GeminiToolState } from '../../contracts/gemini-tools.ts';
 import { emptyInput } from './actions.ts';
 import { command, type DesktopRegistry } from './service.ts';
@@ -6,10 +7,13 @@ import { command, type DesktopRegistry } from './service.ts';
 import type { GeminiTools } from '@difm/contracts';
 export type { GeminiTools };
 
+/** A setup problem in the app's own words, which the chat shows as written. */
+export const geminiSetupError = (message: string) => Object.assign(new Error(message), { code: geminiToolsSetupCode });
+
 export function requireGeminiTools(tools: GeminiTools | undefined, state: GeminiToolState, evaluation = false) {
   if (tools) return tools.requireReady(state, evaluation);
   // No engine adapter was bound in this host. Do not attempt setup or start a bridged run.
-  throw new Error('Do It For Me could not read the Antigravity tool settings. Check the Antigravity config and try again.');
+  throw geminiSetupError('Do It For Me could not read the Antigravity tool settings. Check the Antigravity config and try again.');
 }
 
 const approval = {

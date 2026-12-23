@@ -28,7 +28,7 @@ export function bindTasksChat({ registry, ipcMain, publishChange, diagnostics, a
   }) {
   mountTasks({ ipcMain, assertSender, registry, tasks, navigate, notes });
   const goals = bindGoals({ db, registry, tasks, publishChange, notifications, report: diagnostics?.record });
-  const drainTasks = registerTaskRunnerIpc({ registry, ipcMain, tasks, packages, ready, report: diagnostics?.record, available: inventory.available, selected: selection.readCli, validateSelection: (input) => readAgentSelection({ input }), assertSender, afterRun: goals.afterRun, exposeContinue: goals.exposeContinue });
+  const drainTasks = registerTaskRunnerIpc({ registry, ipcMain, tasks, packages, ready, report: diagnostics?.record, available: inventory.available, selected: selection.readCli, validateSelection: (input) => readAgentSelection({ input }), assertSender, onStart: goals.onStart, afterRun: goals.afterRun, exposeContinue: goals.exposeContinue });
   const tracker = bindTrackerImport({ tasks, packages, call: mcp.callPlugin });
   const readTracker = bindTrackerFile<LibraryItem>({ read: library.files.read, find: (input) => visibleItem({ ...input, library: library.library }) });
   registerTaskReferences({ registry, tasks, tracker, readTracker: (reference, { chatScope }) =>

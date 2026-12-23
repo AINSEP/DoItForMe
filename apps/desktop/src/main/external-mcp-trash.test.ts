@@ -17,7 +17,11 @@ test('deleting a server from Trash ends its sign-in only when no saved server st
   const mcp = createExternalMcp({ store, connect: async () => assert.fail('unexpected connection'), adapter: {
     authorize: async () => {}, bearerFor: () => undefined,
     // The real vault clears inside its own transaction, so this must run after the delete commits.
-    forget: ({ config }) => { transaction(db, () => {}); forgotten.push(config.transport === 'http' ? config.url : ''); },
+    forget: ({ config }) => {
+      assert.equal(db.isTransaction, false, 'sign-out must run after the removal commits');
+      transaction(db, () => {});
+      forgotten.push(config.transport === 'http' ? config.url : '');
+    },
     cancel: () => {}, requiresWrite: () => false, policy: () => ({}), close: async () => {},
   } });
   t.after(() => mcp.close());

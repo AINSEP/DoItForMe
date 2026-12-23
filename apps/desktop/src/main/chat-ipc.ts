@@ -2,15 +2,14 @@ import { chatIdleEventName } from '@difm/contracts';
 import { EventType } from '@ag-ui/core';
 import {
   ChatSession, renderTurnHistory, type ChatStart, type ChatAgUiApprovals, type ChatFiles, sessionFromEvent,
-  type ChatRunStore, type RunLink, projectCredentialCard, type Reply, streamChatRun, chatAgentPluginTurn,
+  type ChatRunStore, type RunLink, projectCredentialCard, type Reply, streamChatRun, chatAgentPluginTurn, describeChatLaunchFailure, describeExpectedChatFailure,
 } from './composition/bridges/chat-adapters.ts';
 import type { DeckExportFormat, SlideDeck } from '../contracts/slides.ts';
 import type { ChatApprovalCards } from './composition/bridges/chat-adapters.ts';
-import { redactSecrets } from '../contracts/redaction.ts';
 import { fastApiId } from '../contracts/fast-api.ts';
 import { CommandApprovalError } from '@difm/commands';
 import type { DesktopRegistry } from './commands/service.ts';
-import { requireGeminiTools } from './commands/gemini-tools.ts';
+import { geminiSetupError, requireGeminiTools } from './commands/gemini-tools.ts';
 import { randomUUID } from 'node:crypto';
 import type { RunProtocolEvent } from '@jini-ai/protocol';
 import { translateRunAgentPayload } from '@jini-ai/chat/core/run-events';
@@ -65,6 +64,7 @@ type ChatTurnPorts = Pick<ChatPorts, 'conversations' | 'runs' | 'files' | 'refer
 
 /** Typed means written in the app's own composer: the mark alone is not enough from a phone or channel. */
 const typedByPerson = (input: ChatStart, owner: string) => owner === 'app' && input.typed === true;
+const commandByPerson = (input: ChatStart, owner: string) => owner === 'app' && input.ownCommand === true;
 
 async function prepareConversationTurn({ input, conversations, files, references, typed, byPerson }: ChatTurnPorts & { input: ChatStart; byPerson: boolean }) {
   const conversationId = input.conversationId ?? (await conversations.create({})).id;
@@ -113,7 +113,8 @@ function chatTurnOptions({ input, conversationId, prepared, surfaces, priorAttac
   const selectWorkspaceSection = (section: string) => turn.selectSection(section);
   return { conversationId, ...(model === undefined ? {} : { model }), ...(reasoning === undefined ? {} : { reasoning }),
     attachments: prepared?.attachments, scope: { externalWritesAllowed: false, browserChat, approveInChat: ask, chooseInChat: choose, assistantContext: input.assistantContext, activeOfficeId: input.activeOfficeId, workspace: input.workspace, selectWorkspaceSection, openPage: (page: string) => turn.openPage(canonicalPage?.(page) ?? page), reportCommand, resumeSessionId, ...(turn.owner === 'app' && { liveDocument: turn.liveDocument.request, saveLiveDocument: turn.liveDocument.save, renderDeck: turn.liveDocument.renderDeck, pageControl: turn.liveDocument.pageControl, reloadPage: () => turn.reloadPage() }), ...(input.activeViewId ? { activeViewId: input.activeViewId } : {}), libraryChatId: conversationId, pdfFileIds, attachedFileIds, approvedFileIds, activeFileIds: activeFiles.library, surfaces, documentRefs: [...approved.documentRefs, ...documentReferences({ prompt: input.prompt }),
-      ...libraryReferences({ prompt: input.prompt }), ...selected.map(({ reference }) => reference), ...approved.files], memoryQuery: input.prompt, toolProfile: desktopToolProfile({ id: input.agentId }), ...(agentPlugins ? { agentPlugins } : {}) } };
+      ...libraryReferences({ prompt: input.prompt }), ...selected.map(({ reference }) => reference), ...approved.files], memoryQuery: input.prompt,
+      skillGroupFromComposer: commandByPerson(input, turn.owner), toolProfile: desktopToolProfile({ id: input.agentId }), ...(agentPlugins ? { agentPlugins } : {}) } };
 }
 
 async function saveReply({ link, reply, runs, conversations, sessionId }: Pick<ChatTurnPorts, 'conversations' | 'runs'> & {
@@ -137,6 +138,14 @@ function deliverAgentEvent({ event, turn }: { event: RunProtocolEvent; turn: Cha
   if (translated && translated.kind !== 'raw') turn.project(translated);
 }
 
+/** The chat shows plain words for an unknown engine failure, so its cause goes to the local diagnostics. */
+function reportEngineFailure(event: RunProtocolEvent, report?: ChatFailureReporter) {
+  if (event.kind !== 'error') return;
+  const { message, error, failure } = event.payload;
+  const expected = describeExpectedChatFailure({ code: error?.code ?? failure?.code, details: error?.details, message });
+  if (message && !expected) report?.({ operation: 'chat.run', error: new Error(message) });
+}
+
 type ChatAttempt = {
   chat: DesktopChat; input: ChatStart; ports: ChatPorts; turn: ChatAgUiTurn; signal: AbortSignal;
   agentPlugins?: ReturnType<typeof chatAgentPluginTurn>; ask?: AskChatApproval; choose?: AskChatChoice; prepared: PreparedTurn; key?: string; resumeSessionId?: string;
@@ -154,16 +163,11 @@ async function prepareGeminiTurn({ chat, input, ports, turn, ask, signal }: Chat
     } catch (error) {
       if (!(error instanceof CommandApprovalError)) throw error;
       signal.throwIfAborted();
-      throw new Error('Gemini tools were not approved. Retry the message or open Settings → AI agent to set up the bridge.');
+      throw geminiSetupError('Gemini tools were not approved. Retry the message or open Settings → AI agent to set up the bridge.');
     }
     return;
   }
   requireGeminiTools(chat.geminiTools, state, chat.evaluation);
-}
-
-function launchFailure(error: unknown) {
-  return (error instanceof Error && redactSecrets({ input: error.message }).trim())
-    || 'The assistant could not start. You can retry your message.';
 }
 
 async function launchChatTurn(attempt: ChatAttempt, reportCommand: (id: string) => void) {
@@ -188,7 +192,7 @@ async function launchChatTurn(attempt: ChatAttempt, reportCommand: (id: string) 
       return { status: 'canceled' as const };
     }
     ports.report?.({ operation: 'chat.execute', error });
-    const message = launchFailure(error);
+    const message = describeChatLaunchFailure(error, agentId);
     await saveReply({ ...ports, link: draft, reply: interruptedReply(message) });
     return { status: 'failed' as const, message };
   }
@@ -235,6 +239,7 @@ async function streamChat({ chat, turn, ports, signal, agentPlugins, resumeSessi
       sessionId = sessionFromEvent({ event }) ?? sessionId;
       if (event.kind === 'agent' && ['tool_use', 'tool_result', 'a2ui', 'mcp-ui', 'text_delta'].includes(event.payload.type)) activity = true;
       toolRan ||= event.kind === 'agent' && event.payload.type.startsWith('tool_');
+      reportEngineFailure(event, ports.report);
       deliverAgentEvent({ event, turn });
     },
     finish: async (reply, forced) => {

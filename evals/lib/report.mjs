@@ -3,6 +3,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { isBehavior, passRate, summarize } from './outcome.mjs';
 import { summaryLines } from './invoke-metrics.mjs';
 import { gapLines } from './trace.mjs';
 import { efficiencyLabel } from './efficiency.mjs';
@@ -12,7 +13,7 @@ const esc = (s) => String(s ?? '').replace(/\|/g, '\\|').replace(/\s+/g, ' ').tr
 
 export function hasFailingOutcome({ attempts, rows = [], failIndividualAttempts }) {
   return rows.some(({ status }) => status === 'fail') ||
-    Boolean(failIndividualAttempts && attempts.some(({ status }) => status === 'fail' || status === 'error'));
+    attempts.some(({ status }) => ['error', 'unverified', 'not-runnable'].includes(status) || (failIndividualAttempts && status === 'fail'));
 }
 
 export function aggregate(attempts) {
@@ -23,21 +24,13 @@ export function aggregate(attempts) {
     groups.get(key).push(a);
   }
   return [...groups.values()].map((list) => {
-    const ran = list.filter((a) => a.status !== 'skipped');
-    const passed = ran.filter((a) => a.status === 'pass').length;
-    const ownerRequired = ran.filter((a) => a.status === 'owner-required').length;
-    const status = !ran.length ? 'skipped' : passed === ran.length ? 'pass'
-      : passed + ownerRequired === ran.length ? 'owner-required' : passed === 0 ? 'fail' : 'flaky';
-    const firstBad = ran.find((a) => a.status !== 'pass' && a.status !== 'owner-required');
-    const note = !ran.length ? list[0].skip
-      : firstBad ? (firstBad.error ?? firstBad.checks.filter((c) => !c.pass).map((c) => `${c.name}: ${c.detail}`).join(' / '))
-      : ownerRequired ? 'Native evidence still required.' : '';
+    const ran = list.filter(isBehavior);
     return {
-      id: list[0].id, page: list[0].page, engine: list[0].engine, status, passed, ownerRequired, runs: ran.length,
+      ...summarize(list),
       seconds: median(ran.map((a) => a.seconds)), failedTools: Math.max(0, ...ran.map((a) => a.failedTools ?? 0)),
       efficiency: ran.length ? ran.map((a) => efficiencyLabel(a.efficiency)).join(' / ') : '—',
       known404: Math.max(0, ...ran.map((a) => a.known404 ?? 0)),
-      approvals: Math.max(0, ...ran.map((a) => a.approvals?.length ?? 0)), note,
+      approvals: Math.max(0, ...ran.map((a) => a.approvals?.length ?? 0)),
     };
   });
 }
@@ -54,10 +47,10 @@ function efficiencyLines(attempts) {
 function batchLines(attempts) {
   return [
     '## Batch sessions', '',
-    '| Case | Engine | Attempt | Batch | Position | Session | Reset | Leftovers |',
-    '|---|---|---|---|---|---|---|---|',
-    ...attempts.map(({ id, engine, attempt, batch, batchPosition, session, reset }) =>
-      `| ${esc(id)} | ${esc(engine)} | ${attempt} | ${batch ?? '—'} | ${batchPosition ?? '—'} | ${session ?? '—'} | ${reset?.status ?? '—'} | ${esc(reset?.leftovers?.join(', '))} |`),
+    '| Case | Engine | Attempt | Result | Batch | Position | Session | Reset | Leftovers |',
+    '|---|---|---|---|---|---|---|---|---|',
+    ...attempts.map(({ id, engine, attempt, status, batch, batchPosition, session, reset }) =>
+      `| ${esc(id)} | ${esc(engine)} | ${attempt} | ${status} | ${batch ?? '—'} | ${batchPosition ?? '—'} | ${session ?? '—'} | ${reset?.status ?? '—'} | ${esc(reset?.leftovers?.join(', '))} |`),
     '',
   ];
 }
@@ -73,9 +66,23 @@ const tierOf = (run) => run.tier ?? (/--case/.test(run.options ?? '') ? 'case' :
 function previousRun({ dir, startedAt, tier }) {
   if (!existsSync(dir)) return null;
   const runs = readdirSync(dir).filter((f) => f.endsWith('.json')).map((f) => {
-    try { return { file: f, ...JSON.parse(readFileSync(path.join(dir, f), 'utf8')) }; } catch { return null; }
+    try { return { file: f, ...JSON.parse(readFileSync(path.join(dir, f), 'utf8')) }; }
+    catch (error) {
+      if (error instanceof SyntaxError || error.code === 'ENOENT') return null;
+      throw error;
+    }
   }).filter((r) => r?.startedAt && r.startedAt < startedAt && tierOf(r) === tier).sort((a, b) => a.startedAt.localeCompare(b.startedAt));
   return runs.at(-1) ?? null;
+}
+
+const RANK = { pass: 4, flaky: 3, 'owner-required': 2, fail: 1 };
+const NO_EVIDENCE = ['unverified', 'error', 'not-runnable'];
+
+function changeLabel(before, row) {
+  if (['pass', 'flaky'].includes(before.status) && NO_EVIDENCE.includes(row.status)) {
+    return 'REGRESSION (evidence lost, not a behaviour failure)';
+  }
+  return RANK[row.status] < RANK[before.status] && row.runs > 0 ? 'REGRESSION' : 'CHANGED';
 }
 
 function diff({ prev, rows }) {
@@ -83,14 +90,13 @@ function diff({ prev, rows }) {
   const before = new Map(prev.rows.map((r) => [`${r.id}|${r.engine}`, r]));
   const lines = [];
   let regressions = 0;
-  const rank = { pass: 4, flaky: 3, 'owner-required': 2, fail: 1, error: 1, skipped: 0 };
   for (const r of rows) {
     const p = before.get(`${r.id}|${r.engine}`);
     if (!p) { lines.push(`- NEW ${r.id} (${r.engine}): ${r.status}`); continue; }
     if (p.status === r.status) continue;
-    const worse = rank[r.status] < rank[p.status] && r.status !== 'skipped';
-    if (worse) regressions++;
-    lines.push(`- ${worse ? 'REGRESSION' : 'CHANGED'} ${r.id} (${r.engine}): ${p.status} -> ${r.status}`);
+    const label = changeLabel(p, r);
+    if (label !== 'CHANGED') regressions++;
+    lines.push(`- ${label} ${r.id} (${r.engine}): ${p.status} -> ${r.status}`);
   }
   for (const [k, p] of before) if (!rows.some((r) => `${r.id}|${r.engine}` === k)) lines.push(`- not run this time: ${p.id} (${p.engine}), was ${p.status}`);
   return { lines: lines.length ? lines : ['No status changes.'], regressions };
@@ -109,16 +115,23 @@ export async function writeReport({ repo, startedAt, options, tier, attempts, ru
   for (let i = 2; existsSync(path.join(dir, `${base}.md`)); i++) base = `${stem}-${i}`;
   const count = (s) => rows.filter((r) => r.status === s).length;
   const native = attempts.flatMap((a) => a.fixtureEvidence ?? []).filter(({ status }) => status === 'owner-required').length;
-  const md = [
+  const md = reportText({ date, tier, startedAt, options, runDir, rows, attempts, count, native, prev, d });
+  await writeFile(path.join(dir, `${base}.md`), md);
+  await writeFile(path.join(dir, `${base}.json`), `${JSON.stringify({ startedAt, options, tier, rows, attempts: attempts.map(({ transcript, ...a }) => a) }, null, 2)}\n`);
+  return { file: path.join(dir, `${base}.md`), rows, regressions: d.regressions };
+}
+
+function reportText({ date, tier, startedAt, options, runDir, rows, attempts, count, native, prev, d }) {
+  return [
     `# AI evals ${date} (${tier} tier)`,
     '',
     `Run started ${startedAt}. Options: \`${options}\`. Artifacts (screenshots, logs, data dir): \`${runDir}\`.`,
     '',
-    `**${rows.length} case/engine pairs: ${count('pass')} pass, ${count('fail')} fail, ${count('flaky')} flaky, ${count('skipped')} skipped, ${count('owner-required')} owner-required.**`,
+    `**${rows.length} case/engine pairs: ${count('pass')} pass, ${count('fail')} fail, ${count('flaky')} flaky, ${count('error')} error, ${count('unverified')} unverified, ${count('not-runnable')} not runnable, ${count('skipped')} skipped, ${count('owner-required')} owner-required.**`,
     '',
-    '| Case | Page | Engine | Result | Pass rate | Time (s, median) | Failed tools | Efficiency | Known 404 | Approvals | Notes |',
-    '|---|---|---|---|---|---|---|---|---|---|---|',
-    ...rows.map((r) => `| ${r.id} | ${esc(r.page)} | ${r.engine} | ${r.status.toUpperCase()} | ${r.passed}/${r.runs} | ${r.seconds} | ${r.failedTools} | ${esc(r.efficiency)} | ${r.known404} | ${r.approvals} | ${esc(r.note).slice(0, 400)} |`),
+    '| Case | Page | Engine | Result | Pass rate | Errors | Unverified | Time (s, median) | Failed tools | Efficiency | Known 404 | Approvals | Notes |',
+    '|---|---|---|---|---|---|---|---|---|---|---|---|---|',
+    ...rows.map((r) => `| ${r.id} | ${esc(r.page)} | ${r.engine} | ${r.status.toUpperCase()} | ${passRate(r)} | ${r.errors} | ${r.unverified} | ${r.seconds} | ${r.failedTools} | ${esc(r.efficiency)} | ${r.known404} | ${r.approvals} | ${esc(r.note).slice(0, 400)} |`),
     '',
     ...(attempts.some((a) => a.command || a.navigation) || options.split(' ').includes('--summary')
       ? ['## Summary', '', ...summaryLines(attempts), ''] : []),
@@ -137,10 +150,10 @@ export async function writeReport({ repo, startedAt, options, tier, attempts, ru
     '',
     '## Gap analysis',
     '',
-    ...attempts.filter(({ status }) => status !== 'skipped').flatMap(({ id, engine, attempt, trace, gaps }) => [
+    ...attempts.filter(({ status }) => status !== 'skipped').flatMap(({ id, engine, attempt, trace, traceError, gaps }) => [
       `### ${id} · ${engine} · Attempt ${attempt}`, '',
       ...(trace ? [`Trace: \`${trace}\``, ''] : []),
-      ...gapLines(gaps ?? []), '',
+      ...(traceError ? [esc(traceError)] : gapLines(gaps ?? [])), '',
     ]),
     ...attempts.filter((attempt) => attempt.fixtureEvidence?.length).flatMap(({ id, engine, attempt, fixtureEvidence, knownRed }) => [
       `### Fixture and owner evidence · ${id} · ${engine} · Attempt ${attempt}`, '',
@@ -154,7 +167,4 @@ export async function writeReport({ repo, startedAt, options, tier, attempts, ru
     ...(rows.some((r) => r.status === 'flaky') ? rows.filter((r) => r.status === 'flaky').map((r) => `- ${r.id} (${r.engine}): ${r.passed}/${r.runs}. ${esc(r.note).slice(0, 300)}`) : ['None.']),
     '',
   ].join('\n');
-  await writeFile(path.join(dir, `${base}.md`), md);
-  await writeFile(path.join(dir, `${base}.json`), `${JSON.stringify({ startedAt, options, tier, rows, attempts: attempts.map(({ transcript, ...a }) => a) }, null, 2)}\n`);
-  return { file: path.join(dir, `${base}.md`), rows, regressions: d.regressions };
 }

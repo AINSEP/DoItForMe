@@ -105,8 +105,9 @@ test('Activity identifies assistant writes and undo previews and reverses the ex
       const preview = await get('undo.target');
       assert.equal(preview.status, 'ready');
       assert.deepEqual(preview.operations, [{ command: 'note.append', status: 'available' }, { command: 'note.create', status: 'available' }]);
-      const result = await turn.call('execute_delegated_tool', { toolId: 'undo.apply', input: {} });
-      assert.deepEqual(result, { turn: preview.turn, undone: ['note.append', 'note.create'], skipped: [] });
+      const undoing = turn.call('execute_delegated_tool', { toolId: 'undo.apply', input: {} });
+      await turn.approve(['Undo and move to Trash?', 'Note: Undo subject']);
+      assert.deepEqual(await undoing, { turn: preview.turn, undone: ['note.append', 'note.create'], skipped: [] });
       assert.equal(trashed(row.id).record_id, row.id);
       assert.equal(trashed(decoy.id), undefined);
       assert.equal(note(decoy.id).body, 'Leave it');
@@ -115,7 +116,7 @@ test('Activity identifies assistant writes and undo previews and reverses the ex
   });
 
 test('Track the real Calendar view, switch its panel, and reschedule only the selected task',
-  ['calendar.open', 'calendar.navigate', 'calendar.context', 'calendar.range', 'calendar.refresh', 'calendar.select', 'calendar.tab', 'calendar.moveTask'],
+  ['calendar.open', 'calendar.navigate', 'calendar.context', 'calendar.range', 'calendar.refresh', 'calendar.select', 'calendar.tab', 'calendar.visibility', 'calendar.moveTask'],
   () => fixture.turn(async (turn) => {
     const { invoke, get } = subject(turn);
     const date = '2030-06-12';
@@ -132,7 +133,14 @@ test('Track the real Calendar view, switch its panel, and reschedule only the se
       assert.equal(value.range.date, date);
     });
     await invoke('calendar.tab', { tab: 'sources' });
-    assert.equal((await get('calendar.context')).tab, 'sources');
+    await invoke('calendar.visibility', { source: 'event', visible: false });
+    const hidden = await get('calendar.context');
+    assert.equal(hidden.tab, 'sources');
+    assert.equal(hidden.selected, null);
+    assert.equal(hidden.visibility.event, false);
+    const unfiltered = await get('calendar.read', { bounds: hidden.range.bounds });
+    assert.ok(unfiltered.entries.some(({ eventId }) => eventId === event.eventId));
+    await invoke('calendar.visibility', { source: 'event', visible: true });
     await invoke('calendar.select', { id: 'event:' + event.eventId });
     const context = await get('calendar.context');
     assert.equal(context.selected, 'event:' + event.eventId);
@@ -170,10 +178,13 @@ test('Reorder and reset the sidebar without resetting display preferences or sec
     await invoke('settings.set', { locale: 'en', folderTreeWidth: 400, sidebarSections: { files: false },
       sidebarItems: { folders: false } });
     await invoke('settings.set', { font: 'geist' });
+    assert.equal((await get('settings.get')).stopOnExit, false);
+    await invoke('settings.set', { stopOnExit: true });
     const settings = await get('settings.get');
     assert.equal(settings.locale, 'en');
     assert.equal(settings.folderTreeWidth, 400);
     assert.equal(settings.font, 'geist');
+    assert.equal(settings.stopOnExit, true);
     assert.equal(settings.sidebarSections.files, false);
     assert.equal((await get('sidebar.list')).find(({ section }) => section === 'files').items.find(({ id }) => id === 'folders').hidden, true);
     await invoke('sidebar.move', { kind: 'section', section: 'files', anchor: 'tasks', position: 'before' });
@@ -186,6 +197,9 @@ test('Reorder and reset the sidebar without resetting display preferences or sec
     assert.equal(reset.sidebarSections.files, false);
     assert.equal(reset.folderTreeWidth, 400);
     assert.equal(reset.font, 'geist');
+    assert.equal(reset.stopOnExit, true);
+    await invoke('settings.set', { stopOnExit: false });
+    assert.equal((await get('settings.get')).stopOnExit, false);
   }));
 
 test('Move, recolor and promote one sticky while preserving the other note on the board',
@@ -997,9 +1011,11 @@ test('Check a real loopback integration, grant one read, call only that tool and
         await assert.rejects(approvalCall(invoke('integration.signIn', { id: added.id }), 'confirm', (card) => {
           assert.ok(card.includes(added.id));
         }));
-        await invoke('integration.remove', { id: added.id });
+        await approvalCall(invoke('integration.remove', { id: added.id }), 'confirm',
+          (card) => assert.ok(card.includes('Coverage added by assistant')));
         await assert.rejects(invoke('integration.add', { transport: 'stdio', command: 'node', args: ['--api-key=sk-proj-abcdefghijklmnopqrstuvwxyz0123456789'], label: 'Coverage key' }));
-        await invoke('integration.remove', { id: target });
+        await approvalCall(invoke('integration.remove', { id: target }), 'confirm',
+          (card) => assert.match(card, /Move integration to Trash\?/u));
         assert.equal(await find(target), undefined);
         assert.equal(trashed(target).record_id, target);
         assert.deepEqual(await find(decoy), decoyBefore);

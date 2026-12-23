@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { transaction } from '@difm/storage/transaction';
 import { CommandRefusal, StaleInverseError, withCommandUndo } from '@difm/commands';
 import type { DatabaseSync } from 'node:sqlite';
-import { chartData, chartSpec, type ChartChange, type ChartNotes, type ChartSearch, type ChartSpec, type SavedChart } from '@difm/contracts';
+import { chartData, chartLabel, chartSpec, type ChartChange, type ChartNotes, type ChartSearch, type ChartSpec, type SavedChart } from '@difm/contracts';
 
 type Record = {
   id: string; spec: string; view_id: string | null; trashed_at: number | null;
@@ -155,6 +155,7 @@ export function createSavedCharts(ports: Ports) {
       return result;
     },
     get: (id: string) => savedChart(records.get(id, 'edit')),
+    title: (id: string) => chartLabel(savedChart(records.get(id, 'edit'))),
     search: (input: ChartSearch) => searchCharts(records.list(), input),
     saveNamed: ({ spec, savedId, ...notes }: NamedChart) => {
       const result = (savedId ? records.live(savedId) : undefined) ?? records.insert(JSON.stringify(spec));

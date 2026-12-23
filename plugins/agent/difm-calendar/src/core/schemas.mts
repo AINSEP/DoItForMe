@@ -38,6 +38,7 @@ export const readCalendar = z.union([
 ]);
 export const calendarSelection = z.strictObject({ id: z.string().max(1024).nullable() });
 export const calendarPanelTab = z.enum(['events', 'sources']);
+export const sourceVisibility = z.strictObject({ source: z.enum(['task', 'event', 'schedule']), visible: z.boolean() });
 
 const title = z.string().trim().min(1).max(160);
 const fields = {

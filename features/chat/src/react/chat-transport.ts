@@ -3,7 +3,6 @@ import { pageReloadEvent, renderRecoveryEvent } from '@difm/contracts';
 import { isAgentPageDestination } from '@difm/contracts';
 import { createChatProgress } from './chat-progress.js';
 import { createEngineFailure } from './engine-failure.js';
-import { takeTyped } from './typed-mark.js';
 import { mayMovePage } from './chat-on-screen.js';
 
 import { liveDocumentEvent } from '@difm/contracts';
@@ -113,18 +112,27 @@ function attachmentAwareUser(history: StartRunInput['history'], { t, locale }: C
   const attachmentRefs = user?.attachments?.map(({ path }) => path) ?? [];
   if (!user || (!user.content && !attachmentRefs.length)) throw new Error(t('Enter a message first.'));
   if (user.content.trim().length > MAX_CHAT_PROMPT_LENGTH) throw new Error(t('Messages are limited to {limit} characters.', { limit: MAX_CHAT_PROMPT_LENGTH.toLocaleString(locale) }));
-  return { id: user.id, written: user.content, content: user.content || t('Review the attached files.'), attachmentRefs, secretRedaction: user.secretRedaction };
+  return { id: user.id, content: user.content || t('Review the attached files.'), attachmentRefs, secretRedaction: user.secretRedaction };
 }
 
-function startInput({ input, threadId, copy }: { input: StartRunInput; threadId: string; copy: Copy }): RunAgentInput {
-  const { id, written, content, attachmentRefs, secretRedaction } = attachmentAwareUser(input.history, copy);
+/** Whether the whole message is the person's own words. Without a record the answer is no. */
+type OwnWords = (message: StartRunInput['history'][number]) => boolean;
+
+/** `origin` answers for a leading command; learning also needs every word to be the person's own. */
+function personMarks({ input, ownWords }: { input: StartRunInput; ownWords: OwnWords }) {
+  if (input.context?.origin !== 'composer') return {};
+  const user = input.history.findLast((message) => message.role === 'user');
+  return { ownCommand: true, ...(user && ownWords(user) && { typed: true }) };
+}
+
+function startInput({ input, threadId, copy, ownWords }: { input: StartRunInput; threadId: string; copy: Copy; ownWords: OwnWords }): RunAgentInput {
+  const { id, content, attachmentRefs, secretRedaction } = attachmentAwareUser(input.history, copy);
   if (!input.agentId) throw new Error(copy.t('Choose an installed agent.'));
-  const { model, reasoning, activeViewId, activeOfficeId, assistantContext, workspace, pageContext, appWritten } = input.context ?? {};
-  const typed = !appWritten && takeTyped({ conversationId: threadId, prompt: written });
+  const { model, reasoning, activeViewId, activeOfficeId, assistantContext, workspace, pageContext } = input.context ?? {};
   return { ...emptyInput({ threadId, runId: crypto.randomUUID() }),
     messages: [{ id, role: 'user', content }],
     forwardedProps: { agentId: input.agentId, model, reasoning, activeViewId, activeOfficeId,
-      assistantContext: contextSchema.safeParse(assistantContext).data, workspace, pageContext, attachmentRefs, secretRedaction, ...(typed && { typed }) },
+      assistantContext: contextSchema.safeParse(assistantContext).data, workspace, pageContext, attachmentRefs, secretRedaction, ...personMarks({ input, ownWords }) },
   };
 }
 
@@ -270,8 +278,8 @@ async function startRecoverableTurn({ segment, wire, input, handlers, stop, repl
   }
 }
 
-export function createChatTransport({ bridge, threadId, onReply, answer, failed, copy = () => ({ t: english, locale: 'en' }) }: {
-  bridge: ChatRendererDelivery; threadId: string; onReply?: SpokenReply; answer?: LiveDocumentSlot; failed?: DeliveryError; copy?: () => Copy;
+export function createChatTransport({ bridge, threadId, onReply, answer, failed, copy = () => ({ t: english, locale: 'en' }), ownWords = () => false }: {
+  ownWords?: OwnWords; bridge: ChatRendererDelivery; threadId: string; onReply?: SpokenReply; answer?: LiveDocumentSlot; failed?: DeliveryError; copy?: () => Copy;
 }) {
   const { cancel } = bridge;
   const progress = createChatProgress();
@@ -298,7 +306,7 @@ export function createChatTransport({ bridge, threadId, onReply, answer, failed,
   const transport: ChatTransport = {
     startRun: async (input, handlers) => {
       await stopWork;
-      const wire = startInput({ input, threadId: input.conversationId ?? threadId, copy: copy() });
+      const wire = startInput({ input, threadId: input.conversationId ?? threadId, copy: copy(), ownWords });
       spoken = onReply ? trackReply(wire, onReply) : undefined;
       failure.start(input.agentId ?? '');
       const stop = () => { void stopRun(wire.runId).catch((error: unknown) => { failed?.(error); }); };

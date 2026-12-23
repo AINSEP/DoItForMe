@@ -1,5 +1,5 @@
 import type { LearningEvent, LearningFeedPage, LearningSettings } from '@difm/contracts/learning';
-import { decideEvent, editEvent, undoEvent, undoGroup, withUndoAvailability } from './changes.js';
+import { decideEvent, editEvent, undoDeletes, undoEvent, undoGroup, withUndoAvailability } from './changes.js';
 import { curateSkills } from './curator.js';
 import { eventOf, type LearningContext, type LearningSkills } from './context.js';
 import { applyProposal, backfill } from './proposals.js';
@@ -46,6 +46,7 @@ export function createLearningService(ctx: LearningContext) {
   const { store, now, changed } = ctx;
   const day = () => new Date(now()).toISOString().slice(0, 10);
   return {
+    memorySavedManually: (id: string) => store.markManualSave(id, now()),
     applyProposal: (input: Parameters<typeof applyProposal>[1]) => applyProposal(ctx, input),
     feed: (input: { status?: string; kind?: string; query?: string; messageId?: string; runId?: string; targetKey?: string; offset?: number }): LearningFeedPage => {
       backfill(ctx);
@@ -55,6 +56,7 @@ export function createLearningService(ctx: LearningContext) {
     },
     undo: (input: { id: string }) => undoEvent(ctx, input),
     undoGroup: (input: { id: string }) => undoGroup(ctx, input),
+    undoDeletes: (input: { id: string; group: boolean }) => undoDeletes(ctx, input),
     decide: (input: { id: string; accept: boolean }) => decideEvent(ctx, input),
     edit: (input: { id: string; text: string }) => editEvent(ctx, input),
     get: ({ id }: { id: string }) => withUndoAvailability(ctx, eventOf(ctx, id)),

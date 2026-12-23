@@ -1,6 +1,6 @@
 import { CommandRefusal } from '@difm/commands';
-import { defineCommand, jsonOutput, type Caller, type Command } from '@difm/commands';
-import { editorAddress, editorRevision, libraryFileReference, officeExportFile, officeTarget as target } from '@difm/contracts';
+import { defineCommand, jsonOutput, recordedInverse, type Caller, type Command } from '@difm/commands';
+import { editorAddress, editorRevision, libraryFileReference, officeExportFile, officeTarget as target, type ImageUrlResult } from '@difm/contracts';
 import { z } from 'zod';
 import { scopedOfficeCommand, type ChatRun } from './scope.js';
 
@@ -17,6 +17,9 @@ const exportInput = z.union([
   exportTarget.extend({ format: docFormat }),
   exportTarget.extend({ formats: z.array(docFormat).min(1).max(2) }),
 ]);
+const imageAddress = z.string().trim().min(1).max(2_048);
+const imageInput = target.extend({ revision: editorRevision, url: imageAddress, afterSection: z.number().int().min(0).max(5_000).optional() });
+const localImage = z.strictObject({ url: imageAddress });
 const localSave = editorAddress.extend({ revision: editorRevision, html: z.string().max(4_000_000), review: z.boolean().optional() });
 const localExport = editorAddress.extend({ revision: editorRevision, format: docFormat });
 const saveReply = versioned.extend({ saved: z.literal(true), pending: z.literal(0), title: z.string().optional(), route: z.string().optional() });
@@ -31,6 +34,7 @@ export type DocumentReadTarget = z.output<typeof target>;
 export type DocumentSaveInput = z.output<typeof saveInput>;
 export type DocumentExportInput = z.output<typeof exportInput>;
 export type DocumentImportInput = z.output<typeof importInput>;
+export type DocumentImageInput = z.output<typeof imageInput>;
 type EditorDocumentCommand = 'doc.insert' | 'doc.replace_section' | 'doc.rewrite_selection' | 'doc.replace_text' | 'doc.format';
 type DocumentReads<C extends Caller> = {
   chatRun: ChatRun<C>;
@@ -39,6 +43,8 @@ type DocumentReads<C extends Caller> = {
 };
 type DocumentCommands<C extends Caller> = {
   importFiles(input: DocumentImportInput, caller: C): z.input<typeof jsonOutput> | Promise<z.input<typeof jsonOutput>>;
+  insertImage(input: DocumentImageInput, caller: C): Promise<z.input<typeof jsonOutput>>;
+  readImage(input: { url: string }, caller: C): Promise<ImageUrlResult>;
   saveChat(input: DocumentSaveInput, caller: C): Promise<z.output<typeof saveReply>>;
   saveLocal(input: z.output<typeof localSave>): Promise<{ kind: 'Document' }>;
   exportChat(input: DocumentExportInput, caller: C): Promise<z.output<typeof exportReply>>;
@@ -67,6 +73,18 @@ export function documentCatalog<C extends Caller>(ports: DocumentCommands<C>) {
     input: importInput,
     description: 'Convert Library DOCX, Markdown, text, PDF, or image files into new Office Docs or append them to an existing Office Doc.\nUse when: Importing LIB file references (including PDF links and image previews) into Office Docs.\nDon\'t use when: Creating a blank or Markdown doc directly without Library files — use doc.create instead; exporting an Office Doc back to Library — use doc.export instead.\nArguments: Either { mode: "create", sources } or { mode: "append", sources, target: { id?, officeId?, node?, revision } }. sources is 1-20 LIB file references; for append pass the current revision from doc.read.\nReturns: Imported document result with created/updated document IDs, routes, and revisions.\nSide effects: Creates new Office Document(s) or appends converted content to the target document.\nFails when: Throws CommandRefusal with code INPUT on invalid LIB references, empty sources, or stale revision; BUSY while undoing; UNAVAILABLE if disabled.\nKeywords: import files to doc, convert docx to doc, append pdf to document, library to office doc. Examples: "Import this DOCX from my Library into Office Docs"; "Append these two text files to my open document".',
     apply: ports.importFiles,
+  }),
+    command({ output: jsonOutput,
+    id: 'doc.insert_image', risk: 'local-reversible', inverse: recordedInverse,
+    // The toolbar's call only reads the picture; the editor inserts it and owns its undo.
+    localRiskFor: (input) => 'local' in input ? 'read' : 'local-reversible',
+    input: z.union([imageInput, z.strictObject({ local: localImage })]), inputSchema: z.toJSONSchema(imageInput),
+    description: 'Insert a picture from a public https web address into an Office Document.\nUse when: The user gives an image link to put in the open document.\nDon\'t use when: The picture is a Library file (use doc.import_files) or the link is a web page rather than an image.\nArguments: url (public https address of a PNG, JPEG, GIF or WebP up to 2 MB), current revision from doc.read, optional afterSection (0 for the top, omit for the end), and optional target (id/officeId/node).\nReturns: Updated document edit result with new revision.\nSide effects: Fetches the address without cookies and adds the picture to the document as an edit that doc.undo can reverse.\nFails when: Throws CommandRefusal with code INPUT if the address is not https or not public, the file is too large or not an image, it cannot be reached, or the revision is stale.\nKeywords: insert image from url, add picture link to doc. Examples: "Put the picture at this link at the end of my document"; "Add this image URL under section 2".',
+    apply: (input, caller) => {
+      if (!('local' in input)) return ports.insertImage(input, caller);
+      if (caller.actor !== 'user') throw new CommandRefusal('INPUT', 'Pass url and revision to insert an image.');
+      return ports.readImage(input.local, caller);
+    },
   }),
     command({
     id: 'doc.save',

@@ -20,7 +20,7 @@ function isApprovalSpec(fields: ReturnType<typeof properties>) {
   if (fields.get('uiOnly')?.getText() === 'true' && !fields.has('requiresRendererApproval')) return false;
   const declared = ts.isAsExpression(risk) ? risk.expression : risk;
   const approvalRisk = ts.isStringLiteralLike(declared) && ['external', 'destructive'].includes(declared.text);
-  return approvalRisk || fields.has('agentNeedsPerson') || fields.has('riskFor');
+  return approvalRisk || ['agentNeedsPerson', 'riskFor', 'plan'].some((field) => fields.has(field));
 }
 
 function commandId(id: ts.Node, source: ts.SourceFile) {
@@ -51,8 +51,13 @@ function textValue(node: ts.Node | undefined) {
 
 const astReader = async () => [];
 
+function isRevisionBinding(node: ts.Node | undefined): node is ts.CallExpression {
+  if (!node || !ts.isCallExpression(node) || node.expression.getText() !== 'revisionBinding') return false;
+  return node.arguments.length === 4 || (node.arguments.length === 5 && textValue(node.arguments[4]) === 'input');
+}
+
 function authoredBinding(node: ts.Node | undefined): ApprovalBinding<unknown> | undefined {
-  if (node && ts.isCallExpression(node) && node.expression.getText() === 'revisionBinding' && node.arguments.length === 4) {
+  if (isRevisionBinding(node)) {
     return { definitionVersion: textValue(node.arguments[0]), freshness: { kind: 'revision', readRevision: astReader } };
   }
   if (!node || !ts.isObjectLiteralExpression(node)) return;

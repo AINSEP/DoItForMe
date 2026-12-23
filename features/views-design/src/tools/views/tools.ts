@@ -1,6 +1,7 @@
 import { CommandRefusal } from '@difm/commands';
 import { pageTarget, parsePageTarget } from '@difm/contracts';
-import { defineCommand, recordedInverse, withCommandUndo, jsonOutput } from '@difm/commands';
+import { defineCommand, recordedInverse, revisionBinding, trashReview, withCommandUndo, jsonOutput,
+  type ApprovalBinding, type ApprovalPreview, type Risk } from '@difm/commands';
 import { chatRun, type ChatRunCaller } from '@difm/contracts';
 import { validatedA2uiMessage } from '@jini-ai/agentic/render-surface';
 import { type SurfaceEmitter } from '@jini-ai/core';
@@ -24,13 +25,16 @@ type Ports = { report?: ViewFailure; openPage?: (route: string, runId: string) =
   activeViewForRun: (runId: string) => string | undefined; allowedImage: (runId: string, reference: string) => boolean; allowedSource?: (runId: string, reference: string) => boolean };
 const catalogId = createLabCatalog({}).catalogId;
 
-function viewCommand<S extends z.ZodType>({ id, description, input, risk, inverse, example, run }: {
+function viewCommand<S extends z.ZodType>({ id, description, input, risk, inverse, example, run, ...review }: {
   id: string; description: string; input: S; risk: 'read' | 'local-reversible'; inverse?: typeof recordedInverse;
   example?: z.input<S>;
   run: (input: z.output<S>, runId: string, emit?: SurfaceEmitter) => unknown;
+  riskFor?: (input: z.output<S>, caller: ChatRunCaller) => Risk;
+  approvalBinding?: ApprovalBinding<ChatRunCaller>;
+  approval?: (input: z.output<S>, caller: ChatRunCaller) => ApprovalPreview;
 }) {
   const inputSchema = { ...z.toJSONSchema(input, { target: 'draft-7', io: 'input' }), ...(example === undefined ? {} : { examples: [example] }) };
-  return command({ id, description, input, inputSchema, risk, inverse, example, output: jsonOutput,
+  return command({ id, description, input, inputSchema, risk, inverse, example, output: jsonOutput, ...review,
     // The old MCP projection did not forward capability metadata for these view tools.
     apply: async (data, caller) => {
       const { runId, options } = chatRun(caller);
@@ -233,8 +237,16 @@ function manageSavedPage(ports: Ports) {
     target.extend({ action: z.literal('move'), direction: z.enum(['up', 'down']) }),
     target.extend({ action: z.literal('undo_move') }),
   ]);
+  const reviewed = (request: z.output<typeof input>, caller: ChatRunCaller) => resolvePage(ports, chatRun(caller).runId, request, true);
   return viewCommand({ id: 'page.manage', risk: 'local-reversible', input,
-    description: 'Open, save, duplicate, trash, restore, or reorder a custom page.\nUse when: Opening a saved page in the workspace, saving an unsaved draft, duplicating a page, moving a saved page to/from Trash, or moving a pinned page up/down (or undoing that move).\nDon\'t use when: Editing layout or content — use page.update instead; renaming a page — use page.rename instead; pinning or unpinning — use page.pin instead; undoing a content edit — use page.undo instead.\nArguments: Required action ("open", "save", "duplicate", "trash", "move", or "undo_move"), optional id or route (defaults to active view), required revision (positive integer from view.get/page.list) for every action except "open", trashed (boolean) for "trash", and direction ("up" or "down") for "move".\nReturns: Object with id, revision, title, source, pinned, and route.\nSide effects: Opens the page route, or mutates saved/trashed/pinOrder state or creates a duplicate copy. Does not permanently delete pages.\nFails when: Throws CommandRefusal with code INPUT if there is no active chat, missing target, trying to open an unsaved/trashed page, or stale revision; Error if trashing an unsaved page, restoring a page not in Trash, or undoing an expired move; StaleInverseError on concurrent edit; BUSY while undoing; UNAVAILABLE if disabled.\nKeywords: open custom page, duplicate view, trash or restore page, reorder pinned page. Examples: "Open my weekly dashboard page"; "Move my tracker page to the trash".',
+    // Only a move to Trash by the assistant asks; opening, saving, moving and restoring do not.
+    riskFor: (request, { actor }) => actor === 'agent' && request.action === 'trash' && request.trashed ? 'destructive' : 'local-reversible',
+    approvalBinding: revisionBinding('1', 'page.manage', input, (request, caller: ChatRunCaller) => {
+      const { id, revision } = reviewed(request, caller);
+      return JSON.stringify([id, revision]);
+    }),
+    approval: (request, caller) => trashReview('page', reviewed(request, caller).spec.title),
+    description: 'Open, save, duplicate, trash (after owner approval in chat), restore, or reorder a custom page.\nUse when: Opening a saved page in the workspace, saving an unsaved draft, duplicating a page, moving a saved page to/from Trash, or moving a pinned page up/down (or undoing that move).\nDon\'t use when: Editing layout or content — use page.update instead; renaming a page — use page.rename instead; pinning or unpinning — use page.pin instead; undoing a content edit — use page.undo instead.\nArguments: Required action ("open", "save", "duplicate", "trash", "move", or "undo_move"), optional id or route (defaults to active view), required revision (positive integer from view.get/page.list) for every action except "open", trashed (boolean) for "trash", and direction ("up" or "down") for "move".\nReturns: Object with id, revision, title, source, pinned, and route.\nSide effects: Opens the page route, or mutates saved/trashed/pinOrder state or creates a duplicate copy. Does not permanently delete pages.\nFails when: Throws CommandRefusal with code INPUT if there is no active chat, missing target, trying to open an unsaved/trashed page, or stale revision; Error if trashing an unsaved page, restoring a page not in Trash, or undoing an expired move; StaleInverseError on concurrent edit; BUSY while undoing; UNAVAILABLE if disabled.\nKeywords: open custom page, duplicate view, trash or restore page, reorder pinned page. Examples: "Open my weekly dashboard page"; "Move my tracker page to the trash".',
     run: (request, runId) => {
       const view = resolvePage(ports, runId, request, request.action === 'trash');
       if (request.action === 'open') return openSavedPage(ports, view, runId);
@@ -257,13 +269,38 @@ function openSavedPage(ports: Ports, view: PersistedView, runId: string) {
   return result;
 }
 
+type RowWrite = { collection: string; mutation: z.output<typeof recordMutation> };
+
+// A delete removes a row, and so does undoing the change that created it.
+function removedRow(records: ViewRecords, { collection, mutation }: RowWrite) {
+  if (mutation.operation !== 'delete' && mutation.operation !== 'undo') return undefined;
+  const row = records.row(collection, mutation.row);
+  if (!row?.values || (mutation.operation === 'undo' && !row.undoRemoves)) return undefined;
+  return { values: row.values, revision: row.revision, restorable: mutation.operation === 'delete' };
+}
+
+function rowRemovalReview(records: ViewRecords, input: RowWrite): ApprovalPreview {
+  const row = removedRow(records, input);
+  if (!row) throw new CommandRefusal('INPUT', 'This row changed. Read it again with collection.query.');
+  const { title, fields } = records.get(input.collection);
+  const named = fields.flatMap(({ id, title: label }) => row.values[id] == null ? [] : [`${label}: ${row.values[id]}`]);
+  const after = row.restorable ? 'You can restore it from the deleted rows of this collection.' : 'It cannot be restored.';
+  return { title: 'Delete row?', confirmLabel: 'Delete row', detail: `${title}\n${named.slice(0, 4).join('\n')}\n\n${after}` };
+}
+
 function collectionTools(ports: Ports) {
+  const write = z.strictObject({ collection: z.uuid(), mutation: recordMutation });
   return [
     viewCommand({ id: 'collection.query', input: collectionQuery, risk: 'read',
       description: 'Query rows from a local workspace collection with optional filtering, sorting, and pagination.\nUse when: Reading records from a collection or obtaining row IDs and rowRevision values before calling collection.write.\nDon\'t use when: Listing available collections and their schemas — use collection.list instead; creating, updating, or deleting rows — use collection.write instead.\nArguments: Required collection (UUID from collection.list or @key reference), plus optional filter (key-value map), sort ({ field, direction: "asc"|"desc" }), limit (1-100), offset (0-100000), format ("collection" or "table"), and fields (1-20 field IDs).\nReturns: Collection query result (schema, rows with id/revision/values/canUndo, deleted, more, or table rows when format is "table").\nSide effects: None (read-only).\nFails when: Throws CommandRefusal with code INPUT if there is no active chat or arguments fail schema validation; Error if the collection does not exist or filter/sort fields are invalid; UNAVAILABLE if disabled.\nKeywords: read collection rows, query records, filter table data. Examples: "Show me all open items in my contacts collection"; "Find the latest entries in my reading list".',
       run: (input, runId) => { conversationFor(ports, runId); return ports.records.query(input); } }),
-    viewCommand({ id: 'collection.write', risk: 'local-reversible', input: z.strictObject({ collection: z.uuid(), mutation: recordMutation }),
-      description: 'Create, patch, delete, or undo a row in a local workspace collection.\nUse when: Adding a new record to a collection, updating field values on an existing row, soft-deleting a row, or undoing a row change.\nDon\'t use when: Reading rows or checking current rowRevision values — use collection.query instead; discovering collection IDs and field schemas — use collection.list instead.\nArguments: Required collection (UUID from collection.list) and mutation with operation ("create" with values; "patch" with row UUID, rowRevision, and values; "delete" or "undo" with row UUID and rowRevision from collection.query).\nReturns: Result returned by the workspace record store for the applied row mutation.\nSide effects: Creates, updates, soft-deletes, or reverts one row in the local collection database. Does not modify the collection schema.\nFails when: Throws CommandRefusal with code INPUT if there is no active chat or schema validation fails; Error or StaleInverseError if the collection/row is missing, values violate field types, or rowRevision is stale; BUSY while undoing; UNAVAILABLE if disabled.\nKeywords: add collection row, update record, delete collection item. Examples: "Add a new entry to my reading list collection"; "Update the status on that collection row".',
+    viewCommand({ id: 'collection.write', risk: 'local-reversible', input: write,
+      // Only removing a row asks; adding, editing and restoring one do not.
+      riskFor: (input, { actor }) => actor === 'agent' && removedRow(ports.records, input) ? 'destructive' : 'local-reversible',
+      approvalBinding: revisionBinding('1', 'collection.write', write, ({ collection, mutation }) =>
+        JSON.stringify(mutation.operation === 'create' ? null : ports.records.row(collection, mutation.row) ?? null)),
+      approval: (input) => rowRemovalReview(ports.records, input),
+      description: 'Create, patch, delete, or undo a row in a local workspace collection. Removing a row (delete, or undoing its creation) runs after owner approval in chat.\nUse when: Adding a new record to a collection, updating field values on an existing row, soft-deleting a row, or undoing a row change.\nDon\'t use when: Reading rows or checking current rowRevision values — use collection.query instead; discovering collection IDs and field schemas — use collection.list instead.\nArguments: Required collection (UUID from collection.list) and mutation with operation ("create" with values; "patch" with row UUID, rowRevision, and values; "delete" or "undo" with row UUID and rowRevision from collection.query).\nReturns: Result returned by the workspace record store for the applied row mutation.\nSide effects: Creates, updates, soft-deletes, or reverts one row in the local collection database. Does not modify the collection schema.\nFails when: Throws CommandRefusal with code INPUT if there is no active chat or schema validation fails; Error or StaleInverseError if the collection/row is missing, values violate field types, or rowRevision is stale; BUSY while undoing; UNAVAILABLE if disabled.\nKeywords: add collection row, update record, delete collection item. Examples: "Add a new entry to my reading list collection"; "Update the status on that collection row".',
       run: ({ collection, mutation }, runId) => {
         conversationFor(ports, runId);
         return ports.records.write(collection, mutation);

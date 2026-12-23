@@ -1,9 +1,9 @@
-import { CommandRefusal } from '@difm/commands';
+import { CommandRefusal, defineCommand, jsonOutput, revisionBinding } from '@difm/commands';
 import { ToolInputError } from '@jini-ai/core';
 import { recordedInverse, withCommandUndo, type Caller, type Command } from '@difm/commands';
-import { editorAddress, editorRevision, embeddedPatch, officeHref, officeTarget as target, parseOfficeTarget, rangeInput,
+import { chatRun, sheetSpan, editorAddress, editorRevision, embeddedPatch, officeHref, officeTarget as target, parseOfficeTarget, rangeInput,
   type AssistantContext, type AssistantObject, type ChatRunCaller, type EditorAddress, type EditorDownload, type EditorSnapshot,
-  type EmbeddedPatch, type LibraryItem, type OfficeSession } from '@difm/contracts';
+  type EmbeddedPatch, type ImageUrlResult, type LibraryItem, type OfficeSession } from '@difm/contracts';
 import { z } from 'zod';
 import { newRows } from '../../core/sheet-rows.ts';
 import type { EmbeddedEditors } from '../../adapters/views/embedded.ts';
@@ -30,6 +30,8 @@ type Ports = {
     run(input: { data: z.output<S>; runId: string; signal: AbortSignal }): unknown;
   }): Command<ChatRunCaller>;
 };
+/** What applying an edit needs; the assistant's image command supplies these without a tool registration. */
+type EditPorts = Omit<Ports, 'scopedCommand' | 'readDocument'>;
 
 // Legacy persisted suggestions lack an author field. Track only batches started from
 // a clean revision by this exact run, so Save cannot accept an earlier pending batch.
@@ -80,7 +82,7 @@ function resolveAddress(ports: EditorPorts, context: EditorContext, input: Targe
   return pageTarget(ports, { id, node, chat, kind });
 }
 
-function address(ports: Ports, runId: string, input: Target, kind: Kind) {
+function address(ports: EditPorts, runId: string, input: Target, kind: Kind) {
   return resolveAddress(ports, editorContext(ports.scopeForRun(runId)), input, kind);
 }
 
@@ -111,7 +113,7 @@ function liveFor(scope: EmbeddedRunScope | undefined, address: z.output<typeof e
 }
 
 type EditCommandId = Exclude<Extract<EmbeddedPatch['op'], `doc.${string}` | `sheet.${string}`>,
-  'doc.edit' | 'doc.import' | 'sheet.edit' | 'sheet.capture'> | 'doc.undo' | 'sheet.undo';
+  'doc.edit' | 'doc.import' | 'doc.insert_image' | 'sheet.edit' | 'sheet.capture'> | 'doc.undo' | 'sheet.undo';
 
 const rowImport = z.strictObject({
   keyColumns: z.array(z.number().int().min(1).max(100)).min(1).max(5).optional()
@@ -132,6 +134,38 @@ function planImport(current: EditorSnapshot, patch: EmbeddedPatch, { keyColumns,
   return { patch: { ...patch, values: planned.fresh }, report, done: preview === true || planned.fresh.length === 0 };
 }
 
+type EditRequest = { kind: Kind; id: string; data: unknown; runId: string; signal: AbortSignal };
+
+async function applyEdit(ports: EditPorts, { kind, id, data, runId, signal }: EditRequest) {
+  const parsed = versioned.passthrough().parse(data);
+  const { id: page, node, officeId, revision, keyColumns, preview, ...fields } = parsed as typeof parsed & z.output<typeof rowImport>;
+  const selected = address(ports, runId, { id: page, node, officeId }, kind);
+  const { block, snapshot: current } = await ports.editors.open(selected);
+  const requested = embeddedPatch.parse({ ...sheetDefaults(ports, runId, selected, id), ...fields, op: id });
+  const { patch, report, done } = planImport(current, requested, { keyColumns, preview });
+  if (done) return { ...replyTarget(selected), revision: current.revision, ...report };
+  const scope = ports.scopeForRun(runId);
+  const live = liveFor(scope, selected, current);
+  if (scope && live && isLiveDocumentPatch(patch)) {
+    const draft = await readLiveDocument(live, selected, signal);
+    if (draft.storedRevision !== current.revision) throw changedDocument();
+    const next = await updateLiveDocument({ patchDocument: ports.patchDocument, request: live, address: selected, revision, patch, signal, live: draft });
+    ports.officeSession.recordDraft(scope, selected, draft, next);
+    return { ...replyTarget(selected), revision: next.revision, savedRevision: next.storedRevision, pending: 0, undoable: true, unsaved: next.dirty };
+  }
+  const at = await writeRevision(ports, { selected, snapshot: current, patch, revision, scope, signal });
+  const snapshot = await ports.editors.execute({ address: selected, revision: at, patch, ai: true,
+    validate: () => { address(ports, runId, selected.node ? selected : { officeId: selected.id }, kind); } });
+  if (scope && current.kind === 'Document') recordPending(scope, block.key, current, snapshot);
+  const result = { ...replyTarget(selected), revision: snapshot.revision, ...suggestionStatus(snapshot.pending), undoable: snapshot.canUndo, ...report };
+  if (id === 'undo' || snapshot.revision === at) return result;
+  return withCommandUndo(result, async () => {
+    const current = await ports.editors.open(selected);
+    await ports.editors.execute({ address: selected, revision: current.snapshot.revision,
+      patch: { op: 'undo' }, undoRevision: snapshot.revision, undoResource: block.key });
+  });
+}
+
 export function embeddedEdits(ports: Ports, kind: Kind) {
   const schemas = new Map<string, z.ZodObject>(embeddedPatch.options.map((schema) => [schema.shape.op.value, schema]));
   return (toolId: EditCommandId, description: string) => {
@@ -140,43 +174,36 @@ export function embeddedEdits(ports: Ports, kind: Kind) {
     const range = base.shape['range'];
     const located = range ? base.extend({ range: range.optional() }) : base;
     const schema = id === 'sheet.add_rows' ? located.extend(rowImport.shape) : located;
-    return ports.scopedCommand({ id: toolId, description, input: schema, inverse: id === 'undo' ? undefined : recordedInverse, risk: 'local-reversible', run: async ({ data, runId, signal }) => {
-      const parsed = versioned.passthrough().parse(data);
-      const { id: page, node, officeId, revision, keyColumns, preview, ...fields } = parsed as typeof parsed & z.output<typeof rowImport>;
-      const selected = address(ports, runId, { id: page, node, officeId }, kind);
-      const { block, snapshot: current } = await ports.editors.open(selected);
-      const requested = embeddedPatch.parse({ ...sheetDefaults(ports, runId, selected, id), ...fields, op: id });
-      const { patch, report, done } = planImport(current, requested, { keyColumns, preview });
-      if (done) return { ...replyTarget(selected), revision: current.revision, ...report };
-      const scope = ports.scopeForRun(runId);
-      const live = liveFor(scope, selected, current);
-      if (scope && live && isLiveDocumentPatch(patch)) {
-        const draft = await readLiveDocument(live, selected, signal);
-        if (draft.storedRevision !== current.revision) throw changedDocument();
-        const next = await updateLiveDocument({ patchDocument: ports.patchDocument, request: live, address: selected, revision, patch, signal, live: draft });
-        ports.officeSession.recordDraft(scope, selected, draft, next);
-        return { ...replyTarget(selected), revision: next.revision, savedRevision: next.storedRevision, pending: 0, undoable: true, unsaved: next.dirty };
-      }
-      const at = await writeRevision(ports, { selected, snapshot: current, patch, revision, scope, signal });
-      const snapshot = await ports.editors.execute({ address: selected, revision: at, patch, ai: true,
-        validate: () => { address(ports, runId, selected.node ? selected : { officeId: selected.id }, kind); } });
-      if (scope && current.kind === 'Document') recordPending(scope, block.key, current, snapshot);
-      const result = { ...replyTarget(selected), revision: snapshot.revision, ...suggestionStatus(snapshot.pending), undoable: snapshot.canUndo, ...report };
-      if (id === 'undo' || snapshot.revision === at) return result;
-      return withCommandUndo(result, async () => {
-        const current = await ports.editors.open(selected);
-        await ports.editors.execute({ address: selected, revision: current.snapshot.revision,
-          patch: { op: 'undo' }, undoRevision: snapshot.revision, undoResource: block.key });
-      });
-    } });
+    return ports.scopedCommand({ id: toolId, description, input: schema, inverse: id === 'undo' ? undefined : recordedInverse, risk: 'local-reversible',
+      run: ({ data, runId, signal }) => applyEdit(ports, { kind, id, data, runId, signal }) });
   };
+}
+
+const imageRefusals = {
+  https: 'Use an https image address.',
+  private: 'That address is not a public one.',
+  size: 'The image is larger than 2 MB.',
+  type: 'That address is not a PNG, JPEG, GIF or WebP image.',
+  unreachable: 'The image address could not be reached.',
+};
+type ImageInsert = z.output<typeof target> & { revision: number; url: string; afterSection?: number };
+type ImageInsertPorts = Omit<EditPorts, 'scopeForRun'> & {
+  readImage: (input: { url: string; signal: AbortSignal }) => Promise<ImageUrlResult>;
+};
+
+/** The assistant's image edit: fetch through the guarded reader, then apply it like any other Doc edit. */
+export async function insertDocumentImage(ports: ImageInsertPorts, { url, ...data }: ImageInsert, scope: EmbeddedRunScope | undefined, signal: AbortSignal) {
+  const result = await ports.readImage({ url, signal });
+  if ('problem' in result) throw new CommandRefusal('INPUT', imageRefusals[result.problem]);
+  return applyEdit({ ...ports, scopeForRun: () => scope },
+    { kind: 'Document', id: 'doc.insert_image', data: { ...data, image: result.image }, runId: '', signal });
 }
 
 type PendingWrite = { selected: z.output<typeof editorAddress>; snapshot: EditorSnapshot; patch: EmbeddedPatch;
   revision: number; scope: EmbeddedRunScope | undefined; signal: AbortSignal };
 
 /** Undo works on saved steps, so an open document's unsaved changes are saved before it, and only if this run made them. */
-function writeRevision(ports: Ports, { selected, snapshot, patch, revision, scope, signal }: PendingWrite) {
+function writeRevision(ports: EditPorts, { selected, snapshot, patch, revision, scope, signal }: PendingWrite) {
   if (patch.op !== 'undo') return revision;
   return settledRevision(ports, selected, snapshot, revision, scope, signal, 'undoing');
 }
@@ -195,16 +222,48 @@ function replyTarget({ id, node }: z.output<typeof editorAddress>) {
 
 type SheetSelection = Extract<AssistantObject, { kind: 'sheet' }>;
 
-function activeSheet(ports: Ports, runId: string, { id, node }: z.output<typeof editorAddress>): SheetSelection | undefined {
+function activeSheet(ports: EditPorts, runId: string, { id, node }: z.output<typeof editorAddress>): SheetSelection | undefined {
   const selection = ports.scopeForRun(runId)?.assistantContext?.object;
   if (selection?.kind === 'sheet' && selection.id === id && selection.node === node) return selection;
 }
 
-function sheetDefaults(ports: Ports, runId: string, address: z.output<typeof editorAddress>, op: string) {
+function sheetDefaults(ports: EditPorts, runId: string, address: z.output<typeof editorAddress>, op: string) {
   if (!op.startsWith('sheet.') || op === 'sheet.add_sheet' || op === 'sheet.recalc') return {};
   const selection = activeSheet(ports, runId, address);
   if (!selection) return {};
-  return ['sheet.set_range', 'sheet.add_chart', 'sheet.format'].includes(op) ? { sheet: selection.sheet, range: selection.range } : { sheet: selection.sheet };
+  return ['sheet.set_range', 'sheet.add_chart', 'sheet.format', 'sheet.style', 'sheet.merge_cells'].includes(op) ? { sheet: selection.sheet, range: selection.range } : { sheet: selection.sheet };
+}
+
+const deleteSpan = versioned.extend(sheetSpan.shape);
+const sheetCommand = defineCommand<ChatRunCaller>();
+
+function deleteCells(ports: Ports, id: 'sheet.delete_rows' | 'sheet.delete_columns', description: string) {
+  const title = id === 'sheet.delete_rows' ? 'Delete spreadsheet rows?' : 'Delete spreadsheet columns?';
+  const confirmLabel = 'Delete';
+  const locate = (data: z.output<typeof deleteSpan>, caller: ChatRunCaller) =>
+    open(ports, data, chatRun(caller).runId, 'Spreadsheet');
+  return sheetCommand({
+    id, description, input: deleteSpan, output: jsonOutput, inverse: recordedInverse,
+    risk: 'local-reversible', agentNeedsPerson: true,
+    approvalCopy: { title, summary: 'This removes the selected cells and shifts the remaining data.', actionVerb: confirmLabel },
+    approvalBinding: revisionBinding('1', id, deleteSpan, async (data, caller: ChatRunCaller) => {
+      const { selected, snapshot } = await locate(data, caller);
+      if (snapshot.revision !== data.revision) throw new CommandRefusal('INPUT', 'Read the current workbook revision before deleting cells.');
+      return JSON.stringify([selected.id, selected.node, snapshot.revision]);
+    }),
+    approval: async (data, caller) => {
+      const { selected } = await locate(data, caller);
+      const name = selected.node ? selected.node : ports.editors.officeItem(selected.id).title;
+      return { title, confirmLabel, detail: '', rows: [
+        { label: 'Workbook', value: name }, { label: 'Worksheet', value: data.sheet },
+        { label: 'Positions', value: [data.start, data.start + data.count - 1].join('–') },
+      ] };
+    },
+    apply: (data, caller) => {
+      const { runId, signal } = chatRun(caller);
+      return applyEdit(ports, { kind: 'Spreadsheet', id, data, runId, signal });
+    },
+  });
 }
 
 export function sheetTools(ports: Ports) {
@@ -222,6 +281,11 @@ export function sheetTools(ports: Ports) {
     edit('sheet.add_sheet', 'Add a new named worksheet tab to an embedded workbook.\nUse when: Creating an additional worksheet tab inside an existing Office spreadsheet or embedded Spreadsheet component.\nDon\'t use when: Adding rows to an existing tab — use sheet.add_rows instead; creating a brand-new standalone spreadsheet file — use office.create instead.\nArguments: Required revision (integer from sheet.read_range) and name (new worksheet name), plus optional id/officeId/node (defaults to active workbook).\nReturns: Object with id (and officeId or node), revision, pending, and undoable.\nSide effects: Adds the named tab to the workbook at the next revision (undoable). Does not populate cells in the new tab.\nFails when: Throws CommandRefusal with code INPUT if there is no active chat, missing workbook, duplicate/invalid sheet name, or stale revision; BUSY while undoing; UNAVAILABLE if disabled.\nKeywords: new worksheet tab, add sheet, create spreadsheet tab. Examples: "Add a new tab called Q2 Summary to this spreadsheet"; "Create a separate worksheet for expenses".'),
     edit('sheet.add_chart', 'Add a live chart to an embedded workbook from an A1 range.\nUse when: Plotting two adjacent columns of labels and numbers directly inside an Office spreadsheet or embedded Spreadsheet component.\nDon\'t use when: Saving a standalone chart card or rendering an in-chat chart — use visualization.save or assistant_render_ui instead; editing cell data — use sheet.set_range instead.\nArguments: Required revision (integer from sheet.read_range), title (1-120 chars), and style ("bar", "line", "area", or "pie"), plus optional id/officeId/node, sheet (worksheet name), and range (A1 range of two adjacent label/number columns; defaults to active selection).\nReturns: Object with id (and officeId or node), revision, pending, and undoable.\nSide effects: Adds the chart definition to the workbook at the next revision (undoable). Does not modify underlying cell values.\nFails when: Throws CommandRefusal with code INPUT if there is no active chat, missing workbook, invalid range/style/title, or stale revision; BUSY while undoing; UNAVAILABLE if disabled.\nKeywords: spreadsheet chart, graph sheet data, plot workbook columns. Examples: "Make a bar chart from A1:B8 titled Monthly Spend"; "Add a pie chart to this spreadsheet".'),
     edit('sheet.format', 'Apply number formatting to cells or columns in an embedded spreadsheet.\nUse when: Formatting an A1 range, whole column (such as "B:B"), or the active selection as currency, number, percent, date, or general.\nDon\'t use when: Changing cell values or formulas — use sheet.set_range instead; formatting a text document — use doc.format instead.\nArguments: Required revision (integer from sheet.read_range) and format ("currency", "number", "percent", "date", or "general"), plus optional id/officeId/node, sheet, range (A1 range or column range like "B:B"; defaults to active selection), and currency ("USD", "EUR", "GBP", "JPY", "CAD", or "AUD"; defaults to USD).\nReturns: Object with id (and officeId or node), revision, pending, and undoable.\nSide effects: Updates cell number format metadata at the next revision (undoable). Does not alter underlying numeric values or formulas.\nFails when: Throws CommandRefusal with code INPUT if there is no active chat, missing workbook, invalid range/format, or stale revision; BUSY while undoing; UNAVAILABLE if disabled.\nKeywords: format currency, percent cells, spreadsheet number format. Examples: "Format column B as US dollars"; "Show cells C2:C10 as percentages".'),
+    deleteCells(ports, 'sheet.delete_rows', 'Delete consecutive rows from a saved worksheet.\nUse when: Removing entire rows and moving later rows up.\nDon\'t use when: Clearing a few cells. Use sheet.set_range for that.\nArguments: Required revision from sheet.read_range, optional officeId or page id and node. Required sheet name, start (one-based row number) and count (number of rows).\nReturns: Workbook target, new revision, pending count and undoable flag.\nSide effects: Asks for approval before removing rows. Saves one undoable edit.\nFails when: The target is missing, the revision is stale, or the rows are outside the grid or deletion affects a chart.\nKeywords: remove rows, delete sheet rows. Examples: "Delete row 3"; "Remove the first two rows".'),
+    deleteCells(ports, 'sheet.delete_columns', 'Delete consecutive columns from a saved worksheet.\nUse when: Removing entire columns and moving later columns left.\nDon\'t use when: Resizing columns. Use sheet.set_column_width for that.\nArguments: Required revision from sheet.read_range, optional officeId or page id and node. Required sheet name, start (one-based column number, A is 1) and count (number of columns).\nReturns: Workbook target, new revision, pending count and undoable flag.\nSide effects: Asks for approval before removing columns. Saves one undoable edit.\nFails when: The target is missing, the revision is stale, or the columns are outside the grid or deletion affects a chart.\nKeywords: remove columns, delete sheet columns. Examples: "Delete column B"; "Remove the first two columns".'),
+    edit('sheet.merge_cells', 'Merge a rectangle of worksheet cells.\nUse when: Spanning a heading across several cells.\nDon\'t use when: Combining text or overwriting populated cells.\nArguments: Required revision from sheet.read_range, optional officeId or page id and node. Optional sheet and A1 range, defaulting to the active selection.\nReturns: Workbook target, new revision, pending count and undoable flag.\nSide effects: Merges cells while preserving the top left value. Saves one undoable edit.\nFails when: The target is missing, the revision is stale, or fewer than two cells, overlapping merges or any other populated cell would be included.\nKeywords: merge cells, span heading. Examples: "Merge A1 through D1"; "Merge the selected cells".'),
+    edit('sheet.style', 'Set font properties on worksheet cells.\nUse when: Changing text appearance in an A1 range.\nDon\'t use when: Applying currency or number formats. Use sheet.format for those.\nArguments: Required revision from sheet.read_range, optional officeId or page id and node. Optional sheet and A1 range, defaulting to the active selection. Supply at least one of bold (boolean), italic (boolean), fontSize (integer 6 to 72).\nReturns: Workbook target, new revision, pending count and undoable flag.\nSide effects: Changes only the requested font properties. Saves one undoable edit.\nFails when: The target is missing, the revision is stale, or the range is outside the grid or no font setting is supplied.\nKeywords: bold cells, italic, font size. Examples: "Make A1 bold"; "Italicize the selected cells".'),
+    edit('sheet.set_column_width', 'Resize consecutive columns in a worksheet.\nUse when: Setting one or more column widths.\nDon\'t use when: Removing columns. Use sheet.delete_columns for that.\nArguments: Required revision from sheet.read_range, optional officeId or page id and node. Optional sheet, required start (one-based column number, A is 1), count and pixels (integer 20 to 1000).\nReturns: Workbook target, new revision, pending count and undoable flag.\nSide effects: Sets each specified column to the same width. Saves one undoable edit.\nFails when: The target is missing, the revision is stale, or any column is outside the grid.\nKeywords: resize columns, column width. Examples: "Set column B to 120 pixels"; "Widen columns A through C to 160 pixels".'),
     edit('sheet.recalc', 'Recalculate all formulas in an embedded workbook.\nUse when: Refreshing cached formula results across a workbook after edits or before reading/exporting values.\nDon\'t use when: Writing or changing a formula — use sheet.set_range instead; reading cached values — use sheet.read_range instead.\nArguments: Required revision (integer from sheet.read_range), plus optional id/officeId/node (defaults to active workbook).\nReturns: Object with id (and officeId or node), revision, pending, and undoable.\nSide effects: Recomputes cached formula outputs at the next revision (undoable). Does not change formula text or formatting.\nFails when: Throws CommandRefusal with code INPUT if there is no active chat, missing workbook, or stale revision; BUSY while undoing; UNAVAILABLE if disabled.\nKeywords: recalculate formulas, refresh spreadsheet totals, compute sheet. Examples: "Recalculate all formulas in this spreadsheet"; "Refresh the totals in my workbook".'),
   ];
 }

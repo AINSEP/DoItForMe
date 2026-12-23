@@ -90,7 +90,8 @@ test('Collections expose typed schemas and preserve a decoy through create, upda
       assert.deepEqual(sorted, [[chosen.subject, 8], [standby.subject, 5]]);
       const patched = (await query()).rows.find(({ id }) => id === row.id);
       assert.equal(patched.revision, row.revision + 1);
-      await write({ operation: 'delete', row: row.id, rowRevision: patched.revision });
+      await reviewed(invoke, { command: 'collection.write', input: { collection, mutation: { operation: 'delete', row: row.id, rowRevision: patched.revision } },
+        title: 'Delete row?', target: chosen.subject, decoy: standby.subject });
       const deleted = await query();
       assert.deepEqual(deleted.rows, [decoy]);
       assert.deepEqual(deleted.deleted, [{ id: row.id, revision: patched.revision + 1, values: null, canUndo: true }]);
@@ -397,7 +398,8 @@ test('Trash preserves group-specific deletion audits, restores selected data and
       await invoke('trash.setRetention', { days: 7 });
       assert.equal(await get('trash.retention'), 7);
 
-      await invoke('document.delete', { id: doc });
+      await reviewed(invoke, { command: 'document.delete', input: { id: doc }, title: 'Move document to Trash?',
+        target: originalDoc.title, decoy: originalDecoy.title });
       const docTrash = await findTrash(doc);
       assert.equal(docTrash.title, originalDoc.title);
       assert.equal(docTrash.kind, 'Document');

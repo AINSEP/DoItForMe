@@ -65,6 +65,15 @@ function bindWrites(db: DatabaseSync, get: (id: string) => CollectionSchema, cha
   };
 }
 
+function bindRow(db: DatabaseSync): RecordsPort['row'] {
+  return (collection, id) => {
+    const row = db.prepare('SELECT * FROM record_rows WHERE id = ? AND collection_id = ?').get(id, collection) as Row | undefined;
+    if (!row) return undefined;
+    const history = JSON.parse(row.history) as Snapshot[];
+    return { values: decode(row).values, revision: row.revision, undoRemoves: history.at(-1) === null && row.data !== null };
+  };
+}
+
 export function createRecords(db: DatabaseSync, changed: () => void): RecordsPort {
   db.exec(`CREATE TABLE IF NOT EXISTS record_collections (id TEXT PRIMARY KEY, schema TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS record_rows (
@@ -91,6 +100,7 @@ export function createRecords(db: DatabaseSync, changed: () => void): RecordsPor
     transaction: (apply) => transaction(db, apply),
     query: bindQueries(db, get),
     write: bindWrites(db, get, changed),
+    row: bindRow(db),
   };
 }
 

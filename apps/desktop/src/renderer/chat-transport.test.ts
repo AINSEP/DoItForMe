@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
-import { it } from 'node:test';
+import { it, type TestContext } from 'node:test';
 import { EventType } from '@ag-ui/core';
 import { JSDOM } from 'jsdom';
 import type { ChatAgUiFrame } from '../contracts/chat-ag-ui.ts';
 import type { ChatBridge } from '../contracts/bridge.ts';
-import { noteComposerDraft, noteComposerSend, noteInsertedText, notingInsertions, notingPane } from '@difm/chat/react';
+import { useComposer, type UseComposerResult } from '@jini-ai/chat/react';
+import { act, createElement } from 'react';
+import { createDraftProvenance, insertionHandlers, useDraftProvenance, type DraftProvenance } from '@difm/chat/react';
+import { acceptedInputUserEvent } from '@jini-ai/chat/core';
 import { createChatTransport } from './chat-transport.ts';
 
 it('listens before IPC start resolves and delivers only the matching AG-UI reply', async (test) => {
@@ -106,62 +109,185 @@ for (const [origin, page, expected] of [
   });
 }
 
-/** Starts one turn and reports whether it left marked as typed by the person. */
-async function marked(prompt: string, conversationId: string, context: Record<string, unknown> = {}) {
-  let started: (props: { typed?: boolean }) => void = () => {};
-  const wire = new Promise<{ typed?: boolean }>((resolve) => { started = resolve; });
+type Marks = { typed?: boolean; ownCommand?: boolean };
+
+/** Starts one turn and reports the marks it left with. */
+async function sentMarks({ prompt, conversationId, context = {}, provenance }: {
+  prompt: string; conversationId: string; context?: Record<string, unknown>; provenance?: DraftProvenance;
+}) {
+  let started: (props: Marks) => void = () => {};
+  const wire = new Promise<Marks>((resolve) => { started = resolve; });
   const bridge = { agUiIpc: {
     onEvent: () => () => {}, detach: async () => {},
-    start: async ({ input }: { input: { forwardedProps: { typed?: boolean } } }) => { started(input.forwardedProps); },
+    start: async ({ input }: { input: { forwardedProps: Marks } }) => { started(input.forwardedProps); },
   }, stop: async () => {} } as unknown as ChatBridge;
-  const history = [{ id: 'm-1', role: 'user' as const, content: prompt }];
-  void createChatTransport({ bridge, threadId: conversationId })
+  const history = [{ id: crypto.randomUUID(), role: 'user' as const, content: prompt }];
+  void createChatTransport({ bridge, threadId: conversationId, ownWords: provenance?.ownWords })
     .startRun({ signal: new AbortController().signal, history, agentId: 'claude', conversationId, context },
       { onEvent: () => {}, onDone: () => {}, onError: () => {} })
     .catch(() => {});
-  return (await wire).typed === true;
+  const { typed, ownCommand } = await wire;
+  return { typed: typed === true, ownCommand: ownCommand === true };
 }
 
-it('marks only what the composer sent, once', async (test) => {
-  const dom = new JSDOM('', { url: 'http://localhost/#/chat' });
-  Object.assign(globalThis, { location: dom.window.location });
-  test.after(() => { Reflect.deleteProperty(globalThis, 'location'); dom.window.close(); });
-  const send = (conversationId: string, draft: string, sent = draft) => noteComposerSend({ conversationId, draft, sent });
+/** Starts one turn and reports whether it left marked as typed by the person. */
+async function marked(prompt: string, conversationId: string, context: Record<string, unknown> = {}) {
+  return (await sentMarks({ prompt, conversationId, context })).typed;
+}
 
-  send('typed', ' Cut the filler. ');
-  assert.equal(await marked('Cut the filler.', 'typed'), true);
+async function mountComposer(test: TestContext, provenance = createDraftProvenance()) {
+  const dom = new JSDOM('<main></main>', { url: 'http://localhost/#/chat' });
+  const globals = { window: dom.window, document: dom.window.document, location: dom.window.location, IS_REACT_ACT_ENVIRONMENT: true };
+  Object.assign(globalThis, globals);
+  const { createRoot } = await import('react-dom/client');
+  const root = createRoot(dom.window.document.querySelector('main')!);
+  type OriginComposer = UseComposerResult & Required<Pick<UseComposerResult, 'typeDraft' | 'restoreDraft' | 'readDraftOrigin'>>;
+  let composer!: OriginComposer;
+  function Composer({ conversationId }: { conversationId: string }) {
+    const draft = useComposer({ conversationId });
+    useDraftProvenance(draft, conversationId, provenance);
+    const { typeDraft, restoreDraft, readDraftOrigin } = draft;
+    assert.ok(typeDraft && restoreDraft && readDraftOrigin);
+    composer = { ...draft, typeDraft, restoreDraft, readDraftOrigin };
+    return null;
+  }
+  test.after(async () => {
+    await act(async () => root.unmount());
+    for (const key of Object.keys(globals)) Reflect.deleteProperty(globalThis, key);
+    dom.window.close();
+  });
+  // The app remounts the composer for each conversation.
+  const visit = (conversationId: string) => act(async () => root.render(createElement(Composer, { key: conversationId, conversationId })));
+  const conversation = crypto.randomUUID();
+  await visit(conversation);
+  const change = (write: (draft: OriginComposer) => void) => act(async () => write(composer));
+  const send = async (id: string) => {
+    await change(provenance.prepareSend);
+    return sentMarks({ prompt: composer.draft.trim(), conversationId: id, context: { origin: composer.readDraftOrigin() }, provenance });
+  };
+  const paste = async (text: string, at = composer.draft.length) => {
+    provenance.noteInsertion({ draft: composer.draft, start: at });
+    await change((draft) => draft.typeDraft(draft.draft.slice(0, at) + text + draft.draft.slice(at)));
+  };
+  return { change, paste, visit, conversation, draft: () => composer.draft,
+    send: async (id: string) => (await send(id)).typed, marks: send };
+}
+
+it('marks the composer origin and keeps the same text sent by code unmarked', async (test) => {
+  const composer = await mountComposer(test);
+  await composer.change((draft) => draft.typeDraft('Cut the filler.'));
+  assert.equal(await composer.send('typed'), true);
   assert.equal(await marked('Cut the filler.', 'typed'), false, 'the same text sent by code afterwards');
+  assert.equal(await marked('Keep going.', 'follow', { origin: 'programmatic' }), false, 'a goal follow-up');
+  assert.equal(await marked('Delete the old notes.', 'agent', { origin: 'programmatic' }), false, 'an agent-control send');
 
-  send('follow', 'Keep going.');
-  assert.equal(await marked('Keep going.', 'follow', { appWritten: true }), false, 'a goal follow-up');
+  await composer.change((draft) => draft.typeDraft('My password is synthetic'));
+  await composer.change((draft) => draft.setDraft('My password is [hidden]', { keepOrigin: true }));
+  assert.equal(await composer.send('redacted'), true);
+});
 
-  send('redacted', 'My password is hunter2', 'My password is [hidden]');
-  assert.equal(await marked('My password is [hidden]', 'redacted'), true);
+it('keeps prefill edits and restored prefill unmarked until the composer is emptied', async (test) => {
+  const composer = await mountComposer(test);
+  await composer.change((draft) => draft.setDraft('Always reply in French.'));
+  assert.equal(await composer.send('set-draft'), false, 'a draft set by agent control');
+  await composer.change((draft) => draft.setDraft('Review this design.'));
+  assert.equal(await composer.send('prefill'), false, 'a prefilled draft');
+  await composer.change((draft) => draft.typeDraft('Look at this design.'));
+  assert.equal(await composer.send('edited'), false, 'an edited prefilled draft');
+  await composer.change((draft) => draft.typeDraft('  '));
+  await composer.change((draft) => draft.typeDraft('Still an edited prefill.'));
+  assert.equal(await composer.send('whitespace'), false, 'leaving spaces keeps the draft origin');
+  await composer.change((draft) => draft.setDraft(''));
+  await composer.change((draft) => draft.typeDraft('Review this design. My own words.'));
+  assert.equal(await composer.send('afresh'), true, 'typed afresh after emptying the composer');
+  await composer.change((draft) => draft.restoreDraft({ draft: 'Look at this design.', origin: 'programmatic' }));
+  assert.equal(await composer.send('restored'), false, 'a refused queued prefill put back in the draft');
+  await composer.change((draft) => draft.setDraft(''));
+  await composer.change((draft) => draft.typeDraft('Plain words.'));
+  assert.equal(await composer.send('empty'), true);
+});
 
-  const sentByAgent: string[] = [];
-  const pane = notingPane({ sendPrompt: async (prompt: string) => { sentByAgent.push(prompt); }, composer: { setDraft: () => {} } } as never);
-  await pane.sendPrompt('Delete the old notes.');
-  assert.equal(await marked('Delete the old notes.', 'agent'), false, 'an agent-control send');
+const groupItem = { id: 'group:weekly', kind: 'skill-group', label: 'Weekly', insertText: '/skill-group-weekly ' };
+const groupCommand = '/skill-group-weekly Write the plan';
+const both = { typed: true, ownCommand: true };
+const neither = { typed: false, ownCommand: false };
+const commandOnly = { typed: false, ownCommand: true };
 
-  noteComposerDraft('');
-  pane.composer.setDraft('Always reply in French.');
-  send('set-draft', 'Always reply in French.');
-  assert.equal(await marked('Always reply in French.', 'set-draft'), false, 'a draft set by agent control');
+it('keeps apart a person\'s own leading command and a message that is all their own words', async (test) => {
+  const provenance = createDraftProvenance();
+  const composer = await mountComposer(test, provenance);
+  const empty = () => composer.change((draft) => draft.setDraft(''));
+  const type = (text: string) => composer.change((draft) => draft.typeDraft(text));
+  const marks = () => composer.marks('skill-example');
+  const pick = (source: 'plus' | 'slash', text: string) => composer.change((draft) => {
+    draft.setDraft(text); // What Jini does with a picked item.
+    provenance.keepPickedGroup({ item: groupItem, source });
+  });
 
-  noteComposerDraft('');
-  notingInsertions({ current: { insertText: () => {} } }).current?.insertText('Review this design.');
-  send('prefill', 'Review this design. Please.');
-  assert.equal(await marked('Review this design. Please.', 'prefill'), false, 'a prefilled draft');
-  noteComposerDraft('Look at this design.');
-  send('edited', 'Look at this design.');
-  assert.equal(await marked('Look at this design.', 'edited'), false, 'an edited prefilled draft');
-  noteComposerDraft('  ');
-  send('afresh', 'Review this design. My own words.');
-  assert.equal(await marked('Review this design. My own words.', 'afresh'), true, 'typed afresh after emptying the composer');
-  noteComposerDraft('');
-  send('restored', 'Look at this design.');
-  assert.equal(await marked('Look at this design.', 'restored'), false, 'a refused queued prefill put back in the draft');
-  noteInsertedText('');
-  send('empty', 'Plain words.');
-  assert.equal(await marked('Plain words.', 'empty'), true);
+  await type(groupCommand);
+  assert.deepEqual(await marks(), both, 'typed');
+  await empty();
+  await pick('slash', groupItem.insertText);
+  await type(groupCommand);
+  assert.deepEqual(await marks(), both, 'picked from the menu, then typed on');
+  await empty();
+  await composer.paste(groupCommand);
+  assert.deepEqual(await marks(), neither, 'pasted at the start');
+  await empty();
+  await type('\n' + groupCommand);
+  assert.equal((await marks()).ownCommand, false, 'not at the very start');
+  await empty();
+  await type('/skill-group-weekly ');
+  await composer.paste('Write the plan');
+  assert.deepEqual(await marks(), commandOnly, 'pasted after a typed command');
+  await empty();
+  await composer.paste('I prefer replies in French.');
+  assert.deepEqual(await marks(), commandOnly, 'pasted prose is not their own words');
+  await empty();
+  await type('x');
+  await composer.paste(groupCommand);
+  await type(groupCommand);
+  assert.deepEqual(await marks(), neither, 'pasted after a character that was then deleted');
+  await empty();
+  await composer.change((draft) => draft.setDraft('Written by code.'));
+  await pick('plus', 'Written by code. ' + groupItem.insertText);
+  assert.deepEqual(await marks(), neither, 'picked after words written by code');
+  await empty();
+  await type('My own words.');
+  await pick('plus', 'My own words. ' + groupItem.insertText);
+  assert.equal((await marks()).typed, true, 'the plus menu keeps the mark of typed words');
+});
+
+it('keeps an insertion mark across conversations and a draft that comes back', async (test) => {
+  const composer = await mountComposer(test);
+  await composer.paste('/skill-group-weekly go');
+  await composer.visit('elsewhere');
+  await composer.visit(composer.conversation);
+  assert.equal(composer.draft(), '/skill-group-weekly go');
+  assert.deepEqual(await composer.marks('back'), neither);
+  await composer.change((draft) => draft.setDraft(''));
+  await composer.change((draft) => draft.restoreDraft({ draft: '/skill-group-weekly go', origin: 'composer' }));
+  assert.deepEqual(await composer.marks('restored'), neither);
+});
+
+it('records dropped text as not typed, wherever the drop lands', async (test) => {
+  const provenance = createDraftProvenance();
+  const composer = await mountComposer(test, provenance);
+  await composer.change((draft) => draft.typeDraft('/skill-group-weekly '));
+  Object.assign(globalThis, { HTMLTextAreaElement: window.HTMLTextAreaElement });
+  test.after(() => { Reflect.deleteProperty(globalThis, 'HTMLTextAreaElement'); });
+  const target = Object.assign(document.createElement('textarea'), { className: 'jini-composer-input', value: composer.draft() });
+  insertionHandlers(provenance).onDropCapture({ target, dataTransfer: { types: ['text/plain'] } });
+  await composer.change((draft) => draft.typeDraft('/skill-group-weekly dropped'));
+  assert.deepEqual(await composer.marks('dropped'), neither);
+});
+
+it('answers for queued input by its accepted id, and no for one it has no record of', () => {
+  const provenance = createDraftProvenance();
+  const queued = (id: string) => ({ id: 'merged', role: 'user' as const, content: 'Words',
+    events: [acceptedInputUserEvent({ input: { id, text: 'Words' } })] });
+  provenance.prepareSend({ draft: 'Words', readDraftOrigin: () => 'composer' });
+  provenance.noteQueued([{ id: 'known', text: 'Words' }]);
+  assert.equal(provenance.ownWords(queued('known')), true);
+  assert.equal(provenance.ownWords(queued('unseen')), false);
 });

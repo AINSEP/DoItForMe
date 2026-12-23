@@ -1,3 +1,4 @@
+import { registerDriverCommand } from './driver-command.ts';
 import type { ActiveChatApproval } from '@difm/contracts';
 import type { DatabaseSync } from 'node:sqlite';
 import path from 'node:path';
@@ -290,6 +291,7 @@ function registerComputerTools({ registry, ipcMain, assertSender, host, config }
   }
   registerControlCommands({ registry, host });
   registerControlReads({ registry, host });
+  registerDriverCommand(registry, host);
   ipcMain.handle(computerUseChannels.request, async (event, raw: unknown) => {
     assertSender({ event });
     const input = request.parse(raw);

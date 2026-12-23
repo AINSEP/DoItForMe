@@ -3,7 +3,7 @@ export { useMemoryView } from './memory-view.js';
 export const loadMemoryPage = () => import('./MemoryPage.js');
 export * from './chat-progress.js';
 export * from './chat-transport.js';
-export * from './typed-mark.js';
+export { createDraftProvenance, DraftProvenanceContext, insertionHandlers, useDraftProvenance, type DraftProvenance } from './draft-provenance.js';
 export * from './ChatProgress.js';
 export * from './ChatHistorySearch.js';
 export * from './ChatApproval.js';
@@ -37,7 +37,7 @@ export { ChatReferencePicker, type ReferenceUi } from './ChatReferencePicker.js'
 
 export { ChatSkillMark, type SkillMarkUi } from './ChatSkillFeedback.js';
 
-export { ChatQueueBoundary, ChatQueueFooter, ChatRetry, retryWith, useDesktopChatPane, type HeldMessage, type GoalFollowUp, type ReadChatContext } from './ChatQueue.js';
+export { ChatQueueBoundary, ChatQueueFooter, ChatRetry, retryWith, useDesktopChatPane, useStopRequests, type HeldMessage, type GoalFollowUp, type ReadChatContext } from './ChatQueue.js';
 
 export { ChatPanel, type ChatPanelUi } from './ChatPanel.js';
 

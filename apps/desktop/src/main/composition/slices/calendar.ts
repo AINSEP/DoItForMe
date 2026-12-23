@@ -22,7 +22,7 @@ type Host = {
   integrations: Awaited<ReturnType<typeof createDesktopIntegrations>>; schedules: ReturnType<typeof createDesktopSchedules>;
 };
 const request = z.strictObject({ action: z.enum([
-  'open', 'navigate', 'range', 'context', 'read', 'refresh', 'select', 'tab', 'create', 'update', 'delete', 'moveTask',
+  'open', 'navigate', 'range', 'context', 'read', 'refresh', 'select', 'tab', 'visibility', 'create', 'update', 'delete', 'moveTask',
 ]), input: z.unknown().optional() });
 
 function pluginPorts({ ports, commands, integrations, schedules }: Host) {

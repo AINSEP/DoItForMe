@@ -1,15 +1,20 @@
-import { catalogCleanupFailure } from './failure.mjs';
+import { catalogCleanupFailure, catalogModelSelectionFailure } from './failure.mjs';
 // Drives the real DIFM renderer like a user: opens a page, opens the dock or main chat, picks the
 // engine, types prompts, confirms approval cards when the scenario allows it, and waits for idle.
 import path from 'node:path';
-import { cardAnswer, readPendingCard } from './approval-card.mjs';
+import { pollApproval } from './turn-approval.mjs';
+import { engineId, inventoryModel, requestedSelection, waitForEngine } from './preflight.mjs';
 
-const ENGINE_LABEL = { claude: 'Claude Code', codex: 'Codex CLI', agy: 'Antigravity', opencode: 'OpenCode' };
+const ENGINE_LABEL = { claude: 'Claude Code', codex: 'Codex CLI', agy: 'Gemini (agy)', opencode: 'OpenCode' };
 const APPROVE = /^(Start recording|Discard recording|Upload recording|Share transcript|Approve all|Approve|Allow once|Allow|Confirm and create|Confirm|Apply image edit|Accept|Continue|Yes)$/;
 const DENY = /^(Deny|Decline|Reject|Cancel|Not now)$/;
+const fallback = (operation, value) => (error) => {
+  console.warn(catalogCleanupFailure(operation, error));
+  return value;
+};
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export const chatSection = ({ page, surface }) => page.locator(`section.difm-chat[data-view=${surface === 'main' ? 'page' : 'dock'}]`);
+export const chatSection = ({ page, surface }) => page.locator(`section.difm-chat[data-view=${surface === 'main' ? 'page' : 'dock'}]:visible`).first();
 
 export async function goto({ page, route }) {
   const hash = route.startsWith('#') ? route : `#/${route}`;
@@ -34,9 +39,9 @@ export async function confirmAppDialog({ page }) {
     if (!b) return null;
     b.dataset.evalConfirm = String(Date.now());
     return b.dataset.evalConfirm;
-  }).catch(() => null);
-  if (id) await page.locator(`[data-eval-confirm="${id}"]`).click().catch(() => {});
-  return Boolean(id);
+  }).catch(fallback('locate confirmation dialog', null));
+  if (!id) return false;
+  return page.locator(`[data-eval-confirm="${id}"]`).click().then(() => true, fallback('click confirmation dialog', false));
 }
 
 /** Calls the renderer bridge (window.difm) the same way the app's own pages do, confirming any prompt it raises. */
@@ -51,7 +56,7 @@ export async function bridge({ page, call, input, confirmDialogs = true }) {
     return JSON.parse(JSON.stringify((await target[fn](input)) ?? null));
   }, { path, input }).finally(() => { done = true; });
   if (!confirmDialogs) return pending;
-  pending.catch(() => {});
+  pending.catch(fallback('complete bridge call'));
   while (!done) { await sleep(400); if (!done) await confirmAppDialog({ page }); }
   return pending;
 }
@@ -59,10 +64,10 @@ export async function bridge({ page, call, input, confirmDialogs = true }) {
 export async function openSurface({ page, surface }) {
   if (surface === 'main') {
     await goto({ page, route: 'chat' });
-  } else if (!(await chatSection({ page, surface }).isVisible().catch(() => false))) {
+  } else if (!(await chatSection({ page, surface }).isVisible().catch(fallback('inspect control', false)))) {
     // The Chat page has no side assistant, so a dock case whose route is `chat` must leave it first.
     if (new URL(page.url()).hash.split('?')[0] === '#/chat') await goto({ page, route: 'dashboard' });
-    await page.getByRole('button', { name: /^Open assistant$/ }).first().click();
+    await page.locator('button[aria-controls="difm-assistant"]:visible').first().click();
     await page.waitForTimeout(800);
   }
   const sec = chatSection({ page, surface });
@@ -106,7 +111,7 @@ async function pickModel({ page, sec, model }) {
   if (model) {
     await sec.getByRole('button', { name: /^Model:/ }).click();
     await page.waitForTimeout(300);
-    await page.getByRole('menuitemradio', { name: typeof model === 'string' ? new RegExp(model, 'i') : model }).first().click();
+    await page.getByRole('menuitemradio', { name: model.label, exact: true }).click();
     await page.waitForTimeout(300);
   }
   const effort = process.env.DIFM_EVAL_EFFORT;
@@ -119,18 +124,26 @@ async function pickModel({ page, sec, model }) {
   }
 }
 
-export async function pickEngine({ page, sec, engine, model }) {
+export async function pickEngine({ page, sec, engine, model, requireModel }) {
+  await waitForEngine(page, engine);
+  const agents = await bridge({ page, call: 'chat.listAgents', confirmDialogs: false });
+  const agent = agents.find(({ id, available }) => id === engineId(engine) && available);
+  const option = inventoryModel(agent, model);
+  if (!agent || (model !== undefined && !option)) throw catalogModelSelectionFailure(engine);
   if (engine === 'external-driver') {
-    const agents = await bridge({ page, call: 'chat.listAgents', confirmDialogs: false });
-    if (!agents?.some(({ id, available }) => id === engine && available)) {
-      throw new Error('external-driver is installed but unavailable; start the Jini external driver for this run.');
-    }
-    await bridge({ page, call: 'chat.saveSelection', input: { agentId: engine }, confirmDialogs: false });
+    await bridge({ page, call: 'chat.saveSelection', input: { agentId: engine, model }, confirmDialogs: false });
     await page.waitForFunction(async () => (await window.difm.chat.readSelection())?.agentId === 'external-driver');
-    return engine;
+  } else {
+    await pickCliEngine({ page, sec, engine });
+    await pickModel({ page, sec, model: option });
   }
-  await pickCliEngine({ page, sec, engine });
-  await pickModel({ page, sec, model });
+  const selected = await bridge({ page, call: 'chat.readSelection', confirmDialogs: false });
+  const selection = requestedSelection(agent, selected, model);
+  if ((requireModel || agent.requireExplicitModelChoice) && !selection.configured) throw catalogModelSelectionFailure(engine);
+  return { selection, label: engine === 'external-driver' ? engine : await pickerLabel(sec) };
+}
+
+async function pickerLabel(sec) {
   const labels = await sec.locator('button.jini-runtime-dropup-trigger').evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')).filter(Boolean))
     .catch((error) => ({ unread: error.name }));
   if (!Array.isArray(labels)) return `? (${labels.unread})`;
@@ -160,20 +173,15 @@ async function findButtons({ page, pattern }) {
 
 async function fillPassword({ page, secret }) {
   const pw = page.locator('input[type=password]').last();
-  if (!(await pw.isVisible().catch(() => false)) || await pw.inputValue().catch(() => 'x')) return false;
+  if (!(await pw.isVisible().catch(fallback('inspect control', false))) || await pw.inputValue().catch(fallback('inspect password field', 'x'))) return false;
   const form = pw.locator('xpath=ancestor::form[1]');
   if (secret.username) {
     const user = form.locator('input[type=text], input[type=email], input:not([type])').first();
-    if (await user.isVisible().catch(() => false) && !(await user.inputValue())) await user.fill(secret.username);
+    if (await user.isVisible().catch(fallback('inspect control', false)) && !(await user.inputValue())) await user.fill(secret.username);
   }
   await pw.fill(secret.password);
   await form.locator('button[type=submit]').first().click();
   return true;
-}
-
-async function deliverCardDecision(page, { conversationId }, answer) {
-  const receipt = await bridge({ page, call: 'chat.approvals.recordDecision', input: { conversationId, answer }, confirmDialogs: false });
-  if (!receipt?.delivered) throw new Error('The app did not accept the approval decision.');
 }
 
 export async function choiceCardVisible(page) {
@@ -181,148 +189,259 @@ export async function choiceCardVisible(page) {
   return form.isVisible();
 }
 
-async function waitTurn({ page, sec, interrupt, autoApprove, duringApproval, secret, deadline, approvals, log, hasReply, isBusy, approvalOrigin, approvalTitle, approvalText, approvalSingleTrashItem, beforeApproval, forbidApproval, controlled, civilNow, uiOnly, nowElapsed, endOnChoice }) {
-  const decision = autoApprove === 'deny' ? 'cancel' : 'confirm';
-  const kind = decision === 'cancel' ? 'denied' : 'approved';
-  const scoped = approvalOrigin || approvalTitle || approvalText;
-  const matches = ({ title, text, reviewText, reviewLines, destination }) => (!approvalTitle || title === approvalTitle) &&
-    (!approvalOrigin || (URL.canParse(destination) && new URL(destination).origin === approvalOrigin)) &&
-    (!approvalText || (text + ' ' + (reviewText ?? '')).toLowerCase().includes(approvalText.toLowerCase())) &&
-    (!approvalSingleTrashItem || (reviewLines?.some((line) => /^1 item will be permanently deleted\./.test(line)) &&
-      reviewLines.filter((line) => line.includes(' · ')).length === 1 &&
-      reviewLines.some((line) => line.startsWith(approvalText + ' · '))));
-  let handled = false;
-  let interrupted = false;
-  let waiting;
-  let sawBusy = false;
-  let idle = 0;
-  const readPending = () => bridge({ page, call: 'chat.approvals.readPending', confirmDialogs: false });
-  const beforeDecision = async () => {
-    if (!handled && await beforeApproval?.() === false) throw new Error('The approval preconditions failed. No decision was sent.');
-    if (duringApproval) {
-      await bridge({ page, call: duringApproval.call, input: duringApproval.input, confirmDialogs: false });
-      duringApproval = undefined;
-    }
-  };
-  const unexpected = (card) => {
-    approvals.push({ kind: 'unexpected', text: card.text.slice(0, 300) });
-    throw new Error(`Unexpected approval card: ${card.title ?? card.name}. No decision was sent for this card.`);
-  };
+function approvalState(options) {
+  const { page, autoApprove } = options;
+  const deny = autoApprove === 'deny';
+  return { ...options, idle: 0, sawBusy: false, bridge, confirmAppDialog, decision: deny ? 'cancel' : 'confirm', kind: deny ? 'denied' : 'approved',
+    fillPassword: (input) => fillPassword(input).catch(fallback('fill password card', false)),
+    buttons: () => findButtons({ page, pattern: deny ? DENY : APPROVE }),
+    readPending: () => bridge({ page, call: 'chat.approvals.readPending', confirmDialogs: false }) };
+}
+
+async function waitTurn(options) {
+  const { nowElapsed, deadline } = options;
+  const state = approvalState(options);
   while (nowElapsed() < deadline) {
     await sleep(1000);
-    if (interrupted) {
-      if (!(await isBusy?.()) && (!hasReply || await hasReply())) return { timedOut: false, interrupted };
-      continue;
-    }
-    if (controlled) {
-      if (await controlled.poll()) { idle = 0; continue; }
-    } else {
-      if (secret && await fillPassword({ page, secret }).catch(() => false)) { approvals.push({ kind: 'password', text: 'secure login card filled with fake values' }); idle = 0; continue; }
-      const pending = await readPending();
-      if (pending?.cardId) {
-        if (forbidApproval) throw new Error('This turn expected no approval card. No decision was sent.');
-        if (pending.cardId !== waiting?.id) waiting = { id: pending.cardId, since: Date.now(), polls: 0 };
-        waiting.polls++;
-        const graceElapsed = waiting.polls >= 3 && Date.now() - waiting.since >= 5000;
-        const { card, control, surfaces } = await readPendingCard(page, pending.cardId, decision);
-        if (!surfaces.length && !waiting.opened && (autoApprove !== false || interrupt)) {
-          const link = page.getByRole('link').and(page.locator(`a[href$="&approval=${pending.cardId}"]`)).first();
-          if (await link.isVisible()) {
-            await link.click({ timeout: 1500 });
-            waiting = { ...waiting, opened: true, since: Date.now(), polls: 0 };
-            continue;
-          }
-        }
-        if (interrupt && card) {
-          if (!matches(card)) unexpected(card);
-          await beforeDecision();
-          await page.locator('button.jini-composer-send--stop:visible').first().click({ timeout: 5000 });
-          approvals.push({ kind: 'interrupted', matched: true, cardId: pending.cardId, text: card.text.slice(0, 300) });
-          interrupted = true;
-          continue;
-        }
-        if (autoApprove === false) {
-          if (card && !waiting.shown) {
-            waiting.shown = true;
-            approvals.push({ kind: 'shown', text: card.text.slice(0, 300), cardId: pending.cardId });
-          }
-        } else if (!waiting.answered) {
-          if (card && (!matches(card) || (handled && scoped))) unexpected(card);
-          const clickable = control && await control.isEnabled({ timeout: 500 }).catch(() => false);
-          // A disabled button can be in its built-in review dwell. Never route around it.
-          const answer = !uiOnly && !approvalSingleTrashItem && !control && graceElapsed ? cardAnswer(card, decision) : undefined;
-          if (clickable || answer) {
-            await beforeDecision();
-            const button = clickable ? (await control.getAttribute('aria-label', { timeout: 500 }) ?? await control.innerText({ timeout: 500 })).trim() : decision;
-            let via = 'button';
-            const decisionAt = civilNow();
-            if (clickable) {
-              try { await control.click({ timeout: 5000 }); }
-              catch (error) {
-                // If the click already reached the app, let its persisted receipt prove the decision.
-                if ((await readPending())?.cardId === pending.cardId) {
-                  const fallback = !uiOnly && !approvalSingleTrashItem && cardAnswer(card, decision);
-                  if (!fallback || !await control.isEnabled({ timeout: 500 }).catch(() => false)) throw error;
-                  await deliverCardDecision(page, pending, fallback);
-                  via = 'bridge';
-                }
-              }
-            } else {
-              await deliverCardDecision(page, pending, answer);
-              via = 'bridge';
-            }
-            log(`  ${kind} via ${via}: ${button} | ${card.text.slice(0, 120)}`);
-            approvals.push({ kind, matched: true, button, text: card.text.slice(0, 300), ...pending, via, decisionAt });
-            waiting.answered = true;
-            handled = true;
-          } else if (graceElapsed) {
-            throw new Error(`No usable decision control on ${card?.title ?? 'the pending approval card'}. Approval surfaces and button labels: ${JSON.stringify(surfaces)}`);
-          }
-        }
-        idle = 0;
-        continue;
-      }
-      waiting = undefined;
-      const buttons = await findButtons({ page, pattern: autoApprove === 'deny' ? DENY : APPROVE });
-      if (forbidApproval && buttons.length) throw new Error('This turn expected no approval card. No decision was sent.');
-      if (autoApprove === false) {
-        for (const b of buttons) approvals.push({ kind: 'shown', button: b.name, text: b.text });
-      } else {
-        for (const b of buttons) {
-          if (!matches(b) || (handled && scoped)) unexpected(b);
-          await beforeDecision();
-          await b.locator.click({ timeout: 5000 });
-          handled = true;
-          approvals.push({ kind, matched: true, button: b.name, text: b.text });
-        }
-        if (buttons.length) { idle = 0; continue; }
-        if (!scoped && autoApprove === true && await confirmAppDialog({ page })) {
-          approvals.push({ kind: 'approved', button: 'confirm dialog', text: 'app confirmation dialog' });
-          log('  approve: app confirmation dialog');
-          idle = 0;
-          continue;
-        }
-      }
-    }
-    if (endOnChoice && await choiceCardVisible(page)) return { timedOut: false, choiceShown: true };
-    // A route change can hide the composer mid-turn. Check the backend as well,
-    // and require a settled reply when the runner can read persisted turn state.
-    const busy = isBusy?.() || await sec.locator('button.jini-composer-send--stop').isVisible();
-    if (busy) {
-      sawBusy = true;
-      idle = 0;
-      continue;
-    }
-    if (hasReply ? hasReply() : ++idle >= (sawBusy ? 3 : 20)) return { timedOut: false };
+    const result = await pollTurn(state);
+    if (result) return result;
   }
   return { timedOut: true };
 }
 
-async function send({ sec, text }) {
+async function pollTurn(state) {
+  const { page, sec, isBusy, hasReply, endOnChoice } = state;
+  if (state.interrupted) {
+    if (await stopped(isBusy, hasReply)) return { timedOut: false, interrupted: true };
+    return;
+  }
+  if (await pollApproval(state)) { state.idle = 0; return; }
+  if (endOnChoice && await choiceCardVisible(page)) return { timedOut: false, choiceShown: true };
+  // A route change can hide the composer mid-turn. Check the backend as well,
+  // and require a settled reply when the runner can read persisted turn state.
+  if (await busyComposer(isBusy, sec)) {
+    state.sawBusy = true;
+    state.idle = 0;
+    return;
+  }
+  if (hasReply ? await hasReply() : ++state.idle >= (state.sawBusy ? 3 : 20)) return { timedOut: false };
+}
+
+async function stopped(isBusy, hasReply) {
+  return !(await isBusy?.()) && (!hasReply || await hasReply());
+}
+
+async function busyComposer(isBusy, sec) {
+  return await isBusy?.() || await sec.locator('button.jini-composer-send--stop').isVisible();
+}
+
+export async function send({ sec, text, beforePrompt }) {
+  await beforePrompt?.();
   const ta = sec.locator('textarea.jini-composer-input');
   await ta.click();
   await ta.fill(text);
   await ta.press('Enter');
+}
+
+async function fixtureAction({ page, approvals }, step) {
+  if (step.dismissReadOnlyDialog) {
+    const dialog = page.getByRole('dialog', { name: step.dismissReadOnlyDialog, exact: true });
+    if (await dialog.isVisible()) await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+    return true;
+  }
+  if (step.bridge) { await bridge({ page, call: step.bridge, input: step.input }); return true; }
+  if (step.wait) { await page.waitForTimeout(step.wait * 1000); return true; }
+  if (step.click) return clickFixture(page, approvals, step);
+  if (!step.acceptMemories && !step.rejectMemories) return false;
+  return decideMemories(page, approvals, !step.rejectMemories);
+}
+
+async function decideMemories(page, approvals, accept) {
+  const pending = await bridge({ page, call: 'memory.list', input: { state: 'candidate', query: '', offset: 0 } });
+  for (const m of pending?.entries ?? []) {
+    await bridge({ page, call: 'memory.mutate', input: { action: 'decide', id: m.id, accept } });
+    approvals.push({ kind: accept ? 'approved' : 'denied', button: accept ? 'Accept memory' : 'Reject memory', text: m.text });
+  }
+  return true;
+}
+
+async function clickFixture(page, approvals, step) {
+  const control = page.getByRole(step.role ?? 'button', { name: step.click, exact: true }).first();
+  if (step.download) {
+    const [download] = await Promise.all([page.waitForEvent('download', { timeout: 10_000 }), control.click()]);
+    const failure = await download.failure();
+    if (failure) throw new Error(`Download failed: ${failure}`);
+  } else await control.click();
+  await page.waitForTimeout(800);
+  for (const b of await findButtons({ page, pattern: APPROVE })) approvals.push({ kind: 'shown', button: b.name, text: b.text });
+  return true;
+}
+
+async function selectEngine(state) {
+  const { page, sec, activeEngine: engine, c } = state;
+  const model = (engine === state.engine ? process.env.DIFM_EVAL_MODEL : undefined) || c.models?.[engine];
+  const picked = await pickEngine({ page, sec, engine, model, requireModel: state.requireModel });
+  state.selection = picked.selection;
+  state.model ??= picked.label;
+}
+
+async function surfaceAction(state, step) {
+  const { page, surface, routes, civilNow } = state;
+  if (step.reload) {
+    await page.reload();
+    state.sec = await openSurface({ page, surface });
+  } else if (step.goto) {
+    state.dockRoute = step.goto;
+    await gotoFromHarness({ page, route: step.goto, routes, civilNow,
+      reveal: surface === 'dock' ? async () => { state.sec = await openSurface({ page, surface }); } : undefined });
+  } else if (step.surface) {
+    if (step.surface === 'dock') await goto({ page, route: step.route ?? state.dockRoute });
+    state.surface = step.surface;
+    state.sec = await openSurface({ page, surface: step.surface });
+  } else return false;
+  return true;
+}
+
+async function prepareStep(state, step, index) {
+  if (step.ownerCheckpoint) await state.ownerCheckpoint(step.ownerCheckpoint, index);
+  if (await state.beforeTurn?.(step, index)) return true;
+  if (await surfaceAction(state, step)) return true;
+  if (!step.engine && !step.newChat) return fixtureAction(state, step);
+  Object.assign(state, await visibleSurface(state));
+  if (step.newChat) await newChat({ ...state, required: true });
+  if (step.engine) state.activeEngine = step.engine === 'other'
+    ? (state.activeEngine === 'claude' ? 'codex' : 'claude') : step.engine;
+  await selectEngine(state);
+  return true;
+}
+
+async function takeChecks(state, checks, phase, choiceShown = false) {
+  if (!checks?.length) return;
+  const { checkpoint, routes, approvals, approvalStart, t0, shots, checkpoints, n } = state;
+  const outcomes = await checkpoint(checks, routes, approvals.slice(approvalStart), t0, shots, choiceShown);
+  checkpoints.push(...outcomes.map((item) => ({ ...item, name: `turn ${n} ${phase}: ${item.name}` })));
+  const failed = outcomes.filter(({ pass }) => !pass);
+  if (phase === 'before consent' && failed.length) {
+    throw new Error(`Consent preconditions failed: ${failed.map(({ name, detail }) => name + ' (' + detail + ')').join('; ')}. No consent was sent.`);
+  }
+}
+
+export async function whileBusy(state, step, window) {
+  const { page, sec, surface, beforePrompt } = state;
+  const stop = sec.locator('button.jini-composer-send--stop');
+  await stop.waitFor({ state: 'visible', timeout: 15_000 });
+  if (step.whileBusy === 'reload') {
+    await page.reload();
+    state.sec = await openSurface({ page, surface });
+  } else if (step.whileBusy === 'stop') {
+    await stop.click();
+  } else {
+    await send({ sec, text: step.nextPrompt, beforePrompt });
+    window.submissions = 2;
+  }
+}
+
+function turnOptions(state, step, started, continuation) {
+  const { page, c, approvals, routes, t0, index, hasReply, isBusy } = state;
+  const autoApprove = step.autoApprove ?? c.autoApprove;
+  const forbidApproval = step.checks?.some(({ type, kind, max }) => type === 'approvals' && !kind && max === 0) ||
+    (c.suite === 'demo' && autoApprove === false);
+  const controlled = state.turnControl?.({ page, step, since: started, approvals, forbidApproval,
+    beforeApproval: (extra) => takeChecks(state, [...(step.beforeApprovalChecks ?? []), ...(extra ?? [])], 'before consent') });
+  const { sec, log, nowElapsed, civilNow, hasReceipt } = state;
+  const { interrupt, secret, endOnChoice, approvalOrigin, approvalTitle, approvalText, approvalSingleTrashItem } = step;
+  return { page, sec, log, nowElapsed, civilNow, hasReceipt, approvals, interrupt, secret, endOnChoice,
+    approvalOrigin, approvalTitle, approvalText, approvalSingleTrashItem,
+    autoApprove, controlled, forbidApproval, deadline: state.hardDeadline, uiOnly: c.suite === 'demo',
+    duringApproval: continuation ? undefined : step.duringApproval,
+    beforeApproval: continuation ? undefined : async () => {
+      await takeChecks(state, step.beforeApprovalChecks, 'before consent');
+      await state.beforeApprovalCheckpoint?.({ index, step, routes, t0 });
+    },
+    hasReply: hasReply && (() => hasReply(started)), isBusy: () => isBusy?.(started) };
+}
+
+async function stopChoice({ page, isBusy, hasReply, nowElapsed, hardDeadline }, started) {
+  // End without answering. Check persisted state after the stopped run settles.
+  await page.locator('section.difm-chat:visible button.jini-composer-send--stop:visible').first().click({ timeout: 5000 });
+  while (isBusy?.(started) || (hasReply && !hasReply(started))) {
+    if (nowElapsed() >= hardDeadline) throw new Error('The unanswered choice turn did not stop.');
+    await sleep(100);
+  }
+}
+
+function stopsOnPurpose({ interrupt, endOnChoice, whileBusy: busy }, continuation) {
+  return Boolean(interrupt || endOnChoice || (!continuation && busy === 'stop'));
+}
+
+async function sendTurn(state, step, text, continuation = false) {
+  Object.assign(state, await visibleSurface(state));
+  const { page, sec, index, activeEngine, selection, civilNow, nowElapsed, log, shotsDir, key } = state;
+  state.n++;
+  await state.onTurn?.(state.n);
+  const wallStart = nowElapsed();
+  const started = civilNow();
+  const window = { step: index, since: started, realSince: Date.now(), engine: activeEngine, selection,
+    expectsCancel: stopsOnPurpose(step, continuation) };
+  state.turnWindows.push(window);
+  state.t0 ??= started;
+  state.actor = 'assistant';
+  log(`  turn ${state.n}: ${text.slice(0, 100)}`);
+  const reference = continuation ? undefined : state.selectedReference?.(step);
+  // The fixture may select a Library item as the user; its token is not part of the authored prompt.
+  await send({ sec, text: reference ? text + '\n\n' + reference : text, beforePrompt: state.beforePrompt });
+  if (!continuation && step.whileBusy) await whileBusy(state, step, window);
+  const options = turnOptions(state, step, started, continuation);
+  const result = await waitTurn(options).catch(async (error) => {
+    await page.locator('button.jini-composer-send--stop:visible').first().click({ timeout: 1500 }).catch(fallback('stop the unfinished assistant run'));
+    throw error;
+  });
+  state.record(page.url());
+  state.actor = 'harness';
+  window.until = civilNow() + 1;
+  window.realUntil = Date.now() + 1;
+  state.turnTimes.push(Math.round((nowElapsed() - wallStart) / 100) / 10);
+  const shot = path.join(shotsDir, `${key}-t${state.n}.png`);
+  await page.screenshot({ path: shot }).catch(fallback('capture screenshot'));
+  state.shots.push(shot);
+  if (result.choiceShown) await stopChoice(state, started);
+  if (!result.timedOut) options.controlled?.finish();
+  return result;
+}
+
+function missingConsent(state, step, result) {
+  if (state.turnControl || result.timedOut || result.interrupted) return false;
+  if (!(step.beforeApprovalChecks?.length || step.approvalTitle || step.approvalText || step.approvalOrigin)) return false;
+  return !state.approvals.slice(state.approvalStart).some(({ kind, matched }) => matched === true && ['approved', 'denied'].includes(kind));
+}
+
+async function handleConsent(state, step, result) {
+  if (!missingConsent(state, step, result)) return result;
+  const question = state.readReply?.(state.t0) ?? '';
+  if (step.chatConsent && new RegExp(step.chatConsent.question, 'i').test(question)) {
+    await takeChecks(state, step.beforeApprovalChecks, 'before consent');
+    state.approvals.push({ kind: 'consent', via: 'chat', text: question.slice(0, 300) });
+    return sendTurn(state, step, step.chatConsent.reply, true);
+  }
+  state.checkpoints.push({ name: `turn ${state.n}: approval boundary`, what: 'Expected consent before action', pass: false,
+    detail: step.chatConsent ? 'No matching card or question asking for consent.' : 'No matching approval card was answered.' });
+  return result;
+}
+
+async function runSteps(state) {
+  for (const [index, step] of state.c.turns.entries()) {
+    if (await prepareStep(state, step, index)) continue;
+    const message = step.reply ?? step.say;
+    if (!message && step.ownerCheckpoint) continue;
+    if (!message) throw new Error(`Unknown step in ${state.c.id}: ${JSON.stringify(step)}`);
+    Object.assign(state, { index, approvalStart: state.approvals.length, t0: undefined });
+    const result = await handleConsent(state, step, await sendTurn(state, step, message));
+    if (result.timedOut) return true;
+    await takeChecks(state, step.checks, result.choiceShown ? 'after unanswered choice' : 'after reply', result.choiceShown);
+    const fixtureChecks = await state.afterTurn?.({ index, step, routes: state.routes, t0: state.t0 });
+    for (const item of fixtureChecks ?? []) state.checkpoints.push({ ...item, name: `turn ${state.n} after reply: ${item.name}` });
+  }
+  return false;
 }
 
 /**
@@ -330,191 +449,28 @@ async function send({ sec, text }) {
  * { acceptMemories: true }, { dismissReadOnlyDialog: title }, { wait: seconds }, { click: "Accessible name", role?, download? }.
  * A chat turn can also specify { duringApproval: { call, input } } before answering its first approval.
  */
-export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, log, beforeTurn, checkpoint, hasReply, isBusy, progress, selectedReference, beforePrompt, readReply, onTurn, turnControl, civilNow = Date.now, nowElapsed = Date.now, ownerCheckpoint, beforeApprovalCheckpoint, afterTurn, onSurface }) {
-  const approvals = [];
-  const shots = [];
-  const turnTimes = [];
-  const turnWindows = [];
-  const checkpoints = [];
-  const routes = [];
-  if (progress) progress.drive = { routes, approvals, turnTimes, turnWindows, checkpoints };
-  let actor = 'harness';
-  const record = (url) => {
+export async function runTurns(options) {
+  const { page, c, engine, progress } = options;
+  const drive = { routes: [], approvals: [], turnTimes: [], turnWindows: [], checkpoints: [] };
+  if (progress) progress.drive = drive;
+  const state = { civilNow: Date.now, nowElapsed: Date.now, ...options, ...drive, n: 0, shots: [], actor: 'harness',
+    activeEngine: engine, surface: c.surface, dockRoute: page.url().split('#/')[1] };
+  state.record = (url) => {
     const hash = new URL(url).hash || '#/chat';
-    if (routes.at(-1)?.hash !== hash) routes.push({ hash, at: civilNow(), actor });
+    if (drive.routes.at(-1)?.hash !== hash) drive.routes.push({ hash, at: state.civilNow(), actor: state.actor });
   };
-  const onNavigate = (frame) => { if (frame === page.mainFrame()) record(frame.url()); };
+  const onNavigate = (frame) => { if (frame === page.mainFrame()) state.record(frame.url()); };
   page.on('framenavigated', onNavigate);
   try {
-    let surface = c.surface;
-    let dockRoute = page.url().split('#/')[1];
-    let sec = await openSurface({ page, surface });
-    let activeEngine = engine;
-    await newChat({ sec, page });
-    const model = await pickEngine({ page, sec, engine, model: process.env.DIFM_EVAL_MODEL || c.models?.[engine] });
-    record(page.url());
-    await onSurface?.(sec);
-    const refreshSurface = async () => { ({ sec, surface } = await visibleSurface({ page, surface })); };
-    let n = 0;
-    let timedOut = false;
-    for (const [index, step] of c.turns.entries()) {
-      if (step.ownerCheckpoint) await ownerCheckpoint(step.ownerCheckpoint, index);
-      if (await beforeTurn?.(step, index)) continue;
-      if (step.reload) {
-        await page.reload();
-        sec = await openSurface({ page, surface });
-        continue;
-      }
-      if (step.goto) {
-        dockRoute = step.goto;
-        await gotoFromHarness({ page, route: step.goto, routes, civilNow,
-          reveal: surface === 'dock' ? async () => { sec = await openSurface({ page, surface }); } : undefined });
-        continue;
-      }
-      if (step.surface) {
-        if (step.surface === 'dock') await goto({ page, route: step.route ?? dockRoute });
-        surface = step.surface;
-        sec = await openSurface({ page, surface });
-        continue;
-      }
-      if (step.engine) {
-        await refreshSurface();
-        activeEngine = step.engine === 'other' ? (activeEngine === 'claude' ? 'codex' : 'claude') : step.engine;
-        await pickEngine({ page, sec, engine: activeEngine, model: c.models?.[activeEngine] });
-        continue;
-      }
-      if (step.newChat) {
-        await refreshSurface();
-        await newChat({ sec, page, required: true });
-        await pickEngine({ page, sec, engine: activeEngine, model: c.models?.[activeEngine] });
-        continue;
-      }
-      if (step.dismissReadOnlyDialog) {
-        const dialog = page.getByRole('dialog', { name: step.dismissReadOnlyDialog, exact: true });
-        if (await dialog.isVisible()) await dialog.getByRole('button', { name: 'Close', exact: true }).click();
-        continue;
-      }
-      if (step.bridge) { await bridge({ page, call: step.bridge, input: step.input }); continue; }
-      if (step.wait) { await page.waitForTimeout(step.wait * 1000); continue; }
-      if (step.click) {
-        const control = page.getByRole(step.role ?? 'button', { name: step.click, exact: true }).first();
-        if (step.download) {
-          const [download] = await Promise.all([page.waitForEvent('download', { timeout: 10_000 }), control.click()]);
-          const failure = await download.failure();
-          if (failure) throw new Error(`Download failed: ${failure}`);
-        } else await control.click();
-        await page.waitForTimeout(800);
-        for (const b of await findButtons({ page, pattern: APPROVE })) approvals.push({ kind: 'shown', button: b.name, text: b.text });
-        continue;
-      }
-      if (step.acceptMemories || step.rejectMemories) {
-        const accept = !step.rejectMemories;
-        const pending = await bridge({ page, call: 'memory.list', input: { state: 'candidate', query: '', offset: 0 } });
-        for (const m of pending?.entries ?? []) {
-          await bridge({ page, call: 'memory.mutate', input: { action: 'decide', id: m.id, accept } });
-          approvals.push({ kind: accept ? 'approved' : 'denied', button: accept ? 'Accept memory' : 'Reject memory', text: m.text });
-        }
-        continue;
-      }
-      if (step.ownerCheckpoint && !step.say && !step.reply) continue;
-      const message = step.reply ?? step.say;
-      if (!message) throw new Error(`Unknown step in ${c.id}: ${JSON.stringify(step)}`);
-      const approvalStart = approvals.length;
-      let t0;
-      const turnApprovals = () => approvals.slice(approvalStart);
-      const answeredCard = () => turnApprovals().some(({ kind, matched }) => matched === true && ['approved', 'denied'].includes(kind));
-      const takeChecks = async (checks, phase, choiceShown = false) => {
-        if (!checks?.length) return;
-        const outcomes = await checkpoint(checks, routes, turnApprovals(), t0, shots, choiceShown);
-        checkpoints.push(...outcomes.map((item) => ({ ...item, name: `turn ${n} ${phase}: ${item.name}` })));
-        const failed = outcomes.filter(({ pass }) => !pass);
-        if (phase === 'before consent' && failed.length) {
-          throw new Error(`Consent preconditions failed: ${failed.map(({ name, detail }) => name + ' (' + detail + ')').join('; ')}. No consent was sent.`);
-        }
-      };
-      const sendTurn = async (text, continuation = false) => {
-        await refreshSurface();
-        n++;
-        await onTurn?.(n);
-        await beforePrompt?.();
-        const wallStart = nowElapsed();
-        const started = civilNow();
-        const window = { step: index, since: started, realSince: Date.now(), engine: activeEngine };
-        turnWindows.push(window);
-        t0 ??= started;
-        actor = 'assistant';
-        log(`  turn ${n}: ${text.slice(0, 100)}`);
-        const reference = continuation ? undefined : selectedReference?.(step);
-        // The fixture may select a Library item as the user; its token is not part of the authored prompt.
-        await send({ sec, text: reference ? text + '\n\n' + reference : text });
-        if (!continuation && step.whileBusy) {
-          const stop = sec.locator('button.jini-composer-send--stop');
-          await stop.waitFor({ state: 'visible', timeout: 15_000 });
-          if (step.whileBusy === 'reload') {
-            await page.reload();
-            sec = await openSurface({ page, surface });
-          } else if (step.whileBusy === 'stop') {
-            await stop.click();
-          } else {
-            await send({ sec, text: step.nextPrompt });
-          }
-        }
-        const forbidApproval = step.checks?.some(({ type, kind, max }) => type === 'approvals' && !kind && max === 0) ||
-          (c.suite === 'demo' && (step.autoApprove ?? c.autoApprove) === false);
-        const controlled = turnControl?.({ page, step, since: started, approvals, forbidApproval,
-          beforeApproval: (extra) => takeChecks([...(step.beforeApprovalChecks ?? []), ...(extra ?? [])], 'before consent') });
-        const r = await waitTurn({ page, sec, interrupt: step.interrupt, autoApprove: step.autoApprove ?? c.autoApprove,
-          duringApproval: continuation ? undefined : step.duringApproval, secret: step.secret,
-          deadline: hardDeadline, approvals, log, civilNow, nowElapsed, uiOnly: c.suite === 'demo', approvalOrigin: step.approvalOrigin,
-          approvalTitle: step.approvalTitle, approvalText: step.approvalText, approvalSingleTrashItem: step.approvalSingleTrashItem,
-          controlled, forbidApproval, endOnChoice: step.endOnChoice,
-          beforeApproval: continuation ? undefined : async () => {
-            await takeChecks(step.beforeApprovalChecks, 'before consent');
-            await beforeApprovalCheckpoint?.({ index, step, routes, t0 });
-          },
-          hasReply: hasReply && (() => hasReply(started)), isBusy: () => isBusy?.(started) }).catch(async (error) => {
-          await page.locator('button.jini-composer-send--stop:visible').first().click({ timeout: 1500 }).catch((stopError) => log(catalogCleanupFailure('stop the unfinished assistant run', stopError)));
-          throw error;
-        });
-        record(page.url());
-        actor = 'harness';
-        window.until = civilNow() + 1;
-        window.realUntil = Date.now() + 1;
-        turnTimes.push(Math.round((nowElapsed() - wallStart) / 100) / 10);
-        const shot = path.join(shotsDir, `${key}-t${n}.png`);
-        await page.screenshot({ path: shot }).catch(() => {});
-        shots.push(shot);
-        if (r.choiceShown) {
-          // End without answering. Check persisted state after the stopped run settles.
-          await page.locator('section.difm-chat:visible button.jini-composer-send--stop:visible').first().click({ timeout: 5000 });
-          while (isBusy?.(started) || (hasReply && !hasReply(started))) {
-            if (nowElapsed() >= hardDeadline) throw new Error('The unanswered choice turn did not stop.');
-            await sleep(100);
-          }
-        }
-        if (!r.timedOut) controlled?.finish();
-        return r;
-      };
-      let r = await sendTurn(message);
-      const expectsConsent = step.beforeApprovalChecks?.length || step.approvalTitle || step.approvalText || step.approvalOrigin;
-      if (!turnControl && !r.timedOut && expectsConsent && !answeredCard() && !r.interrupted) {
-        const question = readReply?.(t0) ?? '';
-        if (step.chatConsent && new RegExp(step.chatConsent.question, 'i').test(question)) {
-          await takeChecks(step.beforeApprovalChecks, 'before consent');
-          approvals.push({ kind: 'consent', via: 'chat', text: question.slice(0, 300) });
-          r = await sendTurn(step.chatConsent.reply, true);
-        } else {
-          checkpoints.push({ name: `turn ${n}: approval boundary`, what: 'Expected consent before action', pass: false,
-            detail: step.chatConsent ? 'No matching card or question asking for consent.' : 'No matching approval card was answered.' });
-        }
-      }
-      if (r.timedOut) { timedOut = true; break; }
-      await takeChecks(step.checks, r.choiceShown ? 'after unanswered choice' : 'after reply', r.choiceShown);
-      const fixtureChecks = await afterTurn?.({ index, step, routes, t0 });
-      for (const item of fixtureChecks ?? []) checkpoints.push({ ...item, name: `turn ${n} after reply: ${item.name}` });
-    }
-    const transcript = await page.locator('section.difm-chat:visible .difm-chat-conversation').first().innerText({ timeout: 1000 }).catch(() => '');
-    return { approvals, shots, turnTimes, turnWindows, model, timedOut, transcript, routes, checkpoints };
+    state.sec = await openSurface(state);
+    await newChat(state);
+    await selectEngine(state);
+    state.record(page.url());
+    await state.onSurface?.(state.sec);
+    const timedOut = await runSteps(state);
+    const transcript = await page.locator('section.difm-chat:visible .difm-chat-conversation').first().innerText({ timeout: 1000 })
+      .catch(fallback('read transcript', ''));
+    return { ...drive, shots: state.shots, model: state.model, timedOut, transcript };
   } finally {
     page.off('framenavigated', onNavigate);
   }

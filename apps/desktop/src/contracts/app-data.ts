@@ -17,6 +17,8 @@ export const displaySettings = z.object({
   wrapTabs: z.boolean(),
   hideAssistantButton: z.boolean(),
   chatHistoryOpen: z.boolean(),
+  /** A person closing the assistant panel or app window stops the running answer. Unset is off. */
+  stopOnExit: z.boolean().optional(),
   sidebarCollapsed: z.boolean().optional(),
   sidebarFilesPinned: z.boolean().optional(),
   folderTreeWidth: savedFolderTreeWidth.optional(),

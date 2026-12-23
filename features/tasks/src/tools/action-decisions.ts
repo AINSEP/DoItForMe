@@ -28,7 +28,8 @@ export function registerActionItemCommands({ registry, review, enabled }: { regi
       const item = requirePending(input, caller);
       const create = item.kind === 'meeting-decision' ? 'Create Meeting Decision' : 'Create To-do';
       return { title: input.approve ? create : 'Dismiss proposal?',
-        detail: redactSecrets({ input: [item.title, item.owner, item.dueDate, item.sourceTitle, item.location, item.quote].filter(Boolean).join('\n') }),
+        detail: (input.approve ? '' : 'It moves to Trash, where you can restore it.\n\n')
+          + redactSecrets({ input: [item.title, item.owner, item.dueDate, item.sourceTitle, item.location, item.quote].filter(Boolean).join('\n') }),
         confirmLabel: input.approve ? create : 'Dismiss' };
     },
     apply: (input, caller) => {

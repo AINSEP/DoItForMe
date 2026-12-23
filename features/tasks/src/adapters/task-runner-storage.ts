@@ -11,17 +11,44 @@ export function initializeTaskExecution({ db, workspace, changed, now, newId }: 
   const store = createSqliteTaskRunnerStore({ db });
   const runner = createTaskRunner({ store, workspace, changed, now, newId, digest: taskDigest,
     redact: ({ text }) => redactSecrets({ input: text }) });
+  repairLegacyInterruptions({ db, workspace, transaction: store.transaction });
   runner.recover();
   return { runner, guard: bindMutationGuard({ latest: store.latest, db }) };
+}
+
+function repairLegacyInterruptions({ db, workspace, transaction }: {
+  db: DatabaseSync; workspace: TaskWorkspace; transaction: RunnerStore['transaction'];
+}) {
+  const legacy = db.prepare(`SELECT tasks.id FROM tasks JOIN task_attempts attempt ON attempt.rowid = (
+    SELECT rowid FROM task_attempts WHERE task_id = tasks.id ORDER BY rowid DESC LIMIT 1
+  ) WHERE tasks.status = 'in-progress' AND attempt.state = 'interrupted' AND EXISTS (
+    SELECT 1 FROM task_steps step JOIN task_events event ON event.task_id = step.task_id AND event.message = step.notes
+    WHERE step.task_id = tasks.id AND step.state = 'failed' AND event.actor = 'agent'
+      AND event.at >= strftime('%Y-%m-%dT%H:%M:%fZ', attempt.at / 1000.0, 'unixepoch')
+      AND event.rowid > coalesce((SELECT max(rowid) FROM task_events
+        WHERE task_id = tasks.id AND (message GLOB 'Status changed from *' OR message = 'Task change undone.')), 0)
+  )`);
+  // Match the old settlement activity to the failed step and preserve subsequent manual status changes.
+  transaction({ work: () => {
+    for (const { id } of legacy.all() as { id: string }[]) workspace.status({ id, state: 'interrupted', reason: null });
+  } });
+}
+
+const activeAttemptStates = new Set(['running', 'waiting']);
+
+function guardAgentWrite(state: string, dependenciesOnly?: boolean) {
+  if (!dependenciesOnly || activeAttemptStates.has(state)) throw new Error('Use the task runner to update this task.');
 }
 
 function bindMutationGuard({ latest, db }: Pick<RunnerStore, 'latest'> & { db: DatabaseSync }) {
   const parent = db.prepare('SELECT task_id AS id FROM task_artifacts WHERE id = ?');
   return {
-    write: ({ id, actor, step = false, status }: { id: string; actor: 'agent' | 'user'; step?: boolean; status?: string | undefined }) => {
+    write: ({ id, actor, step = false, status, dependenciesOnly }: {
+      id: string; actor: 'agent' | 'user'; step?: boolean; status?: string | undefined; dependenciesOnly?: boolean | undefined;
+    }) => {
       const state = latest({ id })?.state;
       if (!state) return;
-      if (actor === 'agent') throw new Error('Use the task runner to update this task.');
+      if (actor === 'agent') return guardAgentWrite(state, dependenciesOnly);
       if (state === 'running') throw new Error('This task is running.');
       if (state === 'waiting' && (step || (status && status !== 'waiting-on-you'))) {
         throw new Error('Resolve the pending task review first.');

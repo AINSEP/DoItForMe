@@ -50,3 +50,39 @@ export const skillsEs = {
   '{name} is enabled. Start a chat request with /skill {name}.': '{name} está activada. Empieza una petición en el chat con /skill {name}.',
   '{name} was imported. Review its access to enable it.': 'Se importó {name}. Revisa su acceso para activarla.',
 };
+
+export const skillFindingText = {
+  scripts: 'Contains scripts or executables.',
+  network: 'Mentions network access.',
+  'sign-in': 'Mentions sign-in details or credentials.',
+  'outside-folder': 'References paths outside the skill folder.',
+  invisible: 'Contains hidden or invisible characters.',
+  override: 'Contains instructions to ignore the user or skip approvals.',
+  incomplete: 'Some files could not be checked within the review limits.',
+} as const;
+
+export const noSkillFindings = 'No findings in the files checked.';
+
+export const skillGroupText = {
+  groups: 'Skill groups',
+  add: 'Add skill group',
+  edit: 'Edit skill group',
+  remove: 'Move to Trash',
+  confirmRemove: 'Move {name} to Trash?',
+  keepsSkills: 'Its skills stay installed.',
+  reload: 'This skill group changed. Reload and try again.',
+  missing: 'This skill is missing.',
+  disabled: 'This skill is disabled.',
+  archived: 'This skill is archived.',
+  grants: 'This skill needs permission.',
+  engine: 'Select Claude Code or Codex to use this skill’s Do It For Me commands.',
+  unreadable: 'This skill could not be read.',
+  unavailableGroup: 'This skill group is unavailable.',
+  duplicateName: 'A skill group already uses this name.',
+  limit: 'You can save up to 30 skill groups.',
+  choose: 'Choose skills from the list.',
+  name: 'Group name',
+  members: 'Skills in this group',
+  unavailable: 'Unavailable',
+  error: 'The skill group request could not finish.',
+} as const;

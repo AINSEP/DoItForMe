@@ -72,14 +72,18 @@ async function hasForeignChildren(directory: string) {
 
 type ToolState = 'ready' | 'setup-required' | 'conflict' | 'permissions' | 'unreadable';
 
+const refusals = {
+  conflict: 'Disable other Antigravity MCP servers and hooks before using Do It For Me tools with Gemini.',
+  permissions: 'Set Antigravity tool permissions to Request Review and remove automatic command grants before using Gemini with Do It For Me.',
+  unreadable: 'Do It For Me could not read the Antigravity tool settings. Check the Antigravity config and try again.',
+};
+
 function requireReady(state: ToolState, evaluation: boolean, setupHint: string) {
   if (state === 'ready') return;
-  if (state === 'conflict') throw new Error('Disable other Antigravity MCP servers and hooks before using Do It For Me tools with Gemini.');
-  if (state === 'permissions') throw new Error('Set Antigravity tool permissions to Request Review and remove automatic command grants before using Gemini with Do It For Me.');
-  if (state === 'unreadable') throw new Error('Do It For Me could not read the Antigravity tool settings. Check the Antigravity config and try again.');
-  throw new Error(evaluation
-    ? 'Gemini tools are not set up. ' + setupHint
-    : 'Gemini tools are not set up. Approve “Let Gemini use Do It For Me tools” in chat or Settings → AI agent.');
+  const setup = evaluation ? 'Gemini tools are not set up. ' + setupHint
+    : 'Gemini tools are not set up. Approve “Let Gemini use Do It For Me tools” in chat or Settings → AI agent.';
+  // The chat shows a message with this code as written (geminiToolsSetupCode in the app's contracts).
+  throw Object.assign(new Error(state === 'setup-required' ? setup : refusals[state]), { code: 'GEMINI_TOOLS_SETUP' });
 }
 
 export function bindAntigravityTools({ home, launch, files, bindings, mcpInstaller, setupHint }: {

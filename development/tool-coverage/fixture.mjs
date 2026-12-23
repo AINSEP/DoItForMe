@@ -162,7 +162,12 @@ async function runTurn({ page, host, root, work, context = {}, says = '' }) {
 
 async function approve(page, expected) {
   await (await page.waitForFunction(() => Boolean(window.coverageApproval), null, { timeout: 7000 })).dispose();
-  const card = await page.evaluate(() => window.coverageApproval);
+  // Take the card, so a second approval in the same turn waits for its own card.
+  const card = await page.evaluate(() => {
+    const shown = window.coverageApproval;
+    window.coverageApproval = undefined;
+    return shown;
+  });
   try {
     for (const text of expected) assert(card.text.includes(text), 'Approval is missing ' + text + ': ' + card.text);
   } catch (error) {

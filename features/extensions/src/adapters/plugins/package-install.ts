@@ -1,4 +1,5 @@
 import { CHANGED, CommandRefusal } from '@difm/commands';
+import { inspectSkillArchive } from '../skills/inspection.ts';
 import type { ImportedSkill } from '../skills/package.ts';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
@@ -50,7 +51,7 @@ async function previewPackage({ agent, regular, input }: Installers & { input: C
     const ui = readPluginContributions({ files })?.ui;
     const definitions = taskDefinitions({ content });
     const i18n = content && readPluginCatalogs(JSON.parse(content));
-    return { ...input, id, name: info.displayName ?? id, version: info.version ?? 'Unversioned', digest: info.archiveDigest, files: reviewFiles(files),
+    return { ...input, id, name: info.displayName ?? id, version: info.version ?? 'Unversioned', digest: info.archiveDigest, files: reviewFiles(files), findings: inspectSkillArchive(files),
       mcpServers: readAgentPackageServers({ files, id }, { namespace: input.namespace }), definitions, contributions: { ui }, uiFiles: hashUiFiles(files, ui), i18n: i18n || undefined };
   }
   const { id, name, version, digest } = await regular.preview({ bytes: input.bytes });
@@ -112,10 +113,10 @@ export function bindPackageInstall({ registry, agent, regular, taskData, bundled
     if (registry.reserved({ id: draft.id })) throw new CommandRefusal('INPUT', 'This plugin ID is in Trash or awaiting file cleanup. Restore it or finish deleting it first.');
     const installed = registry.get({ id: draft.id });
     validateReplacement({ draft, installed });
-    const { id, name, version, family } = draft;
+    const { id, name, version, family, findings } = draft;
     const token = newId();
     selected = { ...draft, currentRoot: installed?.root, token };
-    return { id, name, version, family, digest: draft.digest, token, update: Boolean(installed), i18n: draft.i18n, files: draft.files ?? [] };
+    return { id, name, version, family, digest: draft.digest, token, update: Boolean(installed), i18n: draft.i18n, findings, files: draft.files ?? [] };
   } });
   return {
     installImported: bindImportedInstall({ registry, agent, regular, taskData, bundledDir, exclusive }),

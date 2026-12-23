@@ -42,6 +42,8 @@ export const taskDue = z.union([
 ]);
 export const taskSort = z.enum(['due', 'due-asc', 'due-desc', 'updated', 'title']);
 
-export const taskListInput = z.strictObject({ typeId: pluginId.optional(), status: taskStatus.optional(), inbox: z.boolean().optional(),
+export const maxTaskDependencies = 50;
+
+export const taskListInput = z.strictObject({ excludeIds: z.array(z.uuid()).max(maxTaskDependencies + 1).optional(), typeId: pluginId.optional(), status: taskStatus.optional(), inbox: z.boolean().optional(),
   query: z.string().trim().max(120).optional(), due: taskDue.optional(), sort: taskSort.optional(), limit: z.number().int().min(1).max(500).optional(), offset: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional(),
 });

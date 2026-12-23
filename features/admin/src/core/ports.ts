@@ -18,4 +18,6 @@ export interface RecordsPort {
   transaction<T>(apply: () => T): T;
   query(input: import('@difm/contracts').CollectionQuery): import('@difm/contracts').CollectionSnapshot | import('@difm/contracts').RecordValues[string][][];
   write(collection: string, input: import('@difm/contracts').RecordMutation): void;
+  /** One row, to name it on an approval card, and whether undoing its last change would remove it. */
+  row(collection: string, id: string): { values: import('@difm/contracts').RecordValues | null; revision: number; undoRemoves: boolean } | undefined;
 }

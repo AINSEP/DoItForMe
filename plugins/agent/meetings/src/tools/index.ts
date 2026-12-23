@@ -76,7 +76,11 @@ function registerCaptureCommands<C extends RecordingCaller, Client extends objec
     description: 'Discard an unfinished microphone recording or move the saved recording audio to Trash.\nUse when: the user asks to cancel an in-progress recording without saving or delete a newly saved microphone recording.\nDon\'t use when: stopping and keeping the recording in Library — use recording.stop instead; deleting other Library items — use library.delete instead.\nArguments: id (required recording UUID from recording.status).\nReturns: RecordingStatus with phase "idle".\nSide effects: requires owner approval (destructive risk); aborts an active recording without saving or moves a saved audio file to Trash and resets status to idle; does NOT permanently purge a trashed file.\nFails when: id is not a UUID (INPUT), approval is declined or cancelled (CommandApprovalError), the target changed before apply (CHANGED), or the recording ID is unknown or currently saving ("This microphone recording is unavailable.").\nKeywords: discard recording, cancel audio capture, delete recording. Example requests: "Cancel this recording and throw it away"; "Delete that microphone recording I just made".',
     input: recordingTarget, output: recordingStatus, risk: 'destructive',
     approvalBinding: revisionBinding('1', 'recording.discard', recordingTarget, ({ id }) => recorder.discardRevision(id)),
-    approval: () => ({ title: 'Discard microphone recording?', confirmLabel: 'Discard recording', detail: '' }),
+    approval: ({ id }) => {
+      const file = recorder.savedFile(id);
+      return { title: 'Discard microphone recording?', confirmLabel: 'Discard recording',
+        detail: file ? `${file.name}\nIt moves to Trash, where you can restore it.` : 'The unfinished recording cannot be restored.' };
+    },
     apply: ({ id }, caller) => recorder.discard(id, (file) => trash(file, caller)),
   }));
 }

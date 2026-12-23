@@ -20,7 +20,7 @@ export function readCardDom(surface, inline) {
 }
 
 export const decisionLabel = {
-  confirm: /^(Approve(?: all)?|Allow(?: once)?|Confirm(?: and create)?|Accept|Continue|Yes|Create To-do|Create Meeting Decision|Create schedule|Resume schedule|Save schedule|Save changes|Move to Trash|Delete permanently|Organize|Save signed copy|Submit form|Enable browser|Create watch|Resume|Run now|Apply change|Share once|Start recording|Discard recording|Upload recording|Share transcript|Apply image edit)$/i,
+  confirm: /^(Approve(?: all)?|Allow(?: once)?|Confirm(?: and create)?|Accept|Continue|Yes|Create To-do|Create Meeting Decision|Create schedule|Resume schedule|Save schedule|Save changes|Move to Trash|Delete permanently|Organize|Save signed copy|Submit form|Enable browser|Create watch|Resume|Retry delivery|Run now|Apply change|Share once|Start recording|Discard recording|Upload recording|Share transcript|Apply image edit)$/i,
   cancel: /^(Deny|Decline|Reject|Cancel|Not now)$/i,
 };
 
@@ -29,7 +29,11 @@ export const decisionLabel = {
 export function cardAnswer(card, decision) {
   if (!card?.title || card.hasChoices || !card.plan) return;
   let step;
-  try { step = JSON.parse(card.plan)?.[decision]; } catch { return; }
+  try { step = JSON.parse(card.plan)?.[decision]; }
+  catch (error) {
+    if (error instanceof SyntaxError) return;
+    throw error;
+  }
   if (step?.toolName === 'chat.answerApproval' && step.params?.decision === decision &&
     /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(step.params.__exchangeId)) {
     return { __exchangeId: step.params.__exchangeId, decision };
@@ -66,7 +70,7 @@ export async function readPendingCard(page, cardId, decision) {
   }
   // Read the rendered Jini confirmation, not the hidden parent-DOM mirror or a stale outcome.
   for (const iframe of await host.locator('iframe:visible').all()) {
-    const url = await iframe.getAttribute('src', { timeout: 500 }).catch(() => null);
+    const url = await iframe.getAttribute('src', { timeout: 500 }).catch((error) => error.name);
     const diagnostic = { url: url?.startsWith('data:') ? 'data:<sandbox>' : url, labels: [] };
     surfaces.push(diagnostic);
     const found = await readSurface({ surface: iframe.contentFrame().locator('.mcpui-surface').first(), decision, diagnostic });

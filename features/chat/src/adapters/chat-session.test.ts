@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { JSDOM } from 'jsdom';
 import { EventType, type AGUIEvent, type RunAgentInput } from '@ag-ui/core';
 import { SURFACE_EXCHANGE_ID_PARAM } from '@jini-ai/core';
 import { parseUIResource } from '@jini-ai/protocol/mcp-ui';
@@ -140,4 +141,45 @@ test('a caller without a run ID is never matched to one of several chats', { tim
   runs[1]!.finish({ status: 'canceled' });
   await stopped;
   runs[0]!.finish({ status: 'succeeded' });
+});
+
+test('window close drains app answers and leaves an external caller running', { timeout: 2000 }, async () => {
+  const { session, runs } = setup();
+  assert.equal(session.stopAppRuns(), undefined);
+  session.open({ raw: runInput('chat-a', 'run-a'), owner: 'app', sink: () => {} });
+  session.open({ raw: runInput('chat-b', 'run-b'), owner: 'app', sink: () => {} });
+  session.open({ raw: runInput('external', 'run-external'), owner: 'external', sink: () => {} });
+  const draining = session.stopAppRuns();
+  assert.ok(draining);
+  assert.deepEqual(runs.map(({ signal }) => signal.aborted), [true, true, false]);
+  runs[0]!.finish({ status: 'canceled' });
+  runs[1]!.finish({ status: 'canceled' });
+  await draining;
+  assert.equal(session.stopAppRuns(), undefined);
+  runs[2]!.finish({ status: 'succeeded' });
+});
+
+test('an approval card shows both message lines in the open card', { timeout: 2000 }, async (t) => {
+  const { session, runs } = setup();
+  const events: AGUIEvent[] = [];
+  session.open({ raw: runInput('chat-a', 'run-a'), owner: 'app', sink: (event) => events.push(event) });
+  const message = 'First line of the message.\nSecond line of the message.';
+  const lifetime = new AbortController();
+  t.after(() => lifetime.abort());
+  const asking = runs[0]!.ask!({
+    descriptor: { id: 'mail.send' }, input: { message }, signal: lifetime.signal,
+  });
+  await waitFor(() => exchangeId(events));
+  const html = events.flatMap((event) => event.type === EventType.CUSTOM
+    ? [parseUIResource({ value: event.value })?.resource.text] : []).find((text) => text?.includes('Second line'));
+  assert.ok(html);
+  const { window } = new JSDOM(html);
+  t.after(() => window.close());
+  const visible = [...window.document.querySelectorAll('.mcpui-detail-text')]
+    .find((element) => element.textContent === message && !element.closest('details:not([open])'));
+  assert.ok(visible, 'both message lines are in one visible value');
+  assert.equal(window.getComputedStyle(visible).whiteSpace, 'pre-wrap');
+  lifetime.abort();
+  assert.equal(await asking, false);
+  runs[0]!.finish({ status: 'canceled' });
 });

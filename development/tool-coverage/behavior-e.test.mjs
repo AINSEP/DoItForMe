@@ -156,7 +156,7 @@ test('Chat creates, renames and trashes only the selected conversation',
     await act('chat.rename', { id: first.id, title: 'Group e workshop' });
     assert.equal((await row(first.id)).title, 'Group e workshop');
     assert.equal((await row(decoy.id)).title, decoy.title);
-    await act('chat.delete', { id: first.id });
+    await review(act('chat.delete', { id: first.id }), { title: /Move chat to Trash\?/u, detail: /Group e workshop/u });
     assert.equal(trash('chat', first.id), first.id);
     assert.equal(await row(first.id), undefined);
     assert.equal((await row(decoy.id)).title, decoy.title);
@@ -263,7 +263,7 @@ test('Memory proposes for review, recalls only accepted entries, pins and trashe
     assert.deepEqual((await search()).find((entry) => entry.text === text), { text, kind: 'preference', pinned: true });
     const [found] = (await read('memory.search', { query: 'paper checklist' })).entries.filter((entry) => entry.text === text);
     assert.equal(found.id, candidate.id);
-    await act('memory.delete', { action: 'delete', id: found.id });
+    await review(act('memory.delete', { action: 'delete', id: found.id }), { title: /Move memory to Trash\?/u, detail: /paper checklist/u });
     assert.equal(trash('memory', candidate.id), candidate.id);
     assert.deepEqual(await search(), [{ text: decoyText, kind: 'preference', pinned: false }]);
   }));
@@ -279,6 +279,8 @@ test('Memory summary publishes a strict read command with usage guidance', ['mem
   assert.equal(invalid.isError, true);
   assert.match(JSON.stringify(invalid), /invalid_command_arguments/u);
   const summary = await call(execute, { toolId, input: {} });
+  assert.equal(summary.recall.limit, 2200);
+  assert.ok(summary.recall.used >= 0 && summary.recall.used <= summary.recall.limit);
   assert.deepEqual(summary, await browser(() => window.difm.commands.invoke({ id: 'memory.summary', input: {} })));
 }));
 
@@ -333,7 +335,7 @@ test('Learning applies a safe memory at once, undoes it, edits it, and holds a r
     assert.equal((await review(act('learning.decide', { id: manual.learningId, accept: true }),
       { title: /remember this/iu, detail: /likes tea/iu })).status, 'applied');
     await act('learning.settings.set', { autoApply: true, dailyCap: 20 });
-    const group = await act('learning.undo_group', { id: manual.learningId });
+    const group = await review(act('learning.undo_group', { id: manual.learningId }), { title: /Delete saved memory\?/u, detail: /likes tea/u });
     assert.ok(group.undone >= 1);
     assert.equal(entry('Learnfixture likes tea.'), undefined);
   }, { typed: true }, 'Learnfixture prefers short replies.'));
@@ -413,7 +415,7 @@ test('Custom pages create, preview, revise, rename, undo, pin, render and trash 
     await act('page.manage', { id: first.id, action: 'open' });
     await waitForRecordHref(fixture, '#/view-' + first.id);
     await fixture.page.getByText('First briefing', { exact: true }).waitFor();
-    await act('page.manage', { ...target(pinned), action: 'trash', trashed: true });
+    await review(act('page.manage', { ...target(pinned), action: 'trash', trashed: true }), { title: /Move page to Trash\?/u, detail: /Updated rehearsal/u });
     assert.equal(trash('view', first.id), first.id);
     assert.ok(!(await read('page.list')).some(({ id }) => id === first.id));
     assert.equal((await read('page.list', { trashed: true })).find(({ id }) => id === first.id).title, 'Updated rehearsal');
@@ -770,8 +772,11 @@ test('The skill catalog identifies compatibility and imports only the approved s
     assert.equal(initial.installed, false);
     assert.deepEqual(initial.capabilities.sort(), ['files', 'terminal']);
     assert.equal(initial.status, 'needs capability');
+    assert.ok(initial.findings.includes('network'), 'the fixture skill mentions network access');
     const result = await review(act('skill.import', { source, skill }), { detail: /systematic-debugging/u });
     assert.equal(result.id, 'skill-hermes-systematic-debugging');
+    assert.ok(result.findings.includes('network'));
+    assert.ok(initial.findings.every((finding) => result.findings.includes(finding)));
     assert.equal(result.enabled, true);
     const [installed] = await catalog();
     assert.equal(installed.installed, true);
@@ -918,3 +923,58 @@ test('Restore an unencrypted backup only after the owner approves replacing thei
       await browser(() => window.difm.backups.cancelRestore());
     }
   }));
+
+async function chooseSkillGroupWithKeyboard({ id, name }) {
+  const { page } = fixture;
+  const previous = page.viewportSize();
+  await page.setViewportSize({ width: 375, height: 800 });
+  const draft = page.getByPlaceholder('Ask the assistant to do something…', { exact: true });
+  try {
+    const prefix = '/skill-group-' + id.slice(0, 8);
+    await draft.fill('');
+    await draft.pressSequentially(prefix);
+    await page.getByRole('option', { name }).waitFor();
+    assert.equal(await draft.inputValue(), prefix);
+    await draft.press('ArrowDown');
+    await draft.press('Enter');
+    assert.equal((await draft.inputValue()).trimEnd(), '/skill-group-' + id);
+    await draft.fill('');
+  } finally {
+    if (previous) await page.setViewportSize(previous);
+  }
+}
+
+test('Skill groups save members, keep their command after a rename, and require approval to delete',
+  ['skill.group.list', 'skill.group.save', 'skill.group.delete', 'skill.group.restore'], async () => {
+    const renamed = await fixture.turn(async (turn) => {
+      const { read, act } = commands(turn);
+      const { skills, nextOffset } = await read('skill.group.list', { limit: 2 });
+      const members = skills.map(({ key }) => key);
+      assert.equal(members.length, 2);
+      assert.equal(nextOffset, 2);
+      const name = 'Review group ' + randomUUID().slice(0, 8);
+      const group = await act('skill.group.save', { name, members });
+      const renamed = await act('skill.group.save', { id: group.id, expectedRevision: group.revision, name: name + ' updated', members: members.slice(1) });
+      const entry = (await read('skill.group.list', { limit: 2 })).groups.find(({ id }) => id === group.id);
+      assert.ok(entry);
+      const { memberAvailability, ...saved } = entry;
+      assert.deepEqual(saved, renamed);
+      assert.deepEqual(memberAvailability.map(({ key }) => key), renamed.members);
+      assert.deepEqual(entry.members, members.slice(1));
+      return renamed;
+    });
+    await chooseSkillGroupWithKeyboard(renamed);
+    await fixture.turn(async (turn) => {
+      const { read, act } = commands(turn);
+      assert.deepEqual(await review(act('skill.group.delete', { id: renamed.id, expectedRevision: renamed.revision })), { id: renamed.id });
+      const latest = await read('skill.group.list', { limit: 2 });
+      assert.ok(!latest.groups.some(({ id }) => id === renamed.id));
+      assert.ok(renamed.members.every((key) => latest.skills.some((skill) => skill.key === key)));
+      const items = await read('trash.list', { kind: 'Skill group' });
+      const trashed = items.find(({ recordId }) => recordId === renamed.id);
+      assert.equal(trashed.title, renamed.name);
+      const restored = await act('skill.group.restore', { id: trashed.id });
+      assert.equal(restored.id, renamed.id);
+      assert.ok(restored.revision > renamed.revision);
+    });
+  });

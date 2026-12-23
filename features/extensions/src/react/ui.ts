@@ -4,7 +4,7 @@ import type { ConfirmDialogProps, SecretInput } from '@jini-ai/ui-kit/react';
 import type { useZipDrop } from '@jini-ai/admin/shell/components/InstallTabCard/use-zip-drop.hooks';
 import type { AinsepStatus, PluginCatalogs, SecretsBridge } from '@difm/contracts';
 
-import type { ActionModeActions, ComputerActions, IntegrationActions, PackageActions, SkillReviewActions } from './ui-actions.ts';
+import type { ActionModeActions, ComputerActions, IntegrationActions, PackageActions, SkillGroupActions, SkillReviewActions } from './ui-actions.ts';
 
 export type ExtensionBridge = {
   actionModes?: ActionModeActions;
@@ -19,6 +19,7 @@ type Tab = { id: string; label: string; icon?: ReactNode; tag?: string; handle?:
 type Icon = ComponentProps<typeof RemixIcon>;
 
 export interface ExtensionUi {
+  skillGroups?: SkillGroupActions;
   readBridge(): ExtensionBridge | undefined;
   ainsepStatus(): Promise<AinsepStatus>;
   useT: typeof useT;

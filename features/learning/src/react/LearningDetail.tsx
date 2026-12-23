@@ -4,7 +4,7 @@ import type { LearningUi } from './learning-ui.js';
 import type { LearningView } from './use-learning-view.js';
 import { shortDate } from './LearningRows.js';
 import { SkillDiff } from './skill-view.js';
-import { keptSkill } from '../core/curator.js';
+import { curatorReason } from './CuratorRows.js';
 
 const triggerLabels = { 'thumbs-up': 'You liked a reply', correction: 'You corrected the assistant', remember: 'You asked it to remember', periodic: 'Routine review',
   curator: 'Tidy-up', manual: 'You made this change', ai: 'The assistant suggested it' } as const;
@@ -14,9 +14,7 @@ const reasonLabels: Record<string, string> = { 'outside-effect': 'Could send or 
   'extra-fields': 'Has settings beyond a name and description', language: 'Is not in English', 'too-long': 'Is very long', secret: 'May contain a secret', 'removes-check': 'Removes a check or a limit',
   universal: 'Would apply to every chat', 'skill-limit': 'Too many skills were added by themselves', 'not-learned': 'Changes a skill the assistant did not write', 'name-clash': 'A skill with this name exists',
   'undone-before': 'You turned down a change to this skill', 'full-context': 'Drawn from more than your own words', 'pasted-text': 'Your message held pasted or very long text',
-  'channel-chat': 'The chat did not come only from this app', engine: 'This engine cannot review your words on their own',
-  unused: 'Not used for a long time' };
-const overlapLabel = 'Does much the same as the skill "{name}"';
+  'channel-chat': 'The chat did not come only from this app', engine: 'This engine cannot review your words on their own' };
 
 function SourceChat({ ui, event }: { ui: LearningUi; event: LearningEvent }) {
   const t = ui.useT();
@@ -29,9 +27,7 @@ function SourceChat({ ui, event }: { ui: LearningUi; event: LearningEvent }) {
 function Facts({ ui, event }: { ui: LearningUi; event: LearningEvent }) {
   const { t, date } = ui.useFormats();
   // A tidy-up entry's reason says why it was made, whether or not it waits.
-  const kept = event.kind === 'curator' ? keptSkill(event.riskReasons[0]) : undefined;
-  const why = event.kind !== 'curator' ? t(triggerLabels[event.trigger])
-    : kept ? t(overlapLabel, { name: kept.replace(/^learned:/u, '') }) : t(reasonLabels.unused ?? '');
+  const why = event.kind === 'curator' ? curatorReason(t, event) : t(triggerLabels[event.trigger]);
   return <dl className="difm-learning-facts">
     <dt>{t('Why')}</dt><dd>{why}</dd>
     <dt>{t('When')}</dt><dd>{date(event.createdAt, shortDate)}</dd>
@@ -93,6 +89,7 @@ export function LearningDetail({ ui, event, view, onClose }: { ui: LearningUi; e
     {event.kind === 'skill' ? <SkillDiff event={event} label={t('Skill changes')} />
       : <p className="difm-learning-text-full">{(event.kind === 'curator' ? event.beforeText : event.afterText) ?? t('Blocked by the memory rules')}</p>}
     <Facts ui={ui} event={event} />
+    {event.undoReason && <p>{t(event.undoReason)}</p>}
     {event.kind === 'curator' && event.status === 'pending' && <p>{t('Accept to archive this skill. You can undo it.')}</p>}
     {editing ? <Editor ui={ui} event={event} view={view} onDone={() => setEditing(false)} /> : <Actions ui={ui} event={event} view={view} onEdit={() => setEditing(true)} />}
   </aside>;

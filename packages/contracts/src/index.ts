@@ -17,7 +17,7 @@ export { assistantAction, assistantContext, assistantCorner, type AssistantActio
 export { folderTreeLayout, folderTreeWidth, navigationLayout, savedFolderTreeWidth, type FolderTreePreferences, type NavigationLayout } from './file-layout.ts';
 export * from './notification-route.ts';
 export { dashboardInput, dashboardLimit, dashboardPage, dashboardSummary, type DashboardItem, type DashboardSummary } from './dashboard.ts';
-export { describeWorkspace, readWorkspaceContext, sectionsFor, workspaceContext, type WorkspaceContext } from './workspace-context.ts';
+export { describeWorkspace, legacySettingsRoute, readWorkspaceContext, sectionsFor, workspaceContext, type WorkspaceContext } from './workspace-context.ts';
 export { isAgentPageDestination } from './agent-page-route.ts';
 export * from './page-context.ts';
 export * from './chat-table.ts';
@@ -92,6 +92,7 @@ export * from './plugin-control.js';
 export { pluginFamily, packageId, packageToggle, pluginNotes, packageFile, pluginImprovement, packageServer, packageInstall, catalogInstall, pluginCatalogQuery, catalogPlugin, type CatalogPlugin, pluginSetupItems, type PluginSetupItems, pluginListQuery, pluginListEntry, maxPackageBytes, type PluginFamily, type InstalledPackage, type PackagePreview, type PackageReviewFile, type PackageUpload, type PluginOverlay, type PluginLayers, PLUGIN_CHANNELS, type PluginBridge } from './plugins.js';
 export * from './records.js';
 export * from './skill-import.js';
+export * from './skill-groups.js';
 export * from './skills.js';
 export { audioMime } from './audio-mime.js';
 export { audioVoice } from './audio-voice.js';

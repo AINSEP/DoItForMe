@@ -23,7 +23,7 @@ export interface SettingsProps extends Omit<ViewProps, 'sections' | 'execution' 
 export function Settings({ inventory, canScan, notifications, messaging, audio, audioState, secrets, backups, ...props }: SettingsProps) {
   const t = useT();
   const { notification, channel } = messagingNotifySettings({ messaging, notifications, t });
-  const execution: SettingsSection = { id: 'execution', label: t('AI agent'), subtitle: t('Choose Local CLI or BYOK.'),
+  const execution: SettingsSection = { id: 'execution', label: t('AI agent'),
     icon: <Glyph name="robot-2-line" />, panel: <AgentSettings inventory={inventory} canScan={canScan} /> };
   const sections: SettingsContribution<SettingsSection>[] = [notification, channel, {
     id: 'local-access', section: { ...useLocalAccessSection(), icon: <Glyph name="lock-line" /> },

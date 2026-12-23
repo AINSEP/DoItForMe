@@ -1,3 +1,5 @@
+import { taskInterruptionCopy } from './task-runner-i18n.ts';
+import { taskRunWaitMessage } from './readiness.js';
 import { bindReviews } from './review.js';
 import { bindAdvance, bindCompletion, bindSteps, nextStep } from './steps.js';
 import type { Approval, Attempt, Claim, DraftEdit, ReviewDecision, RunnerPorts, StepFence, TaskId, TaskSnapshot } from './types.js';
@@ -58,12 +60,19 @@ function matchesReview({ store, approval, task }: Pick<RunnerPorts, 'store'> & {
   return step?.key === approval.key && !step.handoff && Boolean(step.review) !== approval.hold;
 }
 
+function requireStartable({ workspace, id, actor }: Pick<RunnerPorts, 'workspace'> & TaskId & { actor: 'user' | 'agent' }) {
+  const task = requireRunnable({ workspace, id });
+  const waiting = taskRunWaitMessage(task, actor);
+  if (waiting) throw new Error(waiting);
+  return task;
+}
+
 function bindStart(ports: RunnerPorts & Bindings) {
   const { write, store, workspace, steps, reviews, advance, now, newId } = ports;
-  return ({ id, engine }: TaskId & { engine: string }) => write({ work: () => {
+  return ({ id, engine, actor = 'agent' }: TaskId & { engine: string; actor?: 'user' | 'agent' }) => write({ work: () => {
     const previous = store.latest({ id });
     if (previous?.state === 'running') throw new Error('This task is already running.');
-    const task = requireRunnable({ workspace, id });
+    const task = requireStartable({ workspace, id, actor });
     const approval = store.approval({ id });
     if (approval) {
       if (approval.state !== 'approved' || !reviews.valid({ task, approval }) || !matchesReview({ store, approval, task })) {
@@ -156,7 +165,7 @@ function bindRunActions({ write, store, workspace, steps, active, current, compl
     } }),
     recover: () => write({ work: () => {
       store.unknown({});
-      for (const attempt of store.running({})) fail({ attempt, state: 'interrupted', notes: 'The app closed before the run finished. Start a fresh attempt to continue.' });
+      for (const attempt of store.running({})) fail({ attempt, state: 'interrupted', notes: taskInterruptionCopy.recovered });
     } }),
   };
 }

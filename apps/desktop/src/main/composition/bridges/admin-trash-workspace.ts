@@ -52,10 +52,12 @@ function bindViewTrash(db: DatabaseSync, trash: TrashService, changed: () => voi
 }
 
 /** A snapshot permits reusing the live store’s unique keys while a record is in Trash. */
-export function bindMemoryTrash({ db, trash, changed }: { db: DatabaseSync; trash: TrashService; changed: () => void }) {
+export function bindMemoryTrash({ db, trash, changed, prepareRestore }: {
+  db: DatabaseSync; trash: TrashService; changed: () => void; prepareRestore: (snapshot: string | null) => string;
+}) {
   registerSnapshotTable(trash, 'memory', db, 'memory_entries', {
-    columns: ['id', 'text', 'kind', 'state', 'pinned', 'source', 'source_run_id', 'created_at', 'used_at'],
-    key: 'id', changed,
+    columns: ['id', 'text', 'kind', 'state', 'pinned', 'source', 'source_run_id', 'created_at', 'used_at', 'conversation_id'],
+    key: 'id', changed, prepareRestore,
     details: ({ text, kind }) => ({ title: String(text).slice(0, 160), kind: 'Memory ' + String(kind) }),
     conflict: 'A matching memory already exists. Edit or remove it before restoring this item.',
   });

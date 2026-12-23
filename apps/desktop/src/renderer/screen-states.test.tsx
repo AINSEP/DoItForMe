@@ -88,3 +88,48 @@ it('says what accepting a tidy-up does, and does not call it done while it waits
   assert.match(view.host.textContent!, /Accept to archive this skill/u);
   assert.match(view.host.querySelector('.difm-learning-row')!.textContent!, /Archive suggested/u);
 });
+
+it('shows archived skills and overlaps together with the actions for their status', async (test) => {
+  const { default: LearningPage } = await loadLearningPage();
+  const applied = { id: 'one', kind: 'curator', targetKey: 'learned:old-notes', riskReasons: ['unused'], status: 'applied', canUndo: true, createdAt: 0 };
+  const pending = { id: 'two', kind: 'curator', targetKey: 'learned:drafts', riskReasons: ['overlap:learned:review-drafts'], status: 'pending', canUndo: false, createdAt: 1 };
+  const actions: unknown[] = [];
+  const t = (key: string, values?: { name?: string }) => key.replace('{name}', values?.name ?? '');
+  const ui = {
+    useT: () => t, useFormats: () => ({ t, date: () => 'today' }),
+    useLearningView: () => ({ tab: 'tidy-up', query: '', offset: 0, page: { events: [pending, applied] },
+      undo: (id: string) => actions.push(id), decide: (input: unknown) => actions.push(input) }),
+    PageHeading: ({ title }: { title: string }) => <h1>{title}</h1>,
+    IconButton: ({ label, onClick }: ComponentProps<LearningUi['IconButton']>) =>
+      <button type="button" aria-label={label} onClick={onClick} />,
+  };
+  const view = await mount(test, <LearningPage ui={ui as unknown as LearningUi} />);
+  const rows = [...view.host.querySelectorAll('.difm-learning-curator-row')];
+  assert.match(rows[0]?.textContent ?? '', /Archive suggested.*review-drafts/u);
+  assert.match(rows[1]?.textContent ?? '', /Archived.*Not used for a long time/u);
+  await act(async () => {
+    rows[0]?.querySelector<HTMLButtonElement>('[aria-label="Discard"]')?.click();
+    rows[1]?.querySelector<HTMLButtonElement>('[aria-label="Undo"]')?.click();
+  });
+  assert.deepEqual(actions, [{ id: 'two', accept: false }, 'one']);
+});
+
+it('suggests a Remember request when empty and labels recall as global', async (test) => {
+  const { default: MemoryPage } = await import('@difm/chat/react').then(({ loadMemoryPage }) => loadMemoryPage());
+  let saved = 0;
+  const ui = {
+    useT: () => (key: string, values: Record<string, string> = {}) => key.replace(/\{(\w+)\}/gu, (_, name) => values[name] ?? ''),
+    useMemoryView: () => ({ summary: { saved, pending: 0, recall: { used: 0, limit: 2200 } },
+      filter: { state: 'accepted', query: '', offset: 0 }, data: { entries: [], nextOffset: null } }),
+    useChatTitles: () => [],
+    PageHeading: ({ title }: { title: string }) => <h1>{title}</h1>,
+    EmptyState: ({ title }: { title: string }) => <p>{title}</p>,
+    IconButton: () => null,
+  } as unknown as ComponentProps<typeof MemoryPage>['ui'];
+  const bridge = {} as NonNullable<ComponentProps<typeof MemoryPage>['bridge']>;
+  const empty = await mount(test, <MemoryPage bridge={bridge} ui={ui} />);
+  assert.match(empty.host.textContent ?? '', /Remember I prefer short answers/u);
+  saved = 1;
+  const populated = await mount(test, <MemoryPage bridge={bridge} ui={ui} />);
+  assert.match(populated.host.textContent ?? '', /Global recall uses 0 of 2200 characters/u);
+});

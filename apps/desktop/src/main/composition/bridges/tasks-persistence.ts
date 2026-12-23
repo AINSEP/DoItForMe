@@ -4,7 +4,8 @@ import { initializeTrash, liveRecord, type TrashService } from './admin-storage.
 
 export function createTaskService(ports: Omit<Parameters<typeof createService>[0], 'liveTask'>, options?: Parameters<typeof createService>[1]) {
   initializeTrash(ports.db);
-  return createService({ ...ports, liveTask: liveRecord('task', 'tasks.id') }, options);
+  return createService({ ...ports, liveTask: liveRecord('task', 'tasks.id'),
+    purgedTask: "EXISTS (SELECT 1 FROM trash_audit WHERE record_id = dependency_id AND kind IN ('Task', 'To-do'))" }, options);
 }
 
 import { createActionReview as createReview } from '@difm/tasks/adapters';

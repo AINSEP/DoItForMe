@@ -360,7 +360,7 @@ test('Views discovers a table, places and inspects live data, edits and undoes i
 
         const unpinned = await invoke('view.pin', { ...version(undone), pinned: false });
         assert.equal(row('SELECT pinned FROM editable_views WHERE id = ?', target.id).pinned, 0);
-        await invoke('view.delete', version(unpinned));
+        await approve(() => invoke('view.delete', version(unpinned)), { id: original.spec.title }, () => {});
         assert.equal(row('SELECT title FROM trash_items WHERE record_id = ?', target.id).title, original.spec.title);
         assert(!(await get('view.list')).some(({ id }) => id === target.id));
         assert((await get('view.list', { trashed: true })).some(({ id, trashed }) => id === target.id && trashed));

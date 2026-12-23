@@ -61,7 +61,7 @@ async function openPrimary({ profile, repo, port, directory, dataDir, clock, ope
   const host = await startHost({ repo, port, dataDir, hostFixtures, clock: clock?.launch, chromiumPath: executable,
     trace: true, batchReset, logFile: path.join(directory, 'host.log'), log });
   cleanup.defer(() => stopHost({ host, port, log }));
-  const app = await openApp({ url: host.url, clock, reminder: Boolean(profile.reminder) || profile.reminderRetry,
+  const app = await openApp({ engine: profile.engine, url: host.url, clock, reminder: Boolean(profile.reminder) || profile.reminderRetry,
     captureDir: cloud ? path.join(directory, 'capture-app') : undefined });
   cleanup.defer(app.close);
   const primary = { host, app, clock, dataDir, profile };

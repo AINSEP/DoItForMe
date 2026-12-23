@@ -1,6 +1,6 @@
-import { revisionBinding, CommandRefusal } from '@difm/commands';
+import { revisionBinding, revisionedInverses, trashingInverse, CommandRefusal } from '@difm/commands';
 import { stickyTrashPreview } from './stickies.js';
-import { defineCommand, StaleInverseError, type ApprovalPreview, type Caller, type Command } from '@difm/commands';
+import { defineCommand, type ApprovalPreview, type Caller, type Command } from '@difm/commands';
 import { noteDraft, noteUpdate } from '@difm/contracts';
 import { z } from 'zod';
 import type { DesktopNotes } from '../core/service.js';
@@ -13,7 +13,7 @@ type Ports = { service: DesktopNotes; isSticky?: (id: string) => boolean; review
 export function noteEdits<C extends Caller>({ service, reviewTrash, isSticky }: Ports): Command<C>[] {
   const command = defineCommand<C>();
   const { notes, changed, mutate } = service;
-  const { restored, undoRevision, inverse } = noteUndo(service);
+  const { undoCreate, inverse } = noteUndo(service);
   return [command({
     id: 'note.update',
     description: 'Replace the full title, Markdown body, tags, and links of an existing local note at its current revision.\nUse when: Rewriting a note\'s content or changing its tags or links after reading its current revision with note.get or note.search.\nDon\'t use when: Only adding text to the end — use note.append instead; only renaming the title — use note.rename instead; editing a sticky note — use stickies.update instead.\nArguments: id (UUID), revision (positive integer from note.get), title (1-160 chars), body (string, max 120,000 chars), tags (array of up to 30 strings), and links (array of up to 40 { kind, id } entries).\nReturns: Updated Note object with id, title, body, tags, links, incremented revision, and updatedAt.\nSide effects: Overwrites the note\'s fields and records an undo inverse for this turn.\nFails when: Throws CommandRefusal with code INPUT on invalid fields, Error ("Could not save note.") or revision mismatch error if the note changed, BUSY while undoing, or UNAVAILABLE if disabled.\nKeywords: edit note, update markdown note, replace note content, update note tags. Examples: "Update my meeting note with the new action items"; "Add a link and tag to my project note".',
@@ -40,32 +40,24 @@ export function noteEdits<C extends Caller>({ service, reviewTrash, isSticky }: 
     description: 'Create a new local Markdown note with a title, body, and optional tags and links.\nUse when: Saving a standalone Markdown note in Notes.\nDon\'t use when: Creating a quick colored sticky on the Stickies board — use stickies.create instead; creating a formatted Office Document — use doc.create instead.\nArguments: title (trimmed string, 1-160 chars), body (string, max 120,000 chars), optional tags (up to 30 strings, default []), and optional links (up to 40 { kind, id } items from note.links, default []).\nReturns: Created Note object with id, title, body, tags, links, revision, and updatedAt.\nSide effects: Creates and saves the new note and records an undo inverse to remove it if undone.\nFails when: Throws CommandRefusal with code INPUT on missing title or invalid tags/links, BUSY while undoing, or UNAVAILABLE if disabled.\nKeywords: create note, new markdown note, write note, save quick note. Examples: "Create a note titled Grocery List with milk and eggs"; "Save these ideas as a new note tagged work".',
     input: noteDraft.extend({ tags: noteDraft.shape.tags.optional(), links: noteDraft.shape.links.optional() }),
     output: fullNote, risk: 'local-reversible', apply: (input) => service.create({ ...input, tags: input.tags ?? [], links: input.links ?? [] }),
-    inverse: (_, caller) => (saved) => () => {
-      mutate({ operation: 'remove', id: saved.id, revision: undoRevision(saved) }, caller);
-      restored.delete(saved.id);
-    },
+    inverse: (_, caller) => (saved) => trashingInverse(`Note: ${saved.title}`, undoCreate(saved, caller)),
   }), noteRemoval<C>({ service, reviewTrash, isSticky })];
 }
 
-function noteUndo({ notes, changed }: DesktopNotes) {
-  const restored = new Map<string, { from: number; to: number }>();
-  const undoRevision = ({ id, revision }: { id: string; revision: number }) => {
-    const alias = restored.get(id);
-    const expected = alias?.from === revision ? alias.to : revision;
-    if (notes.get({ id }).revision !== expected) throw new StaleInverseError('This note changed.');
-    return expected;
-  };
+function noteUndo({ notes, changed, mutate }: DesktopNotes) {
+  const revisioned = revisionedInverses((id) => notes.findById(id)?.revision);
+  const undoCreate = (saved: z.output<typeof fullNote>, caller: Caller) => revisioned(saved, undefined, (revision) => {
+    mutate({ operation: 'remove', id: saved.id, revision }, caller);
+  });
   const inverse = ({ id }: { id: string }) => {
     const previous = notes.get({ id });
-    return ({ revision }: { revision: number }) => () => {
-      const expected = undoRevision({ id, revision });
+    return ({ revision }: { revision: number }) => revisioned({ id, revision }, previous.revision, (expected) => {
       notes.restore({ note: previous, expected });
-      if (restored.size >= 500) restored.delete(restored.keys().next().value!);
-      restored.set(id, { from: previous.revision, to: expected + 1 });
       changed();
-    };
+      return expected + 1;
+    });
   };
-  return { restored, undoRevision, inverse };
+  return { undoCreate, inverse };
 }
 
 function noteRemoval<C extends Caller>({ service, reviewTrash, isSticky }: Ports) {

@@ -11,8 +11,10 @@ const installed = [plugin('weather', 'Weather'), plugin('mail', 'Mail'), plugin(
 const connections = [{ id: 'aaaa-1111', label: 'My tracker' }, { id: 'bbbb-2222', label: 'Managed', pluginManaged: true }];
 
 function makeUi(list: () => Promise<unknown>) {
-  const bridge = { plugins: {}, mcp: { list } };
-  return { useT: () => (key: string, values?: { target?: string }) => key.replace('{target}', values?.target ?? ''),
+  const bridge = { plugins: { searchCatalog: async () => [
+    { id: 'gone-app-other', name: 'Wrong app' }, { id: 'old-mail', name: 'Archived Mail' },
+  ] }, mcp: { list } };
+  return { useT: () => (key: string, values?: { target?: string; name?: string }) => key.replace('{target}', values?.target ?? '').replace('{name}', values?.name ?? ''),
     usePluginText: () => (key: string) => key, readBridge: () => bridge } as unknown as ExtensionUi;
 }
 
@@ -55,7 +57,7 @@ async function mount(test: TestContext, { values, list = async () => connections
 
 it('offers plugins and integrations by name and allows the chosen one by its ID', async (test) => {
   const view = await mount(test, { values: ['weather', 'gone-app'] });
-  assert.deepEqual(view.texts('li span'), ['Weather', 'gone-app']);
+  assert.deepEqual(view.texts('li span'), ['Weather', 'gone-app (Not installed)']);
   assert.equal(view.document.querySelector('li button')?.getAttribute('aria-label'), 'Revoke access to Weather');
   assert.deepEqual(view.texts('option'), ['Choose one', 'Mail', 'My tracker', 'Not in the list']);
   await view.submit();
@@ -90,4 +92,12 @@ it('reads a failed list again when asked', async (test) => {
   await React.act(async () => { [...view.document.querySelectorAll('button')].find((button) => button.textContent === 'Retry')!.click(); });
   assert.deepEqual(view.texts('[role="alert"]'), []);
   assert.ok(view.texts('option').includes('My tracker'));
+});
+
+it('names an absent catalog plugin without offering it or changing the saved revoke target', async (test) => {
+  const view = await mount(test, { values: ['old-mail'] });
+  assert.deepEqual(view.texts('li span'), ['Archived Mail (Not installed)']);
+  assert.ok(!view.texts('option').includes('Archived Mail'));
+  await React.act(async () => view.document.querySelector<HTMLButtonElement>('li button')!.click());
+  assert.deepEqual(view.changes, [['old-mail', false]]);
 });

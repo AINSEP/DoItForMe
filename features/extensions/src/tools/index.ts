@@ -17,3 +17,5 @@ export { buildExternalMcpTools, type ExternalWriteGate } from './external-mcp.ts
 export { bindSkillReview } from './skill-review.ts';
 export * from './turn-guidance.js';
 export { bindConnectorCommands } from './connectors.ts';
+
+export { registerSkillGroupCommands } from './skills/groups.ts';

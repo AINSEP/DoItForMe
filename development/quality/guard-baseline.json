@@ -523,20 +523,6 @@
     {
       "rule": "i18n/hardcoded-copy",
       "file": "packages/editor/src/simple-controls.tsx",
-      "key": "[\"ImageUrl\",\"Fetch and insert image\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "i18n/hardcoded-copy",
-      "file": "packages/editor/src/simple-controls.tsx",
-      "key": "[\"ImageUrl\",\"Image URL\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "i18n/hardcoded-copy",
-      "file": "packages/editor/src/simple-controls.tsx",
       "key": "[\"LinkFields\",\"Apply link\"]",
       "related": [],
       "value": 1

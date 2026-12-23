@@ -1,5 +1,5 @@
 import { SURFACE_EXCHANGE_ID_PARAM } from '@jini-ai/core';
-import { CommandRefusal } from '@difm/commands';
+import { agentDestructive, CommandRefusal, revisionBinding, trashReview } from '@difm/commands';
 import type { ChatFilesBridge } from '@difm/contracts';
 import { chatFileReference, maxChatFiles, maxChatFilesBytes } from '@difm/contracts';
 
@@ -101,6 +101,17 @@ function registerApprovals({ registry, chat, openApproval, testAgentSelfApprove 
     } }));
 }
 
+/** The chat running this turn gains messages while the card is open, so only its title is bound. */
+function trashedChat({ conversations, historyReady }: Pick<Ports, 'conversations' | 'historyReady'>) {
+  return async ({ id }: { id: string }, { scope }: CommandCaller) => {
+    await historyReady;
+    const chat = (await conversations.list({})).find((item) => item.id === id);
+    if (!chat) throw new CommandRefusal('INPUT', 'This chat is unavailable.');
+    const title = chat.title || 'Untitled chat';
+    return { title, revision: JSON.stringify([title, id === scope ? null : chat.updatedAt]) };
+  };
+}
+
 function registerHistory({ ready, registry, chat, conversations, historyReady, trashChat, search }: Ports) {
   registry.register(command({ output: jsonOutput, id: 'chat.list', input: emptyInput, risk: 'read', description: 'List all chat conversations with their titles and IDs.\nUse when: browsing existing chats or finding a conversation ID before renaming, deleting, or searching.\nDon\'t use when: reading messages inside a conversation — use chat.history instead; searching message text — use chat.search instead; or starting a new chat — use chat.create instead.\nArguments: None (empty object {}).\nReturns: Array of ChatConversation summaries (id, title, and metadata).\nSide effects: None; read-only.\nFails when: Input is invalid (INPUT) or the command is unavailable (UNAVAILABLE).\nKeywords: list chats, conversation history, all threads.\nExamples: "Show me all my chat conversations"; "What chats do I have saved?"',
     apply: async () => { await historyReady; return conversations.list({}); } }));
@@ -131,8 +142,12 @@ function registerHistory({ ready, registry, chat, conversations, historyReady, t
       });
       return messages.with(index, { ...message, events });
     } }));
-  if (trashChat) registry.register(command({ output: jsonOutput, id: 'chat.delete', input: z.strictObject({ id: chatId }), risk: 'local-reversible',
-    description: 'Move a chat conversation and its transcript to Trash.\nUse when: the user asks to delete or remove an unwanted chat conversation.\nDon\'t use when: renaming a chat — use chat.rename instead; or listing chats to find the ID — use chat.list instead.\nArguments: id (conversation ID from chat.list, 1-80 word/hyphen chars).\nReturns: Empty/void acknowledgement once trashed.\nSide effects: Moves the conversation and its transcript to Trash; reversible from Trash and does not delete other chats.\nFails when: id fails validation (INPUT) or undo is running (BUSY).\nKeywords: delete chat, trash conversation, remove thread.\nExamples: "Delete this old chat conversation"; "Move that test chat to the Trash."', apply: async ({ id }, caller) => {
+  const chatToTrash = trashedChat({ conversations, historyReady });
+  if (trashChat) registry.register(command({ output: jsonOutput, id: 'chat.delete', input: z.strictObject({ id: chatId }), risk: 'local-reversible', riskFor: agentDestructive,
+    approvalBinding: revisionBinding('1', 'chat.delete', z.strictObject({ id: chatId }),
+      async (input, caller: CommandCaller) => (await chatToTrash(input, caller)).revision),
+    approval: async (input, caller) => trashReview('chat', (await chatToTrash(input, caller)).title),
+    description: 'Move a chat conversation and its transcript to Trash.\nUse when: the user asks to delete or remove an unwanted chat conversation.\nDon\'t use when: renaming a chat — use chat.rename instead; or listing chats to find the ID — use chat.list instead.\nArguments: id (conversation ID from chat.list, 1-80 word/hyphen chars).\nReturns: Empty/void acknowledgement once trashed.\nSide effects: Moves the conversation and its transcript to Trash; reversible from Trash and does not delete other chats. Assistant calls ask the owner for approval first.\nFails when: id fails validation (INPUT) or undo is running (BUSY).\nKeywords: delete chat, trash conversation, remove thread.\nExamples: "Delete this old chat conversation"; "Move that test chat to the Trash."', apply: async ({ id }, caller) => {
       await historyReady;
       trashChat(id, caller);
     } }));

@@ -30,6 +30,7 @@ export const actionModesEs = {
   'Allow app': 'Permitir aplicación',
   'Plugin or integration': 'Complemento o integración',
   'Choose one': 'Elige uno',
+  '{name} (Not installed)': '{name} (No instalado)',
   'Not in the list': 'No está en la lista',
   'Type its ID, for example google-calendar.': 'Escribe su ID, por ejemplo google-calendar.',
   'That is not a valid ID. Use letters, numbers, hyphens or underscores, with no spaces.': 'Ese ID no es válido. Usa letras, números, guiones o guiones bajos, sin espacios.',

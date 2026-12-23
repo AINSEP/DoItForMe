@@ -28,3 +28,7 @@ export type { ActionModeActions, ComputerActions, IntegrationActions, PackageAct
 
 export { AgentSettings, type AgentSettingsUi } from './AgentSettings.js';
 export { ChatUsagePanel, type ChatUsageUi } from './ChatUsagePanel.js';
+
+export { useSkillGroups } from './skills/SkillGroups.tsx';
+export type { SkillGroupActions } from './ui-actions.ts';
+export { skillGroupText } from '../core/skills-i18n.ts';

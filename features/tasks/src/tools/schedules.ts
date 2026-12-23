@@ -1,6 +1,6 @@
 import { registerRecipeCatalog } from './recipes.ts';
 import { retryCard, scheduleCard } from './schedule-preview.ts';
-import { revisionBinding, CommandRefusal } from '@difm/commands';
+import { agentDestructive, revisionBinding, CommandRefusal, trashReview } from '@difm/commands';
 import { scheduleBrowserAccess } from './browser-access.ts';
 import { z } from 'zod';
 import { command, jsonOutput, type TaskCommandSink as DesktopRegistry } from './shared.ts';
@@ -130,11 +130,12 @@ function registerScheduleUpdate(registry: DesktopRegistry, schedules: Schedules)
 function registerScheduleChanges(registry: DesktopRegistry, schedules: Schedules) {
   const [, , pin, , confirm, dismiss, pause, run, remove, retry] = scheduleAction.options;
   const revision = ({ id }: { id?: string }) => JSON.stringify(schedules.list().find((item) => item.id === id) ?? null);
-  const card = (id: string, confirmLabel: string) => {
-    const found = (schedules.list() as DesktopSchedule[]).find((item) => item.id === id);
-    if (!found) throw new CommandRefusal('INPUT', 'This schedule is unavailable.');
-    return scheduleCard(schedules, found, confirmLabel);
+  const saved = ({ id }: { id: string }) => {
+    const item = (schedules.list() as DesktopSchedule[]).find((schedule) => schedule.id === id);
+    if (!item) throw new CommandRefusal('INPUT', 'This schedule is unavailable.');
+    return item;
   };
+  const card = (id: string, confirmLabel: string) => scheduleCard(schedules, saved({ id }), confirmLabel);
   registry.register(command({ output: jsonOutput, id: 'schedule.setPaused', description: 'Pause or resume a saved schedule by ID.\nUse when: Temporarily suspending a scheduled job or reminder (paused: true) or resuming a paused schedule (paused: false).\nDon\'t use when: Deleting a schedule — use schedule.delete instead; pausing a feed watch — use watch.pause instead.\nArguments: Required id (schedule UUID from schedule.overview) and paused (boolean; true to pause, false to resume).\nReturns: Updated schedule record from the scheduler.\nSide effects: Updates the schedule\'s paused/enabled state (resuming requires owner confirmation as external risk; pausing is local-reversible). Does not delete history.\nFails when: Throws CommandRefusal with code INPUT on invalid id/arguments; CHANGED if schedule changed during approval; CommandApprovalError if resume is declined or cancelled; BUSY while undoing; UNAVAILABLE if disabled.\nKeywords: pause schedule, resume job, mute reminder. Examples: "Pause my weekday briefing while I am on vacation"; "Turn my weekly summary schedule back on".',
     approvalCopy: { title: 'Resume the schedule', summary: 'Allow this schedule to run again.', actionVerb: 'Resume schedule' },
     input: pause.omit({ action: true }), risk: 'external', riskFor: ({ paused }) => paused ? 'local-reversible' : 'external',
@@ -149,9 +150,12 @@ function registerScheduleChanges(registry: DesktopRegistry, schedules: Schedules
       await schedules.waitForRun({ id });
       return schedules.history({ id, limit: 1 }).find((entry) => entry.id === started.id) ?? started;
     } }));
-  registry.register(command({ output: jsonOutput, id: 'schedule.delete', description: 'Move a schedule and its run history to Trash.\nUse when: Removing a reminder or scheduled job from schedule.overview that the user no longer wants.\nDon\'t use when: Temporarily pausing a schedule — use schedule.setPaused instead; deleting a feed watch — use watch.delete instead.\nArguments: Required id (schedule UUID from schedule.overview).\nReturns: Undefined/null on success.\nSide effects: Moves the schedule and its run history to Trash (recoverable from Trash). Does not permanently erase Trash.\nFails when: Throws CommandRefusal with code INPUT if the schedule id is unavailable or invalid; BUSY while undoing; UNAVAILABLE if disabled.\nKeywords: delete schedule, remove reminder, cancel recurring job. Examples: "Delete my 9am reminder"; "Remove the old weekly summary schedule".', input: remove.omit({ action: true }),
-    risk: 'local-reversible', background: true, apply: ({ id }, caller) => {
-      if (!schedules.list().some((item) => item.id === id)) throw new CommandRefusal('INPUT', 'This schedule is unavailable.');
+  registry.register(command({ output: jsonOutput, id: 'schedule.delete', description: 'Move a schedule and its run history to Trash.\nUse when: Removing a reminder or scheduled job from schedule.overview that the user no longer wants.\nDon\'t use when: Temporarily pausing a schedule — use schedule.setPaused instead; deleting a feed watch — use watch.delete instead.\nArguments: Required id (schedule UUID from schedule.overview).\nReturns: Undefined/null on success.\nSide effects: Moves the schedule and its run history to Trash (recoverable from Trash). Does not permanently erase Trash. Assistant calls ask the owner for approval first.\nFails when: Throws CommandRefusal with code INPUT if the schedule id is unavailable or invalid; BUSY while undoing; UNAVAILABLE if disabled.\nKeywords: delete schedule, remove reminder, cancel recurring job. Examples: "Delete my 9am reminder"; "Remove the old weekly summary schedule".', input: remove.omit({ action: true }),
+    risk: 'local-reversible', riskFor: agentDestructive, background: true,
+    approvalBinding: revisionBinding('1', 'schedule.delete', remove.omit({ action: true }), revision),
+    approval: (input) => trashReview('schedule', saved(input).name),
+    apply: (input, caller) => {
+      const { id } = saved(input);
       schedules.moveToTrash(id, caller);
     } }));
   registry.register(command({ output: jsonOutput, id: 'schedule.pin', description: 'Pin or unpin a chat in schedule settings.\nUse when: Pinning a chat thread so it stays accessible in schedule settings or unpinning a previously pinned chat.\nDon\'t use when: Pinning a custom page or view — use page.pin or view.pin instead; pinning a sticky note — use stickies.pin instead.\nArguments: Required id (chat ID string, 1-120 chars) and pinned (boolean; true to pin, false to unpin).\nReturns: Updated pin state from the scheduler.\nSide effects: Updates the pinned state of the chat in schedule settings. Does not modify chat messages or schedules.\nFails when: Throws CommandRefusal with code INPUT on invalid id/pinned, or BUSY while undoing, or UNAVAILABLE if disabled.\nKeywords: pin schedule chat, unpin chat, keep chat in schedules. Examples: "Pin this chat in my schedule settings"; "Unpin that conversation from schedules".', input: pin.omit({ action: true }),

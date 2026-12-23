@@ -1,4 +1,4 @@
-import { CommandRefusal } from '@difm/commands';
+import { agentDestructive, CommandRefusal, revisionBinding, trashReview } from '@difm/commands';
 import { defineCommand, jsonOutput, type ApprovalPreview, type Caller } from '@difm/commands';
 import { z } from 'zod';
 import { documentSourceRef, noteId, noteLink, noteQuery, type NoteLink } from '@difm/contracts';
@@ -66,11 +66,19 @@ function noteReads<C extends Caller>({ service, canReadLink, isSticky }: Ports<C
 
 function documentActions<C extends Caller>({ service, importDocument }: Ports<C>) {
   const command = defineCommand<C>();
+  const linked = (input: { id: string }) => {
+    const entry = service.documents.get(input);
+    if (!entry) throw new CommandRefusal('INPUT', 'This Library item is unavailable.');
+    return entry;
+  };
   return [
     command({ output: jsonOutput, id: 'document.delete',
-      description: 'Move a linked document entry to Trash.\nUse when: Removing a linked document record by its UUID.\nDon\'t use when: Moving an Office Doc to Trash — use doc.trash instead; removing a local Markdown note — use note.remove instead.\nArguments: id (required document UUID).\nReturns: Result of deleting/trashing the linked document.\nSide effects: Moves the linked document entry to Trash. Can be restored with trash.restore.\nFails when: Throws CommandRefusal with code INPUT on invalid UUID or unavailable item, BUSY while undoing, or UNAVAILABLE if disabled.\nKeywords: delete linked document, trash document, remove notes document. Examples: "Move that linked document to Trash"; "Delete this attached document record".',
+      description: 'Move a linked document entry to Trash.\nUse when: Removing a linked document record by its UUID.\nDon\'t use when: Moving an Office Doc to Trash — use doc.trash instead; removing a local Markdown note — use note.remove instead.\nArguments: id (required document UUID).\nReturns: Result of deleting/trashing the linked document.\nSide effects: Moves the linked document entry to Trash. Can be restored with trash.restore. Assistant calls ask the owner for approval first.\nFails when: Throws CommandRefusal with code INPUT on invalid UUID or unavailable item, BUSY while undoing, or UNAVAILABLE if disabled.\nKeywords: delete linked document, trash document, remove notes document. Examples: "Move that linked document to Trash"; "Delete this attached document record".',
       input: id,
-    risk: 'local-reversible', apply: service.deleteDocument }),
+    risk: 'local-reversible', riskFor: agentDestructive,
+    approvalBinding: revisionBinding('1', 'document.delete', id, (input) => JSON.stringify(linked(input))),
+    approval: (input) => trashReview('document', linked(input).title),
+    apply: service.deleteDocument }),
     command({ output: jsonOutput, id: 'document.import',
       description: 'Open a file picker for the user to import a document into the linked documents workspace.\nUse when: Called by the desktop UI when the owner clicks Import Document in Notes.\nDon\'t use when: Acting as the chat assistant — this command is UI-only; use doc.import_files to import Library files into Office Docs instead.\nArguments: None (empty object {}).\nReturns: Newly added document entry metadata, or null if the user cancelled the file picker.\nSide effects: Adds the chosen file to linked documents and notifies listeners.\nFails when: Throws CommandRefusal with code HUMAN_REQUIRED if called by the agent, INPUT on unexpected fields, BUSY while undoing, or UNAVAILABLE if disabled.\nKeywords: import document file, upload doc to notes, pick document. Examples: "Import a document from my computer into Notes"; "Add a local file to linked documents".',
       input: emptyInput, risk: 'bulk',

@@ -1,4 +1,13 @@
 export const viewsEs = {
+  'The range is outside the workbook.': 'El intervalo está fuera del libro.',
+  'Choose an existing worksheet.': 'Elige una hoja existente.',
+  'Keep at least one row and one column.': 'Conserva al menos una fila y una columna.',
+  'This deletion would move or remove chart data.': 'Esta eliminación movería o borraría datos del gráfico.',
+  'The sheet could not apply this deletion.': 'No se pudo aplicar esta eliminación en la hoja.',
+  'Choose at least one font setting.': 'Elige al menos un ajuste de fuente.',
+  'Choose two or more unmerged cells.': 'Elige dos o más celdas sin combinar.',
+  'Only the top left cell may contain data.': 'Solo la celda superior izquierda puede contener datos.',
+  'The sheet could not merge these cells.': 'No se pudieron combinar estas celdas en la hoja.',
   'The Jini Playground page is missing.': 'Falta la página de la zona de pruebas de Jini.',
   'Loading Playground…': 'Cargando la zona de pruebas…',
   'Could not load saved visualizations.': 'No se pudieron cargar las visualizaciones guardadas.',

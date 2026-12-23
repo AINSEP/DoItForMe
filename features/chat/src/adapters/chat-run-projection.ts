@@ -1,8 +1,12 @@
-import { askChoiceToolId, choiceUriPrefix, redactSecrets } from '@difm/contracts';
+import { askChoiceToolId, choiceUriPrefix, geminiToolsSetupCode, redactSecrets } from '@difm/contracts';
 import { parseUIResource } from '@jini-ai/protocol/mcp-ui';
 import { viewRevisionPath } from '@difm/contracts';
 import { secretCard } from '@difm/contracts';
+import { describeFailureCause } from './chat-failure-causes.ts';
 import type { RunEndPayload, RunProtocolEvent } from '@jini-ai/protocol';
+import { classifyAgentServiceFailure } from '@jini-ai/agent-runtime';
+import { terminalReasonNotice } from '@jini-ai/chat/core/run-events';
+import { failureCopy, nativeToolApprovalText } from '../core/run-failure-i18n.js';
 import type { ChatReplyEvent, ChatSurfaceEvent } from '@difm/contracts';
 import { credentialCardDirective } from '@difm/contracts';
 
@@ -10,7 +14,8 @@ type Status = NonNullable<RunEndPayload['status']>;
 export type Reply = { content: string; events: ChatReplyEvent[]; status: Status; credentialRequest?: string };
 type Event = Pick<Extract<RunProtocolEvent, { kind: 'agent' }>, 'kind' | 'payload'>
   | Pick<Extract<RunProtocolEvent, { kind: 'error' }>, 'kind' | 'payload'>;
-type Publish = (event: { kind: 'text'; text: string } | ChatSurfaceEvent) => void;
+type StatusNotice = Extract<ChatReplyEvent, { kind: 'status' }>;
+type Publish = (event: { kind: 'text'; text: string } | StatusNotice | ChatSurfaceEvent) => void;
 
 const textAuthStarts = ['not logged in', 'please run /login', 'authentication required'];
 const authError = /\b(?:not logged in|please run \/login|unauthorized|authentication (?:failed|required|error)|(?:invalid|missing) api key|incorrect api key|(?:status(?: code)?[ :]+|http\s+)401)\b/i;
@@ -60,14 +65,58 @@ function forcedFailure({ forced, status, error, text, eventCount }: {
   return forced && status === 'succeeded' && (Boolean(error) || (!text.trim() && eventCount === 0));
 }
 
-function replyFailure({ agentId, auth, error }: { agentId: string; auth: boolean; error: string }) {
-  if (auth) return signIn[agentId] ?? anySignIn;
-  return error.trim() || 'The assistant could not finish the reply. You can retry your message.';
+const codeNotices: ReadonlyMap<string, string> = new Map([
+  ['EXPIRED', failureCopy.expired],
+  ['NATIVE_TOOL_POLICY_UNSUPPORTED', failureCopy.unsupported],
+  ['RATE_LIMITED', failureCopy.limit],
+  ['UPSTREAM_UNAVAILABLE', failureCopy.unavailable],
+]);
+
+/** Failures that are part of normal use, so they need no local diagnostic. */
+export function describeExpectedChatFailure({ code, details, message }: { code?: string; details?: unknown; message: string }) {
+  if (code === 'NATIVE_TOOL_APPROVAL_REQUIRED') return nativeToolApprovalText(details);
+  return codeNotices.get(code ?? '') ?? codeNotices.get(classifyAgentServiceFailure({ text: message }) ?? '');
+}
+
+export function describeChatRunFailure(failure: { code?: string; details?: unknown; message: string }) {
+  return describeExpectedChatFailure(failure) ?? describeFailureCause(failure);
+}
+
+function errorField(error: Error, field: 'code' | 'details') {
+  return field in error ? (error as Error & Partial<Record<'code' | 'details', unknown>>)[field] : undefined;
+}
+
+/** The daemon can reject before the desktop attaches a stream. Use its structured error when present. */
+export function describeChatLaunchFailure(error: unknown, agentId: string) {
+  if (!(error instanceof Error)) return failureCopy.start;
+  const code = String(errorField(error, 'code') ?? '');
+  if (code === geminiToolsSetupCode) return error.message;
+  const notice = describeChatRunFailure({ code, details: errorField(error, 'details'), message: error.message });
+  if (notice) return notice;
+  if (authCodes.has(code) || authError.test(error.message)) return signIn[agentId] ?? anySignIn;
+  return failureCopy.start;
+}
+
+function terminalFailure({ agentId, auth, notice }: { agentId: string; auth: boolean; notice?: string }): ChatReplyEvent {
+  const label = auth ? signIn[agentId] ?? anySignIn : notice ?? failureCopy.generic;
+  return { kind: 'status', code: 'run_terminal', label };
 }
 
 function persistentSurface(event: ChatSurfaceEvent) {
   const body = event.data as { updateDataModel?: { path?: string } } | null;
   return event.name !== 'a2ui' || body?.updateDataModel?.path !== viewRevisionPath;
+}
+
+/** The run reports a reply cut off at its step limit as succeeded, so say it was cut off. */
+function stepLimited(reply: Reply, { reason, push }: { reason?: string; push?: Publish }): Reply {
+  const label = failureCopy.stepLimit;
+  const stopped = reply.status === 'succeeded' && terminalReasonNotice({ reason: reason ?? '', notice: { kind: 'status', label } });
+  if (!stopped) return reply;
+  const notice: StatusNotice = { kind: 'status', code: 'max_tool_turns', label };
+  const text = reply.content ? '\n\n' + label : label;
+  push?.({ kind: 'text', text });
+  push?.(notice);
+  return { ...reply, content: reply.content + text, events: [...reply.events, notice] };
 }
 
 function couldBeCredentialDirective(text: string) {
@@ -85,6 +134,8 @@ function credentialReply({ held, events, status }: { held: string; events: ChatR
 export function createChatRunProjection({ agentId, push, allowCredentialDirective }: { agentId: string; push?: Publish; allowCredentialDirective?: boolean }) {
   let [content, held, error] = ['', '', ''];
   let needsSignIn = false;
+  let failureMessage: string | undefined;
+  let endReason: string | undefined;
   const events: ChatReplyEvent[] = [];
   const choiceCalls = new Map<string, boolean>();
   const text = ({ delta }: { delta: string }) => {
@@ -104,7 +155,9 @@ export function createChatRunProjection({ agentId, push, allowCredentialDirectiv
   };
   const recordError = (payload: Extract<Event, { kind: 'error' }>['payload']) => {
     error ||= payload.message;
-    needsSignIn ||= authCodes.has(payload.error?.code ?? '') || authError.test(payload.message);
+    const code = payload.error?.code ?? payload.failure?.code;
+    failureMessage ??= describeChatRunFailure({ code, details: payload.error?.details, message: payload.message });
+    needsSignIn ||= authCodes.has(code ?? '') || authError.test(payload.message);
   };
   const accept = ({ kind, payload }: Event) => {
     if (kind === 'error') recordError(payload);
@@ -116,16 +169,17 @@ export function createChatRunProjection({ agentId, push, allowCredentialDirectiv
       push?.(surface);
     }
   };
-  const finish = ({ status, forced = false }: { status?: Status; forced?: boolean }): Reply => {
+  const finish = ({ status, forced = false, notice }: { status?: Status; forced?: boolean; notice?: string }): Reply => {
     const card = allowCredentialDirective && credentialReply({ held, events, status });
-    if (!card && forcedFailure({ forced, status, error, text: content + held, eventCount: events.length })) status = 'failed';
-    const auth = signInRequired({ status, explicit: needsSignIn, text: held });
+    if (!card && forcedFailure({ forced, status, error: notice ?? error, text: content + held, eventCount: events.length })) status = 'failed';
+    const auth = signInRequired({ status, explicit: needsSignIn && !failureMessage, text: held });
     // Keep directives private even on failure, while still recording the terminal reason.
-    if (status === 'failed') events.push({ kind: 'status', code: 'run_terminal', label: redactSecrets({ input: replyFailure({ agentId, auth, error }) }) });
+    if (status === 'failed') events.push(terminalFailure({ agentId, auth, notice: failureMessage ?? notice }));
     if (card) return card;
-    return finalText({ content, held, auth, push, status, events });
+    return stepLimited(finalText({ content, held, auth, push, status, events }), { reason: endReason, push });
   };
-  return { accept, awaitingChoice: () => [...choiceCalls.values()].includes(true), finish };
+  const noteEnd = ({ reason }: Pick<RunEndPayload, 'reason'>) => { endReason = reason; };
+  return { accept, noteEnd, awaitingChoice: () => [...choiceCalls.values()].includes(true), finish };
 }
 
 function finalText({ content, held, auth, push, status, events }: {

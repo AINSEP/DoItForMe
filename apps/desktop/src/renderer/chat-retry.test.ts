@@ -29,6 +29,6 @@ it('Retry after a finished tool reports it instead of asking for it again', asyn
   ] }]);
   assert.notEqual(sent?.text, asked.content);
   assert.match(sent?.text ?? '', /Do not run finished steps again/);
-  assert.match(sent?.text ?? '', /Finished steps: mail_send/);
+  assert.match(sent?.text ?? '', /Finished steps: Mail Send/);
   assert.equal(sent?.agentId, 'codex');
 });

@@ -4,6 +4,7 @@ import type { AutoPluginTurn } from './composition/bridges/extensions-adapters.t
 
 export type DesktopRunScope = ScopedCommandContext & {
   resumeSessionId?: string;
+  skillGroupFromComposer?: boolean;
   reportProgress?: (message: string) => void;
   pdfFileIds?: readonly string[];
   surfaces?: readonly SurfaceSnapshot[];

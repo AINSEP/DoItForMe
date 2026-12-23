@@ -8,14 +8,8 @@ type Direction = 'undo' | 'redo';
 export type CanvasChange = 'add' | 'move' | 'remove' | 'restore' | 'edit';
 export type CanvasHistoryResult = { status: 'undone' | 'redone' | 'empty' | 'changed'; change?: string; message?: string };
 
-/** Declared by name: the inferred type would expand a @jini-ai/core type that package does not export. */
-export interface CanvasHistory {
-  record(label: CanvasChange, undo: Apply, redo: Apply): Step;
-  latest(): Step | undefined;
-  take(step: Step, direction: Direction): void;
-  undo(): Promise<CanvasHistoryResult>;
-  redo(): Promise<CanvasHistoryResult>;
-}
+/** Inference is safe because Jini now exports the command history identity used by a step. */
+export type CanvasHistory = ReturnType<typeof createCanvasHistory>;
 
 const done = { undo: 'undone', redo: 'redone' } as const;
 
@@ -23,7 +17,7 @@ const done = { undo: 'undone', redo: 'redone' } as const;
  * One undo and redo history for the canvas, shared by the user and the assistant.
  * It holds closures, so it lasts as long as the app is open and nothing new is stored.
  */
-export function createCanvasHistory(newId: () => string): CanvasHistory {
+export function createCanvasHistory(newId: () => string) {
   let history: CommandHistory<Apply> = { past: [], future: [] };
   let checkpoint = 0;
   const set = (next: CommandHistory<Apply>) => { history = next; checkpoint += 1; };

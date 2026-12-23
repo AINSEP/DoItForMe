@@ -959,22 +959,6 @@
       "checks": [{"type":"endsOn","page":"settings","tab":"action-modes"}]
     },
     {
-      "id": "nav-matrix-settings-tab-instructions-main",
-      "title": "Show me the assistant instructions in Settings.",
-      "route": "dashboard",
-      "surface": "main",
-      "turns": [{"say":"Show me the assistant instructions in Settings."}],
-      "checks": [{"type":"endsOn","page":"settings","tab":"instructions"}]
-    },
-    {
-      "id": "nav-matrix-settings-tab-instructions-dock",
-      "title": "Show me the assistant instructions in Settings.",
-      "route": "dashboard",
-      "surface": "dock",
-      "turns": [{"say":"Show me the assistant instructions in Settings."}],
-      "checks": [{"type":"endsOn","page":"settings","tab":"instructions"}]
-    },
-    {
       "id": "nav-matrix-settings-tab-messaging-main",
       "title": "Show me the phone messaging settings.",
       "route": "dashboard",
@@ -1021,22 +1005,6 @@
       "surface": "dock",
       "turns": [{"say":"Show me language settings."}],
       "checks": [{"type":"endsOn","page":"settings","tab":"language"}]
-    },
-    {
-      "id": "nav-matrix-settings-tab-memory-main",
-      "title": "Show me memory settings.",
-      "route": "dashboard",
-      "surface": "main",
-      "turns": [{"say":"Show me memory settings."}],
-      "checks": [{"type":"endsOn","page":"settings","tab":"memory"}]
-    },
-    {
-      "id": "nav-matrix-settings-tab-memory-dock",
-      "title": "Show me memory settings.",
-      "route": "dashboard",
-      "surface": "dock",
-      "turns": [{"say":"Show me memory settings."}],
-      "checks": [{"type":"endsOn","page":"settings","tab":"memory"}]
     },
     {
       "id": "nav-matrix-settings-tab-workspace-main",

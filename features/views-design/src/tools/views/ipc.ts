@@ -1,4 +1,4 @@
-import { CommandRefusal } from '@difm/commands';
+import { agentDestructive, CommandRefusal, revisionBinding, trashReview } from '@difm/commands';
 import type { embeddedCommand } from '@difm/contracts';
 import { z } from 'zod';
 import { recordValues } from '@difm/contracts';
@@ -158,8 +158,10 @@ export function registerViewCommands({ registry, saveExport, ...ports }: Registr
       apply: (request) => { if (nativeViewRequest(request) && request.type !== 'office') return dispatchView(ports, request); } }));
   }
   const remove = z.strictObject({ id: z.uuid(), revision: z.number().int().positive() });
-  registry.register(command({ output: jsonOutput, id: 'view.delete', description: 'Move a saved view or pinned custom page to Trash.\nUse when: Deleting a saved view by its UUID and current revision so it moves to Trash.\nDon\'t use when: Restoring a view from Trash, duplicating, or reordering a page in chat — use page.manage instead; permanently emptying Trash — use trash tools instead.\nArguments: Required id (UUID from view.list or page.list) and revision (positive integer matching the current revision).\nReturns: Undefined/null on success.\nSide effects: Moves the saved view to Trash and emits a view-store change notification. Does not permanently delete it (recoverable from Trash).\nFails when: Throws CommandRefusal with code INPUT on invalid id/revision; Error if the view is unavailable or unsaved; StaleInverseError if revision does not match; BUSY while undoing; UNAVAILABLE if disabled.\nKeywords: delete view, trash saved page, remove custom page. Examples: "Delete my old dashboard view"; "Send that saved view to the trash".',
-    input: remove, risk: 'local-reversible',
+  registry.register(command({ output: jsonOutput, id: 'view.delete', description: 'Move a saved view or pinned custom page to Trash.\nUse when: Deleting a saved view by its UUID and current revision so it moves to Trash.\nDon\'t use when: Restoring a view from Trash, duplicating, or reordering a page in chat — use page.manage instead; permanently emptying Trash — use trash tools instead.\nArguments: Required id (UUID from view.list or page.list) and revision (positive integer matching the current revision).\nReturns: Undefined/null on success.\nSide effects: Moves the saved view to Trash and emits a view-store change notification. Does not permanently delete it (recoverable from Trash). Assistant calls ask the owner for approval first.\nFails when: Throws CommandRefusal with code INPUT on invalid id/revision; Error if the view is unavailable or unsaved; StaleInverseError if revision does not match; BUSY while undoing; UNAVAILABLE if disabled.\nKeywords: delete view, trash saved page, remove custom page. Examples: "Delete my old dashboard view"; "Send that saved view to the trash".',
+    input: remove, risk: 'local-reversible', riskFor: agentDestructive,
+    approvalBinding: revisionBinding('1', 'view.delete', remove, ({ id }) => JSON.stringify(ports.store.get({ id }).view.revision)),
+    approval: ({ id }) => trashReview('page', ports.store.get({ id }).view.spec.title),
     apply: (input, caller) => { ports.store.trash(input, true, caller); } }));
 }
 

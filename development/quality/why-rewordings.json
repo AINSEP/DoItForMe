@@ -38,5 +38,45 @@
     "file": "features/documents/src/adapters/slides/render.ts",
     "from": "node esm and the explicit ts loader expose the same package through different interop wrappers.",
     "to": "the shared powerpoint writer absorbs the interop difference between node esm and the explicit ts loader."
+  },
+  {
+    "file": "packages/editor/src/simple-controls.tsx",
+    "from": "preserve the read failure if cancelling an already-failed stream also rejects.",
+    "to": "the app reads the image and keeps the first failure, so this file has no stream left to cancel."
+  },
+  {
+    "file": "features/admin/src/adapters/canvas-history.ts",
+    "from": "declared by name: the inferred type would expand a @jini-ai/core type that package does not export.",
+    "to": "inference is safe because jini now exports the command history identity used by a step."
+  },
+  {
+    "file": "apps/desktop/src/main/commands/catalog.ts",
+    "from": "the stock refresher watches jini-owned registries, not difm's revision callback.",
+    "to": "the host revision covers the command registry, installed plugin tools and search vocabulary."
+  },
+  {
+    "file": "features/chat/src/react/ChatQueue.tsx",
+    "from": "a retry resends an old turn, so only a fresh composer send is noted as typed.",
+    "to": "the app is sending this retry on the person's behalf, so it does not carry composer origin."
+  },
+  {
+    "file": "apps/desktop/src/main/commands/service.ts",
+    "from": "the abort listener shares expire; only the deadline means nobody answered.",
+    "to": "only the deadline means nobody answered."
+  },
+  {
+    "file": "packages/commands/src/index.ts",
+    "from": "registry review only. the boolean approval port reports expiry as a decline.",
+    "to": "decision for the registry review, when one was requested."
+  },
+  {
+    "file": "evals/lib/app-session.mjs",
+    "from": "a fresh data dir scans the installed engines on start; wait until claude code or codex is listed.",
+    "to": "a fresh data dir scans the installed engines on start; wait until the selected engine is listed."
+  },
+  {
+    "file": "evals/lib/demo/cloud-engine.mjs",
+    "from": "observe the actual advertised human-only boundary. do not click retry on behalf of the assistant or substitute a fresh scheduler run.",
+    "to": "a reminder retry is the assistant's own schedule.retrydelivery call. the fixture never clicks retry for the assistant or substitutes a fresh scheduler run."
   }
 ]

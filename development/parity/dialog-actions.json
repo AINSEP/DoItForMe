@@ -1,5 +1,11 @@
 {
   "dialogs": {
+    "dialog features/extensions/src/react/skills/SkillGroups.tsx#GroupEditor": {
+      "tools": ["skill.group.list", "skill.group.save"]
+    },
+    "dialog features/extensions/src/react/skills/SkillGroups.tsx#GroupDelete": {
+      "tools": ["skill.group.delete"]
+    },
     "dialog apps/desktop/src/renderer/components/CommandPrompts.tsx#DefaultApproval": {
       "reason": "human-decision",
       "note": "The owner answers an approval request here."

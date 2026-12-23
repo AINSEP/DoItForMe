@@ -19,7 +19,7 @@ export function readTaskProgress({ id, tasks }: { id: string; tasks: TaskService
   const type = tasks.typeFor({ id, actor: 'agent' });
   const drafts = artifacts.slice(-6).map(({ id, kind, state, content }) => ({ id, kind, state, content: content.slice(0, 2_000) }));
   const fields = Object.fromEntries(Object.entries(task.fields).map(([key, value]) => [key, value.slice(0, type.fields.some((field) => field.key === key && field.multiline) ? 4_000 : 800)]));
-  return { task: { ...task, fields }, type, steps, drafts };
+  return { task: { ...tasks.forActor({ task, actor: 'agent' }), fields }, type, steps, drafts };
 }
 
 export function taskPlaybook({ pluginId, packages }: { pluginId: string; packages: TaskPlugins }) {

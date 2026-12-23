@@ -47,6 +47,7 @@ function useEditorUi(bridge: ViewsBridge) {
     onChanged: (listener) => bridge.onChanged({ listener }),
     onNotesChanged: (listener) => notes?.onChanged({ listener }),
     reportSelection: (error) => { console.warn('Could not update the editor selection.', error instanceof Error ? error.name : typeof error); },
+    readImageUrl: (url) => invoke('doc.insert_image', { local: { url } }),
     exportFile: (input) => invoke('office.export', input),
     download: downloadOfficeFile,
     registerLiveDocument, focusDocument: focusAssistantDocument, selectObject: selectAssistantObject,

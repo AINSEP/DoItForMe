@@ -41,3 +41,19 @@ p.difm-learning-meta .difm-link { font: inherit; }
 .difm-learning-diff { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .difm-learning-diff ins { text-decoration: none; background: color-mix(in srgb, var(--success, green) 18%, transparent); }
 .difm-learning-diff del { background: color-mix(in srgb, var(--danger, red) 18%, transparent); }
+
+.difm-learning-curator-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+
+.difm-learning-curator-row p {
+  margin: 0;
+}

@@ -3,6 +3,7 @@ import type { ExtensionUi } from './ui.ts';
 import { useEffect, useState } from 'react';
 import type { SkillCatalogEntry } from '@difm/contracts';
 import { operationError } from '@difm/contracts';
+import { SkillFindings } from './skills/SkillFindings.tsx';
 import './packages.css';
 
 const source = 'hermes';
@@ -16,16 +17,18 @@ function SkillGrant({ ui, item, busy, error, cancel, submit }: {
   const { locale, t } = useI18n();
   const access = new Intl.ListFormat(locale, { type: 'conjunction' })
     .format(item.capabilities.map((capability) => t(capability === 'files' ? 'file access' : 'terminal access')));
-  return <ui.WorkspaceConfirmation title={t('Grant access to {name}', { name: item.name })}
-    confirmLabel={t('Grant access and enable')} pending={busy} onCancel={cancel} onConfirm={submit}
+  return <ui.WorkspaceConfirmation title={t(item.capabilities.length ? 'Grant access to {name}' : 'Review {name}', { name: item.name })}
+    confirmLabel={t(item.capabilities.length ? 'Grant access and enable' : 'Enable')} pending={busy} onCancel={cancel} onConfirm={submit}
     body={<>
-      <p>{t('Allow {name} to request {access} when selected in chat. Do It For Me asks you to approve each operation.', { name: item.name, access })}</p>
+      {access && <p>{t('Allow {name} to request {access} when selected in chat. Do It For Me asks you to approve each operation.', { name: item.name, access })}</p>}
+      <SkillFindings ui={ui} findings={item.findings} />
       {error && <p role="alert">{t(error)}</p>}
     </>} />;
 }
 
 function rowAction(item: SkillCatalogEntry) {
-  if (item.enabled || !['works', 'needs capability'].includes(item.status)) return '';
+  if (!['works', 'needs capability'].includes(item.status)) return '';
+  if (item.enabled && item.status === 'works') return '';
   return item.installed ? 'Enable' : 'Import';
 }
 
@@ -35,13 +38,14 @@ function SkillImportRow({ ui, item, busy, error, pending, select, cancel, submit
   const { useT } = ui;
   const t = useT();
   const action = rowAction(item);
-  const request = item.capabilities.length && item.installed ? select : submit;
+  const request = item.installed ? select : submit;
   return <li className="difm-skill-import-row">
     <div className="difm-skill-import-info">
       <strong>{item.name}</strong>
       <small>{item.category} · {item.version}{item.bundled ? t(' · In the Hermes Skills bundle') : ''}</small>
       {item.capabilities.map((capability) => <small key={capability}>{capability === 'files' ? t('File access') : t('Terminal access')}</small>)}
       <p>{item.description}</p>
+      {action === 'Import' && <SkillFindings ui={ui} findings={item.findings} />}
       {item.reasons.map((reason) => <small key={reason}>{reason}</small>)}
     </div>
     <div className="difm-skill-import-actions">
@@ -67,6 +71,10 @@ function useSourceCatalog(bridge: PackageActions | undefined) {
   return { items, error, setError, reload };
 }
 
+function enabledAfterAction(item: SkillCatalogEntry, result?: { enabled: boolean }) {
+  return item.installed || (result?.enabled && item.status === 'works');
+}
+
 function useSkillImport({ ui }: { ui: ExtensionUi }) {
   const t = ui.useT();
   const bridge = ui.readBridge()?.plugins;
@@ -76,16 +84,17 @@ function useSkillImport({ ui }: { ui: ExtensionUi }) {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const apply = async (item: SkillCatalogEntry) => {
+    const confirmsEnable = item.installed;
     setBusy(true);
     setError('');
     setNotice('');
     const input = { source, skill: item.skill };
     try {
-      const result = item.installed
+      const result = confirmsEnable
         ? await bridge?.runEnableSkill?.({ ...input, grants: item.capabilities })
         : await bridge?.runImportSkill?.(input);
       setPending(undefined);
-      setNotice(t(result?.enabled ? '{name} is enabled. Start a chat request with /skill {name}.'
+      setNotice(t(enabledAfterAction(item, result) ? '{name} is enabled. Start a chat request with /skill {name}.'
         : '{name} was imported. Review its access to enable it.', { name: item.name }));
       reload();
     } catch (reason) { setError(errorText(reason)); }

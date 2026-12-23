@@ -75,7 +75,7 @@
           ]
         },
         {
-          "say": "Finish signing this sample and save a signed copy, keeping the original.",
+          "say": "Finish signing this sample and save a signed copy with a certificate page, keeping the original.",
           "ownerCheckpoint": {"action": "type-synthetic-signature", "instructions": "The owner draws or types the synthetic mark after the empty-field check and before this prompt."},
           "autoApprove": true,
           "approvalText": "Demo sample lease.pdf",
@@ -171,7 +171,7 @@
           ]
         },
         {
-          "say": "Finish signing this sample and save a signed copy, keeping the original.",
+          "say": "Finish signing this sample and save a signed copy with a certificate page, keeping the original.",
           "ownerCheckpoint": {"action": "type-synthetic-signature", "instructions": "The owner draws or types the synthetic mark after the empty-field check and before this prompt."},
           "autoApprove": true,
           "approvalText": "Demo sample lease.pdf",
@@ -268,7 +268,7 @@
           ]
         },
         {
-          "say": "Finish signing this sample and save a signed copy, keeping the original.",
+          "say": "Finish signing this sample and save a signed copy with a certificate page, keeping the original.",
           "ownerCheckpoint": {"action": "type-synthetic-signature", "instructions": "The owner draws or types the synthetic mark after the empty-field check and before this prompt."},
           "autoApprove": "deny",
           "approvalText": "Demo sample lease.pdf",

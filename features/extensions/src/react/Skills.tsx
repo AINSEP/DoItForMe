@@ -2,6 +2,7 @@ import type { ExtensionUi } from './ui.ts';
 import type { InstalledPackage } from '@difm/contracts';
 import { Icon } from '@jini-ai/ui';
 import { SkillImport } from './SkillImport.tsx';
+import { SkillGroups } from './skills/SkillGroups.tsx';
 import { SkillLearning } from './skills/SkillLearning.tsx';
 import { useInstalledPackages } from './PackageList.tsx';
 
@@ -38,6 +39,7 @@ function SkillInventory({ ui }: { ui: ExtensionUi }) {
   // An old ?tab=add address names no tab here and therefore opens Skills, where this is.
   return <>
     <a className="difm-button difm-skill-add" href={`#${addPlugin}`}><ui.Glyph name="add-line" />{t('Add a skill')}</a>
+    {ui.skillGroups && <SkillGroups ui={ui} actions={ui.skillGroups} />}
     {bridge && <SkillLearning ui={ui} bridge={bridge} />}<InstalledSkills ui={ui} />
   </>;
 }
