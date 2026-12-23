@@ -4,7 +4,7 @@ import { code, finding, fingerprint, locate, nonproduction, parseSource, readSou
 const vague = /^(?:something went wrong|unknown error|(?:an? )?(?:unexpected|unknown) error (?:has )?occurred|(?:the )?(?:request|operation|action) failed|(?:the )?local difm request failed)[.!…]?$/iu;
 const copyKeys = new Set(['error', 'message', 'detail', 'reason']);
 const copySinks = /^(?:set(?:Error|Failure|Status)\w*|fail|error|warn)$/u;
-const trustedCall = /^(?:catalog\w*|\w*Reporter|reporter|describeFailure|recordFailureCopy|recordFailureReference|describeActionFailureCopy|priorFailure|sendFailure|dispatch|\w*\.reporter\.(?:record|describe)|reporter\.(?:record|describe))$/u;
+const trustedCall = /^(?:catalog\w*|\w*Reporter|reporter|recordFailureCopy|recordFailureReference|describeActionFailureCopy|priorFailure|sendFailure|dispatch|\w*\.reporter\.(?:record|describe)|reporter\.(?:record|describe))$/u;
 
 export function errorSource(file) {
   return code.test(file) && !nonproduction.test(file);
@@ -40,13 +40,25 @@ function calleeLabel(node) {
   return ts.isPropertyAccessExpression(node) ? node.name.text : ts.isIdentifier(node) ? node.text : '';
 }
 
-function contractCalls(ast) {
+function trustedImports(ast) {
+  const approved = (node) => {
+    if (node.moduleSpecifier.text === '@difm/contracts') return ['operationError', 'redactError', 'redactSecrets'];
+    if (ast.fileName.startsWith('features/secrets-vault/src/react/') && /^(?:\.\.?\/)+failure\.ts$/u.test(node.moduleSpecifier.text)) {
+      return ['describeFailure'];
+    }
+    if (ast.fileName.startsWith('features/chat/src/react/audio/') && node.moduleSpecifier.text === '../failures.js') {
+      return ['describeFailure'];
+    }
+    return [];
+  };
   const imports = ast.statements.filter((node) => ts.isImportDeclaration(node) &&
-    node.moduleSpecifier.text === '@difm/contracts' && !node.importClause?.isTypeOnly);
-  const names = imports.flatMap(({ importClause }) => {
-    const bindings = importClause?.namedBindings;
-    return bindings && ts.isNamedImports(bindings) ? [...bindings.elements] : [];
-  }).filter((item) => !item.isTypeOnly && ['operationError', 'redactError', 'redactSecrets'].includes((item.propertyName ?? item.name).text));
+    !node.importClause?.isTypeOnly);
+  const names = imports.flatMap((node) => {
+    const bindings = node.importClause?.namedBindings;
+    if (!bindings || !ts.isNamedImports(bindings)) return [];
+    const exports = approved(node);
+    return bindings.elements.filter((item) => !item.isTypeOnly && exports.includes((item.propertyName ?? item.name).text));
+  });
   if (!names.length) return () => false;
   const options = { noLib: true, noResolve: true };
   const host = { ...ts.createCompilerHost(options), getSourceFile: () => ast };
@@ -95,7 +107,7 @@ function promiseCatch(node) {
 export function scanErrorSource(file, source) {
   const ast = parseSource(file, source);
   const rows = [];
-  const contractCall = contractCalls(ast);
+  const contractCall = trustedImports(ast);
   const emit = (rule, node, message) => {
     const symbol = symbolAt(node);
     const key = `${symbol.length <= 120 ? symbol : fingerprint(symbol)}:${fingerprint(node.getText(ast))}`;

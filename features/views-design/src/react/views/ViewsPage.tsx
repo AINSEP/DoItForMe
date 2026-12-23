@@ -1,6 +1,6 @@
+import { operationError } from '@difm/contracts';
 import { useId, useState, type ComponentType, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { viewHash, viewIdFromHash, type PersistedView, type ViewDraft, type ViewSummary, type ViewTarget, type ViewsBridge } from '@difm/contracts';
-import { describeError } from '../../core/errors.ts';
 import { TemplateUpgrade } from './TemplateUpgrade.tsx';
 import { viewSamples } from '../../core/views/samples.ts';
 import type { Translate } from '../types.ts';
@@ -58,7 +58,7 @@ function ViewWorkspace({ bridge, id, ui, back }: { bridge: ViewsBridge; id: stri
     setWorking(true);
     report('');
     try { setView(await perform()); }
-    catch (problem) { report(describeError(problem, 'Could not update the view.')); }
+    catch (problem) { report(operationError({ error: problem, fallback: 'Could not update the view.' })); }
     finally { setWorking(false); }
   };
   if (view.trashed) return <TrashedPage ui={ui} view={view} status={status} working={working}
@@ -71,7 +71,7 @@ function ViewWorkspace({ bridge, id, ui, back }: { bridge: ViewsBridge; id: stri
       save={() => void change(() => commands.save(target))}
       download={() => {
         report('');
-        void commands.download(target).catch((problem) => report(describeError(problem, 'Could not export the page.')));
+        void commands.download(target).catch((problem) => report(operationError({ error: problem, fallback: 'Could not export the page.' })));
       }} />} />
     {status && <p role="alert">{t(status)}</p>}
     {!view.saved && <p className="difm-views-hint" role="note">{t('This is an unsaved copy. Change it with Edit canvas, then Save to Views to keep it.')}</p>}
@@ -142,7 +142,7 @@ function SavedViews({ views, error, ui }: { views: ViewSummary[]; error: string;
     setBusy(true);
     report('');
     try { setTrashed(await perform()); }
-    catch (problem) { report(describeError(problem, 'Could not update the view.')); }
+    catch (problem) { report(operationError({ error: problem, fallback: 'Could not update the view.' })); }
     finally { setBusy(false); }
   };
   return <div className="difm-views-saved">
@@ -170,7 +170,7 @@ function ViewSamples({ ui }: { ui: ViewsUi }) {
     setLoading(sample);
     report('');
     try { location.hash = draftHash((await commands.loadSample(sample)).id); }
-    catch (problem) { report(describeError(problem, 'Could not copy this sample.')); }
+    catch (problem) { report(operationError({ error: problem, fallback: 'Could not copy this sample.' })); }
     finally { setLoading(''); }
   };
   return <div className="difm-views-samples">

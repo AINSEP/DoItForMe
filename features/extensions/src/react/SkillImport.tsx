@@ -8,8 +8,6 @@ import './packages.css';
 
 const source = 'hermes';
 
-const errorText = (error: unknown) => operationError({ error, fallback: 'The skill request failed.' });
-
 function SkillGrant({ ui, item, busy, error, cancel, submit }: {
   item: SkillCatalogEntry; busy: boolean; error: string; cancel: () => void; submit: () => void;
 } & { ui: ExtensionUi }) {
@@ -64,7 +62,7 @@ function useSourceCatalog(bridge: PackageActions | undefined) {
   useEffect(() => {
     let current = true;
     bridge?.runSkillCatalog?.({ source }).then((catalog) => { if (current) setItems(catalog); },
-      (reason) => { if (current) setError(errorText(reason)); });
+      (reason) => { if (current) setError(operationError({ error: reason, fallback: 'The skill request failed.' })); });
     return () => { current = false; };
   }, [bridge, revision]);
   useEffect(() => bridge?.onChanged?.({ listener: () => refresh((current) => current + 1) }), [bridge]);
