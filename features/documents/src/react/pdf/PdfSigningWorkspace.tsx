@@ -1,6 +1,6 @@
 import type { DocumentsUi } from '../ports.js';
 import type { Translate } from '../ports.js';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { pdfSigningLabels, type PdfSignatureAppearance, type PdfSigningField, type PdfSigningKind, type PdfSigningRect, type PdfSigningSuggestion, type PdfValue } from '@difm/pdf';
 import type { PdfBridge } from '@difm/contracts';
 import { pdfsHash } from '@difm/contracts';
@@ -91,8 +91,24 @@ type WorkspaceProps = {
   children: (navigation: PdfViewerNavigation, tools: SigningSheetContent) => ReactNode;
 };
 
-function useSigningWorkspace(ui: DocumentsUi, { bridge, id, values, view }: Omit<WorkspaceProps, 'children' | 'form'>) {
+function useSigningPopup(view: PdfView, clearError: () => void) {
   const [popup, setPopup] = useState<Popup>();
+  const opener = useRef<HTMLElement>(null);
+  const open = (next?: Popup) => {
+    clearError();
+    if (next?.kind === 'edit') {
+      if (popup?.kind !== 'edit') opener.current = document.activeElement as HTMLElement | null;
+      view.change({ panel: 'fields', panelOpen: true, focusedFieldId: next.fieldId });
+    } else if (popup?.kind === 'edit') {
+      opener.current?.focus();
+      opener.current = null;
+    }
+    setPopup(next);
+  };
+  return { popup, open };
+}
+
+function useSigningWorkspace(ui: DocumentsUi, { bridge, id, values, view }: Omit<WorkspaceProps, 'children' | 'form'>) {
   const [notice, setNotice] = useState('');
   const [removedId, setRemovedId] = useState<string>();
   const signing = useSigningState(ui, bridge, id, true);
@@ -106,7 +122,7 @@ function useSigningWorkspace(ui: DocumentsUi, { bridge, id, values, view }: Omit
   const placement = usePlacement({ update: signing.update, page, signer });
   const review = useReview();
   const { busy, clearError } = signing;
-  const open = (dialog?: Popup) => { clearError(); setPopup(dialog); };
+  const { popup, open } = useSigningPopup(view, clearError);
   const pending = pendingForSigner(fields, signer);
   const firstId = pending[0]?.id;
   useEffect(() => {
@@ -233,7 +249,7 @@ function WorkspaceDialogs({ ui, workspace, appearances, includesFormEdits }: Dia
   const { useT } = ui;
   const t = useT();
   const { popup, open, fields, signing, finish } = workspace;
-  if (!popup) return null;
+  if (!popup || popup.kind === 'edit') return null;
   const base = dialogBase(workspace);
   if (popup.kind === 'finish') return <FinishSigning ui={ui} {...base} includesFormEdits={includesFormEdits} includeCertificate={Boolean(workspace.view.state.includeCertificate)} confirm={() => void finish()} />;
   if (popup.kind === 'forget') return <ForgetAppearance ui={ui} {...base} confirm={() => {
@@ -250,9 +266,21 @@ function WorkspaceDialogs({ ui, workspace, appearances, includesFormEdits }: Dia
   };
   const appearance = appearances.get(field.signer);
   if (popup.kind === 'apply' && needsAppearance(field, appearance)) return <AdoptAppearance ui={ui} workspace={workspace} appearances={appearances} field={field} />;
-  return popup.kind === 'edit' ? <EditSigningField ui={ui} {...base} field={field} change={(edit) => void change(edit)} />
-    : <ApplySigningField ui={ui} {...base} field={field} appearance={appearance}
-      apply={(edit) => void change(edit)} adopt={() => open({ kind: 'adopt', fieldId: field.id })} />;
+  return <ApplySigningField ui={ui} {...base} field={field} appearance={appearance}
+    apply={(edit) => void change(edit)} adopt={() => open({ kind: 'adopt', fieldId: field.id })} />;
+}
+
+function SigningFieldSettings({ ui, workspace }: { ui: DocumentsUi; workspace: Workspace }) {
+  const { fields, popup, signing, open, remove } = workspace;
+  const t = ui.useT();
+  if (popup?.kind !== 'edit' || workspace.view.state.panel !== 'fields') return null;
+  const field = fields.find(({ id }) => id === popup.fieldId);
+  if (!field) return <p role="status">{t('This field is no longer available.')}</p>;
+  const change = async (edit: PdfSigningChange) => {
+    if (edit.action === 'remove') { await remove(edit.fieldId); return; }
+    if (await signing.update(edit)) open();
+  };
+  return <EditSigningField key={field.id} ui={ui} {...dialogBase(workspace)} field={field} change={(edit) => void change(edit)} />;
 }
 
 function ProposalReview({ ui, workspace }: { workspace: Workspace } & { ui: DocumentsUi }) {
@@ -398,6 +426,7 @@ function SigningPanelContent({ ui, workspace, appearances, form }: Omit<DialogPr
   const { signing, notice, popup, draft, guided, pending, busy, review, placement, view } = workspace;
   const start = () => { review.close(); placement.setPlacement(undefined); workspace.setNotice(''); view.start(); };
   return <div className="difm-sign-panel-content">
+    <SigningFieldSettings ui={ui} workspace={workspace} />
     <PanelContent ui={ui} workspace={workspace} appearances={appearances} form={form} />
     {draft && !draft.signedCopy && !guided && pending.length > 0 && view.state.panel === 'sign' &&
       <button type="button" className="difm-button" onClick={start} disabled={busy}>{t('Start signing')}</button>}
@@ -447,7 +476,7 @@ export function PdfSigningWorkspace({ ui, useSigningWorkspaceHook = useSigningWo
       summary, content: <SigningPanelContent ui={ui} workspace={workspace} appearances={appearances} form={form} />,
     })}
     {signatureRequest ? <CreateRequestedSignature ui={ui} id={props.id} key={signatureRequest.requestId} request={signatureRequest} />
-      : workspace.popup && <WorkspaceDialogs ui={ui} key={workspace.popup.kind} workspace={workspace} appearances={appearances}
+      : workspace.popup && workspace.popup.kind !== 'edit' && <WorkspaceDialogs ui={ui} key={workspace.popup.kind} workspace={workspace} appearances={appearances}
         includesFormEdits={Object.keys(props.values).length > 0} />}
     {showError && <p className="difm-sign-message" role="alert">{t(workspace.signing.error)}</p>}
   </div>;

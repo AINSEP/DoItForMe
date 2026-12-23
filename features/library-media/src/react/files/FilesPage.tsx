@@ -4,7 +4,7 @@ import { useMemo, useRef, useState, type DragEvent } from 'react';
 import { RemixIcon as Glyph } from '@jini-ai/ui';
 import type { FileFolder, FilesSnapshot, FilesView } from '@difm/contracts/files';
 import { FilesBrowser } from './FilesBrowser.js';
-import { CardDialog, cardFileActions, type CardRequest } from './CardActions.js';
+import { CardDialog, InlineCardRename, cardFileActions, type CardRequest } from './CardActions.js';
 import { ItemPicker, ManageRow, NewFolder } from './FolderPanels.js';
 import { acceptFolderDrop, dropIntoFolder, uploadToFolder } from './folder-drag.js';
 import { directRows, folderPath, folderRow, itemRow, sortRows, type Row } from './files-model.js';
@@ -142,6 +142,10 @@ function FolderResults({ useTHook = useT, ui, state, title, inside, reveal }: { 
   const t = useTHook();
   const { filtering: { rows, globalSearch, searching, loading }, view: { preferences, update }, run, files, open, drop, edit } = state;
   const [card, setCard] = useState<CardRequest>();
+  const closeCard = () => {
+    setCard((current) => current === card ? undefined : current);
+    card?.opener?.focus();
+  };
   const cardActions = useMemo(() => cardFileActions(files.run), [files]);
   const error = state.error || state.filtering.error;
   if (error) return <p role="alert" className="difm-folders-message">{t(error)}</p>;
@@ -156,8 +160,10 @@ function FolderResults({ useTHook = useT, ui, state, title, inside, reveal }: { 
       if (row.type === 'folder') open(row.folder.id);
       else run(async () => { await files.run({ type: 'open', key: row.entry.key, folderId: row.entry.folderId }); });
     }}
-    manage={(row) => edit(row, document.activeElement as HTMLElement)} request={setCard} drop={drop} />
-    <CardDialog request={card} Dialog={ui.Dialog} t={t} close={() => setCard(undefined)} actions={{
+    manage={(row) => edit(row, document.activeElement as HTMLElement)} request={setCard} drop={drop}
+    renameFor={(row) => card?.mode === 'edit' && row.type === 'item' && row.entry.key === card.file.key
+      ? <InlineCardRename file={card.file} rename={cardActions.rename} close={closeCard} t={t} IconButton={ui.IconButton} /> : null} />
+    <CardDialog request={card} Dialog={ui.Dialog} t={t} close={closeCard} actions={{
       rename: cardActions.rename,
       trash: async (file) => { await cardActions.trash(file); run(async () => t('Moved {name} to Trash.', { name: file.name })); },
     }} />

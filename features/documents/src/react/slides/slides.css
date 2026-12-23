@@ -46,6 +46,9 @@
 }
 .difm-slide-toolbar-title > :first-child { margin-inline-end: var(--space-2); font-size: var(--text-sm); }
 .difm-slide-toolbar-title > span { color: var(--muted); }
+.difm-slide-inline-title { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); min-width: 0; }
+.difm-slide-inline-title input { min-width: 8ch; max-width: 100%; }
+.difm-slide-inline-title p { flex-basis: 100%; margin: 0; }
 .difm-slide-theme { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--fg-2); }
 .difm-slide-workspace {
   display: grid; grid-template-columns: minmax(112px, 154px) minmax(0, 1fr) minmax(232px, 286px);

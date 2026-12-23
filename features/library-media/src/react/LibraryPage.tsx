@@ -7,7 +7,7 @@ import type { LibraryItem, LibraryKind } from '@difm/contracts';
 import type { LibraryBridge, LibraryViewActions } from './library-state.js';
 import { MediaThumbnail } from './MediaPreview.js';
 import { formatSize, useLibraryAction, useLibraryQuery } from './library-state.js';
-import { CardActionButtons, CardDialog, type CardFileActions, type CardRequest, type FileDialogPort, type IconButtonPort } from './files/CardActions.js';
+import { CardActionButtons, CardDialog, InlineCardRename, type CardFileActions, type CardRequest, type FileDialogPort, type IconButtonPort } from './files/CardActions.js';
 import './library.css';
 
 const pageSize = 24;
@@ -35,7 +35,7 @@ function libraryRoute({ hash, navigate }: { hash: string; navigate: (hash: strin
   return { tab, open };
 }
 
-type CardPorts = { IconButton: IconButtonPort; request: (request: CardRequest) => void };
+type CardPorts = { IconButton: IconButtonPort; request: (request: CardRequest) => void; renameFor: (item: LibraryItem) => ReactNode };
 type ItemList = { items: LibraryItem[]; onOpen: (id: string) => void; libraryEntity: (id: string) => Record<string, string>; card?: CardPorts };
 
 const libraryCard = (item: LibraryItem) => ({ key: 'library:' + item.id, name: item.name, keepExtension: true, canRename: true, canDelete: true });
@@ -52,22 +52,21 @@ function DocumentList({ items, onOpen, libraryEntity, card, useI18nHook = useI18
     <thead><tr><th scope="col">{t('Name')}</th><th scope="col">{t('Tags')}</th><th scope="col">{t('Size')}</th>
       {card && <th scope="col"><span className="difm-visually-hidden">{t('Actions')}</span></th>}</tr></thead>
     <tbody>{items.map((item) => <tr key={item.id} {...libraryEntity(item.id)}>
-      <td><button className="difm-library-document" onClick={() => onOpen(item.id)}>{item.name}</button>
-</td>
+      <td>{card?.renameFor(item) ?? <button className="difm-library-document" onClick={() => onOpen(item.id)}>{item.name}</button>}</td>
       <td>{item.tags.join(' · ')}</td><td>{formatSize(item, locale)}</td>
       {card && <td className="difm-library-row-actions"><ItemActions item={item} card={card} /></td>}
     </tr>)}</tbody>
   </table>;
 }
 
-function FileTile({ item, library, onOpen, useI18nHook = useI18n }: { item: LibraryItem; library: LibraryBridge; onOpen: (id: string) => void } & { useI18nHook?: typeof useI18n }) {
+function FileTile({ item, library, onOpen, editing, useI18nHook = useI18n }: { item: LibraryItem; library: LibraryBridge; onOpen: (id: string) => void; editing?: boolean } & { useI18nHook?: typeof useI18n }) {
   const { locale } = useI18nHook();
   const media = item.kind === 'image' || item.kind === 'video';
-  return <button type="button" className="difm-card difm-library-tile" onClick={() => onOpen(item.id)}>
+  return <button type="button" className="difm-card difm-library-tile" aria-label={editing ? item.name : undefined} onClick={() => onOpen(item.id)}>
     {media ? <MediaThumbnail item={item} library={library} /> : <div className="difm-library-thumbnail difm-library-file-icon">
       <Glyph name={item.mime === 'application/pdf' ? 'file-pdf-2-line' : 'file-text-line'} />
     </div>}
-    <span className="difm-library-filename" title={item.name}>{item.name}</span>
+    {!editing && <span className="difm-library-filename" title={item.name}>{item.name}</span>}
     <small>{item.tags.length ? item.tags.join(' · ') : formatSize(item, locale)}</small>
   </button>;
 }
@@ -122,10 +121,14 @@ function LibraryResults({ state, documents, library, onOpen, libraryEntity, card
 
 function FileResults({ documents, library, ...props }: ItemList & { documents: boolean; library: LibraryBridge }) {
   if (documents) return <DocumentList {...props} />;
-  return <ul className="difm-card-list difm-library-grid">{props.items.map((item) => <li key={item.id} className="difm-library-card" {...props.libraryEntity(item.id)}>
-    <FileTile item={item} library={library} onOpen={props.onOpen} />
-    <ItemActions item={item} card={props.card} />
-  </li>)}</ul>;
+  return <ul className="difm-card-list difm-library-grid">{props.items.map((item) => {
+    const rename = props.card?.renameFor(item);
+    return <li key={item.id} className="difm-library-card" {...props.libraryEntity(item.id)}>
+      <FileTile item={item} library={library} onOpen={props.onOpen} editing={Boolean(rename)} />
+      {rename}
+      <ItemActions item={item} card={props.card} />
+    </li>;
+  })}</ul>;
 }
 
 type FormatImport = (result: LibraryImport, t: ReturnType<typeof useT>, locale: string) => string;
@@ -161,7 +164,7 @@ function ImportHint({ Hint, label, over, busy }: { Hint: LibraryPagePorts['FileD
   return over || busy ? <Hint label={label} over={over} busy={busy} /> : null;
 }
 
-/** Edit and Trash on Library cards: the open dialog, plus a status line once a file moves to Trash. */
+/** Library cards use an inline rename form and show a status line after a file moves to Trash. */
 function useLibraryCards(cards: LibraryPagePorts['cards'], action: ReturnType<typeof useLibraryAction>, t: ReturnType<typeof useI18n>['t']) {
   const [request, setRequest] = useState<CardRequest>();
   if (!cards) return { card: undefined, dialog: null };
@@ -172,8 +175,14 @@ function useLibraryCards(cards: LibraryPagePorts['cards'], action: ReturnType<ty
       void action.run({ work: async () => t('Moved {name} to Trash.', { name: file.name }) });
     },
   };
-  const dialog = <CardDialog request={request} actions={cardActions} Dialog={cards.Dialog} t={t} close={() => setRequest(undefined)} />;
-  return { card: { IconButton: cards.IconButton, request: setRequest }, dialog };
+  const close = () => {
+    setRequest((current) => current === request ? undefined : current);
+    request?.opener?.focus();
+  };
+  const renameFor = (item: LibraryItem) => request?.mode === 'edit' && request.file.key === libraryCard(item).key
+    ? <InlineCardRename file={request.file} rename={cardActions.rename} close={close} t={t} IconButton={cards.IconButton} /> : null;
+  const dialog = <CardDialog request={request} actions={cardActions} Dialog={cards.Dialog} t={t} close={close} />;
+  return { card: { IconButton: cards.IconButton, request: setRequest, renameFor }, dialog };
 }
 
 export function LibraryPage({ library, actions, usePageHash, useFileDrop, navigate, openFile, pageEntity, pageLibraryFilters,

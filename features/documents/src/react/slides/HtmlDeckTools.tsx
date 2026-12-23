@@ -11,10 +11,10 @@ import { ColorFields, DialogActions, ShapeFields, useSave } from './style-fields
 type Write = (request: DeckEditRequest) => Promise<SlideDeck>;
 
 /** Edits the deck style guide and the header/footer HTML; saving restyles every HTML slide. */
-function DeckStyleDialog({ ui, useSaveHook = useSave, deck, write, onClose }: {
+export function DeckStylePanel({ ui, useSaveHook = useSave, deck, write, onClose }: {
   deck: SlideDeck; write: Write; onClose: () => void; ui: DocumentsUi; useSaveHook?: typeof useSave;
 }) {
-  const { useT } = ui;
+  const { useT, IconButton } = ui;
   const t = useT();
   const [draft, setDraft] = useState<DeckStyle>(deck.style ?? defaultDeckStyle);
   const [revision] = useState(deck.revision);
@@ -26,9 +26,9 @@ function DeckStyleDialog({ ui, useSaveHook = useSave, deck, write, onClose }: {
     if (!parsed.success) { save.setError('Check the style guide values.'); return; }
     void save.run(() => write({ type: 'set_style', id: deck.id, revision, style: parsed.data }), 'Could not save the style guide.');
   };
-  return <SlideModal ui={ui} title={t('Deck style guide')} onClose={onClose} className="difm-slide-tool-dialog is-wide">
-    <form onSubmit={submit}>
-      <h2>{t('Deck style guide')}</h2>
+  return <form className="difm-slide-style-form" aria-label={t('Deck style guide')} onSubmit={submit}
+    onKeyDown={(event) => { if (event.key === 'Escape') { event.stopPropagation(); if (!save.busy) onClose(); } }}>
+      <IconButton autoFocus icon="close-line" label={t('Close')} disabled={save.busy} onClick={onClose} />
       <ColorFields t={t} value={draft.colors} onChange={(colors) => update({ colors })} />
       <ShapeFields t={t} draft={draft} update={update} />
       <label>{t('Voice and tone')}<textarea rows={2} maxLength={600} value={draft.tone} onChange={(event) => update({ tone: event.currentTarget.value })} /></label>
@@ -39,8 +39,7 @@ function DeckStyleDialog({ ui, useSaveHook = useSave, deck, write, onClose }: {
       <p className="difm-slide-hint">{t('Header and footer placeholders include page, total, deck, title, section and source. Set data-section on a navigation item to highlight the active section.')}</p>
       {save.error && <p role="alert">{t(save.error)}</p>}
       <DialogActions t={t} busy={save.busy} label={save.busy ? t('Restyling slides…') : t('Save and restyle')} onClose={onClose} />
-    </form>
-  </SlideModal>;
+  </form>;
 }
 
 const readDataUrl = (file: File) => new Promise<string>((resolve, reject) => {
@@ -99,16 +98,14 @@ function SlideMarkupDialog({ ui, useMarkupPortHook = useMarkupPort, bridge, deck
   </SlideModal>;
 }
 
-export function HtmlDeckTools({ ui, deck, bridge, write, disabled, slideId }: {
-  deck: SlideDeck; bridge: DecksBridge; write: Write; disabled: boolean; slideId?: string;
+export function HtmlDeckTools({ ui, deck, bridge, disabled, slideId }: {
+  deck: SlideDeck; bridge: DecksBridge; disabled: boolean; slideId?: string;
 } & { ui: DocumentsUi }) {
   const { useT, IconButton } = ui;
   const t = useT();
-  const [open, setOpen] = useState<'style' | 'markup'>();
+  const [open, setOpen] = useState(false);
   return <>
-    <IconButton label={t('Style guide')} icon="palette-line" disabled={disabled} onClick={() => setOpen('style')} />
-    <IconButton label={t('Mark up slide')} icon="mark-pen-line" disabled={disabled || !slideId} onClick={() => setOpen('markup')} />
-    {open === 'style' && <DeckStyleDialog ui={ui} deck={deck} write={write} onClose={() => setOpen(undefined)} />}
-    {open === 'markup' && slideId && <SlideMarkupDialog ui={ui} bridge={bridge} deck={deck} slideId={slideId} onClose={() => setOpen(undefined)} />}
+    <IconButton label={t('Mark up slide')} icon="mark-pen-line" disabled={disabled || !slideId} onClick={() => setOpen(true)} />
+    {open && slideId && <SlideMarkupDialog ui={ui} bridge={bridge} deck={deck} slideId={slideId} onClose={() => setOpen(false)} />}
   </>;
 }

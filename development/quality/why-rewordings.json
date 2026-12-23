@@ -83,5 +83,15 @@
     "file": "apps/desktop/vite.config.mts",
     "from": "excalidraw's fonts (except the 12 mb cjk set) are served from the app instead of a cdn the csp blocks.",
     "to": "the renderer used to serve excalidraw fonts locally because its cdn was blocked. slides still embed data: fonts in their previews."
+  },
+  {
+    "file": "features/library-media/src/react/LibraryPage.tsx",
+    "from": "edit and trash on library cards: the open dialog, plus a status line once a file moves to trash.",
+    "to": "library cards use an inline rename form and show a status line after a file moves to trash."
+  },
+  {
+    "file": "features/library-media/src/react/files/CardActions.tsx",
+    "from": "the open edit or trash dialog for a card; lives above virtual rows so scrolling never closes it.",
+    "to": "the open trash confirmation for a card; lives above virtual rows so scrolling never closes it."
   }
 ]

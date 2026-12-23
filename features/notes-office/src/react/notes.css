@@ -14,3 +14,15 @@
 .difm-note-links li { margin-block: var(--space-1); overflow-wrap: anywhere; }
 .difm-note-links li button { margin-inline-start: var(--space-2); }
 .difm-note-backlinks h3 { margin-block-end: var(--space-1); }
+.difm-quick-note-editor { display: grid; grid-template-columns: minmax(0, 1fr); }
+.difm-quick-note-editor[data-details] { grid-template-columns: minmax(0, 1fr) minmax(188px, min(28%, 280px)); }
+.difm-quick-note-details {
+  display: grid; align-content: start; gap: var(--space-2); min-width: 0; padding: var(--space-3);
+  background: var(--surface); border-inline-start: var(--border-width) solid var(--border);
+}
+.difm-quick-note-details > .difm-icon-button { justify-self: end; }
+.difm-quick-note-details :is(input, select) { min-width: 0; max-width: 100%; }
+@media (max-width: 620px) {
+  .difm-quick-note-editor[data-details] { grid-template-columns: minmax(0, 1fr); }
+  .difm-quick-note-details { border-inline-start: 0; border-block-start: var(--border-width) solid var(--border); }
+}

@@ -5,17 +5,14 @@ import { NoteLinks } from './NoteLinks.js';
 import type { NotesUi } from './ports.js';
 import './notes.css';
 
-export function QuickNoteDetails({ id, notes, ui }: { id: string; notes?: NotesOperations; ui: NotesUi }) {
-  const { useT, IconButton, PageDialog } = ui;
+export function QuickNoteDetails({ id, notes, ui, close }: { id: string; notes: NotesOperations; ui: NotesUi; close: () => void }) {
+  const { useT, IconButton } = ui;
   const t = useT();
-  const [open, setOpen] = useState(false);
-  if (!notes) return null;
-  return <>
-    <IconButton label={t('Note links and tags')} icon="links-line" onClick={() => setOpen(true)} />
-    {open && <PageDialog title={t('Note links and tags')} close={() => setOpen(false)}>
-      <NoteDetails ui={ui} notes={notes} id={id} />
-    </PageDialog>}
-  </>;
+  return <aside className="difm-quick-note-details" aria-label={t('Note links and tags')}
+    onKeyDown={(event) => { if (event.key === 'Escape' && !event.defaultPrevented) { event.stopPropagation(); close(); } }}>
+    <IconButton autoFocus icon="close-line" label={t('Close')} onClick={close} />
+    <NoteDetails ui={ui} notes={notes} id={id} />
+  </aside>;
 }
 
 function NoteDetails({ notes, id, ui }: { notes: NotesOperations; id: string; ui: NotesUi }) {

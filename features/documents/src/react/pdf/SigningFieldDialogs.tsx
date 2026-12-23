@@ -18,11 +18,13 @@ export function EditSigningField({ ui, field, close, busy, error, change }: Base
   const [dateFormat, setDateFormat] = useState(field.dateFormat);
   const completed = Boolean(field.value);
   const requiredSigner = field.kind !== 'signature' && field.kind !== 'initials';
-  return <SigningDialog ui={ui} title={t('{label} · Page {page}', { label: t(pdfSigningLabels[field.kind]), page: field.page })} close={close} busy={busy}>
-    <form className="difm-sign-form" onSubmit={(event) => {
+  return <form className="difm-sign-form" aria-label={t('{label} · Page {page}', { label: t(pdfSigningLabels[field.kind]), page: field.page })}
+    onKeyDown={(event) => { if (event.key === 'Escape') { event.stopPropagation(); if (!busy) close(); } }}
+    onSubmit={(event) => {
       event.preventDefault();
       change({ action: 'edit', fieldId: field.id, field: { ...fieldInput(field), signer, required, dateFormat: field.kind === 'date' ? dateFormat : undefined } });
     }}>
+      <IconButton autoFocus icon="close-line" label={t('Close')} disabled={busy} onClick={close} />
       <label>{t('Assigned signer')} <input value={signer} onChange={(event) => setSigner(event.currentTarget.value)} maxLength={120} required={requiredSigner} disabled={completed || busy} /></label>
       {field.kind === 'date' && <label>{t('Date format')} <select value={dateFormat ?? ''} disabled={completed || busy}
         onChange={(event) => setDateFormat(pdfSigningDateFormats.find((format) => format === event.currentTarget.value))}>
@@ -33,8 +35,7 @@ export function EditSigningField({ ui, field, close, busy, error, change }: Base
       {completed && <p>{t('Clear the applied value to edit or remove this field.')}</p>}
       {error && <p role="alert">{t(error)}</p>}
       <EditFieldActions {...{ t, field, busy, close, change, completed, IconButton }} signerRequired={requiredSigner} signer={signer} />
-    </form>
-  </SigningDialog>;
+  </form>;
 }
 
 function EditFieldActions({ t, IconButton, field, busy, close, change, completed, signerRequired, signer }: Omit<BaseProps, 'error'> & {

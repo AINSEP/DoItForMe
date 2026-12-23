@@ -18,7 +18,7 @@ export type CardFileActions = {
   rename: (file: CardFile, name: string) => Promise<void>;
   trash: (file: CardFile) => Promise<void>;
 };
-export type CardRequest = { mode: 'edit' | 'trash'; file: CardFile };
+export type CardRequest = { mode: 'edit' | 'trash'; file: CardFile; opener?: HTMLButtonElement };
 
 export const cardFile = (entry: FileEntry): CardFile => ({
   key: entry.key, name: entry.name, keepExtension: entry.type === 'library', canRename: entry.can.rename, canDelete: entry.can.delete,
@@ -41,8 +41,8 @@ export function CardActionButtons({ file, IconButton, t, request }: {
 }) {
   if (!file.canRename && !file.canDelete) return null;
   return <span className="difm-card-actions">
-    {file.canRename && <IconButton icon="pencil-line" aria-haspopup="dialog" label={t('Edit {name}', { name: file.name })}
-      onClick={(event) => { event.stopPropagation(); request({ mode: 'edit', file }); }} />}
+    {file.canRename && <IconButton icon="pencil-line" label={t('Edit {name}', { name: file.name })}
+      onClick={(event) => { event.stopPropagation(); request({ mode: 'edit', file, opener: event.currentTarget }); }} />}
     {file.canDelete && <IconButton icon="delete-bin-line" className="difm-icon-button is-danger" aria-haspopup="dialog"
       label={t('Move {name} to Trash', { name: file.name })}
       onClick={(event) => { event.stopPropagation(); request({ mode: 'trash', file }); }} />}
@@ -88,7 +88,10 @@ function TrashDialog({ file, actions, Dialog, close, t, useDialogWorkHook = useD
   </Dialog>;
 }
 
-function EditDialog({ file, actions, Dialog, close, t, useDialogWorkHook = useDialogWork }: DialogProps) {
+export function InlineCardRename({ file, rename, close, t, IconButton, useDialogWorkHook = useDialogWork }: {
+  file: CardFile; rename: CardFileActions['rename']; close: () => void; t: Translate; IconButton: IconButtonPort;
+  useDialogWorkHook?: typeof useDialogWork;
+}) {
   const parts = file.keepExtension ? splitFileName(file.name) : { base: file.name, extension: '' };
   const [name, setName] = useState(parts.base);
   const [invalid, setInvalid] = useState(false);
@@ -98,37 +101,27 @@ function EditDialog({ file, actions, Dialog, close, t, useDialogWorkHook = useDi
     const next = name.trim();
     if (!next) { setInvalid(true); return; }
     if (next + parts.extension === file.name || next === file.name) { close(); return; }
-    void work.run(() => actions.rename(file, next));
+    void work.run(() => rename(file, next));
   };
-  return <Dialog title={t('Edit details')} size="small" pending={work.pending} onClose={close}>
-    <form className="difm-dialog-layout" noValidate onSubmit={(event) => { event.preventDefault(); save(); }}>
-      <div className="difm-dialog-body difm-card-details">
-        <label className="difm-card-details-field">
-          <span>{t('Name')}</span>
-          <span className="difm-card-details-name">
-            <input value={name} maxLength={200} autoFocus aria-invalid={invalid || undefined}
-              aria-describedby={invalid ? hint : undefined}
-              onChange={(event) => { setName(event.target.value); if (event.target.value.trim()) setInvalid(false); }} />
-            {parts.extension && <span className="difm-card-details-extension" title={t('The extension stays the same')}>{parts.extension}</span>}
-          </span>
-        </label>
-        {invalid && <p id={hint} role="alert" className="difm-card-details-error">{t('A name is required.')}</p>}
-        {work.error && <p role="alert">{work.error}</p>}
-      </div>
-      <footer className="difm-dialog-footer">
-        <button type="button" className="difm-button" disabled={work.pending} onClick={close}>{t('Cancel')}</button>
-        <button type="submit" className="difm-button is-primary" disabled={work.pending}>{t('Save')}</button>
-      </footer>
-    </form>
-  </Dialog>;
+  const error = invalid ? t('A name is required.') : work.error;
+  return <form className="difm-card-details-name" noValidate onSubmit={(event) => { event.preventDefault(); save(); }}
+    onKeyDown={(event) => {
+      event.stopPropagation();
+      if (event.key === 'Escape' && !work.pending) close();
+    }}>
+    <input data-virtual-focus value={name} maxLength={200} autoFocus aria-label={t('Name')} aria-invalid={invalid || undefined}
+      aria-describedby={error ? hint : undefined} readOnly={work.pending}
+      onChange={(event) => { setName(event.target.value); if (event.target.value.trim()) setInvalid(false); }} />
+    {parts.extension && <span className="difm-card-details-extension" title={t('The extension stays the same')}>{parts.extension}</span>}
+    <IconButton icon="check-line" label={t('Save')} disabled={work.pending} onClick={save} />
+    <IconButton icon="close-line" label={t('Cancel')} disabled={work.pending} onClick={close} />
+    {error && <p id={hint} role="alert" className="difm-card-details-error">{error}</p>}
+  </form>;
 }
 
-/** The open Edit or Trash dialog for a card; lives above virtual rows so scrolling never closes it. */
+/** The open Trash confirmation for a card; lives above virtual rows so scrolling never closes it. */
 export function CardDialog({ request, close, ...props }: {
   request: CardRequest | undefined; actions: CardFileActions; Dialog: FileDialogPort; close: () => void; t: Translate;
 }) {
-  if (!request) return null;
-  return request.mode === 'trash'
-    ? <TrashDialog key={request.file.key} file={request.file} close={close} {...props} />
-    : <EditDialog key={request.file.key} file={request.file} close={close} {...props} />;
+  return request?.mode === 'trash' ? <TrashDialog key={request.file.key} file={request.file} close={close} {...props} /> : null;
 }
