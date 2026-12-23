@@ -50,6 +50,11 @@
     "to": "inference is safe because jini now exports the command history identity used by a step."
   },
   {
+    "file": "apps/desktop/src/main/commands/catalog.ts",
+    "from": "the stock refresher watches jini-owned registries, not difm's revision callback.",
+    "to": "the host revision covers the command registry, installed plugin tools and search vocabulary."
+  },
+  {
     "file": "features/chat/src/react/ChatQueue.tsx",
     "from": "a retry resends an old turn, so only a fresh composer send is noted as typed.",
     "to": "the app is sending this retry on the person's behalf, so it does not carry composer origin."

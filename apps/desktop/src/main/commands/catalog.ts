@@ -2,7 +2,7 @@ import { descriptionTail } from './description-tail.ts';
 import { createDesktopSearchStore } from './search-store.ts';
 import type { ToolDescriptor } from '@jini-ai/core';
 import {
-  buildToolCatalogQuery,
+  buildToolCatalogQuery, createRefreshingToolCatalogQuery,
   type SourceClassifier,
 } from '@jini-ai/registry/tool-catalog-builder';
 import { createSearchEnricher } from '@jini-ai/core/tool-catalog-memory';
@@ -60,20 +60,16 @@ function withSearchWords(descriptor: ToolDescriptor): ToolDescriptor {
 export function rankDesktopCommands(source: () => readonly ToolDescriptor[], keywords: () => Record<string, string>, revision?: () => string) {
   const seed = () => {
     const descriptors = source().map(withSearchWords);
-    return { revision: revision?.(), ids: descriptors.map(({ id }) => id), query: buildToolCatalogQuery({
+    return { ids: descriptors.map(({ id }) => id), query: buildToolCatalogQuery({
       source: { list: () => descriptors }, storeFactory: searchStore, clock: createSystemClock(), classifier,
       enricher: createSearchEnricher({ marker: '\n[search vocabulary]\n', keywords: rankingVocabulary(keywords()), questions: {} }),
     }) };
   };
-  let snapshot = seed();
-  const current = () => {
-    // The stock refresher watches Jini-owned registries, not DIFM's revision callback.
-    if (revision?.() !== snapshot.revision) snapshot = seed();
-    return snapshot;
-  };
+  // The host revision covers the command registry, installed plugin tools and search vocabulary.
+  const catalog = createRefreshingToolCatalogQuery({ seed, getRevision: () => revision?.() });
   return {
-    search: ({ query: text }: { query: string }, options?: { limit?: number }) => current().query.search({ query: expandIntent(text) }, options),
-    describe: (input: { id: string }) => current().query.describe(input),
-    ids: () => current().ids,
+    search: ({ query: text }: { query: string }, options?: { limit?: number }) => catalog.search({ query: expandIntent(text) }, options),
+    describe: catalog.describe,
+    ids: () => catalog.current().ids,
   };
 }
