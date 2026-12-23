@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
-import type { NoteLink, NotesOperations } from '@difm/contracts';
+import type { NotesOperations } from '@difm/contracts';
+import type { NoteLink } from '@jini-ai/office/notes';
 import type { NotesUi } from './ports.js';
 
 export function Backlinks({ bridge, link: { kind, id }, ui }: { bridge: NotesOperations; link: NoteLink; ui: NotesUi }) {
