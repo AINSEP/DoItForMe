@@ -8,7 +8,7 @@ import { isAgentExecutorSupported } from '@jini-ai/daemon';
 import type { SetupEngine } from '@difm/contracts';
 import type { DesktopAgentSummary } from '@difm/contracts';
 import { chatEngineIds, externalDriverEngineId } from '@difm/contracts';
-import { isFreeModel, isProviderModel } from '../core/open-code.ts';
+import { isAppToolOpenCodeModel, isFreeModel, isProviderModel } from '../core/open-code.ts';
 
 const mainAgents = process.env['JINI_EXTERNAL_DRIVER'] === '1'
   ? [externalDriverEngineId]
@@ -86,7 +86,8 @@ function openCodeModels(probe: ModelProbe | undefined, providers: string[]) {
     const free = isFreeModel(model);
     if (!configured.has(provider) && !(free && live)) return [];
     const label = provider + ' · ' + model.label;
-    return [{ ...pickerModel(model), label: free && !/\bfree\b/iu.test(label) ? label + ' (Free)' : label }];
+    const named = free && !/\bfree\b/iu.test(label) ? label + ' (Free)' : label;
+    return [{ ...pickerModel(model), label: isAppToolOpenCodeModel(model.id) ? named : named + ' · no app tools' }];
   });
   models.sort((a, b) => Number(isFreeModel(a)) - Number(isFreeModel(b)) || Number(b.id === preferred) - Number(a.id === preferred));
   // ChatPane would otherwise take the first listed model, which can be a free one.

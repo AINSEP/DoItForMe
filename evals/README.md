@@ -10,6 +10,8 @@ Use ports other than 5176 and a throwaway data folder.
 
 In a scenario, add `"referenceDocument": "Exact document title"` to a chat turn to paste the matching Office document's `DOC:` reference into that message. Use this on each turn that needs access to the document.
 
+`--suite harness` holds cases that check the runner's own grading. `owner-setup-overdue` delays a fake owner step past its limit, so its expected result is `setup-failed` (never counted as an assistant failure) and the run exits nonzero.
+
 ## Batch sessions
 
 Run AI and stress evals in Codex Cloud or in an explicitly dispatched CI

@@ -21,7 +21,7 @@ type ScheduledChat = {
 };
 type Ports = {
   chat: () => Promise<ScheduledChat>;
-  toolProfile: (input: { id: string }) => ChatToolProfile;
+  toolProfile: (input: { id: string; model?: string }) => ChatToolProfile;
   report?: ChatFailureReporter;
   streamChatRun(ports: {
     lifecycle: ChatRunStreamPort; runId: string; agentId: string;
@@ -55,7 +55,7 @@ export function bindScheduledEngine({ chat, toolProfile, streamChatRun, report }
     if (!isAgentInstalled({ id: engine })) throw new Error('The selected engine is unavailable. Check its installation and sign-in.');
     context.check();
     const { runId } = await host.startTurn({ prompt, agentId: engine }, {
-      model, scope: { externalWritesAllowed: false, scheduled: true, browserAccess, libraryChatId: context.scheduleId, reportProgress: (text) => context.record({ text }), toolProfile: toolProfile({ id: engine }) },
+      model, scope: { externalWritesAllowed: false, scheduled: true, browserAccess, libraryChatId: context.scheduleId, reportProgress: (text) => context.record({ text }), toolProfile: toolProfile({ id: engine, model }) },
     });
     const cancel = () => {
       void host.lifecycle.cancel({ runId, reason: 'The schedule stopped.' }).catch((error: unknown) =>

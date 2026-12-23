@@ -1,3 +1,4 @@
+import { managedOpenCodeNotice } from '../core/open-code.js';
 import { askChoiceToolId, choiceUriPrefix, geminiToolsSetupCode, redactSecrets } from '@difm/contracts';
 import { parseUIResource } from '@jini-ai/protocol/mcp-ui';
 import { viewRevisionPath } from '@difm/contracts';
@@ -75,6 +76,8 @@ const codeNotices: ReadonlyMap<string, string> = new Map([
 /** Failures that are part of normal use, so they need no local diagnostic. */
 export function describeExpectedChatFailure({ code, details, message }: { code?: string; details?: unknown; message: string }) {
   if (code === 'NATIVE_TOOL_APPROVAL_REQUIRED') return nativeToolApprovalText(details);
+  // The generic notice for this code would hide why, and this one says what to do.
+  if (message.includes(managedOpenCodeNotice)) return managedOpenCodeNotice;
   return codeNotices.get(code ?? '') ?? codeNotices.get(classifyAgentServiceFailure({ text: message }) ?? '');
 }
 

@@ -95,8 +95,8 @@ function attachmentContext(prepared: Awaited<ReturnType<typeof prepareChatAttach
 
 type PreparedTurn = Awaited<ReturnType<typeof prepareConversationTurn>>;
 
-function chatCanShareTab(turn: ChatAgUiTurn, agentId: string): true | undefined {
-  if (turn.owner === 'app' && usesDesktopBrowser({ id: agentId })) return true;
+function chatCanShareTab(turn: ChatAgUiTurn, agentId: string, model?: string): true | undefined {
+  if (turn.owner === 'app' && usesDesktopBrowser({ id: agentId, model })) return true;
 }
 
 function pageForAssistant(assistantPage: ChatPorts['assistantPage'], page: PageContextSnapshot | undefined) {
@@ -123,12 +123,12 @@ function chatTurnOptions({ input, conversationId, prepared, surfaces, priorAttac
   const approvedFileIds = approved.files.map((ref) => ref.slice(4));
   const pdfFileIds = [...activeFiles.pdf, ...approved.pdfFileIds, ...pdfIdsInMessage({ prompt: input.prompt }),
     ...selected.filter(({ mime }) => mime === 'application/pdf').map(({ reference }) => reference.slice(4))];
-  const browserChat = chatCanShareTab(turn, input.agentId);
+  const browserChat = chatCanShareTab(turn, input.agentId, model);
   const selectWorkspaceSection = (section: string) => turn.selectSection(section);
   return { conversationId, ...(model === undefined ? {} : { model }), ...(reasoning === undefined ? {} : { reasoning }),
     attachments: prepared?.attachments, scope: { externalWritesAllowed: false, browserChat, approveInChat: ask, chooseInChat: choose, assistantContext: input.assistantContext, activeOfficeId: input.activeOfficeId, workspace: input.workspace, selectWorkspaceSection, openPage: (page: string) => turn.openPage(canonicalPage?.(page) ?? page), reportCommand, resumeSessionId, ...(turn.owner === 'app' && { liveDocument: turn.liveDocument.request, saveLiveDocument: turn.liveDocument.save, renderDeck: turn.liveDocument.renderDeck, pageControl: assistantPageControl(turn, assistantPage), reloadPage: () => turn.reloadPage() }), ...(input.activeViewId ? { activeViewId: input.activeViewId } : {}), libraryChatId: conversationId, pdfFileIds, attachedFileIds, approvedFileIds, activeFileIds: activeFiles.library, surfaces, documentRefs: [...approved.documentRefs, ...documentReferences({ prompt: input.prompt }),
       ...libraryReferences({ prompt: input.prompt }), ...selected.map(({ reference }) => reference), ...approved.files], memoryQuery: input.prompt,
-      skillGroupFromComposer: commandByPerson(input, turn.owner), toolProfile: desktopToolProfile({ id: input.agentId }), ...(agentPlugins ? { agentPlugins } : {}) } };
+      skillGroupFromComposer: commandByPerson(input, turn.owner), toolProfile: desktopToolProfile({ id: input.agentId, model }), ...(agentPlugins ? { agentPlugins } : {}) } };
 }
 
 async function saveReply({ link, reply, runs, conversations, sessionId }: Pick<ChatTurnPorts, 'conversations' | 'runs'> & {
@@ -235,7 +235,7 @@ function settledOutcome({ status, events }: Reply, acted: boolean): AttemptOutco
   return { status, ...(notice ? { message: notice.label } : {}), ...(acted && { acted }) };
 }
 
-async function streamChat({ chat, turn, ports, signal, agentPlugins, resumeSessionId }: ChatAttempt, link: RunLink, commandStarted: () => boolean) {
+async function streamChat({ chat, input, turn, ports, signal, agentPlugins, resumeSessionId }: ChatAttempt, link: RunLink, commandStarted: () => boolean) {
   const { runId, agentId } = link;
   let sessionId: string | undefined;
   let activity = false;
@@ -246,7 +246,7 @@ async function streamChat({ chat, turn, ports, signal, agentPlugins, resumeSessi
   void outcome.catch(logChatWriteError(ports, 'chat.stream'));
   const requests = turn.owner === 'app' ? ports.credentialRequests : undefined;
   await streamChatRun({ lifecycle: chat.host.lifecycle, runId, agentId, stopSignal: signal, cooperative: true,
-    allowCredentialDirective: Boolean(requests && !usesScopedChatMcp({ id: agentId })),
+    allowCredentialDirective: Boolean(requests && !usesScopedChatMcp({ id: agentId, model: input.model })),
     push: (event) => turn.project(event), bufferedText: () => chat.bufferedText(runId),
     rawReplyText: () => chat.rawReplyText?.(runId) ?? '', awaitingInput: () => turn.awaitingInput,
     idleWarning: (waiting) => turn.emit({ type: EventType.CUSTOM, name: chatIdleEventName, value: waiting }),
@@ -318,7 +318,7 @@ async function runChatAttempt(attempt: ChatAttempt, receivedAt?: number): Promis
 }
 
 async function resumeFor({ input, chat, ports, prepared }: Omit<ChatAttempt, 'turn' | 'signal'>) {
-  if (!chat.canResumeSession?.(input.agentId) || !ports.runs) return {};
+  if (!chat.canResumeSession?.(input.agentId, input.model) || !ports.runs) return {};
   const key = sessionKey(input, chat.workDir);
   const latest = prepared.history.at(-1);
   const resumeSessionId = await ports.runs.resume({ conversationId: prepared.conversationId, agentId: input.agentId,

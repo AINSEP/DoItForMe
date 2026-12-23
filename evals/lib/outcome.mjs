@@ -42,7 +42,7 @@ export function groupStatus(list) {
   if (grades.has('fail')) return 'fail';
   if (list.some(({ status }) => status === 'owner-required')) return 'owner-required';
   if (grades.has('pass')) return 'pass';
-  return ['error', 'unverified', 'not-runnable'].find((state) => list.some(({ status }) => status === state)) ?? 'skipped';
+  return ['setup-failed', 'error', 'unverified', 'not-runnable'].find((state) => list.some(({ status }) => status === state)) ?? 'skipped';
 }
 
 function issue(attempt) {

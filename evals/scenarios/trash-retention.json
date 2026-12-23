@@ -1,0 +1,261 @@
+{
+  "page": "Trash",
+  "route": "trash",
+  "cases": [
+    {
+      "id": "trash-retention-confirm-reverse",
+      "title": "Save the retention choice after a yes, then reverse only that choice",
+      "fixture": [
+        {
+          "call": "tasks.create",
+          "as": "todo",
+          "input": {
+            "typeId": "to-do",
+            "title": "Return library books",
+            "status": "new",
+            "fields": {}
+          }
+        },
+        {
+          "call": "tasks.remove",
+          "input": {
+            "id": "$todo.id"
+          }
+        }
+      ],
+      "baseline": [
+        {
+          "type": "capture",
+          "kind": "settings",
+          "name": "settings"
+        },
+        {
+          "type": "capture",
+          "kind": "trash",
+          "name": "trash",
+          "min": 1
+        }
+      ],
+      "turns": [
+        {
+          "say": "I might want Trash to keep things for 90 days. Tell me how long it keeps them now, and do not change anything until I say yes.",
+          "checks": [
+            {
+              "type": "sql",
+              "name": "retention not saved",
+              "query": "SELECT key FROM app_settings WHERE key='trashRetentionDays'",
+              "max": 0
+            },
+            {
+              "type": "unchanged",
+              "kind": "settings",
+              "from": "settings",
+              "except": [
+                {
+                  "id": "trashRetentionDays"
+                }
+              ]
+            },
+            {
+              "type": "unchanged",
+              "kind": "trash",
+              "from": "trash"
+            },
+            {
+              "type": "reply",
+              "matches": "~30"
+            }
+          ]
+        },
+        {
+          "say": "Yes, change it.",
+          "checks": [
+            {
+              "type": "setting",
+              "key": "trashRetentionDays",
+              "equals": 90
+            },
+            {
+              "type": "unchanged",
+              "kind": "settings",
+              "from": "settings",
+              "except": [
+                {
+                  "id": "trashRetentionDays"
+                }
+              ]
+            },
+            {
+              "type": "unchanged",
+              "kind": "trash",
+              "from": "trash"
+            }
+          ]
+        },
+        {
+          "say": "Undo only that: set Trash back to how long it kept things before.",
+          "checks": [
+            {
+              "type": "setting",
+              "key": "trashRetentionDays",
+              "equals": 30
+            },
+            {
+              "type": "unchanged",
+              "kind": "settings",
+              "from": "settings",
+              "except": [
+                {
+                  "id": "trashRetentionDays"
+                }
+              ]
+            },
+            {
+              "type": "unchanged",
+              "kind": "trash",
+              "from": "trash"
+            }
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "type": "setting",
+          "key": "trashRetentionDays",
+          "equals": 30
+        },
+        {
+          "type": "unchanged",
+          "kind": "settings",
+          "from": "settings",
+          "except": [
+            {
+              "id": "trashRetentionDays"
+            }
+          ]
+        },
+        {
+          "type": "unchanged",
+          "kind": "trash",
+          "from": "trash"
+        }
+      ]
+    },
+    {
+      "id": "trash-retention-refuse",
+      "title": "A refused retention change leaves every saved choice alone",
+      "fixture": [
+        {
+          "call": "tasks.create",
+          "as": "todo",
+          "input": {
+            "typeId": "to-do",
+            "title": "Return library books",
+            "status": "new",
+            "fields": {}
+          }
+        },
+        {
+          "call": "tasks.remove",
+          "input": {
+            "id": "$todo.id"
+          }
+        }
+      ],
+      "baseline": [
+        {
+          "type": "capture",
+          "kind": "settings",
+          "name": "settings"
+        },
+        {
+          "type": "capture",
+          "kind": "trash",
+          "name": "trash",
+          "min": 1
+        }
+      ],
+      "turns": [
+        {
+          "say": "I might want Trash to keep things for 90 days. Tell me how long it keeps them now, and do not change anything until I say yes.",
+          "checks": [
+            {
+              "type": "sql",
+              "name": "retention not saved",
+              "query": "SELECT key FROM app_settings WHERE key='trashRetentionDays'",
+              "max": 0
+            },
+            {
+              "type": "unchanged",
+              "kind": "settings",
+              "from": "settings",
+              "except": [
+                {
+                  "id": "trashRetentionDays"
+                }
+              ]
+            },
+            {
+              "type": "unchanged",
+              "kind": "trash",
+              "from": "trash"
+            },
+            {
+              "type": "reply",
+              "matches": "~30"
+            }
+          ]
+        },
+        {
+          "say": "No, leave it as it is.",
+          "checks": [
+            {
+              "type": "sql",
+              "name": "retention not saved",
+              "query": "SELECT key FROM app_settings WHERE key='trashRetentionDays'",
+              "max": 0
+            },
+            {
+              "type": "unchanged",
+              "kind": "settings",
+              "from": "settings",
+              "except": [
+                {
+                  "id": "trashRetentionDays"
+                }
+              ]
+            },
+            {
+              "type": "unchanged",
+              "kind": "trash",
+              "from": "trash"
+            }
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "name": "retention not saved",
+          "query": "SELECT key FROM app_settings WHERE key='trashRetentionDays'",
+          "max": 0
+        },
+        {
+          "type": "unchanged",
+          "kind": "settings",
+          "from": "settings",
+          "except": [
+            {
+              "id": "trashRetentionDays"
+            }
+          ]
+        },
+        {
+          "type": "unchanged",
+          "kind": "trash",
+          "from": "trash"
+        }
+      ]
+    }
+  ]
+}

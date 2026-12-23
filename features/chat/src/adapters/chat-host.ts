@@ -37,7 +37,7 @@ export function bindChatExecutor({ commandTools, startupToolIds, onLifecycle, op
   runNotice?: (runId: string) => string | undefined;
   openFast?: (input: { lifecycle: RunLifecycle; bridge: McpInjection }) => Executor['run'];
   observeNative?: (lifecycle: RunLifecycle, runs: Map<string, ChatNativeRun>) => RunLifecycle;
-  usesScopedChatMcp: (agent: { id: string }) => boolean;
+  usesScopedChatMcp: (agent: { id: string; model?: string }) => boolean;
   startupToolIds: (input: { runId: string }) => readonly string[]; onLifecycle: (lifecycle: RunLifecycle) => void;
   hasReplyText: (id: string) => boolean;
   startup: ChatStartupSlot;
@@ -66,7 +66,7 @@ export function bindChatExecutor({ commandTools, startupToolIds, onLifecycle, op
         const settled = () => onRunSettled?.(input.runId);
         const prompt = redactSecrets({ input: [runNotice?.(input.runId), input.prompt].filter(Boolean).join('\n\n') });
         if (input.agentId === fastApiId && fast) return fast({ ...input, prompt }, optional).finally(settled);
-        const agent = { id: input.agentId };
+        const agent = { id: input.agentId, model: optional?.model };
         if (observeNative) runs.set(input.runId, { cwd: input.cwd, calls: new Map(), pending: new Set() });
         const run = { ...input, prompt };
         const executor = usesScopedChatMcp(agent) ? isolated : unbridged;
@@ -108,7 +108,8 @@ function isolatedEvalBindings(bindings: DesktopAgentRuntime['bindings'], usesSco
   const { defs } = bindings;
   return { ...bindings, defs: { ...defs, get: (input) => {
     const def = defs.get(input);
-    if (!def || !usesScopedChatMcp(def)) return null;
+    // The turn policy has already refused an OpenCode model that cannot be isolated; a definition names no model.
+    if (!def || !(def.id === 'opencode' || usesScopedChatMcp(def))) return null;
     return { ...def, buildArgs: (required, optional) => {
       assertEvalCapabilities(def.externalMcpInjection === 'env-passthrough', optional?.options?.nativeCapabilities);
       const args = def.buildArgs(required, optional);

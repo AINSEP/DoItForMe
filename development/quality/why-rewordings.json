@@ -85,14 +85,9 @@
     "to": "the renderer used to serve excalidraw fonts locally because its cdn was blocked. slides still embed data: fonts in their previews."
   },
   {
-    "file": "features/library-media/src/react/LibraryPage.tsx",
-    "from": "edit and trash on library cards: the open dialog, plus a status line once a file moves to trash.",
-    "to": "library cards use an inline rename form and show a status line after a file moves to trash."
-  },
-  {
-    "file": "features/library-media/src/react/files/CardActions.tsx",
-    "from": "the open edit or trash dialog for a card; lives above virtual rows so scrolling never closes it.",
-    "to": "the open trash confirmation for a card; lives above virtual rows so scrolling never closes it."
+    "file": "apps/desktop/src/web-host/vite-renderer.ts",
+    "from": "vite 8 still connects in middleware mode with ws disabled. keep its css helpers.",
+    "to": "the live-reload server behind `pnpm run dev`. without live reload vite is not loaded at all, so it has no client socket to switch off."
   },
   {
     "file": "features/admin/src/adapters/run-activity.ts",
@@ -113,5 +108,15 @@
     "file": "features/chat/src/react/held-queue.ts",
     "from": "an upload an earlier stop already moved to its own held message stays with that message.",
     "to": "each message takes only its own uploads, so one carried earlier stays with that message."
+  },
+  {
+    "file": "features/library-media/src/react/LibraryPage.tsx",
+    "from": "edit and trash on library cards: the open dialog, plus a status line once a file moves to trash.",
+    "to": "library cards use an inline rename form and show a status line after a file moves to trash."
+  },
+  {
+    "file": "features/library-media/src/react/files/CardActions.tsx",
+    "from": "the open edit or trash dialog for a card; lives above virtual rows so scrolling never closes it.",
+    "to": "the open trash confirmation for a card; lives above virtual rows so scrolling never closes it."
   }
 ]

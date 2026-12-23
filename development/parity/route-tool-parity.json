@@ -174,7 +174,8 @@
     "ipc difm:action-modes:request/audit": {
       "tools": [
         "action.settings"
-      ]
+      ],
+      "note": "The assistant can read it only in a chat that can share a browser tab."
     },
     "ipc difm:action-modes:request/chromeIntegration": {
       "tools": [
@@ -182,9 +183,8 @@
       ]
     },
     "ipc difm:action-modes:request/install": {
-      "tools": [
-        "action.settings"
-      ]
+      "reason": "human-decision",
+      "note": "OWNER-DECIDE: Installing the computer runtime stays with the person. action.settings refuses runtime requests from the assistant, and that guard is kept until the owner rules."
     },
     "ipc difm:action-modes:request/permission": {
       "reason": "human-decision",
@@ -200,29 +200,30 @@
       ]
     },
     "ipc difm:action-modes:request/remove": {
-      "tools": [
-        "action.settings"
-      ]
+      "reason": "human-decision",
+      "note": "OWNER-DECIDE: Removing the computer runtime stays with the person. action.settings refuses runtime requests from the assistant, and that guard is kept until the owner rules."
     },
     "ipc difm:action-modes:request/runtime": {
-      "tools": [
-        "action.settings"
-      ]
+      "reason": "human-decision",
+      "note": "OWNER-DECIDE: Reading the computer runtime status stays with the person. action.settings refuses runtime requests from the assistant, and that guard is kept until the owner rules."
     },
     "ipc difm:action-modes:request/state": {
       "tools": [
         "action.settings"
-      ]
+      ],
+      "note": "The assistant can read it only in a chat that can share a browser tab."
     },
     "ipc difm:action-modes:request/stop": {
       "tools": [
         "action.settings"
-      ]
+      ],
+      "note": "OWNER-DECIDE: from chat only the browser-tab session can be stopped; stopping computer control stays with the person."
     },
     "ipc difm:action-modes:request/toggle": {
       "tools": [
         "action.settings"
-      ]
+      ],
+      "note": "OWNER-DECIDE: from chat only the browser-tab mode can be changed; the other modes stay with the person."
     },
     "ipc difm:activity:list": {
       "note": "Interactive chat receives a redacted page of attempts or tool gaps.",
