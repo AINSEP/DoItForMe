@@ -161,3 +161,14 @@ export const tasksEs = {
   'Set a goal': 'Fijar una meta',
   '{used} of {max} tries': '{used} de {max} intentos',
 };
+
+export const taskDependencyCopy = {
+  label: 'Waits for',
+  add: 'Add prerequisite',
+  remove: 'Remove prerequisite',
+  search: 'Search tasks',
+  unavailable: 'Prerequisite unavailable',
+  loadError: 'The prerequisite list could not load.',
+  noMatches: 'No matching tasks',
+  waiting: 'Waiting for prerequisites',
+} as const;
