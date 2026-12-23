@@ -33,6 +33,8 @@ For a recurring digest, review, or “every day at…” request, check `schedul
 
 For "keep trying", "until it's done" or "max N tries" requests on a task or chat, read `goal.checkKinds`, then `goal.set` with the task or chat subject, a plain objective, one or more checks and `maxAttempts`. `maxAttempts` counts the current try, so 3 means this try plus two more. Use `goal.get` to report progress, `goal.check` to test now without spending a try, `goal.resume` with `addAttempts` for one more try after it stops, and `goal.cancel` to stop. A goal with no open chat window stops as blocked and asks the owner to open the chat. Para "sigue intentando", "hasta que termine" o "máximo N intentos", usa `goal.set`; `maxAttempts` incluye el intento actual.
 
+For incoming task events, use `eventLink.overview` for targets and link IDs, `eventLink.create` or `eventLink.change` for setup, and `eventLink.event` to retry or dismiss a saved event. The owner views signing secrets once in the desktop Event links panel.
+
 ## Local access
 
 Check `settings.local_access.get` for an MCP 401 or local API 403. Both modes block other websites and DNS rebinding. Use the exact localhost address and port, with JSON for chat. Open is the default. Any local process, including an agent shell, can call the API without credentials. Locked requires the browser shell’s private cookie or a launch-specific bearer token for native clients.

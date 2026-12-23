@@ -19,7 +19,8 @@ export function readTaskProgress({ id, tasks }: { id: string; tasks: TaskService
   const type = tasks.typeFor({ id, actor: 'agent' });
   const drafts = artifacts.slice(-6).map(({ id, kind, state, content }) => ({ id, kind, state, content: content.slice(0, 2_000) }));
   const fields = Object.fromEntries(Object.entries(task.fields).map(([key, value]) => [key, value.slice(0, type.fields.some((field) => field.key === key && field.multiline) ? 4_000 : 800)]));
-  return { task: { ...tasks.forActor({ task, actor: 'agent' }), fields }, type, steps, drafts };
+  const { externalContent, ...seen } = tasks.forActor({ task: { ...task, fields }, actor: 'agent' });
+  return { task: seen, ...(externalContent !== undefined && { externalContent }), type, steps, drafts };
 }
 
 export function taskPlaybook({ pluginId, packages }: { pluginId: string; packages: TaskPlugins }) {
@@ -39,9 +40,9 @@ async function effectiveSkills({ type, packages }: { type: TaskType; packages: T
 }
 
 export async function buildTaskPrompt({ id, tasks, packages }: { id: string; tasks: TaskService; packages: TaskPlugins }) {
-  const { task, type, steps } = readTaskProgress({ id, tasks });
+  const { task, type, steps, externalContent } = readTaskProgress({ id, tasks });
   const skills = await effectiveSkills({ type, packages });
-  const encoded = JSON.stringify({ task, type, steps, skills });
+  const encoded = JSON.stringify({ task, type, steps, skills, externalContent });
   const context = encoded.length <= 28_000 ? encoded : JSON.stringify({ id, instructions: 'Use taskRun.progress and taskRun.skill to read the full task and playbook.' });
   return `Start with taskRun.progress, then work on the current step.\n\n${redactSecrets({ input: context })}`;
 }

@@ -8,7 +8,7 @@ import { createSqliteMessagingStore, migrateMessaging } from './messaging/sqlite
 import { bindMessagingVoice, type NoteAudio, type VoiceAudio } from './messaging-voice.ts';
 import { createMessagingEvents } from './messaging-events.ts';
 import { bindMessagingNotifications } from './messaging-notifications.ts';
-import { bindWebhookListener } from './messaging-webhook.ts';
+import { bindWebhookListener, type WebhookListener } from './messaging-webhook.ts';
 import { createMessageDrafts } from './messaging/drafts.ts';
 
 type Messaging = ReturnType<typeof createMessaging>;
@@ -22,6 +22,7 @@ type Phone = Pick<PhoneRunIngress, 'receive'> & {
 
 type Ports<Audio extends NoteAudio> = {
   db: DatabaseSync;
+  openListener: WebhookListener;
   listChannels: () => readonly Channel[];
   channelEnabled: (id: string) => boolean;
   openVault: (input: { id: string; binding: string }) => ChannelVault & { close: () => void; last4: () => string | null };
@@ -63,7 +64,7 @@ async function applyMessagingAction({ messaging, request }: { messaging: Messagi
   }
 }
 
-function openChannel<Audio extends NoteAudio>({ db, openVault, openPlugin, taskApprovals, channelEnabled, receive, phone, usePhoneTasks, audio, channel, signal, report }: Ports<Audio> & {
+function openChannel<Audio extends NoteAudio>({ db, openVault, openPlugin, taskApprovals, channelEnabled, receive, phone, usePhoneTasks, audio, channel, signal, report, openListener }: Ports<Audio> & {
   channel: Channel; signal: AbortSignal;
 }) {
   const { id, name, config } = channel;
@@ -100,7 +101,7 @@ function openChannel<Audio extends NoteAudio>({ db, openVault, openPlugin, taskA
   });
   const connected = () => enabled() && Boolean(vault.account({}));
   const receiver = webhook ? bindWebhookListener({ id, config: webhook, active: connected,
-    receive: messaging.webhook, signal, report }) : bindPolling({ messaging, enabled: connected, signal, report });
+    receive: messaging.webhook, signal, report, openListener }) : bindPolling({ messaging, enabled: connected, signal, report });
   return { view: { id, name, i18n: channel.i18n, ...labels }, enabled, receiver, messaging, events, voice, last4: vault.last4, close: vault.close,
     attaches: Boolean(attachments),
     notifications: bindMessagingNotifications({ db, messaging, now, channel: id, legacyEvents: legacyAccounts, enabled }) };

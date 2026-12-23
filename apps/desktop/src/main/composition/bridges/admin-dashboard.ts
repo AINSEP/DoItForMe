@@ -7,6 +7,7 @@ import type { CalendarBinding } from '../slices/calendar.ts';
 import type { DesktopNotesWiring } from './notes-office.ts';
 import type { createDesktopNotifications } from './messaging-resources.ts';
 import { filterTasks } from '@difm/tasks';
+import { assistantNotifications } from './assistant-tasks.ts';
 import type { TaskService } from './tasks-persistence.ts';
 
 const dayMs = 24 * 60 * 60_000;
@@ -77,8 +78,9 @@ type DashboardSources = {
 };
 
 export function bindAdminDashboard(sources: DashboardSources): DashboardPorts {
-  return { records: bindRecords(sources), tasks: () => sources.tasks.list({}),
+  const assistantView = assistantNotifications(sources.tasks);
+  return { records: bindRecords(sources), tasks: () => sources.tasks.list({}), assistantTitle: sources.tasks.assistantTitle,
     openTodos: (tasks) => filterTasks(tasks.filter(({ typeId }) => typeId === todoTypeId), { status: 'open', sort: 'due-asc' }),
     approvals: bindApprovals(sources), calendar: bindCalendar(sources.calendar),
-    notifications: sources.notifications.dashboard, calendarHref: calendarHash };
+    notifications: (limit, actor) => sources.notifications.dashboard(limit, actor === 'agent' ? assistantView : undefined), calendarHref: calendarHash };
 }

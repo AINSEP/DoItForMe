@@ -185,7 +185,7 @@ export async function writeTrace({ directory, dataDir, since, engine, c, replies
   for (const check of checks.filter((item) => !item.pass)) {
     if (check.name === 'failed-tools' && gaps.length) continue;
     const code = /time|check error|no-secret/.test(check.name + ' ' + check.detail) ? 'f' : 'e';
-    gaps.push(gap(code, `Outcome check ${check.name}: ${safe(check.detail).slice(0, 300)}`));
+    gaps.push(gap(code, `Outcome check ${check.name}: ${safe(check.publicDetail ?? check.detail).slice(0, 300)}`));
   }
   if (error) gaps.push(gap('f', safe(error)));
   if (!events.length) gaps.push(gap('f', 'No run events were captured. Check engine startup and the isolated eval host.'));

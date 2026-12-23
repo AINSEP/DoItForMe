@@ -1,5 +1,5 @@
 import { Suspense, useState, type ReactNode } from 'react';
-import { officeHref, type OfficeCatalogPort, type OfficeCommand, type OfficeItem, type OfficeKind, type OfficeDocumentsSlot, type NotesOperations } from '@difm/contracts';
+import { officeHref, officeTitleLimit, type OfficeCatalogPort, type OfficeCommand, type OfficeItem, type OfficeKind, type OfficeDocumentsSlot, type NotesOperations } from '@difm/contracts';
 import { docsDropLabel, documentFiles, sheetsDropLabel, workbookFiles } from '../core/office-import.js';
 import { QuickNoteDetails } from './QuickNoteDetails.js';
 import type { OfficeDrop, OfficeMode, OfficeUi } from './ports.js';
@@ -30,7 +30,7 @@ function OfficeDialog({ dialog, kind, close, request, ui }: { dialog: Dialog; ki
   return <PageDialog title={t(title)} close={close}>
     <form className="difm-office-form" onSubmit={(event) => { event.preventDefault(); void submit(new FormData(event.currentTarget)); }}>
       {dialog.type === 'trash' ? <p>{t('Move “')}{dialog.item.title}{t('” to Office Trash?')}</p> :
-        <label>{t('Name')} <input {...agentControl('office-name', t('Name'))} name="title" maxLength={120} required autoFocus defaultValue={creation ? '' : dialog.item.title} /></label>}
+        <label>{t('Name')} <input {...agentControl('office-name', t('Name'))} name="title" maxLength={officeTitleLimit} required autoFocus defaultValue={creation ? '' : dialog.item.title} /></label>}
       {creation && kind === 'Document' && <label><input type="checkbox" name="quickNote" /> {t('Quick note')}</label>}
       {error && <p role="alert">{t(error)}</p>}
       <footer><IconButton className="difm-button" label={t('Cancel')} {...agentControl('office-dialog-cancel', t('Cancel'))} icon="close-line" onClick={close} />

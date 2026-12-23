@@ -137,12 +137,14 @@ function bindScheduleTrash({ db, trash, changed, remove }: Pick<Ports, 'db' | 't
 function bindScheduleWorkspace({ tasks, chats, historyReady, deliveryTargets, background, engines, changed, readers, skills }: Ports & {
   readers: () => ScheduleContext['readers'];
 }) {
-  const context = async (): Promise<ScheduleContext> => {
+  /** `actor` decides whether template titles arrive as the person or the assistant sees them. */
+  const context = async (actor: 'user' | 'agent'): Promise<ScheduleContext> => {
     await historyReady;
     const types = new Map(tasks.types.list().filter(({ enabled }) => enabled).map((type) => [type.id, type]));
     const templates = tasks.list({}).flatMap(({ id, title, typeId }) => {
       const type = types.get(typeId);
-      return type ? [{ id, title, type: type.name, artifacts: type.artifacts }] : [];
+      const seen = actor === 'agent' ? tasks.forAssistant({ id, title }) : { title };
+      return type ? [{ id, ...seen, type: type.name, artifacts: type.artifacts }] : [];
     });
     return { templates, deliveryTargets: deliveryTargets(), background: background?.read(),
       skills: skills?.list().filter(({ key, archived }) => key.startsWith('learned:') && !archived).map(({ name }) => ({ name })),

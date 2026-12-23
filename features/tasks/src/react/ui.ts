@@ -1,3 +1,4 @@
+import type { EventTaskSource } from '../core/event-links/types.ts';
 import type { I18nContextValue, RemixIcon, useI18n, useT } from '@jini-ai/ui';
 import type { ComponentPropsWithRef, ComponentType, FormEventHandler, ReactNode } from 'react';
 import type { ActionReviewPage, ActionReviewQuery, ActionReviewView, ContextEntity, DesktopAgentSummary, LibraryPort, NotesOperations, PluginCatalogs,
@@ -27,7 +28,7 @@ type TaskCommandMap = {
   'phone.detail': Operation<PhoneRunsBridge['detail']>;
   'phone.stop': Operation<PhoneRunsBridge['stop']>;
   'phone.decide': Operation<PhoneRunsBridge['decide']>;
-  'task.get': Operation<TasksBridge['detail']>;
+  'task.get': [{ id: string }, Awaited<ReturnType<TasksBridge['detail']>> & { eventSource?: EventTaskSource }];
   'task.delete': Operation<NonNullable<TasksBridge['remove']>>;
   'task.setStep': Operation<TasksBridge['step']>;
   'task.approveDraft': Operation<TasksBridge['approve']>;

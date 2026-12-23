@@ -6,7 +6,7 @@ import type { ComponentProps } from 'react';
 import { TasksPage, ActionItemsPage, MeetingActionReview, SchedulesPage, PriorityField, PriorityIndicator, type TaskUi, type TaskLibrary } from '@difm/tasks/react';
 import { TaskFiles } from '@difm/library-media/react';
 import { ActionRunModes } from './extensions.tsx';
-import { invoke, libraryViewActions, requestSchedule } from '../bridge.ts';
+import { bindEventLinks, invoke, libraryViewActions, readBridge, requestSchedule } from '../bridge.ts';
 import { agentControl } from '../page-publication.ts';
 import { replacePageHash } from '../page-history.ts';
 import { useFormats } from '../i18n/index.ts';
@@ -58,5 +58,6 @@ export function ActionReview(props: Omit<ComponentProps<typeof MeetingActionRevi
 }
 
 export function SchedulesRoute(props: Omit<ComponentProps<typeof SchedulesPage>, 'ui'>) {
-  return <SchedulesPage {...props} ui={ui} />;
+  const events = readBridge({ win: window })?.eventLinks;
+  return <SchedulesPage {...props} ui={ui} eventLinks={events && bindEventLinks(events)} />;
 }

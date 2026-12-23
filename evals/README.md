@@ -43,3 +43,9 @@ For credential-free cloud runs, set `JINI_EXTERNAL_DRIVER=1` and follow the
 [Codex Cloud setup](../development/codex-cloud.md). Cases that require a second
 CLI engine or separate CLI judge report that they are unrunnable in this mode.
 The `--cloud-fixture` option records scripted demo harness evidence.
+
+Reports in `development/evals` are public. They, `attempts.json`, `result.json`
+and `browser-records.json` leave out replies, approval card text and browser form
+values, name harness files by their place in the run folder, and redact secrets,
+personal data and paths in error and check text. Traces in the run folder are not
+reduced, so do not publish them.

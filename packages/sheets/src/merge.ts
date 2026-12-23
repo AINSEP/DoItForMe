@@ -21,6 +21,12 @@ export function hiddenCells(ranges: MergeRange[], cells: SheetCell[]) {
   return cells.filter((cell) => (cell.value !== null || cell.formula) && ranges.some((range) => hides(range, cell)));
 }
 
+/** The first row from `row` on where a block this size meets no merge. */
+export function rowPastMerges(ranges: MergeRange[] | undefined, row: number, { rows, columns }: { rows: number; columns: number }) {
+  return [...ranges ?? []].sort((a, b) => a.startRow - b.startRow).reduce((start, range) =>
+    range.startRow < start + rows && range.endRow >= start && range.startColumn < columns ? range.endRow + 1 : start, row);
+}
+
 export function assertVisible(ranges: MergeRange[] | undefined, cells: SheetCell[]) {
   if (hiddenCells(ranges ?? [], cells).length) throw new Error(mergedCellMessage);
 }

@@ -1,3 +1,5 @@
+import type { EventLinksUiBridge } from '../../core/event-links/settings.ts';
+import { EventLinksPanel } from './EventLinksPanel.tsx';
 import { HeaderActionsMenu, type HeaderMenuAction } from '@jini-ai/ui';
 import '@jini-ai/ui/styles/header-actions-menu.css';
 import type { TaskUi } from '../ui.ts';
@@ -327,12 +329,15 @@ function SchedulesWorkspace({ ui, useScheduleWorkspaceHook = useScheduleWorkspac
   </div>;
 }
 
-export default function SchedulesPage({ ui, bridge }: { bridge: SchedulesBridge } & { ui: TaskUi }) {
+export default function SchedulesPage({ ui, bridge, eventLinks }: { bridge: SchedulesBridge; eventLinks?: EventLinksUiBridge } & { ui: TaskUi }) {
   const { useNotificationParameter, usePageTab } = ui;
   const { tab } = usePageTab({ route: 'schedules', ids: tabs, fallback: 'history' });
   const cursor = Number(useNotificationParameter({ key: 'run' }));
   if (Number.isSafeInteger(cursor) && cursor > 0 && cursor < Number.MAX_SAFE_INTEGER) {
     return <ScheduleNotificationRun ui={ui} key={cursor} bridge={bridge} cursor={cursor} />;
   }
-  return tab === 'watches' ? <WatchesWorkspace ui={ui} bridge={bridge} /> : <SchedulesWorkspace ui={ui} bridge={bridge} />;
+  if (tab === 'watches') return <WatchesWorkspace ui={ui} bridge={bridge} />;
+  return <><SchedulesWorkspace ui={ui} bridge={bridge} />
+    {eventLinks && <EventLinksPanel ui={ui} bridge={eventLinks} changes={bridge} />}
+  </>;
 }

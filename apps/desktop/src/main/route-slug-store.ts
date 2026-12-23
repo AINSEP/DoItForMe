@@ -10,6 +10,9 @@ export type SlugSource = {
   family: string; table: string; id?: string; title: string; when?: string;
 };
 
+/** Text a readable address may use for a record; null gives the plain "untitled" address. */
+export type SlugTitle = (family: string, id: string, title: string | null) => string | null;
+
 function capture(db: DatabaseSync, { family, table, id = 'id', title, when = '1' }: SlugSource) {
   const source = db.prepare('SELECT name FROM sqlite_schema WHERE type = ? AND name = ?').get('table', table);
   if (!source || db.prepare('SELECT family FROM route_slug_sources WHERE family = ?').get(family)) return;
@@ -48,7 +51,10 @@ function applyChange(db: DatabaseSync, { family, id, title, deleted }: Omit<Chan
     ON CONFLICT(family,id) DO UPDATE SET slug = excluded.slug, base = excluded.base`).run(family, id, slug, base);
 }
 
-export function openRouteSlugStore(db: DatabaseSync, sources: readonly SlugSource[], captureChildren?: (db: DatabaseSync) => void) {
+export function openRouteSlugStore(db: DatabaseSync, sources: readonly SlugSource[],
+  { captureChildren, slugTitle }: { captureChildren?: (db: DatabaseSync) => void; slugTitle?: SlugTitle } = {}) {
+  const readable = <C extends { family: string; id: string; title: string | null }>(change: C): C =>
+    slugTitle ? { ...change, title: slugTitle(change.family, change.id, change.title) } : change;
   transaction(db, () => {
     for (const source of sources) capture(db, source);
     captureChildren?.(db);
@@ -58,7 +64,7 @@ export function openRouteSlugStore(db: DatabaseSync, sources: readonly SlugSourc
     const changes = next.all() as Change[];
     if (!changes.length) return;
     transaction(db, () => {
-      for (const change of changes) applyChange(db, change);
+      for (const change of changes) applyChange(db, readable(change));
       db.prepare('DELETE FROM route_slug_changes WHERE seq <= ?').run(changes.at(-1)!.seq);
     });
   };
@@ -69,7 +75,7 @@ export function openRouteSlugStore(db: DatabaseSync, sources: readonly SlugSourc
   return {
     observe: (family: string, records: readonly { id: string; title: string | null }[]) => {
       transaction(db, () => {
-        for (const record of records) applyChange(db, { family, ...record, deleted: 0 });
+        for (const record of records) applyChange(db, readable({ family, ...record, deleted: 0 }));
       });
     },
     lookup: (family: string, address: string) => {

@@ -5,8 +5,6 @@
       "ignoreDependencies": [
         // The desktop pretypecheck script selects @difm/sortable-nav to validate the navigation types.
         "@difm/sortable-nav",
-        // vite.config.mts resolves the installed Excalidraw entry with createRequire for the renderer alias.
-        "@excalidraw/excalidraw",
         // src/renderer/styles/themes.css imports the Geist stylesheet.
         "@fontsource-variable/geist",
         // src/renderer/styles/themes.css imports the Geist Mono stylesheet.

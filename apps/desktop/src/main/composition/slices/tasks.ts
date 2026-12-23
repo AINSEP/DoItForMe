@@ -1,3 +1,6 @@
+import { mountEventLinkSettings } from '../bridges/task-event-settings.ts';
+import { bindTaskEventLinks } from '../bridges/task-event-links.ts';
+import { bindEventLinkVault } from '../bridges/vault-event-links.ts';
 import { buildTaskTools, buildTaskRunTools, registerTaskEdit, registerActionItemCommands, registerTaskDraftCommands } from '@difm/tasks/tools';
 import type { ChatScopeReader, TaskInvocationScope } from '@difm/contracts';
 import { registerPageControls } from '../../commands/page-controls.ts';
@@ -27,3 +30,17 @@ export function taskCommands({ tasks, packages, scopeOf, stop }: Pick<Parameters
 }
 
 export { bindTasks as bindCommands };
+
+export function openEventLinks({ userData, ipc, registry, nativeReveal, ...ports }: Omit<Parameters<typeof bindTaskEventLinks>[0], 'secrets'> & {
+  userData: string; nativeReveal: boolean; ipc: Parameters<typeof mountEventLinkSettings>[0]['ipc']; registry: Parameters<typeof mountEventLinkSettings>[0]['registry'];
+}) {
+  const vault = bindEventLinkVault({ userData });
+  try {
+    const runtime = bindTaskEventLinks({ ...ports, secrets: vault.keys });
+    mountEventLinkSettings({ ipc, registry, tasks: ports.tasks, runtime, vault, changed: ports.changed, nativeReveal });
+    return { close: async () => { try { await runtime.close(); } finally { vault.close(); } } };
+  } catch (error) {
+    vault.close();
+    throw error;
+  }
+}

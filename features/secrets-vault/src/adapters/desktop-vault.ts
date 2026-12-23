@@ -31,7 +31,7 @@ export const vaultMetaParsers = createVaultMetaParsers({}, { parsers: {
 export function createDesktopVaultStore({ db, file, userData, authorize, sqliteClient }: Ports) {
   migrateDesktopVault({ db });
   const initialized = db.prepare(`SELECT 1 FROM secrets_vault WHERE workspace_id = ?
-    AND (owner_key = ? OR owner_key LIKE 'messaging:%') AND sealed_key_id IS NOT NULL LIMIT 1`)
+    AND (owner_key = ? OR owner_key LIKE 'messaging:%' OR owner_key = 'task-event-links') AND sealed_key_id IS NOT NULL LIMIT 1`)
     .get(apiKeysVaultScope.workspaceId, apiKeysVaultScope.ownerKey);
   // The HKDF salt is part of the vault format. Changing it prevents existing credentials from opening.
   const keyring = new EnvOrFileKeyring({

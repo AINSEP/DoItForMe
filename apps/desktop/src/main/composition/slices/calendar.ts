@@ -11,6 +11,7 @@ import type { ServicePorts } from '../ports.ts';
 import type { createDesktopIntegrations } from '../integrations.ts';
 import type { createDesktopSchedules } from '../../scheduler-wiring.ts';
 import type { CalendarTurnRouting } from '../turn-guidance.ts';
+import { assistantCalendarCommand } from '../bridges/assistant-tasks.ts';
 
 export type CalendarBinding = {
   read(bounds: Bounds | null): CalendarRead;
@@ -29,7 +30,7 @@ function pluginPorts({ ports, commands, integrations, schedules }: Host) {
   const { db, file, trash, tasks } = integrations;
   const report = ports.diagnostics?.record ?? (() => {});
   return {
-    db, trash, command, report, refuse: (code: CalendarRefusal['code']) => new CalendarRefusal(code), registry: commands.registry, stale: () => new StaleInverseError(),
+    db, trash, command: assistantCalendarCommand(command, tasks), report, refuse: (code: CalendarRefusal['code']) => new CalendarRefusal(code), registry: commands.registry, stale: () => new StaleInverseError(),
     local: { tasks: () => tasks.list({}), schedules: schedules.list, recurrence,
       report: (error: unknown) => { report({ operation: 'calendar.schedule_occurrences', error }); } },
     changed: () => ports.publishChange({ channel: calendarChanged }),

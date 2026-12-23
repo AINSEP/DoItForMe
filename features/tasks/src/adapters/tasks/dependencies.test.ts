@@ -8,12 +8,14 @@ import { bindTaskQuery } from '../../core/page-query.ts';
 import { bindScheduledPrompt } from '../schedule/run-prompt.ts';
 import { readTaskProgress } from '../task-runner-context.ts';
 import { taskReadiness } from '../../core/readiness.ts';
+import { eventLinksDdl } from '../event-links/testing/event-links-ddl.ts';
 import { createTaskService } from './service.ts';
 
 function fixture(t: TestContext) {
   const db = new DatabaseSync(':memory:');
   t.after(() => db.close());
   db.exec('CREATE TABLE trashed_tasks (id TEXT PRIMARY KEY)');
+  db.exec(eventLinksDdl);
   let hiddenTypeEnabled = true;
   db.exec('CREATE TABLE purged_tasks (id TEXT PRIMARY KEY)');
   const open = () => createTaskService({ db, changed: () => {}, pluginState: ({ id }) => id === desktopTaskPluginId
@@ -74,6 +76,7 @@ test('dependency schema opens a populated database without the link table twice'
   const at = '2026-12-01T00:00:00.000Z';
   db.prepare('INSERT INTO tasks VALUES (?, ?, ?, ?, ?, NULL, NULL, NULL, ?, ?)').run(id, todoDefinition.id, 'Existing', 'new', '{}', at, at);
   assert.equal(db.prepare("SELECT name FROM sqlite_master WHERE name = 'task_dependencies'").get(), undefined);
+  db.exec(eventLinksDdl);
   const open = () => createTaskService({ db, changed: () => {}, pluginState: () => desktopTaskState, liveTask: '1' });
   const first = open();
   const task = first.detail({ id }).task;

@@ -5,6 +5,7 @@ import { wireRouteAddresses } from './transport/route-addresses.ts';
 import type { ChatDelivery } from '../../contracts/chat-delivery.ts';
 import { userCall } from '../commands/service.ts';
 import { bindServiceLifecycle, bindServiceShutdown } from './lifecycle.ts';
+import { assistantPage, assistantSlugTitle, assistantTrashItems } from './bridges/assistant-tasks.ts';
 import { stageChat } from './chat-runtime.ts';
 import { slices } from './manifest.ts';
 import { bindTasksChat } from './bridges/tasks-chat.ts';
@@ -70,7 +71,7 @@ export async function startServices(input: ServicePorts): Promise<CompositionSer
   const { incoming, phone, audio, messaging } = communication;
   const { apiKeys, credentialRequests, pluginSetup } = bindWorkspaceCredentials({ ...integrations, registry, messaging, report: diagnostics.record,
     health: [{ id: 'computer-use', check: (plugin) => plugin.contributions?.computerUse ? computer.setupIssue() : undefined }] });
-  const notifications = slices.messagingNotify.wireDesktopNotifications({ ...ports, db, messaging, assertSender, registry, t: integrations.t });
+  const notifications = slices.messagingNotify.wireDesktopNotifications({ ...ports, db, messaging, assertSender, registry, t: integrations.t, tasks });
   const schedules = slices.schedules.startSchedules({ db, chats, historyReady, tasks, skills, createDocument: views.editors.createDocument, protectedChats: runs.protectedChats,
     trash, packages, recipeToolAvailable: bindRecipeToolAvailability(mcp), call: mcp.callPlugin, notifications, feedReader: ports.feedReader, deliveryTargets: messaging.deliveryTargets, background: ports.background?.(values), engines: inventory.available, runEngine: bindScheduledEngine({ chat: () => ready, report: diagnostics.record }),
     report: diagnostics.record, changed: () => publishChange({ channel: scheduleChangedChannel }) }, { registry, t: integrations.t, schedulePower: ports.schedulePower });
@@ -81,23 +82,23 @@ export async function startServices(input: ServicePorts): Promise<CompositionSer
   const chatFiles = bindChatFiles({ ...ports, library, conversations, references, registry });
   wireAppData({ db, ipcMain, assertSender, values, registry, views, publishChange, commands, tasks, library, trash, calendar, report: diagnostics.record, dialogs: { dialog: integrations.dialog, getWindow: ports.window, downloads: ports.downloads } });
   const closeBackups = await slices.admin.wireWorkspaceManagement({ ...ports, dialog: integrations.dialog }, assertSender, registry, values, readyRuntime);
-  const { tracker, drainTasks, goals } = bindTasksChat({ ...ports, registry, assertSender, db, notifications, tasks, packages, mcp, ready, selection, inventory, library, notes, navigate, fastApi });
+  const { tracker, drainTasks, goals, eventLinks } = bindTasksChat({ ...ports, registry, assertSender, db, notifications, tasks, packages, mcp, ready, selection, inventory, library, notes, navigate, fastApi });
   const pluginsUpdated = () => { pluginsChanged(); views.refreshPageAccess(); publishChange({ channel: viewChannels.changed }); };
   const libraryIpc = registerWorkspaceSurfaces({ ...ports, dialog: integrations.dialog, db, registry, commands, assertSender, packages, mcp, secrets,
     cards, mcpRefs, pluginRefs, messaging, apiKeys, trash, tasks, tracker, memory, notes, library, schedules, pdf, pluginsChanged: pluginsUpdated, pluginSetup, fastApi, controlStore, scoped,
     keysChanged: slices.secretsVault.bindKeyChange({ selection, fastApi, inventory, publishChange }) });
   const learning = connectSkillChanges({ learning: selfLearning, skills, packages, changed: pluginsUpdated, skillLearning: slices.extensions.wireSkillLearning({ ipcMain, assertSender, registry, skills, packages, conversations, runs,
     eventLog: historyReady, chat: () => ready, publishChange, pluginsChanged: pluginsUpdated, sharedFiles: library }) });
-  const { chat, detachReaders } = approval.bindChat({ turnSettled: goals.chatSettled, typed: selfLearning.service.typedMessage, canonicalPage: commands.canonicalPage, credentialRequests, openApproval: (notice) => navigate(chatApprovalHref(notice)),
+  const { chat, detachReaders } = approval.bindChat({ turnSettled: goals.chatSettled, typed: selfLearning.service.typedMessage, canonicalPage: commands.canonicalPage, assistantPage: assistantPage(tasks), credentialRequests, openApproval: (notice) => navigate(chatApprovalHref(notice)),
     ipcMain, assertSender, ready, registry, conversations, runs, historyReady, testAgentSelfApprove: ports.env['DIFM_TEST_AGENT_SELF_APPROVE'] === '1', report: diagnostics.record, search: chats.search, usage: chats.usage, selection,
     fastModelAvailable: fastApi.supports, files: chatFiles, references, trashChat: (id, caller) => { trash.move('chat', [id], caller); },
   }, integrations);
   slices.admin.mountDashboard({ commands, db, chatDb: chats.db, tasks, notifications, calendar, actionItems: notes.actionItems, pendingChat: () => chat.pendingApprovalSummaries(), report: diagnostics.record });
   const close = bindShutdown({ ready, db, chats, inventory, mcp, runs, packages, libraryIpc, drainTasks, schedules, notifications,
     messaging, incoming, phone, learning: startSelfLearning({ chat: () => ready, available: inventory.available, selection: selection.read, learning: selfLearning, skills: learning }), browser, audio, stopTracker: tracker.stop, stopGoals: goals.stop, logger, closeBackups },
-  { registry, ipcMain, assertSender, trash, values, changed: trashChanged, cleanup, logger, historyReady, report: diagnostics.record },
-  [audio.stop, detachReaders, () => recording?.close(), commands.close, closeLogins, () => computer.close(), () => integrations.modes.close()]);
-  await startWorkspaceChat(startChat, { db, file, chatDb: chats.db, chatFile: path.join(userData, 'chats.db'), commands, ipcMain, assertSender, pendingApproval: () => chat.pendingApproval() });
+  { registry, ipcMain, assertSender, trash, values, changed: trashChanged, cleanup, logger, historyReady, report: diagnostics.record, assistantItem: assistantTrashItems(tasks) },
+  [eventLinks.close, audio.stop, detachReaders, () => recording?.close(), commands.close, closeLogins, () => computer.close(), () => integrations.modes.close()]);
+  await startWorkspaceChat(startChat, { db, file, chatDb: chats.db, chatFile: path.join(userData, 'chats.db'), commands, ipcMain, assertSender, pendingApproval: () => chat.pendingApproval(), slugTitle: assistantSlugTitle(tasks) });
   return publishServices(ports, { chat, commands, db, chatDb: chats.db, schedules, notifications }, { stickyDesktop: bindStickyDesktop(notes.stickies, integrations.locale, registry), widgetFrame: views.widgetFrame }, [close, audio.closeWindow, () => values.read({ key: 'stopOnExit' }) === true ? chat.stopAppRuns() : undefined, recording]);
 }
 

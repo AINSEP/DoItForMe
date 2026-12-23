@@ -113,7 +113,7 @@ function selectionHandler(proposal: ApprovalProposal, chat: string, grants: Port
     const indices = 'selected' in answer ? [...new Set(answer.selected.map((value) => Number(value.slice(7))))] : [];
     if (indices.some((index) => !batch.actions[index])) return;
     return () => {
-      grants.record(chat, batch.actions.map(({ tool, target }, index) => [approvalKey(tool, target), indices.includes(index)]));
+      grants.record(chat, batch.actions.map(({ tool, target }, index) => [approvalKey(tool, target), indices.includes(index), batch.revisions?.[index]]));
       batch.accepted(indices);
     };
   };

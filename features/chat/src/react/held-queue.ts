@@ -55,7 +55,8 @@ export function createUploadLedger() {
     for (const upload of running) upload.owner ??= added.at(-1)?.id;
   };
   const hold = (pane: Pick<UseChatPaneResult, 'queuedMessages' | 'cancelQueued'>, update: Update) => {
-    const kept = [...running];
+    // An upload an earlier Stop already moved to its own held message stays with that message.
+    const kept = [...running].filter((upload) => !upload.keep);
     for (const upload of kept) upload.keep = true;
     pane.cancelQueued();
     // Only uploads the queue owned were aborted; the composer's own stay with the composer.

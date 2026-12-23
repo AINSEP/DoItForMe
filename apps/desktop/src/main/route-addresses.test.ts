@@ -27,6 +27,22 @@ test('backfill, collisions, rename history, deletion and blank storage', async (
   } finally { db.close(); }
 });
 
+test('a title the assistant may not see never becomes a readable address', async () => {
+  const db = new DatabaseSync(':memory:');
+  try {
+    db.exec('CREATE TABLE tasks (id TEXT PRIMARY KEY, title TEXT) STRICT');
+    await migrateRouteSlugStorage({ db, file: ':memory:' });
+    const store = openRouteSlugStore(db, [{ family: 'task', table: 'tasks', title: 'row.title' }],
+      { slugTitle: (family, _id, title) => family === 'task' && title?.startsWith('Zebra') ? null : title });
+    db.exec("INSERT INTO tasks VALUES ('a', 'Zebra outside title'), ('b', 'Road map')");
+    deepStrictEqual(store.lookup('task', 'a'), { id: 'a', slug: 'untitled-task' });
+    equal(store.lookup('task', 'zebra-outside-title'), undefined);
+    deepStrictEqual(store.lookup('task', 'b'), { id: 'b', slug: 'road-map' });
+    db.exec("UPDATE tasks SET title='Call the supplier' WHERE id='a'");
+    deepStrictEqual(store.lookup('task', 'a'), { id: 'a', slug: 'call-the-supplier' });
+  } finally { db.close(); }
+});
+
 const old = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const slug = 'q3-launch';
 const routeCases = [

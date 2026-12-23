@@ -225,7 +225,7 @@ export type Operation = {
   /** Decision for the registry review, when one was requested. */
   approvalDecision?: 'approved' | 'declined' | 'expired' | 'cancelled';
 };
-export type ApprovalPreview = { title: string; detail: string; confirmLabel: string; rows?: { label: string; value: string }[]; browserAccess?: BrowserAccess };
+export type ApprovalPreview = { title: string; detail: string; confirmLabel: string; rows?: { label: string; value: string }[]; browserAccess?: BrowserAccess; revision?: string };
 export type Approval = {
   id: string; command: string; description: string; payload: unknown;
   preview?: ApprovalPreview;

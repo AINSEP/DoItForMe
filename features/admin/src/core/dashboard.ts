@@ -14,9 +14,11 @@ export type DashboardPorts = {
     signing: (limit: number) => Section; phone: (now: number, limit: number) => Section };
   tasks: () => Task[];
   openTodos: (tasks: Task[]) => Task[];
+  /** A task title as the assistant may see it; text from outside the app is left out. */
+  assistantTitle: (task: { id: string; title: string }) => string;
   calendar: (bounds: DashboardBounds, now: number) => Promise<{ entries: CalendarRow[]; sync: DashboardSummary['calendar']['sync'] }>;
   calendarHref: (date: string, id: string) => string;
-  notifications: (limit: number) => DashboardSummary['notifications'];
+  notifications: (limit: number, actor: AdminCaller['actor']) => DashboardSummary['notifications'];
   approvals: (limit: number) => DashboardSummary['approvals'];
 };
 const safeText = (input: string, length: number) => redactSecrets({ input }).slice(0, length);
@@ -38,7 +40,8 @@ export function bindDashboardSummary(ports: DashboardPorts) {
     const { date, timeZone, bounds } = dashboardDay(now, caller.timeZone);
     const calendar = await ports.calendar(bounds, now);
     caller.signal?.throwIfAborted();
-    const tasks = ports.tasks();
+    const title = (task: { id: string; title: string }) => caller.actor === 'agent' ? ports.assistantTitle(task) : task.title;
+    const tasks = ports.tasks().map((task) => ({ ...task, title: title(task) }));
     const todos = ports.openTodos(tasks);
     const overdue = todos.filter(({ fields }) => z.iso.date().safeParse(fields['due-date']).success && fields['due-date']! < date);
     const dueToday = todos.filter(({ fields }) => fields['due-date'] === date);
@@ -48,14 +51,14 @@ export function bindDashboardSummary(ports: DashboardPorts) {
       id, eventId, title: safeText(title, 240), kind: 'calendar-event', href: ports.calendarHref(date, id), date,
       allDay, ...(!allDay && { at: Date.parse(start) }),
     }));
-    calendarItems.push(...calendarTasks.map(({ taskId, title }): DashboardItem =>
-      ({ id: taskId, title: safeText(title, 240), kind: 'task', href: taskHash({ id: taskId }) })));
+    calendarItems.push(...calendarTasks.map((entry): DashboardItem => ({ id: entry.taskId,
+      title: safeText(title({ id: entry.taskId, title: entry.title }), 240), kind: 'task', href: taskHash({ id: entry.taskId }) })));
     const inbox = tasks.filter(({ status }) => inboxStatuses.includes(status));
     const phone = records.phone(now, limit);
     const waiting = [...inbox.slice(0, limit).map((task) => ({ ...taskItem(task, true), at: Date.parse(task.updatedAt) })), ...phone.items]
       .sort((a, b) => (b.at ?? 0) - (a.at ?? 0)).slice(0, limit);
     return {
-      date, timeZone, notifications: notifications(limit), approvals: approvals(limit),
+      date, timeZone, notifications: notifications(limit, caller.actor), approvals: approvals(limit),
       todos: { overdue: take(overdue.map((task) => taskItem(task)), limit), dueToday: take(dueToday.map((task) => taskItem(task)), limit) },
       calendar: { ...take(calendarItems, limit), events: events.length, tasks: calendarTasks.length, sync: calendar.sync },
       schedules: records.runs(now, limit), signing: records.signing(limit),

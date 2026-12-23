@@ -1,3 +1,5 @@
+import type { EventTaskSource } from '../../core/event-links/types.ts';
+import { eventLinkTaskCopy } from '../../core/tasks-i18n.ts';
 import type { TaskUi } from '../ui.ts';
 import type { InventoryBridge } from '../ui.ts';
 import { useCallback, useState } from 'react';
@@ -78,13 +80,15 @@ function TaskActivity({ ui, detail, type, bridge }: DetailPorts & { ui: TaskUi }
   </div>;
 }
 
-function TaskMetadata({ ui, task, type }: { task: Task; type: ListedTaskType } & { ui: TaskUi }) {
+function TaskMetadata({ ui, task, type, source }: { task: Task; type: ListedTaskType; source?: EventTaskSource } & { ui: TaskUi }) {
   const { TaskFieldValue, usePluginText } = ui;
   const t = usePluginText(type.i18n);
   return <dl className="difm-task-metadata">
     {type.fields.map(({ key, label }) => task.fields[key] && <div key={key}><dt>{t(label)}</dt><dd><TaskFieldValue field={key} value={task.fields[key]} /></dd></div>)}
     {task.sourceUrl && <div><dt>{t('Source URL')}</dt><dd>{task.sourceUrl}</dd></div>}
-    {task.reason && <div><dt>{t('Reason')}</dt><dd>{task.reason}</dd></div>}
+    {task.reason && <div><dt>{t(source ? eventLinkTaskCopy.details : 'Reason')}</dt><dd>{task.reason}</dd></div>}
+    {source && <div><dt>{t(eventLinkTaskCopy.source)}</dt><dd>{source.linkName}</dd></div>}
+    {!!source?.labels.length && <div><dt>{t(eventLinkTaskCopy.labels)}</dt><dd>{source.labels.join(', ')}</dd></div>}
     {task.evidence && <div><dt>{t('Confirmation')}</dt><dd>{task.evidence}</dd></div>}
   </dl>;
 }
@@ -138,7 +142,7 @@ export function TaskDetails({ ui, id, bridge, types, onClose, library, chat }: {
       <span className="difm-task-status" data-status={detail.task.status}>{typeText(displayStatus({ status: detail.task.status, type }))}</span>
     </div>
     <TaskDetailDependencies ui={ui} bridge={bridge} task={detail.task} locked={running} />
-    <TaskMetadata ui={ui} task={detail.task} type={type} />
+    <TaskMetadata ui={ui} task={detail.task} type={type} source={detail.eventSource} />
     <RecordBacklinks kind="task" id={detail.task.id} />
     {library && <TaskFiles library={library} taskId={id} />}
     <GoalStatus ui={ui} bridge={bridge} taskId={id} />

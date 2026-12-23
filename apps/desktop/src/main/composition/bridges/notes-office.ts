@@ -53,7 +53,7 @@ export function wireDesktopNotes({ db, file, library, pdf, packages, tasks, dial
   const sources = bindActionSourceHost({ notes, documents, pdfs, api, library, report });
   const importDocument = bindNotesPicker({ dialog, window, word });
   const enabled = () => packages.enabled({ id: actionItemsPluginId }) && packages.get({ id: actionItemsPluginId }).bundled === true;
-  const weekly = bindWeeklyTasks({ db, now, review });
+  const weekly = bindWeeklyTasks({ db, now, review, forAssistant: tasks.forAssistant });
   return {
     service,
     notes: references,

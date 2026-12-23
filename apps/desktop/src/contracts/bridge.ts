@@ -1,3 +1,4 @@
+import type { EventLinkDesktopBridge } from './event-links.ts';
 import type { ApprovalAnswer, PendingApproval } from './chat-approval.ts';
 import type { CalendarBridge } from '@difm/contracts/calendar';
 import type { RecordingBridge } from '@difm/contracts/recording';
@@ -95,6 +96,7 @@ export interface DifmBridge {
   readonly sheets?: SheetsBridge;
   readonly calendar?: CalendarBridge;
   readonly schedules?: SchedulesBridge;
+  readonly eventLinks?: EventLinkDesktopBridge;
   readonly notifications?: NotificationsBridge;
   readonly messaging?: MessagingBridge;
   readonly phoneRuns?: PhoneRunsBridge;

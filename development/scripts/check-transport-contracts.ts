@@ -17,7 +17,7 @@ const program = ts.createProgram([...main, ...featureTools, ...preload, ...brows
 const checker = program.getTypeChecker();
 const source = (file: string) => program.getSourceFile(path.join(root, file))!;
 const wire = /^difm:[a-z0-9-]+:[a-z0-9-]+$/u;
-const migrated = /^difm:(?:(?:chat|pdf|notes|action-items|phone-runs):|(?:decks|sheets|views):request$|library:(?:request|drop|changed|delete-document|get-document|image|import|list|preview)$)/u;
+const migrated = /^difm:(?:(?:chat|pdf|notes|action-items|phone-runs|event-links):|(?:decks|sheets|views):request$|library:(?:request|drop|changed|delete-document|get-document|image|import|list|preview)$)/u;
 
 function strings(type: ts.Type): string[] {
   if (type.isUnion()) return type.types.flatMap(strings);
@@ -131,10 +131,13 @@ same('Checked Documents compatibility wires', documentChannels, ['difm:decks:req
 const viewsFile = `${app}/main/composition/slices/views-design.ts`;
 const viewChannels = [...calls([viewsFile], /^ipc$/u, /^handlePort$/u)];
 same('Checked Views compatibility wire', viewChannels, ['difm:views:request']);
+const eventLinksFile = `${app}/main/composition/bridges/task-event-settings.ts`;
+const eventLinkChannels = [...calls([eventLinksFile], /^checked$/u, /^handlePort$/u)];
+same('Checked Event links wires', eventLinkChannels, ['difm:event-links:request', 'difm:event-links:reveal']);
 const routes = [...chat, ...pdf, finish as [string, string], ...notes];
 const streams = [...tuple(declaration('chat', 'electronChatDelivery')).flatMap(strings), 'difm:chat:live-document'];
-const mounted = new Set([...routes.map(([channel]) => channel), ...streams, ...library, ...noteMutationChannel, ...phoneChannel, ...documentChannels, ...viewChannels]);
-if (mounted.size !== routes.length + streams.length + library.length + noteMutationChannel.length + phoneChannel.length + documentChannels.length + viewChannels.length) throw new Error('Duplicate migrated transport channel.');
+const mounted = new Set([...routes.map(([channel]) => channel), ...streams, ...library, ...noteMutationChannel, ...phoneChannel, ...documentChannels, ...viewChannels, ...eventLinkChannels]);
+if (mounted.size !== routes.length + streams.length + library.length + noteMutationChannel.length + phoneChannel.length + documentChannels.length + viewChannels.length + eventLinkChannels.length) throw new Error('Duplicate migrated transport channel.');
 const ids = commandIds();
 for (const [channel, id] of routes) if (!ids.has(id)) throw new Error(`${channel} maps to missing command ${id}.`);
 for (const id of libraryCommands) if (!ids.has(id)) throw new Error(`Missing Library command ${id}.`);
@@ -143,8 +146,9 @@ for (const id of phoneCommands) if (!ids.has(id)) throw new Error(`Missing Phone
 const invokes = calls(preload, /^ipcRenderer$/u, /^invoke$/u);
 same('Migrated IPC vs sandboxed preload', mounted, [...invokes].filter((channel) => migrated.test(channel)));
 // Browser-native public links depend on the active click. Start/stop/detach are the separate AG-UI SSE delivery.
-const browserNative = new Set([...streams.slice(0, -1), 'difm:chat:open-public-link']);
-same('Migrated browser RPC', browserChannels(), [...mounted].filter((channel) => !browserNative.has(channel)));
+// One-time signing-secret reveal belongs to the native desktop renderer.
+const outsideBrowserRpc = new Set([...streams.slice(0, -1), 'difm:chat:open-public-link', 'difm:event-links:reveal']);
+same('Migrated browser RPC', browserChannels(), [...mounted].filter((channel) => !outsideBrowserRpc.has(channel)));
 const events = [...calls(preload, /^ipcRenderer$/u, /^on$/u)].filter((channel) => migrated.test(channel));
 same('Migrated preload listener teardown', [...calls(preload, /^ipcRenderer$/u, /^removeListener$/u)].filter((channel) => migrated.test(channel)), events);
 const direct = calls(main, /(?:^|\.)ipcMain$/u, /^handle$/u);

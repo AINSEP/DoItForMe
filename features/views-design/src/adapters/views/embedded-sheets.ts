@@ -1,4 +1,4 @@
-import { assertNothingNewlyHidden, assertVisible, checkSheetSize, mergedRanges, sheetLimits, type MergeRange, type SheetCell, type SheetEdit, type Worksheet } from '@difm/sheets';
+import { assertNothingNewlyHidden, assertVisible, checkSheetSize, mergedRanges, rowPastMerges, sheetLimits, type MergeRange, type SheetCell, type SheetEdit, type Worksheet } from '@difm/sheets';
 import { AddWorksheetMergeCommand, applyNumberFormat, calculateWorkbook, captureWorkbook, exportCsv, exportXlsx, restoreWorkbook, withSheetEngine, type NativeWorksheet } from '@difm/sheets/node';
 import { sheetGrid, type EmbeddedPatch, type WorkbookContent } from '@difm/contracts';
 
@@ -88,7 +88,9 @@ function applyCells(content: WorkbookContent, patch: Extract<SheetPatch, { op: '
   const tab = worksheet(content, patch.sheet);
   const merges = mergedRanges(content.workbook.grid).get(tab.name);
   if (patch.op === 'sheet.add_rows') {
-    writeMatrix(tab, patch.values, { row: tab.rows, column: 0, merges });
+    // A merge can reach below the last filled row.
+    const row = rowPastMerges(merges, tab.rows, { rows: patch.values.length, columns: Math.max(...patch.values.map((line) => line.length)) });
+    writeMatrix(tab, patch.values, { row, column: 0, merges });
     return;
   }
   const { start, end } = bounds(patch.range);

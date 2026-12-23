@@ -70,3 +70,24 @@ test('group instructions require a composer command and receive its engine and r
   assert.match((await policy.plan({ ...args, scope: { ...scope, skillGroupFromComposer: true } })).prompt, /Group instructions/u);
   assert.deepEqual(calls, [{ prompt, runId: 'selected-run', scopedTools: true, allowGroup: true }]);
 });
+
+test('eval host admission rejects unsupported engines before path setup', async () => {
+  const scope: DesktopRunScope = { externalWritesAllowed: false, toolProfile: 'full', libraryChatId: 'chat',
+    approveInChat: async () => false, liveDocument: async () => { throw new Error('No live document needed'); } };
+  const args = { signals: null, workDir: '/tmp', runId: 'run' };
+  const base = { routing: collectTurnGuidance(), taskTurnPlan: () => { throw new Error('Not a task runner turn'); }, toolIds: [askChoiceToolId] };
+  let reads = 0;
+  const policy = bindDesktopTurnPolicy({ ...base, readPath: () => { reads += 1; return undefined; },
+    evalBrowser: { ainsep: { origin: 'https://example.test', root: '/tmp/ainsep' } } });
+  await assert.rejects(async () => policy.plan({ ...args, input: { agentId: 'opencode', prompt: 'Open the page.' }, scope }),
+    { message: 'This eval host supports only Claude Code, Codex, and Gemini (Antigravity).' });
+  await assert.rejects(async () => policy.plan({ ...args, input: { agentId: 'antigravity', prompt: 'Open the page.' }, scope }),
+    { message: 'AINSEP fixture runs require Claude Code or Codex. Gemini cannot enforce per-run browser isolation.' });
+  assert.equal(reads, 0);
+  for (const agentId of ['codex', 'claude']) {
+    const { runOptions } = await policy.plan({ ...args, input: { agentId, prompt: 'Open the page.' }, scope });
+    assert.match(runOptions.systemPromptOverlay ?? '', /You are the Do It For Me chat assistant\./u);
+  }
+  const withoutAinsep = bindDesktopTurnPolicy({ ...base, readPath: () => undefined, evalBrowser: {} });
+  await assert.doesNotReject(async () => withoutAinsep.plan({ ...args, input: { agentId: 'antigravity', prompt: 'Open the page.' }, scope }));
+});

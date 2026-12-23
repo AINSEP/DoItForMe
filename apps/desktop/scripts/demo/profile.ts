@@ -1,5 +1,6 @@
 import { sqliteKernel } from '@jini-ai/db/kernel/sqlite';
 import { migrateSkillGroups } from '../../src/main/composition/bridges/extensions-adapters.ts';
+import { migrateTaskEventLinks } from '../../src/main/composition/bridges/goals-storage.ts';
 import { legacyDocumentSource } from '@difm/contracts';
 import { bindOfficeDocuments } from '../../src/main/composition/bridges/office-documents.ts';
 import { randomUUID } from 'node:crypto';
@@ -57,6 +58,7 @@ export function demoDate(now: Date, offset: number) {
 async function services(userData: string, db: DatabaseSync, file: string) {
   const trash = createTrashService({ db, changed, retention: () => 'never' });
   const registry = createPluginRegistry({ db });
+  await migrateTaskEventLinks({ kernel: sqliteKernel({ source: sqliteClient({ db, file }) }) });
   const tasks = createTaskService({ db, changed, pluginState: ({ id }) =>
     id === desktopTaskPluginId ? desktopTaskState : registry.get({ id }) });
   tasks.types.register({ pluginId: desktopTaskPluginId, definitions: [todoDefinition] });

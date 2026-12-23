@@ -1,6 +1,7 @@
 // Rubric grading through an engine CLI the owner already uses (Claude Code `claude -p`, or
 // `codex exec`). No new API keys, never OpenCode. Returns { pass, score, detail }.
 import { savedResearch } from './research.mjs';
+import { safeDiagnostic } from './redact.mjs';
 import { spawn } from 'node:child_process';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import os from 'node:os';
@@ -58,9 +59,10 @@ export async function judge({ check, dataDir, since, replies, shot, engine = 'cl
       r = await run({ cmd: 'claude', args, cwd, timeoutMs: 240_000 });
     }
     const verdict = parseScore(r.out);
-    if (!verdict) return { pass: false, detail: `judge (${engine}) gave no score: ${(r.out || r.err).slice(0, 200)}` };
+    if (!verdict) return { pass: false, detail: `judge (${engine}) gave no score: ${safeDiagnostic(r.out || r.err, 200)}` };
     const threshold = check.threshold ?? 7;
-    log(`  judge ${engine}: ${verdict.score}/10 ${verdict.reason ?? ''}`);
-    return { pass: verdict.score >= threshold, score: verdict.score, detail: `judge ${verdict.score}/10 (pass >= ${threshold}): ${verdict.reason ?? ''}` };
+    const reason = safeDiagnostic(verdict.reason);
+    log(`  judge ${engine}: ${verdict.score}/10 ${reason}`);
+    return { pass: verdict.score >= threshold, score: verdict.score, detail: `judge ${verdict.score}/10 (pass >= ${threshold}): ${reason}` };
   } finally { await rm(cwd, { recursive: true, force: true }); }
 }

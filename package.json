@@ -20,6 +20,7 @@
     "typecheck": "pnpm --filter difm-desktop run typecheck",
     "lint:quick": "node scripts/lint-quick.mjs",
     "typecheck:quick": "node scripts/typecheck-quick.mjs",
+    "typecheck:tsrs": "node scripts/typecheck-tsrs.mjs",
     "check:quick": "node scripts/check-jini-first-diff.mjs && pnpm run lint:quick && pnpm run typecheck:quick && node development/scripts/check-guards.mjs --changed",
     "build": "pnpm --filter difm-desktop run build",
     "build:workspaces": "pnpm --filter @difm/notifications --filter @difm/editor --filter @difm/memory --filter @difm/mcp-oauth --filter @difm/scheduler --filter @difm/pdf --filter @difm/sheets run build && tsc -b tsconfig.workspaces.json && node development/scripts/copy-feature-assets.mjs",

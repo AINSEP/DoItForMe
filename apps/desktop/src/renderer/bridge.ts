@@ -126,6 +126,16 @@ export function requestSchedule<T>(bridge: import('@difm/contracts').SchedulesBr
   return bridge.request<T>(input);
 }
 
+export function bindEventLinks(bridge: import('../contracts/event-links.ts').EventLinkDesktopBridge): import('@difm/tasks').EventLinksUiBridge {
+  return {
+    overview: () => bridge.request({ action: 'overview' }),
+    create: (input) => bridge.request({ action: 'create', input }),
+    change: (input) => bridge.request({ action: 'change', input }),
+    event: (input) => bridge.request({ action: 'event', input }),
+    reveal: bridge.reveal,
+  };
+}
+
 /** The legacy picker uses a browser file input or the native dialog before dispatching pdf.pick. */
 export function pickPdfFiles(pdf: DifmBridge['pdf']) {
   return pdf.import({});

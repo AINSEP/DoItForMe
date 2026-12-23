@@ -1,5 +1,5 @@
 import { StaleInverseError } from '@difm/commands';
-import { officeFileKind, type Note, type OfficeCommand, type OfficeItem, type OfficeKind, type OfficeLibraryPort } from '@difm/contracts';
+import { officeFileKind, officeTitleLimit, type Note, type OfficeCommand, type OfficeItem, type OfficeKind, type OfficeLibraryPort } from '@difm/contracts';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import type { DesktopNotes } from '../core/service.js';
@@ -25,9 +25,9 @@ function migrate(db: DatabaseSync) {
     trashed INTEGER NOT NULL DEFAULT 0, updated INTEGER NOT NULL, opened INTEGER NOT NULL DEFAULT 0
   ) STRICT;`);
   db.exec(`INSERT OR IGNORE INTO office_items (id,kind,title,resource,reference,quick_note,updated)
-    SELECT id,'Document',substr(title,1,120),'Document:NOTE:'||id,'NOTE:'||id,1,updated_at FROM notes;
+    SELECT id,'Document',substr(title,1,160),'Document:NOTE:'||id,'NOTE:'||id,1,updated_at FROM notes;
     INSERT OR IGNORE INTO office_items (id,kind,title,resource,reference,quick_note,updated)
-    SELECT id,'Document',substr(title,1,120),'Document:DOC:'||id,'DOC:'||id,0,0
+    SELECT id,'Document',substr(title,1,160),'Document:DOC:'||id,'DOC:'||id,0,0
     FROM desktop_library_documents WHERE body IS NOT NULL;`);
 }
 
@@ -45,7 +45,7 @@ function records(db: DatabaseSync) {
   const find = (id: string) => {
     const row = byId.get(id) as Row | undefined;
     const note = row?.quick_note ? noteTitle.get(id) as { title: string } | undefined : undefined;
-    return row && note ? { ...row, title: note.title.slice(0, 120) } : row;
+    return row && note ? { ...row, title: note.title } : row;
   };
   const get = (id: string) => {
     const row = find(id);
@@ -53,7 +53,7 @@ function records(db: DatabaseSync) {
     return row;
   };
   const ensure = ({ key, component, title, reference }: OfficeBlock, id: string = randomUUID(), quick = false) => {
-    insert.run(id, component, title.slice(0, 120), key, reference ?? null, Number(quick), Date.now());
+    insert.run(id, component, title.slice(0, officeTitleLimit), key, reference ?? null, Number(quick), Date.now());
     return byKey.get(key) as Row;
   };
   const list = (input: Extract<OfficeCommand, { type: 'list' }>) =>
@@ -149,7 +149,7 @@ export function bindOfficeCatalog<S extends Sheet>(ports: Ports<S>) {
     if (state.pending) throw new Error('Accept or undo the suggestions before duplicating.');
     if (record.get(id).revision !== revision) throw new Error('Refresh the list before duplicating.');
     const copy = source.quick_note ? ports.notes.notes.get({ id }) : undefined;
-    return life.create({ type: 'create', kind: source.kind, title: `${source.title.slice(0, 113)} (copy)`, quickNote: Boolean(copy) }, state.content, copy);
+    return life.create({ type: 'create', kind: source.kind, title: `${source.title.slice(0, officeTitleLimit - 7)} (copy)`, quickNote: Boolean(copy) }, state.content, copy);
   };
   const request = async (input: OfficeCommand, content: ReadContent<S>) => {
     switch (input.type) {

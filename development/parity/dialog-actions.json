@@ -1,5 +1,19 @@
 {
   "dialogs": {
+    "dialog features/tasks/src/react/schedule/EventLinksEditor.tsx#EventLinksEditor": {
+      "tools": ["eventLink.create"]
+    },
+    "dialog features/tasks/src/react/schedule/EventLinksPanel.tsx#DeleteDialog": {
+      "tools": ["eventLink.change"]
+    },
+    "dialog features/tasks/src/react/schedule/EventLinksPanel.tsx#ReplacementDialog": {
+      "tools": ["eventLink.change"]
+    },
+    "dialog features/tasks/src/react/schedule/EventLinksPanel.tsx#SecretDialog": {
+      "reason": "human-secret",
+      "note": "The desktop dialog shows the signing secret once to the owner.",
+      "assistedBy": ["eventLink.overview", "eventLink.create", "eventLink.change"]
+    },
     "dialog features/extensions/src/react/skills/SkillGroups.tsx#GroupEditor": {
       "tools": ["skill.group.list", "skill.group.save"]
     },

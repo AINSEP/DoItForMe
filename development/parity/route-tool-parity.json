@@ -1817,6 +1817,14 @@
       "reason": "transport",
       "note": "Schedules change notification."
     },
+    "ipc difm:event-links:request": {
+      "tools": ["eventLink.overview", "eventLink.create", "eventLink.change", "eventLink.event"]
+    },
+    "ipc difm:event-links:reveal": {
+      "reason": "human-secret",
+      "note": "The owner can view the credential once in the desktop Event links panel.",
+      "assistedBy": ["eventLink.overview", "eventLink.create"]
+    },
     "ipc difm:schedules:request/background": {
       "tools": [
         "schedule.background",
@@ -3296,14 +3304,22 @@
         "skill.learned",
         "schedule.recipes",
         "schedule.previewRecipe",
-        "schedule.createFromRecipe"
+        "schedule.createFromRecipe",
+        "eventLink.overview",
+        "eventLink.create",
+        "eventLink.change",
+        "eventLink.event"
       ]
     },
     "route /schedules?tab=history": {
       "tools": [
         "workspace_select_section",
         "schedule.history",
-        "schedule.openRun"
+        "schedule.openRun",
+        "eventLink.overview",
+        "eventLink.create",
+        "eventLink.change",
+        "eventLink.event"
       ]
     },
     "route /schedules?tab=settings": {
@@ -3311,7 +3327,11 @@
         "workspace_select_section",
         "schedule.context",
         "schedule.background",
-        "schedule.pin"
+        "schedule.pin",
+        "eventLink.overview",
+        "eventLink.create",
+        "eventLink.change",
+        "eventLink.event"
       ]
     },
     "route /schedules?tab=watches": {

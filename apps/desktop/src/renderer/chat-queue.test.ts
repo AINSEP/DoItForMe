@@ -77,3 +77,18 @@ it('waits for an unfinished upload before holding its message after Stop, withou
   assert.equal(chat.pane().queuedMessages.length, 0);
   assert.equal(chat.runs.length, 1);
 });
+
+it('adds an unfinished upload once when Stop is pressed again before it finishes', async (test) => {
+  const chat = await mountQueue(test);
+  await chat.send('First');
+  await chat.attach();
+  await chat.send('Second');
+  await chat.run((current) => current.conversation.cancel());
+  await chat.send('Third');
+  await chat.send('Fourth');
+  await chat.run((current) => current.conversation.cancel());
+  assert.deepEqual(chat.held().map(({ text, uploading }) => [text, uploading]), [['Second', 1], ['Fourth', 0]]);
+  await chat.finishUpload('late');
+  assert.deepEqual(chat.held().map(({ text, uploading, attachments }) => [text, uploading, attachments]),
+    [['Second', 0, [file('late')]], ['Fourth', 0, []]]);
+});
