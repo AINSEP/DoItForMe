@@ -1017,6 +1017,9 @@ importers:
       '@types/react':
         specifier: ^19.2.18
         version: 19.3.3
+      jsdom:
+        specifier: 29.1.1
+        version: 29.1.1(@noble/hashes@1.8.0)
 
   features/views-design:
     dependencies:
