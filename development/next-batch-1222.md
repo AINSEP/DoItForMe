@@ -23,3 +23,26 @@ Removed the desktop dependency, its peer resolution and exclusive transitives fr
 Added `docs/extension-guide.md` and linked it from both README files. The guide follows the actual ZIP/folder preview path in `features/extensions/src/react/PackageInstall.tsx` and `features/extensions/src/adapters/plugins/package-install.ts`, the installed Jini manifest validator, the MCP server conversion in `features/extensions/src/adapters/plugins/agent-packages.ts`, and the grants and credential paths under `features/extensions/src/`. A download address yields a ZIP for reviewed upload. An MCP address registers a connector and provides tools directly. There is no plugin-package URL field in the desktop installer.
 
 The example lives in `development/examples/status-extension/`, outside the directories that the app bundles or auto-loads. Its test builds the same folder ZIP as the renderer, passes it through the reviewed upload preview, checks the discovered skill and server, then launches the sample through the app's MCP adapter and checks its one read-only tool. `node --conditions=@difm/source --import tsx --test development/examples/status-extension.test.ts` passed both cases. The manual connection uses a checkout-local absolute script argument because imported stdio servers are launched as external executables.
+
+## Part 4 · Workspace type checks
+
+The existing quick checker in `scripts/typecheck-quick.mjs` selects projects from changed files. The advisory trial in `development/scripts/tsrs-oxlint-trial.mjs` selects a fixed list. The new `pnpm run typecheck:tsrs` discovers all repository `tsconfig*.json` files, checks up to three directories in parallel, and reports one line per failing directory with all failing config filenames. Configs within each directory run serially to avoid competing over incremental state. Run `pnpm exec tsrs --noEmit -p <config>` to see a reported config's full diagnostics.
+
+On Node 24.22.3, I ran `node node_modules/tsrs/bin/tsrs --noEmit -p <config>` and `node node_modules/typescript/bin/tsc --noEmit -p <config>` for the same 41 configs. The sibling configs ran serially and up to three directories ran concurrently for each compiler. These are observed wall times including process startup, after `corepack pnpm run build:workspaces` prepared declarations.
+
+| Checker | Wall time | Passed | Failed |
+| --- | ---: | ---: | ---: |
+| `tsrs` 7.1.0-rc.2 | 9.432 s | 15 | 26 |
+| `tsc` 5.9.3 | 148.984 s | 38 | 3 |
+
+- The 23 native-only config failures contain only `TS2882`. They affect both configs in eleven feature packages and `packages/sheets/tsconfig.json`. The smallest reproduction is `entry.ts` containing `import './style.css';`, an existing `style.css`, and a config with `module: "esnext"` and `moduleResolution: "bundler"`. Regular `tsc` exited 0. Native `tsrs` exited 2 by default and 0 in the reproduction when `--noUncheckedSideEffectImports false` was supplied solely to confirm the cause. The workspace script uses the unmodified config and native defaults.
+- Both compilers fail on `development/coverage/tsconfig.json` with `TS2688` for `vite/client`. Both also fail when the two `tsconfig.base.json` templates are passed directly as projects. The templates implicitly include source that expects project-specific options such as JSX support and TypeScript import extensions. The bare defaults differ as well. A file containing `export type { Value } from 'sample-types';` with a local `node_modules/sample-types/package.json` declaring `"types": "index.d.ts"` passed `tsrs` and failed regular `tsc` with `TS2792` under `target: "es2023"` and no explicit module resolution. The regular compiler's `--showConfig` reports classic resolution.
+- A diagnostic-only `tsc --noEmit --module esnext --moduleResolution bundler -p tsconfig.base.json` showed that the source type errors surfaced by the native check of the root template are also reported by the regular compiler once it resolves the same imports. The remaining import-attribute diagnostic depends on the template's implicit module setting. The configured application projects exposed no native-only source type defect to repair. The compiler options, regular checker and CI workflows were left in place.
+
+`corepack pnpm run typecheck:tsrs` printed 15 failure lines for the 26 configs above and returned 1 in 13.652 s. This invocation overlapped the template diagnostic run.
+
+## Pre-push checks and remaining verification
+
+`DIFM_GUARD_BASE=origin/batch/codex-1222h corepack pnpm run check:quick` ran before each push. With workspace declarations built, its Jini, Oxlint and native quick type checks passed. The changed-file guard compares against `origin/main` and reports two `why/lost-rationale` findings already present on the requested base in `evals/lib/app-session.mjs` and `evals/lib/demo/cloud-engine.mjs`. They are outside this task. The initial quick check before building declarations also failed to resolve workspace packages.
+
+A desktop run can verify the folder picker, review dialog, **Run and connect**, the read grant, and the assistant using the example with an actual chat engine. A packaged renderer run can confirm existing document and slide previews display their fonts. The release check still needs its shared capability and has no desktop behavior to verify here.
