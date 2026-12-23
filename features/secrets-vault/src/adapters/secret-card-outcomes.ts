@@ -19,6 +19,12 @@ export function memoryCardOutcomes(): CardOutcomes {
   } };
 }
 
+/** A fixed message, and of the cause only SQLite's number: the thrown error could repeat the submitted value. */
+function catalogOutcomeFailure(error: unknown) {
+  const number = error instanceof Error && 'errcode' in error && typeof error.errcode === 'number' ? ` (SQLite ${error.errcode})` : '';
+  return new Error(`Could not record how a credential card ended${number}.`);
+}
+
 /** A card's outcome is bookkeeping: a store that cannot write it must not make a saved key look unsaved. */
 export function guardedCardOutcomes({ outcomes, report }: { outcomes: CardOutcomes; report: VaultDiagnostics }): CardOutcomes {
   const recent = memoryCardOutcomes();
@@ -27,8 +33,7 @@ export function guardedCardOutcomes({ outcomes, report }: { outcomes: CardOutcom
     write: (id, outcome) => {
       recent.write(id, outcome);
       try { outcomes.write(id, outcome); }
-      // The write holds a card id and a status, never the value, so its own error is safe to record.
-      catch (error) { report({ operation: 'vault.card-outcome', error }); }
+      catch (error) { report({ operation: 'vault.card-outcome', error: catalogOutcomeFailure(error) }); }
     },
   };
 }
