@@ -38,5 +38,10 @@
     "file": "features/documents/src/adapters/slides/render.ts",
     "from": "node esm and the explicit ts loader expose the same package through different interop wrappers.",
     "to": "the shared powerpoint writer absorbs the interop difference between node esm and the explicit ts loader."
+  },
+  {
+    "file": "packages/editor/src/simple-controls.tsx",
+    "from": "preserve the read failure if cancelling an already-failed stream also rejects.",
+    "to": "the app reads the image and keeps the first failure, so this file has no stream left to cancel."
   }
 ]

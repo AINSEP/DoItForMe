@@ -164,6 +164,7 @@ function ColorTools({ editor, Glyph }: { editor: Editor; Glyph: EditorIcon }) {
   </ToolMenu>;
 }
 
+// The app reads the image and keeps the first failure, so this file has no stream left to cancel.
 export type ImageLink = {
   read: (url: string) => Promise<{ image: string } | { problem: 'https' | 'private' | 'size' | 'type' | 'unreachable' }>;
 };

@@ -78,7 +78,7 @@ const cases: Case[] = [
     bind: (registry, trashed) => registerMemoryActions(ports({ registry, changed: () => {}, moveToTrash: trashed, memory: {
       list: () => ({ entries: [{ id: uuid, text: 'Prefers oat milk', kind: 'preference', state: 'accepted' }], nextOffset: null }) } })) },
   { id: 'visualization.change', title: 'Move chart to Trash?', name: /Sales by month/u, input: { action: 'trash', id: uuid },
-    bind: (registry, trashed) => registerSavedChartCommands(ports(registry), ports({ title: () => 'Sales by month',
+    bind: (registry, trashed) => registerSavedChartCommands<CalendarCaller>(ports(registry), ports({ title: () => 'Sales by month',
       revision: () => '1', change: () => { trashed(); return { id: uuid }; } })) },
 ];
 
