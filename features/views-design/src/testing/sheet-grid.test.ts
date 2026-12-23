@@ -40,3 +40,18 @@ test('merge, font and width survive subsequent native captures without overwriti
   assert.deepEqual(tab.mergeData.map(({ startRow, endRow }: Record<string, number>) => [startRow, endRow]), [[0, 1]]);
   assert.deepEqual(readRange(sized, 'Budget', 'A1:B1').values, [['Cost', 0]]);
 });
+
+test('nothing is written into a cell that a merge hides, by command or from the grid', async () => {
+  const merged = await patch(await patch(initial, 'sheet.set_range', { range: 'A1', values: [['Title']] }), 'sheet.merge_cells', { range: 'A1:B2' });
+  const refused = /Edit the top-left cell of a merged range/u;
+  await assert.rejects(patch(merged, 'sheet.set_range', { range: 'A1:B1', values: [['Title', 'hidden']] }), refused);
+  const edited = embeddedPatch.parse({ op: 'sheet.edit', edits: [{ sheet: 'Budget', row: 1, column: 0, value: 'hidden' }] });
+  await assert.rejects(patchWorkbook(merged, edited as Parameters<typeof patchWorkbook>[1], blank), refused);
+  await assert.rejects(patch(merged, 'sheet.set_range', { range: 'B2', values: [[{ formula: '=1+1' }]] }), refused);
+  await assert.rejects(patch(merged, 'sheet.add_rows', { values: [['hidden']] }), refused);
+  const grid = JSON.parse(merged.workbook.grid!);
+  grid.sheets[grid.sheetOrder[1]].cellData[0][1] = { v: 'hidden' };
+  await assert.rejects(patch(merged, 'sheet.capture', { grid: JSON.stringify(grid) }), refused);
+  const cleared = await patch(merged, 'sheet.set_range', { range: 'A1:B1', values: [['New', null]] });
+  assert.deepEqual(readRange(cleared, 'Budget', 'A1:B1').values, [['New', null]]);
+});

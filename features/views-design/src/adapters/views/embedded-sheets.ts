@@ -1,4 +1,4 @@
-import { checkSheetSize, sheetLimits, type SheetCell, type SheetEdit, type Worksheet } from '@difm/sheets';
+import { assertNothingNewlyHidden, assertVisible, checkSheetSize, mergedRanges, sheetLimits, type MergeRange, type SheetCell, type SheetEdit, type Worksheet } from '@difm/sheets';
 import { AddWorksheetMergeCommand, applyNumberFormat, calculateWorkbook, captureWorkbook, exportCsv, exportXlsx, restoreWorkbook, withSheetEngine, type NativeWorksheet } from '@difm/sheets/node';
 import { sheetGrid, type EmbeddedPatch, type WorkbookContent } from '@difm/contracts';
 
@@ -43,7 +43,8 @@ export function readRange(content: WorkbookContent, name: string | undefined, ra
   return { sheet: tab.name, range, values };
 }
 
-function overwrite(tab: Worksheet, edits: SheetCell[]) {
+function overwrite(tab: Worksheet, edits: SheetCell[], merges: MergeRange[] | undefined) {
+  assertVisible(merges, edits);
   const cells = new Map(tab.cells.map((cell) => [cellKey(cell), cell]));
   for (const cell of edits) {
     if (cell.row >= sheetLimits.rows || cell.column >= sheetLimits.columns) throw new Error('The edit exceeds the workbook bounds.');
@@ -56,11 +57,13 @@ function overwrite(tab: Worksheet, edits: SheetCell[]) {
   tab.cells = [...cells.values()];
 }
 
-function writeMatrix(tab: Worksheet, matrix: Matrix, start: { row: number; column: number }) {
+type Place = { row: number; column: number; merges: MergeRange[] | undefined };
+
+function writeMatrix(tab: Worksheet, matrix: Matrix, start: Place) {
   overwrite(tab, matrix.flatMap((line, r) => line.map((entry, c) => ({
     row: start.row + r, column: start.column + c,
     ...(entry !== null && typeof entry === 'object' ? { value: null, formula: entry.formula } : { value: entry }),
-  }))));
+  }))), start.merges);
 }
 
 function applyGridEdits(content: WorkbookContent, edits: SheetEdit[]) {
@@ -70,7 +73,11 @@ function applyGridEdits(content: WorkbookContent, edits: SheetEdit[]) {
     cells.push(cell);
     grouped.set(sheet, cells);
   }
-  for (const [sheet, cells] of grouped) overwrite(worksheet(content, sheet), cells);
+  const merges = mergedRanges(content.workbook.grid);
+  for (const [sheet, cells] of grouped) {
+    const tab = worksheet(content, sheet);
+    overwrite(tab, cells, merges.get(tab.name));
+  }
 }
 
 function applyCells(content: WorkbookContent, patch: Extract<SheetPatch, { op: 'sheet.edit' | 'sheet.set_range' | 'sheet.add_rows' }>) {
@@ -79,16 +86,17 @@ function applyCells(content: WorkbookContent, patch: Extract<SheetPatch, { op: '
     return;
   }
   const tab = worksheet(content, patch.sheet);
+  const merges = mergedRanges(content.workbook.grid).get(tab.name);
   if (patch.op === 'sheet.add_rows') {
-    writeMatrix(tab, patch.values, { row: tab.rows, column: 0 });
+    writeMatrix(tab, patch.values, { row: tab.rows, column: 0, merges });
     return;
   }
   const { start, end } = bounds(patch.range);
-  if (!patch.range.includes(':')) return writeMatrix(tab, patch.values, start);
+  if (!patch.range.includes(':')) return writeMatrix(tab, patch.values, { ...start, merges });
   if (patch.values.length !== end.row - start.row + 1 || patch.values.some((row) => row.length !== end.column - start.column + 1)) {
     throw new Error('Supply one value per cell in the target range.');
   }
-  writeMatrix(tab, patch.values, start);
+  writeMatrix(tab, patch.values, { ...start, merges });
 }
 
 function addChart(content: WorkbookContent, { op: _op, ...chart }: Extract<SheetPatch, { op: 'sheet.add_chart' }>) {
@@ -212,6 +220,7 @@ function checkWorkbookSize(next: WorkbookContent) {
 function captureNative(next: WorkbookContent, grid: string) {
   const previous = next.workbook;
   next.workbook = captureWorkbook(grid, previous.format);
+  assertNothingNewlyHidden(previous, next.workbook);
   checkWorkbookSize(next);
   const oldTabs = new Set(previous.worksheets.map(({ name }) => name));
   const currentTabs = new Set(next.workbook.worksheets.map(({ name }) => name));

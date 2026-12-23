@@ -1,7 +1,7 @@
 import type { ICellData, IRange, IStyleData, IWorkbookData, IWorksheetData } from '@univerjs/core';
 import type { Style, Workbook, Worksheet as ExcelSheet } from 'exceljs';
 import { sheetLimits } from '../limits.js';
-import { mergedCellMessage } from '../merge.js';
+import { assertVisible } from '../merge.js';
 import type { SheetCell, Worksheet } from '../ports.js';
 import { toGridStyle, withGridStyle, withoutGridStyle } from './cell-style.js';
 import { idFor, initialWorkbook } from './workbook.js';
@@ -99,17 +99,12 @@ export function liftLayout(sheet: ExcelSheet, { complete }: Layout) {
   return origins;
 }
 
-function covers({ startRow, endRow, startColumn, endColumn }: IRange, { row, column }: SheetCell) {
-  return row >= startRow && row <= endRow && column >= startColumn && column <= endColumn
-    && (row !== startRow || column !== startColumn);
-}
-
 function applyMerges(sheet: ExcelSheet, ranges: IRange[], cells: SheetCell[]) {
   const existing = mergeRanges(sheet);
   const overlaps = (a: IRange, b: IRange) => a.startRow <= b.endRow && b.startRow <= a.endRow
     && a.startColumn <= b.endColumn && b.startColumn <= a.endColumn;
+  assertVisible(ranges, cells);
   for (const range of ranges) {
-    if (cells.some((cell) => covers(range, cell))) throw new Error(mergedCellMessage);
     if (existing.some((other) => overlaps(range, other))) continue;
     sheet.mergeCells(range.startRow + 1, range.startColumn + 1, range.endRow + 1, range.endColumn + 1);
   }
