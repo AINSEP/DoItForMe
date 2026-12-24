@@ -1,7 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { deckCapture, deckMarkupSave } from '@difm/contracts';
 import type { z } from 'zod';
-import type { SlideMarkups } from '../../core/slide-markups.js';
+import type { SlideMarkups } from '@jini-ai/office/slides';
 
 export function openSlideMarkups(db: DatabaseSync): SlideMarkups {
   db.exec(`CREATE TABLE IF NOT EXISTS office_slide_review_markups (

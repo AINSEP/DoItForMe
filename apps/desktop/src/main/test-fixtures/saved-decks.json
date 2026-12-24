@@ -1,0 +1,233 @@
+{
+ "schema": [
+  {
+   "type": "table",
+   "name": "difm_slide_slug_migrations",
+   "sql": "CREATE TABLE \"difm_slide_slug_migrations\" (\"id\" text primary key, \"checksum\" text not null, \"applied_at\" text not null)"
+  },
+  {
+   "type": "table",
+   "name": "office_slide_decks",
+   "sql": "CREATE TABLE office_slide_decks (\n  id TEXT PRIMARY KEY, revision INTEGER NOT NULL, draft TEXT NOT NULL, history TEXT NOT NULL\n, slug TEXT) STRICT"
+  },
+  {
+   "type": "index",
+   "name": "office_slide_deck_slug",
+   "sql": "CREATE UNIQUE INDEX office_slide_deck_slug ON office_slide_decks (slug)"
+  },
+  {
+   "type": "table",
+   "name": "office_slide_deck_aliases",
+   "sql": "CREATE TABLE office_slide_deck_aliases (\n  slug TEXT PRIMARY KEY, deck_id TEXT NOT NULL REFERENCES office_slide_decks(id) ON DELETE CASCADE\n) STRICT"
+  },
+  {
+   "type": "trigger",
+   "name": "office_slide_archive_slug",
+   "sql": "CREATE TRIGGER office_slide_archive_slug AFTER UPDATE OF slug ON office_slide_decks\nWHEN OLD.slug IS NOT NULL AND NEW.slug IS NOT OLD.slug BEGIN\n  INSERT OR IGNORE INTO office_slide_deck_aliases (slug, deck_id) VALUES (OLD.slug, OLD.id);\nEND"
+  },
+  {
+   "type": "table",
+   "name": "difm_route_slug_migrations",
+   "sql": "CREATE TABLE \"difm_route_slug_migrations\" (\"id\" text primary key, \"checksum\" text not null, \"applied_at\" text not null)"
+  },
+  {
+   "type": "table",
+   "name": "route_record_slugs",
+   "sql": "CREATE TABLE route_record_slugs (\n    family TEXT NOT NULL, id TEXT NOT NULL, slug TEXT NOT NULL, base TEXT NOT NULL,\n    PRIMARY KEY (family, id)\n  ) STRICT"
+  },
+  {
+   "type": "index",
+   "name": "route_record_slug",
+   "sql": "CREATE UNIQUE INDEX route_record_slug ON route_record_slugs(family, slug)"
+  },
+  {
+   "type": "table",
+   "name": "route_slug_aliases",
+   "sql": "CREATE TABLE route_slug_aliases (\n    family TEXT NOT NULL, slug TEXT NOT NULL, id TEXT NOT NULL,\n    PRIMARY KEY (family, slug)\n  ) STRICT"
+  },
+  {
+   "type": "table",
+   "name": "route_slug_changes",
+   "sql": "CREATE TABLE route_slug_changes (\n    seq INTEGER PRIMARY KEY, family TEXT NOT NULL, id TEXT NOT NULL, title TEXT, deleted INTEGER NOT NULL\n  ) STRICT"
+  },
+  {
+   "type": "table",
+   "name": "route_slug_sources",
+   "sql": "CREATE TABLE route_slug_sources (family TEXT PRIMARY KEY) STRICT"
+  },
+  {
+   "type": "trigger",
+   "name": "route_slug_slide_insert",
+   "sql": "CREATE TRIGGER route_slug_slide_insert AFTER INSERT ON office_slide_decks BEGIN\n      INSERT INTO route_slug_changes (family,id,title,deleted) SELECT 'slide:' || new.id, json_extract(slide.value, '$.id'), json_extract(slide.value, '$.content.title'), 0 FROM json_each(new.draft, '$.slides') AS slide;\n    END"
+  },
+  {
+   "type": "trigger",
+   "name": "route_slug_slide_update",
+   "sql": "CREATE TRIGGER route_slug_slide_update AFTER UPDATE OF draft ON office_slide_decks WHEN old.draft IS NOT new.draft BEGIN\n      INSERT INTO route_slug_changes (family,id,title,deleted) SELECT 'slide:' || old.id, json_extract(slide.value, '$.id'), NULL, 1 FROM json_each(old.draft, '$.slides') AS slide WHERE NOT EXISTS (SELECT 1 FROM json_each(new.draft, '$.slides') AS kept WHERE json_extract(kept.value, '$.id') = json_extract(slide.value, '$.id'));\n      INSERT INTO route_slug_changes (family,id,title,deleted) SELECT 'slide:' || new.id, json_extract(slide.value, '$.id'), json_extract(slide.value, '$.content.title'), 0 FROM json_each(new.draft, '$.slides') AS slide;\n    END"
+  },
+  {
+   "type": "trigger",
+   "name": "route_slug_slide_delete",
+   "sql": "CREATE TRIGGER route_slug_slide_delete AFTER DELETE ON office_slide_decks BEGIN\n      INSERT INTO route_slug_changes (family,id,title,deleted) SELECT 'slide:' || old.id, json_extract(slide.value, '$.id'), NULL, 1 FROM json_each(old.draft, '$.slides') AS slide WHERE 1;\n    END"
+  },
+  {
+   "type": "table",
+   "name": "office_slide_review_markups",
+   "sql": "CREATE TABLE office_slide_review_markups (\n    deck_id TEXT NOT NULL, slide_id TEXT NOT NULL, revision INTEGER NOT NULL, data TEXT NOT NULL, note TEXT NOT NULL,\n    PRIMARY KEY(deck_id, slide_id)\n  ) STRICT"
+  },
+  {
+   "type": "index",
+   "name": "route_slug_alias_owner",
+   "sql": "CREATE INDEX route_slug_alias_owner ON route_slug_aliases(family, id)"
+  }
+ ],
+ "rows": {
+  "difm_route_slug_migrations": [
+   {
+    "rowid_": 1,
+    "id": "0001_route_slug_index",
+    "checksum": "5666c8240b494695a01a33ff3eb39208fc890b18f317a3db85c4b86634e7fa00",
+    "applied_at": "2026-12-23T21:31:00.320Z"
+   },
+   {
+    "rowid_": 2,
+    "id": "0002_route_slug_alias_owner",
+    "checksum": "3bdc0bb966ed219c18bc7c7eadff3cbe0d9e15f50d36a7e4bfe4eec358588da3",
+    "applied_at": "2026-12-24T03:42:35.375Z"
+   }
+  ],
+  "difm_slide_slug_migrations": [
+   {
+    "rowid_": 1,
+    "id": "0001_deck_slugs",
+    "checksum": "7bd7204477a40d9ecbee9a2ab598d8de499bd74f194c1b9ba9c5fe8001f507ba",
+    "applied_at": "2026-12-23T21:31:00.317Z"
+   }
+  ],
+  "office_slide_deck_aliases": [
+   {
+    "rowid_": 1,
+    "slug": "garden-plan",
+    "deck_id": "28e226fc-90b5-464c-8941-4502647df012"
+   }
+  ],
+  "office_slide_decks": [
+   {
+    "rowid_": 1,
+    "id": "28e226fc-90b5-464c-8941-4502647df012",
+    "revision": 2,
+    "draft": "{\"title\":\"Allotment plan\",\"theme\":\"paper\",\"slides\":[{\"id\":\"0ae23d2c-4bfa-4c1a-854a-e46ae085d8e4\",\"content\":{\"layout\":\"title\",\"title\":\"Garden plan\",\"subtitle\":\"Made-up rows\",\"notes\":\"Say hello.\"}},{\"id\":\"21ed3cb7-4b7c-480b-a031-6d827791b650\",\"content\":{\"layout\":\"bullets\",\"title\":\"Beds\",\"bullets\":[\"Peas\",\"Beans\"],\"notes\":\"\"}},{\"id\":\"76494561-0f1c-4370-9597-bea99f958f2f\",\"content\":{\"layout\":\"two-column\",\"title\":\"Before and after\",\"left\":{\"heading\":\"Before\",\"text\":\"Lawn\"},\"right\":{\"heading\":\"After\",\"text\":\"Beds\"},\"notes\":\"\"}},{\"id\":\"e97c4f6b-4f57-49c9-99af-4e78e34a0123\",\"content\":{\"layout\":\"image\",\"title\":\"Sketch\",\"image\":{\"reference\":\"LIB:00000000-0000-4000-8000-0000000000a1\",\"alt\":\"A made-up sketch\"},\"notes\":\"\"}}]}",
+    "history": "[{\"title\":\"Garden plan\",\"theme\":\"paper\",\"slides\":[{\"id\":\"0ae23d2c-4bfa-4c1a-854a-e46ae085d8e4\",\"content\":{\"layout\":\"title\",\"title\":\"Garden plan\",\"subtitle\":\"Made-up rows\",\"notes\":\"Say hello.\"}},{\"id\":\"21ed3cb7-4b7c-480b-a031-6d827791b650\",\"content\":{\"layout\":\"bullets\",\"title\":\"Beds\",\"bullets\":[\"Peas\",\"Beans\"],\"notes\":\"\"}},{\"id\":\"76494561-0f1c-4370-9597-bea99f958f2f\",\"content\":{\"layout\":\"two-column\",\"title\":\"Before and after\",\"left\":{\"heading\":\"Before\",\"text\":\"Lawn\"},\"right\":{\"heading\":\"After\",\"text\":\"Beds\"},\"notes\":\"\"}},{\"id\":\"e97c4f6b-4f57-49c9-99af-4e78e34a0123\",\"content\":{\"layout\":\"image\",\"title\":\"Sketch\",\"image\":{\"reference\":\"LIB:00000000-0000-4000-8000-0000000000a1\",\"alt\":\"A made-up sketch\"},\"notes\":\"\"}}]}]",
+    "slug": "allotment-plan"
+   },
+   {
+    "rowid_": 2,
+    "id": "3c00b825-7633-4c95-b895-db196bc3b7b1",
+    "revision": 23,
+    "draft": "{\"title\":\"Twenty steps\",\"theme\":\"paper\",\"slides\":[{\"id\":\"1373f1e9-8d38-4542-b577-c2257ff7ee77\",\"content\":{\"title\":\"Twenty steps\",\"notes\":\"Step 22\",\"layout\":\"title\",\"subtitle\":\"\"}}]}",
+    "history": "[{\"title\":\"Twenty steps\",\"theme\":\"paper\",\"slides\":[{\"id\":\"1373f1e9-8d38-4542-b577-c2257ff7ee77\",\"content\":{\"title\":\"Twenty steps\",\"notes\":\"Step 2\",\"layout\":\"title\",\"subtitle\":\"\"}}]},{\"title\":\"Twenty steps\",\"theme\":\"paper\",\"slides\":[{\"id\":\"1373f1e9-8d38-4542-b577-c2257ff7ee77\",\"content\":{\"title\":\"Twenty steps\",\"notes\":\"Step 3\",\"layout\":\"title\",\"subtitle\":\"\"}}]},{\"title\":\"Twenty steps\",\"theme\":\"paper\",\"slides\":[{\"id\":\"1373f1e9-8d38-4542-b577-c2257ff7ee77\",\"content\":{\"title\":\"Twenty steps\",\"notes\":\"Step 4\",\"layout\":\"title\",\"subtitle\":\"\"}}]},{\"title\":\"Twenty steps\",\"theme\":\"paper\",\"slides\":[{\"id\":\"1373f1e9-8d38-4542-b577-c2257ff7ee77\",\"content\":{\"title\":\"Twenty steps\",\"notes\":\"Step 5\",\"layout\":\"title\",\"subtitle\":\"\"}}]},{\"title\":\"Twenty steps\",\"theme\":\"paper\",\"slides\":[{\"id\":\"1373f1e9-8d38-4542-b577-c2257ff7ee77\",\"content\":{\"title\":\"Twenty steps\",\"notes\":\"Step 6\",\"layout\":\"title\",\"subtitle\":\"\"}}]},{\"title\":\"Twenty steps\",\"theme\":\"paper\",\"slides\":[{\"id\":\"1373f1e9-8d38-4542-b577-c2257ff7ee77\",\"content\":{\"title\":\"Twenty steps\",\"notes\":\"Step 7\",\"layout\":\"title\",\"subtitle\":\"\"}}]},{\"title\":\"Twenty steps\",\"theme\":\"paper\",\"slides\":[{\"id\":\"1373f1e9-8d38-4542-b577-c2257ff7ee77\",\"content\":{\"title\":\"Twenty steps\",\"notes\":\"Step 8\",\"layout\":\"title\",\"subtitle\":\"\"}}]},{\"title\":\"Twenty steps\",\"theme\":\"paper\",\"slides\":[{\"id\":\"1373f1e9-8d38-4542-b577-c2257ff7ee77\",\"content\":{\"title\":\"Twenty steps\",\"notes\":\"Step 9\",\"layout\":\"title\",\"subtitle\":\"\"}}]},{\"title\":\"Twenty steps\",\"theme\":\"paper\",\"slides\":[{\"id\":\"1373f1e9-8d38-4542-b577-c2257ff7ee77\",\"content\":{\"title\":\"Twenty steps\",\"notes\":\"Step 10\",\"layout\":\"title\",\"subtitle\":\"\"}}]},{\"title\":\"Twenty steps\",\"theme\":\"paper\",\"slides\":[{\"id\":\"1373f1e9-8d38-4542-b577-c2257ff7ee77\",\"content\":{\"title\":\"Twenty steps\",\"notes\":\"Step 11\",\"layout\":\"title\",\"subtitle\":\"\"}}]},{\"title\":\"Twenty steps\",\"theme\":\"paper\",\"slides\":[{\"id\":\"1373f1e9-8d38-4542-b577-c2257ff7ee77\",\"content\":{\"title\":\"Twenty steps\",\"notes\":\"Step 12\",\"layout\":\"title\",\"subtitle\":\"\"}}]},{\"title\":\"Twenty steps\",\"theme\":\"paper\",\"slides\":[{\"id\":\"1373f1e9-8d38-4542-b577-c2257ff7ee77\",\"content\":{\"title\":\"Twenty steps\",\"notes\":\"Step 13\",\"layout\":\"title\",\"subtitle\":\"\"}}]},{\"title\":\"Twenty steps\",\"theme\":\"paper\",\"slides\":[{\"id\":\"1373f1e9-8d38-4542-b577-c2257ff7ee77\",\"content\":{\"title\":\"Twenty steps\",\"notes\":\"Step 14\",\"layout\":\"title\",\"subtitle\":\"\"}}]},{\"title\":\"Twenty steps\",\"theme\":\"paper\",\"slides\":[{\"id\":\"1373f1e9-8d38-4542-b577-c2257ff7ee77\",\"content\":{\"title\":\"Twenty steps\",\"notes\":\"Step 15\",\"layout\":\"title\",\"subtitle\":\"\"}}]},{\"title\":\"Twenty steps\",\"theme\":\"paper\",\"slides\":[{\"id\":\"1373f1e9-8d38-4542-b577-c2257ff7ee77\",\"content\":{\"title\":\"Twenty steps\",\"notes\":\"Step 16\",\"layout\":\"title\",\"subtitle\":\"\"}}]},{\"title\":\"Twenty steps\",\"theme\":\"paper\",\"slides\":[{\"id\":\"1373f1e9-8d38-4542-b577-c2257ff7ee77\",\"content\":{\"title\":\"Twenty steps\",\"notes\":\"Step 17\",\"layout\":\"title\",\"subtitle\":\"\"}}]},{\"title\":\"Twenty steps\",\"theme\":\"paper\",\"slides\":[{\"id\":\"1373f1e9-8d38-4542-b577-c2257ff7ee77\",\"content\":{\"title\":\"Twenty steps\",\"notes\":\"Step 18\",\"layout\":\"title\",\"subtitle\":\"\"}}]},{\"title\":\"Twenty steps\",\"theme\":\"paper\",\"slides\":[{\"id\":\"1373f1e9-8d38-4542-b577-c2257ff7ee77\",\"content\":{\"title\":\"Twenty steps\",\"notes\":\"Step 19\",\"layout\":\"title\",\"subtitle\":\"\"}}]},{\"title\":\"Twenty steps\",\"theme\":\"paper\",\"slides\":[{\"id\":\"1373f1e9-8d38-4542-b577-c2257ff7ee77\",\"content\":{\"title\":\"Twenty steps\",\"notes\":\"Step 20\",\"layout\":\"title\",\"subtitle\":\"\"}}]},{\"title\":\"Twenty steps\",\"theme\":\"paper\",\"slides\":[{\"id\":\"1373f1e9-8d38-4542-b577-c2257ff7ee77\",\"content\":{\"title\":\"Twenty steps\",\"notes\":\"Step 21\",\"layout\":\"title\",\"subtitle\":\"\"}}]}]",
+    "slug": "twenty-steps"
+   },
+   {
+    "rowid_": 3,
+    "id": "06fbdaa7-90f1-48f7-b78c-da5edfa5f071",
+    "revision": 1,
+    "draft": "{\"title\":\"Designed deck\",\"theme\":\"paper\",\"slides\":[{\"id\":\"74a959ba-bee8-4f61-862f-2008959084f3\",\"content\":{\"layout\":\"html\",\"title\":\"Cover\",\"html\":\"<h1 class=\\\"text-4xl\\\"><u>Cover</u> <kbd>Esc</kbd> <q>quoted</q></h1>\",\"notes\":\"n\",\"section\":\"Intro\",\"footnote\":\"Made up\",\"chrome\":true}}],\"style\":{\"colors\":{\"primary\":\"#1f2a24\",\"accent\":\"#aa3300\",\"background\":\"#f6f3ec\",\"surface\":\"#ffffff\",\"ink\":\"#1c1f1d\",\"muted\":\"#6b716c\",\"border\":\"#e4ded2\"},\"fonts\":{\"display\":\"Space Grotesk\",\"body\":\"DM Sans\"},\"radius\":16,\"spacing\":4,\"tone\":\"Calm, confident and warm. Short, specific copy.\",\"header\":\"<div data-section=\\\"Intro\\\">Intro</div>\",\"footer\":\"<p>{{page}} / {{total}} <abbr title=\\\"Made up\\\">MU</abbr></p>\"}}",
+    "history": "[]",
+    "slug": "designed-deck"
+   },
+   {
+    "rowid_": 4,
+    "id": "7dd9652c-17a5-4ba8-a931-739d081e2024",
+    "revision": 1,
+    "draft": "{\"title\":\"Chart deck\",\"theme\":\"fern\",\"slides\":[{\"id\":\"edcde86e-dee5-4106-8f3c-cf2057c392a6\",\"content\":{\"layout\":\"chart\",\"title\":\"Harvest\",\"source\":{\"reference\":\"LIB:00000000-0000-4000-8000-0000000000a2\",\"worksheet\":\"Crops\",\"range\":\"A1:B4\",\"headers\":true},\"notes\":\"\"}}]}",
+    "history": "[]",
+    "slug": "chart-deck"
+   },
+   {
+    "rowid_": 5,
+    "id": "30000000-0000-4000-8000-000000000001",
+    "revision": 3,
+    "draft": "{\"title\":\"No address yet\",\"theme\":\"paper\",\"slides\":[{\"id\":\"30000000-0000-4000-8000-000000000002\",\"content\":{\"layout\":\"title\",\"title\":\"Old row\",\"notes\":\"\",\"subtitle\":\"\"}}]}",
+    "history": "[]",
+    "slug": null
+   }
+  ],
+  "office_slide_review_markups": [
+   {
+    "rowid_": 1,
+    "deck_id": "06fbdaa7-90f1-48f7-b78c-da5edfa5f071",
+    "slide_id": "74a959ba-bee8-4f61-862f-2008959084f3",
+    "revision": 1,
+    "data": "data:image/png;base64,iVBORw0KGgo=",
+    "note": "Move the title up"
+   }
+  ],
+  "route_record_slugs": [
+   {
+    "rowid_": 1,
+    "family": "slide:28e226fc-90b5-464c-8941-4502647df012",
+    "id": "0ae23d2c-4bfa-4c1a-854a-e46ae085d8e4",
+    "slug": "garden-plan",
+    "base": "garden-plan"
+   },
+   {
+    "rowid_": 2,
+    "family": "slide:28e226fc-90b5-464c-8941-4502647df012",
+    "id": "21ed3cb7-4b7c-480b-a031-6d827791b650",
+    "slug": "beds",
+    "base": "beds"
+   },
+   {
+    "rowid_": 3,
+    "family": "slide:28e226fc-90b5-464c-8941-4502647df012",
+    "id": "76494561-0f1c-4370-9597-bea99f958f2f",
+    "slug": "before-and-after",
+    "base": "before-and-after"
+   },
+   {
+    "rowid_": 4,
+    "family": "slide:28e226fc-90b5-464c-8941-4502647df012",
+    "id": "e97c4f6b-4f57-49c9-99af-4e78e34a0123",
+    "slug": "sketch",
+    "base": "sketch"
+   },
+   {
+    "rowid_": 5,
+    "family": "slide:3c00b825-7633-4c95-b895-db196bc3b7b1",
+    "id": "1373f1e9-8d38-4542-b577-c2257ff7ee77",
+    "slug": "twenty-steps",
+    "base": "twenty-steps"
+   },
+   {
+    "rowid_": 6,
+    "family": "slide:06fbdaa7-90f1-48f7-b78c-da5edfa5f071",
+    "id": "74a959ba-bee8-4f61-862f-2008959084f3",
+    "slug": "cover",
+    "base": "cover"
+   },
+   {
+    "rowid_": 7,
+    "family": "slide:7dd9652c-17a5-4ba8-a931-739d081e2024",
+    "id": "edcde86e-dee5-4106-8f3c-cf2057c392a6",
+    "slug": "harvest",
+    "base": "harvest"
+   },
+   {
+    "rowid_": 8,
+    "family": "slide:30000000-0000-4000-8000-000000000001",
+    "id": "30000000-0000-4000-8000-000000000002",
+    "slug": "old-row",
+    "base": "old-row"
+   }
+  ],
+  "route_slug_aliases": [],
+  "route_slug_changes": [],
+  "route_slug_sources": [
+   {
+    "rowid_": 1,
+    "family": "slide"
+   }
+  ]
+ }
+}

@@ -1,14 +1,13 @@
 import { deepStrictEqual, equal, throws } from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { slideSize, type DeckDraft, type DeckSummary, type DeckTarget } from '@difm/contracts';
-import { createDeckStore, type DeckPersistence, type DeckRecord } from '../core/deck-store.js';
+import { createDeckStore, type DeckPersistence, type DeckRecord, type OpenSlideCapture } from '@jini-ai/office/slides';
 import type { DocumentFile, FileExporter } from '../core/library-ports.js';
-import type { OpenSlideCapture } from '../core/slide-ports.js';
 import { sqliteDeckPersistence } from '../adapters/slides/store.js';
 
 // Let Slides tests load their adapter and commands without loading the PDF adapter.
 export { openSlideDecks } from '../adapters/slides/store.js';
-export { registerDeckCommands } from '../tools/slides/tools.js';
+export { registerDeckCommands } from '../tools/slides/commands.js';
 
 export function createMemoryDeckPersistence(): DeckPersistence {
   const rows = new Map<string, DeckRecord>();

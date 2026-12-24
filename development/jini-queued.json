@@ -2,6 +2,14 @@
   "note": "App modules queued to swap to Jini or to move into Jini (12-19 audit). Growing them, or adding these signals, fails scripts/check-jini-first-diff.mjs unless a commit has a 'Jini-check: <@jini-ai entry or JINI GAP: spec>' trailer. Remove an entry when its swap lands.",
   "modules": [
     {
+      "path": "features/documents/src/adapters/slides/static-html.ts",
+      "jini": "@jini-ai/office/slides/html sanitizeSlideHtml, once it keeps tfoot, text inside SVG links, abbr and kbd"
+    },
+    {
+      "path": "features/documents/src/adapters/slides/html.ts",
+      "jini": "@jini-ai/office/slides/html createSlideDocuments, once its sanitizer keeps what ours keeps"
+    },
+    {
       "path": "apps/desktop/src/main/audio.ts",
       "jini": "@jini-ai/voice/desktop registerNativeSpeechIpc; not yet swapped: the app’s audio IPC also picks the provider"
     },

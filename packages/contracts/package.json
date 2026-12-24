@@ -58,8 +58,12 @@
     "@jini-ai/chat": "0.7.50",
     "@jini-ai/core": "0.7.50",
     "@jini-ai/diagnostics": "0.7.50",
+    "@jini-ai/office": "0.7.50",
     "@jini-ai/protocol": "0.7.50",
     "@jini-ai/ui": "0.7.50",
     "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "parse5": "8.0.1"
   }
 }

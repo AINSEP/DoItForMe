@@ -1237,6 +1237,9 @@ importers:
       '@jini-ai/diagnostics':
         specifier: 0.7.50
         version: 0.7.50(kysely@0.29.9)
+      '@jini-ai/office':
+        specifier: 0.7.50
+        version: 0.7.50(a6afc2473f11809ce497b595505ffd47)
       '@jini-ai/protocol':
         specifier: 0.7.50
         version: 0.7.50
@@ -1246,6 +1249,10 @@ importers:
       zod:
         specifier: 4.6.7
         version: 4.6.7
+    devDependencies:
+      parse5:
+        specifier: 8.0.1
+        version: 8.0.1
 
   packages/mcp-oauth:
     dependencies:

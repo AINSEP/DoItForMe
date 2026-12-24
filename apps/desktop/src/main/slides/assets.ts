@@ -1,12 +1,21 @@
 import { createImageRaster } from '../composition/bridges/library-io.ts';
 import { sheetFormat } from '@difm/sheets';
-import { pointsFrom, type SlideAssets } from '@difm/documents';
-import type { ChartSource } from '../../contracts/slides.ts';
+import { CommandRefusal } from '@difm/commands';
+import type { FileGrantScope } from '@difm/contracts';
+import { pointsFrom, type ChartSource, type SlideAssets, type SlideReferenceKind } from '@jini-ai/office/slides';
+import type { CommandCaller } from '@jini-ai/office/slides/tools';
+import { workspaceFileGrants } from '../workspace-files.ts';
 import type { DesktopLibrary } from '../composition/bridges/library-resources.ts';
 import { libraryItem } from '../composition/bridges/library-files.ts';
 import { visibleItem } from '@difm/library-media/tools';
 
-export function bindSlideAssets({ library, files, sheets }: DesktopLibrary): SlideAssets {
+/** A chart reads at most 24 rows, so its labels stay readable. */
+function assertChartRows(range: string) {
+  const [first, last] = range.split(':').map((cell) => Number(cell.replace(/^[A-Z]+/u, '')));
+  if (last! - first! + 1 > 24) throw new CommandRefusal('INPUT', 'Choose two adjacent columns and up to 24 rows in ascending order.');
+}
+
+export function bindSlideAssets({ library, files, sheets }: DesktopLibrary): SlideAssets & Required<Pick<SlideAssets, 'authorize'>> {
   const raster = createImageRaster({ format: 'png' });
   const thumbnail = createImageRaster({ width: 1600, height: 900, quality: 89 });
   return {
@@ -14,6 +23,7 @@ export function bindSlideAssets({ library, files, sheets }: DesktopLibrary): Sli
       const { worksheets } = await sheets.open({ id: source.reference.slice(4) });
       const sheet = source.worksheet ? worksheets.find(({ name }) => name === source.worksheet) : worksheets[0];
       if (!sheet) throw new Error('The worksheet is unavailable.');
+      assertChartRows(source.range);
       return pointsFrom(sheet, source);
     },
     image: async (reference: string, variant?: 'thumbnail') => {
@@ -24,13 +34,14 @@ export function bindSlideAssets({ library, files, sheets }: DesktopLibrary): Sli
       if (!image) throw new Error('This Library image cannot be displayed.');
       return new Uint8Array(image.data);
     },
-    authorize: (chatId: string, reference: string, kind: 'image' | 'chart', approved?: readonly string[]) => {
-      const item = visibleItem({ library, reference, chatId, approved });
+    authorize: (reference: string, kind: SlideReferenceKind, caller: CommandCaller) => {
+      const chatId = caller.chatScope?.libraryChatId;
+      if (!chatId) throw new CommandRefusal('INPUT', 'Deck commands require an active chat.');
+      const approved = workspaceFileGrants(caller.chatScope as FileGrantScope | undefined);
+      const item = visibleItem({ library, reference, chatId, ...(approved && { approved }) });
       if (kind === 'image' && item.kind === 'image') return;
       if (kind === 'chart' && sheetFormat(item)) return;
       throw new Error('Use an approved Library image or CSV/XLSX spreadsheet that matches the layout.');
     },
   };
 }
-
-export type { SlideAssets };
