@@ -14,6 +14,7 @@ interface Session {
   sample?: { id: string; prompt: string };
 }
 
+const refreshFailed = 'Could not refresh your chats.';
 const emptyMessages: ChatMessage[] = [];
 const emptySession: Session = { chats: [], activeId: null, transcripts: {} };
 const localChat = (): ChatSummary => ({ id: crypto.randomUUID(), title: null, messageCount: 0 });
@@ -69,13 +70,15 @@ function useInitialChats({ history }: { history: SessionHistory | undefined }) {
       void history.list().then((chats) => {
         if (!current || request !== sequence) return;
         pruneQueues(chats);
+        // Only the refresh's own notice goes; a failed rename or open is still true.
+        setError((shown) => shown === refreshFailed ? null : shown);
         setSession((state) => {
           const ids = new Set(chats.map(({ id }) => id));
           const activeId = state.activeId && ids.has(state.activeId) ? state.activeId : null;
           const transcripts = Object.fromEntries(Object.entries(state.transcripts).filter(([id]) => ids.has(id)));
           return { chats, activeId, transcripts };
         });
-      }).catch((error: unknown) => { if (current) setError(recordFailureCopy(error, 'Could not refresh your chats.')); });
+      }).catch((error: unknown) => { if (current) setError(recordFailureCopy(error, refreshFailed)); });
     };
     const off = history.onChanged({ listener: refresh });
     return () => { current = false; off(); };
