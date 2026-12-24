@@ -83,6 +83,7 @@ export const notesEs = {
   'Move “{title}” to Trash?': '¿Mover «{title}» a la papelera?',
   'Copy draft text': 'Copiar el texto del borrador',
   'Discard unsaved draft': 'Descartar el borrador sin guardar',
+  'Could not copy the text. Select it below and copy it yourself.': 'No se pudo copiar el texto. Selecciónalo abajo y cópialo manualmente.',
   'Open unsaved draft': 'Abrir el borrador sin guardar',
   'Your last note changes were not saved.': 'No se guardaron los últimos cambios de la nota.',
   'Saving took too long, so your last changes may be missing.': 'El guardado tardó demasiado, por lo que pueden faltar los últimos cambios.',

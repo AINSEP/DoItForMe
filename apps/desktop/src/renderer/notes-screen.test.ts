@@ -6,6 +6,28 @@ import { openEditorDom } from './editor-test-dom.ts';
 const id = '3f0c9a4e-2b1d-4c8e-9a57-6d2f4b1e8c90';
 type Note = { id: string; title: string; body: string; tags: string[]; links: []; revision: number; updatedAt: number };
 
+/** Lost drafts outlive a page, so each test leaves none behind for the next. */
+async function lostDrafts(test: TestContext) {
+  const { readLostDrafts, dropLostDraft, keepLeftBody, onLeaveSave } = await import('./shared/note-saves.ts');
+  test.after(() => { for (const draft of readLostDrafts()) dropLostDraft(draft.key); });
+  /** A save from an editor that has already gone, which fails. */
+  const loseDraft = async (body: string) => {
+    await React.act(async () => {
+      const saving = Promise.reject(new Error('Made-up failure'));
+      keepLeftBody(saving, body);
+      onLeaveSave(saving, { id, title: 'Gone note' });
+      await new Promise((done) => setTimeout(done, 40));
+    });
+  };
+  return { loseDraft };
+}
+
+function installHost(test: TestContext, window: object & { location: Location }, host: object) {
+  Object.assign(window, host);
+  Object.assign(globalThis, { location: window.location });
+  test.after(() => { Reflect.deleteProperty(globalThis, 'location'); });
+}
+
 /** The app's own Notes page composition over a made-up bridge. */
 async function openNotes(test: TestContext, { hash = '#/notes', fail = false, truncated = false, notes = [] as Note[] } = {}) {
   const { window, document, root } = await openEditorDom(test);
@@ -26,11 +48,10 @@ async function openNotes(test: TestContext, { hash = '#/notes', fail = false, tr
   };
   window.location.hash = hash;
   const close = test.mock.fn();
-  Object.assign(window, { difm: bridge, close });
-  Object.assign(globalThis, { location: window.location });
-  test.after(() => { Reflect.deleteProperty(globalThis, 'location'); });
+  installHost(test, window, { difm: bridge, close });
   const { NotesPage } = await import('./composition/notes-office.tsx');
   const { LostNoteSaves } = await import('./composition/notes-lost-saves.tsx');
+  const { loseDraft } = await lostDrafts(test);
   const settle = () => React.act(async () => { await new Promise((done) => setTimeout(done, 40)); });
   await React.act(async () => root.render(React.createElement(React.Suspense, { fallback: null },
     React.createElement(NotesPage, { bridge: bridge.notes as never }), React.createElement(LostNoteSaves))));
@@ -55,7 +76,7 @@ async function openNotes(test: TestContext, { hash = '#/notes', fail = false, tr
     await settle();
   };
   const text = () => document.body.textContent ?? '';
-  return { window, document, calls, state, close, type, go, unload, changed, settle, text };
+  return { window, document, calls, state, close, loseDraft, type, go, unload, changed, settle, text };
 }
 
 const title = '.jini-office-note-fields input';
@@ -127,6 +148,30 @@ it('tells the desktop app a held note is saved, and leaves closing or reloading 
   assert.equal(await screen.unload(), true);
   assert.deepEqual(settled.mock.calls.map((call) => call.arguments), [[{ saved: true }]]);
   assert.equal(screen.close.mock.callCount(), 0);
+});
+
+it('holds the first close while a lost draft is listed, and lets the next one through', async (test) => {
+  const screen = await openNotes(test);
+  await screen.loseDraft('Lost text');
+  assert.equal(await screen.unload(), true);
+  assert.equal(screen.close.mock.callCount(), 0);
+  assert.equal(await screen.unload(), false);
+  await screen.loseDraft('Another lost text');
+  assert.equal(await screen.unload(), true);
+});
+
+it('shows the text of a lost draft when it cannot be copied', async (test) => {
+  const screen = await openNotes(test, { hash: '#/tasks' });
+  Object.defineProperty(screen.window.navigator, 'clipboard', { configurable: true, value: { writeText: async () => { throw new Error('denied'); } } });
+  const real = Object.getOwnPropertyDescriptor(globalThis, 'navigator')!;
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: screen.window.navigator });
+  test.after(() => { Object.defineProperty(globalThis, 'navigator', real); });
+  await screen.loseDraft('Only copy of this');
+  const copy = [...screen.document.querySelectorAll('button')].find((button) => button.textContent === 'Copy draft text')!;
+  await React.act(async () => copy.click());
+  await screen.settle();
+  assert.match(screen.text(), /Could not copy the text\./u);
+  assert.equal(screen.document.querySelector('textarea')?.value, 'Only copy of this');
 });
 
 it('keeps the draft and says so when a newer version arrives', async (test) => {

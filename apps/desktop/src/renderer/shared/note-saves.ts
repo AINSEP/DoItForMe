@@ -34,11 +34,17 @@ function finishUnload(saved: boolean) {
 }
 
 let holding = false;
+/** Lost drafts whose notice has already held the window once. */
+const shown = new WeakSet<LostDraft>();
+const unshown = () => lost.some((draft) => !shown.has(draft));
 
-/** Closing or reloading waits for the note to be saved. A failed save keeps the page with the draft in it. */
+/**
+ * Closing or reloading waits for the note to be saved. A failed save keeps the page with the draft in it, and a
+ * draft already listed as lost keeps it once, so its notice is seen.
+ */
 function holdWindow(event: BeforeUnloadEvent) {
   const waiting = holding ? [] : [...leaving, ...unsaved().map(save)];
-  if (!holding && !waiting.length) return;
+  if (!holding && !waiting.length && !unshown()) return;
   event.preventDefault();
   event.returnValue = '';
   // One outcome per wait: a second report would reload a window that is already closing.
@@ -46,7 +52,9 @@ function holdWindow(event: BeforeUnloadEvent) {
   holding = true;
   void Promise.allSettled(waiting).then((results) => {
     holding = false;
-    finishUnload(results.every(({ status }) => status === 'fulfilled'));
+    const saved = results.every(({ status }) => status === 'fulfilled') && !unshown();
+    for (const draft of lost) shown.add(draft);
+    finishUnload(saved);
   });
 }
 

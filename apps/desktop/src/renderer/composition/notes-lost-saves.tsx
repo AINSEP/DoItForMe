@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { useT } from '@jini-ai/ui';
 import { dropLostDraft, readLostDrafts, subscribeLostDrafts, type LostDraft } from '../shared/note-saves.ts';
 import { usePageHash } from '../shared/page-hash.ts';
@@ -6,9 +6,18 @@ import { usePageHash } from '../shared/page-hash.ts';
 function LostSave({ draft }: { draft: LostDraft }) {
   const t = useT();
   const { key, title, body } = draft;
-  return <p>{title || t('New note')}: {t('Your last note changes were not saved.')}{' '}
-    {body !== undefined && <button type="button" className="difm-button" onClick={() => void navigator.clipboard.writeText(body)}>{t('Copy draft text')}</button>}{' '}
-    <button type="button" className="difm-button" onClick={() => dropLostDraft(key)}>{t('Discard unsaved draft')}</button></p>;
+  const [copyFailed, setCopyFailed] = useState(false);
+  // Also catches a browser with no clipboard at all.
+  const copy = async (text: string) => {
+    try { await navigator.clipboard.writeText(text); setCopyFailed(false); }
+    catch { setCopyFailed(true); }
+  };
+  return <div><p>{title || t('New note')}: {t('Your last note changes were not saved.')}{' '}
+    {body !== undefined && <button type="button" className="difm-button" onClick={() => void copy(body)}>{t('Copy draft text')}</button>}{' '}
+    <button type="button" className="difm-button" onClick={() => dropLostDraft(key)}>{t('Discard unsaved draft')}</button></p>
+    {copyFailed && <label>{t('Could not copy the text. Select it below and copy it yourself.')}
+      <textarea readOnly rows={6} value={body} /></label>}
+  </div>;
 }
 
 export function LostNoteSaves() {
