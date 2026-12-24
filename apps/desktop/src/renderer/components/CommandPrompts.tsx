@@ -115,7 +115,7 @@ function DefaultApproval({ proposal, error, pending, answer, browserAccess, setB
     onCancel={() => { void answer(false); }} onConfirm={() => answer(true)} body={body} />;
 }
 
-type Line = { label: string; value: string };
+type Line = { label: string; value: string; quiet?: boolean };
 
 /** `dependencyIds` reads as "Dependency ids". The value stays exactly what will be sent. */
 function payloadLine([key, value]: [string, unknown]): Line {
@@ -141,17 +141,20 @@ function payloadLines(payload: unknown): Line[] {
 
 function approvalLines(preview: CommandUiState['approvals'][number]['preview'], payload: unknown, t: ReturnType<typeof useT>): Line[] {
   if (!preview) return payloadLines(payload);
-  return (preview.rows ?? []).map(({ label, value, translateValue }) => ({ label: t(label), value: translateValue ? t(value) : value }));
+  return (preview.rows ?? []).map(({ label, value, translateValue, quiet }) => ({ label: t(label), value: translateValue ? t(value) : value, quiet }));
 }
 
+/** A description list, so a line break inside a value stays in its own cell and cannot pose as another field. */
 function ApprovalDetails({ proposal, t }: { proposal: CommandUiState['approvals'][number]; t: ReturnType<typeof useT> }) {
   const detail = proposal.preview?.detail;
   const lines = approvalLines(proposal.preview, proposal.payload, t);
   if (!detail && !lines.length) return null;
   return <div className="difm-confirm-detail">
-    {detail}{detail && lines.length ? '\n' : ''}
-    {lines.map(({ label, value }, index) => <span key={index} className="difm-confirm-line">
-      {label && <strong>{label}: </strong>}{value}{index < lines.length - 1 ? '\n' : ''}
-    </span>)}
+    {detail && <p className="difm-confirm-text">{detail}</p>}
+    {lines.length > 0 && <dl className="difm-confirm-rows">
+      {lines.map(({ label, value, quiet }, index) => <div key={index} className={quiet ? 'difm-confirm-row is-quiet' : 'difm-confirm-row'}>
+        {label && <dt>{label}</dt>}<dd>{value}</dd>
+      </div>)}
+    </dl>}
   </div>;
 }
