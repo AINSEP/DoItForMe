@@ -4,7 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import type { LibraryItem } from '@difm/contracts';
 import { bindEmbeddedEditors } from './embedded.ts';
 import { exportDocument } from './embedded-exports.ts';
-import { patchDocument } from './embedded-documents.ts';
+import { htmlRoot, patchDocument } from './embedded-documents.ts';
 
 const special = `A & <B> "C" 'D'`;
 const textEntities = `A &amp; &lt;B&gt; "C" 'D'`;
@@ -53,4 +53,19 @@ it('puts a fetched image at the top, after a section, or at the end', async () =
   assert.ok((await insert(0)).startsWith(tag));
   assert.ok((await insert(1)).includes(`<p>One</p>${tag}`));
   assert.ok((await insert()).includes(`<p>Two</p>${tag}`));
+});
+
+it('changing the font keeps the size and colour on one span, which is all the editor can hold', async () => {
+  const unused = async () => assert.fail('Unexpected port call');
+  const html = '<p><span style="font-family: Arial; font-size: 18pt; color: #ff0000">Big red</span> plain</p>';
+  const patched = (await patchDocument({ kind: 'Document', html }, { op: 'doc.format', font: 'Georgia' }, unused)).html;
+  const paragraph = htmlRoot(patched).querySelector('p')!;
+  assert.equal(paragraph.querySelector('span span'), null);
+  const [styled, plain, ...rest] = Array.from(paragraph.querySelectorAll('span'));
+  assert.equal(rest.length, 0);
+  assert.equal(styled!.textContent, 'Big red');
+  assert.equal(styled!.style.fontFamily, 'Georgia');
+  assert.equal(styled!.style.fontSize, '18pt');
+  assert.ok(styled!.style.color);
+  assert.equal(plain!.style.fontFamily, 'Georgia');
 });
