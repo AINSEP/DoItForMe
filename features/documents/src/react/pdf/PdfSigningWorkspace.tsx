@@ -1,11 +1,9 @@
 import type { DocumentsUi } from '../ports.js';
 import type { Translate } from '../ports.js';
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { pdfSigningLabels, type PdfSignatureAppearance, type PdfSigningField, type PdfSigningKind, type PdfSigningRect, type PdfSigningSuggestion, type PdfValue } from '@difm/pdf';
-import type { PdfBridge } from '@difm/contracts';
-import { pdfsHash } from '@difm/contracts';
+import { pdfSigningLabels, type PdfSignatureAppearance, type PdfSigningField, type PdfSigningKind, type PdfSigningRect, type PdfSigningSuggestion, type PdfValue, pdfsHash, selectedPdfSigner, type PdfSigningChange } from '@jini-ai/office/pdf';
+import type { PdfBridge } from '@jini-ai/office/pdf';
 import type { PdfView } from './view-state.js';
-import { selectedPdfSigner, type PdfSigningChange } from '@difm/contracts';
 import { PdfSigningPage, boundsFor } from './PdfSigningPage.js';
 import type { PdfViewerNavigation } from './PdfViewer.js';
 import { SignatureDialog } from './SignatureDialog.js';

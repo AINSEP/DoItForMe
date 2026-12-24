@@ -4,7 +4,7 @@ import { act, useState, type ComponentProps } from 'react';
 import * as React from 'react';
 import { JSDOM } from 'jsdom';
 import type { PdfBridge } from '@difm/contracts';
-import type { PdfSigningField } from '@difm/pdf';
+import type { PdfSigningField } from '@jini-ai/office/pdf';
 import type { DocumentsUi } from '../react/ports.js';
 import { PdfSigningWorkspace } from '../react/pdf/PdfSigningWorkspace.js';
 

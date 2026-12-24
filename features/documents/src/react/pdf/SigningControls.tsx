@@ -1,5 +1,5 @@
 import type { DocumentsUi } from '../ports.js';
-import { pdfSigningKinds, pdfSigningLabels, type PdfSigningKind, type PdfSigningSuggestion } from '@difm/pdf';
+import { pdfSigningKinds, pdfSigningLabels, type PdfSigningKind, type PdfSigningSuggestion } from '@jini-ai/office/pdf';
 import { signingDragType } from './PdfSigningPage.js';
 
 const fieldIcons: Record<PdfSigningKind, string> = {

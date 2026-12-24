@@ -1,4 +1,4 @@
-export { registerPdfCommands, registerPdfAgentCommands, type PdfCommandPorts } from './pdf/tools.js';
+export { registerPdfCommands, registerPdfAgentCommands, type PdfCommandPorts } from './pdf/host.js';
 export { allowChatPdf } from './pdf/access.js';
 export { buildSheetTools, sheetGuidance } from './sheets/tools.js';
 export { registerLocalSheetCommands, sheetRequest } from './sheets/local.js';

@@ -47,17 +47,17 @@
     "dist"
   ],
   "dependencies": {
-    "@difm/pdf": "workspace:*",
-    "@difm/sheets": "workspace:*",
     "@ag-ui/core": "1.0.4",
     "@difm/commands": "workspace:*",
     "@difm/memory": "workspace:*",
     "@difm/notifications": "workspace:*",
     "@difm/scheduler": "workspace:*",
+    "@difm/sheets": "workspace:*",
     "@jini-ai/admin": "0.7.49",
     "@jini-ai/chat": "0.7.49",
     "@jini-ai/core": "0.7.49",
     "@jini-ai/diagnostics": "0.7.49",
+    "@jini-ai/office": "0.7.49",
     "@jini-ai/protocol": "0.7.49",
     "@jini-ai/ui": "0.7.49",
     "zod": "4.6.7"

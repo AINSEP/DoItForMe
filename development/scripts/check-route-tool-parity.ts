@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { dialogKeys, dialogSources } from './dialog-inventory.ts';
 import { analyzeContracts, walk } from './parity-inventory.ts';
 import { legacyAliases } from '../../apps/desktop/src/main/commands/aliases.ts';
+import { addPdfCommandIds } from './lib/pdf-command-ids.ts';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const app = 'apps/desktop/src/';
@@ -99,6 +100,7 @@ function ipcRoutes() {
 
 function commandIds() {
   const { visible: commands, hidden } = inventory.toolVisibility(candidates);
+  addPdfCommandIds({ visible: commands, hidden });
   // These are live A2UI/diagnostics bridges rather than feature action definitions.
   for (const id of ['assistant_render_ui', 'tool_gaps_list']) commands.add(id);
   walk(source('plugins/agent/browser-tab/protocol.mjs'), (node) => {

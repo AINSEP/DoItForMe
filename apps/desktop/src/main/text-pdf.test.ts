@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { it } from 'node:test';
-import { createNodePdf, createTextPdf } from '@difm/pdf/node';
+import { createNodePdf, createTextPdf } from '@jini-ai/office/pdf/pdfjs-node';
 import { PDFDocument } from 'pdf-lib';
 
 async function readPages(text: string) {

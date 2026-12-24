@@ -1,10 +1,12 @@
-import { createNodePdf, openPdfRaster, readPdfViewerAsset } from '@difm/pdf/node';
+import { createNodePdf, openPdfRaster, readPdfViewerAsset } from '@jini-ai/office/pdf/pdfjs-node';
 import { readFile } from 'node:fs/promises';
 import { CommandRefusal } from '@difm/commands';
 import { startLocalOcr } from '@difm/library-media/adapters';
 import { deckChannels, deckRequest, PDF_CHANNELS, SHEETS_CHANNEL } from '@difm/contracts';
-import { type DesktopSheets, type DocumentFailure, type PdfPageReader, type PdfSigningService, type Presentations } from '@difm/documents';
-import { compileSlideCss, createPdfSigning, createPdfPageReader, createSlideDocuments, createSlideRenderer, readPresentation, openSlideDecks, openSlideMarkups } from '@difm/documents/adapters';
+import { type DesktopSheets, type DocumentFailure, type Presentations } from '@difm/documents';
+import type { PdfSigningService } from '@jini-ai/office/pdf/signing';
+import { createPdfPageReader, type PdfPageReader } from '@jini-ai/office/pdf/tools';
+import { compileSlideCss, createPdfSigning, createSlideDocuments, createSlideRenderer, readPresentation, openSlideDecks, openSlideMarkups } from '@difm/documents/adapters';
 import { allowChatPdf, buildSheetTools, registerDeckCommands, registerLocalSheetCommands, registerPdfAgentCommands,
   registerPdfCommands, registerSlideReview, sheetRequest, type PdfCommandPorts } from '@difm/documents/tools';
 import type { DatabaseSync } from 'node:sqlite';

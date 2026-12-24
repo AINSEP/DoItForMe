@@ -15,13 +15,13 @@ import { mountNotesOffice } from '../transport/notes-office.ts';
 import { createCheckedIpc } from '../transport/handle-ipc.ts';
 import type { Diagnostics } from '../diagnostics/index.ts';
 import type { DatabaseSync } from 'node:sqlite';
-import type { PdfApi } from '@difm/pdf';
+import type { PdfApi } from '@jini-ai/office/pdf';
 import type { BrowserWindow, Dialog } from 'electron';
 import { actionItemsPluginId, type SourceRef } from '../../../contracts/notes.ts';
 import { actionItemsSchemaV1, migrateActionItemKinds, createActionReview, bindWeeklyTasks, type TaskService } from './tasks-persistence.ts';
 import { bindActionSourceHost, type ScopeLookup } from './tasks-sources.ts';
 import type { DesktopLibrary } from './library-resources.ts';
-import type { PdfLibrary } from '@difm/documents';
+import type { PdfLibrary } from '@jini-ai/office/pdf/signing';
 import type { PluginPackages } from './extensions-adapters.ts';
 import { sqliteClient, sqliteTransaction } from '../../sqlite-client.ts';
 

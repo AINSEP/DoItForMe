@@ -26,10 +26,6 @@
       "jini": "@jini-ai/memory createNoteStore; not yet swapped"
     },
     {
-      "path": "packages/pdf",
-      "jini": "@jini-ai/file-processor/write/pdf mergePdfs; not yet swapped"
-    },
-    {
       "path": "packages/editor",
       "jini": "queued Jini move (rich-text editor)"
     },
@@ -119,7 +115,7 @@
     },
     {
       "what": "app package queued for Jini",
-      "pattern": "from ['\"]@difm/(sheets|scheduler|memory|pdf)(/[^'\"]*)?['\"]",
+      "pattern": "from ['\"]@difm/(sheets|scheduler|memory)(/[^'\"]*)?['\"]",
       "jini": "the Jini entry for that package in development/jini-queued.json"
     }
   ]

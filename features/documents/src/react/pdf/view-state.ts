@@ -1,6 +1,6 @@
 import type { DocumentsUi } from '../ports.js';
 import { useCallback, useEffect, useState } from 'react';
-import { initialPdfView, type PdfBridge, type PdfViewChanges, type PdfViewState } from '@difm/contracts';
+import { initialPdfView, type PdfBridge, type PdfViewChanges, type PdfViewState } from '@jini-ai/office/pdf';
 import { movedOrder } from './page-order.js';
 import { signingError } from './signing-state.js';
 
