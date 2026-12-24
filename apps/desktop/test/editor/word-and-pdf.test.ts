@@ -9,7 +9,7 @@ import { savedReport } from './saved-documents.fixture.ts';
 
 const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhWpMIQAAAABJRU5ErkJggg==';
 const load = async () => png;
-const words = ['Spring plan', 'Planting', 'Runner', 'Dig', 'Buy seeds', 'Water', 'Crop', 'Kale', 'Seed list', 'Write to us', 'Commented', 'Left', 'Right', 'Quoted', 'sow --depth 2'];
+const words = ['Spring plan', 'Planting', 'Runner', 'Dig', 'Buy seeds', 'Water', 'Crop', 'Kale', 'Seed list', 'Write to us', 'Commented', 'Left', 'Right', 'Contents list entry', 'Quoted', 'sow --depth 2'];
 
 async function wordParts(html: string) {
   const bytes = Buffer.from((await exportDocument(html, 'Report', 'docx', load)).bytes);
