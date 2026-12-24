@@ -1,6 +1,6 @@
 import { redactUserText as redactKnownSecrets } from './redaction.ts';
 import { redactUserText, type RedactUserText } from '@jini-ai/chat/core';
-import { scanTextForSecrets } from '@jini-ai/diagnostics/redaction/secrets-only';
+import { scanTextForSecrets } from '@jini-ai/observability/redaction/secrets-only';
 
 const removed = '[token removed]';
 export const credentialCardDirective = 'DIFM_CREDENTIAL_CARD ';
