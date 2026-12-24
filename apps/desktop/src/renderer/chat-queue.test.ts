@@ -36,7 +36,11 @@ async function mountQueue(test: TestContext) {
     stopRun: async () => {}, reattachRun: async () => {}, fetchRunStatus: async () => null,
   };
   const uploadAttachments = (_: unknown, options?: { signal?: AbortSignal }) =>
-    new Promise<ChatAttachment[]>((done) => { uploads.push({ done, signal: options?.signal }); });
+    new Promise<ChatAttachment[]>((done, fail) => {
+      uploads.push({ done, signal: options?.signal });
+      // Like the real upload, a stopped one rejects with the signal's own abort reason.
+      options?.signal?.addEventListener('abort', () => fail(options.signal?.reason), { once: true });
+    });
   let pane!: Pane;
   let held: readonly HeldMessage[] = [];
   function Chat({ id }: { id: string }) {
@@ -136,4 +140,28 @@ it('aborts the upload of a carried message that is discarded', async (test) => {
   await chat.click('Discard');
   assert.equal(chat.uploads[0]?.signal?.aborted, true);
   assert.equal(chat.held().length, 0);
+});
+
+it('keeps a message queued behind a running reply over a switch and back, and sends it once', async (test) => {
+  const chat = await mountQueue(test);
+  await chat.send('First');
+  await chat.send('Second');
+  await chat.show('other');
+  await chat.show();
+  assert.deepEqual(chat.held().map(({ text }) => text), ['Second']);
+  assert.equal(chat.runs.length, 1);
+  await chat.click('Send');
+  assert.equal(chat.runs.filter((run) => run.history.at(-1)?.content === 'Second').length, 1);
+  assert.equal(chat.held().length, 0);
+  assert.equal(chat.pane().queuedMessages.length, 0);
+});
+
+it('treats a composer upload stopped by a switch as cancelled, not as a failure', async (test) => {
+  const chat = await mountQueue(test);
+  const warned = test.mock.method(console, 'warn', () => {});
+  await chat.attach();
+  await chat.show('other');
+  assert.equal(chat.uploads[0]?.signal?.aborted, true);
+  assert.equal(chat.pane().attachmentError, null);
+  assert.equal(warned.mock.callCount(), 0);
 });
