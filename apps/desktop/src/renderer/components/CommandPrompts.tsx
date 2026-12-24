@@ -95,13 +95,11 @@ function DefaultApproval({ proposal, error, pending, answer, browserAccess, setB
   browserAccess?: BrowserAccess; setBrowserAccess(value: BrowserAccess): void; useTHook?: typeof useT;
 }) {
   const t = useTHook();
-  const preview = proposal.preview;
-  const title = t(preview?.title ?? 'Approve command');
-  const confirm = t(preview?.confirmLabel ?? 'Approve');
+  const { title, confirm } = cardWords(proposal);
   const decline = t('Decline');
   const body = <>
     <p>{t(proposal.description)}</p>
-    {!preview && <p>{proposal.command}</p>}
+    {!proposal.preview && !proposal.copy && <p>{proposal.command}</p>}
     <ApprovalDetails proposal={proposal} t={t} />
     {browserAccess && <label>{t('Browser access')}
       <select value={browserAccess} disabled={pending} onChange={(event) => setBrowserAccess(browserAccessInput.parse(event.currentTarget.value))}>
@@ -111,8 +109,13 @@ function DefaultApproval({ proposal, error, pending, answer, browserAccess, setB
     </label>}
     {error && <p role="alert">{error}</p>}
   </>;
-  return <WorkspaceConfirmation title={title} pending={pending} cancelLabel={decline} confirmLabel={confirm}
+  return <WorkspaceConfirmation title={t(title)} pending={pending} cancelLabel={decline} confirmLabel={t(confirm)}
     onCancel={() => { void answer(false); }} onConfirm={() => answer(true)} body={body} />;
+}
+
+/** A preview's words are about this very input, so they win over the command's general ones. */
+function cardWords({ preview, copy }: CommandUiState['approvals'][number]) {
+  return { title: preview?.title ?? copy?.title ?? 'Approve command', confirm: preview?.confirmLabel ?? copy?.actionVerb ?? 'Approve' };
 }
 
 type Line = { label: string; value: string; quiet?: boolean };

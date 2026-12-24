@@ -101,7 +101,9 @@ export type PhoneRoute = {
   send: (input: { text: string; approval?: PhoneApprovalTarget }) => Promise<{ kind: PhoneDelivery['kind'] }>;
   attach: (attachment: PhoneAttachment) => Promise<PhoneDelivery>;
 };
-export type PhoneReviewRequest = { connectionLabel: string; remoteName: string; arguments: Record<string, unknown>; destructive: boolean };
+export type PhoneReviewRequest = { connectionLabel: string; remoteName: string; arguments: Record<string, unknown>; destructive: boolean;
+  /** What a person reads: the card's title and the reviewed record. The tool name is still what is saved. */
+  title?: string; about?: string };
 export type PhoneReviewDecision = { confirmed: true } | { confirmed: false; result: { cancelled: true; reason: string } };
 export type PhoneReviewSlot = (input: { context: { signal: AbortSignal }; request: PhoneReviewRequest }) => Promise<PhoneReviewDecision>;
 export type PhoneScope = {

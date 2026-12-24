@@ -34,7 +34,7 @@ export function bindSkillImportCommands(ports: Ports) {
     skillImportRevision(source, packages.find({ id: importedId(input) })?.digest);
   registry.register(command({ id: 'skill.catalog', description: 'List or search external importable skills from a catalog source such as hermes.\nUse when: discovering external skills to import, checking compatibility, and seeing whether a skill is already installed.\nDon\'t use when: searching skills already installed in plugins — use skill.search instead; or importing a chosen skill — use skill.import instead.\nArguments: skillCatalogQuery fields (source, query, etc.).\nReturns: Array of skillCatalogEntry objects including compatibility and installed status.\nSide effects: None; read-only.\nFails when: Input fails validation (INPUT) or the command is unavailable (UNAVAILABLE).\nKeywords: browse skills, skill store, hermes catalog.\nExamples: "Search the hermes catalog for invoice skills"; "Show available skills I can import."',
     input: skillCatalogQuery, output: z.array(skillCatalogEntry), risk: 'read', apply: async (input) => { await packages.ready; return imports.catalog(input); } }));
-  registry.register(command({ output: jsonOutput, id: 'skill.import', input: skillKey, risk: 'external',
+  registry.register(command({ output: jsonOutput, id: 'skill.import', approvalCopy: { title: 'Import this skill?', summary: 'Installs the skill as a plugin. A skill that needs terminal or file access stays off until you allow it.', actionVerb: 'Import skill' }, input: skillKey, risk: 'external',
     approvalBinding: revisionBinding('2', 'skill.import', skillKey, async (input) => {
       await packages.ready;
       return revision(input, imports.load(input));

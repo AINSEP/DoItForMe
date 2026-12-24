@@ -98,7 +98,7 @@ type ToolPorts = {
 
 /** In-process fixture hook. No renderer endpoint or tool exposes this inventory. */
 type ToolAvailability = { name: string; available: boolean };
-export type ObserveToolCatalog = (inventory: { unavailable: ReturnType<typeof startupGaps>['unavailable']; commands: ToolAvailability[]; mcp: ToolAvailability[]; invalidExamples: string[]; ranking?: Awaited<ReturnType<ReturnType<typeof bindCommandSurface>['inspectRanking']>>; conformance?: Awaited<ReturnType<ReturnType<typeof bindCommandSurface>['inspect']>> }) => void;
+export type ObserveToolCatalog = (inventory: { unavailable: ReturnType<typeof startupGaps>['unavailable']; commands: ToolAvailability[]; mcp: ToolAvailability[]; invalidExamples: string[]; unwordedApprovals: string[]; ranking?: Awaited<ReturnType<ReturnType<typeof bindCommandSurface>['inspectRanking']>>; conformance?: Awaited<ReturnType<ReturnType<typeof bindCommandSurface>['inspect']>> }) => void;
 
 function bindDesktopCommandMount(ports: ToolPorts & { audit: CommandActivitySink; reporter: ErrorReporter }, scopeOf: ScopeOf) {
   if (!ports.evalBrowser) registerBrowserStatus(ports.registry);
@@ -143,6 +143,7 @@ function bindScopedCatalog(ports: ToolPorts, toolsInScope: (scope: DesktopRunSco
       invalidExamples: ports.registry.list().filter(({ id, example, uiOnly }) =>
         !uiOnly && (example === undefined || ports.registry.inputIssues(id, example))).map(({ id }) => id),
       commands: listCommandAvailability(ports.registry, scope),
+      unwordedApprovals: ports.registry.unworded(),
       mcp: registry.list({}).map((tool) => ({ name: tool.id, available: visible(tool) })),
     });
     return rankDesktopCommands(() => registry.list({}).filter(visible), () => ({}));

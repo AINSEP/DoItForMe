@@ -74,6 +74,7 @@ function registerLocalRestore<C extends AdminCaller>({ registry, backups, locale
     return backup;
   };
   registry.register(command({ id: 'workspace.backup.restoreLocal',
+    approvalCopy: { title: 'Restore this backup?', summary: 'Goes back to an earlier copy of your data.', actionVerb: 'Restore backup' },
     description: 'Stage an unencrypted workspace backup to replace the current data when Do It For Me next starts, after owner approval.\nUse when: the user asks to restore or go back to a backup listed by workspace.backup.list.\nDon\'t use when: the backup is encrypted; the owner restores it in Settings.\nArguments: id (from workspace.backup.list).\nReturns: true once staged.\nSide effects: everything added or changed since the backup is lost at the next start.\nKeywords: restore unencrypted backup, roll back workspace, go back to backup, recover data. Examples: "roll my workspace back to yesterday\'s unencrypted backup"; "replace my current data with an earlier backup".',
     input: localRestore, output: z.boolean(), risk: 'destructive',
     example: { id: 'difm-20260101T000000000Z-00000000.difmbackup' },

@@ -77,13 +77,13 @@ export function registerEventLinkCommands({ registry, settings }: { registry: Ta
   registry.register(command({ id: 'eventLink.overview', input: emptyInput, output: jsonOutput, risk: 'read',
     description: 'List saved event links, task boards or lists available as targets, and incoming events that need attention. Includes link IDs, signing profiles, state and local addresses. View a newly created signing secret in the Event links panel.\nKeywords: event links, incoming webhooks, failed event deliveries. Examples: "Show my event links"; "Which incoming events need attention?".',
     apply: (_, { actor }) => settings.overview(actor === 'user') }));
-  registry.register(command({ id: 'eventLink.create', input: eventLinkConfig, output: jsonOutput, risk: 'external',
+  registry.register(command({ id: 'eventLink.create', approvalCopy: { title: 'Create this event link?', summary: 'Opens an address where another service can send events that become tasks.', actionVerb: 'Create' }, input: eventLinkConfig, output: jsonOutput, risk: 'external',
     requiresRendererApproval: true, agentNeedsPerson: true, serialize,
     description: 'Create an event link targeting an enabled task board or list from eventLink.overview. Only boards and lists whose required fields an event can fill are offered. Choose standard or github and map named JSON fields for title and optional details. Set a fallback title and optional default priority and labels. Asks for approval before opening the link. The result points the person to the Event links panel to view its signing secret once.\nKeywords: create event link, connect incoming webhook, auto-create task. Examples: "Create a GitHub event link for my To-dos"; "Set up a Standard Webhooks link using the subject field".',
     approvalBinding: revisionBinding('1', 'event-link-target', eventLinkConfig, ({ targetId }) => JSON.stringify(settings.targets().find(({ id }) => id === targetId) ?? null)),
     approval: ({ name, targetId }) => approval(name, settings.targetName(targetId), 'Create'),
     apply: settings.create }));
-  registry.register(command({ id: 'eventLink.change', input: eventLinkChange, output: jsonOutput, risk: 'external',
+  registry.register(command({ id: 'eventLink.change', approvalCopy: { title: 'Change this event link?', summary: 'Changes, pauses or deletes the link. A deleted link’s waiting events are removed and cannot be restored.', actionVerb: 'Confirm' }, input: eventLinkChange, output: jsonOutput, risk: 'external',
     // The assistant gets a card for these; the person's own clicks do not.
     agentNeedsPerson: ({ action }) => linkRisk(action) !== 'local-reversible',
     riskFor: ({ action }) => linkRisk(action), serialize,

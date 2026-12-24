@@ -18,10 +18,10 @@ export function requireGeminiTools(tools: GeminiTools | undefined, state: Gemini
 
 const approval = {
   title: 'Let Gemini use Do It For Me tools',
-  summary: 'Register the Do It For Me bridge in your Antigravity settings. Each Gemini run gets its own temporary key.',
+  summary: 'Lets Gemini in Antigravity use Do It For Me tools. Each Gemini run gets its own temporary key.',
   actionVerb: 'Allow Gemini tools',
 };
-const detail = 'Adds the Jini bridge to ~/.gemini/config/mcp_config.json and grants that bridge permission for headless Gemini. No run key is saved.';
+const detail = 'Adds Do It For Me to Antigravity’s tool list, and lets Gemini use those tools during a run without asking again in Antigravity. No key is saved.';
 
 export function registerGeminiToolCommands({ registry, tools, evaluation }: {
   registry: DesktopRegistry; tools: () => Promise<GeminiTools | undefined>; evaluation: boolean;
