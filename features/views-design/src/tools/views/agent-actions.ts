@@ -1,7 +1,7 @@
 import { CommandRefusal, defineCommand, jsonOutput, type Caller, type CommandRegistry } from '@difm/commands';
 import { viewAction, viewKey, jsonRecord, type ViewRequest, type ViewTarget } from '@difm/contracts';
 import { z } from 'zod';
-import { simulation } from '../../adapters/views/effects.ts';
+import { simulation } from '../../core/effects.ts';
 import type { bindPageBundles } from '../../adapters/views/page-bundles.ts';
 import type { ContributionCatalog } from '../../adapters/views/contribution-catalog.ts';
 import type { ViewStore } from '../../adapters/views/store.ts';

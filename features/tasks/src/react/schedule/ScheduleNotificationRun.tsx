@@ -1,10 +1,11 @@
+import { operationError } from '@difm/contracts';
 import type { TaskUi } from '../ui.ts';
 import { useEffect, useState } from 'react';
 import type { ScheduleHistory, SchedulesBridge } from '@difm/contracts';
 import { History } from './panels.tsx';
 
 export function ScheduleNotificationRun({ ui, bridge, cursor }: { bridge: SchedulesBridge; cursor: number } & { ui: TaskUi }) {
-  const { Glyph, PageHeading, taskError, useT } = ui;
+  const { Glyph, PageHeading, useT } = ui;
   const t = useT();
   const [run, setRun] = useState<ScheduleHistory | null>();
   const [error, setError] = useState('');
@@ -15,13 +16,13 @@ export function ScheduleNotificationRun({ ui, bridge, cursor }: { bridge: Schedu
     let current = true;
     void bridge.request<ScheduleHistory[]>({ action: 'history', before: cursor + 1 }).then((history) => {
       if (current) setRun(history.find((item) => item.cursor === cursor) ?? null);
-    }).catch((error: unknown) => { if (current) setError(taskError({ error })); });
+    }).catch((error: unknown) => { if (current) setError(operationError({ error, fallback: 'The task operation could not finish.' })); });
     return () => { current = false; };
   }, [bridge, cursor, revision]);
   const retry = (id: string) => {
     setBusy(true);
     setError('');
-    void ui.requestSchedule(bridge, { action: 'retry-delivery', id }).catch((error: unknown) => setError(taskError({ error }))).finally(() => setBusy(false));
+    void ui.requestSchedule(bridge, { action: 'retry-delivery', id }).catch((error: unknown) => setError(operationError({ error, fallback: 'The task operation could not finish.' }))).finally(() => setBusy(false));
   };
   return <div className="difm-schedules">
     <PageHeading title={t('Schedules')} actions={

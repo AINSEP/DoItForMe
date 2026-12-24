@@ -7,7 +7,8 @@ import { viewCatalog } from '@difm/contracts';
 import { checkViewDraft, draftOf, type ViewBinding, type ViewDraft, type ViewTarget } from '@difm/contracts';
 import type { ViewRecords } from '../../core/ports.ts';
 import { mapCollections } from '../../core/views/collection-references.ts';
-import { type ContributionCatalog, activeWidget } from './contribution-catalog.ts';
+import { type ContributionCatalog } from './contribution-catalog.ts';
+import { activeWidget } from '../../core/views/active-widget.ts';
 import type { ViewStore } from './store.ts';
 
 const imageRef = viewCatalog.Image.shape.reference;

@@ -6,7 +6,8 @@ import { loginDelete, loginFill, loginLookup, loginManage, loginRedact, loginSav
 import { defineCommand, jsonOutput, type Caller, type CommandRegistry } from '@difm/commands';
 import { exportLogins, planLoginImport } from './login-csv.ts';
 import { createLoginApprovals } from './login-approvals.ts';
-import { credentialPrincipalId, secretCardApp, type SecretCards } from '../adapters/secret-cards.ts';
+import { type SecretCards } from '../adapters/secret-cards.ts';
+import { credentialPrincipalId, secretCardApp } from '../core/secret-card-fields.ts';
 import type { DesktopSecrets } from '../adapters/secrets.ts';
 import { loginSites } from '../core/login-sites.ts';
 
@@ -23,6 +24,7 @@ export type LoginCommandCaller = Caller & {
 };
 type LoginDisplay = { site: string; username: string };
 type Ports = {
+  newId: () => string;
   vault: Vault; cards: SecretCards; target: VaultLoginDestination;
   auditLoginTarget(input: LoginDisplay & { needsApproval: boolean }): void;
   publicLoginText(input: string): string;
@@ -220,7 +222,7 @@ function registerLoginDelete<C extends LoginCommandCaller>(registry: Pick<Comman
 export function bindLoginCommands<C extends LoginCommandCaller>(registry: Pick<CommandRegistry<C>, 'register'>, ports: Ports) {
   const { vault, cards, changed, publicLoginText } = ports;
   const command = defineCommand<C>();
-  const approvals = createLoginApprovals(changed);
+  const approvals = createLoginApprovals({ changed, newId: ports.newId });
   const apply = bindLoginManagement(ports, approvals);
   registry.register(command({ output: jsonOutput, id: 'logins.manage', input: loginManage, risk: 'secret', uiOnly: true,
     description: 'Manage saved website logins (list, write, reveal, delete, CSV preview/import/export, revoke site approval, pending approvals, decide) from the Passwords tab.\nUse when: Called by the desktop Passwords UI to manage stored website credentials.\nDon\'t use when: Acting as the chat assistant — this command is UI-only and secret; use logins.list, logins.save, logins.fill, or logins.set_redact_in_chat instead.\nArguments: Discriminated union by action ("list", "write", "reveal", "delete", "preview", "import", "export", "revoke", "pending", "decide") with the corresponding payload fields.\nReturns: Action-specific result (for example { rows, allowed } for list, { id } for write, { password } for reveal, { imported, skipped } for import, { csv } for export).\nSide effects: Mutates stored logins, site permissions, or pending login approvals depending on action; read-only for list, preview, export, pending, and reveal.\nFails when: Throws CommandRefusal with code HUMAN_REQUIRED if called by the agent, INPUT if action payload is invalid or expectedRevision does not match on reveal, BUSY while undoing, or UNAVAILABLE if disabled.\nKeywords: manage passwords, website logins tab, import csv passwords, reveal password. Examples: "Import my passwords CSV in the Passwords tab"; "Revoke auto-login permission for a site".', apply }));

@@ -4,7 +4,8 @@ import { matchesData } from '@difm/contracts';
 import type { ViewDraft, ViewRequest, WidgetMount } from '@difm/contracts';
 import { viewArguments } from '@difm/contracts';
 import { setViewParams } from '../../core/views/params.ts';
-import { activeWidget, type ContributionCatalog } from './contribution-catalog.ts';
+import { type ContributionCatalog } from './contribution-catalog.ts';
+import { activeWidget } from '../../core/views/active-widget.ts';
 import { createWidgetMounts, widgetDocument } from './widget-frame.ts';
 import type { ViewStore } from './store.ts';
 

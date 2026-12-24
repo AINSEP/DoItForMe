@@ -1,4 +1,5 @@
-import { describeError, viewFailureCopy } from '../../core/errors.ts';
+import { operationError } from '@difm/contracts';
+import { viewFailureCopy } from '../../core/errors.ts';
 import { useState, type FormEvent } from 'react';
 import type { SheetsBridge } from '@difm/contracts';
 import type { ChartLibrary, ChartSources, PlaygroundUi } from './ports.ts';
@@ -108,7 +109,7 @@ export function useChartEditor(bridge: ChartSources, add: (chart: Chart) => Prom
     setBusy(true);
     setError('');
     try { setChart(await chartFromForm(source, data, bridge)); }
-    catch (error) { setError(describeError(error, viewFailureCopy.chartPreview)); }
+    catch (error) { setError(operationError({ error, fallback: viewFailureCopy.chartPreview })); }
     finally { setBusy(false); }
   }
   async function addChart() {
@@ -116,7 +117,7 @@ export function useChartEditor(bridge: ChartSources, add: (chart: Chart) => Prom
     setBusy(true);
     setError('');
     try { await add(chart); setChart(undefined); onAdded(); }
-    catch (error) { setError(describeError(error, viewFailureCopy.chartSave)); }
+    catch (error) { setError(operationError({ error, fallback: viewFailureCopy.chartSave })); }
     finally { setBusy(false); }
   }
   return { source, select, chart, error, busy, preview, add: addChart,

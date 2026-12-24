@@ -17,6 +17,7 @@ import { startLearning } from './slices/learning.ts';
 import type { bindTrackerImport } from '@difm/tasks/adapters';
 import { registerTaskIpc } from '../tasks/ipc.ts';
 import { registerSkillAccess } from '@difm/extensions/tools';
+import { bindSkillAccess } from '@difm/extensions/adapters';
 import { createAppValues } from '../app-values.ts';
 import { registerExternalMcpIpc } from '../external-mcp-ipc.ts';
 import { loginsChanged } from '../../contracts/logins.ts';
@@ -43,7 +44,7 @@ export async function prepareWorkspace({ ports, integrations, library, commands,
   const { db, file, tasks, packages, mcp, secrets, fastApi, pluginRefs, scoped, trash } = integrations;
   const { userData, word, window, ipcMain, sender, publishChange } = ports;
   const { dialog } = integrations;
-  registerSkillAccess({ registry, packages, userData, workDir: path.join(userData, 'chat-work') });
+  registerSkillAccess({ registry, access: bindSkillAccess({ packages, userData, workDir: path.join(userData, 'chat-work') }) });
   const pluginTools = { packages, call: mcp.callPlugin, credentials: { secrets: vaultReferenceUse(secrets), pluginRefs }, scoped, router: integrations.modes.router };
   const postWrite = slices.extensions.wirePostWrite({ db, registry, packages, call: mcp.callPlugin, report: ports.diagnostics?.record });
   const { readyRuntime, inventory } = slices.chat.wireAgentRuntime({ ...ports, values, fastApi });

@@ -2,7 +2,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { CommandRefusal, revisionedInverses, StaleInverseError } from '@difm/commands';
 import { skillGroup, type SkillGroup, type SkillGroupSave } from '@difm/contracts';
 import { skillGroupText as text } from '../../core/skills-i18n.ts';
-import type { ExtensionReporter } from '../failures.ts';
+import type { ExtensionReporter } from '../../core/tool-failure.ts';
 import type { TrashService } from '../ports.ts';
 import type { TrashActor } from '../../core/ports.ts';
 import { sqliteTransaction } from '../sqlite.ts';

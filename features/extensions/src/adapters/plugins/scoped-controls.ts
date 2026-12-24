@@ -1,4 +1,4 @@
-import { type ExtensionReporter } from '../failures.ts';
+import { type ExtensionReporter } from '../../core/tool-failure.ts';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { CommandRefusal } from '@difm/commands';

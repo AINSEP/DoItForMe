@@ -3,7 +3,7 @@ import path from 'node:path';
 import { defaultFederationMessages, type McpSessionPort } from '@jini-ai/mcp/federation';
 import { createDefaultConnect, IDENTITY_STDIO_LAUNCH_RESOLVER } from '@jini-ai/mcp/federation/stdio';
 import { z } from 'zod';
-import { mcpLimits } from '../external-mcp-connection.ts';
+import { mcpLimits } from '../../core/mcp-limits.ts';
 import { mcpLogger } from '../external-mcp-credentials.ts';
 import type { PluginPackages } from './packages.ts';
 import { idleSession } from './idle-session.ts';

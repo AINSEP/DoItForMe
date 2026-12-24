@@ -4,9 +4,8 @@ import { useEffect, useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { resolveTabBarKeyTarget } from '@jini-ai/ui/tab-strip';
 import { PackageFilesModal } from '@jini-ai/admin/screens/plugins/PackageFilesModal';
-import type { InstalledPackage} from '@difm/contracts';
+import { operationError, type InstalledPackage } from '@difm/contracts';
 import { PluginData, PluginImprovements, PluginNotes, usePluginLayers } from './PluginLayerViews.tsx';
-import { packageError } from './PackageInstall.tsx';
 import { PluginControlSettings } from './agent-plugins/PluginControlSettings.tsx';
 import { useInspectorFocus } from './inspector-focus.ts';
 import { packageSetupText } from './package-setup.ts';
@@ -21,7 +20,7 @@ function usePackageFile({ bridge, id, files }: { bridge: PackageActions; id: str
     void bridge.runFile({ id: id, file }).then((content) => {
       if (current) setResult({ file, content });
     }).catch((error: unknown) => {
-      if (current) setResult({ file, content: null, unavailableReason: packageError({ error }) });
+      if (current) setResult({ file, content: null, unavailableReason: operationError({ error, fallback: 'The package operation could not finish.' }) });
     });
     return () => { current = false; };
   }, [bridge, file, id]);

@@ -2,7 +2,7 @@ import { chatRun, command, jsonOutput } from '../commands.ts';
 import { ToolInputError } from '@jini-ai/core';
 import { z } from 'zod';
 import type { DesktopRegistry } from '../commands.ts';
-import { isLearnedSkill, skillSlug } from '../../adapters/plugins/learned-skill-files.ts';
+import { isLearnedSkill, skillSlug } from '../../core/learned-skills.ts';
 import type { SkillLearningStore } from '../../adapters/plugins/skill-learning-store.ts';
 
 export const learnedSkillToolId = 'read_learned_skill';

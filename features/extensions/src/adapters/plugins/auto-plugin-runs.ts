@@ -1,4 +1,4 @@
-import { type ExtensionReporter } from '../failures.ts';
+import { type ExtensionReporter } from '../../core/tool-failure.ts';
 import type { ChatPluginTurnSlot, ChatPluginUsage } from '@difm/contracts';
 import { loadPluginInputSchema } from '../../tools/plugin-load.ts';
 import { randomUUID } from 'node:crypto';
@@ -9,7 +9,7 @@ import type { AgentToolDefinition, Principal } from '@jini-ai/core';
 import type { ChatDeleteSurfaceDeps } from '@jini-ai/core/contracts/site/daemon-surface-exchanges';
 import type { AgentPluginGuidanceOffer } from '@jini-ai/core/contracts/site/daemon';
 import { bindAgentPluginCandidates, bindAgentPluginResolver, formatPluginToolPointer } from './auto-candidates.ts';
-import { explainMatches, type AutoPluginLoaded } from './auto-plugin-report.ts';
+import { explainMatches, type AutoPluginLoaded } from '../../core/auto-plugin-report.ts';
 import type { PluginPackages } from './packages.ts';
 
 export type AutoPluginMatch = { id: string; name: string; why: string };

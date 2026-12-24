@@ -1,3 +1,4 @@
+import { operationError } from '@difm/contracts';
 import { useId, useRef, useState } from 'react';
 import { marked } from 'marked';
 import { useDismissOnOutsideOrEscape } from '@jini-ai/ui/browser';
@@ -110,11 +111,11 @@ export function NotificationBell({ ui, reads, useDismissHook = useDismissOnOutsi
     ? 'Notifications, {count} unread notification'
     : 'Notifications, {count} unread notifications', { count: number.format(unread) }) : t('Notifications');
   const act = (request: BellAction) => {
-    void ui.act(request).catch((error: unknown) => report(ui.errorText(error)));
+    void ui.act(request).catch((error: unknown) => report(operationError({ error, fallback: 'The task operation could not finish.' })));
   };
   const changeOpen = (next: boolean) => {
     setOpen(next);
-    void ui.setOpen(next).catch((error: unknown) => report(ui.errorText(error)));
+    void ui.setOpen(next).catch((error: unknown) => report(operationError({ error, fallback: 'The task operation could not finish.' })));
   };
   const dismiss = () => {
     changeOpen(false);
