@@ -13,4 +13,5 @@ export class CommandRefusal extends CommandPreflightRefusal {
 
 /** Who started a command, as fixed labels plus the opaque turn ID. Never the caller object or its scope. */
 export type CommandCallerLabels = { actor: string; origin: string; turn?: string };
-export type RunCommandOperation = <T>(id: string, work: () => Promise<T>, caller?: CommandCallerLabels) => Promise<T>;
+/** `signal` is the caller's own, so the host can tell a person leaving from the command failing. */
+export type RunCommandOperation = <T>(id: string, work: () => Promise<T>, caller?: CommandCallerLabels, signal?: AbortSignal) => Promise<T>;
