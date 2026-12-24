@@ -26,6 +26,7 @@ export const rangeInput = z.strictObject({ sheet: sheetName.optional(), range: a
 import { docSelection } from './live-document.ts';
 export { docSelection } from './live-document.ts';
 export const docFont = z.enum(['Arial', 'Georgia', 'Verdana', 'Courier New', 'Times New Roman']);
+const docStyle = z.string().trim().min(1).max(40);
 const html = z.string().max(4_000_000);
 const markdown = z.string().trim().min(1).max(40_000);
 const section = z.number().int().min(1).max(5_000);
@@ -65,7 +66,12 @@ export const embeddedPatch = z.discriminatedUnion('op', [
   z.strictObject({ op: z.literal('doc.replace_text'), find: z.string().min(1).max(2_000), replace: z.string().max(40_000),
     occurrence: z.union([z.literal('all'), z.number().int().min(1).max(5_000)]).optional() }),
   z.strictObject({ op: z.literal('doc.format'), section: section.optional(), bold: z.boolean().optional(), italic: z.boolean().optional(),
-    underline: z.boolean().optional(), font: docFont.optional(), align: z.enum(['left', 'center', 'right', 'justify']).optional() }),
+    underline: z.boolean().optional(), font: docFont.optional(), align: z.enum(['left', 'center', 'right', 'justify']).optional(),
+    // The patcher decides which values documents allow, so its refusal can name the value.
+    size: docStyle.describe('Text size such as "14pt" or "18px".').optional(),
+    color: docStyle.describe('Text color as #rrggbb, rgb(...) or a color name; "none" removes it.').optional(),
+    highlight: docStyle.describe('Highlight as #rrggbb or rgb(...); "none" removes it.').optional(),
+    spacing: z.enum(['1', '1.15', '1.5', '2']).optional().describe('Line spacing.') }),
   z.strictObject({ op: z.literal('accept') }),
   z.strictObject({ op: z.literal('undo') }),
 ]);
