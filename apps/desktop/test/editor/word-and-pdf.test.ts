@@ -74,3 +74,52 @@ it('loses nothing kept today when a Word file is imported, edited and exported a
   assert.deepEqual([again.tables, again.images, again.header, again.footer], [first.tables, first.images, first.header, first.footer]);
   assert.equal(again.main.match(/<w:pg(?:Sz|Mar)[^>]*>/gu)?.join(), first.main.match(/<w:pg(?:Sz|Mar)[^>]*>/gu)?.join());
 });
+
+const region = (name: 'header' | 'footer', lines: string[]) => `<div data-page-region="${name}">${lines.map((line) => `<p>${line}</p>`).join('')}</div>`;
+const headerLines = ['Orchard club', 'Members only'];
+const footerLines = ['Printed for Tuesday', 'Please recycle'];
+const longForm = [
+  region('header', headerLines),
+  '<nav data-document-contents="true" aria-label="Table of contents"><p>Contents entry one</p><p>Contents entry two</p></nav>',
+  '<section data-columns="2"><p>First column words</p><p>Second column words</p></section>',
+  '<ul data-type="taskList"><li data-type="taskItem" data-checked="true"><p>Ticked task</p></li><li data-type="taskItem" data-checked="false"><p>Open task</p></li></ul>',
+  region('footer', footerLines),
+].join('');
+const longFormWords = ['Contents entry one', 'Contents entry two', 'First column words', 'Second column words', 'Ticked task', 'Open task'];
+
+async function pdfText(html: string) {
+  const { bytes } = await exportDocument(html, 'Report', 'pdf', load);
+  const pdf = await getDocument({ data: new Uint8Array(bytes) }).promise;
+  let text = '';
+  for (let index = 1; index <= pdf.numPages; index++) {
+    text += (await (await pdf.getPage(index)).getTextContent()).items.map((item) => 'str' in item ? item.str : '').join(' ') + ' ';
+  }
+  return text.replaceAll(/\s+/gu, ' ');
+}
+
+const bothRegions = async (word: Awaited<ReturnType<typeof wordParts>>) => {
+  for (const line of headerLines) assert.ok(word.header.includes(line) && !word.text.includes(line), `header: ${line}`);
+  for (const line of footerLines) assert.ok(word.footer.includes(line) && !word.text.includes(line), `footer: ${line}`);
+};
+
+it('keeps columns, contents, two-line header and footer and ticks in Word and PDF files', async () => {
+  const word = await wordParts(longForm);
+  for (const part of longFormWords) assert.ok(word.text.includes(part), part);
+  assert.ok(word.text.includes('☒ Ticked task') && word.text.includes('☐ Open task'), word.text);
+  await bothRegions(word);
+  const printed = await pdfText(longForm);
+  for (const part of [...longFormWords, ...headerLines, ...footerLines]) assert.ok(printed.includes(part), part);
+  assert.match(printed, /(?:☒|\[x\]) ?Ticked task/iu);
+  assert.match(printed, /(?:☐|\[ \]) ?Open task/u);
+});
+
+it('keeps a two-line header and footer in their places through a Word import and the editor', async (test) => {
+  const imported = await importDocx((await wordParts(longForm)).bytes, async () => {});
+  const { root } = await openEditorDom(test);
+  const { WordProcessor } = await import('@jini-ai/office/docs/tiptap');
+  const handle = React.createRef<{ read(): { html: string } }>();
+  await React.act(async () => root.render(React.createElement(WordProcessor, {
+    html: imported, label: 'Imported', Glyph: () => null, handle: handle as never, onChange: () => {}, onSelection: () => {},
+  })));
+  await bothRegions(await wordParts(cleanDocument(handle.current!.read().html)));
+});
