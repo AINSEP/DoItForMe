@@ -1,8 +1,6 @@
 # Jini slides swap (feat/jini-slides-1223)
 
-**Do not merge until a Jini version with the slide protections is on npm.** The work was built and tested with
-`@jini-ai/office` packed from `AINSEP/Jini`, branch `fix/office-protections`, commit `3c8d57c863`, laid over the
-installed 0.7.49. Nothing about that overlay is committed. npm 0.7.49 alone does not have these protections.
+Built on the published `@jini-ai/office` 0.7.50; nothing is laid over the installed packages.
 
 ## What moved to Jini
 
@@ -22,20 +20,23 @@ the new wiring and compares the schema and every row. It passes on Node 24.24.0 
 `@jini-ai/office/slides/sqlite` is not imported. A one-off check (not committed) showed `origin/main`'s store code reads
 the 6 decks the new wiring wrote and undoes each one. Draft and history JSON have the same shape.
 
-## JINI GAPs (paths are under `packages/office/src` at 3c8d57c863)
+## Jini 0.7.50 slide rules
 
-1. `slides/static-html.ts:6` and `:18`: the sanitizer removes `<tfoot>` with its rows and text inside SVG links, and
-   strips `<abbr>`, `<kbd>` and others. **Not swapped:** our `adapters/slides/static-html.ts` (the sanitizer) and
-   `html.ts` (the builder that calls it) stay, and are listed in `jini-queued.json`.
-2. `slides/tools.ts:267`: `deck.delete` is always registered. It deletes for good.
-3. `slides/schema.ts:78`, `:82`: no slide-count limit. `slides/pptx.ts:90`: no export size limit.
-4. `slides/reference-access.ts:36`: a layout change does not re-check a reference the slide already had. We check it.
-5. `slides/chart.ts:26`: no 24-row limit. We check it before calling.
-6. `slides/react/slide-design.ts:126`: chart value labels sit 6px higher than ours, so our structured exporter
-   (`react/slides/export.ts`) and preview painter stay.
+`authorize` is connected and runs for every new Library reference the assistant adds. Slides-page requests arrive as
+`user`. Undo keeps 20 versions, matching ours. `ownsDraft` and `imageSource.readLink` belong to Jini's document editor,
+not slides; `main` already connects both, and its web-image limit (2 MB) is below Jini's 10 MB.
+
+## JINI GAPs, all still open in 0.7.50 (paths under `packages/office/src`)
+
+1. `slides/static-html.ts:6`, `:18`: the sanitizer empties `<tfoot>`, drops text in SVG links and strips `<abbr>`,
+   `<kbd>` and others. Probed on the installed package. Our sanitizer and `html.ts` stay.
+2. `slides/tools.ts:244`: `deck.delete` is always registered. It deletes for good.
+3. `slides/schema.ts:80`, `slides/pptx.ts:90`: no slide-count or export size limit.
+4. `slides/reference-access.ts:22`: a layout change does not re-check a reused reference. We check it.
+5. `slides/chart.ts:22`: no 24-row limit. We check it.
+6. `slides/react/slide-design.ts:126`: chart value labels sit 6px higher than ours. Our exporter and painter stay.
 7. `slides.ts`: does not export `OfficeError`; we import it from `./storage`.
-8. `slides/tools.ts:26`: guidance names `chartType`, which this app does not offer. `:236`: the `deck.set_style`
-   description reads "style fields are invalid,;".
+8. `slides/tools.ts:26` names `chartType`, which this app does not offer; `:236` reads "style fields are invalid,;".
 
 ## Behaviour that changed
 
