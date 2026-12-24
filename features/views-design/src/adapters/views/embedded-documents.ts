@@ -30,18 +30,10 @@ export function fromMarkdown(markdown: string) {
 export async function importDocx(bytes: Buffer, validateDocx: (input: { bytes: Buffer }) => Promise<void>) {
   await validateDocx({ bytes });
   const imported = await word.importWord({ name: 'Import.docx', mimeType: docxMime, bytes });
-  return cleanDocument(inlineRegions('html' in imported ? imported.html : ''));
+  return cleanDocument('html' in imported ? imported.html : '');
 }
 
-/** Jini's import writes header and footer lines as paragraphs, which its editor would move into the body. */
-function inlineRegions(html: string) {
-  const root = htmlRoot(html);
-  for (const region of root.querySelectorAll('[data-page-region]')) {
-    const lines = Array.from(region.querySelectorAll('p'), (line) => line.innerHTML);
-    if (lines.length) region.innerHTML = lines.join(' ');
-  }
-  return root.innerHTML;
-}
+// Jini's import writes header and footer lines as paragraphs, and its editor now keeps them in their region.
 
 type DocumentPatch = Extract<EmbeddedPatch, { op: `doc.${string}` }>;
 const headingSelector = 'h1,h2,h3,h4,h5,h6';

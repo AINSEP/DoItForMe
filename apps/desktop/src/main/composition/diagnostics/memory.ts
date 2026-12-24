@@ -3,7 +3,7 @@ import { basename } from 'node:path';
 import { collectProcessTreePids } from '@jini-ai/core/contracts/runtime/process';
 import type { ProcessUsage } from '@jini-ai/core/contracts/site/platform-process';
 import { groupMemoryMetric, readDesktopMemory, type MemoryUsage } from '@jini-ai/desktop-host/electron/memory-sampler';
-import { createMemoryGrowthDetector } from '@jini-ai/diagnostics';
+import { createMemoryGrowthDetector } from '@jini-ai/observability/support-bundle';
 import { listProcessUsage, sampleProcessPrivateMemory } from '@jini-ai/platform/process';
 import type { ResourceProcess } from '@jini-ai/core/contracts/site/contracts-resources';
 import { type MemoryProcess, type MemoryReading, type MemorySnapshot } from '../../../contracts/diagnostics-memory.ts';
