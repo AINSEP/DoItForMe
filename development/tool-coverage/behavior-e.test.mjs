@@ -448,7 +448,7 @@ test('Catalog separates a template review from a plugin page, whose grant is app
     const granted = (qualifiedId) => db('SELECT * FROM plugin_page_grants WHERE contribution=?', [qualifiedId]);
     const request = act('page.pluginAccess', { contribution: simulator.qualifiedId, digest: simulator.digest, grant: true });
     let cardId;
-    const result = await review(request, { title: /Grant plugin page access/u, detail: /simulate-delivery/u,
+    const result = await review(request, { title: /Grant plugin page access/u, detail: /Simulate delivery/u,
       beforeDecision: (notice) => {
         cardId = notice.cardId;
         assert.ok(notice.conversationId);
