@@ -169,12 +169,19 @@ function approvalMetadata<C extends Caller, I extends z.ZodType, O extends z.Zod
   return spec.agentNeedsPerson === true ? { agentNeedsPerson: true as const } : {};
 }
 
+// Every catalog listing reads every example; generating one builds and validates candidate inputs.
+function once<T>(make: () => T) {
+  let made: { value: T } | undefined;
+  return () => (made ??= { value: make() }).value;
+}
+
 /** The typed input, result and inverse stay together when commands enter the heterogeneous registry. */
 export function defineCommand<C extends Caller>() {
   return <I extends z.ZodType, O extends z.ZodType>(spec: CommandSpec<C, I, O>): Command<C> => {
     const inputSchema = spec.inputSchema ?? z.toJSONSchema(spec.input, { io: 'input' });
     const inputIssues = (raw: unknown) => spec.input.safeParse(raw).error;
     const mayPrompt = commandMayPrompt(spec);
+    const generated = once(() => minimalExample(inputSchema, (raw) => !inputIssues(raw)));
     if (spec.example !== undefined && inputIssues(spec.example)) throw new Error(`Invalid example for ${spec.id}.`);
     return {
       info: {
@@ -184,7 +191,7 @@ export function defineCommand<C extends Caller>() {
         ...approvalMetadata(spec),
         ...(spec.approvalCopy ? { approvalCopy: spec.approvalCopy } : {}),
         ...(spec.humanStep ? { humanStep: spec.humanStep } : {}),
-        get example() { return spec.uiOnly ? undefined : spec.example ?? minimalExample(inputSchema, (raw) => !inputIssues(raw)); },
+        get example() { return spec.uiOnly ? undefined : spec.example ?? generated(); },
         outputSchema: spec.outputSchema ?? z.toJSONSchema(spec.output),
       },
       inputIssues, approvalBinding: spec.approvalBinding, mayPrompt,

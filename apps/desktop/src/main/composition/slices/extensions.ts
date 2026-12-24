@@ -64,7 +64,9 @@ export function wirePostWrite({ db, registry, packages, call, report }: { db: Re
 }) {
   const postWrite = bindPostWrite({ packages, call, audit: bindPluginAudit(db), report });
   registry.observeResults(async ({ id, input, caller, output }) => {
-    if (registry.describe(id)?.risk === 'secret') return output;
+    // A read wrote nothing to check, and checking decodes every installed plugin.
+    const risk = registry.describe(id)?.risk;
+    if (risk === 'secret' || risk === 'read') return output;
     const warning = await postWrite({ operation: id, input, runId: caller.turn, signal: caller.signal });
     if (!warning) return output;
     await showPostWriteWarning(caller.tool?.options?.emitSurface, warning, report);

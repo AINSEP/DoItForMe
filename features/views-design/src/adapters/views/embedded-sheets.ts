@@ -196,8 +196,12 @@ async function editGrid(next: WorkbookContent, patch: GridPatch) {
   return next;
 }
 
-export async function patchWorkbook(content: WorkbookContent, patch: SheetPatch, emptyWorksheet: (name: string) => Worksheet) {
-  const next = structuredClone(content);
+export function patchWorkbook(content: WorkbookContent, patch: SheetPatch, emptyWorksheet: (name: string) => Worksheet) {
+  return patchOwnedWorkbook(structuredClone(content), patch, emptyWorksheet);
+}
+
+/** Changes `next` itself: content parsed for this edit alone needs no second copy of a large workbook. */
+export async function patchOwnedWorkbook(next: WorkbookContent, patch: SheetPatch, emptyWorksheet: (name: string) => Worksheet) {
   switch (patch.op) {
     case 'sheet.capture': return captureNative(next, patch.grid);
     case 'sheet.format': return formatCells(next, patch);

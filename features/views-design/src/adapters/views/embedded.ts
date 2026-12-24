@@ -2,7 +2,7 @@ import { ToolInputError } from '@jini-ai/core';
 import { StaleInverseError } from '@difm/commands';
 import type { LibraryItem, Note, OfficeItem, OfficeKind } from '@difm/contracts';
 import { bindEditorStore, type EditorStore } from './embedded-store.ts';
-import { exportWorkbook, patchWorkbook } from './embedded-sheets.ts';
+import { exportWorkbook, patchOwnedWorkbook } from './embedded-sheets.ts';
 import { cleanDocument, fromMarkdown, importDocx, patchDocument, toMarkdown } from './embedded-documents.ts';
 import { exportDocument } from './embedded-exports.ts';
 import type { ViewFailure } from '../../core/ports.ts';
@@ -355,10 +355,11 @@ function undoEdit(engine: EditorStore, block: Block, state: State, revision?: nu
 async function applyContentEdit(ports: Sources, state: State, patch: Exclude<EmbeddedPatch, { op: 'accept' | 'undo' }>, ai: boolean, selection?: EditorSelection) {
   if (!ai && state.pending) throw new ToolInputError({ message: 'Accept or undo the suggestions before editing.' });
   const next = await patchContent(ports, state.content, patch, selection);
-  if (JSON.stringify(state.content) === JSON.stringify(next) && patch.op !== 'sheet.recalc') return;
+  const nextText = JSON.stringify(next);
+  if (state.text === nextText && patch.op !== 'sheet.recalc') return;
   const review = patch.op === 'doc.edit' && patch.review;
   const pending = (ai || review) && state.content.kind === 'Document' ? state.pending + 1 : 0;
-  return { next, pending };
+  return { next, nextText, pending };
 }
 
 type ContentPatch = Exclude<EmbeddedPatch, { op: 'accept' | 'undo' }>;
@@ -368,7 +369,7 @@ function isSheetPatch(patch: ContentPatch): patch is SpreadsheetPatch { return p
 
 function patchContent(ports: Sources, content: EmbeddedContent, patch: ContentPatch, selection?: EditorSelection) {
   if (isSheetPatch(patch)) {
-    if (content.kind === 'Spreadsheet') return patchWorkbook(content, patch, ports.officeDocuments.emptyWorksheet);
+    if (content.kind === 'Spreadsheet') return patchOwnedWorkbook(content, patch, ports.officeDocuments.emptyWorksheet);
   } else if (content.kind === 'Document') return patchDocument(content, patch, ports.files.validateDocx, selection);
   throw new Error('This command is for a different editor.');
 }

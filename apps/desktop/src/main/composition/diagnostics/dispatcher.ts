@@ -1,4 +1,4 @@
-import { measureMainWork } from './stall-watchdog.ts';
+import { measureMainWork, trackMainOperation } from './stall-watchdog.ts';
 import { ToolInputError } from '@jini-ai/core';
 import type { CommandCallerLabels } from '@difm/commands';
 import { runOperation, type DescribedFailure, type ErrorReporter } from '@jini-ai/core/errors/reporter';
@@ -52,7 +52,7 @@ export function createDispatcher(deps: { reporter: ErrorReporter; observability:
     const execute = () => runOperation({
       deps, operation, scope: 'difm', step: operation, ...(attributes ? { attributes } : {}),
       fallback: { message: `Do It For Me could not complete ${operation}.`, action: 'Retry once. If it still fails, share the error ID.' },
-      work: async () => measureMainWork(operation, work),
+      work: async () => trackMainOperation(operation, () => measureMainWork(operation, work)),
     }, { audience: 'signed-in' });
     const result = await (parent ? parent.run(execute) : execute());
     if (result.ok) return result.value;
