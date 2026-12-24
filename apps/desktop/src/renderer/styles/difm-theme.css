@@ -9,7 +9,7 @@
   --jini-accent-hover: color-mix(in srgb, var(--jini-primary) 85%, var(--jini-primary-ink));
   --jini-accent-strong: #0e0e11; --jini-link: #8a5a00; /* yellow text is unreadable on white: accent text is black, links amber */
   --jini-accent-soft: #ffc62938; --jini-accent-ring: #e0a80080;
-  --difm-sticky-yellow: #fff176;
+  --difm-sticky-yellow: var(--jini-primary); --difm-sticky-yellow-ink: var(--fg);
   --jini-success-bg: #e8f5ee; --jini-warning-bg: #fdf2d8; --jini-danger-bg: #fceceb;
   --jini-danger-fill: #b3261e;
   --jini-app-bg: var(--jini-bg); --jini-shell-bg: var(--jini-bg);
@@ -31,7 +31,7 @@
   --jini-accent-hover: color-mix(in srgb, var(--jini-primary) 85%, var(--jini-primary-ink));
   --jini-accent-strong: #ffd25e; --jini-link: #ffd25e;
   --jini-accent-soft: #ffc6291f; --jini-accent-ring: #ffc62966;
-  --difm-sticky-yellow: #504407;
+  --difm-sticky-yellow: var(--jini-primary); --difm-sticky-yellow-ink: var(--bg);
   --jini-success-bg: #16342a; --jini-warning-bg: #3a2f14; --jini-danger-bg: #3d1f1d;
   --jini-danger-fill: #b3261e;
   --jini-app-bg: var(--jini-bg); --jini-shell-bg: var(--jini-bg);
