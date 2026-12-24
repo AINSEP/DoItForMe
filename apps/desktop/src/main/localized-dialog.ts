@@ -5,13 +5,13 @@ import { trashEs } from '@difm/admin';
 import { notesEs } from '@difm/notes-office';
 import { pluginsEs } from '@difm/extensions';
 import { secretsEs } from '@difm/secrets-vault';
-import { tasksEs } from '@difm/tasks';
+import { taskRunnerEs, tasksEs } from '@difm/tasks';
 import type { BrowserWindow, Dialog, MessageBoxOptions, OpenDialogOptions, SaveDialogOptions } from 'electron';
 import { displaySettings } from '../contracts/app-data.ts';
 import type { AppValues } from './app-values.ts';
 
-// Approval cards name a Trash item's kind as the Trash page does. Listed first, so no other card text changes.
-const trashKinds = { ...filesEs, ...pluginsEs, ...secretsEs, ...notesEs, ...tasksEs, ...trashEs };
+// Approval cards name a Trash item's kind as the Trash page does, and a review decision as the task page does. Listed first, so no other card text changes.
+const trashKinds = { ...taskRunnerEs, ...filesEs, ...pluginsEs, ...secretsEs, ...notesEs, ...tasksEs, ...trashEs };
 const spanish: Readonly<Record<string, string>> = { ...trashKinds, ...shellEs, ...chatEs, ...libraryEs, ...notificationsEs, ...browserEs, ...workspaceEs, ...actionModesEs, ...schedulesEs };
 type NativeDialogs = Pick<Dialog, 'showMessageBox' | 'showOpenDialog' | 'showSaveDialog'>;
 

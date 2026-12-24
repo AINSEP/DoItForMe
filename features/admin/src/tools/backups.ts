@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import { CommandRefusal, defineCommand, revisionBinding, type Caller, type CommandRegistry } from '@difm/commands';
+import { CommandRefusal, defineCommand, revisionBinding, type CommandRegistry } from '@difm/commands';
 import { backupCreate, backupInterval, backupRestore, backupId, backupRetention, backupScheduleUpdate } from '@difm/contracts';
-import type { BackupPort } from '../core/index.ts';
+import type { AdminCaller, BackupPort } from '../core/index.ts';
 import { emptyInput } from './input.ts';
 
 const backupRecord = z.strictObject({ id: backupId, createdAt: z.string(), bytes: z.number().int(), encrypted: z.boolean() });
@@ -10,13 +10,15 @@ const backupIndex = z.strictObject({
   schedule: z.strictObject({ interval: backupInterval, nextAt: z.string().optional(), failed: z.literal(true).optional() }),
 });
 
-export function registerBackupCommands<C extends Caller>({ registry, backups, saveFile, pickFile, completed }: {
+export function registerBackupCommands<C extends AdminCaller>({ registry, backups, saveFile, pickFile, completed, locale }: {
   registry: Pick<CommandRegistry<C>, 'register'>; backups: BackupPort;
   completed?: (file: string) => void;
+  /** The person's language, so a card writes dates as Settings does. */
+  locale?: () => string;
   saveFile: (id: string) => Promise<string | undefined>; pickFile: () => Promise<string | undefined>;
 }) {
   const command = defineCommand<C>();
-  registerLocalRestore({ registry, backups });
+  registerLocalRestore({ registry, backups, locale });
   registry.register(command({ id: 'workspace.backup.list',
     description: 'List existing workspace backup archives along with the automatic backup schedule, retention counts, and staged restore status.\nUse when: Checking when the last backup ran, inspecting daily/weekly retention counts, or checking whether a restore is pending.\nDon\'t use when: Creating a new backup — use workspace.backup.createLocal instead; changing the backup schedule or retention — use workspace.backup.schedule instead.\nArguments: None (empty object {}).\nReturns: BackupIndex with backups (array of { id, createdAt, bytes, encrypted }), schedule ({ interval, nextAt?, failed? }), retention ({ daily, weekly }), pendingRestore (boolean), and restoreFailed (boolean).\nSide effects: None (read-only).\nFails when: Throws CommandRefusal with code INPUT on unexpected fields, or UNAVAILABLE if disabled.\nKeywords: list backups, workspace backups, backup schedule, restore status. Examples: "Show my workspace backups and schedule"; "When is my next automatic backup?".',
     input: emptyInput, output: backupIndex, risk: 'read', apply: backups.list }));
@@ -58,9 +60,12 @@ export function registerBackupCommands<C extends Caller>({ registry, backups, sa
 const localRestore = z.strictObject({ id: backupId });
 
 /** The assistant's restore. Encrypted backups need a passphrase, which only the owner types, in Settings. */
-function registerLocalRestore<C extends Caller>({ registry, backups }: {
-  registry: Pick<CommandRegistry<C>, 'register'>; backups: BackupPort;
+function registerLocalRestore<C extends AdminCaller>({ registry, backups, locale }: {
+  registry: Pick<CommandRegistry<C>, 'register'>; backups: BackupPort; locale?: () => string;
 }) {
+  // The same style as the backup list in Settings.
+  const when = (createdAt: string, timeZone: string | undefined) =>
+    new Intl.DateTimeFormat(locale?.(), { dateStyle: 'medium', timeStyle: 'short', timeZone }).format(new Date(createdAt));
   const command = defineCommand<C>();
   const unencrypted = async (id: string) => {
     const backup = (await backups.list()).backups.find((row) => row.id === id);
@@ -73,7 +78,7 @@ function registerLocalRestore<C extends Caller>({ registry, backups }: {
     input: localRestore, output: z.boolean(), risk: 'destructive',
     example: { id: 'difm-20260101T000000000Z-00000000.difmbackup' },
     approvalBinding: revisionBinding('1', 'workspace.backup.restoreLocal', localRestore, async ({ id }) => (await unencrypted(id)).createdAt),
-    approval: async ({ id }) => ({ title: 'Replace your data with this backup?', confirmLabel: 'Restore backup',
-      detail: `Restoring replaces all your current data with the backup made ${(await unencrypted(id)).createdAt}. Anything added or changed since then is lost. It happens the next time Do It For Me starts.` }),
+    approval: async ({ id }, caller) => ({ title: 'Replace your data with this backup?', confirmLabel: 'Restore backup',
+      detail: `Restoring replaces all your current data with the backup made ${when((await unencrypted(id)).createdAt, caller.timeZone)}. Anything added or changed since then is lost. It happens the next time Do It For Me starts.` }),
     apply: async ({ id }) => { await unencrypted(id); return backups.restore({ id }); } }));
 }

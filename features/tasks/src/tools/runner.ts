@@ -5,7 +5,7 @@ import { catalogTaskCopy } from '../core/failure-copy.ts';
 import type { TaskChatRun, TaskPlugins } from '../core/ports.ts';
 import { buildTaskPrompt } from '../core/task-runner-context.ts';
 import { command, jsonOutput, type TaskCommandCaller as CommandCaller, type TaskCommandSink as DesktopRegistry } from './shared.ts';
-import { defaultBrowserAccess, redactSecrets, type BrowserAccess } from '@difm/contracts';
+import { defaultBrowserAccess, pluginMessage, redactSecrets, type BrowserAccess } from '@difm/contracts';
 import type { Claim } from '@difm/contracts';
 import { agentSelectionInput, type AgentSelection } from '@difm/contracts';
 import { type ChatFailureReporter } from '@difm/contracts';
@@ -19,6 +19,9 @@ export const supportsTaskRuns = (id: string) => taskEngines.some((engine) => eng
 type RunInput = z.output<typeof taskRunInput>;
 
 type Ports = { tasks: TaskService; packages: TaskPlugins; ready: Promise<TaskChatRun>; selected: () => AgentSelection | null; available: () => readonly { id: string; available: boolean }[]; validateSelection: (input: unknown) => AgentSelection | null; report?: ChatFailureReporter;
+  /** For approval cards: engines and models by the names the pickers show, and the person's language. */
+  listAgents?: () => Promise<readonly { id: string; name: string; models: readonly { id: string; label: string }[] }[]>;
+  locale?: () => string;
   /** Called after a run settles (not on shutdown), so a goal can check the outcome. */
   afterRun?: (claim: Claim) => void;
   onStart?: (claim: Claim) => void;
@@ -136,7 +139,17 @@ function engineTarget(selection: AgentSelection) {
   return { kind: 'task-engine', id: selection.agentId, version: JSON.stringify(selection) };
 }
 
-function registerStart(registry: DesktopRegistry, { tasks, ready }: Ports, launch: ReturnType<typeof bindStart>['launch'], select: ReturnType<typeof bindSelection>) {
+function modelRow(model: string | undefined, models: readonly { id: string; label: string }[] = []) {
+  if (!model || model === 'default') return { label: 'Model for this run', value: 'Engine default', translateValue: true };
+  return { label: 'Model for this run', value: models.find(({ id }) => id === model)?.label ?? model };
+}
+
+async function engineRows({ agentId, model }: AgentSelection, listAgents: Ports['listAgents']) {
+  const engine = (await listAgents?.())?.find(({ id }) => id === agentId);
+  return [{ label: 'Engine for this run', value: engine?.name ?? agentId }, modelRow(model, engine?.models)];
+}
+
+function registerStart(registry: DesktopRegistry, { tasks, ready, listAgents }: Ports, launch: ReturnType<typeof bindStart>['launch'], select: ReturnType<typeof bindSelection>) {
   const revision = (input: RunInput, caller: CommandCaller) => [
     { kind: 'task', id: input.id, version: JSON.stringify(readStartable(tasks, input, caller)) },
     engineTarget(select(input)),
@@ -144,10 +157,11 @@ function registerStart(registry: DesktopRegistry, { tasks, ready }: Ports, launc
   registry.register(command({ output: jsonOutput, id: 'task.run', description: 'Start the next step of a task using an installed Codex or Claude engine with approval.\nUse when: launching a task run (optionally overriding agentId/model for this run only or updating saved browserAccess).\nDon\'t use when: reviewing or approving an existing task review checkpoint — use taskRun.review instead; refreshing an expired review — use taskRun.refresh instead; or inspecting task details and browserAccess — use task.get instead.\nArguments: id (task ID from task.get), optional agentId ("codex" | "claude"), optional model (or "default"), and optional browserAccess ("read-only" | "full" | "none") per taskRunInput.\nReturns: {id, attemptId, state, agentId, model} for the started claim.\nSide effects: Prompts for external approval (including renderer approval), optionally updates saved task browserAccess, and starts an asynchronous background agent run (10-minute timeout).\nFails when: The caller is an agent and an unfinished prerequisite blocks the task (INPUT); no installed Codex/Claude engine or supported model is available, engine became unavailable, or input is invalid (INPUT); task or engine changed during approval (CHANGED); approval is declined/cancelled (CommandApprovalError); or undo is running (BUSY).\nKeywords: run task, start task step, execute playbook. Examples: "Run the next step of this task with Claude"; "Start this task with read-only browser access."',
     input: taskRunInput, risk: 'external', approvalBinding: revisionBinding('1', 'task.run', taskRunInput, revision), requiresRendererApproval: true,
     selectBrowserAccess: (input, browserAccess) => ({ ...input, browserAccess }),
-    approval: (input, caller) => {
-      const { agentId, model } = select(input);
+    approval: async (input, caller) => {
+      const selection = select(input);
       const { task } = readStartable(tasks, input, caller);
-      return { title: 'Run task', detail: redactSecrets({ input: [task.title, agentId, model ?? 'Engine default'].join('\n') }), confirmLabel: 'Run task', browserAccess: input.browserAccess ?? task.browserAccess ?? defaultBrowserAccess };
+      return { title: 'Run task', detail: redactSecrets({ input: task.title }), rows: await engineRows(selection, listAgents),
+        confirmLabel: 'Run task', browserAccess: input.browserAccess ?? task.browserAccess ?? defaultBrowserAccess };
     },
     apply: async (input, caller, targets) => {
       const { selection, recheck } = reviewedRun(targets, () => revision(input, caller));
@@ -160,7 +174,16 @@ function registerStart(registry: DesktopRegistry, { tasks, ready }: Ports, launc
     } }));
 }
 
-function registerReviews(registry: DesktopRegistry, { tasks, ready }: Ports, launch: ReturnType<typeof bindStart>['launch'], select: ReturnType<typeof bindSelection>) {
+// The words on the review buttons of the task page.
+const decisionNames = { approve: 'Approve and continue', reject: 'Reject', edit: 'Edit and continue' } as const;
+
+/** A draft's kind as the task page words it: the task type's plugin text, else as saved. */
+function draftNames(tasks: TaskService, typeId: string, locale: Ports['locale']) {
+  const catalogs = tasks.types.list().find(({ id }) => id === typeId)?.i18n;
+  return (kind: string) => pluginMessage(catalogs, locale?.() ?? 'en', kind) ?? kind;
+}
+
+function registerReviews(registry: DesktopRegistry, { tasks, ready, locale }: Ports, launch: ReturnType<typeof bindStart>['launch'], select: ReturnType<typeof bindSelection>) {
   const { runner } = tasks;
   const review = ({ id, approvalId }: { id: string; approvalId: string }, caller: CommandCaller) => {
     const detail = readCurrent(tasks, { id }, caller);
@@ -185,11 +208,13 @@ function registerReviews(registry: DesktopRegistry, { tasks, ready }: Ports, lau
     input: taskRunReviewInput, risk: 'external', riskFor: (_, { actor }) => actor === 'user' ? 'local-reversible' : 'external', approvalBinding: revisionBinding('1', 'taskRun.review', taskRunReviewInput, revision),
     approval: (input, caller) => {
       const detail = review(input, caller);
+      const nameOf = draftNames(tasks, detail.task.typeId, locale);
       const edits = input.decision === 'edit' ? input.edits.map(({ id, content }) => {
         const draft = detail.artifacts.find((artifact) => artifact.id === id);
-        return (draft?.kind ?? id) + '\n' + content;
-      }) : detail.artifacts.filter(({ state }) => state === 'draft').map(({ kind, content }) => kind + '\n' + content);
-      return { title: 'Review task run', detail: redactSecrets({ input: [detail.task.title, input.decision, ...edits].join('\n\n') }), confirmLabel: 'Confirm decision' };
+        return (draft ? nameOf(draft.kind) : id) + '\n' + content;
+      }) : detail.artifacts.filter(({ state }) => state === 'draft').map(({ kind, content }) => nameOf(kind) + '\n' + content);
+      return { title: 'Review task run', detail: redactSecrets({ input: [detail.task.title, ...edits].join('\n\n') }),
+        rows: [{ label: 'Decision', value: decisionNames[input.decision], translateValue: true }], confirmLabel: 'Confirm decision' };
     },
     apply: async (input, caller, targets) => {
       const requireCurrent = caller.actor === 'agent';

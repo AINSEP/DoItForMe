@@ -178,6 +178,7 @@ export function startDesktopMessaging<Audio extends NoteAudio>(ports: Ports<Audi
       return { connected: Boolean(channel?.messaging.status().account), last4: channel?.last4() ?? null };
     },
     notifications: channels.map(({ notifications }) => notifications),
+    channelName: (id: string) => channels.find(({ view }) => view.id === id)?.view.name,
     deliveryTargets: () => channels.flatMap(({ enabled, messaging, view }) => {
       const peer = enabled() && messaging.pairing();
       return peer ? [{ id: view.id, pairingId: peer.id, label: view.name }] : [];

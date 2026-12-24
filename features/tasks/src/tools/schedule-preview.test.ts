@@ -78,3 +78,15 @@ test('the watch edit card names what changes in words, not field names', async (
   const card = await commands.get('watch.update')!.prepare({ id: watch.id, everyMinutes: 5, severity: 'urgent' }, caller).approval!();
   assert.equal(card.rows?.at(-1)?.value, 'Minutes between checks: 5\nAlert level: urgent');
 });
+
+test('a schedule card names an unpaired channel and writes a size in the person\'s language', () => {
+  const named = { deliveryTargets: () => [], channelName: (id: string) => id === 'telegram' ? 'Telegram' : undefined, locale: () => 'de' };
+  const cleanup = { ...watch, job: { kind: 'model-free', handler: 'chat-retention', input: { thresholdBytes: 2_500_000_000 } } };
+  const card = scheduleCard(named, cleanup as unknown as Card[1], 'Run now');
+  assert.deepEqual(card.rows, [
+    { label: 'Cleans up old chats', value: '2,5\u00a0GB' },
+    { label: 'Delivers to', value: 'Telegram (not paired now)' },
+  ]);
+  const unknown = scheduleCard({ ...named, channelName: () => undefined }, watch as unknown as Card[1], 'Run now');
+  assert.equal(unknown.rows?.[1]?.value, 'telegram (not paired now)');
+});

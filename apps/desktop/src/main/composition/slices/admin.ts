@@ -34,7 +34,7 @@ function bindBackupFiles({ window: getWindow, dialog, downloads }: Pick<ServiceP
   };
 }
 
-export async function bindAdmin(ports: ServicePorts, assertSender: (input: { event: IpcMainInvokeEvent }) => void,
+export async function bindAdmin(ports: ServicePorts & { locale?: () => string }, assertSender: (input: { event: IpcMainInvokeEvent }) => void,
   registry: DesktopRegistry, values: ReturnType<typeof createAppValues>, readyRuntime: ReturnType<typeof createDesktopAgentRuntime>) {
   if (ports.diagnostics) bindMemoryDiagnosticsCommand(registry, createMemoryDiagnostics({ platform: ports.platform,
     appKind: ports.browserUrl ? 'browser-host' : 'main', electronMetrics: ports.memoryMetrics, report: ports.diagnostics.record }));
@@ -47,7 +47,7 @@ export async function bindAdmin(ports: ServicePorts, assertSender: (input: { eve
     });
   }
   const backups = await startWorkspaceBackups({ ...ports, report: ports.diagnostics?.record, changed: () => ports.publishChange({ channel: backupChannels.changed }) });
-  registerBackupCommands({ registry, backups, ...bindBackupFiles(ports) });
+  registerBackupCommands({ registry, backups, locale: ports.locale, ...bindBackupFiles(ports) });
   for (const action of ['list', 'create', 'schedule', 'download', 'restore', 'cancelRestore'] as const) {
     ports.ipcMain.handle(backupChannels[action], (event, input: unknown) => {
       assertSender({ event });

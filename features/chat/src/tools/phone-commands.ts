@@ -3,8 +3,31 @@ import { phoneQueueHash, phoneRunHash, phoneRunRequest, redactData, redactSecret
 import { revisionBinding, CommandRefusal } from '@difm/commands';
 import { command, jsonOutput, type ChatCommandRegistrar } from './command.js';
 
+/**
+ * One line per argument, each value in full: the person is judging them. Redacted as one JSON text first, so a
+ * secret is still recognised by its name; text that is not a JSON object is shown whole.
+ */
+function argumentRows(args: string) {
+  const safe = redactSecrets({ input: args });
+  let parsed: unknown;
+  try { parsed = JSON.parse(safe); } catch { parsed = undefined; }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return [{ label: 'Arguments', value: safe }];
+  return Object.entries(parsed).map(([label, value]) => ({ label, value: typeof value === 'string' && value ? value : JSON.stringify(value, null, 2) }));
+}
+
+type Described = (id: string) => { approvalCopy?: { title?: string } } | null;
+
+function reviewCard(title: string, runTitle: string, review: PhoneReview, describe: Described | undefined) {
+  // Commands of this app are named as their own cards are; other tools keep their name.
+  const action = describe?.(review.tool)?.approvalCopy?.title ?? review.tool;
+  return { title, detail: redactSecrets({ input: runTitle }), confirmLabel: title, rows: [
+    { label: 'Connection', value: review.server }, { label: 'Action', value: action }, ...argumentRows(review.args),
+  ] };
+}
+
 export function registerPhoneRunCommands({ registry, store, incoming, navigate, now }: {
-  registry: ChatCommandRegistrar;
+  /** `describe` lets a card name this app's own commands as their cards do. */
+  registry: ChatCommandRegistrar & { describe?: Described };
   now: () => number;
   store: PhoneRunQueryPort;
   incoming: { stopRun(id: string): boolean; reviews: {
@@ -48,7 +71,7 @@ export function registerPhoneRunCommands({ registry, store, incoming, navigate, 
     approval: (input) => {
       const { run, review } = target(input);
       const title = input.decision === 'approve' ? 'Approve phone action' : 'Deny phone action';
-      return { title, detail: redactSecrets({ input: [run.title, review.server + ' · ' + review.tool, review.args].join('\n\n') }), confirmLabel: title };
+      return reviewCard(title, run.title, review, registry.describe);
     },
     apply: (request) => incoming.reviews.decide({ id: request.approvalId, runId: request.id, decision: request.decision }) }));
 }
