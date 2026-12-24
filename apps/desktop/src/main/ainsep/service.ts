@@ -74,13 +74,14 @@ function browserApprovalCard({ context, request }: BrowserConfirmation, browser:
 async function askBrowserApproval(call: BrowserConfirmation, ask: AskChatApproval, rememberKey: () => string | undefined) {
   const { context } = call;
   context.onApprovalStateChange?.({ pending: true });
-  let confirmed = false;
+  let decision: 'approved' | 'declined' | 'abandoned' = 'abandoned';
   try {
     const browser = rememberKey();
-    confirmed = await ask(browserApprovalCard(call, browser)) && !context.signal.aborted && rememberKey() === browser;
+    const confirmed = await ask(browserApprovalCard(call, browser)) && !context.signal.aborted && rememberKey() === browser;
+    decision = confirmed ? 'approved' : 'declined';
     return confirmed ? { confirmed: true as const } : refused;
   } finally {
-    context.onApprovalStateChange?.({ pending: false, decision: confirmed ? 'approved' : 'declined' });
+    context.onApprovalStateChange?.({ pending: false, decision });
   }
 }
 

@@ -48,12 +48,13 @@ async function reviewBrowserAction(proposal: Omit<ApprovalProposal, 'signal'>, {
   if (!signal || !ask || JSON.stringify(redactData(proposal.details)) !== JSON.stringify(proposal.details)) return false;
   const report = tool?.options?.onApprovalStateChange ?? (() => {});
   report({ pending: true });
-  let approved = false;
+  let decision: 'approved' | 'declined' | 'abandoned' = 'abandoned';
   try {
-    approved = await ask({ ...proposal, signal }) && !signal.aborted;
+    const approved = await ask({ ...proposal, signal }) && !signal.aborted;
+    decision = approved ? 'approved' : 'declined';
     return approved;
   } finally {
-    report({ pending: false, decision: approved ? 'approved' : 'declined' });
+    report({ pending: false, decision });
   }
 }
 
@@ -110,7 +111,8 @@ export function approveShare({ dialog, window, focus, approveActive }: {
     });
     if (approval) {
       focus();
-      return await approval && !signal.aborted;
+      // Chrome only needs yes or no. A request that could not be asked, such as behind another card, shares nothing.
+      return await approval.catch(() => false) && !signal.aborted;
     }
     const parent = window();
     if (!parent || parent.isDestroyed()) return false;

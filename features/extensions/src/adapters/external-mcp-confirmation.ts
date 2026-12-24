@@ -75,7 +75,7 @@ export function bindExternalConfirmation({ reviewInWindow, approve, t = (key) =>
     const title = redactSecrets({ input: `Confirm ${label} request` });
     const message = redactSecrets({ input: confirmation });
     let deadline: AbortSignal | undefined;
-    let approved = false;
+    let approved: boolean | undefined;
     try {
       report?.({ pending: true });
       // The chat card owns its expiry, so the parent can still offer Run again.
@@ -94,8 +94,9 @@ export function bindExternalConfirmation({ reviewInWindow, approve, t = (key) =>
   };
 }
 
-function approvalDecision(approved: boolean, signal: AbortSignal, deadline?: AbortSignal) {
-  if (signal.aborted) return 'abandoned';
+function approvalDecision(approved: boolean | undefined, signal: AbortSignal, deadline?: AbortSignal) {
+  // Without an answer or a deadline, the review never reached a person.
+  if (signal.aborted || (approved === undefined && !deadline?.aborted)) return 'abandoned';
   return approved ? 'approved' : deadline?.aborted ? 'expired' : 'declined';
 }
 

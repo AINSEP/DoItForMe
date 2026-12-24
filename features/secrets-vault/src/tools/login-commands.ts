@@ -75,10 +75,10 @@ async function approveLogin(display: { site: string; username: string }, submit:
 async function approveInChat(ask: NonNullable<NonNullable<LoginCommandCaller['chatScope']>['approveInChat']>, signal: AbortSignal,
   display: { site: string; username: string }, submit: boolean, report: ToolExecutionOptions['onApprovalStateChange']) {
   let remember = false;
-  let approved = false;
+  let decision: 'approved' | 'declined' | 'abandoned' = 'abandoned';
   try {
     report?.({ pending: true });
-    approved = await ask({
+    const approved = await ask({
       signal,
       descriptor: { id: 'logins.fill', metadata: { title: 'Allow saved sign-in?', actionVerb: 'Allow once',
         summary: submit ? 'Allow the assistant to fill and submit this sign-in form with the saved login.'
@@ -86,8 +86,9 @@ async function approveInChat(ask: NonNullable<NonNullable<LoginCommandCaller['ch
       details: [{ label: 'Website', value: display.site }, { label: 'Username or email', value: display.username }],
       remember: { label: 'Allow for this site', accepted: () => { remember = true; } },
     });
+    decision = approved ? 'approved' : 'declined';
     return approved ? (remember ? 'always' : 'once') : 'deny';
-  } finally { report?.({ pending: false, decision: approved ? 'approved' : 'declined' }); }
+  } finally { report?.({ pending: false, decision }); }
 }
 
 function supportsLoginTarget(input: LoginFill, caller: LoginCommandCaller) {
