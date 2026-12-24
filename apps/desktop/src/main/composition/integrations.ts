@@ -23,6 +23,7 @@ import { vaultScopedWrites, vaultStatusUse } from './bridges/vault-ports.ts';
 import { startVault } from './bridges/vault-runtime.ts';
 import { startTaskPlugins } from './bridges/tasks-extensions.ts';
 import { removeLeftoverWorkFolders } from './leftovers.ts';
+import { bindNoticeLanguage } from './bridges/chat-adapters.ts';
 import { measureMainWork } from './diagnostics/stall-watchdog.ts';
 
 export async function createDesktopIntegrations({ env, approve, approveActive, ...ports }: ServicePorts & { approve: ChatAgUi['approve']; approveActive: ActiveChatApproval }) {
@@ -33,6 +34,8 @@ export async function createDesktopIntegrations({ env, approve, approveActive, .
   await removeLeftoverWorkFolders({ userData, report: ports.diagnostics?.record });
   const values = createAppValues({ db });
   const locale = () => nativeLocale(values, ports.systemLocale ?? (() => 'en'));
+  // Failed replies are written here in the main process, so they need the person's language too.
+  bindNoticeLanguage(locale);
   const t = nativeText(values, ports.systemLocale ?? (() => 'en'));
   const dialog = t ? bindLocalizedDialogs(ports.dialog, t) : ports.dialog;
   const trashChanged = () => ports.publishChange({ channel: TRASH_CHANNELS.changed });

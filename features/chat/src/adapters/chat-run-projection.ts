@@ -7,6 +7,7 @@ import { describeFailureCause } from './chat-failure-causes.ts';
 import type { RunEndPayload, RunProtocolEvent } from '@jini-ai/protocol';
 import { classifyAgentServiceFailure } from '@jini-ai/agent-runtime';
 import { terminalReasonNotice } from '@jini-ai/chat/core/run-events';
+import { limitNotice } from '../core/limit-notice.js';
 import { failureCopy, nativeToolApprovalText } from '../core/run-failure-i18n.js';
 import type { ChatReplyEvent, ChatSurfaceEvent } from '@difm/contracts';
 import { credentialCardDirective } from '@difm/contracts';
@@ -106,6 +107,28 @@ function terminalFailure({ agentId, auth, notice }: { agentId: string; auth: boo
   return { kind: 'status', code: 'run_terminal', label };
 }
 
+const asksForSignIn = (code: string | undefined, message: string) => authCodes.has(code ?? '') || authError.test(message);
+
+/** What a reply's error events said. The first one that names a notice keeps it. */
+function failureNotes() {
+  let [error, needsSignIn] = ['', false];
+  let failureMessage: string | undefined;
+  let resetsAtMs: number | undefined;
+  const record = (payload: Extract<Event, { kind: 'error' }>['payload']) => {
+    error ||= payload.message;
+    // Only the error event carries the reset time, and it need not be the first one that set the notice.
+    resetsAtMs = payload.resetsAtMs ?? resetsAtMs;
+    const code = payload.error?.code ?? payload.failure?.code;
+    failureMessage ??= describeChatRunFailure({ code, details: payload.error?.details, message: payload.message });
+    needsSignIn ||= asksForSignIn(code, payload.message);
+  };
+  const notice = (fallback?: string) => {
+    const chosen = failureMessage ?? fallback;
+    return chosen === failureCopy.limit ? limitNotice(resetsAtMs) : chosen;
+  };
+  return { record, notice, error: () => error, explicitSignIn: () => needsSignIn && !failureMessage };
+}
+
 function persistentSurface(event: ChatSurfaceEvent) {
   const body = event.data as { updateDataModel?: { path?: string } } | null;
   return event.name !== 'a2ui' || body?.updateDataModel?.path !== viewRevisionPath;
@@ -137,10 +160,9 @@ function credentialReply({ held, events, status }: { held: string; events: ChatR
 }
 
 export function createChatRunProjection({ agentId, push, allowCredentialDirective }: { agentId: string; push?: Publish; allowCredentialDirective?: boolean }) {
-  let [content, held, error] = ['', '', ''];
-  let needsSignIn = false;
-  let failureMessage: string | undefined;
+  let [content, held] = ['', ''];
   let endReason: string | undefined;
+  const failures = failureNotes();
   const events: ChatReplyEvent[] = [];
   const choiceCalls = new Map<string, boolean>();
   const text = ({ delta }: { delta: string }) => {
@@ -158,14 +180,8 @@ export function createChatRunProjection({ agentId, push, allowCredentialDirectiv
     content += delta;
     push?.({ kind: 'text', text: delta });
   };
-  const recordError = (payload: Extract<Event, { kind: 'error' }>['payload']) => {
-    error ||= payload.message;
-    const code = payload.error?.code ?? payload.failure?.code;
-    failureMessage ??= describeChatRunFailure({ code, details: payload.error?.details, message: payload.message });
-    needsSignIn ||= authCodes.has(code ?? '') || authError.test(payload.message);
-  };
   const accept = ({ kind, payload }: Event) => {
-    if (kind === 'error') recordError(payload);
+    if (kind === 'error') failures.record(payload);
     else if (payload.type === 'text_delta') text({ delta: payload.delta });
     else {
       const surface = projectSurface({ payload, choiceCalls });
@@ -176,10 +192,10 @@ export function createChatRunProjection({ agentId, push, allowCredentialDirectiv
   };
   const finish = ({ status, forced = false, notice }: { status?: Status; forced?: boolean; notice?: string }): Reply => {
     const card = allowCredentialDirective && credentialReply({ held, events, status });
-    if (!card && forcedFailure({ forced, status, error: notice ?? error, text: content + held, eventCount: events.length })) status = 'failed';
-    const auth = signInRequired({ status, explicit: needsSignIn && !failureMessage, text: held });
+    if (!card && forcedFailure({ forced, status, error: notice ?? failures.error(), text: content + held, eventCount: events.length })) status = 'failed';
+    const auth = signInRequired({ status, explicit: failures.explicitSignIn(), text: held });
     // Keep directives private even on failure, while still recording the terminal reason.
-    if (status === 'failed') events.push(terminalFailure({ agentId, auth, notice: failureMessage ?? notice }));
+    if (status === 'failed') events.push(terminalFailure({ agentId, auth, notice: failures.notice(notice) }));
     if (card) return card;
     return limited(finalText({ content, held, auth, push, status, events }), { reason: endReason, push });
   };
