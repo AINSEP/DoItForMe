@@ -97,17 +97,21 @@ export function SkillGroups({ ui, actions, useGroups = useSkillGroups }: { ui: E
   const [selection, setSelection] = useState<Selection>();
   const close = () => setSelection(undefined);
   if (!inventory) return error ? <p role="alert">{t(error)}</p> : null;
-  return <section className="difm-skill-groups">
-    <div className="difm-page-actions"><h2>{t(text.groups)}</h2><GroupIcon ui={ui} text={t(text.add)} icon="add-line"
-      onClick={() => setSelection({ type: 'edit' })} /></div>
-    <ul className="difm-package-list">{inventory.groups.map((group) => <li key={group.id} className="difm-skill-row">
-      <strong>{group.name}</strong>
-      <div className="difm-page-actions">
-        <GroupIcon ui={ui} text={t(text.edit)} icon="pencil-line" onClick={() => setSelection({ type: 'edit', group })} />
-        <GroupIcon ui={ui} text={t(text.remove)} icon="delete-bin-line" onClick={() => setSelection({ type: 'delete', group })} />
-      </div>
-    </li>)}</ul>
+  const add = <GroupIcon ui={ui} text={t(text.add)} icon={inventory.groups.length ? 'add-line' : 'folder-add-line'}
+    onClick={() => setSelection({ type: 'edit' })} />;
+  return <>
+    {/* With no groups there is nothing to head: only the way to add one, beside Add a skill. */}
+    {inventory.groups.length ? <section className="difm-skill-groups">
+      <div className="difm-page-actions"><h2>{t(text.groups)}</h2>{add}</div>
+      <ul className="difm-package-list">{inventory.groups.map((group) => <li key={group.id} className="difm-skill-row">
+        <strong>{group.name}</strong>
+        <div className="difm-page-actions">
+          <GroupIcon ui={ui} text={t(text.edit)} icon="pencil-line" onClick={() => setSelection({ type: 'edit', group })} />
+          <GroupIcon ui={ui} text={t(text.remove)} icon="delete-bin-line" onClick={() => setSelection({ type: 'delete', group })} />
+        </div>
+      </li>)}</ul>
+    </section> : add}
     {selection?.type === 'edit' && <GroupEditor useMutation={useGroupMutation} ui={ui} group={selection.group} inventory={inventory} save={actions.save} close={close} />}
     {selection?.type === 'delete' && <GroupDelete useMutation={useGroupMutation} ui={ui} group={selection.group} remove={actions.remove} close={close} />}
-  </section>;
+  </>;
 }

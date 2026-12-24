@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { InstalledPackage } from '@difm/contracts';
 import { parseSkillDocument } from '../../core/skill-document.ts';
 import { useInstalledPackages } from '../PackageList.tsx';
@@ -74,7 +74,10 @@ function matches(entry: Entry, description: string, words: readonly string[]) {
   return words.every((word) => text.includes(word));
 }
 
-function SkillGrid({ ui, entries, documents }: { ui: ExtensionUi; entries: readonly Entry[]; documents: Documents }) {
+/** What is beside the search box, and what sits between that row and the list. */
+type Frame = { toolbar: ReactNode; children?: ReactNode };
+
+function SkillGrid({ ui, entries, documents, toolbar, children }: { ui: ExtensionUi; entries: readonly Entry[]; documents: Documents } & Frame) {
   const t = ui.useT();
   const [query, setQuery] = useState('');
   const [opened, setOpened] = useState('');
@@ -82,8 +85,12 @@ function SkillGrid({ ui, entries, documents }: { ui: ExtensionUi; entries: reado
   const shown = entries.filter((entry) => matches(entry, documents.get(entry.key)?.description ?? '', words));
   const reading = entries.find(({ key }) => key === opened);
   return <>
-    <input type="search" className="difm-skill-search" placeholder={t(copy.search)} aria-label={t(copy.search)}
-      value={query} maxLength={240} onChange={(event) => setQuery(event.target.value)} />
+    <div className="difm-skill-toolbar">
+      <input type="search" className="difm-skill-search" placeholder={t(copy.search)} aria-label={t(copy.search)}
+        value={query} maxLength={240} onChange={(event) => setQuery(event.target.value)} />
+      {toolbar}
+    </div>
+    {children}
     {shown.length ? <ul className="difm-skill-grid">{shown.map((entry) => <SkillCard key={entry.key} ui={ui} entry={entry}
       description={documents.get(entry.key)?.description ?? ''} open={() => setOpened(entry.key)} />)}</ul>
       : <p role="status">{t(copy.none)}</p>}
@@ -91,22 +98,32 @@ function SkillGrid({ ui, entries, documents }: { ui: ExtensionUi; entries: reado
   </>;
 }
 
-export function InstalledSkills({ ui, useInstalledPackagesHook = useInstalledPackages, useDocumentsHook = useSkillDocuments }: {
+/** The row of controls stays while the list is loading, failed or empty. */
+function Unlisted({ toolbar, children, message }: Frame & { message: ReactNode }) {
+  return <>
+    <div className="difm-skill-toolbar">{toolbar}</div>
+    {children}
+    {message}
+  </>;
+}
+
+export function InstalledSkills({ ui, toolbar, children, useInstalledPackagesHook = useInstalledPackages, useDocumentsHook = useSkillDocuments }: {
   ui: ExtensionUi; useInstalledPackagesHook?: typeof useInstalledPackages; useDocumentsHook?: typeof useSkillDocuments;
-}) {
+} & Frame) {
   const t = ui.useT();
   const bridge = ui.readBridge()?.plugins;
   const { packages, error, retry } = useInstalledPackagesHook({ bridge });
   const entries = useMemo(() => packages && skillEntries(packages), [packages]);
   const documents = useDocumentsHook({ bridge, entries: entries ?? [] });
-  if (!bridge) return <div className="difm-card"><ui.EmptyState title={t('Open Do It For Me in the desktop app to see installed skills')} /></div>;
+  const unlisted = (message: ReactNode) => <Unlisted toolbar={toolbar} message={message}>{children}</Unlisted>;
+  if (!bridge) return unlisted(<div className="difm-card"><ui.EmptyState title={t('Open Do It For Me in the desktop app to see installed skills')} /></div>);
   // A failed load hides the list, so Retry stays available even if a later refresh filled it behind the message.
-  if (error) return <>
+  if (error) return unlisted(<>
     <p role="alert">{t(error)}</p>
     <button className="difm-button" type="button" onClick={retry}>{t('Retry')}</button>
-  </>;
-  if (!entries) return <p role="status">{t('Loading skills…')}</p>;
-  if (!entries.length) return <div className="difm-card"><ui.EmptyState title={t('No skills from enabled plugins')}
-    hint={t('Install and enable an agent plugin that contains skills.')} /></div>;
-  return <SkillGrid ui={ui} entries={entries} documents={documents} />;
+  </>);
+  if (!entries) return unlisted(<p role="status">{t('Loading skills…')}</p>);
+  if (!entries.length) return unlisted(<div className="difm-card"><ui.EmptyState title={t('No skills from enabled plugins')}
+    hint={t('Install and enable an agent plugin that contains skills.')} /></div>);
+  return <SkillGrid ui={ui} entries={entries} documents={documents} toolbar={toolbar}>{children}</SkillGrid>;
 }

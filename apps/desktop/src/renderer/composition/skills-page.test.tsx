@@ -43,3 +43,28 @@ it('searches skills by name or description and opens one for reading', async (te
   assert.match(dialog.textContent!, /From harbor · rota\.md/u);
   assert.equal(dialog.querySelector('article')!.textContent, '# Rota steps');
 });
+
+it('puts search and Add a skill on one row, with no heading for groups until there is one', async (test) => {
+  const { window } = new JSDOM('<main></main>', { url: 'http://localhost/#/skills' });
+  Object.assign(globalThis, { React, window, document: window.document, location: window.location, HTMLElement: window.HTMLElement,
+    Element: window.Element, Node: window.Node, IS_REACT_ACT_ENVIRONMENT: true });
+  const { createRoot } = await import('react-dom/client');
+  const { Skills } = await import('@difm/extensions/react');
+  const plugins = { list: async () => [{ id: 'harbor', name: 'harbor', enabled: true, skills: [{ name: 'rota', file: 'rota.md' }] }], runFile: async () => '# Rota' };
+  const pass = ({ children }: { children?: React.ReactNode }) => <div>{children}</div>;
+  const ui = {
+    useT: () => (key: string) => key, usePluginText: () => (key: string) => key, Glyph: () => null, readBridge: () => ({ plugins }), EmptyState: pass,
+    InlinePageTabs: ({ tabs }: { tabs: { panel: React.ReactNode }[] }) => <div>{tabs[0]!.panel}</div>,
+    skillGroups: { list: async () => ({ groups: [], skills: [] }), subscribe: () => () => {} },
+  };
+  const root = createRoot(window.document.querySelector('main')!);
+  test.after(async () => { await act(async () => root.unmount()); window.close(); });
+  await act(async () => root.render(<Skills ui={ui as never} />));
+  for (let turn = 0; turn < 5; turn++) await act(async () => { await nextTurn(); });
+  const toolbar = window.document.querySelector('.difm-skill-toolbar');
+  assert.ok(toolbar);
+  assert.ok(toolbar.querySelector('input[type="search"]'));
+  assert.equal(toolbar.querySelector('a.difm-skill-add')?.textContent, 'Add a skill');
+  assert.equal(window.document.querySelector('h2'), null);
+  assert.ok(toolbar.querySelector('button[aria-label="Add skill group"]'), 'a group can still be added');
+});
