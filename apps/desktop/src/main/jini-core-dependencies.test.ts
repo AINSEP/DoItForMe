@@ -16,7 +16,7 @@ function coreVersion(directory: string) {
 const desktopCoreVersion = coreVersion('apps/desktop');
 ok(desktopCoreVersion, 'The desktop must declare its Jini core version');
 
-for (const packageName of ['commands', 'editor']) {
+for (const packageName of ['commands']) {
   test(`@difm/${packageName} uses the workspace Jini core version`, () => {
     strictEqual(coreVersion(`packages/${packageName}`), desktopCoreVersion);
   });

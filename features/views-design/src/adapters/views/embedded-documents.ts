@@ -1,10 +1,14 @@
 import { createRequire } from 'node:module';
 import { ToolInputError } from '@jini-ai/core';
-import { marked } from 'marked';
-import mammoth from 'mammoth';
-import sanitizeHtml from 'sanitize-html';
-import Turndown from 'turndown';
+import { readDocxHtml, readWordText } from '@jini-ai/file-processor/read/docx';
+import { docxExporter } from '@jini-ai/file-processor/write/docx';
+import { cleanDocument as cleanHtml, fromMarkdown as markdownHtml, toMarkdown } from '@jini-ai/office/docs';
+import { bindDocx } from '@jini-ai/office/docs/docx';
 import type { DocumentContent, EditorSelection, EmbeddedPatch } from '@difm/contracts';
+
+export { toMarkdown };
+export const word: ReturnType<typeof bindDocx> = bindDocx({ readDocxHtml, readWordText, docxExporter });
+export const docxMime = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
 const require = createRequire(import.meta.url);
 
@@ -14,90 +18,35 @@ export function createDom() {
   return new JSDOM('<!doctype html>');
 }
 
-const raster = /^data:image\/(?:png|jpe?g|gif|webp);base64,[a-z0-9+/=]+$/iu;
-const libraryImage = /^library-image:[a-f0-9-]{36}$/u;
-const legalStyle = {
-  'font-family': [/^[\p{L}\d ,'"-]{1,100}$/u],
-  'font-size': [/^\d{1,2}(?:\.\d+)?(?:px|pt)$/u],
-  'text-align': [/^(?:left|right|center|justify)$/u],
-  color: [/^#[0-9a-f]{3,8}$/iu, /^rgba?\([0-9 .,]+\)$/u, /^[a-z]{3,20}$/iu],
-  'background-color': [/^#[0-9a-f]{3,8}$/iu, /^rgba?\([0-9 .,]+\)$/u],
-  'line-height': [/^(1|1\.15|1\.5|2)$/u],
-  'margin-inline-start': [/^(24|48|72|96|120|144|168|192)px$/u],
-};
-
 export function cleanDocument(html: string) {
   if (html.length > 4_000_000) throw new Error('The document exceeds the supported size.');
-  return sanitizeHtml(html, {
-    allowedTags: ['p', 'div', 'span', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'strong', 'b', 'em', 'i', 's', 'strike', 'del', 'u',
-      'code', 'pre', 'blockquote', 'sub', 'sup', 'mark', 'section', 'nav', 'ul', 'ol', 'li', 'br', 'hr', 'a', 'img', 'table', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td'],
-    allowedAttributes: { '*': ['style'], a: ['href'],
-      p: ['data-paragraph-style'], span: ['data-library-image', 'aria-label', 'data-document-comment', 'title'],
-      div: ['data-page-break', 'data-page-size', 'data-page-margin', 'data-orientation', 'data-page-region', 'hidden', 'aria-label'],
-      section: ['data-columns'], nav: ['data-document-contents'], sup: ['data-footnote', 'title'],
-      ol: ['start'], ul: ['data-type'], li: ['data-type', 'data-checked'], img: ['src', 'alt', 'width', 'height'],
-      td: ['colspan', 'rowspan', 'colwidth'], th: ['colspan', 'rowspan', 'colwidth'] },
-    allowedStyles: { '*': legalStyle },
-    allowedSchemes: ['https', 'http', 'mailto'],
-    allowedSchemesByTag: { img: ['data'] },
-    allowProtocolRelative: false,
-    exclusiveFilter: ({ tag, attribs }) => tag === 'img' && !raster.test(attribs['src'] ?? ''),
-  });
+  return cleanHtml(html);
 }
 
 export function fromMarkdown(markdown: string) {
-  return cleanDocument(marked.parse(markdown, { async: false, gfm: true }));
-}
-
-export function toMarkdown(html: string) {
-  const converter = new Turndown({ headingStyle: 'atx', bulletListMarker: '-' });
-  converter.keep(['table', 'u', 'span', 's', 'sub', 'sup', 'mark', 'section']);
-  converter.remove((node) => node.nodeName === 'DIV' && node.hasAttribute('data-page-size'));
-  return converter.turndown(html);
-}
-
-type WordNode = { type: string; children?: WordNode[]; font?: string; fontSize?: number; styleName?: string };
-type RunStyle = { font?: string; size?: string };
-
-function styleRuns(root: WordNode, styleMap: string[], styles: Map<string, RunStyle>) {
-  const indexes = new Map([...styles.keys()].map((key, index) => [key, index + 3]));
-  const walk = (node: WordNode) => {
-    node.children?.forEach(walk);
-    if (node.type !== 'run' || (!node.font && !node.fontSize)) return;
-    const key = JSON.stringify([node.font, node.fontSize]);
-    const id = `difm-import-run-${styleMap.length}`;
-    if (!styles.has(key)) {
-      indexes.set(key, styleMap.length);
-      styles.set(key, { font: node.font, size: node.fontSize ? `${node.fontSize}pt` : undefined });
-      styleMap.push(`r[style-name='${id}'] => span.${id}`);
-    }
-    node.styleName = `difm-import-run-${indexes.get(key)}`;
-  };
-  walk(root);
-  return root;
+  return cleanDocument(markdownHtml(markdown));
 }
 
 export async function importDocx(bytes: Buffer, validateDocx: (input: { bytes: Buffer }) => Promise<void>) {
   await validateDocx({ bytes });
-  const styles = new Map<string, RunStyle>();
-  const styleMap = ['u => u', "p[style-name='Title'] => h1:fresh", "p[style-name='Subtitle'] => h2:fresh"];
-  const { value } = await mammoth.convertToHtml({ buffer: bytes }, {
-    externalFileAccess: false, includeEmbeddedStyleMap: false, styleMap, transformDocument: (root: WordNode) => styleRuns(root, styleMap, styles),
-  });
-  const root = htmlRoot(value);
-  [...styles.values()].forEach(({ font, size }, index) => {
-    for (const element of root.querySelectorAll<HTMLElement>(`.difm-import-run-${index + 3}`)) {
-      if (font) element.style.fontFamily = font;
-      if (size) element.style.fontSize = size;
-    }
-  });
-  return cleanDocument(root.innerHTML);
+  const imported = await word.importWord({ name: 'Import.docx', mimeType: docxMime, bytes });
+  return cleanDocument(inlineRegions('html' in imported ? imported.html : ''));
+}
+
+/** Jini's import writes header and footer lines as paragraphs, which its editor would move into the body. */
+function inlineRegions(html: string) {
+  const root = htmlRoot(html);
+  for (const region of root.querySelectorAll('[data-page-region]')) {
+    const lines = Array.from(region.querySelectorAll('p'), (line) => line.innerHTML);
+    if (lines.length) region.innerHTML = lines.join(' ');
+  }
+  return root.innerHTML;
 }
 
 type DocumentPatch = Extract<EmbeddedPatch, { op: `doc.${string}` }>;
 const headingSelector = 'h1,h2,h3,h4,h5,h6';
 
-function htmlRoot(html: string) {
+export function htmlRoot(html: string) {
   const dom = createDom();
   dom.window.document.body.innerHTML = html;
   return dom.window.document.body;
@@ -286,19 +235,4 @@ export async function patchDocument(content: DocumentContent, patch: DocumentPat
     case 'doc.format': format(root, patch); break;
   }
   return { ...content, html: cleanDocument(root.innerHTML) };
-}
-
-export async function resolveDocumentImages(html: string, load: (id: string) => Promise<string | undefined>) {
-  const root = htmlRoot(html);
-  for (const node of root.querySelectorAll('span[data-library-image]')) {
-    const reference = node.getAttribute('data-library-image') ?? '';
-    const alt = node.getAttribute('aria-label') ?? '';
-    const src = libraryImage.test(reference) && await load(reference.slice('library-image:'.length));
-    if (!src || !raster.test(src)) { node.replaceWith(alt); continue; }
-    const image = root.ownerDocument.createElement('img');
-    image.src = src;
-    image.alt = alt;
-    node.replaceWith(image);
-  }
-  return root.innerHTML;
 }

@@ -38,3 +38,4 @@ export { PluginWidget, useWidgetMount } from './views/PluginWidget.tsx';
 export const loadEmbeddedEditor = () => import('./views/EmbeddedEditor.js');
 export const loadEmbeddedWorkbook = () => import('./views/EmbeddedSheet.js');
 export type { EditorUi, WorkbookProps } from './views/editor-ports.ts';
+export { useDocumentImages } from './views/editor-image.ts';

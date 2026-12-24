@@ -34,10 +34,6 @@
       "jini": "queued Jini move (saved-chart storage)"
     },
     {
-      "path": "packages/editor",
-      "jini": "queued Jini move (rich-text editor)"
-    },
-    {
       "path": "packages/commands",
       "jini": "@jini-ai/core createToolRegistry (queued Jini move for previews/undo)"
     },

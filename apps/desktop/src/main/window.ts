@@ -2,7 +2,8 @@ import { pathToFileURL } from 'node:url';
 import { installAppWindowNavigationPolicy, installGuestWindowOpenPolicy, installRendererNavigationPolicy } from '@jini-ai/desktop-host/electron/navigation-policy';
 import { externalLink, openExternalSafe } from '../contracts/external-link.ts';
 /** @file Creates the single DIFM window with a locked-down renderer. */
-import type { BrowserWindow as BrowserWindowInstance, BrowserWindowConstructorOptions, Event } from 'electron';
+import type { BrowserWindow as BrowserWindowInstance, BrowserWindowConstructorOptions, Event, IpcMain, IpcMainEvent } from 'electron';
+import { UNLOAD_SETTLED_CHANNEL } from '../contracts/bridge.ts';
 import type { Diagnostics } from './composition/diagnostics/index.ts';
 import type { RendererTarget } from './renderer-target.ts';
 
@@ -43,6 +44,78 @@ export function bindWindowDrain(window: WindowDrainPort,
     });
   };
   window.on('close', onClose);
+}
+
+type HeldWindowPort = Pick<BrowserWindowInstance, 'close' | 'on' | 'once'> & {
+  webContents: Pick<BrowserWindowInstance['webContents'], 'reload'>;
+};
+
+export interface HeldUnload {
+  /** Told when the page kept its window because something was not saved. */
+  readonly onRefused: (listener: () => void) => () => void;
+}
+
+/**
+ * The renderer holds a close and a reload alike while it saves. Only main knows which one it was asked for, so
+ * it finishes that one. Bind after `bindWindowDrain`, whose held close has not reached the page.
+ */
+export function bindHeldUnload(window: HeldWindowPort, ipcMain: Pick<IpcMain, 'on' | 'removeListener'>): HeldUnload {
+  let closing = false;
+  const refusals = new Set<() => void>();
+  const settled = (event: IpcMainEvent, input: { saved?: unknown }) => {
+    if (event.sender !== window.webContents as unknown) return;
+    const close = closing;
+    closing = false;
+    if (input?.saved !== true) for (const refuse of refusals) refuse();
+    else if (close) window.close();
+    else window.webContents.reload();
+  };
+  window.on('close', (event) => { closing ||= !event.defaultPrevented; });
+  ipcMain.on(UNLOAD_SETTLED_CHANNEL, settled);
+  window.once('closed', () => { ipcMain.removeListener(UNLOAD_SETTLED_CHANNEL, settled); });
+  return { onRefused: (listener) => {
+    refusals.add(listener);
+    return () => { refusals.delete(listener); };
+  } };
+}
+
+type ClosingWindow = Pick<BrowserWindowInstance, 'close' | 'isDestroyed' | 'once'>;
+export type CloseOutcome = 'closed' | 'refused' | 'timeout';
+
+/**
+ * The renderer saves what is being typed before its window closes, so quitting closes the window while the
+ * services that save it still run. A save that never answers is given up on after `waitMs`.
+ */
+export function closeBeforeQuit(window: ClosingWindow | undefined,
+  { waitMs = 12_000, unload }: { waitMs?: number; unload?: HeldUnload | undefined } = {}): Promise<CloseOutcome> {
+  if (!window || window.isDestroyed()) return Promise.resolve('closed');
+  return new Promise((resolve) => {
+    let unsubscribe: (() => void) | undefined;
+    const finish = (outcome: CloseOutcome) => { clearTimeout(timer); unsubscribe?.(); resolve(outcome); };
+    const timer = setTimeout(() => finish('timeout'), waitMs);
+    unsubscribe = unload?.onRefused(() => finish('refused'));
+    window.once('closed', () => finish('closed'));
+    window.close();
+  });
+}
+
+/** The `before-quit` listener: `stop` runs once the window has closed, or has twice not answered. */
+export function holdQuit({ window, unload, stop, waitMs }: {
+  window: () => ClosingWindow | undefined; unload: () => HeldUnload | undefined; stop: () => unknown; waitMs?: number;
+}) {
+  let closing = false;
+  let timedOut = false;
+  return (event: Pick<Event, 'preventDefault'>) => {
+    event.preventDefault();
+    if (closing) return;
+    closing = true;
+    void closeBeforeQuit(window(), { unload: unload(), ...(waitMs === undefined ? {} : { waitMs }) }).then((outcome) => {
+      if (outcome === 'closed' || (outcome === 'timeout' && timedOut)) return stop();
+      // A refused save stays on screen; the page itself lets the next quit through. Only silence is counted.
+      timedOut = outcome === 'timeout';
+      closing = false;
+    });
+  };
 }
 
 /** Keeps navigation inside the shell and hands browser URLs to the OS. */

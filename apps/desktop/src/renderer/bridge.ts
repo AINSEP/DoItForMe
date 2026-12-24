@@ -77,6 +77,12 @@ export function bindChatDelivery(bridge: DifmBridge['chat']) {
   };
 }
 
+/** The answer to a close or reload the page held to save. A browser tab has no host to answer. */
+export function heldUnloadAnswer(win: Window) {
+  const unload = readBridge({ win })?.unload;
+  return unload && ((saved: boolean) => unload.settled({ saved }));
+}
+
 /** Memory's checked mutation channel projects onto the Memory command catalog in both hosts. */
 export const bindMemoryMutation = (bridge: NonNullable<DifmBridge['memory']>) => (input: import('@difm/contracts').MemoryMutation) => bridge.mutate(input);
 

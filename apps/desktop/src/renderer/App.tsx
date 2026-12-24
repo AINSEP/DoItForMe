@@ -1,3 +1,4 @@
+import { LostNoteSaves } from './composition/notes-lost-saves.tsx';
 import { openPageEventName } from '@difm/contracts';
 import type { RecoveryPort } from './diagnostics/boundaries.tsx';
 import { assistantId } from './shared/ShellChrome.tsx';
@@ -153,6 +154,7 @@ export function App({ model: baseModel, bridge, slots, recovery = rendererRecove
             approvalSlot={approvalSlot} noticeRef={setApprovalSlot} />
         </main>
         {presentation.saveError && <p role="status" className="difm-preference-status">{presentation.saveError}</p>}
+        <LostNoteSaves />
       </div>
       {meeting.dialogs}{setupModal}
     </div>

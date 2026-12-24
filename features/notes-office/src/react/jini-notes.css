@@ -1,0 +1,13 @@
+/* The notes screen comes from Jini; this maps its tokens to the app's look and keeps what only the app has. */
+:is(.jini-office-notes-page, .jini-office-note-editor, .jini-office-office-form) {
+  --jini-office-space-1: var(--space-1);
+  --jini-office-space-1-5: var(--space-1-5);
+  --jini-office-space-2: var(--space-2);
+  --jini-office-space-3: var(--space-3);
+  --jini-office-space-4: var(--space-4);
+  --jini-office-border: var(--border);
+  --jini-office-r-sm: var(--r-sm);
+  --jini-office-muted: var(--muted);
+  --jini-office-text-sm: var(--text-sm);
+}
+.jini-office-note-list li { overflow-wrap: anywhere; }

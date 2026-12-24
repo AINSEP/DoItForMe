@@ -1,0 +1,80 @@
+/* Jini's editors, painted with the app's theme. Jini reads its own token names, so each points at ours. */
+.jini-office-docs, .jini-office-docs-slash-menu {
+  --jini-office-docs-accent: var(--accent);
+  --jini-office-docs-bg: var(--bg);
+  --jini-office-docs-border: var(--border);
+  --jini-office-docs-border-strong: var(--border-strong);
+  --jini-office-docs-border-width: var(--border-width);
+  --jini-office-docs-danger: var(--difm-danger);
+  --jini-office-docs-fg: var(--fg);
+  --jini-office-docs-fg-2: var(--fg-2);
+  --jini-office-docs-focus-ring: var(--focus-ring);
+  --jini-office-docs-focus-ring-width: var(--focus-ring-width);
+  --jini-office-docs-font-display: var(--font-display);
+  --jini-office-docs-font-ui: var(--font-ui);
+  --jini-office-docs-hover-bg: var(--hover-bg);
+  --jini-office-docs-icon-button-size: var(--icon-button-size);
+  --jini-office-docs-icon-size: var(--icon-size);
+  --jini-office-docs-ink: var(--ink);
+  --jini-office-docs-leading-normal: var(--leading-normal);
+  --jini-office-docs-leading-relaxed: var(--leading-relaxed);
+  --jini-office-docs-link: var(--link);
+  --jini-office-docs-muted: var(--muted);
+  --jini-office-docs-paper: var(--surface);
+  --jini-office-docs-paper-ink: var(--fg);
+  --jini-office-docs-r-md: var(--r-md);
+  --jini-office-docs-r-sm: var(--r-sm);
+  --jini-office-docs-r-xs: var(--r-xs);
+  --jini-office-docs-select-padding-end: var(--select-padding-end);
+  --jini-office-docs-selected-bg: var(--selected-bg);
+  --jini-office-docs-selected-text: var(--selected-text);
+  --jini-office-docs-shadow-md: var(--shadow-md);
+  --jini-office-docs-shadow-sm: var(--shadow-sm);
+  --jini-office-docs-space-1: var(--space-1);
+  --jini-office-docs-space-1-5: var(--space-1-5);
+  --jini-office-docs-space-2: var(--space-2);
+  --jini-office-docs-surface: var(--surface);
+  --jini-office-docs-surface-2: var(--surface-2);
+  --jini-office-docs-text-2xs: var(--text-2xs);
+  --jini-office-docs-text-lg: var(--text-lg);
+  --jini-office-docs-text-md: var(--text-md);
+  --jini-office-docs-text-sm: var(--text-sm);
+  --jini-office-docs-text-xs: var(--text-xs);
+  --jini-office-docs-weight-semibold: var(--weight-semibold);
+}
+.document-editor, .document-simple-menu, .document-slash-menu {
+  --jini-accent: var(--accent);
+  --jini-accent-ink: var(--selected-text);
+  --jini-accent-soft: var(--selected-bg);
+  --jini-bg-elevated: var(--surface);
+  --jini-bg-subtle: var(--hover-bg);
+  --jini-border-strong: var(--border-strong);
+  --jini-danger: var(--difm-danger);
+  --jini-font-display: var(--font-display);
+  --jini-font-ui: var(--font-ui);
+  --jini-link: var(--link);
+  --jini-muted: var(--muted);
+  --jini-radius-md: var(--r-md);
+  --jini-radius-sm: var(--r-sm);
+  --jini-shadow-md: var(--shadow-md);
+  --jini-shadow-sm: var(--shadow-sm);
+  --jini-space-2: var(--space-2);
+  --jini-text-muted: var(--fg-2);
+  --jini-text: var(--fg);
+  --jini-border: var(--border);
+}
+/* Where Jini uses one token for two roles, the app keeps its own look. `:root` outranks Jini's sheet. */
+:root .document-editor-toolbar { background: var(--surface); border: var(--border-width) solid var(--border); }
+:root .document-editor-group + .document-editor-group { border-inline-start: var(--border-width) solid var(--border); }
+:root .document-editor button.document-editor-icon { width: var(--icon-button-size); height: var(--icon-button-size); color: var(--muted); font-size: var(--icon-size); }
+:root .document-editor button.document-editor-icon:enabled:hover { background: var(--hover-bg); color: var(--fg); }
+:root .document-editor :is(.tiptap, .document-editor-markdown) { border: var(--border-width) solid var(--border); border-radius: var(--r-sm); }
+:root .document-editor .tiptap :is(td, th) { border: var(--border-width) solid var(--border); }
+:root .document-editor .tiptap th { background: var(--surface-2); }
+:root .document-editor .tiptap .selectedCell { background: var(--selected-bg); }
+:root .jini-office-docs-simple-tool:hover:not(:disabled) { background: var(--hover-bg); }
+:root .jini-office-docs-simple-tool[aria-pressed='true'], :root .jini-office-docs-simple-tool[aria-expanded='true'] { background: var(--selected-bg); }
+/* Jini's paged page is roomier and taller than the app's. */
+:root .jini-office-docs-word-processor[data-paged='true'] .tiptap.ProseMirror { margin: 0 auto; }
+:root .jini-office-docs-word-processor[data-paged='true'][data-margin='normal'] .tiptap.ProseMirror { padding: clamp(22px, 5%, 62px); }
+:root .jini-office-docs-word-processor[data-paged='true']:not([data-paper='legal'], [data-orientation='landscape']) .tiptap.ProseMirror { min-height: 420px; }
