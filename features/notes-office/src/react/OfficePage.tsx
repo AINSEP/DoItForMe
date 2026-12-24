@@ -1,5 +1,5 @@
-import { Suspense, useState, type ReactNode } from 'react';
-import { officeHref, officeTitleLimit, type OfficeCatalogPort, type OfficeCommand, type OfficeItem, type OfficeKind, type OfficeDocumentsSlot, type NotesOperations } from '@difm/contracts';
+import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
+import { officeHref, sectionsFor, officeTitleLimit, type OfficeCatalogPort, type OfficeCommand, type OfficeItem, type OfficeKind, type OfficeDocumentsSlot, type NotesOperations } from '@difm/contracts';
 import { docsDropLabel, documentFiles, sheetsDropLabel, workbookFiles } from '../core/office-import.js';
 import { QuickNotePanelButton } from './QuickNotePanel.js';
 import type { OfficeDrop, OfficeMode, OfficeUi } from './ports.js';
@@ -104,30 +104,56 @@ function QuickNoteEditor({ item, notes, ui, editor }: { item: OfficeItem; notes:
   </div>;
 }
 
-function OfficeList({ kind, bridge, hasLibrary, ui }: { kind: OfficeKind; bridge: OfficeCatalogPort; hasLibrary: boolean; ui: OfficeUi }) {
-  const { useT, useOfficeList, useOfficeDrop, PageHeading, IconButton, ImportButton, pageTab, agentControl, describeError } = ui;
+/** The tab lives in the address, so a click, the assistant, a reload and Back agree. */
+function useOfficeTab(kind: OfficeKind, ui: OfficeUi) {
+  const route = kind === 'Document' ? 'office-docs' : 'office-sheets';
+  const { tab, onTabChange } = ui.usePageTab({ route, ids: sectionsFor(route), fallback: 'all' });
+  // An import can finish after the list is gone; its tab change must not pull the person back here.
+  const mounted = useRef(true);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  const showAll = () => { if (mounted.current && tab !== 'all') onTabChange('all'); };
+  return { mode: tab as OfficeMode, setOfficeMode: onTabChange as (mode: OfficeMode) => void, showAll };
+}
+
+function OfficeTabs({ t, mode, select }: { t: ReturnType<OfficeUi['useT']>; mode: OfficeMode; select: (mode: OfficeMode) => void }) {
+  return <div role="group" aria-label={t('Office list')}>{(['all', 'recent', 'trash'] as const).map((tab) => <button type="button"
+    className="difm-button" key={tab} aria-pressed={mode === tab} onClick={() => select(tab)}>{tab === 'all' ? t('All files') : tab === 'recent' ? t('Recent') : t('Trash')}</button>)}</div>;
+}
+
+function OfficeActions({ ui, t, kind, drop, create }: {
+  ui: OfficeUi; t: ReturnType<OfficeUi['useT']>; kind: OfficeKind; drop?: OfficeDrop; create: () => void;
+}) {
+  const { IconButton, ImportButton } = ui;
+  return <>
+    {drop && <ImportButton label={t('Import files')} accept={kind === 'Document' ? documentFiles : workbookFiles} busy={drop.busy} onFiles={drop.receive} />}
+    <IconButton className="difm-button is-primary"
+      label={kind === 'Document' ? t('New document') : t('New workbook')} icon="add-line" onClick={create} />
+  </>;
+}
+
+function OfficeList({ kind, bridge, hasLibrary, ui, useTabHook = useOfficeTab }: {
+  kind: OfficeKind; bridge: OfficeCatalogPort; hasLibrary: boolean; ui: OfficeUi; useTabHook?: typeof useOfficeTab;
+}) {
+  const { useT, useOfficeList, useOfficeDrop, PageHeading, pageTab, agentControl, describeError } = ui;
   const t = useT();
   const [search, setSearch] = useState('');
-  const [mode, setOfficeMode] = useState<OfficeMode>('all');
+  const { mode, setOfficeMode, showAll } = useTabHook(kind, ui);
   const [dialog, choose] = useState<Dialog>();
   const [problem, report] = useState('');
   const [revision, refresh] = useState(0);
   const { items, error } = useOfficeList({ bridge, kind, mode, search, revision });
-  const drop = useOfficeDrop({ kind, changed: () => { setOfficeMode('all'); setSearch(''); refresh((old) => old + 1); } });
+  const drop = useOfficeDrop({ kind, changed: () => { showAll(); setSearch(''); refresh((old) => old + 1); } });
   const request: Request = async (command) => {
     report('');
     return ui.runOffice(command);
   };
   return <section className="difm-office-list" {...pageTab(mode)} {...drop.handlers}>
-    <PageHeading title={kind === 'Document' ? t('Docs') : t('Sheets')} actions={<>
-      {hasLibrary && <ImportButton label={t('Import files')} accept={kind === 'Document' ? documentFiles : workbookFiles} busy={drop.busy} onFiles={drop.receive} />}
-      <IconButton className="difm-button is-primary"
-        label={kind === 'Document' ? t('New document') : t('New workbook')} icon="add-line" onClick={() => choose({ type: 'create' })} />
-    </>} />
+    <PageHeading title={kind === 'Document' ? t('Docs') : t('Sheets')} actions={
+      <OfficeActions ui={ui} t={t} kind={kind} drop={hasLibrary ? drop : undefined} create={() => choose({ type: 'create' })} />
+    } />
     {hasLibrary && <OfficeDropStatus drop={drop} kind={kind} ui={ui} />}
     <div className="difm-office-filters">
-      <div role="group" aria-label={t('Office list')}>{(['all', 'recent', 'trash'] as const).map((tab) => <button type="button"
-        className="difm-button" key={tab} aria-pressed={mode === tab} onClick={() => setOfficeMode(tab)}>{tab === 'all' ? t('All files') : tab === 'recent' ? t('Recent') : t('Trash')}</button>)}</div>
+      <OfficeTabs t={t} mode={mode} select={setOfficeMode} />
       <input type="search" {...agentControl('office-search', t('Search Office'))} aria-label={t('Search Office')} placeholder={t('Search by name')} maxLength={240} value={search}
         onChange={(event) => setSearch(event.target.value)} />
     </div>

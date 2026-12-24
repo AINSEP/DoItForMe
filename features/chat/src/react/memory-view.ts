@@ -1,14 +1,34 @@
 import { operationError } from '@difm/contracts';
 import type { MemoryRecallSummary } from '@difm/contracts/renderer-command';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { recordFailureCopy } from './failures.js';
 import type { MemoryBridge, MemoryMutation } from '@difm/contracts';
 
 type MemoryPageInput = Parameters<MemoryBridge['list']>[0];
 type MemoryPage = Awaited<ReturnType<MemoryBridge['list']>>;
 
-function useMemoryList({ bridge, readSummary }: { bridge: MemoryBridge; readSummary: () => Promise<MemoryRecallSummary> }) {
-  const [filter, setFilter] = useState<MemoryPageInput>({ state: 'accepted', query: '', offset: 0 });
+type MemoryTab = { tab: string; onTabChange: (tab: string) => void };
+
+/** Saved or Candidates lives in the address, so a click, the assistant, a reload and Back agree. */
+function useMemoryFilter({ tab, onTabChange }: MemoryTab) {
+  const state = tab === 'candidates' ? 'candidate' as const : 'accepted' as const;
+  const [rest, setRest] = useState({ query: '', offset: 0 });
+  // A tab change starts from the first page, wherever it came from.
+  const [shown, setShown] = useState(state);
+  if (shown !== state) { setShown(state); setRest((old) => ({ ...old, offset: 0 })); }
+  const filter: MemoryPageInput = useMemo(() => ({ state, ...rest }), [state, rest]);
+  // A save can finish after the page is gone; its tab change must not pull the person back here.
+  const mounted = useRef(true);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  const setFilter = ({ state: next, query = '', offset = 0 }: MemoryPageInput) => {
+    setRest({ query, offset });
+    if (mounted.current && next !== state) onTabChange(next === 'candidate' ? 'candidates' : 'saved');
+  };
+  return { filter, setFilter };
+}
+
+function useMemoryList({ bridge, readSummary, ...page }: { bridge: MemoryBridge; readSummary: () => Promise<MemoryRecallSummary> } & MemoryTab) {
+  const { filter, setFilter } = useMemoryFilter(page);
   const [read, setRead] = useState<{ filter: MemoryPageInput; data?: MemoryPage; error?: string }>();
   const [revision, setRevision] = useState(0);
   const [summary, setSummary] = useState<MemoryRecallSummary>();
@@ -39,10 +59,12 @@ function useMemoryList({ bridge, readSummary }: { bridge: MemoryBridge; readSumm
   return { filter, setFilter, data: current?.data, readError: current?.error, summary, summaryError };
 }
 
-export function useMemoryView({ bridge, readSummary, runMutation }: { bridge: MemoryBridge; readSummary: () => Promise<MemoryRecallSummary>; runMutation: (input: MemoryMutation) => Promise<void> }) {
+export function useMemoryView({ bridge, readSummary, runMutation, tab, onTabChange }: {
+  bridge: MemoryBridge; readSummary: () => Promise<MemoryRecallSummary>; runMutation: (input: MemoryMutation) => Promise<void>;
+} & MemoryTab) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const list = useMemoryList({ bridge, readSummary });
+  const list = useMemoryList({ bridge, readSummary, tab, onTabChange });
   async function mutate({ input }: { input: MemoryMutation }) {
     setBusy(true);
     setError('');

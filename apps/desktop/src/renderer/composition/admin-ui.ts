@@ -13,9 +13,10 @@ import { ApiKeysDialog } from './vault-ui.tsx';
 import { InlinePageTabs } from '../pages/InlinePageTabs.tsx';
 import { themeChoices, themeModes } from '../components/ThemePicker.tsx';
 import { agentControl } from '../page-publication.ts';
+import { usePageTab } from '../hooks/use-page-tab.ts';
 
 export const adminUi: AdminUi = {
   useI18n, useT, useFormats, pluginTranslator, locales, Glyph, IconButton, EmptyState, PageHeading, DialogX,
   Disclosure, TabBar, TabPanel, VaultSecretInput, ApiKeysDialog, InlinePageTabs, themeChoices, themeModes, agentControl,
-  WorkspaceModal: WorkspaceDialog,
+  WorkspaceModal: WorkspaceDialog, usePageTab,
 };

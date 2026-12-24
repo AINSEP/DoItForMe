@@ -22,6 +22,11 @@ const pageSections: Partial<Record<keyof typeof pageNames, readonly string[]>> =
   // 'add' is no longer a tab; it stays so an old address still validates and lands on Skills.
   skills: ['skills', 'add', 'import'],
   pdfs: ['list', 'add'],
+  // 'viewer' is opened from a file tab; it is listed so the Folders context does not call it 'folders'.
+  folders: ['folders', 'add', 'viewer'],
+  'office-docs': ['all', 'recent', 'trash'], 'office-sheets': ['all', 'recent', 'trash'],
+  memory: ['saved', 'candidates'],
+  activity: ['attempts', 'gaps'],
   learning: ['needs-review', 'feed', 'tidy-up'],
   playground: ['canvas', 'manual', 'saved'],
   views: ['new', 'saved', 'samples'],
