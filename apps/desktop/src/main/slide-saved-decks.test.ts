@@ -1,9 +1,14 @@
 // The fixture is a made-up database written by the slide engine this app had before it moved to @jini-ai/office.
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
+import { CommandRegistry } from '@difm/commands';
+import { deckStyle, deckTheme, slideContent, type DeckDraft } from '@difm/contracts';
 import { openSlideDecks, openSlideMarkups } from '@difm/documents/adapters';
+import { registerDeckCommands } from '@difm/documents/tools';
+import type { CommandCaller } from './commands/service.ts';
 import { createRouteAddresses } from './route-addresses.ts';
 import { migrateSlideSlugs } from './slide-slug-migration.ts';
 
@@ -103,4 +108,59 @@ test('a deck saved without an address, its style and its review markup still rea
   assert.equal(markups.get({ id: designed.id, revision: 1, slideId: designed.slides[0]!.id })?.note, 'Move the title up');
   assert.deepEqual(store.get({ id: 'chart-deck' }).slides[0]!.content, { layout: 'chart', title: 'Harvest', notes: '',
     source: { reference: 'LIB:00000000-0000-4000-8000-0000000000a2', worksheet: 'Crops', range: 'A1:B4', headers: true } });
+});
+
+/** Every editing command the app has, run the way the Slides page runs them. */
+async function editEveryWay(store: Awaited<ReturnType<typeof open>>['store']) {
+  const registry = new CommandRegistry<CommandCaller>({ newId: randomUUID, now: Date.now, log: () => {}, approve: async () => false });
+  const unused = (): never => assert.fail('not used');
+  registerDeckCommands({ registry, store, navigate: () => {}, setWorkspace: () => {}, documents: unused, exportFile: unused,
+    renderer: { capture: unused, render: unused }, assets: { chart: unused, image: unused, authorize: unused },
+    presentations: { open: unused, read: unused, saveImages: unused } });
+  const user = { actor: 'user', origin: 'renderer', scope: 'ui', turn: 'turn' } as CommandCaller;
+  const run = async (id: string, input: object) => await registry.invoke(`deck.${id}`, input, user) as ReturnType<typeof store.get>;
+  const picture = `LIB:${randomUUID()}`;
+  const bare = { title: 'Added', notes: '' };
+  let deck = await run('create', { title: 'Made on the new engine', slides: [
+    { ...bare, layout: 'chart', source: { reference: picture, worksheet: '', range: 'A1:B3', headers: true } },
+    { ...bare, layout: 'image', image: { reference: picture, alt: '' } }] });
+  const edit = async (id: string, input: object) => { deck = await run(id, { id: deck.id, revision: deck.revision, ...input }); };
+  const slideId = () => deck.slides[0]!.id;
+  await edit('add_slide', { slide: { ...bare, layout: 'two-column', left: { heading: 'L', text: '' }, right: { heading: 'R', text: '' } } });
+  for (const layout of ['title', 'bullets', 'image', 'two-column', 'chart', 'html']) await edit('update_slide', { slideId: slideId(), patch: { layout } });
+  await edit('duplicate_slide', { slideId: slideId() });
+  await edit('move_slide', { slideId: slideId(), direction: 'down' });
+  await edit('move_to', { slideId: slideId(), position: 1 });
+  await edit('remove_slide', { slideId: slideId() });
+  await edit('set_style', { style: { footer: '<p>Footer</p>' } });
+  await edit('apply_theme', { theme: 'midnight' });
+  await edit('rename', { title: 'Renamed on the new engine' });
+  await edit('undo', {});
+  for (const { id } of saved.rows.office_slide_decks as { id: string }[]) {
+    const old = store.get({ id });
+    await run('update_slide', { id, revision: old.revision, slideId: old.slides[0]!.id, patch: { notes: 'Edited on the new engine' } });
+  }
+}
+
+/** The older app validates an edited slide with strict schemas, so one extra stored key would make that slide read-only there. */
+test('after every kind of edit the schema is unchanged and each stored deck still fits the format the older app reads', async (t) => {
+  const db = restore();
+  t.after(() => db.close());
+  const { store } = await open(db);
+  await editEveryWay(store);
+  assert.deepEqual(dump(db).schema, expected.schema);
+  const decks = db.prepare('SELECT draft, history FROM office_slide_decks').all() as { draft: string; history: string }[];
+  assert.equal(decks.length, saved.rows.office_slide_decks!.length + 1);
+  const versions = decks.flatMap(({ draft, history }) => [JSON.parse(draft), ...JSON.parse(history)] as DeckDraft[]);
+  for (const { theme, title, slides, style, ...rest } of versions) {
+    assert.deepEqual(rest, {});
+    assert.equal(typeof title, 'string');
+    deckTheme.parse(theme);
+    if (style) deckStyle.strict().parse(style);
+    for (const { id, content, ...extra } of slides) {
+      assert.deepEqual(extra, {});
+      assert.equal(typeof id, 'string');
+      slideContent.parse(content);
+    }
+  }
 });

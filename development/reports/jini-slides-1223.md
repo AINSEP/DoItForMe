@@ -15,10 +15,13 @@ error messages with the old codes, the 60-slide and 64 MB limits, PowerPoint imp
 
 ## Saved decks
 
-`apps/desktop/src/main/slide-saved-decks.test.ts` loads a made-up database written by the old code, opens it twice through
-the new wiring and compares the schema and every row. It passes on Node 24.24.0 and on Electron 45.8.2's Node.
-`@jini-ai/office/slides/sqlite` is not imported. A one-off check (not committed) showed `origin/main`'s store code reads
-the 6 decks the new wiring wrote and undoes each one. Draft and history JSON have the same shape.
+`apps/desktop/src/main/slide-saved-decks.test.ts` opens a made-up database twice through the new wiring and compares the
+schema and every row. A second test runs every editing command and checks that the schema is unchanged and each stored
+version still fits `main`'s strict slide format. The fixture gained `main`'s route-alias index and migration row.
+
+Going back works: a one-off run (not committed) of `main`'s own code at `eed1c23a` over a database edited by that test
+read and rendered all 6 decks (11 slides), edited each, undid 42 steps and left the schema unchanged.
+`@jini-ai/office/slides/sqlite` is not imported.
 
 ## Jini 0.7.50 slide rules
 
