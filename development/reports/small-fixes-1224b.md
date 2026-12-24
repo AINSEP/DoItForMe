@@ -4,7 +4,7 @@ All four parts were still true on `main` at 7faf0944.
 
 ## 1. Stopped commands recorded as failures
 - Wrong: the command run hook dropped the caller's signal, so an abort became an incident with an error ID.
-- Fix: the signal reaches Jini's `runOperation`; an abort is answered with the existing `DIFM_CANCELLED` refusal (no incident, no ID). A shared once-per-turn run aborts only when every caller has left (no shipped command uses the flag yet).
+- Fix: the signal reaches Jini's `runOperation`; an abort is answered with the existing `DIFM_CANCELLED` refusal (no incident, no ID). A shared once-per-turn run aborts only when every caller has left (only `files.download` uses the flag).
 - Also fixed: a late caller of an abandoned shared run that had begun would have retried without end.
 - Callers, for a cancelled result: `DispatchedFailure` is never thrown for it. MCP `dispatchRefusal` returns `{ok:false, code:'DIFM_CANCELLED'}` (a stopped tool run is still reported `cancelled` by the executor). HTTP host `sendFailure` answers 409 without an error ID if the socket is open; upgrade destroys the socket. Audio `isCloseCancellation` returns `audioCancelled`. The reporter's `describe` passes it through. External MCP IPC, computer-use banner and the assistant bridge dispatch without a signal, so never receive one from their own call.
 - Test: `dispatcher-cancel.test.ts`. Not checked: the assistant HTTP bridge operation and Jini's bridge still dispatch without a signal (unchanged).
