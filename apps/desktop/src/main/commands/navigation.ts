@@ -4,7 +4,8 @@ import { ToolInputError } from '@jini-ai/core';
 import { z } from 'zod';
 import { assistantMove } from '@difm/contracts/renderer-command';
 import type { ChatFailureReporter, DifmPanel } from '@difm/contracts';
-import { readWorkspaceContext, sectionsFor } from '../../contracts/workspace-context.ts';
+import { pageQueryAllows, pageQueryRules } from '@difm/contracts';
+import { readWorkspaceContext } from '../../contracts/workspace-context.ts';
 import { updateRunWorkspace } from '../desktop-agent-turn-policy.ts';
 import { emptyInput, jsonOutput, command } from './actions.ts';
 import { readLivePage, readNavigationContext } from './page-controls.ts';
@@ -14,11 +15,13 @@ import type { CommandCaller, DesktopCommands } from './service.ts';
 const itemId = z.string().trim().min(1).max(512);
 const typedItem = z.strictObject({ type: z.string().min(1).max(32), id: itemId });
 const tabId = z.string().min(1).max(512);
-const canonicalNavigationInput = z.strictObject({ page: z.string().trim().min(1).max(200).describe('Exact page ID from navigation.list.'), item: itemId.optional(), tab: tabId.optional(), row: z.uuid().optional().describe('Record ID to show inside a saved view’s Collection.') });
+const queryInput = z.record(z.string().max(32), z.string().max(600));
+const canonicalNavigationInput = z.strictObject({ page: z.string().trim().min(1).max(600).describe('Exact page ID from navigation.list, or an app link such as #/tasks?view=needs-you.'), item: itemId.optional(), tab: tabId.optional(),
+  query: queryInput.optional().describe('A view of the page, using names in its allowedQueryParams, such as {"view":"needs-you"}.'), row: z.uuid().optional().describe('Record ID to show inside a saved view’s Collection.') });
 // Record and date query keys are produced only by the authorized lookup, never taken from model input.
 export const navigationInput = canonicalNavigationInput.extend({
   page: canonicalNavigationInput.shape.page.optional(), item: z.union([itemId, typedItem]).optional(),
-  entity: typedItem.optional(), query: z.strictObject({ tab: tabId.optional() }).optional(),
+  entity: typedItem.optional(),
 }).refine(({ page, item, entity }) => Boolean(page || item || entity), 'Provide a page or an item.')
   .refine(({ item, entity, tab, query }) => !(item && entity) && !(tab && query?.tab), 'Do not combine alternate fields.');
 const [listCapability, openCapability, contextCapability] = NAVIGATION_CAPABILITIES;
@@ -38,10 +41,12 @@ function targetFor(page: string): Target | undefined {
   }
 }
 
-function screenQueries(id: string, queryKey?: string): AgentNavigationScreen['allowedQueryParams'] {
-  const tab = id === 'folders' ? ['viewer', 'add'] : sectionsFor(readWorkspaceContext('#/' + id)?.page ?? 'chat');
-  return { ...(tab.length ? { tab } : {}), ...(id === 'calendar' ? { date: null } : {}),
-    ...(id === 'folders' ? { folder: null } : {}), ...(queryKey ? { [queryKey]: null } : {}) };
+const routeOf = (path: string) => path.split('?')[0]!.slice(1);
+
+/** Jini checks names and closed sets from this. Ids are checked by `refusedQuery`, from the same list. */
+function screenQueries(path: string): AgentNavigationScreen['allowedQueryParams'] {
+  return Object.fromEntries(Object.entries(pageQueryRules(routeOf(path)))
+    .map(([name, rule]) => [name, typeof rule === 'function' ? null : [...rule]]));
 }
 
 function screenTargets(id: string, target?: Target) {
@@ -51,10 +56,11 @@ function screenTargets(id: string, target?: Target) {
 
 function screenFor({ id, path, description, nav, render }: DifmPanel): Screen {
   const target = targetFor(id);
-  return { id, label: nav?.label ?? render.title, description: description ?? '', path: path ?? '/' + id,
+  const address = path ?? '/' + id;
+  return { id, label: nav?.label ?? render.title, description: description ?? '', path: address,
     section: nav?.group ?? 'Workspace',
     routeTemplates: target ? [target.routeTemplate] : [], entityTargets: screenTargets(id, target),
-    allowedQueryParams: screenQueries(id, target?.queryKey) };
+    allowedQueryParams: screenQueries(address) };
 }
 
 type Ports = {
@@ -116,8 +122,7 @@ async function movePage<T>(caller: CommandCaller, move: () => T) {
   return move();
 }
 
-async function resolveDestination(screen: Screen, entity: OpenInput['entity'], tab: string | undefined, lookupEntity: PageEntityLookup) {
-  const query = tab === undefined ? undefined : { tab };
+async function resolveDestination(screen: Screen, entity: OpenInput['entity'], query: Record<string, string>, lookupEntity: PageEntityLookup) {
   if (!entity) return { ...await resolvePageNavigation({ screen, input: { query } }), entityId: undefined };
   const target = screen.entityTargets.find(({ type }) => type === entity.type);
   if (!target) return;
@@ -131,10 +136,10 @@ async function resolveDestination(screen: Screen, entity: OpenInput['entity'], t
 
 type DestinationDetails = { selection: Selection; warning?: string; label: string; href: string; entity?: OpenInput['entity']; nextAction?: NonNullable<Awaited<ReturnType<typeof resolveDestination>>>['nextAction'] };
 
-async function findDestination(screen: Screen, entity: OpenInput['entity'], item: string | undefined, tab: string | undefined, lookup: PageEntityLookup) {
+async function findDestination(screen: Screen, entity: OpenInput['entity'], item: string | undefined, query: Record<string, string>, lookup: PageEntityLookup) {
   const candidates = entity || item === undefined ? [entity] : screen.entityTargets.map(({ type }) => ({ type, id: item }));
   for (const selected of candidates) {
-    const destination = await resolveDestination(screen, selected, tab, lookup);
+    const destination = await resolveDestination(screen, selected, query, lookup);
     if (destination) return { selected, destination };
   }
 }
@@ -200,11 +205,35 @@ function missingDestination(screens: Map<string, Screen>) {
 }
 
 function unpackNavigation(input: OpenInput) {
+  const { tab, ...query } = input.query ?? {};
   return {
     entity: input.entity ?? (typeof input.item === 'object' ? input.item : undefined),
     item: typeof input.item === 'string' ? input.item : undefined,
-    tab: input.tab ?? input.query?.tab,
+    tab: input.tab ?? tab, query,
   };
+}
+
+const appLink = /^(?:#\/)?([\w-]+)(?:\?([^#]*))?$/u;
+
+/** The app writes its links as `#/page?name=value`. A record key in one goes through the authorized lookup like any item. */
+function unpackLink(input: OpenInput, screens: Map<string, Screen>): OpenInput {
+  const [link, page, raw] = appLink.exec(input.page ?? '') ?? [];
+  if (!link || !page || (raw === undefined && !link.startsWith('#/'))) return input;
+  const { record, rest } = splitRecord(Object.fromEntries(new URLSearchParams(raw)), screens.get(page));
+  return { ...input, page, item: input.item ?? record, query: { ...rest, ...input.query } };
+}
+
+function splitRecord(query: Record<string, string>, screen?: Screen) {
+  const key = screen?.entityTargets.find(({ queryKey }) => queryKey && query[queryKey])?.queryKey;
+  if (!key) return { record: undefined, rest: query };
+  const { [key]: record, date: _lookedUp, ...rest } = query;
+  return { record, rest };
+}
+
+/** Record and date keys come only from the authorized lookup. Every other name and value must be one the page reads. */
+function refusedQuery(screen: Screen, query: Readonly<Record<string, string>>) {
+  const lookedUp = ['date', ...screen.entityTargets.flatMap(({ queryKey }) => queryKey ?? [])];
+  return Object.entries(query).find(([name, value]) => lookedUp.includes(name) || !pageQueryAllows(routeOf(screen.path), name, value))?.[0];
 }
 
 function unpackPageShorthand(input: OpenInput) {
@@ -221,9 +250,9 @@ function taskViewFor(label: string, item: string | undefined) {
 }
 
 async function openNavigation(ports: Ports, caller: CommandCaller, raw: OpenInput) {
-  const input = unpackPageShorthand(raw);
-  const { entity, item, tab } = unpackNavigation(input);
-  const bound = bindNavigation(ports, caller, entity, input.row);
+  const input = unpackPageShorthand(unpackLink(raw, bindNavigation(ports, caller).catalog()));
+  const { entity, item, tab, query } = unpackNavigation(input);
+  const bound = bindNavigation(ports, caller, { entity, row: input.row, query });
   const screens = bound.catalog();
   const taskView = screens.has('tasks') ? taskViewFor(normalizedLabel(input.page ?? ''), item) : undefined;
   if (taskView) return ports.commands.registry.invoke('task.open', taskView, caller);
@@ -237,7 +266,19 @@ function inferredDestination(screens: Map<string, Screen>, lookup: PageEntityLoo
   return item === undefined ? undefined : inferPage(screens, item, lookup);
 }
 
-function bindNavigation(ports: Ports, caller: CommandCaller, entity?: OpenInput['entity'], row?: string) {
+type Asked = { entity?: OpenInput['entity']; row?: string; query?: Readonly<Record<string, string>> };
+
+function refusedView(screen: Screen, tab: string | undefined, query: Readonly<Record<string, string>>) {
+  const tabs = screen.allowedQueryParams.tab ?? [];
+  if (tab !== undefined && !tabs.includes(tab)) {
+    return { code: 'invalid_tab' as const, validIds: tabs, diagnostic: tabDiagnostic(screen.id, tabs[0]) };
+  }
+  const name = refusedQuery(screen, query);
+  if (name === undefined) return;
+  return { code: 'unknown_item' as const, validIds: Object.keys(screen.allowedQueryParams), diagnostic: { field: 'query.' + name } };
+}
+
+function bindNavigation(ports: Ports, caller: CommandCaller, { entity, row, query = {} }: Asked = {}) {
   let screens: Map<string, Screen> | undefined;
   const catalog = () => screens ??= new Map(ports.panels().map(screenFor).map((screen) => [screen.id, screen]));
   let details: DestinationDetails | undefined;
@@ -247,12 +288,12 @@ function bindNavigation(ports: Ports, caller: CommandCaller, entity?: OpenInput[
     readContext: () => readNavigationContext(caller),
     openPage: async ({ page, item, tab }) => {
       const screen = catalog().get(page)!; // Jini checks membership in this request's page list.
-      const tabs = screen.allowedQueryParams.tab ?? [];
-      if (tab !== undefined && !tabs.includes(tab)) {
-        diagnostic = tabDiagnostic(page, tabs[0]);
-        return { ok: false, code: 'invalid_tab', validIds: tabs };
+      const wrong = refusedView(screen, tab, query);
+      if (wrong) {
+        diagnostic = wrong.diagnostic;
+        return { ok: false, code: wrong.code, validIds: wrong.validIds };
       }
-      const found = await findDestination(screen, entity, item, tab, ports.lookupEntity(caller));
+      const found = await findDestination(screen, entity, item, { ...query, ...(tab !== undefined && { tab }) }, ports.lookupEntity(caller));
       if (!found) {
         diagnostic = entityDiagnostic(screen, entity);
         return { ok: false, code: 'unknown_item', validIds: [] };
@@ -298,7 +339,7 @@ export function registerNavigation(ports: Ports) {
     apply: (_, caller) => bindNavigation(ports, caller).execute(contextCapability.id),
   }));
   registry.register(command({ output: jsonOutput,
-    id: 'navigation.open', description: 'Open a workspace page, tab, or saved item in the desktop app.\nUse when: navigating the user to a workspace page, switching to a published tab (such as {"page":"stickies"} or {"page":"needs-you"}), or opening a saved record by ID or slug.\nDon\'t use when: opening a specific sticky — use task.open instead; opening a file — use files.open instead; opening a PDF — use pdf.open instead; opening the assistant dock — use assistant.open instead; or listing valid pages — use navigation.list instead.\nArguments: page (exact page ID from navigation.list, label alias, "stickies", "needs-you", or "slides/<id>"), optional item (saved record ID or slug) or entity ({type, id}), and optional tab (published tab ID from navigation.list). To show one record of a saved view\'s Collection, also give row (the record ID). Provide page, item, or entity; do not combine item with entity or tab with query.tab.\nReturns: On success, {ok: true, selection, label, href, entity, nextAction, warning?}; on invalid target, {ok: false, code: "invalid_destination" | "invalid_tab" | "unknown_item", validIds, message, example, field, validEntityTypes}.\nSide effects: Navigates the desktop workspace to the requested destination and updates run workspace context; does not modify saved records.\nFails when: Input schema fails (INPUT), undo is in progress (BUSY), or the target is invalid (returns ok: false with invalid_destination, invalid_tab, or unknown_item).\nKeywords: open page, navigate, go to screen.\nExamples: "Take me to the Memory page"; "Open the Needs you tab in Tasks."',
+    id: 'navigation.open', description: 'Open a workspace page, tab, or saved item in the desktop app.\nUse when: navigating the user to a workspace page, switching to a published tab (such as {"page":"stickies"} or {"page":"needs-you"}), opening a view of a page or an app link (such as {"page":"tasks","query":{"view":"needs-you","queue":"phone"}} or {"page":"#/custom?catalog=1"}), or opening a saved record by ID or slug.\nDon\'t use when: opening a specific sticky — use task.open instead; opening a file — use files.open instead; opening a PDF — use pdf.open instead; opening the assistant dock — use assistant.open instead; or listing valid pages — use navigation.list instead.\nArguments: page (exact page ID from navigation.list, label alias, "stickies", "needs-you", or "slides/<id>"), optional item (saved record ID or slug) or entity ({type, id}), optional tab (published tab ID from navigation.list), and optional query (names from that page\'s allowedQueryParams; record and date keys are refused, pass the record as item instead). A web URL is refused. To show one record of a saved view\'s Collection, also give row (the record ID). Provide page, item, or entity; do not combine item with entity or tab with query.tab.\nReturns: On success, {ok: true, selection, label, href, entity, nextAction, warning?}; on invalid target, {ok: false, code: "invalid_destination" | "invalid_tab" | "unknown_item", validIds, message, example, field, validEntityTypes}.\nSide effects: Navigates the desktop workspace to the requested destination and updates run workspace context; does not modify saved records.\nFails when: Input schema fails (INPUT), undo is in progress (BUSY), or the target is invalid (returns ok: false with invalid_destination, invalid_tab, or unknown_item).\nKeywords: open page, navigate, go to screen.\nExamples: "Take me to the Memory page"; "Open the Needs you tab in Tasks."',
     input: navigationInput, inputSchema: z.toJSONSchema(canonicalNavigationInput), example: { page: 'memory' }, risk: 'local-reversible',
     apply: (input, caller) => openNavigation(ports, caller, input),
   }));
