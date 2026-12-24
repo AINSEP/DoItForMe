@@ -157,14 +157,12 @@ function TaskRemoval({ ui, detail, onClose }: { detail: TaskDetail; onClose: () 
 
 type BodyProps = { ui: TaskUi; detail: TaskDetail & { eventSource?: EventTaskSource }; type: ListedTaskType; bridge: TasksBridge; library?: TaskLibrary; chat?: InventoryBridge };
 
-/**
- * Run controls and facts in a side column, the work itself beside them; one column when narrow.
- * A wide card gives what the task is linked to a third column of its own.
- */
+/** Run controls and facts in a side column, the work itself beside them; one column when narrow. */
 function TaskBody({ ui, detail, type, bridge, library, chat, onWrite }: BodyProps & { onWrite: (field: string) => void }) {
   const { RecordBacklinks, TaskFiles } = ui;
   const { id } = detail.task;
   const running = detail.execution?.attempt?.state === 'running';
+  // A wide card gives what the task is linked to a third column of its own.
   return <div className="difm-task-columns">
     <div className="difm-task-side">
       <div className="difm-task-facts">
