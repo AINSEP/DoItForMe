@@ -156,7 +156,7 @@ export function Settings({ ui, version, execution, sections, backups, openSetup,
   const { useT, Glyph, InlinePageTabs } = ui;
   const t = useT();
   const contributed = new Map(sections.map(({ id, section }) => [id, section]));
-  return <InlinePageTabs route="settings" label={t('Settings sections')} groups={settingsGroups} tabs={[
+  return <InlinePageTabs route="settings" label={t('Settings sections')} groups={settingsGroups} aliases={{ 'execution-byok': 'execution' }} tabs={[
     execution,
     { id: 'action-modes', label: t('How the AI can act'), icon: <Glyph name="shield-check-line" />, panel: <><AgentPluginSettings ui={ui} mode={appearance.preferences.agentPlugins} onChange={appearance.onAgentPluginsChange} />{contributed.get('action-modes')?.panel}</> },
     ...['local-access', 'notifications', 'voice', 'messaging'].map((id) => contributed.get(id)).filter(defined),

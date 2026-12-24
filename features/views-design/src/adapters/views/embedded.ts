@@ -137,9 +137,12 @@ function boundBlock(store: Ports['store'], office: OfficeCatalog, address: Edito
   return { ...resource, title: node.props['title'] || node.label ? block.title : resource.title };
 }
 
+// An imported file keeps its file name as its title. Other dots, as in "v1.2 plan", belong to the name.
+const importedExtensions = /(?<=.)(?:\.(?:docx?|xlsx?|pdf|csv|md|markdown|html?|txt|rtf|odt|ods))+$/iu;
+
 function downloads(ports: Sources) {
   return async (block: Block, content: EmbeddedContent, format: 'csv' | 'xlsx' | 'docx' | 'pdf' | 'md' | 'html', sheet?: string): Promise<EditorDownload> => {
-    const name = `${block.title.replaceAll(/[\\/:*?"<>|]/gu, '-')}.${format}`;
+    const name = `${block.title.replace(importedExtensions, '').replaceAll(/[\\/:*?"<>|]/gu, '-')}.${format}`;
     if (content.kind === 'Document' && (format === 'docx' || format === 'pdf' || format === 'md' || format === 'html')) {
       return { name, ...await exportDocument(content.html, block.title, format, (id) => readExportImage(ports, id)) };
     }

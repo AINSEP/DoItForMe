@@ -3,10 +3,7 @@ import { parentPort } from 'node:worker_threads';
 import sharp, { type Sharp } from 'sharp';
 import type { ImageInput, RasterOptions, Transform } from '../core/image-processor.js';
 import { sanitizeSvg, svgMime } from './svg.js';
-
-const rasterTypes = new Set([
-  'image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/tiff', 'image/avif', 'image/heic', 'image/heif',
-]);
+import { rasterTypes } from './picture-types.js';
 
 /** Raster files pass through by path; an SVG is sanitized first, so the rasterizer never follows its references. */
 async function imageInput({ filePath, mime }: { filePath: string; mime: string }) {

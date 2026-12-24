@@ -87,7 +87,7 @@ function bindDraftSend(ports: DraftPorts) {
     const { draft, target, prepared } = await prepareDraft(ports, { id, revision, runId: run.id });
     const approve = prepared.length ? ports.approveFileSend : ports.approveSend;
     const approval = await approve({ context: { run, signal, onApprovalStateChange: options?.onApprovalStateChange }, request: {
-      remoteName: 'message.send', arguments: { ...approvalArguments({ target, text: draft.text, prepared }), draft: id, revision },
+      remoteName: 'message.send', arguments: { ...approvalArguments({ target, text: draft.text, prepared }), draft: id, revision }, destructive: true,
     } });
     if (!approval.confirmed) return { status: 'declined' };
     if (!canSend()) return { status: 'not_sent' };

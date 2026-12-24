@@ -22,11 +22,57 @@ export const moveToTrashReview = (kind: string, name: string) => ({
   title: `Move ${kind} to Trash?`, confirmLabel: 'Move to Trash', detail: name,
 });
 
-function purgePreview(items: TrashItem[]) {
+type Shown = { item: TrashItem; name: string; when: string };
+type Clock = { locale: string | undefined; timeZone: string | undefined };
+
+function movedAt(at: number, { locale, timeZone }: Clock, timeStyle: 'short' | 'medium') {
+  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle, timeZone }).format(at);
+}
+
+const lookOf = ({ item, name, when }: Shown) => JSON.stringify([item.kind, name, when]);
+
+/** Only the rows a person could not tell apart from another are changed. */
+function retell(rows: Shown[], change: (row: Shown, nth: number, of: number) => Shown) {
+  const counts = new Map<string, number>();
+  for (const row of rows) counts.set(lookOf(row), (counts.get(lookOf(row)) ?? 0) + 1);
+  const seen = new Map<string, number>();
+  return rows.map((row) => {
+    const look = lookOf(row);
+    const of = counts.get(look)!;
+    if (of < 2) return row;
+    seen.set(look, (seen.get(look) ?? 0) + 1);
+    return change(row, seen.get(look)!, of);
+  });
+}
+
+// A slug such as a plugin's name helps a person. A generated id does not.
+const generated = /^[0-9a-f-]{16,}$/i;
+const readableSlug = ({ slug }: TrashItem) => slug && !generated.test(slug) ? slug : undefined;
+
+/** Title and time to the minute, then the seconds and owner-readable slug, then the position among equals. */
+function shownItems(items: TrashItem[], clock: Clock) {
+  const plain = items.map((item) => ({ item, name: item.title, when: movedAt(item.deletedAt, clock, 'short') }));
+  const finer = retell(plain, ({ item, name }) => {
+    const slug = readableSlug(item);
+    return { item, name: slug ? `${name} (${slug})` : name, when: movedAt(item.deletedAt, clock, 'medium') };
+  });
+  return retell(finer, (row, nth, of) => ({ ...row, name: `${row.name} (${nth}/${of})` }));
+}
+
+/** The person's chosen language and their time zone. 'system' leaves the language to the computer. */
+const clockFor = (values: AdminValues) => ({ timeZone }: AdminCaller): Clock => {
+  const locale = values.read({ key: 'locale' });
+  return { locale: typeof locale === 'string' && locale !== 'system' ? locale : undefined, timeZone };
+};
+
+// The card translates row labels, so the kind reads as it does on the Trash page.
+function purgePreview(items: TrashItem[], clock: Clock) {
   const title = 'Delete permanently?';
-  const rows = items.map(({ title: itemTitle, kind, slug, recordId }) => `${itemTitle} · ${kind} · ${slug ?? recordId}`);
-  const total = `${items.length} ${items.length === 1 ? 'item' : 'items'} will be permanently deleted. This cannot be undone.`;
-  return { title, confirmLabel: 'Delete permanently', detail: [total, ...rows].join('\n\n') };
+  const rows = shownItems(items, clock).flatMap(({ item, name, when }) => [
+    { label: item.kind, value: name }, { label: 'Moved to Trash', value: when },
+  ]);
+  const detail = `${items.length} ${items.length === 1 ? 'item' : 'items'} will be permanently deleted. This cannot be undone.`;
+  return { title, confirmLabel: 'Delete permanently', detail, rows };
 }
 
 export function registerTrashCommands<C extends AdminCaller>({ registry, trash, values, changed, cleanup, assistantItem }: {
@@ -41,6 +87,7 @@ export function registerTrashCommands<C extends AdminCaller>({ registry, trash, 
     return trash.list().filter(({ id }) => selected.has(id));
   };
   const targets = (items: TrashItem[]) => items.map((item) => ({ kind: 'trash-item', id: item.id, version: JSON.stringify(item) }));
+  const clock = clockFor(values);
   const purge = async (ids: string[]) => {
     const result = trash.purge(ids);
     await cleanup();
@@ -57,10 +104,10 @@ export function registerTrashCommands<C extends AdminCaller>({ registry, trash, 
     input: selected, risk: 'local-reversible', apply: ({ ids }, caller) => trash.restore(ids, caller.actor) }));
   registry.register(command({ output: jsonOutput, id: 'trash.purge',
     description: 'Permanently delete specific items from Trash so they can never be restored.\nUse when: The user asks to permanently erase selected Trash items after finding their IDs with trash.list.\nDon\'t use when: Emptying the entire Trash — use trash.empty instead; recovering deleted items — use trash.restore instead.\nArguments: ids (required non-empty array of Trash item UUIDs from trash.list).\nReturns: TrashResult object with completed (purged Trash IDs) and failed ({ id, message }[]).\nSide effects: Permanently deletes the selected Trash entries and runs post-purge storage cleanup. Requires owner approval (destructive risk) and cannot be undone.\nFails when: Throws CommandRefusal with code INPUT on invalid/empty ids, CHANGED if items changed during approval, CommandApprovalError if declined or cancelled, BUSY while undoing, or UNAVAILABLE if disabled.\nKeywords: purge trash, delete permanently, erase trash item, shred deleted. Examples: "Permanently delete that note from Trash"; "Erase these two items from Trash forever".',
-    input: selected, risk: 'destructive', approvalBinding: revisionBinding('1', 'trash.purge', selected, ({ ids }) => targets(matching(ids))), approval: ({ ids }) => purgePreview(matching(ids)), apply: ({ ids }) => purge(ids) }));
+    input: selected, risk: 'destructive', approvalBinding: revisionBinding('1', 'trash.purge', selected, ({ ids }) => targets(matching(ids))), approval: ({ ids }, caller) => purgePreview(matching(ids), clock(caller)), apply: ({ ids }) => purge(ids) }));
   registry.register(command({ output: jsonOutput, id: 'trash.empty',
     description: 'Permanently delete every item currently in Trash.\nUse when: The user explicitly asks to empty Trash completely.\nDon\'t use when: Permanently deleting only specific items — use trash.purge instead; viewing what is in Trash first — use trash.list instead.\nArguments: None (empty object {}).\nReturns: TrashResult object with completed (purged Trash IDs) and failed ({ id, message }[]).\nSide effects: Permanently deletes all reviewed Trash items and runs storage cleanup. Requires owner approval (destructive risk) and cannot be undone.\nFails when: Throws CommandRefusal with code INPUT on unexpected fields, CHANGED if Trash contents changed during approval, CommandApprovalError if declined or cancelled, BUSY while undoing, or UNAVAILABLE if disabled.\nKeywords: empty trash, clear all trash, wipe deleted items, permanently empty bin. Examples: "Empty my Trash"; "Permanently delete everything in Trash".',
-    input: emptyInput, risk: 'destructive', approvalBinding: revisionBinding('1', 'trash.empty', emptyInput, () => targets(trash.list())), approval: () => purgePreview(trash.list()),
+    input: emptyInput, risk: 'destructive', approvalBinding: revisionBinding('1', 'trash.empty', emptyInput, () => targets(trash.list())), approval: (_, caller) => purgePreview(trash.list(), clock(caller)),
     apply: (_, __, reviewed) => purge(reviewed?.map(({ id }) => id) ?? allIds()) }));
   registry.register(command({ output: jsonOutput, id: 'trash.audit',
     description: 'Read the deletion audit record for a single Trash item, including who deleted it and when.\nUse when: Checking who deleted a specific item (actor, turn, operationId) and its deletion timestamp after getting its id from trash.list.\nDon\'t use when: Listing deleted items in Trash — use trash.list instead; viewing general tool call history — use activity.list instead.\nArguments: id (required Trash item UUID from trash.list).\nReturns: TrashAudit object with id, recordId, kind, deletedAt, and deletedBy ({ actor, turn, operationId }), or null if not found.\nSide effects: None (read-only).\nFails when: Throws CommandRefusal with code INPUT if id is not a valid UUID, or UNAVAILABLE if disabled.\nKeywords: trash audit, who deleted, deletion log, deleted by. Examples: "Who deleted this item in Trash?"; "Check the deletion audit details for that Trash record".',

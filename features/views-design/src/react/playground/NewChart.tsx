@@ -20,8 +20,9 @@ export function chartStyleName(style: Chart['style']) {
 
 function WorksheetChoice({ ui, sheets, id }: { ui: PlaygroundUi; sheets: SheetsBridge; id: string }) {
   const { t } = ui;
-  const { names, error } = ui.useWorksheetNames(sheets, id);
-  if (error) return <p role="alert">{t('Could not open the spreadsheet.')}</p>;
+  const { names, error, retry } = ui.useWorksheetNames(sheets, id);
+  if (error) return <><p role="alert">{t('Could not open the spreadsheet.')}</p>
+    <button type="button" className="difm-button" onClick={retry}>{t('Retry')}</button></>;
   if (!names) return <p role="status">{t('Loading worksheets…')}</p>;
   return <label>{t('Worksheet')}<select name="worksheet" required>
     {names.map((name) => <option key={name}>{name}</option>)}

@@ -10,6 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { cycleFindings, scanBoundaries } from './lib/guard-boundaries.mjs';
 import { scanLint } from './lib/guard-lint.mjs';
+import { scanLocale } from './lib/guard-locale.mjs';
 import { compareDebt, exactRenames } from './lib/guard-ratchet.mjs';
 import { git, sourceFiles } from './lib/guard-source.mjs';
 import { rewordingsFile, scanWhy } from './lib/guard-why.mjs';
@@ -304,6 +305,17 @@ function errorCopy() {
   assert.equal(compareDebt({ actual: old, proposed: old, trusted: fixed }).raised.length, 1);
 }
 
+function localeDates() {
+  const screen = 'features/alpha/src/react/When.tsx';
+  const shell = 'apps/desktop/src/renderer/when.ts';
+  put(screen, 'export const When = ({ at, locale }) => <time>{at.toLocaleString(locale)} {at.toLocaleDateString("es", {})}</time>;\n');
+  put(shell, 'export const when = (at, locale) => at.toLocaleTimeString(locale);\n');
+  assert.deepEqual(scanLocale(root, [screen, shell]), []);
+  put(screen, 'export const When = ({ at }) => <time>{at.toLocaleString()} {at.toLocaleDateString(undefined, { month: "short" })}</time>;\n');
+  put(shell, 'export const when = (at) => at["toLocaleTimeString"]([]);\n');
+  assert.equal(scanLocale(root, [screen, shell]).length, 3);
+}
+
 function appSql() {
   const actual = appPrepareCalls('apps/desktop/src/main/example.ts', 'db.prepare("SELECT 1"); db["prepare"]("SELECT 2");');
   const trusted = appPrepareCalls('apps/desktop/src/main/example.ts', 'db.prepare("SELECT 1");');
@@ -364,6 +376,7 @@ try {
   rationaleRewordings();
   errorCopy();
   appSql();
+  localeDates();
   toolsBoundary();
   pluginBoundary();
   savedChartsQueue();

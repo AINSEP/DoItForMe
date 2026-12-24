@@ -9,6 +9,7 @@ export { CommandPreflightRefusal, CommandRefusal, type CommandCallerLabels, type
 import { projectUndoRevisions, StaleInverseError } from './inverse-revisions.js';
 export { revisionedInverses, StaleInverseError } from './inverse-revisions.js';
 import { minimalExample } from './examples.js';
+import { sharedSignal } from './shared-run.js';
 export { jsonResult, jsonOutput, withCommandUndo, recordedInverse, trashingInverse } from './output.js';
 
 export type Risk = 'read' | 'local-reversible' | 'bulk' | 'external' | 'destructive' | 'secret';
@@ -233,7 +234,7 @@ export type Operation = {
   /** Decision for the registry review, when one was requested. */
   approvalDecision?: 'approved' | 'declined' | 'expired' | 'cancelled';
 };
-export type ApprovalPreview = { title: string; detail: string; confirmLabel: string; rows?: { label: string; value: string }[]; browserAccess?: BrowserAccess; revision?: string };
+export type ApprovalPreview = { title: string; detail: string; confirmLabel: string; rows?: { label: string; value: string; translateValue?: boolean }[]; browserAccess?: BrowserAccess; revision?: string };
 export type Approval = {
   id: string; command: string; description: string; payload: unknown;
   preview?: ApprovalPreview;
@@ -248,6 +249,8 @@ export type Approval = {
 function delegatesApproval<C extends Caller>({ handlesApproval }: Command<C>, caller: C) {
   return handlesApproval === true || handlesApproval?.(caller);
 }
+
+type TurnCall = { result: Promise<unknown>; shared: ReturnType<typeof sharedSignal>; started: boolean };
 
 type ResultObserver<C> = (input: { id: string; input: unknown; caller: C; output: unknown }) => unknown;
 
@@ -342,9 +345,15 @@ async function freezeInitialApproval<C>(binding: ApprovalBinding<C>, invocation:
   }
 }
 
+/** A stale review may be retried. So may a run every caller left before its effect began. */
+function mayRunAgain({ shared, started }: TurnCall, error: unknown) {
+  if (error instanceof CommandRefusal && error.code === CHANGED) return true;
+  return shared.signal.aborted && !started;
+}
+
 export class CommandRegistry<C extends Caller> {
   readonly #commands = new Map<string, Command<C>>();
-  readonly #turnCalls = new Map<string, Promise<unknown>>();
+  readonly #turnCalls = new Map<string, TurnCall>();
   readonly #history: Applied[] = [];
   readonly #options: { newId: () => string; now: () => number; log: (entry: Operation) => void;
     approve: (proposal: Approval, caller: C) => Promise<boolean>; decorate?: (command: Command<C>) => Command<C>; run?: RunCommandOperation };
@@ -386,26 +395,45 @@ export class CommandRegistry<C extends Caller> {
 
   inputIssues(id: string, raw: unknown) { return this.#commands.get(id)?.inputIssues?.(raw); }
 
-  async invoke(id: string, raw: unknown, caller: C) {
-    const work = () => this.#invoke(id, { raw, caller });
+  async invoke(id: string, raw: unknown, caller: C): Promise<unknown> {
     const command = this.#commands.get(id);
-    const operation = command ? id : 'commands.invoke';
-    const labels = { actor: caller.actor, origin: caller.origin, ...(caller.turn ? { turn: caller.turn } : {}) };
-    const run = () => this.#options.run ? this.#options.run(operation, work, labels) : work();
-    if (!command?.oncePerAgentTurn || caller.actor !== 'agent' || raw === undefined) return run();
-    const key = JSON.stringify([id, caller.scope, caller.turn, canonical(raw)]);
-    const existing = this.#turnCalls.get(key);
-    if (existing) return existing;
-    const result = run();
-    if (this.#turnCalls.size >= 500) this.#turnCalls.delete(this.#turnCalls.keys().next().value!);
-    this.#turnCalls.set(key, result);
-    void result.catch((error: unknown) => {
-      if (error instanceof CommandRefusal && error.code === CHANGED && this.#turnCalls.get(key) === result) this.#turnCalls.delete(key);
-    });
-    return result;
+    if (!command?.oncePerAgentTurn || caller.actor !== 'agent' || raw === undefined) return this.#run(id, raw, caller);
+    return this.#invokeOncePerTurn(id, raw, caller);
   }
 
-  async #invoke(id: string, { raw, caller }: { raw: unknown; caller: C }) {
+  #run(id: string, raw: unknown, caller: C, onApply?: () => void) {
+    const work = () => this.#invoke(id, { raw, caller, onApply });
+    const operation = this.#commands.has(id) ? id : 'commands.invoke';
+    const labels = { actor: caller.actor, origin: caller.origin, ...(caller.turn ? { turn: caller.turn } : {}) };
+    return this.#options.run ? this.#options.run(operation, work, labels, caller.signal) : work();
+  }
+
+  #invokeOncePerTurn(id: string, raw: unknown, caller: C): Promise<unknown> {
+    const key = JSON.stringify([id, caller.scope, caller.turn, canonical(raw)]);
+    const existing = this.#turnCalls.get(key);
+    if (existing) {
+      // Everyone who waited has left, so its cancellation is not this caller's answer.
+      if (existing.shared.signal.aborted) return existing.result.catch((error: unknown) => {
+        // Work that had begun may have had its effect, so it is never repeated within the turn.
+        if (!mayRunAgain(existing, error)) throw error;
+        return this.#invokeOncePerTurn(id, raw, caller);
+      });
+      existing.shared.join(caller.signal);
+      return existing.result;
+    }
+    const shared = sharedSignal();
+    shared.join(caller.signal);
+    const call = { shared, started: false } as TurnCall;
+    call.result = this.#run(id, raw, caller.signal ? { ...caller, signal: shared.signal } : caller, () => { call.started = true; });
+    if (this.#turnCalls.size >= 500) this.#turnCalls.delete(this.#turnCalls.keys().next().value!);
+    this.#turnCalls.set(key, call);
+    void call.result.catch((error: unknown) => {
+      if (this.#turnCalls.get(key) === call && mayRunAgain(call, error)) this.#turnCalls.delete(key);
+    });
+    return call.result;
+  }
+
+  async #invoke(id: string, { raw, caller, onApply }: { raw: unknown; caller: C; onApply?: (() => void) | undefined }) {
     const command = this.#commands.get(id);
     if (!command || command.available?.() === false) throw new CommandRefusal('UNAVAILABLE');
     const entry = this.#operation({ command: id, caller, risk: command.info.risk });
@@ -415,6 +443,7 @@ export class CommandRegistry<C extends Caller> {
       const apply = async () => {
         const reviewedTargets = await revalidate?.();
         caller.signal?.throwIfAborted();
+        onApply?.();
         return id === 'undo.apply' ? prepared.apply() : this.#apply(prepared, reviewedTargets);
       };
       const { output, inverse } = await (prepared.serialize ? prepared.serialize(apply) : apply());

@@ -8,7 +8,8 @@ import { listFiles, partialDelivery, prepareMessageFiles, readApprovedFiles, sen
 const command = defineCommand<ChatRunCaller>();
 export type ApproveSend = (input: {
   context: { run: { id: string }; signal: AbortSignal; onApprovalStateChange?: NonNullable<NonNullable<ChatRunCaller['tool']>['options']>['onApprovalStateChange'] };
-  request: { remoteName: string; arguments: Record<string, unknown> };
+  /** `destructive` gives the card the danger look: a sent message cannot be taken back. */
+  request: { remoteName: string; arguments: Record<string, unknown>; destructive: true };
 }) => Promise<{ confirmed: boolean }>;
 
 export const messageText = z.string().min(1).max(512).refine((text) => !!text.trim() && !text.includes('\0'));
@@ -60,7 +61,7 @@ function bindSendMessage({ messaging, approveSend, approveFileSend, externalWrit
     if (!canSend()) throw new ToolInputError({ message: 'External sends are unavailable in this run.' });
     const { target, prepared } = await sendTarget({ messaging, files }, { channel, ids, runId: run.id });
     const approval = await (prepared.length ? approveFileSend : approveSend)({ context: { run, signal, onApprovalStateChange: options?.onApprovalStateChange }, request: {
-      remoteName: 'message.send', arguments: approvalArguments({ target, text, prepared }),
+      remoteName: 'message.send', arguments: approvalArguments({ target, text, prepared }), destructive: true,
     } });
     if (!approval.confirmed) return { status: 'declined' };
     if (!canSend()) return { status: 'not_sent' };

@@ -36,9 +36,10 @@ export function McpWidget(props: Omit<ComponentProps<typeof McpWidgetView>, 't'>
 export function Timeline(props: Omit<ComponentProps<typeof TimelineView>, 'formats'>) {
   return <TimelineView {...props} formats={useFormats()} />;
 }
-export function EffectApproval(props: Omit<ComponentProps<typeof EffectApprovalView>, 't' | 'PageDialog' | 'decideEffect'> & { bridge: ViewsBridge }) {
+export function EffectApproval(props: Omit<ComponentProps<typeof EffectApprovalView>, 't' | 'locale' | 'PageDialog' | 'decideEffect'> & { bridge: ViewsBridge }) {
   const { bridge: _bridge, ...view } = props;
-  return <EffectApprovalView {...view} t={useT()} PageDialog={PageDialog} decideEffect={(input) => invoke('view.effectDecision', { type: 'effectDecision', ...input })} />;
+  const { locale, t } = useFormats();
+  return <EffectApprovalView {...view} t={t} locale={locale} PageDialog={PageDialog} decideEffect={(input) => invoke('view.effectDecision', { type: 'effectDecision', ...input })} />;
 }
 export function ImportPage(props: Omit<ComponentProps<typeof ImportPageView>, 't' | 'PageDialog' | 'reviewImport' | 'applyImport'> & { bridge: ViewsBridge }) {
   const { bridge: _bridge, ...view } = props;

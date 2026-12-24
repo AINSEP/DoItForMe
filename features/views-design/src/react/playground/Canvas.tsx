@@ -103,11 +103,12 @@ export function CanvasBoard({ ui, canvas, children, useCanvasCardsHook = useCanv
   useCanvasCardsHook?: typeof useCanvasCards; useCardActionsHook?: typeof useCardActions;
 }) {
   const { t, EmptyState, IconButton } = ui;
-  const { board, failed, place } = useCanvasCardsHook(canvas);
+  const { board, failed, place, retry } = useCanvasCardsHook(canvas);
   const { actions, travel, toasts, saving, saveNotes, closeSave } = useCardActionsHook(ui, canvas, board?.cards ?? [], place);
   const { charts } = ui.useSavedCharts();
   const ref = useRef<HTMLDivElement>(null);
-  if (!board) return failed ? <p role="alert">{t('Could not load the canvas.')}</p> : <p role="status">{t('Loading the canvas…')}</p>;
+  if (!board) return failed ? <><p role="alert">{t('Could not load the canvas.')}</p>
+    <button type="button" className="difm-button" onClick={retry}>{t('Retry')}</button></> : <p role="status">{t('Loading the canvas…')}</p>;
   const { columns, cards } = board;
   return <div className="difm-playground-canvas">
     <div className="difm-canvas-history">

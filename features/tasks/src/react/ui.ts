@@ -67,7 +67,7 @@ export interface TaskUi {
   usePluginText: (catalogs?: PluginCatalogs) => Translate;
   pluginTranslator: (catalogs: PluginCatalogs | undefined, i18n: Pick<I18nContextValue, 'locale' | 't'>) => Translate;
   useTaskQuery: <T>(input: { bridge: OnChanged | undefined; read: () => Promise<T> | undefined }) =>
-    { data: T | undefined; previousData: T | undefined; error: string; refresh: () => void };
+    { data: T | undefined; previousData: T | undefined; error: string; refresh: () => void; retry: () => void };
   useTaskAction: () => { busy: boolean; error: string; run: (input: { work: () => Promise<void> }) => void };
   usePageHash: () => string;
   useNotificationParameter: (input: { key: 'task' | 'run' | 'phoneRun' | 'notification' }) => string | undefined;

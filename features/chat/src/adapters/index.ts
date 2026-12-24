@@ -3,6 +3,7 @@ export { createChatAgUiApprovals, type ChatAgUiApprovals } from './chat-ag-ui-ap
 export { createChatApprovalCards, type ChatApprovalCards } from './chat-approval-cards.js';
 export { projectCredentialCard, describeExpectedChatFailure, describeChatLaunchFailure, type Reply } from './chat-run-projection.js';
 export { engineGoneNotice } from './engine-failure.js';
+export { bindNoticeLanguage } from '../core/limit-notice.js';
 export { streamChatRun } from './chat-run-stream.js';
 export { chatOwner } from './chat-migration.js';
 export { sessionFromEvent, createChatRunStore, type RunLink, type ChatRunStore } from './chat-runs.js';

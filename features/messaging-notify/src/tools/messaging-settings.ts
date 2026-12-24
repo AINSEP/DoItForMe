@@ -38,12 +38,12 @@ export function bindMessagingSettingsCommands({ settings }: ReturnType<typeof st
     command({ id: 'messaging.unpair', input: unpair, output: jsonOutput, description: description.unpair,
       approvalBinding: revisionBinding('1', 'messaging.unpair', unpair, ({ id }) => settings.disconnectRevision(id)),
       risk: 'local-reversible', riskFor: (_, caller) => caller.actor === 'agent' ? 'destructive' : 'local-reversible',
-      approval: ({ id }) => ({ title: 'Remove paired recipient?', detail: id, confirmLabel: 'Unpair' }),
+      approval: ({ id }) => ({ title: 'Remove paired recipient?', detail: settings.label(id), confirmLabel: 'Unpair' }),
       apply: (input, caller) => configure(input, caller.actor) }),
     command({ id: 'messaging.disconnect', input: disconnect, output: jsonOutput, description: description.disconnect,
     approvalBinding: revisionBinding('1', 'messaging.disconnect', disconnect, ({ id }) => settings.disconnectRevision(id)),
       risk: 'local-reversible', riskFor: (_, caller) => caller.actor === 'agent' ? 'destructive' : 'local-reversible',
-      approval: ({ id }) => ({ title: 'Disconnect messaging channel?', detail: id, confirmLabel: 'Disconnect' }),
+      approval: ({ id }) => ({ title: 'Disconnect messaging channel?', detail: settings.label(id), confirmLabel: 'Disconnect' }),
       apply: (input, caller) => configure(input, caller.actor) }),
   ];
 }

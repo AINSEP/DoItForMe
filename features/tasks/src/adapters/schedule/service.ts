@@ -27,6 +27,8 @@ type Ports = {
   engines: () => ScheduleEngine[];
   changed: () => void; report?: ChatFailureReporter;
   createDelivery: () => ScheduleDeliveryPort; deliveryTargets: () => ScheduleContext['deliveryTargets'];
+  /** For approval cards. */
+  channelName?: (id: string) => string | undefined; locale?: () => string;
   readWeb: PublicWeb; feedReader?: PublicWeb;
   background?: { read: () => BackgroundPreferences; save: (input: Pick<BackgroundPreferences, 'keepRunning' | 'startAtLogin'>) => void };
 };
@@ -198,6 +200,8 @@ export type DesktopSchedules = Omit<ReturnType<typeof createScheduler>, 'save' |
     moveToTrash: ScheduleTrashPort['move'];
     report?: ChatFailureReporter;
     deliveryTargets: Ports['deliveryTargets'];
+    channelName?: Ports['channelName'];
+    locale?: Ports['locale'];
     deliveryRevision: ScheduleDeliveryPort['revision'];
     deliveryPreview: ScheduleDeliveryPort['preview'];
     retryDelivery: ScheduleDeliveryPort['retry'];
@@ -249,6 +253,6 @@ export function createDesktopSchedules(ports: Ports): DesktopSchedules {
     return scheduler.pause({ id, paused });
   };
   const history = (input: Parameters<typeof scheduler.history>[0]) => scheduler.history(input).map((run) => ({ ...run, delivery: delivery.status(run) }));
-  return { ...scheduler, ...workspace, ...creation, moveToTrash: trash.move, report: ports.report, save, proposals, recipes, pause, history, deliveryTargets: ports.deliveryTargets,
+  return { ...scheduler, ...workspace, ...creation, moveToTrash: trash.move, report: ports.report, save, proposals, recipes, pause, history, deliveryTargets: ports.deliveryTargets, channelName: ports.channelName, locale: ports.locale,
     retryDelivery: delivery.retry, deliveryRevision: delivery.revision, deliveryPreview: delivery.preview, readFeed: feedWatch.read, primeFeed: feedWatch.prime };
 }

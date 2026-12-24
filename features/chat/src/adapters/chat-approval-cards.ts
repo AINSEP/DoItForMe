@@ -11,6 +11,7 @@ import { buildConfirmationSurface, buildFormSurface, buildOutcomeSurface, toolAp
 import { approvalFormMeta, approvalLifetimeMs, approvalTool, approvalUriPrefix, type ApprovalAnswer, type ApprovalNotice, type ApprovalProposal } from '@difm/contracts';
 import { browserAccessDetail, browserAccessOptions, redactData, type ChatChoice } from '@difm/contracts';
 import type { QuestionForm } from '@jini-ai/chat/core';
+import { approvalWaiting } from './approval-waiting.ts';
 import { approvalKey, chatApprovalGrants } from './chat-approval-grants.js';
 import type { ChatAgUiTurn as Turn } from './chat-ag-ui-turn.ts';
 type ChatAgUiTurn = Pick<Turn, 'approvalOpened' | 'messageId' | 'approvalClosed' | 'terminal' | 'lifetime' | 'owner' | 'threadId' | 'runId' | 'daemonRunId'>;
@@ -194,7 +195,7 @@ async function requestDecision({ turn, proposal, record }: Ask, ports: Ports) {
   const selection = selectionHandler(proposal, turn.threadId, grants);
   const timeout = AbortSignal.timeout(timeoutMs);
   const signal = AbortSignal.any([proposal.signal, turn.lifetime, timeout]);
-  const notice = choiceNotice(turn, signal, pending);
+  const notice = approvalNotice(turn, signal, pending);
   if (!notice) return false;
   const known = grants.decision(turn.threadId, proposal);
   // A recorded false is the owner leaving this exact action unchecked.
@@ -230,7 +231,7 @@ async function confirmApproval({ turn, proposal, record, notice, signal, selecti
       },
     }, { emitSurface: async ({ payload }) => {
       signal.throwIfAborted();
-      if (awaiting(pending, turn.threadId)) throw new Error(t('Another approval is waiting in chat.'));
+      if (awaiting(pending, turn.threadId)) throw approvalWaiting();
       // A restart keeps the card's place in history but cannot revive the held-open call.
       record(notice.cardId, outcome(unavailable));
       pending.set(exchangeId, { ...notice, runId: () => turn.daemonRunId ?? turn.runId, signal, canRemember: Boolean(remember), title: spec.title, selection });
@@ -307,6 +308,11 @@ function awaiting(pending: Ports['pending'], conversationId: string) {
 function choiceNotice(turn: ChatAgUiTurn, signal: AbortSignal, pending: Ports['pending']) {
   if (signal.aborted || turn.terminal || turn.owner !== 'app' || !turn.messageId || awaiting(pending, turn.threadId)) return;
   return { conversationId: turn.threadId, messageId: turn.messageId, cardId: randomUUID() };
+}
+
+function approvalNotice(turn: ChatAgUiTurn, signal: AbortSignal, pending: Ports['pending']) {
+  if (!signal.aborted && awaiting(pending, turn.threadId)) throw approvalWaiting();
+  return choiceNotice(turn, signal, pending);
 }
 
 function submittedChoice(answer: Awaited<ReturnType<typeof askChoice>>, options: boolean, signal: AbortSignal) {

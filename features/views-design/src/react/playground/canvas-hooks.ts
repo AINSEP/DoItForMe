@@ -9,6 +9,7 @@ export type Board = { columns: number; cards: CanvasCard[] };
 export function useCanvasCards(canvas: CanvasCommands) {
   const [board, setBoard] = useState<Board>();
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let current = true;
     let sequence = 0;
@@ -21,10 +22,11 @@ export function useCanvasCards(canvas: CanvasCommands) {
     load();
     const stop = canvas.onChanged({ listener: load });
     return () => { current = false; stop(); };
-  }, [canvas]);
+  }, [canvas, attempt]);
+  const retry = () => { setFailed(false); setAttempt((value) => value + 1); };
   const place = (id: string, next: Place) => setBoard((value) => value &&
     { ...value, cards: value.cards.map((card) => card.id === id ? { ...card, ...next } : card) });
-  return { board, failed, place };
+  return { board, failed, place, retry };
 }
 
 type Mode = 'move' | 'resize';
@@ -79,6 +81,7 @@ export function useToast() {
 export function useChartSearch(canvas: CanvasCommands, query: string, charts?: SavedChart[]) {
   const [found, setFound] = useState<SavedChart[]>();
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const text = query.trim();
   useEffect(() => {
     if (!text) return;
@@ -89,8 +92,9 @@ export function useChartSearch(canvas: CanvasCommands, query: string, charts?: S
       }).catch((error: unknown) => { if (current && error !== undefined) setFailed(true); });
     }, 160);
     return () => { current = false; window.clearTimeout(timer); };
-  }, [canvas, text, charts]);
-  return { charts: text ? found : charts, failed: Boolean(text) && failed };
+  }, [canvas, text, charts, attempt]);
+  const retry = () => { setFailed(false); setFound(undefined); setAttempt((count) => count + 1); };
+  return { charts: text ? found : charts, failed: Boolean(text) && failed, retry };
 }
 
 export type HistoryDirection = 'undo' | 'redo';

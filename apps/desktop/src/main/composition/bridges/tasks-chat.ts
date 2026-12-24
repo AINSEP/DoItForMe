@@ -19,8 +19,8 @@ import { registerAgentPickerCommands } from '@difm/chat/tools';
 import type { ServicePorts } from '../ports.ts';
 import { workspaceFileGrants } from '../../workspace-files.ts';
 
-export function bindTasksChat({ userData, browserUrl, env, registry, ipcMain, publishChange, diagnostics, assertSender, tasks, packages, mcp, ready, selection, inventory, library, notes, navigate, fastApi, db, notifications }:
-  { db: Parameters<typeof bindGoals>[0]['db']; notifications: Parameters<typeof bindGoals>[0]['notifications']; tasks: TaskService; packages: ReturnType<typeof createPluginPackages>; mcp: ReturnType<typeof bindDesktopMcp>; fastApi: FastApiKeys } &
+export function bindTasksChat({ userData, browserUrl, env, registry, ipcMain, publishChange, diagnostics, assertSender, tasks, packages, mcp, ready, selection, inventory, library, notes, navigate, fastApi, db, notifications, locale }:
+  { locale: () => string; db: Parameters<typeof bindGoals>[0]['db']; notifications: Parameters<typeof bindGoals>[0]['notifications']; tasks: TaskService; packages: ReturnType<typeof createPluginPackages>; mcp: ReturnType<typeof bindDesktopMcp>; fastApi: FastApiKeys } &
   Pick<ServicePorts, 'userData' | 'browserUrl' | 'env' | 'ipcMain' | 'publishChange' | 'diagnostics'> & {
     registry: DesktopRegistry; assertSender: (input: { event: IpcMainInvokeEvent }) => void; ready: Parameters<typeof registerTaskRunnerIpc>[0]['ready'];
     selection: ReturnType<typeof createAgentSelectionStore>; inventory: ReturnType<typeof startDesktopInventory>;
@@ -28,7 +28,7 @@ export function bindTasksChat({ userData, browserUrl, env, registry, ipcMain, pu
   }) {
   mountTasks({ ipcMain, assertSender, registry, tasks, navigate, notes });
   const goals = bindGoals({ db, registry, tasks, publishChange, notifications, report: diagnostics?.record });
-  const drainTasks = registerTaskRunnerIpc({ registry, ipcMain, tasks, packages, ready, report: diagnostics?.record, available: inventory.available, selected: selection.readCli, validateSelection: (input) => readAgentSelection({ input }), assertSender, onStart: goals.onStart, afterRun: goals.afterRun, exposeContinue: goals.exposeContinue });
+  const drainTasks = registerTaskRunnerIpc({ registry, ipcMain, tasks, packages, ready, report: diagnostics?.record, available: inventory.available, listAgents: () => inventory.listAgents({ rescan: false }), locale, selected: selection.readCli, validateSelection: (input) => readAgentSelection({ input }), assertSender, onStart: goals.onStart, afterRun: goals.afterRun, exposeContinue: goals.exposeContinue });
   const tracker = bindTrackerImport({ tasks, packages, call: mcp.callPlugin });
   const readTracker = bindTrackerFile<LibraryItem>({ read: library.files.read, find: (input) => visibleItem({ ...input, library: library.library }) });
   registerTaskReferences({ registry, tasks, tracker, readTracker: (reference, { chatScope }) =>

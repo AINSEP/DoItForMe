@@ -6,7 +6,7 @@ export type {
   LibraryRepository, StagedLibraryBlob,
 } from './ports.js';
 
-export type { LibraryFileStore, ReadWord, ScanRaster, ScanSource, ScanVision } from './ports.js';
+export type { LibraryFileStore, LibraryPicture, ReadWord, ScanRaster, ScanSource, ScanVision } from './ports.js';
 export function libraryItem({ library, id }: { library: import('./library.js').Library; id: string }) {
   const item = library.get({ id });
   if (!item) throw new CommandRefusal('INPUT', 'Library item is unavailable.');

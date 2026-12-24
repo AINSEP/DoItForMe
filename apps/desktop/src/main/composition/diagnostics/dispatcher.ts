@@ -1,7 +1,8 @@
 import { measureMainWork, trackMainOperation } from './stall-watchdog.ts';
 import { ToolInputError } from '@jini-ai/core';
 import type { CommandCallerLabels } from '@difm/commands';
-import { runOperation, type DescribedFailure, type ErrorReporter } from '@jini-ai/core/errors/reporter';
+import { NOOP_OPERATION_TRACKER, runOperation, type DescribedFailure, type ErrorReporter } from '@jini-ai/core/errors/reporter';
+import { RequestRefusal } from './catalog.ts';
 import type { ObservabilityPort, OperationTracker } from '@jini-ai/core/contracts/observability';
 
 const dotted = /^[\w-]+(?:\.[\w-]+)+$/u;
@@ -25,9 +26,10 @@ export function refusalMessage({ code, message }: DescribedFailure['error']) {
 
 class DispatchedRefusal extends ToolInputError {
   readonly failure: DescribedFailure;
-  constructor(failure: DescribedFailure) {
+  constructor(failure: DescribedFailure, cause?: unknown) {
     super({ message: refusalMessage(failure.error) });
     this.failure = failure;
+    if (cause !== undefined) this.cause = cause;
   }
 }
 
@@ -37,7 +39,7 @@ export function priorFailure(error: unknown) {
   }
 }
 
-export type OperationDispatcher = <T>(name: string, work: () => T | Promise<T>, caller?: CommandCallerLabels) => Promise<T>;
+export type OperationDispatcher = <T>(name: string, work: () => T | Promise<T>, caller?: CommandCallerLabels, signal?: AbortSignal) => Promise<T>;
 
 /** Caller labels for the local trace store's operation row; the egress reporter drops unapproved attributes. */
 function callerAttributes(caller: CommandCallerLabels | undefined) {
@@ -45,14 +47,20 @@ function callerAttributes(caller: CommandCallerLabels | undefined) {
 }
 
 export function createDispatcher(deps: { reporter: ErrorReporter; observability: ObservabilityPort }, tracker?: (id: string) => OperationTracker | undefined): OperationDispatcher {
-  return async <T>(name: string, work: () => T | Promise<T>, caller?: CommandCallerLabels): Promise<T> => {
+  return async <T>(name: string, work: () => T | Promise<T>, caller?: CommandCallerLabels, signal?: AbortSignal): Promise<T> => {
     const operation = operationName(name);
     const attributes = callerAttributes(caller);
     const parent = caller?.turn && tracker?.(caller.turn);
+    const boundary = { operation, scope: 'difm', step: operation,
+      fallback: { message: `Do It For Me could not complete ${operation}.`, action: 'Retry once. If it still fails, share the error ID.' } };
+    // A cancellation result carries no error, so keep the abort for callers that inspect the cause.
+    let thrown: unknown;
     const execute = () => runOperation({
-      deps, operation, scope: 'difm', step: operation, ...(attributes ? { attributes } : {}),
-      fallback: { message: `Do It For Me could not complete ${operation}.`, action: 'Retry once. If it still fails, share the error ID.' },
-      work: async () => trackMainOperation(operation, () => measureMainWork(operation, work)),
+      deps, ...boundary, ...(attributes ? { attributes } : {}), signal,
+      work: async () => {
+        try { return await trackMainOperation(operation, () => measureMainWork(operation, work)); }
+        catch (error) { thrown = error; throw error; }
+      },
     }, { audience: 'signed-in' });
     const result = await (parent ? parent.run(execute) : execute());
     if (result.ok) return result.value;
@@ -60,7 +68,9 @@ export function createDispatcher(deps: { reporter: ErrorReporter; observability:
       const { failure } = result;
       throw failure.kind === 'refusal' ? new DispatchedRefusal(failure) : new DispatchedFailure(failure);
     }
-    // No settle hook is installed, so runOperation cannot return a cancellation result here.
-    throw new Error('The dispatcher returned an unsupported cancellation result.');
+    // No settle hook is installed, so only the caller's aborted signal leads here. Answer as for any stopped action:
+    // a refusal, with no incident and no error ID. The operation's own tracker has already ended as cancelled.
+    const stopped = deps.reporter.describe({ error: new RequestRefusal('CANCELLED'), ...boundary, tracker: NOOP_OPERATION_TRACKER }, { audience: 'signed-in' });
+    throw new DispatchedRefusal(stopped, thrown);
   };
 }

@@ -14,6 +14,7 @@ import { Glyph, IconButton } from '../shared/IconButton.tsx';
 import { PageHeading, EmptyState } from '../shared/PageLayout.tsx';
 import { WorkspaceConfirmation } from '../shared/WorkspaceDialog.tsx';
 import { copySource, linkHref, notesError, useImageSource, useNotesRead, useRecordId } from '../shared/notes.ts';
+import { usePageTab } from '../hooks/use-page-tab.ts';
 import { useOfficeDrop, FileDropHint, ImportButton } from './office-drop.ts';
 import { useOfficeList, useOpenOffice } from './office-query.ts';
 import { guardClose, keepLeftBody, onLeaveSave } from '../shared/note-saves.ts';
@@ -48,7 +49,7 @@ const notesUi = {
 } satisfies NotesUi;
 
 const officeUi = (library?: LibraryBridge): OfficeUi => ({
-  ...notesUi, runOffice, agentControl, pageTab, describeError, useOpenOffice, FileDropHint, ImportButton,
+  ...notesUi, runOffice, agentControl, pageTab, usePageTab, describeError, useOpenOffice, FileDropHint, ImportButton,
   useOfficeList: (input) => useOfficeList(input, library),
   useOfficeDrop: (input) => useOfficeDrop({ ...input, library }),
 });

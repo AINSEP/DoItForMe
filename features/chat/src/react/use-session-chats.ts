@@ -1,5 +1,6 @@
 import { recordFailureCopy } from './failures.js';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { pruneQueues } from './queue-storage.js';
+import { useCallback, useEffect, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from 'react';
 import type { ChatMessage } from '@jini-ai/chat';
 import type { SessionHistory, RedactDraft } from './chat-actions.js';
 
@@ -13,6 +14,8 @@ interface Session {
   sample?: { id: string; prompt: string };
 }
 
+const loadFailed = 'Could not load your chats.';
+const refreshFailed = 'Could not refresh your chats.';
 const emptyMessages: ChatMessage[] = [];
 const emptySession: Session = { chats: [], activeId: null, transcripts: {} };
 const localChat = (): ChatSummary => ({ id: crypto.randomUUID(), title: null, messageCount: 0 });
@@ -34,30 +37,11 @@ export function sampleStep({ prompt, busy, loading, empty }: { prompt: string; b
   return busy ? 'wait' : 'create';
 }
 
-function useInitialChats({ history }: { history: SessionHistory | undefined }) {
-  const [session, setSession] = useState<Session>(() => {
-    if (history) return emptySession;
-    const chat = localChat();
-    return { ...emptySession, chats: [chat], activeId: chat.id };
-  });
-  const [loading, setLoading] = useState(Boolean(history));
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    if (!history) return;
-    let current = true;
-    async function loadInitial({ store }: { store: SessionHistory }) {
-      const list = await store.list();
-      if (!current) return;
-      const selectedId = sessionStorage.getItem('difm-active-chat');
-      const first = list.find(({ id }) => id === selectedId) ?? list[0] ?? await store.start();
-      const messages = await store.load({ conversationId: first.id });
-      if (current) setSession({ chats: list.length ? list : [first], activeId: first.id, transcripts: { [first.id]: messages } });
-    }
-    void loadInitial({ store: history })
-      .catch((error: unknown) => { if (current) setError(recordFailureCopy(error, 'Could not load your chats.')); })
-      .finally(() => { if (current) setLoading(false); });
-    return () => { current = false; };
-  }, [history]);
+/** Reloads the list whenever the store says it changed. `refreshNow` lets the person ask for the same reload. */
+function useChatRefresh({ history, setSession, setError, refreshNow }: {
+  history: SessionHistory | undefined; refreshNow: RefObject<() => void>;
+  setSession: Dispatch<SetStateAction<Session>>; setError: Dispatch<SetStateAction<string | null>>;
+}) {
   useEffect(() => {
     if (!history?.onChanged) return;
     let current = true;
@@ -66,18 +50,58 @@ function useInitialChats({ history }: { history: SessionHistory | undefined }) {
       const request = ++sequence;
       void history.list().then((chats) => {
         if (!current || request !== sequence) return;
+        pruneQueues(chats);
+        // Only the refresh's own notice goes; a failed rename or open is still true.
+        setError((shown) => shown === refreshFailed ? null : shown);
         setSession((state) => {
           const ids = new Set(chats.map(({ id }) => id));
           const activeId = state.activeId && ids.has(state.activeId) ? state.activeId : null;
           const transcripts = Object.fromEntries(Object.entries(state.transcripts).filter(([id]) => ids.has(id)));
           return { chats, activeId, transcripts };
         });
-      }).catch((error: unknown) => { if (current) setError(recordFailureCopy(error, 'Could not refresh your chats.')); });
+      }).catch((error: unknown) => { if (current) setError(recordFailureCopy(error, refreshFailed)); });
     };
+    refreshNow.current = refresh;
     const off = history.onChanged({ listener: refresh });
     return () => { current = false; off(); };
-  }, [history]);
-  return { session, setSession, loading, setLoading, error, setError };
+  }, [history, setSession, setError, refreshNow]);
+}
+
+function useInitialChats({ history }: { history: SessionHistory | undefined }) {
+  const [session, setSession] = useState<Session>(() => {
+    if (history) return emptySession;
+    const chat = localChat();
+    return { ...emptySession, chats: [chat], activeId: chat.id };
+  });
+  const [loading, setLoading] = useState(Boolean(history));
+  const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const refreshNow = useRef(() => {});
+  useEffect(() => {
+    if (!history) return;
+    let current = true;
+    async function loadInitial({ store }: { store: SessionHistory }) {
+      const list = await store.list();
+      if (!current) return;
+      pruneQueues(list);
+      const selectedId = sessionStorage.getItem('difm-active-chat');
+      const first = list.find(({ id }) => id === selectedId) ?? list[0] ?? await store.start();
+      const messages = await store.load({ conversationId: first.id });
+      if (current) setSession({ chats: list.length ? list : [first], activeId: first.id, transcripts: { [first.id]: messages } });
+    }
+    void loadInitial({ store: history })
+      .catch((error: unknown) => { if (current) setError(recordFailureCopy(error, loadFailed)); })
+      .finally(() => { if (current) setLoading(false); });
+    return () => { current = false; };
+  }, [history, attempt]);
+  useChatRefresh({ history, setSession, setError, refreshNow });
+  // Clearing the notice takes the button away, so one failure can only be retried once at a time.
+  function retryFor(shown: string | null) {
+    if (shown === loadFailed) return () => { setError(null); setLoading(true); setAttempt((value) => value + 1); };
+    if (shown === refreshFailed) return () => { setError(null); refreshNow.current(); };
+    return undefined;
+  }
+  return { session, setSession, loading, setLoading, error, setError, retry: retryFor(error) };
 }
 
 function trashAction({ history, activeId, setSession, change }: {
@@ -93,6 +117,7 @@ function trashAction({ history, activeId, setSession, change }: {
     void change({ work: async () => {
       await remove({ id });
       const chats = await bridge.list();
+      pruneQueues(chats);
       if (id !== activeId) {
         setSession((current) => ({ ...current, chats }));
         return;
@@ -161,5 +186,5 @@ export function useSessionChats({ history, redact }: { history: SessionHistory |
   const sample = state.session.sample;
   const clearSample = () => setSession((current) => current.sample === sample ? { ...current, sample: undefined } : current);
   return { chats, active, transcriptRevision: transcriptRevision ?? 0, sample: sample?.id === activeId ? sample : undefined, clearSample,
-    messages: activeId ? transcripts[activeId] ?? emptyMessages : emptyMessages, setMessages, loading, error, ...actions };
+    messages: activeId ? transcripts[activeId] ?? emptyMessages : emptyMessages, setMessages, loading, error, retry: state.retry, ...actions };
 }

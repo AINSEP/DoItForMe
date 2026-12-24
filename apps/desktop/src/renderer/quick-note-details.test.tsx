@@ -5,7 +5,9 @@ import { act } from 'react';
 import * as React from 'react';
 import type { OfficeUi } from '@difm/notes-office/react';
 import type { Note, NotesOperations } from '@difm/contracts';
+import { useOpenOffice } from './composition/office-query.ts';
 import { useNotesRead } from './shared/notes.ts';
+import { BRIDGE_GLOBAL } from '../contracts/bridge.ts';
 
 const id = '3f0c9a4e-2b1d-4c8e-9a57-6d2f4b1e8c90';
 
@@ -121,4 +123,36 @@ it('keeps a tag the assistant adds while the person types again during a save', 
   assert.equal(tags().value, 'old, first, second');
   await act(async () => save());
   assert.deepEqual(state.saved.at(-1)?.tags, ['old', 'first', 'second', 'assistant']);
+});
+
+it('takes the old note\'s form away while another note opens, so nothing typed there is thrown away', async (test) => {
+  const { window, host, root } = await mount(test);
+  const next = '8a1d2c3b-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
+  const noteFor = (noteId: string) => ({ id: noteId, title: 'Plan', body: '', tags: [noteId === id ? 'first' : 'second'], links: [], revision: 1, updatedAt: 1 }) as Note;
+  let answer = () => {};
+  Object.assign(window, { [BRIDGE_GLOBAL]: { commands: { invoke: async ({ input }: { input: { command: { id: string } } }) => {
+    const noteId = input.command.id;
+    if (noteId === next) await new Promise<void>((resolve) => { answer = resolve; });
+    return { id: noteId, title: 'Plan', quickNote: true };
+  } } } });
+  const notes = { get: async ({ id: noteId }: { id: string }) => noteFor(noteId), links: async () => [], backlinks: async () => [],
+    onChanged: () => () => {} } as unknown as NotesOperations;
+  const ui = { useT: () => (key: string) => key, useNotesRead, useOpenOffice, linkHref: () => '#',
+    IconButton: ({ label, onClick }: { label: string; onClick?: () => void }) => <button type="button" aria-label={label} onClick={onClick} />,
+  } as unknown as OfficeUi;
+  const { loadOfficeFile } = await import('@difm/notes-office/react');
+  const { default: OfficeFileEditor } = await loadOfficeFile();
+  const show = (noteId: string) => act(async () => root.render(<OfficeFileEditor id={noteId} notes={notes} ui={ui} onOpen={() => {}}
+    editor={({ extra }) => <>{extra}</>} />));
+  const openDetails = () => act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Note links and tags"]')!.click());
+  const tags = () => host.querySelector<HTMLInputElement>('form input');
+  await show(id);
+  await openDetails();
+  assert.equal(tags()?.value, 'first');
+  await show(next);
+  // Not compared with null: a failure would print the whole element, which runs out of memory.
+  assert.ok(!tags(), 'the form of the note being left is still on screen');
+  await act(async () => answer());
+  await openDetails();
+  assert.equal(tags()?.value, 'second');
 });

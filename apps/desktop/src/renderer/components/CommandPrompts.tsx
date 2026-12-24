@@ -102,7 +102,7 @@ function DefaultApproval({ proposal, error, pending, answer, browserAccess, setB
   const body = <>
     <p>{t(proposal.description)}</p>
     {!preview && <p>{proposal.command}</p>}
-    <ApprovalDetails proposal={proposal} />
+    <ApprovalDetails proposal={proposal} t={t} />
     {browserAccess && <label>{t('Browser access')}
       <select value={browserAccess} disabled={pending} onChange={(event) => setBrowserAccess(browserAccessInput.parse(event.currentTarget.value))}>
         {browserAccessOptions.map(({ value, label }) => <option key={value} value={value}>{t(label)}</option>)}
@@ -115,7 +115,10 @@ function DefaultApproval({ proposal, error, pending, answer, browserAccess, setB
     onCancel={() => { void answer(false); }} onConfirm={() => answer(true)} body={body} />;
 }
 
-function ApprovalDetails({ proposal }: { proposal: CommandUiState['approvals'][number] }) {
-  const detail = proposal.preview?.detail ?? JSON.stringify(proposal.payload, null, 2);
-  return detail ? <pre className="difm-confirm-detail">{detail}</pre> : null;
+function ApprovalDetails({ proposal, t }: { proposal: CommandUiState['approvals'][number]; t: ReturnType<typeof useT> }) {
+  const preview = proposal.preview;
+  const detail = preview?.detail ?? JSON.stringify(proposal.payload, null, 2);
+  const rows = (preview?.rows ?? []).map(({ label, value, translateValue }) => `${t(label)}: ${translateValue ? t(value) : value}`);
+  const text = [detail, ...rows].filter(Boolean).join('\n');
+  return text ? <pre className="difm-confirm-detail">{text}</pre> : null;
 }

@@ -90,9 +90,13 @@ function trackApproval(proposal: Approval, caller: CommandCaller, request: (revi
 async function reportApproval(approval: Promise<boolean>, caller: CommandCaller, refusal: () => Refusal | undefined) {
   const report = caller.tool?.options?.onApprovalStateChange;
   report?.({ pending: true });
-  let approved = false;
-  try { return approved = await approval; }
-  finally { report?.({ pending: false, decision: approved ? 'approved' : caller.signal?.aborted ? 'abandoned' : refusal() ?? 'declined' }); }
+  // A request that fails, such as one made while another card waits, was never answered.
+  let decision: 'approved' | 'declined' | 'expired' | 'abandoned' = 'abandoned';
+  try {
+    const approved = await approval;
+    decision = approved ? 'approved' : caller.signal?.aborted ? 'abandoned' : refusal() ?? 'declined';
+    return approved;
+  } finally { report?.({ pending: false, decision }); }
 }
 
 function approvalQueue(changed: () => void) {

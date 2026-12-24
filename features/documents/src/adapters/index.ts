@@ -3,4 +3,4 @@ export { openSlideDecks } from './slides/store.js';
 export { createSlideDocuments } from './slides/html.js';
 export { openSlideMarkups } from './slides/markups.js';
 export { readPresentation } from './slides/pptx-import.js';
-export { createPdfPageReader } from './pdf/page-reader.js';
+export { createPdfPageReader, pageImageLongEdge } from './pdf/page-reader.js';

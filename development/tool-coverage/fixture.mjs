@@ -221,7 +221,7 @@ async function runTaskTurn({ page, host, root, input, work }) {
     const task = await invoke('task.create', { ...input, title: 'tool-coverage fixture ' + marker });
     const [run] = await Promise.all([
       invoke('task.run', { id: task.id, agentId: 'claude', browserAccess: 'none' }),
-      approve(['Run task', task.title, 'claude']),
+      approve(['Run task', task.title, 'Claude Code']),
     ]);
     return { task, run };
   } });

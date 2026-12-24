@@ -58,12 +58,12 @@ function PhoneQueueRows({ ui, runs, open, showError }: {
 function ReviewCard({ ui, review, busy, decide }: {
   review: PhoneReview; busy: boolean; decide: (approvalId: string, decision: 'approve' | 'reject') => void;
 } & { ui: TaskUi }) {
-  const { useT } = ui;
-  const t = useT();
+  const { useI18n } = ui;
+  const { t, locale } = useI18n();
   const expiry = new Date(review.expiresAt);
   return <li>
     <strong>{review.server} · {review.tool}</strong>
-    <small>{t('Review')} {review.id} · {review.state} {t('· Expires')} <time dateTime={expiry.toISOString()}>{expiry.toLocaleTimeString()}</time></small>
+    <small>{t('Review')} {review.id} · {review.state} {t('· Expires')} <time dateTime={expiry.toISOString()}>{expiry.toLocaleTimeString(locale)}</time></small>
     <pre>{review.args}</pre>
     {review.state === 'pending' && <div className="difm-page-actions">
       <button type="button" className="difm-button" disabled={busy} onClick={() => decide(review.id, 'reject')}>{t('Deny action')}</button>

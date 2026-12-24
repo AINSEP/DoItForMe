@@ -29,7 +29,7 @@ export type ViewsUi = {
   CanvasEditor: ComponentType<{ bridge: ViewsBridge; view: PersistedView; close: () => void; save: (draft: ViewDraft, revision: number) => Promise<void> }>;
   ViewCanvas: ComponentType<{ bridge: ViewsBridge; view: PersistedView; visible: boolean }>;
   useView(bridge: ViewsBridge, id: string, includeTrash: boolean): {
-    view?: PersistedView; error: string; setView: Dispatch<SetStateAction<PersistedView | undefined>>;
+    view?: PersistedView; error: string; retry: () => void; setView: Dispatch<SetStateAction<PersistedView | undefined>>;
   };
 };
 
@@ -41,11 +41,12 @@ function BackLink({ back, t }: { back?: Section; t: Translate }) {
 
 function ViewWorkspace({ bridge, id, ui, back }: { bridge: ViewsBridge; id: string; ui: ViewsUi; back?: Section }) {
   const { t, PageHeading, CanvasEditor, ViewCanvas, commands } = ui;
-  const { view, error, setView } = ui.useView(bridge, id, true);
+  const { view, error, setView, retry } = ui.useView(bridge, id, true);
   const [editing, edit] = useState(() => new URLSearchParams(location.hash.split('?')[1]).has('edit'));
   const [status, report] = useState('');
   const [working, setWorking] = useState(false);
-  if (error) return <p role="alert">{t(error)}</p>;
+  if (error) return <><p role="alert">{t(error)}</p>
+    <button type="button" className="difm-button" onClick={retry}>{t('Retry')}</button></>;
   if (!view) return <p role="status">{t('Loading view…')}</p>;
   const target = { id, revision: view.revision };
   const disabled = editing || working;
@@ -133,7 +134,9 @@ function NewView({ ui }: { ui: ViewsUi }) {
   </div>;
 }
 
-function SavedViews({ views, error, ui }: { views: ViewSummary[]; error: string; ui: ViewsUi }) {
+type SavedList = { views: ViewSummary[]; error: string; retry?: () => void };
+
+function SavedViews({ views, error, retry, ui }: SavedList & { ui: ViewsUi }) {
   const { t, IconButton, EmptyState, Glyph, commands } = ui;
   const [trashed, setTrashed] = useState<PersistedView>();
   const [status, report] = useState('');
@@ -147,6 +150,7 @@ function SavedViews({ views, error, ui }: { views: ViewSummary[]; error: string;
   };
   return <div className="difm-views-saved">
     {(error || status) && <p role="alert">{t(error || status)}</p>}
+    {error && <button type="button" className="difm-button" onClick={retry}>{t('Retry')}</button>}
     {views.length ? <ul className="difm-view-list">{views.map(({ id, title, pinned, revision }) => <li key={id}>
       <a href={viewHash(id, pinned)}>{title}</a>{pinned && <span className="difm-view-badge">{t('Pinned')}</span>}
       <IconButton className="difm-button is-ghost" icon="delete-bin-line" label={t('Move to Trash')} disabled={busy}
@@ -184,7 +188,7 @@ function ViewSamples({ ui }: { ui: ViewsUi }) {
   </div>;
 }
 
-function ViewsHome({ bridge, saved, ui, hash }: { bridge: ViewsBridge; saved: { views: ViewSummary[]; error: string }; ui: ViewsUi; hash: string }) {
+function ViewsHome({ bridge, saved, ui, hash }: { bridge: ViewsBridge; saved: SavedList; ui: ViewsUi; hash: string }) {
   const { t, PageHeading, TabBar, TabPanel, Glyph } = ui;
   const group = useId();
   const query = new URLSearchParams(hash.split('?')[1]);
@@ -210,7 +214,7 @@ function ViewsHome({ bridge, saved, ui, hash }: { bridge: ViewsBridge; saved: { 
 
 /** Pinned pages render bare; the Views page itself has New | Saved | Samples tabs. */
 export function ViewsPage({ bridge, saved, pinnedId, hash, ui }: {
-  bridge?: ViewsBridge; saved: { views: ViewSummary[]; error: string }; pinnedId?: string; hash: string; ui: ViewsUi;
+  bridge?: ViewsBridge; saved: SavedList; pinnedId?: string; hash: string; ui: ViewsUi;
 }) {
   if (!bridge) return <p role="status">{ui.t('Views are unavailable.')}</p>;
   return pinnedId ? <ViewWorkspace ui={ui} key={pinnedId} bridge={bridge} id={pinnedId} />

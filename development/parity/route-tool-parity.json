@@ -1192,8 +1192,9 @@
       "note": "Local media playback."
     },
     "ipc difm:library:request/preview": {
-      "reason": "transport",
-      "note": "Local media preview."
+      "tools": [
+        "library.look"
+      ]
     },
     "ipc difm:library:request/share": {
       "reason": "human-decision",
@@ -2959,6 +2960,72 @@
         "learning.settings.set"
       ]
     },
+    "route /activity?tab=attempts": {
+      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
+    "route /activity?tab=gaps": {
+      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
+    "route /folders?tab=folders": {
+      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
+    "route /memory?tab=candidates": {
+      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
+    "route /memory?tab=saved": {
+      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
+    "route /office-docs?tab=all": {
+      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
+    "route /office-docs?tab=recent": {
+      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
+    "route /office-docs?tab=trash": {
+      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
+    "route /office-sheets?tab=all": {
+      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
+    "route /office-sheets?tab=recent": {
+      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
+    "route /office-sheets?tab=trash": {
+      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
     "route /learning?tab=feed": {
       "note": "Switches tabs on the workspace page already open for this chat turn.",
       "tools": [
@@ -2966,6 +3033,12 @@
       ]
     },
     "route /learning?tab=needs-review": {
+      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
+    "route /learning?tab=tidy-up": {
       "note": "Switches tabs on the workspace page already open for this chat turn.",
       "tools": [
         "workspace_select_section"
@@ -3414,6 +3487,12 @@
         "plugin.load"
       ],
       "note": "Read the browser selected for the turn and why, check AINSEP and read its installation guide, check the DIFM Chrome extension share, change the Claude Code Chrome preference, and manage permissions."
+    },
+    "route /settings?tab=execution-byok": {
+      "note": "Shows the BYOK side of the AI agent tab already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
     },
     "route /settings?tab=execution": {
       "note": "Inspect local CLI installation and sign-in, rescan PATH, select a chat engine, and request the same one-time approval as the first Gemini chat. Use published page controls for mode selection or CLI help and ui.open_keys to open private key entry.",

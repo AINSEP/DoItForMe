@@ -25,9 +25,11 @@ export type AdminUi = {
   WorkspaceModal: ComponentType<Children & { title: string; size?: 'large' | 'wide'; onClose: () => void }>;
   VaultSecretInput: ComponentType<ComponentPropsWithRef<'input'> & { label: string; toggleLabels: { show: string; hide: string } }>;
   ApiKeysDialog: ComponentType<{ bridge: ApiKeysBridge; openLink?: AdminUi['openLink']; close: () => void; managed: () => void; saved: () => void }>;
+  usePageTab: (input: { route: string; ids: readonly string[]; fallback: string }) => { tab: string; onTabChange: (id: string) => void };
   InlinePageTabs: ComponentType<{
     route: string; label: string; tabs: readonly [SettingsDialogTab, ...SettingsDialogTab[]];
     groups?: readonly { label: string; ids: readonly string[] }[];
+    aliases?: Readonly<Record<string, string>>;
   }>;
   locales: Readonly<{ en: string; es: string }>;
   themeModes: readonly ('system' | 'light' | 'dark')[];

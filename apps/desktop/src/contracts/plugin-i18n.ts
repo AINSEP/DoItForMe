@@ -1,1 +1,1 @@
-export { pluginCatalogs, type PluginCatalogs } from '@difm/contracts';
+export { pluginCatalogs, pluginMessage, type PluginCatalogs } from '@difm/contracts';

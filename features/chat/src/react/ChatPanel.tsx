@@ -82,9 +82,12 @@ function agentRunContext({ selection, origin }: ChatPaneRunContextInput, read: (
   return { model: selection.model, reasoning: selection.reasoning, ...read(), origin };
 }
 
-function ChatNotices({ notices, ui }: { notices: (string | null)[]; ui: Pick<PanelRoom, 'useT'> }) {
+export function ChatNotices({ notices, retry, ui }: { notices: (string | null)[]; retry?: () => void; ui: Pick<PanelRoom, 'useT'> }) {
   const t = ui.useT();
-  return notices.filter((notice): notice is string => Boolean(notice)).map((notice) => <p key={notice} className="difm-chat-note" role="status">{t(notice)}</p>);
+  return <>
+    {notices.filter((notice): notice is string => Boolean(notice)).map((notice) => <p key={notice} className="difm-chat-note" role="status">{t(notice)}</p>)}
+    {retry && <button type="button" className="difm-button" onClick={retry}>{t('Retry')}</button>}
+  </>;
 }
 
 function translatedDiscovery(t: ReturnType<typeof useT>) {
@@ -175,7 +178,7 @@ function AssistantPane<B extends ChatBridge, R>({ ui, useDiscovery, useCompose, 
         <ChatTurnStatus ui={ui} transport={transport} busy={busy} messages={session.messages} />
         {ui.ChatMemoryReceipt && <ui.ChatMemoryReceipt messages={session.messages} />}
         <ui.ChatQueueFooter busy={busy} />
-        <ChatNotices ui={ui} notices={[reviewError, inventory.error, session.error, picker.saveError ? t('Could not save your agent selection.') : null]} />
+        <ChatNotices ui={ui} retry={session.retry} notices={[reviewError, inventory.error, session.error, picker.saveError ? t('Could not save your agent selection.') : null]} />
       </div>}
     />
     <ChatReferences open={referencesOpen} files={files} conversationId={conversationId} close={closeReferences} Picker={ui.ChatReferencePicker} />
@@ -257,7 +260,7 @@ function waitingForChat({ header, meeting, session, selection, t, ui }: { ui: Pi
 }) {
   return <>{header}<div className="difm-chat-notices">
     {meeting?.indicator}{meeting?.message}
-    <ChatNotices ui={ui} notices={[session.error, session.loading ? t('Loading chats…') : null,
+    <ChatNotices ui={ui} retry={session.retry} notices={[session.error, session.loading ? t('Loading chats…') : null,
       !selection ? t('Loading agent selection…') : null]} />
   </div></>;
 }

@@ -122,7 +122,8 @@ it('retries skill history that failed to load', async (test) => {
 });
 
 it('shares a learned skill as a file from its history, and links to it', async (test) => {
-  const ui = { useT: () => translate, WorkspaceDialog: ({ children }: { children: ReactNode }) => <div>{children}</div> };
+  const ui = { useT: () => translate, useI18n: () => ({ t: translate, locale: 'en-US' }),
+    WorkspaceDialog: ({ children }: { children: ReactNode }) => <div>{children}</div> };
   const sent: unknown[] = [];
   const history = { skill: { key: 'learned:weekly-review', name: 'weekly-review', versionId: 'one', archived: false, useCount: 0 },
     versions: [{ id: 'one', version: 1, createdAt: 0 }], content: 'Steps.' };

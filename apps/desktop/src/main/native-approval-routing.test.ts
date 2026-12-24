@@ -3,6 +3,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { setImmediate as tick } from 'node:timers/promises';
 import { ChatSession, createChatAgUiApprovals } from '@difm/chat/adapters';
+import { CommandRefusal } from '@difm/commands';
 import type { ApprovalProposal } from '@difm/contracts';
 import type { BrowserWindow, Dialog } from 'electron';
 import { bindActionModeStore, bindActionRouter } from './composition/bridges/extensions-adapters.ts';
@@ -18,6 +19,8 @@ function fixture() {
   const approveActive = (proposal: ApprovalProposal) => {
     if (answer === undefined) return undefined;
     cards.push(proposal);
+    // Like the real card, a refusal is reported as well as answered.
+    if (!answer) proposal.refused?.('declined');
     return Promise.resolve(answer);
   };
   const dialog: Pick<Dialog, 'showMessageBox'> = {
@@ -90,11 +93,13 @@ test('external MCP routes scoped and unscoped reviews to chat cards when attache
       assert.equal(daemonRunId, 'chat-run');
       assert.equal(proposal?.descriptor.id, 'create_event');
       ownedReviews++;
+      // The chat card reports its own refusal.
+      proposal?.refused?.('declined');
       return Promise.resolve(false);
     },
   })({ label: 'Calendar', confirmation: 'Create an event?' });
   const request = { context: { signal }, request: { remoteName: 'create_event', arguments: {} } };
-  const declined = { confirmed: false, result: { cancelled: true } };
+  const declined = { confirmed: false, result: { cancelled: true, reason: 'declined' } };
   assert.deepEqual(await confirm({ ...request, context: { signal, run: { id: 'chat-run' } } }), declined);
   assert.equal(ownedReviews, 1);
   assert.deepEqual(await confirm(request), declined);
@@ -155,4 +160,12 @@ test('an unscoped approval is attached to the live app chat card and stops with 
     detach();
     await session.stop(address);
   }
+});
+
+test('sharing a tab behind another card shares nothing, and other failures are not hidden', async () => {
+  const { ports, signal } = fixture();
+  const request = { origin: 'https://example.com', signal };
+  const share = (failure: Error) => approveShare({ ...ports, approveActive: () => Promise.reject(failure) })(request);
+  assert.equal(await share(new CommandRefusal('BUSY', 'Another approval is still waiting.')), false);
+  await assert.rejects(share(new Error('The card could not be drawn.')), /could not be drawn/u);
 });

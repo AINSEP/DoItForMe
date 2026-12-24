@@ -13,6 +13,7 @@ import { transcriptionCommands, visibleItem, type TranscriptionInput } from '@di
 type Ports = Pick<DesktopLibrary, 'library' | 'files'> & { packages: PluginPackages;
   credentials: PluginToolCredentials; fetch?: typeof globalThis.fetch;
   fixture?: (signal: AbortSignal) => Promise<unknown>;
+  locale: () => string;
 };
 const fixtureInfo = { id: 'eval-speech', name: 'Eval Speech', maxBytes: 8 * 1024 * 1024,
   origin: 'https://speech.eval.invalid', credentialTarget: 'eval-only', connected: true };

@@ -86,8 +86,8 @@ export function SkillReviewDialog({ useSkillsQueryHook = useSkillsQuery, ui, use
 function VersionFields({ ui, history, selected, choose, busy }: {
   history: SkillHistory; selected: string; choose: (id: string) => void; busy: boolean;
 } & { ui: ExtensionUi }) {
-  const { useT } = ui;
-  const t = useT();
+  const { useI18n } = ui;
+  const { t, locale } = useI18n();
   const { skill, versions } = history;
   return <label>{t('Version')}<select value={selected || skill.versionId} disabled={busy} onChange={(event) => choose(event.target.value)}>
     {versions.map(({ id, version, createdAt, restoredFrom }) => <option key={id} value={id}>
@@ -95,7 +95,7 @@ function VersionFields({ ui, history, selected, choose, busy }: {
         t('Version {version}', { version }),
         id === skill.versionId && t('Current'),
         restoredFrom && t('Rolled back from version {version}', { version: restoredFrom }),
-        new Date(createdAt).toLocaleString(),
+        new Date(createdAt).toLocaleString(locale),
       ].filter(Boolean).join(' · ')}
     </option>)}
   </select></label>;
@@ -124,8 +124,8 @@ function HistoryContent({ ui, history, selected, choose, action, close, current,
   history: SkillHistory; selected: string; choose: (id: string) => void; action: ReturnType<typeof useSkillAction>;
   close: () => void; current: boolean; share: ReactNode;
 } & { ui: ExtensionUi }) {
-  const { useT } = ui;
-  const t = useT();
+  const { useI18n } = ui;
+  const { t, locale } = useI18n();
   const { skill } = history;
   const { busy, apply } = action;
   const { key, archived, useCount, lastUsedAt, versionId: expectedVersionId } = skill;
@@ -133,7 +133,7 @@ function HistoryContent({ ui, history, selected, choose, action, close, current,
   const usage = `${useCount} ${t(useCount === 1 ? 'use' : 'uses')}`;
   return <>
     <p>{archived ? t('Archived') : t('Active')} · {usage}
-      {lastUsedAt && t(' · Last used {v1}', { v1: new Date(lastUsedAt).toLocaleString() })}</p>
+      {lastUsedAt && t(' · Last used {v1}', { v1: new Date(lastUsedAt).toLocaleString(locale) })}</p>
     <VersionFields ui={ui} history={history} selected={selected} choose={choose} busy={busy} />
     {current ? <pre className="difm-skill-diff" aria-label={t('SKILL.md')} tabIndex={0}>{history.content}</pre>
       : <p role="status">{t('Loading version…')}</p>}

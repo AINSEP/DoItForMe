@@ -139,6 +139,7 @@ const desktopKeywords = { get_page_context: 'current workspace route tab visible
   'pdf.add_fields': 'add place several recurring signature initials date fields on every page',
   'pdf.find_text': 'PDF layout bounds position coordinates find text OCR scanned underscore blank signature rule line anchors',
   'pdf.page_image': 'look see view picture image screenshot PDF page scan read visually',
+  'library.look': 'look see view picture image photo screenshot drawing saved Library file what is in it visually',
   'pdf.rotate_pages': 'rotate turn PDF pages sideways upside down clockwise',
   'pdf.reorder_pages': 'reorder move rearrange sort PDF pages order front back swap',
   'pdf.signing_state': 'read review signing draft fields PDF IDs revision signer names completion AcroForm widgets',

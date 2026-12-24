@@ -43,14 +43,14 @@ function DependencyPicker({ ui, bridge, taskId, value, onPick, id }: Pick<FieldP
   const excludeIds = useMemo(() => [...(taskId ? [taskId] : []), ...value.map(({ id }) => id)], [taskId, value]);
   const read = useCallback(() => bridge.list({ query: query.trim(), excludeIds, limit: pageSize + 1, offset, sort: 'title' }),
     [bridge, excludeIds, offset, query]);
-  const { data, error } = useTaskQuery({ bridge, read });
+  const { data, error, retry } = useTaskQuery({ bridge, read });
   const matches = data?.slice(0, pageSize);
   const focusSearch = useCallback((input: HTMLInputElement | null) => { input?.focus(); }, []);
   return <div id={id} className="difm-task-dependency-picker">
     <input ref={focusSearch} type="search" aria-label={t(copy.search)} placeholder={t(copy.search)} maxLength={120}
       value={query} onChange={(event) => { setQuery(event.target.value); setOffset(0); }}
       onKeyDown={(event) => { if (event.key === 'Enter') event.preventDefault(); }} />
-    {error && <p role="alert">{t(copy.loadError)}</p>}
+    {error && <><p role="alert">{t(copy.loadError)}</p><button type="button" className="difm-button" onClick={retry}>{t('Retry')}</button></>}
     {matches?.length === 0 && <p role="status">{t(copy.noMatches)}</p>}
     {!!matches?.length && <div className="difm-task-dependency-options">
       {matches.map((task) => <PopoverItem key={task.id} label={task.title} hint={dependencyLabel(task)} title={task.title + ' · ' + task.id}

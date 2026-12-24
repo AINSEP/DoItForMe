@@ -133,5 +133,10 @@
     "file": "features/library-media/src/react/files/FilesPage.tsx",
     "from": "rows are virtual, so a half-typed name and a running save are held here.",
     "to": "rows are virtual, so a half-typed name and a running save are held outside them."
+  },
+  {
+    "file": "apps/desktop/src/main/composition/diagnostics/dispatcher.ts",
+    "from": "no settle hook is installed, so runoperation cannot return a cancellation result here.",
+    "to": "no settle hook is installed, so only the caller's aborted signal leads here. answer as for any stopped action: a refusal, with no incident and no error id. the operation's own tracker has already ended as cancelled."
   }
 ]

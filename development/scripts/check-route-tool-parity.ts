@@ -7,6 +7,7 @@ import { z } from 'zod';
 
 import { dialogKeys, dialogSources } from './dialog-inventory.ts';
 import { analyzeContracts, walk } from './parity-inventory.ts';
+import { guidePageProblems } from './guide-pages.ts';
 import { legacyAliases } from '../../apps/desktop/src/main/commands/aliases.ts';
 import { registerDeckCommands, registerSlideReview } from '../../features/documents/src/tools/index.ts';
 
@@ -196,6 +197,11 @@ for (const file of globSync('plugins/agent/difm-playbook/skills/difm-playbook/re
     console.error(`UI-only command in the assistant playbook: ${name} (${file})`);
     problems++;
   }
+}
+for (const problem of guidePageProblems({ routes: rendererRoutes(),
+  pages: globSync('plugins/agent/difm-playbook/skills/difm-playbook/references/*.json', { cwd: root }).map((file) => path.basename(file, '.json')) })) {
+  console.error(problem);
+  problems++;
 }
 console.log(`${live.size} routes, IPC actions and dialogs, ${problems} classification errors. (${commands.size} visible command/bridge IDs, ${hidden.size} UI-only IDs inventoried.)`);
 process.exitCode = problems ? 1 : 0;
