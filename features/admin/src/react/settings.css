@@ -24,7 +24,9 @@
   display: flex; flex-direction: column; gap: var(--jini-space-3);
   background: var(--jini-control-bg); border-color: var(--jini-panel-border);
 }
-.difm-cli-identity { display: flex; align-items: center; gap: var(--jini-space-3); }
+.difm-cli-card[data-selected] { border-color: var(--jini-accent); box-shadow: inset 0 0 0 var(--jini-border-width) var(--jini-accent); }
+.difm-cli-identity { display: flex; align-items: flex-start; gap: var(--jini-space-3); }
+.difm-cli-identity > div { min-inline-size: 0; }
 .difm-cli-identity h3 { margin: 0 0 var(--jini-space-1); font: var(--card-title); }
 .difm-cli-logo {
   display: grid; place-items: center; flex: none; inline-size: var(--jini-space-8); block-size: var(--jini-space-8);
@@ -39,18 +41,20 @@
 }
 .difm-cli-badge[data-status='ok'] { background: var(--jini-success-bg); color: var(--jini-text); }
 .difm-cli-badge[data-status='missing'] { background: var(--jini-warning-bg); color: var(--jini-text); }
-.difm-cli-executable { color: var(--jini-text-muted); font: var(--font-code); overflow-wrap: anywhere; }
+/* A long path stays one line; its tooltip has the rest. */
+.difm-cli-executable { color: var(--jini-text-muted); font: var(--font-code); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .difm-cli-tools { padding-block-start: var(--jini-space-3); border-block-start: var(--jini-border-width) solid var(--jini-panel-border); }
 .difm-cli-tools > div, .difm-cli-badges { display: flex; flex-wrap: wrap; align-items: center; gap: var(--jini-space-1) var(--jini-space-2); }
 .difm-cli-tools > div, .difm-cli-tools p, .difm-cli-action p, .difm-cli-feedback { font-size: var(--jini-font-size-sm); }
 .difm-cli-tools p, .difm-cli-action p { margin: var(--jini-space-2) 0 0; color: var(--jini-text-muted); }
-.difm-cli-action { margin-block-start: auto; }
+.difm-cli-action { margin-block-start: auto; padding-block-start: var(--jini-space-3); border-block-start: var(--jini-border-width) solid var(--jini-panel-border); }
 .difm-cli-feedback:empty { display: none; }
 .difm-cli-feedback p { margin: 0; color: var(--jini-text-muted); }
 .difm-byok-panel > :is(ul, p) { margin: 0; }
 .difm-byok-panel > a { justify-self: start; }
 
-@container (min-width: 63rem) {
+/* Three engines: one row when they fit, one column when not, so none is left alone on a row. */
+@container (min-width: 36rem) {
   .difm-cli-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 

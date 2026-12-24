@@ -91,6 +91,13 @@ const geminiDetails = {
   unreadable: 'Could not read Antigravity tool settings.',
   'setup-required': 'One-time setup for the Antigravity CLI.',
 } as const;
+// What to do next, in the app's own words: errors and other programs' settings are never shown.
+const geminiAdvice = {
+  setupFailed: 'Check that Antigravity can save its settings, then select Set up again.',
+  conflict: 'Open Antigravity, turn off its other tool servers and hooks, then come back here.',
+  unreadable: 'Open Antigravity’s settings and repair or reset them, then select Rescan PATH.',
+  permissions: 'Open Antigravity’s settings, make that change, then come back here.',
+} as const;
 const geminiLabels = {
   ready: 'Connected', 'setup-required': 'Setup required', conflict: 'Not connected', permissions: 'Not connected', unreadable: 'Not connected',
 } as const;
@@ -101,13 +108,21 @@ function geminiLabel({ busy, failed, status }: GeminiTools) {
   return failed ? 'Not connected' : 'Checking…';
 }
 
+function geminiNextStep({ failed, status }: GeminiTools) {
+  if (failed) return geminiAdvice.setupFailed;
+  const state = status?.state;
+  return state === 'conflict' || state === 'unreadable' || state === 'permissions' ? geminiAdvice[state] : undefined;
+}
+
 function GeminiStatus({ tools, ui }: { tools: GeminiTools; ui: AgentSettingsUi }) {
   const t = ui.useT();
   const state = tools.status?.state;
   const detail = tools.failed ? 'Gemini tools were not connected.' : state && state !== 'ready' ? geminiDetails[state] : undefined;
+  const advice = geminiNextStep(tools);
   return <div className="difm-cli-tools" role="status">
     <div><strong>{t('Gemini app tools')}</strong><span className="difm-cli-badge" data-status={state === 'ready' ? 'ok' : 'unknown'}>{t(geminiLabel(tools))}</span></div>
     {detail && <p>{t(detail)}</p>}
+    {advice && <p>{t(advice)}</p>}
   </div>;
 }
 
@@ -161,7 +176,7 @@ function CliCard(props: CliCardProps) {
   const status = cliStatus(props);
   const installed = status !== 'checking' && isInstalled(props);
   const executable = detected?.version || probe?.launchPath || engine.command;
-  return <article className="difm-card difm-cli-card">
+  return <article className="difm-card difm-cli-card" data-selected={selected || undefined}>
     <div className="difm-cli-identity">
       <span className="difm-cli-logo"><AgentIcon id={engine.id} size={22} /></span>
       <div><h3>{engine.name}</h3><div className="difm-cli-badges">
@@ -169,7 +184,7 @@ function CliCard(props: CliCardProps) {
         {detected?.supportsTools === false && <span className="difm-cli-badge">{t('No tools')}</span>}
       </div></div>
     </div>
-    <code className="difm-cli-executable">{executable}</code>
+    <code className="difm-cli-executable" title={executable}>{executable}</code>
     {tools && <GeminiStatus ui={ui} tools={tools} />}
     <CliAction {...{ engine, status, installed, selected, choose, tools, ui }} />
   </article>;

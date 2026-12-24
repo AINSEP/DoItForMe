@@ -29,10 +29,10 @@ const withEngineAdapters: BundledEngineLoader = async ({ bindings, bundledDir, u
     import(pathToFileURL(join(adapters, 'native-session.mjs')).href) as Promise<{ bindAntigravityResume: (input: RuntimeBindings) => RuntimeBindings }>,
     import(pathToFileURL(join(adapters, 'workspace-tools.mjs')).href) as Promise<{ bindAntigravityTools: (input: {
       home: string; setupHint: string; launch: McpLaunchSpec; files: typeof files; bindings: RuntimeBindings; mcpInstaller: typeof mcpInstaller;
-    }) => GeminiTools }>,
+    }) => GeminiTools & { bindBridge: (target: RuntimeBindings) => RuntimeBindings } }>,
   ]);
-  return { bindings: agy.bindAntigravityResume(bindings),
-    geminiTools: tools.bindAntigravityTools({ home: homedir(), setupHint: geminiToolsEvalSetupHint, launch: bridgeLaunch(env), files, bindings, mcpInstaller }) };
+  const geminiTools = tools.bindAntigravityTools({ home: homedir(), setupHint: geminiToolsEvalSetupHint, launch: bridgeLaunch(env), files, bindings, mcpInstaller });
+  return { bindings: geminiTools.bindBridge(agy.bindAntigravityResume(bindings)), geminiTools };
 };
 
 export const createDesktopAgentRuntime = (input: Omit<Parameters<typeof createRuntime>[0], 'usesScopedChatMcp' | 'loadEngines'>, options?: Parameters<typeof createRuntime>[1]) =>

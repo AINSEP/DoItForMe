@@ -9,8 +9,9 @@ type Strategies = ReturnType<Bindings['strategies']['for']>;
 type PrepareBridge = Parameters<NonNullable<Strategies['mcpBridge']>['prepare']>[0];
 type Files = Pick<PrepareBridge, 'fileLock' | 'writer'>;
 const agentId = 'antigravity';
-const serverName = 'jini';
-const permission = 'mcp(jini/*)';
+// `jini` is Jini's usual name; `difm` is ours for when another program already holds it.
+const serverNames = ['jini', 'difm'] as const;
+type ServerName = typeof serverNames[number];
 type RecordValue = Record<string, unknown>;
 
 function record(value: unknown): RecordValue {
@@ -70,6 +71,34 @@ async function hasForeignChildren(directory: string) {
   return false;
 }
 
+const bridgeScript = /mcp[\\/]dist[\\/]bin[\\/]serve\.js$/u;
+const appFolder = /do ?it ?for ?me|difm/iu;
+
+/** This app's own entry, perhaps from an earlier install path. Another Jini app's bridge is not ours. */
+function ownEntry(entry: unknown, script: string | undefined) {
+  if (!entry || typeof entry !== 'object') return false;
+  const { args } = entry as { args?: unknown };
+  return Array.isArray(args) && args.some((part) => typeof part === 'string' &&
+    (part === script || (bridgeScript.test(part) && appFolder.test(part))));
+}
+
+/** The name holding our entry, else the first free one. Another program's entry is never taken. */
+function pickName(config: RecordValue, script: string | undefined): ServerName | undefined {
+  const servers = config.mcpServers === undefined ? {} : record(config.mcpServers);
+  return serverNames.find((name) => ownEntry(servers[name], script)) ?? serverNames.find((name) => !Object.hasOwn(servers, name));
+}
+
+/** Jini grants agy the `jini` server before each run; the grant has to name the server we installed. */
+function bindOwnServerName(bindings: Bindings, ownName: () => Promise<ServerName>): Bindings {
+  const { strategies } = bindings;
+  return { ...bindings, strategies: { ...strategies, for: (input) => {
+    const found = strategies.for(input);
+    const bridge = found.mcpBridge;
+    if (input.def.id !== agentId || !bridge) return found;
+    return { ...found, mcpBridge: { ...bridge, prepare: async (required) => bridge.prepare({ ...required, serverName: await ownName() }) } };
+  } } };
+}
+
 type ToolState = 'ready' | 'setup-required' | 'conflict' | 'permissions' | 'unreadable';
 
 const refusals = {
@@ -91,31 +120,41 @@ export function bindAntigravityTools({ home, launch, files, bindings, mcpInstall
   mcpInstaller: { installOwnedJsonAgent: typeof installOwnedJsonAgent; planAgentInstall: typeof planAgentInstall };
 }) {
   const { installOwnedJsonAgent, planAgentInstall } = mcpInstaller;
-  const ctx = { home, platform: process.platform, serverName };
-  const plan = planAgentInstall({ slug: agentId, spec: launch, ctx });
-  if (plan.kind !== 'json') throw new Error('Gemini requires a persistent JSON bridge.');
+  const planFor = (serverName: ServerName) => {
+    const ctx = { home, platform: process.platform, serverName };
+    const plan = planAgentInstall({ slug: agentId, spec: launch, ctx });
+    if (plan.kind !== 'json') throw new Error('Gemini requires a persistent JSON bridge.');
+    return { ctx, plan };
+  };
+  const configPath = planFor('jini').plan.configPath;
   const settingsPath = join(home, '.gemini', 'antigravity-cli', 'settings.json');
+  const script = launch.args[0];
+  const ownName = async () => pickName(await readConfig(configPath), script) ?? 'difm';
+  const childState = async (config: RecordValue, serverName: ServerName, workspace?: string) => {
+    if (hasForeignServer(config, serverName) || await hasForeignChildren(dirname(configPath)) ||
+        await hasForeignChildren(dirname(settingsPath))) return 'conflict' as const;
+    if (!workspace) return undefined;
+    for (const folder of ['.agents', '.agent', '_agents', '_agent']) {
+      const directory = join(workspace, folder);
+      if (await hasForeignChildren(directory) || hasForeignServer(await readConfig(join(directory, 'mcp_config.json')))) return 'conflict' as const;
+    }
+  };
+  const readState = async (workspace?: string): Promise<ToolState> => {
+    const config = await readConfig(configPath);
+    const serverName = pickName(config, script);
+    if (!serverName) return 'conflict';
+    const configured = isDeepStrictEqual((config.mcpServers === undefined ? {} : record(config.mcpServers))[serverName], planFor(serverName).plan.entry);
+    const settings = await readConfig(settingsPath);
+    const allow = settings.permissions === undefined ? undefined : record(settings.permissions).allow;
+    if (allow !== undefined && !Array.isArray(allow)) return 'unreadable';
+    // The static entry can be installed without exposing a key, even when other servers exist.
+    // Child isolation is required only before a bridged launch.
+    if (!configured || !allow?.includes(`mcp(${serverName}/*)`)) return 'setup-required';
+    return await childState(config, serverName, workspace) ?? (canLaunchCommands(settings, allow) ? 'permissions' : 'ready');
+  };
   const status = async (workspace?: string) => {
-    try {
-      const config = await readConfig(plan.configPath);
-      const configured = isDeepStrictEqual((config.mcpServers === undefined ? {} : record(config.mcpServers))[serverName], plan.entry);
-      const settings = await readConfig(settingsPath);
-      const allow = settings.permissions === undefined ? undefined : record(settings.permissions).allow;
-      if (allow !== undefined && !Array.isArray(allow)) return 'unreadable' as const;
-      // The static entry can be installed without exposing a key, even when other servers exist.
-      // Child isolation is required only before a bridged launch.
-      if (!configured || !allow?.includes(permission)) return 'setup-required' as const;
-      if (hasForeignServer(config, serverName) || await hasForeignChildren(dirname(plan.configPath)) ||
-          await hasForeignChildren(dirname(settingsPath))) return 'conflict' as const;
-      if (workspace) {
-        for (const folder of ['.agents', '.agent', '_agents', '_agent']) {
-          const directory = join(workspace, folder);
-          if (await hasForeignChildren(directory) || hasForeignServer(await readConfig(join(directory, 'mcp_config.json')))) return 'conflict' as const;
-        }
-      }
-      if (canLaunchCommands(settings, allow)) return 'permissions' as const;
-      return 'ready' as const;
-    } catch { return 'unreadable' as const; }
+    try { return await readState(workspace); }
+    catch { return 'unreadable' as const; }
   };
   const setup = async () => {
     const current = await status();
@@ -123,10 +162,12 @@ export function bindAntigravityTools({ home, launch, files, bindings, mcpInstall
     const def = bindings.defs.get({ id: agentId });
     const bridge = def && bindings.strategies.for({ def }).mcpBridge;
     if (def?.externalMcpInjection !== 'env-passthrough' || !bridge) throw new Error('This version of Jini cannot prepare the Gemini bridge.');
-    await installOwnedJsonAgent({ agentId, allowed: true, files, spec: launch, ctx });
+    const serverName = await ownName();
+    await installOwnedJsonAgent({ agentId, allowed: true, files, spec: launch, ctx: planFor(serverName).ctx });
     // Jini also grants just this server for headless agy. Do it during approved setup only.
     await bridge.prepare({ delivery: { kind: 'env-passthrough' }, serverName, ...files });
     return status();
   };
-  return { status, setup, requireReady: (state: ToolState, evaluation: boolean) => requireReady(state, evaluation, setupHint) };
+  return { status, setup, requireReady: (state: ToolState, evaluation: boolean) => requireReady(state, evaluation, setupHint),
+    bindBridge: (target: Bindings) => bindOwnServerName(target, ownName) };
 }
