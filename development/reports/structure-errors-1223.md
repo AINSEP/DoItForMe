@@ -93,3 +93,65 @@ The five calendar imports from the desktop calendar-ui.ts module are in calendar
 | Renderer layout and notification runs with the renderer test loader | ui-leftovers.test.tsx passed all 5 cases with the repository JSX test settings. page-layout.test.ts could not load the editor’s generated CSS. Auto-review denied the attempted build command because it included the excluded editor package and its style-copy script. |
 
 The full test suite, the built-web-host skill and schedule delivery coverage files, AI evals, scripted journeys, desktop packaging and real account runs were outside the completed checks. The focused results establish static boundaries, deterministic time-zone filtering, saved-notes compatibility and the exercised command and approval paths. An installed desktop run is needed to verify the actual sidebar and canvas appearance, full approval and filesystem behavior across platforms, and delivery to real notification channels.
+
+## Second pass
+
+Run where the full test suite works. origin/main was at **1bea7d5f** at the start and at the finish, and was already in the branch both times, so no merge commit was needed.
+
+### Fixes
+
+All six review items were checked against the code first.
+
+| Item | Result |
+| --- | --- |
+| 1. Lost clean wording | True. **6c955243**: `operationError` removes an optional `[DIFM_INPUT]` and `Cannot run operation <id>.` before matching raw text. Other codes, and `[DIFM_INPUT]` without that phrase, are unchanged. The remaining `packageError` uses moved to `operationError` with the same fallback, and `packageError` is gone. |
+| 2. Other replaced helpers | No other loss found. No commit. |
+| 3. Approval catch | True. **5b07d419**, then **2ccb3d0e**: the catch reports through `reportRendererFailure`, which logs no error text, and shows the fixed sentence. The sentence has to be a named constant: the error guard rejects it written inline in a catch, and `check:quick` did not show that. |
+| 4. `schedule-delivery:` | True. **a9b76f4f**: `scheduleDeliveryPrefix` lives in `@difm/contracts`. The recovery query now binds it as a parameter. |
+| 5. Retired public names | Nothing to restore. No commit. |
+| 6. Unread values | **7c6a2ddb**: the tasks `taskError` port, the history hook's `ui` argument, `messagingError` and one unused type import. |
+
+### Helpers compared with origin/main
+
+"Same" means the same fallback words. None of these helpers logged before, except those that were already `operationError`.
+
+| Old helper | Result |
+| --- | --- |
+| `packageError` | Fallback same. The lost prefix strip is item 1. |
+| `taskError` (tasks screens, task query), notification `errorText` | Same: it was already `operationError`. |
+| `describeError` (views, canvas, sidebar), Trash `describeFailure`, skill import `errorText` | Same: each already called `operationError` or kept its own fixed words. |
+| `notesError` (meeting review, chat reference picker) | Same: already `operationError`. |
+| `failureMessage` (memory) | Same fallback and bridge prefix strip. Raw system text is now hidden. |
+| `libraryError` call sites | Same fallback and prefix strip. Raw system text is now hidden. |
+| `messagingError` | Same fallback. The old one removed everything up to the first `Error: `, the new one removes only the bridge prefix. |
+| chat `describeFailure` (skill mark) | Same fallback. The bridge prefix and raw text are now hidden. |
+| secret key `failureCopy` | Same: inlined call to the same helper. Cancellation still shows nothing. |
+| `groupError` (skill groups) | Same words, same silent cancellation. |
+| extension tool `describeFailure` | Moved to core unchanged, cause kept. |
+
+For the newly shared cases, an empty error message now shows the fallback where some old helpers showed nothing.
+
+### Commands
+
+| Command | Exit | Count |
+| --- | ---: | --- |
+| `pnpm run gates` | 0 | after **2ccb3d0e** |
+| `pnpm run guards` | 0 | after **2ccb3d0e** |
+| `pnpm run guards:fixtures` | 0 | |
+| `pnpm run features:check` | 0 | |
+| `pnpm test` | 0 | 1,508 passed, 0 failed, 0 skipped |
+| `pnpm run tool-coverage` | 0 | 21 files, 177 passed, 0 failed; 527 of 527 executable tools covered |
+
+The first `gates` and `guards` runs exited 1 on the line fixed by **2ccb3d0e**, a failure this pass introduced. `pnpm test` and `tool-coverage` ran just before that commit; only the approval card's unit test was run again after it, and passed. No suite was run on origin/main, because none failed for a reason that needed comparing.
+
+### Browser check
+
+The built web host of the branch and of origin/main, side by side with throwaway data and the synthetic engine: sidebar, saved view, canvas editor, Trash (a note, a to-do and a view deleted, listed and restored), Notes and Tasks afterwards, and the skills page. Page text and controls matched apart from a clock time and random error IDs. No console errors.
+
+**Fault on origin/main as well as this branch, not fixed here:** every plugin and agent plugin details screen shows "This page stopped rendering" (51 of each). The first underlying error is `hooks.useConfirmController is not a function`, and after supplying it, `hooks.useNativeDialog is not a function`. `apps/desktop/src/renderer/composition/admin-presentation.tsx` passes the Jini admin kit only two hooks and casts the object to the whole kit type, which hides the gap from type checking. Commit `abf8a047` fixed a similar details failure at an earlier Jini upgrade. That the latest upgrade caused this one is a likely reading, not verified.
+
+To compare the package screens anyway, both builds were temporarily given the kit's test stand-ins for the missing hooks (not committed). All 102 screens then rendered with identical text on both. This does not show how those screens behave with real hooks, or what they show when an operation is refused.
+
+### Not run
+
+AI evals, scripted journeys, the Coverage and packaging workflows, desktop packaging, real engine sign-ins and real notification channels. The five-whys entry for the details crash was not filed in the private tracker, which is not reachable from this environment.
