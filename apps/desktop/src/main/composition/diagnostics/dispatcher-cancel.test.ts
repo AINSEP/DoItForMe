@@ -105,3 +105,17 @@ test('a shared once-per-turn command stops when every caller has left', async ()
   for (const result of results) await assert.rejects(result, assertCancelled);
   assert.deepEqual(incidents, []);
 });
+
+test('a later caller does not repeat once-per-turn work that had begun before everyone left', { timeout: 5_000 }, async () => {
+  const pending = gate();
+  let runs = 0;
+  const { invoke } = harness((signal) => { runs++; return pending.work(signal); }, { oncePerAgentTurn: true });
+  const first = new AbortController();
+  const left = invoke(first.signal);
+  await pending.started;
+  first.abort();
+  const late = invoke(new AbortController().signal);
+  await assert.rejects(left, assertCancelled);
+  await assert.rejects(late, assertCancelled);
+  assert.equal(runs, 1);
+});

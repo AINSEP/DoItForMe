@@ -413,7 +413,11 @@ export class CommandRegistry<C extends Caller> {
     const existing = this.#turnCalls.get(key);
     if (existing) {
       // Everyone who waited has left, so its cancellation is not this caller's answer.
-      if (existing.shared.signal.aborted) return existing.result.catch(() => this.#invokeOncePerTurn(id, raw, caller));
+      if (existing.shared.signal.aborted) return existing.result.catch((error: unknown) => {
+        // Work that had begun may have had its effect, so it is never repeated within the turn.
+        if (!mayRunAgain(existing, error)) throw error;
+        return this.#invokeOncePerTurn(id, raw, caller);
+      });
       existing.shared.join(caller.signal);
       return existing.result;
     }
