@@ -17,7 +17,9 @@ export function useTaskQuery<T>({ bridge, read }: { bridge: Pick<TasksBridge, 'o
     }).catch((error: unknown) => { if (current) setError(operationError({ error, fallback: 'The task operation could not finish.' })); });
     return () => { current = false; };
   }, [read, revision]);
-  return { data: result?.read === read ? result.data : undefined, previousData: result?.data, error, refresh };
+  // Clearing the failure first takes a Retry button away, so one retry runs at a time.
+  const retry = () => { setError(''); refresh(); };
+  return { data: result?.read === read ? result.data : undefined, previousData: result?.data, error, refresh, retry };
 }
 
 export function useTaskAction() {

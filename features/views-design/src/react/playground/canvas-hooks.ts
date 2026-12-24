@@ -81,6 +81,7 @@ export function useToast() {
 export function useChartSearch(canvas: CanvasCommands, query: string, charts?: SavedChart[]) {
   const [found, setFound] = useState<SavedChart[]>();
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const text = query.trim();
   useEffect(() => {
     if (!text) return;
@@ -91,8 +92,9 @@ export function useChartSearch(canvas: CanvasCommands, query: string, charts?: S
       }).catch((error: unknown) => { if (current && error !== undefined) setFailed(true); });
     }, 160);
     return () => { current = false; window.clearTimeout(timer); };
-  }, [canvas, text, charts]);
-  return { charts: text ? found : charts, failed: Boolean(text) && failed };
+  }, [canvas, text, charts, attempt]);
+  const retry = () => { setFailed(false); setFound(undefined); setAttempt((count) => count + 1); };
+  return { charts: text ? found : charts, failed: Boolean(text) && failed, retry };
 }
 
 export type HistoryDirection = 'undo' | 'redo';

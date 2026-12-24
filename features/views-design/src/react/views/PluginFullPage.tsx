@@ -90,6 +90,7 @@ function PluginFrame({ bridge, mount, ui }: { bridge: ViewsBridge; mount: Plugin
 export function usePluginMount({ mount: open, release: close, reportRelease }: Pick<PluginUi, 'mount' | 'release'> & Pick<FrameHost, 'reportRelease'>, route: string, digest: string) {
   const [mount, setMount] = useState<PluginPageMount>();
   const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let active = true;
     let token: string | undefined;
@@ -100,16 +101,18 @@ export function usePluginMount({ mount: open, release: close, reportRelease }: P
       setMount(result);
     }).catch((problem) => { if (active) setError(operationError({ error: problem, fallback: 'Could not open the plugin page.' })); });
     return () => { active = false; if (token) release(token); };
-  }, [open, close, reportRelease, route, digest]);
-  return { mount, error };
+  }, [open, close, reportRelease, route, digest, attempt]);
+  const retry = () => { setError(''); setAttempt((count) => count + 1); };
+  return { mount, error, retry };
 }
 
 function MountedPage({ bridge, route, page, ui }: { bridge: ViewsBridge; route: string; page: PluginPageEntry; ui: PluginUi }) {
   const { t, PageHeading } = ui;
-  const { error, mount } = ui.usePluginMount({ ...ui, reportRelease: ui.frames.reportRelease }, route, page.digest ?? '');
+  const { error, mount, retry } = ui.usePluginMount({ ...ui, reportRelease: ui.frames.reportRelease }, route, page.digest ?? '');
   return <>
     <PageHeading title={page.title} />
     {mount ? <PluginFrame ui={ui} bridge={bridge} mount={mount} /> : <p role="status">{t(error || 'Opening plugin page…')}</p>}
+    {!mount && error && <button type="button" className="difm-button" onClick={retry}>{t('Retry')}</button>}
   </>;
 }
 

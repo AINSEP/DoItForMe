@@ -5,28 +5,32 @@ import type { ConversationBridge } from '@difm/contracts';
 
 type Search = NonNullable<ConversationBridge['search']>;
 type OpenChat = (id: string) => void;
-type Result = { query: string; hits: ChatSearchHit[]; failed?: boolean };
+type Result = { query: string; hits: ChatSearchHit[]; failed?: boolean; retry?: () => void };
 
 export function useSearch({ search, open, term }: { search: Search; open: boolean; term: string }) {
   const [result, setResult] = useState<Result>();
+  const [attempt, setAttempt] = useState(0);
+  // Clearing the failure first takes the button away, so one retry runs at a time.
+  const retry = () => { setResult(undefined); setAttempt((count) => count + 1); };
   useEffect(() => {
     if (!open || !term) return;
     let current = true;
     const timer = setTimeout(() => {
       void search({ query: term }).then(
         (hits) => { if (current) setResult({ query: term, hits }); },
-        () => { if (current) setResult({ query: term, hits: [], failed: true }); },
+        () => { if (current) setResult({ query: term, hits: [], failed: true, retry }); },
       );
     }, 200);
     return () => { current = false; clearTimeout(timer); };
-  }, [open, search, term]);
+  }, [open, search, term, attempt]);
   return result?.query === term ? result : undefined;
 }
 
 export function SearchResults({ result, blocked, reopen, useTranslate }: { result?: Result; blocked: boolean; reopen: OpenChat; useTranslate: () => I18nContextValue['t'] }) {
   const t = useTranslate();
   if (!result) return <p role="status">{t('Searching…')}</p>;
-  if (result.failed) return <p role="alert">{t('Could not search chat history.')}</p>;
+  if (result.failed) return <><p role="alert">{t('Could not search chat history.')}</p>
+    <button type="button" className="difm-button" onClick={result.retry}>{t('Retry')}</button></>;
   if (!result.hits.length) return <p role="status">{t('No matching messages.')}</p>;
   return <ul>
     {result.hits.map(({ conversationId, messageId, title, role, snippet, href }) => <li key={messageId}>
