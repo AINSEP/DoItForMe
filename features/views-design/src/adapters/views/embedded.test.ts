@@ -69,3 +69,31 @@ it('changing the font keeps the size and colour on one span, which is all the ed
   assert.ok(styled!.style.color);
   assert.equal(plain!.style.fontFamily, 'Georgia');
 });
+
+it('names an export of an imported file with one extension', async (test) => {
+  const db = new DatabaseSync(':memory:');
+  test.after(() => db.close());
+  const unused = () => assert.fail('Unexpected port call');
+  let title = '';
+  const editors = bindEmbeddedEditors({
+    db, changed: () => {}, store: { get: unused, list: unused },
+    files: { read: unused, validateDocx: unused },
+    requireLibraryItem: unused, findLibraryItem: unused,
+    officeDocuments: { openWorkbook: unused, emptyWorksheet: unused, originalWorkbook: unused },
+    notes: { get: unused, update: unused, changed: unused, text: unused, image: unused },
+    bindOfficeCatalog: () => ({
+      block: () => ({ key: 'report', title, component: 'Document' }),
+      ensure: unused, get: unused, find: unused, touch: () => {}, request: unused, createDocument: unused,
+    }),
+  });
+  const { state } = await editors.open({ id: 'report' });
+  const names = { 'name.docx': 'name', 'Report.PDF': 'Report', 'plan.md.docx': 'plan', 'v1.2 plan': 'v1.2 plan',
+    'Budget.final.docx': 'Budget.final', '.docx': '.docx' };
+  for (const [given, stem] of Object.entries(names)) {
+    title = given;
+    for (const format of ['docx', 'md'] as const) {
+      const { file } = await editors.exportFile({ id: 'report', revision: state.revision, format });
+      assert.equal(file.name, `${stem}.${format}`, given);
+    }
+  }
+});
