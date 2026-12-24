@@ -26,7 +26,7 @@ import { bindBackgroundResidency } from './background-residency.ts';
 import { nativeComputerControls } from './computer-use/native-controls.ts';
 import { bindDownloads, trackDownload } from './downloads.ts';
 import { COMMAND_CHANNELS } from '../contracts/commands.ts';
-import { bindHeldUnload, bindWindowDrain, closeBeforeQuit, createMainWindow } from './window.ts';
+import { bindHeldUnload, bindWindowDrain, createMainWindow, holdQuit, type HeldUnload } from './window.ts';
 
 const distDir = path.resolve(import.meta.dirname, '..');
 const devIcon = app.isPackaged ? undefined : path.join(distDir, '..', 'build', 'icon.png');
@@ -38,6 +38,7 @@ const target = resolveRendererTarget({
 const isTrustedFrame = ({ frameUrl }: { frameUrl: string }): boolean => isTrustedFrameUrl({ target, frameUrl });
 let diagnostics: Diagnostics | undefined;
 let mainWindow: BrowserWindow | undefined;
+let heldUnload: HeldUnload | undefined;
 let stickyWindows: ReturnType<typeof attachStickyWindows> | undefined;
 let desktopServicesReady = false;
 let prepareWindowClose: CompositionServices['closeWindow'] | undefined;
@@ -75,7 +76,7 @@ function openMainWindow(): void {
   const contents = mainWindow.webContents;
   contents.on('did-finish-load', showWorkspaceRoute);
   bindWindowDrain(mainWindow, () => prepareWindowClose?.(contents), diagnostics?.record);
-  bindHeldUnload(mainWindow, ipcMain);
+  heldUnload = bindHeldUnload(mainWindow, ipcMain);
   mainWindow.once('closed', () => { mainWindow = undefined; });
 }
 
@@ -107,25 +108,15 @@ function startDesktopDownloads() {
 }
 
 function closeServicesOnQuit({ close, diagnostics }: { close: () => Promise<void>; diagnostics: Diagnostics }): void {
-  let closing = false;
-  let held = false;
   const stop = () => close().catch((error: unknown) => diagnostics.record({ operation: 'desktop.shutdown', error }))
     // Trace rows from the shutdown itself are committed last; closeTraces is bounded and never rejects.
     .then(() => diagnostics.closeTraces()).finally(() => {
       app.removeListener('before-quit', drain);
+      // A page still waiting on a save that never answered would cancel this quit.
+      mainWindow?.destroy();
       app.quit();
     });
-  const drain = (event: Event) => {
-    event.preventDefault();
-    if (closing) return;
-    closing = true;
-    void closeBeforeQuit(mainWindow).then((closed) => {
-      // A note that could not be saved stays on screen; asking again quits.
-      if (closed || held) return stop();
-      held = true;
-      closing = false;
-    });
-  };
+  const drain = holdQuit({ window: () => mainWindow, unload: () => heldUnload, stop });
   app.on('before-quit', drain);
 }
 

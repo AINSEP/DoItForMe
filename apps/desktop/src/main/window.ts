@@ -50,36 +50,72 @@ type HeldWindowPort = Pick<BrowserWindowInstance, 'close' | 'on' | 'once'> & {
   webContents: Pick<BrowserWindowInstance['webContents'], 'reload'>;
 };
 
+export interface HeldUnload {
+  /** Told when the page kept its window because something was not saved. */
+  readonly onRefused: (listener: () => void) => () => void;
+}
+
 /**
  * The renderer holds a close and a reload alike while it saves. Only main knows which one it was asked for, so
  * it finishes that one. Bind after `bindWindowDrain`, whose held close has not reached the page.
  */
-export function bindHeldUnload(window: HeldWindowPort, ipcMain: Pick<IpcMain, 'on' | 'removeListener'>): void {
+export function bindHeldUnload(window: HeldWindowPort, ipcMain: Pick<IpcMain, 'on' | 'removeListener'>): HeldUnload {
   let closing = false;
+  const refusals = new Set<() => void>();
   const settled = (event: IpcMainEvent, input: { saved?: unknown }) => {
     if (event.sender !== window.webContents as unknown) return;
     const close = closing;
     closing = false;
-    if (input?.saved !== true) return;
-    if (close) window.close();
+    if (input?.saved !== true) for (const refuse of refusals) refuse();
+    else if (close) window.close();
     else window.webContents.reload();
   };
   window.on('close', (event) => { closing ||= !event.defaultPrevented; });
   ipcMain.on(UNLOAD_SETTLED_CHANNEL, settled);
   window.once('closed', () => { ipcMain.removeListener(UNLOAD_SETTLED_CHANNEL, settled); });
+  return { onRefused: (listener) => {
+    refusals.add(listener);
+    return () => { refusals.delete(listener); };
+  } };
 }
+
+type ClosingWindow = Pick<BrowserWindowInstance, 'close' | 'isDestroyed' | 'once'>;
+export type CloseOutcome = 'closed' | 'refused' | 'timeout';
 
 /**
  * The renderer saves what is being typed before its window closes, so quitting closes the window while the
- * services that save it still run. Answers false when the window stayed open.
+ * services that save it still run. A save that never answers is given up on after `waitMs`.
  */
-export function closeBeforeQuit(window: Pick<BrowserWindowInstance, 'close' | 'isDestroyed' | 'once'> | undefined, { waitMs = 12_000 } = {}) {
-  if (!window || window.isDestroyed()) return Promise.resolve(true);
-  return new Promise<boolean>((resolve) => {
-    const timer = setTimeout(() => resolve(false), waitMs);
-    window.once('closed', () => { clearTimeout(timer); resolve(true); });
+export function closeBeforeQuit(window: ClosingWindow | undefined,
+  { waitMs = 12_000, unload }: { waitMs?: number; unload?: HeldUnload | undefined } = {}): Promise<CloseOutcome> {
+  if (!window || window.isDestroyed()) return Promise.resolve('closed');
+  return new Promise((resolve) => {
+    let unsubscribe: (() => void) | undefined;
+    const finish = (outcome: CloseOutcome) => { clearTimeout(timer); unsubscribe?.(); resolve(outcome); };
+    const timer = setTimeout(() => finish('timeout'), waitMs);
+    unsubscribe = unload?.onRefused(() => finish('refused'));
+    window.once('closed', () => finish('closed'));
     window.close();
   });
+}
+
+/** The `before-quit` listener: `stop` runs once the window has closed, or has twice not answered. */
+export function holdQuit({ window, unload, stop, waitMs }: {
+  window: () => ClosingWindow | undefined; unload: () => HeldUnload | undefined; stop: () => unknown; waitMs?: number;
+}) {
+  let closing = false;
+  let timedOut = false;
+  return (event: Pick<Event, 'preventDefault'>) => {
+    event.preventDefault();
+    if (closing) return;
+    closing = true;
+    void closeBeforeQuit(window(), { unload: unload(), ...(waitMs === undefined ? {} : { waitMs }) }).then((outcome) => {
+      if (outcome === 'closed' || (outcome === 'timeout' && timedOut)) return stop();
+      // A refused save stays on screen; the page itself lets the next quit through. Only silence is counted.
+      timedOut = outcome === 'timeout';
+      closing = false;
+    });
+  };
 }
 
 /** Keeps navigation inside the shell and hands browser URLs to the OS. */

@@ -55,3 +55,15 @@ it('stops listening once the window is closed', () => {
   window.emit('closed');
   assert.equal(ipc.listenerCount(channel), 0);
 });
+
+it('tells a waiting quit that the page kept its window', () => {
+  const window = Object.assign(new EventEmitter(), { close: () => {}, webContents: { reload: () => {} } });
+  const ipc = new EventEmitter();
+  const held = bindHeldUnload(window as never, ipc as never);
+  let refused = 0;
+  const off = held.onRefused(() => { refused++; });
+  ipc.emit(channel, { sender: window.webContents }, { saved: false });
+  off();
+  ipc.emit(channel, { sender: window.webContents }, { saved: false });
+  assert.equal(refused, 1);
+});
