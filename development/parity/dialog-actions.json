@@ -20,6 +20,12 @@
     "dialog features/extensions/src/react/skills/SkillGroups.tsx#GroupDelete": {
       "tools": ["skill.group.delete"]
     },
+    "dialog features/extensions/src/react/skills/InstalledSkills.tsx#SkillReader": {
+      "tools": ["skill.search", "plugin.readFile"]
+    },
+    "dialog features/library-media/src/react/AddFolderButton.tsx#AddFolderDialog": {
+      "tools": ["files.list"]
+    },
     "dialog apps/desktop/src/renderer/components/CommandPrompts.tsx#DefaultApproval": {
       "reason": "human-decision",
       "note": "The owner answers an approval request here."
