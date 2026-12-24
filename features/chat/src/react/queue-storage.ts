@@ -39,10 +39,11 @@ export function forgetQueued({ conversationId, id }: { conversationId: string; i
 
 /** A chat that is gone keeps no waiting messages. `conversations` must be the complete list. */
 export function pruneQueues(conversations: readonly { id: string }[]) {
-  const kept = new Set(conversations.map(({ id }) => prefix + id));
+  const kept = new Set(conversations.map(({ id }) => id));
   try {
     for (const key of Object.keys(window.localStorage)) {
-      if (key.startsWith(prefix) && !kept.has(key)) window.localStorage.removeItem(key);
+      const conversationId = key.slice(prefix.length);
+      if (key.startsWith(prefix) && !kept.has(conversationId)) queueStorage.write({ conversationId, value: null });
     }
   } catch (error) {
     reportRendererFailure(error, 'chat.queue.prune');
