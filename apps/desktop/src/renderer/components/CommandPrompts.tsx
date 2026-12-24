@@ -62,6 +62,8 @@ export function CommandPrompts({ bridge, logins, showAssistant, useTHook = useT 
   </>;
 }
 
+const proposalUnavailable = 'This proposal is no longer available.';
+
 function CommandApproval({ proposal, invokeCommand = invoke, useTHook = useT }: {
   proposal: CommandUiState['approvals'][number]; invokeCommand?: typeof invoke; useTHook?: typeof useT;
 }) {
@@ -76,7 +78,7 @@ function CommandApproval({ proposal, invokeCommand = invoke, useTHook = useT }: 
     try { await invokeCommand('commands.answer', { id: proposal.id, approved, ...(approved && browserAccess ? { browserAccess } : {}) }); }
     catch (error) {
       reportRendererFailure(error, 'Answer an approval');
-      setError(t('This proposal is no longer available.'));
+      setError(t(proposalUnavailable));
     }
     finally { setBusy(false); }
   };
