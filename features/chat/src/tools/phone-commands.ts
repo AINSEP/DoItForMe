@@ -10,7 +10,8 @@ import { command, jsonOutput, type ChatCommandRegistrar } from './command.js';
 function argumentRows(args: string) {
   const safe = redactSecrets({ input: args });
   let parsed: unknown;
-  try { parsed = JSON.parse(safe); } catch { parsed = undefined; }
+  try { parsed = JSON.parse(safe); }
+  catch (error) { if (!(error instanceof SyntaxError)) throw error; }
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return [{ label: 'Arguments', value: safe }];
   return Object.entries(parsed).map(([label, value]) => ({ label, value: typeof value === 'string' && value ? value : JSON.stringify(value, null, 2) }));
 }

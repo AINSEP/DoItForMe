@@ -126,14 +126,16 @@ function requireSelection(expected: string, selection?: EditorSelection) {
 
 // One span carries every typeface style: the editor's typeface mark cannot nest, so an inner span drops the outer styles.
 
+/** Jini writes its refusals for the person asking, and names the value it refused. */
+function asInputError(error: unknown) {
+  return error instanceof OfficeError ? new ToolInputError({ message: error.message }) : error;
+}
+
 /** Jini's refusals are about the request (a missing section, a style documents do not allow), so they are input errors. */
 function applyTextPatch(content: DocumentContent, patch: TextPatch, selection?: EditorSelection) {
   if (patch.op === 'doc.rewrite_selection') requireSelection(patch.expected, selection);
   try { return patchWithJini(content, patch, selection).html; }
-  catch (error) {
-    if (error instanceof OfficeError) throw new ToolInputError({ message: error.message });
-    throw error;
-  }
+  catch (error) { throw asInputError(error); }
 }
 
 const inlineRun = 'strong,b,em,i,u,s,mark,span:not([data-library-image],[data-document-comment])';
