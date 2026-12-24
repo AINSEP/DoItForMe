@@ -19,6 +19,8 @@ type Request = {
 type Ports<C extends Caller> = {
   library: Library; files: Pick<LibraryFileStore, 'stageBytes'>;
   maxDocumentText: number; providers: () => Provider[];
+  /** The language chosen in the app, for numbers the person reads on the approval card. */
+  locale: () => string;
   request: (data: TranscriptionInput, caller: C) => Request;
 };
 
@@ -63,7 +65,7 @@ export function transcriptionCommands<C extends Caller>(ports: Ports<C>) {
     approval: (data, caller) => {
       const { item, plugin, provider } = ports.request(data, caller);
       return { title: 'Upload recording for transcription?', confirmLabel: 'Upload recording',
-        detail: `${item.name} · ${item.size.toLocaleString()} B\n${plugin.name} · ${provider.origin}` };
+        detail: `${item.name} · ${item.size.toLocaleString(ports.locale())} B\n${plugin.name} · ${provider.origin}` };
     },
     approvalDetails: (data, caller) => {
       const { item, plugin, provider } = ports.request(data, caller);

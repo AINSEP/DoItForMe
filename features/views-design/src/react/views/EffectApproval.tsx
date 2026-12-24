@@ -11,7 +11,7 @@ function ReceiptOutcome({ t, status }: Pick<EffectReceipt, 'status'> & { t: Tran
   return <p>{t('This is a simulated provider. Approving submits the exact payload below once.')}</p>;
 }
 
-export function EffectApproval({ t, PageDialog, initial, decideEffect, finish }: { t: Translate; PageDialog: Dialog;
+export function EffectApproval({ t, locale, PageDialog, initial, decideEffect, finish }: { t: Translate; locale: string; PageDialog: Dialog;
   initial: EffectReceipt; decideEffect: (input: { id: string; digest: string; approve: boolean }) => Promise<EffectReceipt>; finish: (receipt: EffectReceipt) => void;
 }) {
   const [receipt, setReceipt] = useState(initial);
@@ -36,7 +36,7 @@ export function EffectApproval({ t, PageDialog, initial, decideEffect, finish }:
       <dt>{t('Page')}</dt><dd>{receipt.origin}</dd>
       <dt>{t('Receipt ID')}</dt><dd>{receipt.id}</dd>
       <dt>{t('Payload digest')}</dt><dd><code>{receipt.digest}</code></dd>
-      <dt>{t('Approval expires')}</dt><dd>{new Date(receipt.expires).toLocaleTimeString()}</dd>
+      <dt>{t('Approval expires')}</dt><dd>{new Date(receipt.expires).toLocaleTimeString(locale)}</dd>
     </dl>
     <h3>{t('Exact payload')}</h3>
     <pre>{JSON.stringify(receipt.payload, null, 2)}</pre>
