@@ -6,3 +6,5 @@ export { openNotesOffice } from './wiring.js';
 export { bindOfficeCatalog, type OfficeBlock } from './office.js';
 
 export { createLimitedNotes, createStickies } from './jini-notes.js';
+
+export { registerNotesTrash } from './workspace-trash.ts';

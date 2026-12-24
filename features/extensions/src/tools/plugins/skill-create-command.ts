@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { redactSecrets } from '@difm/contracts';
 import { jsonOutput, command } from '../commands.ts';
 import type { DesktopRegistry } from '../commands.ts';
-import { learnedPluginId, skillSlug } from '../../adapters/plugins/learned-skill-files.ts';
+import { learnedPluginId, skillSlug } from '../../core/learned-skills.ts';
 import type { SkillLearningStore } from '../../adapters/plugins/skill-learning-store.ts';
 
 const skillCreate = z.strictObject({

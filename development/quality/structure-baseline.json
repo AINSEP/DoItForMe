@@ -1,0 +1,236 @@
+{
+  "rules": [
+    "structure/app-main-prepare",
+    "structure/tool-adapter-import",
+    "structure/plugin-app-import"
+  ],
+  "findings": [
+    {
+      "rule": "structure/app-main-prepare",
+      "file": "apps/desktop/src/main/app-values.ts",
+      "key": "prepare",
+      "related": [],
+      "value": 6
+    },
+    {
+      "rule": "structure/app-main-prepare",
+      "file": "apps/desktop/src/main/chat-ipc.ts",
+      "key": "prepare",
+      "related": [],
+      "value": 1
+    },
+    {
+      "rule": "structure/app-main-prepare",
+      "file": "apps/desktop/src/main/commands/route-addresses.ts",
+      "key": "prepare",
+      "related": [],
+      "value": 1
+    },
+    {
+      "rule": "structure/app-main-prepare",
+      "file": "apps/desktop/src/main/commands/service.ts",
+      "key": "prepare",
+      "related": [],
+      "value": 2
+    },
+    {
+      "rule": "structure/app-main-prepare",
+      "file": "apps/desktop/src/main/composition/bridges/admin-dashboard.ts",
+      "key": "prepare",
+      "related": [],
+      "value": 4
+    },
+    {
+      "rule": "structure/app-main-prepare",
+      "file": "apps/desktop/src/main/composition/bridges/admin-trash-chat.ts",
+      "key": "prepare",
+      "related": [],
+      "value": 3
+    },
+    {
+      "rule": "structure/app-main-prepare",
+      "file": "apps/desktop/src/main/composition/bridges/extensions-adapters.ts",
+      "key": "prepare",
+      "related": [],
+      "value": 1
+    },
+    {
+      "rule": "structure/app-main-prepare",
+      "file": "apps/desktop/src/main/composition/bridges/tasks-messaging.ts",
+      "key": "prepare",
+      "related": [],
+      "value": 1
+    },
+    {
+      "rule": "structure/app-main-prepare",
+      "file": "apps/desktop/src/main/composition/bridges/vault-messaging.ts",
+      "key": "prepare",
+      "related": [],
+      "value": 1
+    },
+    {
+      "rule": "structure/app-main-prepare",
+      "file": "apps/desktop/src/main/composition/eval-workspace.ts",
+      "key": "prepare",
+      "related": [],
+      "value": 3
+    },
+    {
+      "rule": "structure/app-main-prepare",
+      "file": "apps/desktop/src/main/composition/slices/documents.ts",
+      "key": "prepare",
+      "related": [],
+      "value": 2
+    },
+    {
+      "rule": "structure/app-main-prepare",
+      "file": "apps/desktop/src/main/computer-use/wiring.ts",
+      "key": "prepare",
+      "related": [],
+      "value": 2
+    },
+    {
+      "rule": "structure/app-main-prepare",
+      "file": "apps/desktop/src/main/desktop-database.ts",
+      "key": "prepare",
+      "related": [],
+      "value": 2
+    },
+    {
+      "rule": "structure/app-main-prepare",
+      "file": "apps/desktop/src/main/download-receipts.ts",
+      "key": "prepare",
+      "related": [],
+      "value": 5
+    },
+    {
+      "rule": "structure/app-main-prepare",
+      "file": "apps/desktop/src/main/plugins/post-write.ts",
+      "key": "prepare",
+      "related": [],
+      "value": 1
+    },
+    {
+      "rule": "structure/app-main-prepare",
+      "file": "apps/desktop/src/main/plugins/task-contributions.ts",
+      "key": "prepare",
+      "related": [],
+      "value": 2
+    },
+    {
+      "rule": "structure/app-main-prepare",
+      "file": "apps/desktop/src/main/route-addresses.ts",
+      "key": "prepare",
+      "related": [],
+      "value": 2
+    },
+    {
+      "rule": "structure/app-main-prepare",
+      "file": "apps/desktop/src/main/route-slug-store.ts",
+      "key": "prepare",
+      "related": [],
+      "value": 11
+    },
+    {
+      "rule": "structure/app-main-prepare",
+      "file": "apps/desktop/src/main/slide-route-slug-source.ts",
+      "key": "prepare",
+      "related": [],
+      "value": 2
+    },
+    {
+      "rule": "structure/app-main-prepare",
+      "file": "apps/desktop/src/main/sqlite-client.ts",
+      "key": "prepare",
+      "related": [],
+      "value": 2
+    },
+    {
+      "rule": "structure/plugin-app-import",
+      "file": "plugins/agent/difm-calendar/src/react/calendar-page.tsx",
+      "key": "type:../../../../../apps/desktop/src/renderer/composition/calendar-ui.ts",
+      "related": [
+        "apps/desktop/src/renderer/composition/calendar-ui.ts"
+      ],
+      "value": 1
+    },
+    {
+      "rule": "structure/plugin-app-import",
+      "file": "plugins/agent/difm-calendar/src/react/editor.tsx",
+      "key": "type:../../../../../apps/desktop/src/renderer/composition/calendar-ui.ts",
+      "related": [
+        "apps/desktop/src/renderer/composition/calendar-ui.ts"
+      ],
+      "value": 1
+    },
+    {
+      "rule": "structure/plugin-app-import",
+      "file": "plugins/agent/difm-calendar/src/react/grid.tsx",
+      "key": "type:../../../../../apps/desktop/src/renderer/composition/calendar-ui.ts",
+      "related": [
+        "apps/desktop/src/renderer/composition/calendar-ui.ts"
+      ],
+      "value": 1
+    },
+    {
+      "rule": "structure/plugin-app-import",
+      "file": "plugins/agent/difm-calendar/src/react/side-panel.tsx",
+      "key": "type:../../../../../apps/desktop/src/renderer/composition/calendar-ui.ts",
+      "related": [
+        "apps/desktop/src/renderer/composition/calendar-ui.ts"
+      ],
+      "value": 1
+    },
+    {
+      "rule": "structure/plugin-app-import",
+      "file": "plugins/agent/difm-calendar/src/react/state.ts",
+      "key": "type:../../../../../apps/desktop/src/renderer/composition/calendar-ui.ts",
+      "related": [
+        "apps/desktop/src/renderer/composition/calendar-ui.ts"
+      ],
+      "value": 1
+    },
+    {
+      "rule": "structure/tool-adapter-import",
+      "file": "features/documents/src/tools/pdf/signing-batch-commands.ts",
+      "key": "../../adapters/pdf/signing-fields.js",
+      "related": [],
+      "value": 1
+    },
+    {
+      "rule": "structure/tool-adapter-import",
+      "file": "features/documents/src/tools/pdf/signing-commands.ts",
+      "key": "../../adapters/pdf/signing-fields.js",
+      "related": [],
+      "value": 1
+    },
+    {
+      "rule": "structure/tool-adapter-import",
+      "file": "features/documents/src/tools/pdf/signing-questions.ts",
+      "key": "../../adapters/pdf/signing-fields.js",
+      "related": [],
+      "value": 1
+    },
+    {
+      "rule": "structure/tool-adapter-import",
+      "file": "features/documents/src/tools/pdf/view-commands.ts",
+      "key": "../../adapters/pdf/signing-blanks.js",
+      "related": [],
+      "value": 1
+    },
+    {
+      "rule": "structure/tool-adapter-import",
+      "file": "features/extensions/src/tools/skills/imports.ts",
+      "key": "../../adapters/skills/package.ts",
+      "related": [],
+      "value": 1
+    },
+    {
+      "rule": "structure/tool-adapter-import",
+      "file": "features/extensions/src/tools/skills/imports.ts",
+      "key": "../../adapters/skills/service.ts",
+      "related": [],
+      "value": 1
+    }
+  ]
+}

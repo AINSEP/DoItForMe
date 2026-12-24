@@ -15,10 +15,10 @@ function addDays(day: string, offset: number) {
   return date.toISOString().slice(0, 10);
 }
 
-function dueRange(due: NonNullable<Filter['due']>, timeZone: string | undefined) {
+function dueRange(due: NonNullable<Filter['due']>, now: () => number, timeZone: string | undefined) {
   if (typeof due === 'object') return due;
   if (/^\d/u.test(due)) return { from: due, to: due };
-  const today = localDay(new Date(), timeZone);
+  const today = localDay(new Date(now()), timeZone);
   if (due === 'today') return { from: today, to: today };
   if (due === 'tomorrow') {
     const tomorrow = addDays(today, 1);
@@ -39,9 +39,8 @@ function matchesDeadline(row: Task, due: Filter['due'], range: { from: string; t
   return !range || Boolean(date && date >= range.from && date <= range.to);
 }
 
-export function filterTaskPage(rows: Task[], { status, query, due, sort, limit, readiness, offset = 0 }: Filter, timeZone?: string) {
+function matchingPage(rows: Task[], { status, query, due, sort, limit, readiness, offset = 0 }: Filter, range?: { from: string; to: string }) {
   const title = query?.toLocaleLowerCase();
-  const range = due && due !== 'none' ? dueRange(due, timeZone) : undefined;
   const matching = rows.filter((row) => {
     if (status === 'open' && closedStatuses.has(row.status)) return false;
     if (title && !row.title.toLocaleLowerCase().includes(title)) return false;
@@ -58,6 +57,11 @@ export function filterTaskPage(rows: Task[], { status, query, due, sort, limit, 
   return { rows: matching.slice(offset, limit === undefined ? undefined : offset + limit), total: matching.length };
 }
 
-export function filterTasks(rows: Task[], input: Filter, timeZone?: string) {
-  return filterTaskPage(rows, input, timeZone).rows;
+export function filterTaskPage(rows: Task[], input: Filter, { now, timeZone }: { now: () => number; timeZone?: string }) {
+  const range = input.due && input.due !== 'none' ? dueRange(input.due, now, timeZone) : undefined;
+  return matchingPage(rows, input, range);
+}
+
+export function filterTasks(rows: Task[], input: Omit<Filter, 'due'>) {
+  return matchingPage(rows, input).rows;
 }

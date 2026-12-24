@@ -1,9 +1,11 @@
+import { tooShortToRedact } from '@difm/contracts';
 import { revisionBinding, CommandRefusal } from '@difm/commands';
 import { z } from 'zod';
 import { secretAnswer, secretCardQuery, secretCreate, secretRedact, secretRotate, secretVersion } from '@difm/contracts';
 import { defineCommand, jsonOutput, type Caller, type CommandRegistry } from '@difm/commands';
 import type { SecretCards } from '../adapters/secret-cards.ts';
-import { publicSecret, tooShortMessage, type DesktopSecrets } from '../adapters/secrets.ts';
+import type { DesktopSecrets } from '../adapters/secrets.ts';
+import { publicSecret } from '../core/secret-summary.ts';
 
 type Reference = { id: string };
 export type SecretCommandPorts = { secrets: Pick<DesktopSecrets, 'list' | 'inventory' | 'create' | 'rotate' | 'delete' | 'setRedactInChat'>; cards: Pick<SecretCards, 'answer' | 'status'>;
@@ -30,7 +32,7 @@ function setRedactCommand<C extends Caller>(secrets: SecretCommandPorts['secrets
     approval: async ({ id }) => ({ title: 'Stop hiding a credential in chat', confirmLabel: 'Turn off', detail: (await saved(id)).label }),
     apply: async (input) => {
       const current = await saved(input.id);
-      if (input.on && current.redactable === false) throw new CommandRefusal('INPUT', tooShortMessage);
+      if (input.on && current.redactable === false) throw new CommandRefusal('INPUT', tooShortToRedact);
       await secrets.setRedactInChat(input);
       const row = (await secrets.list()).find(({ id }) => id === input.id);
       return { id: input.id, redactInChat: input.on, revision: row?.revision };

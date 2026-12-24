@@ -13,10 +13,6 @@ import './api-keys.css';
 const sections = ['providers', 'plugins', 'custom'] as const;
 type Section = ApiKeyRow['group'];
 
-function failureCopy(error: unknown, fallback: KeyText) {
-  return describeFailure(error, fallback) ? fallback : undefined;
-}
-
 export function useKeyInventory(actions: ApiKeyActions) {
   const [inventory, setInventory] = useState<ApiKeyInventory>();
   const [error, setError] = useState<KeyText>();
@@ -27,7 +23,7 @@ export function useKeyInventory(actions: ApiKeyActions) {
   const refresh = useCallback(() => {
     setLoading(true);
     setError(undefined);
-    void load().catch((error: unknown) => setError(failureCopy(error, keyText.loadError)))
+    void load().catch((error: unknown) => setError(describeFailure(error, keyText.loadError) ? keyText.loadError : undefined))
       .finally(() => setLoading(false));
   }, [load]);
   useEffect(refresh, [refresh]);
@@ -37,10 +33,10 @@ export function useKeyInventory(actions: ApiKeyActions) {
     setBusy(true);
     setError(undefined);
     void work().then(load).catch(async (error: unknown) => {
-      setError(failureCopy(error, failure));
+      setError(describeFailure(error, failure) ? failure : undefined);
       try { await load(); }
       catch (refreshError) {
-        setError((previous) => previous ?? failureCopy(refreshError, keyText.loadError));
+        if (describeFailure(refreshError, keyText.loadError)) setError((previous) => previous ?? keyText.loadError);
       }
     }).finally(() => {
       pending.current = false;
@@ -162,7 +158,7 @@ export function ApiKeysLauncher({ actions, managed, openLink, ui, usePasswords, 
   const label = t(keyText.open);
   return <>
     <button ref={launcher} type="button" className="difm-icon-button" aria-label={label} title={label}
-      aria-haspopup="dialog" aria-expanded={open} onClick={() => { void actions.open().catch((error: unknown) => { if (failureCopy(error, keyText.loadError)) setOpen(true); }); }}><Glyph name="key-2-line" /></button>
+      aria-haspopup="dialog" aria-expanded={open} onClick={() => { void actions.open().catch((error: unknown) => { if (describeFailure(error, keyText.loadError)) setOpen(true); }); }}><Glyph name="key-2-line" /></button>
     {open && <ApiKeysDialog {...{ actions, managed, openLink, ui, usePasswords, useInventory }} close={() => { setOpen(false); launcher.current?.focus(); }} />}
   </>;
 }

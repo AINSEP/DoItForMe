@@ -1,5 +1,5 @@
 import { CommandRefusal } from '@difm/commands';
-import { describeFailure, type ExtensionReporter } from '../failures.ts';
+import { describeFailure, type ExtensionReporter } from '../../core/tool-failure.ts';
 import { randomBytes } from 'node:crypto';
 import type { McpOAuthVault } from '@difm/mcp-oauth';
 import { createOAuthSession } from '../mcp-oauth-session.ts';

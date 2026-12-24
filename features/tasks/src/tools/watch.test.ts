@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { FeedUnavailable } from '../adapters/schedule/feed-source.ts';
+import { FeedUnavailable } from '../core/feed-unavailable.ts';
 import { catalogTaskCopy } from '../core/failure-copy.ts';
 import type { TaskCommand } from './shared.ts';
 import { registerWatchCommands } from './watch.ts';

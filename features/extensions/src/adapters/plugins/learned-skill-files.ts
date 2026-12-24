@@ -1,12 +1,9 @@
+import { learnedSkillFile, learnedPluginId } from '../../core/learned-skills.ts';
 import { mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { createNodeAtomicFilesystem, writeFileAtomic } from '@jini-ai/platform/fs';
 
-export const learnedPluginId = 'learned-skills';
-export const skillSlug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
-export const learnedSkillFile = (name: string) => `skills/${name}/SKILL.md`;
-export const installedSkillKey = ({ id, file }: { id: string; file: string }) => `${id}/${file}`;
-export const isLearnedSkill = (key: string) => key.startsWith('learned:');
+
 
 function skillDirectory(name: string) {
   return name.toLowerCase().replace(/[^a-z0-9]+/gu, '-').replace(/^-|-$/gu, '').slice(0, 80) || 'skill';

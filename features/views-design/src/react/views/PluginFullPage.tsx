@@ -1,6 +1,6 @@
+import { operationError } from '@difm/contracts';
 import type { ComponentType } from 'react';
 import type { Translate } from '../types.ts';
-import { describeError } from '../../core/errors.ts';
 import type { FrameHost } from './frame-host.ts';
 import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
@@ -23,7 +23,7 @@ function acceptCommand(port: MessagePort, mount: PluginPageMount, run: OnCommand
     }
     pending++;
     void run(input.data).then((value) => port.postMessage({ number, value }),
-      (error) => port.postMessage({ number, error: describeError(error, 'The page command failed.') }))
+      (error) => port.postMessage({ number, error: operationError({ error, fallback: 'The page command failed.' }) }))
       .finally(() => { pending--; });
   };
 }
@@ -98,7 +98,7 @@ export function usePluginMount({ mount: open, release: close, reportRelease }: P
       if (!active) { release(result.token); return; }
       token = result.token;
       setMount(result);
-    }).catch((problem) => { if (active) setError(describeError(problem, 'Could not open the plugin page.')); });
+    }).catch((problem) => { if (active) setError(operationError({ error: problem, fallback: 'Could not open the plugin page.' })); });
     return () => { active = false; if (token) release(token); };
   }, [open, close, reportRelease, route, digest]);
   return { mount, error };

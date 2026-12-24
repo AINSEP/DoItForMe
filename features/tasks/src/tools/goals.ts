@@ -2,7 +2,8 @@ import { revisionBinding, CommandRefusal } from '@difm/commands';
 import { goalCheckKindsInput, goalClaimInput, goalGetInput, goalIdInput, goalListInput, goalMarkDoneInput, goalResumeInput, goalSetCommandInput,
   type GoalSubject } from '@difm/contracts';
 import type { z } from 'zod';
-import { GoalRefusal, type GoalEngine } from '../adapters/goals/engine.ts';
+import { type GoalEngine } from '../adapters/goals/engine.ts';
+import { GoalRefusal } from '../core/goal-refusal.ts';
 import { command, jsonOutput, type TaskCommandCaller, type TaskCommandSink } from './shared.ts';
 
 export type GoalCommandPorts = {

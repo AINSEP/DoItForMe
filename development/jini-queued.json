@@ -30,6 +30,10 @@
       "jini": "@jini-ai/file-processor/write/pdf mergePdfs; not yet swapped"
     },
     {
+      "path": "features/admin/src/adapters/saved-charts.ts",
+      "jini": "queued Jini move (saved-chart storage)"
+    },
+    {
       "path": "packages/commands",
       "jini": "@jini-ai/core createToolRegistry (queued Jini move for previews/undo)"
     },

@@ -1,4 +1,5 @@
-import type { AgentPluginSearchCandidate, AgentPluginSearchMatch } from '@jini-ai/agent-plugins/lifecycle';
+type PluginCandidate = { pluginId: string; displayName?: string; provides?: readonly string[]; keywords: readonly string[] };
+type PluginRank = { pluginId: string; score: number };
 
 export type AutoPluginExplained = { id: string; name: string; score: number; matched: string[] };
 export type AutoPluginLoaded = { variant: 'full' | 'catalog' | 'pointer'; bytes: number; plugins: AutoPluginExplained[] };
@@ -8,7 +9,7 @@ const tokens = (value: string) => value.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?
 
 /** Which query words hit each plugin's provides, id, name or keywords. Display only; ranking stays Jini's. */
 export function explainMatches({ query, candidates, ids, ranked }: {
-  query: string; candidates: readonly AgentPluginSearchCandidate[]; ids: readonly string[]; ranked: readonly AgentPluginSearchMatch[];
+  query: string; candidates: readonly PluginCandidate[]; ids: readonly string[]; ranked: readonly PluginRank[];
 }): AutoPluginExplained[] {
   const words = new Set(tokens(query));
   return ids.flatMap((id) => {

@@ -1,3 +1,4 @@
+import { operationError } from '@difm/contracts';
 import type { TaskUi } from '../ui.ts';
 import type { ActionReviewBridge } from '../ui.ts';
 import { useCallback, useEffect, useState } from 'react';
@@ -64,8 +65,7 @@ function QueueRows({ ui, items, selected, select }: { items: ActionCandidate[]; 
   </ul>;
 }
 
-function useReviewDecision({ ui, bridge }: { bridge: ActionReviewBridge } & { ui: TaskUi }) {
-  const { notesError } = ui;
+function useReviewDecision({ bridge }: { bridge: ActionReviewBridge }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const [last, setLast] = useState<{ taskId: string | null; kind: ActionCandidate['kind'] }>();
@@ -73,7 +73,7 @@ function useReviewDecision({ ui, bridge }: { bridge: ActionReviewBridge } & { ui
     setBusy(true);
     setError(undefined);
     try { setLast({ ...await bridge.decide(input), kind }); }
-    catch (error) { setError(notesError({ error })); }
+    catch (error) { setError(operationError({ error, fallback: 'The operation could not finish.' })); }
     finally { setBusy(false); }
   };
   return { busy, error, last, decide };
@@ -152,7 +152,7 @@ export function MeetingActionReview({ ui, useReviewDecisionHook = useReviewDecis
   const { EmptyState, useT } = ui;
   const t = useT();
   const { page, item, view, loading, failure, changePage, inspect } = useQueueHook({ ui, bridge });
-  const { busy, error, last, decide } = useReviewDecisionHook({ ui, bridge });
+  const { busy, error, last, decide } = useReviewDecisionHook({ bridge });
   return <>
     <ReviewFeedback ui={ui} last={last} loading={loading} failure={failure} error={error} />
     {page && !page.items.length && <EmptyState title={t('No action items to review')}

@@ -1,9 +1,10 @@
+import { operationError } from '@difm/contracts';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { MessagingAction, MessagingChannelView, MessagingSettings as Status } from '@difm/contracts';
 import type { MessagingControls, MessagingUi } from '../ports.ts';
 import { ChannelSetupHelp } from './ChannelSetupHelp.tsx';
 import { MessageDrafts } from './MessageDrafts.tsx';
-import { messagingError, unavailable } from './messaging-error.ts';
+import { unavailable } from './messaging-error.ts';
 import './messaging.css';
 
 type Change = Exclude<MessagingAction, { action: 'status' }>;
@@ -19,7 +20,7 @@ export function useMessaging({ bridge, id }: { bridge: MessagingControls; id: st
       const current = revision.current;
       void bridge.status(id).then((value) => {
         if (active && current === revision.current) setStatus(value);
-      }).catch((error: unknown) => { if (active && current === revision.current) setError(messagingError(error)); });
+      }).catch((error: unknown) => { if (active && current === revision.current) setError(operationError({ error, fallback: unavailable })); });
     };
     refresh();
     const timer = window.setInterval(refresh, 2_000);
@@ -30,7 +31,7 @@ export function useMessaging({ bridge, id }: { bridge: MessagingControls; id: st
     setBusy(true);
     setError('');
     try { setStatus(await bridge.configure(id, input)); }
-    catch (error) { setError(messagingError(error)); }
+    catch (error) { setError(operationError({ error, fallback: unavailable })); }
     finally { revision.current += 1; setBusy(false); }
   };
   return { status, error, busy, run };
@@ -137,7 +138,7 @@ export function useMessagingList(bridge: MessagingControls | undefined) {
   useEffect(() => {
     let active = true;
     void bridge?.list().then((value) => { if (active) setChannels(value); })
-      .catch((error: unknown) => { if (active) setError(messagingError(error)); });
+      .catch((error: unknown) => { if (active) setError(operationError({ error, fallback: unavailable })); });
     return () => { active = false; };
   }, [bridge, attempt]);
   const retry = () => { setError(''); setAttempt((value) => value + 1); };

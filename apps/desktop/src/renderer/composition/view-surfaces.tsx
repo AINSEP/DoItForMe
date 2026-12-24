@@ -9,7 +9,7 @@ import { requestViewEffect } from './command-effects.ts';
 import { EmptyState, PageHeading } from '../shared/PageLayout.tsx';
 import { usePageHash } from '../shared/page-hash.ts';
 import { IconButton } from '../shared/IconButton.tsx';
-import { ViewCanvas } from '../views/ViewCanvas.tsx';
+import { ViewCanvas } from './view-canvas.tsx';
 import { frames } from './view-frame-host.ts';
 import { PageDialog } from './view-controls.tsx';
 import { useView } from './view-queries.ts';

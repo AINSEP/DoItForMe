@@ -1,3 +1,4 @@
+import { operationError } from '@difm/contracts';
 import { useEffect, useState } from 'react';
 import type { z } from 'zod';
 import { triggerLabels, type DesktopNotificationPreferences, type NotificationPermission, type NotificationTrigger } from '@difm/contracts';
@@ -36,7 +37,7 @@ function PreferencesForm({ initial, ui }: { initial: Preferences; ui: Notificati
     setError('');
     setStatus('');
     void ui.test().then(() => setStatus('Test notification added to the bell.'))
-      .catch((error: unknown) => setError(ui.errorText(error))).finally(() => setBusy(false));
+      .catch((error: unknown) => setError(operationError({ error, fallback: 'The task operation could not finish.' }))).finally(() => setBusy(false));
   };
   const dirty = Object.keys(updates).length > 0;
   const quietHours = updates.quietHours === undefined ? initial.quietHours : updates.quietHours;
@@ -48,7 +49,7 @@ function PreferencesForm({ initial, ui }: { initial: Preferences; ui: Notificati
     void ui.save(updates).then(() => {
       setUpdates({});
       setStatus('Notification preferences saved.');
-    }).catch((error: unknown) => setError(ui.errorText(error))).finally(() => setBusy(false));
+    }).catch((error: unknown) => setError(operationError({ error, fallback: 'The task operation could not finish.' }))).finally(() => setBusy(false));
   }}>
     <fieldset disabled={busy} className="difm-notification-preference">
       <legend>{t('Notify me when')}</legend>
@@ -75,7 +76,7 @@ function BrowserPermission({ ui }: { ui: NotificationSettingsUi }) {
   return <>
     <p>{t(permission === 'granted' ? 'Browser notifications are allowed.' : 'Allow notifications in your browser to see banners.')}</p>
     {permission === 'default' && <button type="button" className="difm-button" onClick={() => {
-      void Notification.requestPermission().then(setPermission).catch((error: unknown) => setError(ui.errorText(error)));
+      void Notification.requestPermission().then(setPermission).catch((error: unknown) => setError(operationError({ error, fallback: 'The task operation could not finish.' })));
     }}>{t('Enable browser notifications')}</button>}
     {error && <p role="alert">{t(error)}</p>}
   </>;
@@ -90,20 +91,20 @@ function SystemPermission({ ui, supported, settingsAvailable }: NotificationPerm
     {settingsAvailable && <button type="button" className="difm-button" onClick={() => {
       setError('');
       void ui.openSettings().then((result) => setOpened(result.opened))
-        .catch((error: unknown) => setError(ui.errorText(error)));
+        .catch((error: unknown) => setError(operationError({ error, fallback: 'The task operation could not finish.' })));
     }}>{t('Open system notification settings')}</button>}
     {opened && <p role="status">{t('Turn on Allow Notifications for Do It For Me in the pane that opened.')}</p>}
     {error && <p role="alert">{t(error)}</p>}
   </>;
 }
 
-export function useDesktopPermission(ui: Pick<NotificationSettingsUi, 'permission' | 'errorText'>) {
+export function useDesktopPermission(ui: Pick<NotificationSettingsUi, 'permission'>) {
   const [state, setState] = useState<NotificationPermission>();
   const [error, setError] = useState('');
   useEffect(() => {
     let active = true;
     void ui.permission().then((status) => { if (active) setState(status); })
-      .catch((error: unknown) => { if (active) setError(ui.errorText(error)); });
+      .catch((error: unknown) => { if (active) setError(operationError({ error, fallback: 'The task operation could not finish.' })); });
     return () => { active = false; };
   }, [ui]);
   return { state, error };
@@ -121,7 +122,7 @@ function DesktopPermission({ ui }: { ui: NotificationSettingsUi }) {
   </section>;
 }
 
-export function usePreferences(reads: PreferenceReads | undefined, errorText: NotificationSettingsUi['errorText']) {
+export function usePreferences(reads: PreferenceReads | undefined) {
   const [initial, setInitial] = useState<Preferences>();
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -134,19 +135,19 @@ export function usePreferences(reads: PreferenceReads | undefined, errorText: No
         if (!current || request !== sequence) return;
         setInitial(preferences);
         setError('');
-      }).catch((error: unknown) => { if (current && request === sequence) setError(errorText(error)); });
+      }).catch((error: unknown) => { if (current && request === sequence) setError(operationError({ error, fallback: 'The task operation could not finish.' })); });
     };
     refresh();
     const unsubscribe = reads?.onChanged({ listener: refresh });
     return () => { current = false; unsubscribe?.(); };
-  }, [reads, errorText, attempt]);
+  }, [reads, attempt]);
   const retry = () => { setError(''); setAttempt((value) => value + 1); };
   return { initial, error, retry };
 }
 
 export function NotificationSettings({ reads, ui }: { reads: PreferenceReads | undefined; ui: NotificationSettingsUi }) {
   const t = ui.useT();
-  const { initial, error, retry } = ui.usePreferences(reads, ui.errorText);
+  const { initial, error, retry } = ui.usePreferences(reads);
   if (!reads) return <p>{t('Open Do It For Me in the desktop app to manage notification preferences.')}</p>;
   if (error) return <>
     <p role="alert">{t(error)}</p>

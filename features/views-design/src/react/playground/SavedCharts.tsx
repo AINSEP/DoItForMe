@@ -1,3 +1,4 @@
+import { operationError } from '@difm/contracts';
 import { useState } from 'react';
 import type { CanvasCommands, ChartStore, PlaygroundUi } from './ports.ts';
 import { chartData, chartLabel, viewHash, type ChartChange, type ChartNotes, type SavedChart } from '@difm/contracts';
@@ -6,7 +7,7 @@ import { chartHash } from './routes.ts';
 import { canvasHash } from './Canvas.tsx';
 import { useChartSearch } from './canvas-hooks.ts';
 import { ChartNotesDialog } from './ChartNotesDialog.tsx';
-import { describeError, viewFailureCopy } from '../../core/errors.ts';
+import { viewFailureCopy } from '../../core/errors.ts';
 
 type Change = (input: ChartChange) => Promise<boolean>;
 type RowActions = { change: Change; open: (id: string) => void; edit: (saved: SavedChart) => void; busy: boolean };
@@ -111,7 +112,7 @@ function useOpenOnCanvas(canvas: CanvasCommands) {
   const open = (id: string) => {
     setFailed('');
     void canvas.open({ id }).then(() => { location.hash = canvasHash; })
-      .catch((error: unknown) => setFailed(describeError(error, viewFailureCopy.chartOpen)));
+      .catch((error: unknown) => setFailed(operationError({ error, fallback: viewFailureCopy.chartOpen })));
   };
   return { open, failed };
 }
