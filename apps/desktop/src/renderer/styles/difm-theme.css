@@ -6,7 +6,9 @@
  */
 :root[data-admin-theme='difm'][data-color-scheme='light'] {
   --jini-accent: var(--jini-primary); --jini-accent-ink: var(--jini-primary-ink);
-  --jini-accent-hover: color-mix(in srgb, var(--jini-primary) 85%, var(--jini-primary-ink));
+  /* Darken on hover: mixing toward the white ink would fade the button instead. */
+  --jini-accent-hover: color-mix(in srgb, var(--jini-primary) 85%, var(--fixed-black));
+  --accent-hover: var(--jini-accent-hover);
   --jini-accent-strong: #0e0e11; --jini-link: #8a5a00; /* yellow text is unreadable on white: accent text is black, links amber */
   --jini-accent-soft: #ffc62938; --jini-accent-ring: #e0a80080;
   --difm-sticky-yellow: var(--jini-primary); --difm-sticky-yellow-ink: var(--fg);
@@ -28,7 +30,9 @@
 
 :root[data-admin-theme='difm'][data-color-scheme='dark'] {
   --jini-accent: var(--jini-primary); --jini-accent-ink: var(--jini-primary-ink);
-  --jini-accent-hover: color-mix(in srgb, var(--jini-primary) 85%, var(--jini-primary-ink));
+  /* Darken on hover: mixing toward the white ink would fade the button instead. */
+  --jini-accent-hover: color-mix(in srgb, var(--jini-primary) 85%, var(--fixed-black));
+  --accent-hover: var(--jini-accent-hover);
   --jini-accent-strong: #ffd25e; --jini-link: #ffd25e;
   --jini-accent-soft: #ffc6291f; --jini-accent-ring: #ffc62966;
   --difm-sticky-yellow: var(--jini-primary); --difm-sticky-yellow-ink: var(--bg);
