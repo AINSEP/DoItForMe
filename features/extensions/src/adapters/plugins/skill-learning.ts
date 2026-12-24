@@ -4,7 +4,7 @@ import type { EventLog, RunAgentPayload } from '@jini-ai/protocol';
 import { fastApiId, fastApiLabel } from '@difm/contracts';
 import { redactSecrets } from '@difm/contracts';
 import { z } from 'zod';
-import { installedSkillKey, isLearnedSkill, learnedPluginId, skillSlug } from './learned-skill-files.ts';
+import { installedSkillKey, isLearnedSkill, learnedPluginId, skillSlug } from '../../core/learned-skills.ts';
 import type { PluginPackages } from './packages.ts';
 import type { SkillLearningStore } from './skill-learning-store.ts';
 

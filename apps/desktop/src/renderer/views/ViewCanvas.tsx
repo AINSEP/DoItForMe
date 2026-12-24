@@ -1,6 +1,7 @@
+import { operationError } from '@difm/contracts';
 import { followExternalAnchor, openBrowserLink } from '../external-link.ts';
 import { pageEntity } from '../../features/first-call/renderer/index.ts';
-import { useFormats } from '../i18n/index.ts';
+import type { useFormats } from '../i18n/index.ts';
 import { displayValue } from '../i18n/numbers.ts';
 import { selectAssistantObject } from '../assistant-context.ts';
 import { lazy, Suspense } from 'react';
@@ -10,7 +11,7 @@ import type { EffectReceipt } from '../../contracts/plugin-pages.ts';
 import { EffectApproval } from './EffectApproval.tsx';
 import { useId, useState, type ReactNode } from 'react';
 import { Markdown } from '@jini-ai/chat/react';
-import { useT } from '@jini-ai/ui';
+import type { useT } from '@jini-ai/ui';
 import { TabBar, TabPanel } from '../components/SectionTabs.tsx';
 import { Glyph, IconButton } from '../components/ShellChrome.tsx';
 import { publicViewLink, viewAction, viewCatalog, type CatalogProps } from '../../contracts/view-catalog.ts';
@@ -24,11 +25,12 @@ import { CollectionView } from './CollectionView.tsx';
 import type { RecordMutation } from '../../contracts/records.ts';
 import { ViewForm } from './ViewForm.tsx';
 import { ViewTable } from './ViewTable.tsx';
-import { describeError, useLiveData } from './live-data.ts';
+import type { useLiveData } from './live-data.ts';
 import { isTaskBinding, resolveNodeDisplay } from '../../features/page-check/contracts/index.ts';
 
 const EmbeddedEditor = lazy(() => import('./EmbeddedEditor.tsx'));
 
+type CanvasHooks = { useT: typeof useT; useFormats: typeof useFormats; useLiveData: typeof useLiveData };
 type Props = ViewDraft['params'];
 type Action = (slot: 'action' | 'onChange', values?: Props) => void;
 type Write = (slot: 'rows' | 'items', value: ViewJson) => void;
@@ -40,13 +42,13 @@ function openViewLink({ props, slot, params, values, report }: {
   if (action?.command !== 'link.open') return false;
   try {
     openBrowserLink(publicViewLink.parse(viewArguments(action.args, params, values).url));
-  } catch (error) { report(describeError(error, 'Could not apply the action.')); }
+  } catch (error) { report(operationError({ error, fallback: 'Could not apply the action.' })); }
   return true;
 }
 
 type Children = { id: string; label?: string; content: ReactNode }[];
 
-function ViewTabs({ children }: { children: Children }) {
+function ViewTabs({ children, useFormats }: { children: Children; useFormats: CanvasHooks['useFormats'] }) {
   const { t, number } = useFormats();
   const group = useId();
   const [selected, setSelected] = useState<string>();
@@ -80,7 +82,7 @@ function renderedChildren(children: Children) {
   return children.map(({ id, content }) => <div key={id}>{content}</div>);
 }
 
-function layout({ node, props, children }: { node: ViewNode; props: Props; children: Children }) {
+function layout({ node, props, children, hooks }: { node: ViewNode; props: Props; children: Children; hooks: CanvasHooks }) {
   switch (node.component) {
     case 'Stack': {
       const { direction, align } = viewCatalog.Stack.parse(props);
@@ -90,7 +92,7 @@ function layout({ node, props, children }: { node: ViewNode; props: Props; child
       const { columns } = viewCatalog.Grid.parse(props);
       return <div className="difm-view-grid" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>{renderedChildren(children)}</div>;
     }
-    case 'Tabs': return <ViewTabs>{children}</ViewTabs>;
+    case 'Tabs': return <ViewTabs useFormats={hooks.useFormats}>{children}</ViewTabs>;
     case 'Card': {
       const { title, text } = viewCatalog.Card.parse(props);
       return <section className="difm-view-card">{title && <h4>{title}</h4>}{text && <p>{text}</p>}{renderedChildren(children)}</section>;
@@ -98,7 +100,7 @@ function layout({ node, props, children }: { node: ViewNode; props: Props; child
   }
 }
 
-function Stat({ label, value, unit, detail }: CatalogProps<'Stat'>) {
+function Stat({ label, value, unit, detail, useFormats }: CatalogProps<'Stat'> & { useFormats: CanvasHooks['useFormats'] }) {
   const { locale } = useFormats();
   return <div className="difm-view-stat"><span>{label}</span>
     <strong>{typeof value === 'number' ? displayValue(value, locale, unit) : value}{typeof value === 'string' && unit && <small> {unit}</small>}</strong>
@@ -106,7 +108,7 @@ function Stat({ label, value, unit, detail }: CatalogProps<'Stat'>) {
   </div>;
 }
 
-function content(component: ViewNode['component'], props: Props) {
+function content(component: ViewNode['component'], props: Props, hooks: CanvasHooks) {
   switch (component) {
     case 'SlideDeck': return <DeckEmbed {...viewCatalog.SlideDeck.parse(props)} />;
     case 'Markdown': return <MarkdownBlock {...viewCatalog.Markdown.parse(props)} />;
@@ -119,7 +121,7 @@ function content(component: ViewNode['component'], props: Props) {
       const Tag = ordered ? 'ol' : 'ul';
       return <Tag>{items.map((item, index) => <li key={index}>{item}</li>)}</Tag>;
     }
-    case 'Stat': return <Stat {...viewCatalog.Stat.parse(props)} />;
+    case 'Stat': return <Stat {...viewCatalog.Stat.parse(props)} useFormats={hooks.useFormats} />;
     case 'Badge': {
       const { label, tone } = viewCatalog.Badge.parse(props);
       return <span className="difm-view-badge" data-tone={tone}>{label}</span>;
@@ -162,7 +164,7 @@ function interactive(component: ViewNode['component'], props: Props, { act, writ
 }
 
 type Data = ReturnType<typeof useLiveData>['slots'];
-type NodePorts = { decorate?: (node: ViewNode) => ReactNode; context: 'chat' | 'page'; preview: boolean; fixture: boolean; bridge: ViewsBridge; view: PersistedView; slots: Data; nodes: Map<string, ViewNode>; report: (message: string) => void; approve: (receipt: EffectReceipt) => void };
+type NodePorts = { hooks: CanvasHooks; decorate?: (node: ViewNode) => ReactNode; context: 'chat' | 'page'; preview: boolean; fixture: boolean; bridge: ViewsBridge; view: PersistedView; slots: Data; nodes: Map<string, ViewNode>; report: (message: string) => void; approve: (receipt: EffectReceipt) => void };
 
 function bindNode({ node, view, slots, bridge, report, preview, approve }: NodePorts & { node: ViewNode }) {
   const { id } = node;
@@ -171,7 +173,7 @@ function bindNode({ node, view, slots, bridge, report, preview, approve }: NodeP
   const run = <R extends ViewRequest>(request: R, message = '') => {
     if (preview) { report('Change simulated in preview.'); return; }
     report('');
-    void bridge.request(request).then(() => report(message)).catch((error: unknown) => report(describeError(error, 'Could not apply the change.')));
+    void bridge.request(request).then(() => report(message)).catch((error: unknown) => report(operationError({ error, fallback: 'Could not apply the change.' })));
   };
   const target = { id: view.id, revision: view.revision, node: id };
   const controls: Controls = {
@@ -188,7 +190,7 @@ function bindNode({ node, view, slots, bridge, report, preview, approve }: NodeP
       void bridge.request({ type: 'action', ...target, slot, values }).then((result) => {
         if ('approval' in result) approve(result.approval);
         else report('Action completed.');
-      }).catch((error) => report(describeError(error, 'Could not apply the action.')));
+      }).catch((error) => report(operationError({ error, fallback: 'Could not apply the action.' })));
     },
     write: (slot, value) => run({ type: 'writeSlot', ...target, slot, value }),
     writable: (slot) => !bindings.some((binding) => binding.slot === slot && binding.source.kind !== 'literal'),
@@ -200,7 +202,7 @@ function bindNode({ node, view, slots, bridge, report, preview, approve }: NodeP
 const isFixtureResource = (ports: NodePorts, node: ViewNode) => ports.fixture && ['Image', 'McpUi'].includes(node.component);
 
 function CanvasNode({ id, ports }: { id: string; ports: NodePorts }) {
-  const t = useT();
+  const t = ports.hooks.useT();
   const node = ports.nodes.get(id);
   if (!node) return null;
   const block = node.component === 'Spreadsheet' || node.component === 'Document' ? <EmbeddedBlock node={node} ports={ports} />
@@ -209,7 +211,7 @@ function CanvasNode({ id, ports }: { id: string; ports: NodePorts }) {
 }
 
 function CanvasBlock({ node, ports }: { node: ViewNode; ports: NodePorts }) {
-  const t = useT();
+  const t = ports.hooks.useT();
   if (node.component === 'Widget') return <WidgetNode node={node} ports={ports} />;
   if (isFixtureResource(ports, node)) return <div className="difm-view-card">{node.component} {t('resource')}</div>;
   const { props, errors, ready, controls, hasBindings } = bindNode({ ...ports, node });
@@ -227,14 +229,14 @@ function CanvasBlock({ node, ports }: { node: ViewNode; ports: NodePorts }) {
     if (!ports.preview && ports.context === 'page' && event.target instanceof Element
       && event.target.closest('.difm-view-node, .difm-embedded-editor') === event.currentTarget) select();
   }}>
-    {ready ? layout({ node, props, children }) ?? content(node.component, props) ?? detail(node.component, props) ?? interactive(node.component, props, controls)
+    {ready ? layout({ node, props, children, hooks: ports.hooks }) ?? content(node.component, props, ports.hooks) ?? detail(node.component, props) ?? interactive(node.component, props, controls)
       : errors.length === 0 && <p role="status">{hasBindings ? t('Waiting for bound data.') : t('This component has invalid properties.')}</p>}
     {errors.map(({ slot, message }) => <p key={slot} role="status">{slot} · {t(message)}</p>)}
   </div>;
 }
 
 function EmbeddedBlock({ node, ports }: { node: ViewNode; ports: NodePorts }) {
-  const t = useT();
+  const t = ports.hooks.useT();
   const title = String(node.props['title'] ?? node.label ?? node.component);
   if (ports.fixture) return <div className="difm-view-card">{title} · {node.component}</div>;
   const id = ports.view.id;
@@ -244,7 +246,7 @@ function EmbeddedBlock({ node, ports }: { node: ViewNode; ports: NodePorts }) {
 }
 
 function WidgetNode({ node, ports }: { node: ViewNode; ports: NodePorts }) {
-  const t = useT();
+  const t = ports.hooks.useT();
   if (ports.fixture) return <div className="difm-view-card">{t('Widget ·')} {String(node.props['widget'])}</div>;
   const { props, errors } = resolveNodeDisplay(node, ports.view.bindings.filter((binding) => binding.node === node.id), ports.slots);
   const { id, revision } = ports.view;
@@ -253,17 +255,17 @@ function WidgetNode({ node, ports }: { node: ViewNode; ports: NodePorts }) {
     {errors.map(({ slot, message }) => <p key={slot} role="status">{slot} · {t(message)}</p>)}</>;
 }
 
-export function ViewCanvas({ bridge, view, visible, context = 'page', preview = false, fixture = false, decorate }: {
-  bridge: ViewsBridge; view: PersistedView; visible: boolean; context?: 'chat' | 'page'; preview?: boolean; fixture?: boolean; decorate?: (node: ViewNode) => ReactNode;
+export function ViewCanvas({ bridge, view, visible, context = 'page', preview = false, fixture = false, decorate, hooks }: {
+  hooks: CanvasHooks; bridge: ViewsBridge; view: PersistedView; visible: boolean; context?: 'chat' | 'page'; preview?: boolean; fixture?: boolean; decorate?: (node: ViewNode) => ReactNode;
 }) {
-  const t = useT();
-  const { slots, hasBindings, refresh } = useLiveData({ bridge, view, visible: visible && !fixture });
+  const t = hooks.useT();
+  const { slots, hasBindings, refresh } = hooks.useLiveData({ bridge, view, visible: visible && !fixture });
   const [status, report] = useState('');
   const [approval, approve] = useState<EffectReceipt>();
   const nodes = new Map(view.spec.nodes.map((node) => [node.id, node]));
   return <div className="difm-view-canvas" {...pageEntity({ kind: 'view', id: view.id, revision: view.revision, title: view.spec.title }, context === 'page')}>
     {hasBindings && !fixture && <IconButton icon="refresh-line" label={t('Refresh data')} onClick={refresh} />}
-    <CanvasNode id={view.spec.root} ports={{ bridge, view, nodes, slots, report, context, preview, fixture, decorate, approve }} />
+    <CanvasNode id={view.spec.root} ports={{ bridge, view, nodes, slots, report, context, preview, fixture, decorate, approve, hooks }} />
     {status && <p role="status">{t(status)}</p>}
     {approval && <EffectApproval bridge={bridge} initial={approval} finish={() => approve(undefined)} />}
   </div>;

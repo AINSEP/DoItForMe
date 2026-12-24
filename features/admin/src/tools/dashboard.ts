@@ -5,7 +5,8 @@ import { dashboardInput, dashboardPage, dashboardSummary } from '@difm/contracts
 import { bindDashboardSummary, type AdminCaller, type DashboardPorts } from '../core/index.ts';
 import { emptyInput } from './input.ts';
 
-export function registerDashboard<C extends AdminCaller>({ registry, navigate, ...ports }: DashboardPorts & {
+export function registerDashboard<C extends AdminCaller>({ registry, navigate, now, ...ports }: DashboardPorts & {
+  now: () => number;
   registry: Pick<CommandRegistry<C>, 'register'>; navigate: (page: string, caller: C) => unknown;
 }) {
   const command = defineCommand<C>();
@@ -13,7 +14,7 @@ export function registerDashboard<C extends AdminCaller>({ registry, navigate, .
   registry.register(command({
     id: 'dashboard.get', input: dashboardInput, output: dashboardSummary, risk: 'read',
     description: 'Read the Dashboard summary with counts and top items across notifications, approvals, overdue/due-today tasks, calendar, schedules, PDF signing, and inbox.\nUse when: Giving the user a daily briefing, checking urgent items needing attention, or getting IDs to act on via notification.open, chat.openPendingApproval, actionItems.inspect, task.open, task.update, calendar.open, schedule.openRun, dashboard.openSigning, or phone.open.\nDon\'t use when: Navigating the app UI to the Dashboard page — use dashboard.open instead; listing the full notification inbox — use notification.inbox instead.\nArguments: Optional limit (integer 1-20; defaults to 5 items per section).\nReturns: DashboardSummary with date, timeZone, notifications ({ count, critical, high, items }), approvals ({ count, chat, actionItems, items }), todos ({ overdue, dueToday }), calendar ({ count, events, tasks, sync, items }), schedules, signing, and inbox ({ count, tasks, phone, items }).\nSide effects: None (read-only).\nFails when: Throws CommandRefusal with code INPUT if limit is outside 1-20 or extra keys are passed, or UNAVAILABLE if disabled.\nKeywords: dashboard summary, daily overview, what needs attention, overdue and approvals. Examples: "What needs my attention today?"; "Give me a quick overview of my dashboard".',
-    apply: bindDashboardSummary(ports),
+    apply: bindDashboardSummary(ports, now),
   }));
   registry.register(command({
     id: 'dashboard.open', input: emptyInput, output: z.null(), risk: 'local-reversible',

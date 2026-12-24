@@ -3,7 +3,7 @@ import { taskInterruptionCopy } from '../core/task-runner-i18n.ts';
 import { taskRunWaitMessage } from '../core/readiness.ts';
 import { catalogTaskCopy } from '../core/failure-copy.ts';
 import type { TaskChatRun, TaskPlugins } from '../core/ports.ts';
-import { buildTaskPrompt } from '../adapters/task-runner-context.ts';
+import { buildTaskPrompt } from '../core/task-runner-context.ts';
 import { command, jsonOutput, type TaskCommandCaller as CommandCaller, type TaskCommandSink as DesktopRegistry } from './shared.ts';
 import { defaultBrowserAccess, redactSecrets, type BrowserAccess } from '@difm/contracts';
 import type { Claim } from '@difm/contracts';

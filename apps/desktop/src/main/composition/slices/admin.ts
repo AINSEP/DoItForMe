@@ -65,7 +65,7 @@ export const wireWorkspaceManagement = bindAdmin;
 
 export function wireActivity({ db, registry, ipcMain, assertSender }: Transport & { db: DatabaseSync }) {
   const activity = createToolActivity(db);
-  registerActivityHistory({ registry, list: activity.list, listForChat: activity.listForChat,
+  registerActivityHistory({ registry, now: Date.now, list: activity.list, listForChat: activity.listForChat,
     redactTool: (name) => /^[\w.-]{1,160}$/u.test(name) ? redactSecrets({ input: name }, { redactPii: true }) : '[redacted tool name]' });
   ipcMain.handle(activityChannel, (event, input: unknown) => {
     assertSender({ event });
@@ -82,7 +82,7 @@ export function wireTrashMaintenance({ ipcMain, assertSender, ...ports }: Parame
 }
 
 export function mountDashboard({ commands, ...sources }: Parameters<typeof bindAdminDashboard>[0] & { commands: DesktopCommands }) {
-  registerDashboard({ ...bindAdminDashboard(sources), registry: commands.registry, navigate: (page, caller) => {
+  registerDashboard({ ...bindAdminDashboard(sources), now: Date.now, registry: commands.registry, navigate: (page, caller) => {
     if (caller.chatScope?.openPage) caller.chatScope.openPage(page);
     else commands.navigate({ page });
   } });

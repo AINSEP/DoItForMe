@@ -1,6 +1,7 @@
 import type { LearningEvent } from '@difm/contracts/learning';
 import { curatorUndoPlan, decideCurator } from './curator.js';
-import { eventOf, guarded, LearningError, recordEvent, type LearningContext, type UndoPlan } from './context.js';
+import { eventOf, guarded, recordEvent, type LearningContext, type UndoPlan } from './context.js';
+import { LearningError } from '../core/learning-error.js';
 import { decideSkill, skillUndoPlan } from './skill-changes.js';
 
 import { manualMemoryUndoRefusal } from '../core/learning-i18n.js';

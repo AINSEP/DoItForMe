@@ -1,7 +1,7 @@
+import { operationError } from '@difm/contracts';
 import { viewHash } from '@difm/contracts';
 import type { ComponentType, ReactNode } from 'react';
 import type { PageDialog, Translate } from '../types.ts';
-import { describeError } from '../../core/errors.ts';
 import { useEffect, useState, type FormEvent } from 'react';
 import type { CatalogMatch, PluginPageEntry, PluginTemplateReview, ViewDraft } from '@difm/contracts';
 import type { PersistedView, ViewRequest, ViewSummary, ViewsBridge } from '@difm/contracts';
@@ -84,7 +84,7 @@ function SavedPageList({ pages, ui }: { pages: ViewSummary[]; ui: CustomPageUi }
         case 'duplicate': report(t('A copy was added to your saved pages.')); break;
       }
       return updated;
-    } catch (error) { report(describeError(error, 'Could not update the page.')); }
+    } catch (error) { report(operationError({ error, fallback: 'Could not update the page.' })); }
     finally { setBusy(false); }
   };
   const pinCount = pages.filter(({ pinned }) => pinned).length;
@@ -107,7 +107,7 @@ function CatalogList({ bridge, ui }: { bridge: ViewsBridge; ui: CustomPageUi }) 
     let active = true;
     const read = () => void bridge.request({ type: 'templateSearch', query }).then((matches) => {
       if (active) { setEntries(matches); report(''); }
-    }).catch((problem: unknown) => { if (active) report(describeError(problem, 'Could not load templates.')); });
+    }).catch((problem: unknown) => { if (active) report(operationError({ error: problem, fallback: 'Could not load templates.' })); });
     const off = bridge.onChanged({ listener: read });
     read();
     return () => { active = false; off(); };
@@ -163,14 +163,14 @@ function TemplateReviewPanel({ bridge, contribution, ui }: { bridge: ViewsBridge
     let active = true;
     void readReview(contribution).then((result) => {
       if (active) setReview(result);
-    }).catch((problem: unknown) => { if (active) report(describeError(problem, 'Could not preview the template.')); });
+    }).catch((problem: unknown) => { if (active) report(operationError({ error: problem, fallback: 'Could not preview the template.' })); });
     return () => { active = false; };
   }, [readReview, contribution]);
   const install = async (token: string) => {
     setBusy(true);
     report('');
     try { const page = await ui.install(token); ui.navigate(viewHash(page.id, true)); }
-    catch (problem) { report(describeError(problem, 'Could not add the template.')); }
+    catch (problem) { report(operationError({ error: problem, fallback: 'Could not add the template.' })); }
     finally { setBusy(false); }
   };
   return <section className="difm-template-catalog" aria-label={t('Template review')}>
@@ -227,7 +227,7 @@ function NewPage({ ui, close }: { ui: CustomPageUi; close: () => void }) {
       });
       close();
       ui.navigate(viewHash(page.id));
-    } catch (problem) { report(describeError(problem, 'Could not create the page.')); }
+    } catch (problem) { report(operationError({ error: problem, fallback: 'Could not create the page.' })); }
     finally { setBusy(false); }
   };
   return <PageDialog title={t('New page')} close={close}>

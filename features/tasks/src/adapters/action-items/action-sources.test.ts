@@ -5,7 +5,8 @@ import { CommandRefusal } from '@difm/commands';
 import { sourceReference, type SourceRef } from '@difm/contracts';
 import { scopedRecordCommand } from '../../tools/shared.ts';
 import { mayReadActionSource } from './source.ts';
-import { bindWeeklyTasks, weeklyInput } from './weekly.ts';
+import { bindWeeklyTasks } from './weekly.ts';
+import { weeklyInput } from '../../core/weekly-tasks.ts';
 
 test('a document reference permits only the chat that selected it', () => {
   const source = { kind: 'document', id: '85c89f22-db89-4d8e-9931-5166e4f5d7e0' } satisfies SourceRef;

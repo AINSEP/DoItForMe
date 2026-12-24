@@ -1,9 +1,9 @@
+import { operationError } from '@difm/contracts';
 import { useEffect, useRef, useState } from 'react';
 import type { CollectionSnapshot, RecordMutation, RecordRow, RecordValues } from '@difm/contracts';
 import type { CatalogProps } from '@difm/contracts';
 import type { ViewDraft } from '@difm/contracts';
 import { ViewForm } from './ViewForm.tsx';
-import { describeError } from '../../core/errors.ts';
 import type { ComponentType } from 'react';
 import type { Translate } from '../types.ts';
 
@@ -61,7 +61,7 @@ function EditRecord({ schema, row, write, close, t, DialogX }: { schema: Schema;
     setBusy(true);
     report('');
     try { if (await write(input)) close(); }
-    catch (problem) { report(describeError(problem, 'Could not update the record.')); }
+    catch (problem) { report(operationError({ error: problem, fallback: 'Could not update the record.' })); }
     finally { setBusy(false); }
   };
   const submit = (input: ViewDraft['params']) => {
@@ -90,7 +90,7 @@ function DeletedRows({ rows, write, t }: { rows: RecordRow[]; write: Write; t: T
       setBusy(true);
       report('');
       void write({ operation: 'undo', row: id, rowRevision: revision })
-        .catch((problem) => report(describeError(problem, 'Could not restore the record.'))).finally(() => setBusy(false));
+        .catch((problem) => report(operationError({ error: problem, fallback: 'Could not restore the record.' }))).finally(() => setBusy(false));
     }}>{t('Restore record')}</button></p>)}
     {error && <p role="alert">{error}</p>}
   </details>;

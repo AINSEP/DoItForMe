@@ -1,4 +1,5 @@
-import { describeFailure, isAbortFailure, type ExtensionReporter } from '../failures.ts';
+import { isAbortFailure } from '../failures.ts';
+import { describeFailure, type ExtensionReporter } from '../../core/tool-failure.ts';
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { createWriteStream, existsSync } from 'node:fs';

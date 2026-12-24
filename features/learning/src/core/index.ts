@@ -7,3 +7,5 @@ export { classifySkill, maxAutoSkills, maxSkillText, type SkillChange, type Skil
 export type { SkillReason } from './skill-rules.js';
 export { userWords, maxTypedMessage, type UserWords, type UserWordsHold } from './user-words.js';
 export { groundedInTypedMessage } from './grounded-memory.js';
+
+export { LearningError } from './learning-error.js';

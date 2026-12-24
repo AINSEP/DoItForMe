@@ -1,7 +1,7 @@
+import { operationError } from '@difm/contracts';
 import type { Translate } from '../types.ts';
 import { useState } from 'react';
 import type { EffectReceipt } from '@difm/contracts';
-import { describeError } from '../../core/errors.ts';
 import type { PageDialog as Dialog } from '../types.ts';
 
 function ReceiptOutcome({ t, status }: Pick<EffectReceipt, 'status'> & { t: Translate }) {
@@ -23,7 +23,7 @@ export function EffectApproval({ t, PageDialog, initial, decideEffect, finish }:
     try {
       const result = await decideEffect({ id: receipt.id, digest: receipt.digest, approve });
       setReceipt(result);
-    } catch (problem) { report(describeError(problem, 'Could not record your decision.')); }
+    } catch (problem) { report(operationError({ error: problem, fallback: 'Could not record your decision.' })); }
     finally { setBusy(false); }
   };
   const pending = receipt.status === 'pending';

@@ -1,5 +1,5 @@
+import { operationError } from '@difm/contracts';
 import { useEffect, useState } from 'react';
-import { taskError } from './operation-error.ts';
 import type { TasksBridge } from '../../contracts/tasks.ts';
 
 export function useTaskQuery<T>({ bridge, read }: { bridge: Pick<TasksBridge, 'onChanged'> | undefined; read: () => Promise<T> | undefined }) {
@@ -14,7 +14,7 @@ export function useTaskQuery<T>({ bridge, read }: { bridge: Pick<TasksBridge, 'o
       if (!current) return;
       setError('');
       setResult({ read, data: value });
-    }).catch((error: unknown) => { if (current) setError(taskError({ error })); });
+    }).catch((error: unknown) => { if (current) setError(operationError({ error, fallback: 'The task operation could not finish.' })); });
     return () => { current = false; };
   }, [read, revision]);
   return { data: result?.read === read ? result.data : undefined, previousData: result?.data, error, refresh };
@@ -26,7 +26,7 @@ export function useTaskAction() {
   const run = ({ work }: { work: () => Promise<void> }) => {
     setBusy(true);
     setError('');
-    void work().catch((error: unknown) => setError(taskError({ error }))).finally(() => setBusy(false));
+    void work().catch((error: unknown) => setError(operationError({ error, fallback: 'The task operation could not finish.' }))).finally(() => setBusy(false));
   };
   return { run, error, busy };
 }

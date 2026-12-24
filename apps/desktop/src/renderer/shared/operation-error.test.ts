@@ -45,6 +45,27 @@ test('messages this app wrote come through unchanged', (context) => {
   assert.equal(warn.mock.callCount(), 0);
 });
 
+test('an input refusal loses the internal operation name and keeps its reason', (context) => {
+  const warn = context.mock.method(console, 'warn', () => {});
+  const refusals: [string, string][] = [
+    ['Cannot run operation sample.read. Choose a sample.', 'Choose a sample.'],
+    ['[DIFM_INPUT] Cannot run operation sample.read. Choose a sample.', 'Choose a sample.'],
+    ["Error invoking remote method 'a:b': Error: [DIFM_INPUT] Cannot run operation packages.set-overlay_v2. Name the page first.", 'Name the page first.'],
+    ['Cannot run operation install. Version 2.0 is required.', 'Version 2.0 is required.'],
+    ['Cannot run operation plugins.install. e.g. pick a folder.', 'e.g. pick a folder.'],
+    ['Cannot run operation files.read. ENOENT: no such file or directory', files],
+    ['Cannot run operation files.read. ', fallback],
+  ];
+  for (const [message, shown] of refusals) assert.equal(operationError({ error: new Error(message), fallback }), shown, message);
+  assert.equal(warn.mock.callCount(), 1);
+});
+
+test('other codes, and the input code without the operation phrase, stay as they are', () => {
+  const kept = ['[DIFM_VAULT_CHANGED] Cannot run operation secrets.save. Reload the vault.', '[DIFM_INPUT] Choose a sample.',
+    '[DIFM_NOT_FOUND] Cannot run operation sample.read. Choose a sample.', 'You cannot run operation sample.read. Ask first.'];
+  for (const message of kept) assert.equal(operationError({ error: new Error(message), fallback }), message);
+});
+
 test('a missing message or a thrown non-error shows what failed', () => {
   assert.equal(operationError({ error: new Error(''), fallback }), fallback);
   assert.equal(operationError({ error: 'boom', fallback }), fallback);

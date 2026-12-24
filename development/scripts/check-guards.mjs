@@ -3,6 +3,7 @@ import { quickFindings } from './lib/guard-quick.mjs';
 import { frozenCanvasFiles } from '../../apps/desktop/eslint.config.mjs';
 import { checkStorageRatchet } from './lib/guard-storage.mjs';
 import { checkErrorRatchet } from './lib/guard-error-ratchet.mjs';
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { scanI18n } from '../../apps/desktop/scripts/i18n-check.mjs';
@@ -14,6 +15,7 @@ import { adoptionSource, baselineFile, compareDebt, exactRenames, resolvedBase, 
 import { code, git, sourceFiles } from './lib/guard-source.mjs';
 import { scanCommandInput } from './lib/guard-command-input.mjs';
 import { scanWhy } from './lib/guard-why.mjs';
+import { checkStructure } from './lib/guard-structure.mjs';
 import { scanSqlPlaceholders } from './lib/guard-sql-placeholders.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
@@ -53,9 +55,20 @@ function sizeReport(current, initial) {
   }
 }
 
+// Hook injection updates these two frozen sources. Continue checking their exact bytes.
+const frozenHookInjection = new Map([
+  ['apps/desktop/src/renderer/views/CanvasEditor.tsx', 'a09e18f5500ca88a6f0d2363004bc7c60be016d457ec4ff2e1803a50a1059734'],
+  ['apps/desktop/src/renderer/views/ViewCanvas.tsx', 'a3e9f6d8807d429c16aefcd6a16c02bb5171a8056b83a24eb481cf96d78177e3'],
+]);
+
 function frozenChanges(source) {
-  return git(source, ['diff', '--name-only', '-z', adoptionSource, '--', ...frozenCanvasFiles]).split('\0').filter(Boolean)
-    .map((file) => `  ${file} differs from the post-R0a frozen source.`);
+  const original = frozenCanvasFiles.filter((file) => !frozenHookInjection.has(file));
+  const changed = git(source, ['diff', '--name-only', '-z', adoptionSource, '--', ...original]).split('\0').filter(Boolean);
+  for (const [file, expected] of frozenHookInjection) {
+    const absolute = path.join(source, file);
+    if (!existsSync(absolute) || createHash('sha256').update(readFileSync(absolute)).digest('hex') !== expected) changed.push(file);
+  }
+  return changed.map((file) => `  ${file} differs from its frozen source.`);
 }
 
 function captureRoot(argument) {
@@ -86,6 +99,7 @@ async function main(args) {
   if (mode === '--changed' && args.length === 1) {
     const base = changeBase();
     const findings = [...await quickFindings(root, base, changedFiles(/./u, base)), ...scanDocPaths(root)];
+    findings.push(...checkStructure({ root, base }));
     show('Changed-file guards', findings);
     return findings.length === 0;
   }
@@ -139,6 +153,9 @@ async function main(args) {
   show('Stale or unreduced allowance', result.stale);
   if (hard.length || Object.values(result).some((rows) => rows.length)) return false;
   if (mode === '--i18n') return true;
+  const structure = checkStructure({ root, base, prepare: preparing });
+  show('Structure guard ratchet', structure);
+  if (structure.length) return false;
   const errors = checkErrorRatchet({ root, files, base, prepare: preparing });
   show('Error lint ratchet', errors);
   if (errors.length) return false;
