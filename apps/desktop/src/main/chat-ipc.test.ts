@@ -196,6 +196,14 @@ for (const [name, mark, expected] of [['a request without the typed mark', {}, [
   });
 }
 
+it('saves the folders added to a message with it, so they still show on the sent message', async () => {
+  const { handlers, frame, sender, calls } = setup();
+  await handlers.get(CHAT_CHANNELS.start)!({ sender, senderFrame: frame },
+    request({ forwardedProps: { ...runInput.forwardedProps, folders: ['Harbor festival/Maps'] } }));
+  await tick();
+  assert.deepEqual((calls.saved[0] as ChatMessage).folders, ['Harbor festival/Maps']);
+});
+
 it('Desktop chat IPC forwards AG-UI text once and persists the reply', async () => {
   const { handlers, frame, sender, emit, calls, eventOrder, subscriptionClosed, terminalDelivered } = setup();
   await handlers.get(CHAT_CHANNELS.start)!({ sender, senderFrame: frame }, startInput);

@@ -1,11 +1,11 @@
 import { CommandRefusal } from '@difm/commands';
 import { addressableCommand } from './route-addresses.ts';
 import type { RouteAddresses } from '../route-addresses.ts';
-import { approvalLifetimeMs, browserAccessInput } from '@difm/contracts';
+import { approvalLifetimeMs, approvalTitle, browserAccessInput } from '@difm/contracts';
 import type { BrowserAccess, ApprovalProposal, ApprovalRelay, ApprovalRelayRequest, CommandCaller } from '@difm/contracts';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import { CommandRegistry, defineCommand, type Approval, type ApprovalCopy, type Operation, type RunCommandOperation } from '@difm/commands';
+import { CommandRegistry, defineCommand, type Approval, type Operation, type RunCommandOperation } from '@difm/commands';
 import type { WebContents } from 'electron';
 import { z } from 'zod';
 import type { AssistantAction } from '../../contracts/assistant-context.ts';
@@ -22,12 +22,15 @@ function reportPhoneRefusal(reason: string, refused: Approval['refused']) {
   if (reason === 'expired') refused?.('expired');
 }
 
+const cardText = (preview: Approval['preview']) => preview
+  && [preview.detail, ...(preview.rows ?? []).map(({ label, value }) => `${label} — ${value}`)].filter(Boolean).join('\n');
+
 function phoneApproval(proposal: Approval, caller: CommandCaller) {
   const phone = caller.chatScope?.phone;
   if (!phone || proposal.risk !== 'destructive' || !caller.signal) return;
   const args = z.record(z.string(), z.unknown()).parse(proposal.payload);
   return phone.confirmReview({ connectionLabel: 'Do It For Me', remoteName: proposal.command,
-    arguments: args, destructive: true }, caller.signal).then((decision) => {
+    title: approvalTitle(proposal), about: cardText(proposal.preview), arguments: args, destructive: true }, caller.signal).then((decision) => {
     if (!decision.confirmed) reportPhoneRefusal(decision.result.reason, proposal.refused);
     return decision.confirmed;
   });
@@ -44,14 +47,13 @@ function browserAccessChoice({ preview, chooseBrowserAccess }: Approval): Pick<A
 }
 
 function commandCard(proposal: Approval, signal: AbortSignal, info: ReturnType<DesktopRegistry['describe']>): ApprovalProposal {
-  const metadata: Partial<ApprovalCopy> = info?.approvalCopy ?? {};
-  const { title, confirmLabel } = proposal.preview ?? {};
   return {
     signal, refused: proposal.refused, input: proposal.payload, danger: proposal.risk === 'destructive',
     descriptor: { id: proposal.command, inputSchema: info?.inputSchema, metadata: {
-      title: metadata.title ?? title,
-      summary: metadata.summary ?? 'Review the details before allowing this action.',
-      actionVerb: metadata.actionVerb ?? confirmLabel ?? 'Approve',
+      title: approvalTitle(proposal),
+      // The registry's description is the quote, else the command's summary.
+      summary: proposal.description,
+      actionVerb: proposal.preview?.confirmLabel ?? proposal.copy?.actionVerb ?? 'Approve',
     } },
     details: reviewDetails(proposal.preview), batchable: proposal.batchable, revision: proposal.preview?.revision,
     ...browserAccessChoice(proposal),
@@ -69,9 +71,8 @@ function relayApproval(relay: ApprovalRelay | undefined, proposal: Approval, cal
 
 function legacyReview(proposal: Approval) {
   return {
-    title: proposal.preview?.title ?? 'Approve command',
-    detail: proposal.preview ? [proposal.preview.detail, ...(proposal.preview.rows ?? []).map(({ label, value }) => `${label} — ${value}`)].join('\n')
-      : JSON.stringify(redactData(proposal.payload), null, 2),
+    title: approvalTitle(proposal) ?? 'Approve command',
+    detail: cardText(proposal.preview) ?? JSON.stringify(redactData(proposal.payload), null, 2),
     message: redactSecrets({ input: proposal.description }),
   };
 }

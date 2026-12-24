@@ -168,5 +168,10 @@
     "file": "features/views-design/src/adapters/views/embedded-exports.ts",
     "from": "jini's word and pdf writers drop a whole `section` or `nav`, text and all, so columns and contents are unwrapped.",
     "to": "jini's word and pdf writers keep the text of a `section` or `nav`, so columns and contents are passed through."
+  },
+  {
+    "file": "features/chat/src/react/ChatSkillFeedback.tsx",
+    "from": "a compact “this reply worked” control for the composer footer. marking a run successful asks the assistant to look for a reusable skill; the result shows in the icon and its tooltip.",
+    "to": "a compact “this reply worked” control beside that reply's copy button. marking a run successful asks the assistant to look for a reusable skill; the result shows in the icon and its tooltip."
   }
 ]

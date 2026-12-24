@@ -132,7 +132,7 @@ function startInput({ input, threadId, copy, ownWords }: { input: StartRunInput;
   return { ...emptyInput({ threadId, runId: crypto.randomUUID() }),
     messages: [{ id, role: 'user', content }],
     forwardedProps: { agentId: input.agentId, model, reasoning, activeViewId, activeOfficeId,
-      assistantContext: contextSchema.safeParse(assistantContext).data, workspace, pageContext, attachmentRefs, secretRedaction, ...personMarks({ input, ownWords }) },
+      assistantContext: contextSchema.safeParse(assistantContext).data, workspace, pageContext, attachmentRefs, ...(input.folders?.length && { folders: input.folders }), secretRedaction, ...personMarks({ input, ownWords }) },
   };
 }
 

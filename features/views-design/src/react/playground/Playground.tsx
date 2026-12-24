@@ -41,10 +41,10 @@ export function PlaygroundPage({ hash, sources, store, canvas, ui }: {
 function PlaygroundBody({ active, chart, ui, sources, store, canvas }: {
   active: Section; chart: string; ui: PlaygroundUi; sources?: ChartSources; store?: ChartStore; canvas?: CanvasCommands;
 }) {
-  const { t, DeveloperCanvas } = ui;
+  const { t } = ui;
   if (!sources || !store || !canvas) return <p role="status">{t('Saved charts are unavailable.')}</p>;
   return <>
-    {active === 'canvas' && <CanvasBoard ui={ui} canvas={canvas}><DeveloperCanvas /></CanvasBoard>}
+    {active === 'canvas' && <CanvasBoard ui={ui} canvas={canvas} />}
     <div hidden={active !== 'manual'}>
       <NewChart ui={ui} bridge={sources} add={(chart) => canvas.add({ spec: { chart } })}
         onAdded={() => { location.hash = canvasHash; }} />

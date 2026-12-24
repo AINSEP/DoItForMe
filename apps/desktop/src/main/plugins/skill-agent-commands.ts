@@ -16,11 +16,11 @@ const reads = {
 } as const;
 
 const changes = {
-  rollback: { title: 'Roll back the skill', confirmLabel: 'Roll back',
+  rollback: { approvalCopy: { title: 'Go back to this version of the skill?', summary: 'The assistant follows the chosen version again.', actionVerb: 'Roll back' }, title: 'Roll back the skill', confirmLabel: 'Roll back',
     description: 'Roll a saved skill back to an earlier version after owner approval.\nUse when: the user wants a previous version of a skill again.\nArguments: key and expectedVersionId (current version, from skill.list), versionId (from skill.history).\nSide effects: saves the earlier text as the newest version.\nKeywords: roll back skill, previous skill version. Examples: "Roll that skill back to the previous version".' },
-  archive: { title: 'Archive the skill', confirmLabel: 'Archive skill',
+  archive: { approvalCopy: { title: 'Archive this skill?', summary: 'The assistant stops using it. You can restore it.', actionVerb: 'Archive' }, title: 'Archive the skill', confirmLabel: 'Archive skill',
     description: 'Archive a saved skill after owner approval, so the assistant stops using it.\nUse when: the user wants to remove or retire a skill. It can be restored.\nArguments: key and expectedVersionId (from skill.list).\nSide effects: the skill is no longer offered to the assistant.\nKeywords: archive skill, retire skill. Examples: "Archive the weekly report skill".' },
-  restore: { title: 'Restore the skill', confirmLabel: 'Restore skill',
+  restore: { approvalCopy: { title: 'Restore this skill?', summary: 'The assistant can use it again.', actionVerb: 'Restore' }, title: 'Restore the skill', confirmLabel: 'Restore skill',
     description: 'Restore an archived skill after owner approval.\nUse when: the user wants an archived skill back.\nArguments: key and expectedVersionId (from skill.list).\nSide effects: the assistant can use the skill again.\nKeywords: restore skill, unarchive skill. Examples: "Bring back the skill I archived".' },
 } as const;
 
@@ -63,9 +63,9 @@ function replyCommand({ id, input, apply }: { id: ReplyAction; input: z.ZodType<
 }
 
 function changeCommand({ id, input, skills, apply }: { id: ChangeAction; input: z.ZodType<Request> } & Ports) {
-  const { title, confirmLabel, description } = changes[id];
+  const { title, confirmLabel, description, approvalCopy } = changes[id];
   const revision = (request: Request) => skills.head((request as unknown as Change).key)?.versionId ?? 'missing';
-  return command({ id: 'skill.' + id, input, output: jsonOutput, description,
+  return command({ id: 'skill.' + id, input, output: jsonOutput, description, approvalCopy,
     risk: id === 'archive' ? 'destructive' : 'external',
     riskFor: (_, caller) => caller.actor !== 'agent' ? 'local-reversible' : id === 'archive' ? 'destructive' : 'external',
     approvalBinding: revisionBinding('1', 'skill.' + id, input, revision),

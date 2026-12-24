@@ -1,8 +1,6 @@
 export const playgroundEs = {
   'Playground sections': 'Secciones de la zona de pruebas',
   'Saved': 'Guardados',
-  'Developer playground': 'Zona de pruebas para desarrolladores',
-  'Loading Playground…': 'Cargando la zona de pruebas…',
   'Saved charts are unavailable.': 'Los gráficos guardados no están disponibles.',
   'Pasted data': 'Datos pegados',
   'Sheet range': 'Rango de celdas',

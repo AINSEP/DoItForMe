@@ -302,8 +302,8 @@ test('Library artifacts keep exact bytes, private search scope, tags and selecte
       assert.deepEqual((await links(file.id)).filter(({ kind }) => kind === 'task').map(({ targetId }) => targetId).sort(),
         [main.id, backup.id].sort());
       const unlink = { id: file.id, link: mainLink };
-      // No custom command preview: the generated card lists the exact input IDs.
-      await reviewed(invoke, { command: 'library.unlink', input: unlink, title: 'Library unlink?', target: main.id, decoy: decoy.id,
+      // The card names the file and keeps the linked item's exact ID.
+      await reviewed(invoke, { command: 'library.unlink', input: unlink, title: 'Remove this link?', target: main.id, decoy: decoy.id,
         beforeDecision: () => assert.equal(sql('SELECT count(*) n FROM library_links WHERE item_id=?', [file.id]).n, 3) });
       assert.deepEqual(await links(file.id), [...original, backupLink]);
       assert.deepEqual(await links(decoy.id), originalDecoy);

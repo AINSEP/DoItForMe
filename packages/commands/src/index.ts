@@ -195,7 +195,7 @@ export function defineCommand<C extends Caller>() {
         get example() { return spec.uiOnly ? undefined : spec.example ?? generated(); },
         outputSchema: spec.outputSchema ?? z.toJSONSchema(spec.output),
       },
-      inputIssues, approvalBinding: spec.approvalBinding, mayPrompt,
+      inputIssues, approvalBinding: spec.approvalBinding, mayPrompt, previews: Boolean(spec.approval || spec.plan),
       requiresRendererApproval: spec.requiresRendererApproval, oncePerAgentTurn: spec.oncePerAgentTurn, handlesApproval: spec.handlesApproval,
       prepare: (raw, caller) => prepareCommand(spec, raw, caller),
     };
@@ -211,6 +211,8 @@ export type Command<C extends Caller> = {
   approvalBinding?: ApprovalBinding<C>;
   mayPrompt?: boolean;
   requiresRendererApproval?: true;
+  /** The command words its own review from the input, so its card can name what it will change. */
+  previews?: boolean;
   inputIssues?: (raw: unknown) => z.ZodError | undefined;
   prepare: (input: unknown, caller: C) => {
     risk: Risk;
@@ -234,10 +236,22 @@ export type Operation = {
   /** Decision for the registry review, when one was requested. */
   approvalDecision?: 'approved' | 'declined' | 'expired' | 'cancelled';
 };
-export type ApprovalPreview = { title: string; detail: string; confirmLabel: string; rows?: { label: string; value: string; translateValue?: boolean }[]; browserAccess?: BrowserAccess; revision?: string };
+export type ApprovalPreview = { title: string; detail: string; confirmLabel: string; rows?: { label: string; value: string; translateValue?: boolean; quiet?: boolean }[]; browserAccess?: BrowserAccess; revision?: string };
+const unreadable = 'This item could not be found or read.';
+
+/** For input that is only an ID: the record's name comes first, and the ID stays as a small extra row. */
+export function namedReview({ title, actionVerb }: ApprovalCopy, { kind, name, id, rows = [] }: {
+  kind: string; name: string | undefined; id: string; rows?: NonNullable<ApprovalPreview['rows']>;
+}): ApprovalPreview {
+  return { title, confirmLabel: actionVerb, detail: '',
+    rows: [{ label: kind, value: name || unreadable, ...(!name && { translateValue: true }) }, ...rows, { label: 'ID', value: id, quiet: true }] };
+}
+
 export type Approval = {
   id: string; command: string; description: string; payload: unknown;
   preview?: ApprovalPreview;
+  /** The command's own words, used where its preview gives no more specific title or button label. */
+  copy?: ApprovalCopy;
   risk?: Risk;
   batchable?: false;
   chooseBrowserAccess?: (value: BrowserAccess) => void;
@@ -320,6 +334,8 @@ function approvalGated<C extends Caller>(command: Command<C>) {
   return command.mayPrompt || info.agentNeedsPerson || ['external', 'destructive'].includes(info.risk);
 }
 
+const ownWords = ({ approvalCopy }: CommandInfo): Pick<Approval, 'copy'> => approvalCopy ? { copy: approvalCopy } : {};
+
 function checklistReview<C>(binding: ApprovalBinding<C>, quoted: boolean): Pick<Approval, 'batchable'> {
   return quoted || (binding.freshness.kind === 'revision' && binding.target !== 'input') ? { batchable: false } : {};
 }
@@ -391,6 +407,12 @@ export class CommandRegistry<C extends Caller> {
   describe(id: string) {
     const command = this.#commands.get(id);
     return command?.available?.() === false ? null : command?.info ?? null;
+  }
+
+  /** Commands that can ask a person but have no words of their own, so their card would not say what it approves. */
+  unworded() {
+    return [...this.#commands.values()].filter((command) => approvalGated(command) && !command.info.approvalCopy && !command.previews)
+      .map(({ info }) => info.id);
   }
 
   inputIssues(id: string, raw: unknown) { return this.#commands.get(id)?.inputIssues?.(raw); }
@@ -546,8 +568,10 @@ export class CommandRegistry<C extends Caller> {
     let browserAccess: BrowserAccess | undefined;
     let refusal: 'declined' | 'expired' | undefined;
     const accepted = await this.#options.approve({
-      id: this.#options.newId(), command: info.id, description: quoted?.description ?? info.description,
-      payload: review, preview, risk,
+      id: this.#options.newId(), command: info.id,
+      // A person reads this. `info.description` is the usage guide written for the assistant.
+      description: quoted?.description ?? info.approvalCopy?.summary ?? 'Review the details before allowing this action.',
+      payload: review, preview, risk, ...ownWords(info),
       // Checklist grants only identify the input, so they cannot represent state-bound consent.
       ...checklistReview(initial, Boolean(quote)),
       refused: (reason) => { refusal = reason; },

@@ -9,7 +9,6 @@ export const viewsEs = {
   'Only the top left cell may contain data.': 'Solo la celda superior izquierda puede contener datos.',
   'The sheet could not merge these cells.': 'No se pudieron combinar estas celdas en la hoja.',
   'The Jini Playground page is missing.': 'Falta la página de la zona de pruebas de Jini.',
-  'Loading Playground…': 'Cargando la zona de pruebas…',
   'Could not load saved visualizations.': 'No se pudieron cargar las visualizaciones guardadas.',
   'Saved charts': 'Gráficos guardados',
   'Open view': 'Abrir vista',

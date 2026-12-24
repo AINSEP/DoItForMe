@@ -108,3 +108,9 @@ test('after Stop, a turn without a resumed session still sets the new message ap
   assert.match(prompt, /^Continue the conversation below\. Respond to the latest user message\./u);
   assert.match(prompt, /## Latest user message\nWhat about the lighthouse\?$/u);
 });
+
+test('a turn names the folders the person added, as data for files.list', () => {
+  const prompt = turnPrompt({ prompt: 'Summarise these.', folders: ['Harbor festival/Maps'] } as never, { history: [],
+    priorAttachments: { prompt: '' }, approved: { prompt: '' }, referenceText: '', surfaceText: '' } as never, renderTurnHistory);
+  assert.match(prompt, /files\.list and its path\): \["Harbor festival\/Maps"\]/u);
+});

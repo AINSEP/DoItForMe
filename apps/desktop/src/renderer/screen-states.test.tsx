@@ -45,7 +45,37 @@ it('offers to read chat usage again after a failed read', async (test) => {
   });
   assert.match(view.host.querySelector('[role="alert"]')!.textContent!, /Could not read chat usage/u);
   await view.press('Retry');
-  assert.match(view.host.textContent!, /Usage today/u);
+  assert.match(view.host.querySelector('tbody th')!.textContent!, /^Today$/u);
+});
+
+it('shows chat usage as a table with the cost note once', async (test) => {
+  const totals = { turns: 3, turnsWithoutTokens: 0, inputTokens: 1_250_000, outputTokens: 40, cachedTokens: 0, costTurns: 2, costUsd: 0.5, engines: [] };
+  const group = { ...totals, engines: [{ ...totals, engine: 'claude' }, { ...totals, engine: 'codex', costUsd: undefined }] };
+  const ui = { useT: () => translate, readUsage: async () => ({ today: group, sevenDays: group, thirtyDays: group, chats: [], omittedChats: 0 }) };
+  const view = await mount(test, <ChatUsagePanel ui={ui as unknown as Parameters<typeof ChatUsagePanel>[0]['ui']} />);
+  await act(async () => {
+    view.host.querySelector('details')!.open = true;
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  });
+  assert.equal(view.host.querySelectorAll('tbody tr').length, 9);
+  assert.equal(view.host.textContent!.match(/not a bill/gu)?.length, 1);
+  assert.equal(view.host.querySelector('tbody tr:last-child td:last-child')!.textContent, '—');
+});
+
+it('words cost to the cent, and does not repeat the numbers of a period that had one engine', async (test) => {
+  const totals = { turns: 3, turnsWithoutTokens: 0, inputTokens: 10, outputTokens: 4, cachedTokens: 0, costTurns: 3, costUsd: 1.23456, engines: [] };
+  const small = { ...totals, costUsd: 0.00423 };
+  const one = { ...totals, engines: [{ ...totals, engine: 'claude' }] };
+  const ui = { useT: () => translate, readUsage: async () => ({ today: one, sevenDays: small, thirtyDays: totals, chats: [], omittedChats: 0 }) };
+  const view = await mount(test, <ChatUsagePanel ui={ui as unknown as Parameters<typeof ChatUsagePanel>[0]['ui']} />);
+  await act(async () => {
+    view.host.querySelector('details')!.open = true;
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  });
+  const rows = [...view.host.querySelectorAll('tbody tr')];
+  assert.equal(rows.length, 3, 'A single engine has no row of its own');
+  assert.equal(rows[0]!.querySelector('th small')?.textContent, 'Claude Code');
+  assert.deepEqual(rows.map((row) => row.querySelector('td:last-child')!.textContent), ['$1.23', '$0.0042', '$1.23']);
 });
 
 it('previews a plugin route by the plugin name and takes one preview at a time', async (test) => {

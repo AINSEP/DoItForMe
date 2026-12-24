@@ -123,9 +123,10 @@
 
 /* Dock: past chats open as a popover under the header. */
 .difm-dock-past-chats-panel { position: absolute; top: calc(100% + 4px); inset-inline: 8px; z-index: 10; display: flex; max-height: min(480px, 70vh); background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--r-lg); box-shadow: var(--shadow-md); }
-.difm-chat-head-actions .difm-icon-button.difm-skill-mark, .difm-chat .jini-composer-footer .difm-skill-mark { color: var(--muted); }
-.difm-chat .jini-composer-footer .difm-skill-mark[data-status='error'] { color: var(--difm-danger); }
-.difm-chat .jini-composer-footer .difm-skill-mark:disabled { opacity: .7; cursor: default; }
+.difm-chat .jini-message-action-btn.difm-skill-mark[data-status='error'] { color: var(--difm-danger); }
+/* Copy's glyph is 14px; the shared icon button sets 16 inline. */
+.difm-chat .jini-message-action-btn.difm-skill-mark > * { width: 14px !important; height: 14px !important; font-size: 14px !important; }
+.difm-chat .jini-message-action-btn.difm-skill-mark:disabled { opacity: .7; cursor: default; }
 .difm-chat-input-limit[data-over] { color: var(--difm-danger); }
 
 #difm-chat-approval-slot:empty { display: none; }

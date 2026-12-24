@@ -1,4 +1,4 @@
-import { revisionBinding, CommandRefusal } from '@difm/commands';
+import { revisionBinding, CommandRefusal, namedReview } from '@difm/commands';
 import { defineCommand, jsonOutput, type ApprovalPreview, type Caller } from '@difm/commands';
 import { z } from 'zod';
 import { fieldsSchema, pageNumber, pageRange, reviewSubmission, scanEngine, tableSchema, type LibraryImport, type LibraryPreview } from '@difm/contracts';
@@ -56,6 +56,8 @@ type Ports<C extends Caller> = {
   play: (input: { id: string }) => string;
 };
 
+const unlinkCopy = { title: 'Remove this link?', summary: 'Detaches the file from what it is linked to. The file itself is kept.', actionVerb: 'Remove link' };
+
 function allowed<C extends Caller>({ library, id, caller, access }: { library: Library; id: string; caller: C; access: LibraryAccess<C> }) {
   caller.signal?.throwIfAborted();
   return caller.actor === 'user' ? libraryItem({ id, library })
@@ -79,10 +81,12 @@ function libraryLinks<C extends Caller>({ library, validateTask, access }: Ports
         validateTask({ id: input.link.targetId, actor: caller.actor });
       } });
     } }),
-  command({ output: jsonOutput, id: 'library.unlink', description: 'Remove an existing link between a Library item and a task, chat, or plugin.\nUse when: detaching a Library item from a linked task or other target.\nDon\'t use when: adding a task link (use library.linkTask or library.link) or deleting the Library item itself (use library.delete).\nArguments: id is the Library item UUID; link is `{ kind, targetId }` matching an existing link from library.links.\nReturns: the unlink result from library.unlink.\nSide effects: removes the specified link (destructive for agent callers, requiring owner approval); does not delete the Library item or target.\nFails when: CommandRefusal(\'INPUT\') if links changed during review or input is invalid, ToolInputError if the item is not visible to the caller, CommandApprovalError if declined/cancelled, CommandRefusal(\'CHANGED\') if approval binding changed, CommandRefusal(\'BUSY\') during undo.\nKeywords: unlink file, detach from task, remove file link. Example requests: "unlink this invoice from that task"; "remove the link between this file and the project".',
+  command({ output: jsonOutput, id: 'library.unlink', approvalCopy: unlinkCopy, description: 'Remove an existing link between a Library item and a task, chat, or plugin.\nUse when: detaching a Library item from a linked task or other target.\nDon\'t use when: adding a task link (use library.linkTask or library.link) or deleting the Library item itself (use library.delete).\nArguments: id is the Library item UUID; link is `{ kind, targetId }` matching an existing link from library.links.\nReturns: the unlink result from library.unlink.\nSide effects: removes the specified link (destructive for agent callers, requiring owner approval); does not delete the Library item or target.\nFails when: CommandRefusal(\'INPUT\') if links changed during review or input is invalid, ToolInputError if the item is not visible to the caller, CommandApprovalError if declined/cancelled, CommandRefusal(\'CHANGED\') if approval binding changed, CommandRefusal(\'BUSY\') during undo.\nKeywords: unlink file, detach from task, remove file link. Example requests: "unlink this invoice from that task"; "remove the link between this file and the project".',
     risk: 'local-reversible', background: true, input: linkInput,
     riskFor: (_, { actor }) => actor === 'agent' ? 'destructive' : 'local-reversible',
     approvalBinding: revisionBinding('1', 'library.unlink', linkInput, (input, caller) => JSON.stringify(itemLinks(input, caller))),
+    approval: (input, caller) => namedReview(unlinkCopy, { kind: 'File', id: input.id, name: allowed({ library, ...input, caller, access }).name,
+      rows: [{ label: 'Linked to', value: `${input.link.kind} ${input.link.targetId}` }] }),
     apply: (input, caller) => {
       if (caller.actor === 'user') return library.unlink(input);
       const expected = JSON.stringify(itemLinks(input, caller));
@@ -96,7 +100,7 @@ function libraryLinks<C extends Caller>({ library, validateTask, access }: Ports
 
 function libraryEdits<C extends Caller>({ library, moveToTrash, reviewTrash, access }: Ports<C>) {
   const command = defineCommand<C>();
-  return [command({ output: jsonOutput, id: 'library.delete', description: 'Move a Library file, document, spreadsheet, slide deck, or media item to Trash.\nUse when: deleting a Library item by its UUID (with chat approval).\nDon\'t use when: deleting items by Folders item key across apps (use files.delete) or only removing a folder reference (use files.item.remove).\nArguments: id is the Library item UUID.\nReturns: `true` when the item has been moved to Trash.\nSide effects: moves the Library item to Trash (destructive, requiring owner approval); recoverable from Trash.\nFails when: CommandRefusal(\'INPUT\') on invalid UUID, ToolInputError if the item is not visible to the caller, CommandApprovalError if declined/cancelled, CommandRefusal(\'CHANGED\') if the item changed before apply, CommandRefusal(\'BUSY\') during undo.\nKeywords: delete library file, trash media item, remove file. Example requests: "delete this Library file"; "move that old spreadsheet to Trash".',
+  return [command({ output: jsonOutput, id: 'library.delete', approvalCopy: { title: 'Delete this file?', summary: 'Removes this file from Library.', actionVerb: 'Delete' }, description: 'Move a Library file, document, spreadsheet, slide deck, or media item to Trash.\nUse when: deleting a Library item by its UUID (with chat approval).\nDon\'t use when: deleting items by Folders item key across apps (use files.delete) or only removing a folder reference (use files.item.remove).\nArguments: id is the Library item UUID.\nReturns: `true` when the item has been moved to Trash.\nSide effects: moves the Library item to Trash (destructive, requiring owner approval); recoverable from Trash.\nFails when: CommandRefusal(\'INPUT\') on invalid UUID, ToolInputError if the item is not visible to the caller, CommandApprovalError if declined/cancelled, CommandRefusal(\'CHANGED\') if the item changed before apply, CommandRefusal(\'BUSY\') during undo.\nKeywords: delete library file, trash media item, remove file. Example requests: "delete this Library file"; "move that old spreadsheet to Trash".',
     risk: 'destructive', input: fileId,
     approvalBinding: revisionBinding('1', 'library.delete', fileId, (input, caller) => JSON.stringify(allowed({ library, ...input, caller, access }))),
     approval: (input, caller) => reviewTrash(allowed({ library, ...input, caller, access }).name),
@@ -116,7 +120,7 @@ function reviewMedia<C extends Caller>({ library, access, mediaEdits }: Ports<C>
   const command = defineCommand<C>();
   const reviewInput = fileId.extend({ previewId: z.uuid(), accept: z.boolean() });
   const authorize = ({ id }: { id: string }, caller: C) => allowed({ library, id, caller, access });
-  return command({ id: 'library.mediaReview', output: jsonOutput, input: reviewInput,
+  return command({ id: 'library.mediaReview', approvalCopy: { title: 'Apply this image edit?', summary: 'Replaces the image with the edited version. You can undo the edit.', actionVerb: 'Apply edit' }, output: jsonOutput, input: reviewInput,
     inputSchema: z.toJSONSchema(reviewInput.extend({ accept: z.literal(true) }), { io: 'input' }),
     risk: 'local-reversible', agentNeedsPerson: true,
     description: 'Apply a pending edit to a visible Library image after the owner confirms.\nUse when: the user asks to apply a preview created by media.crop, media.rename, or another media edit command.\nDon\'t use when: staging a change or undoing one; use media.<op> or media.undo.\nArguments: id (Library image UUID), previewId (UUID from the edit command, or pendingPreviewId from media.read), and accept (true).\nReturns: null on success.\nSide effects: Commits the reviewed image edit. Use media.undo to restore the previous revision.\nFails when: the image is no longer visible, the preview changed or expired, or the owner declines.\nKeywords: apply image edit, confirm crop, save photo change. Examples: "Apply the crop I just previewed."',

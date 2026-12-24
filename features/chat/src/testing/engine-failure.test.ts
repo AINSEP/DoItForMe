@@ -56,3 +56,8 @@ test('continuation translates delegated and direct step labels without exposing 
   assert.match(text, /Steps without a confirmed result: Sheet Read Range/u);
   assert.doesNotMatch(text, /note\.create|mcp__|read_range|execute_delegated/u);
 });
+
+test('trying a turn again keeps the folders added to it', () => {
+  const messages = [{ id: 'u1', role: 'user', content: 'Summarise these', folders: ['Harbor festival/Maps'] }] as Messages;
+  assert.deepEqual(nextTryTurn({ messages, acted: false, t: (key: string) => key })?.folders, ['Harbor festival/Maps']);
+});

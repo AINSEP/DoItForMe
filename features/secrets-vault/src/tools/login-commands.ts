@@ -199,7 +199,7 @@ async function redactTarget(input: { id: string } | z.infer<typeof loginDelete>,
 /** The assistant's side of the Passwords tab's "move to Trash", always behind an approval card. */
 function registerLoginDelete<C extends LoginCommandCaller>(registry: Pick<CommandRegistry<C>, 'register'>, { vault, changed, publicLoginText }: Ports) {
   const command = defineCommand<C>();
-  registry.register(command({ output: jsonOutput, id: 'logins.delete', input: loginDelete, risk: 'destructive',
+  registry.register(command({ output: jsonOutput, id: 'logins.delete', approvalCopy: { title: 'Delete this website login?', summary: 'Removes this saved login.', actionVerb: 'Delete' }, input: loginDelete, risk: 'destructive',
     approvalBinding: revisionBinding('1', 'logins.delete', loginDelete, async (input) => {
       const { id, revision } = await redactTarget(input, vault);
       return JSON.stringify([id, revision]);

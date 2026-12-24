@@ -1,5 +1,6 @@
 import { createElement, type ReactElement } from 'react';
 import { useI18n, useT } from '@jini-ai/ui';
+import { Markdown } from '@jini-ai/chat/react';
 import { ConfirmDialog, Switch } from '@jini-ai/ui-kit/react';
 import { useZipDrop } from '@jini-ai/admin/shell/components/InstallTabCard/use-zip-drop.hooks';
 import * as views from '@difm/extensions/react';
@@ -22,7 +23,7 @@ const ui: views.ExtensionUi = {
   readBridge: () => bindExtensionActions(readBridge({ win: window })),
   ainsepStatus: () => invoke('browser.ainsep_status', {}),
   usePageTab, useFormats, useI18n, usePluginText, useT, useZipDrop,
-  ChannelSetupHelp, DialogX, EmptyState, Glyph, InlinePageTabs, PageHeading, TabBar, TabPanel,
+  ChannelSetupHelp, DialogX, EmptyState, Glyph, InlinePageTabs, Markdown, PageHeading, TabBar, TabPanel,
   ConfirmDialog, VaultSecretInput, WorkspaceConfirmation, WorkspaceDialog,
   ToggleSwitch: ({ label, checked, disabled, onChange }) => <span title={label}>
     <Switch label="" checked={checked} disabled={disabled} agentHandle={false} attrs={{ 'aria-label': label }}

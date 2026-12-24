@@ -36,7 +36,7 @@ export function registerSkillGroupCommands({ registry, packages }: { registry: D
     },
   }));
   registry.register(command({
-    id: 'skill.group.delete', risk: 'destructive', input: skillGroupDelete, output: skillGroup.pick({ id: true }),
+    id: 'skill.group.delete', approvalCopy: { title: 'Delete this skill group?', summary: 'Removes this group of skills.', actionVerb: 'Delete group' }, risk: 'destructive', input: skillGroupDelete, output: skillGroup.pick({ id: true }),
     riskFor: agentDestructive,
     approvalBinding: revisionBinding('2', 'skill.group.delete', skillGroupDelete, async (input) => {
       await packages.ready;

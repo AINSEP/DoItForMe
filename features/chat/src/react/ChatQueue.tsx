@@ -57,7 +57,7 @@ function sendAgainWith({ pane, submitting, setSending, readContext }: SendingPor
     setSending(true);
     try {
       await current.conversation.sendMessage(turn.text, {
-        agentId, attachments: turn.attachments, secretRedaction: turn.secretRedaction,
+        agentId, attachments: turn.attachments, folders: turn.folders, secretRedaction: turn.secretRedaction,
         // The app is sending this retry on the person's behalf, so it does not carry composer origin.
         context: { model, reasoning, ...readContext(), origin: 'programmatic' },
       });

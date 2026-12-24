@@ -22,8 +22,30 @@
 }
 /* Yellow is the app's own brighter paper rather than a tint. */
 :is(.jini-office-sticky-card, .jini-office-sticky-window)[data-color='yellow'] { --difm-sticky-paper: var(--difm-sticky-yellow); }
+/* Full-strength yellow needs dark ink in both themes, for every control on the paper. */
+:is(.jini-office-sticky-card, .jini-office-sticky-window)[data-color='yellow'] {
+  --jini-office-stickies-card-ink: var(--difm-sticky-yellow-ink);
+  --fg: var(--difm-sticky-yellow-ink); --fg-2: var(--difm-sticky-yellow-ink); --muted: var(--difm-sticky-yellow-ink);
+  --jini-foreground: var(--difm-sticky-yellow-ink); --jini-muted: var(--difm-sticky-yellow-ink);
+}
+:is(.jini-office-sticky-card, .jini-office-sticky-window) .difm-icon-button:not(:disabled) { color: var(--jini-office-stickies-card-ink); }
+/* The colour menu is shown as a dot button. It stays a native select, so its tooltip, name and keys come with it.
+   The ring is in the card's ink, so a dot of the paper's own colour still shows. */
+:is(.jini-office-sticky-card, .jini-office-sticky-window) .jini-office-sticky-choice select {
+  appearance: none; inline-size: var(--icon-button-size); block-size: var(--icon-button-size); padding: 0; border: 0;
+  border-radius: var(--r-pill); color: transparent; cursor: pointer;
+  background: radial-gradient(circle, var(--jini-office-sticky-color) 0 0.32rem, var(--jini-office-stickies-card-ink) 0.36rem 0.45rem, transparent 0.5rem);
+}
+:is(.jini-office-sticky-card, .jini-office-sticky-window) .jini-office-sticky-choice select:hover:not(:disabled) { background-color: color-mix(in srgb, var(--jini-office-stickies-card-ink) 12%, transparent); }
+:is(.jini-office-sticky-card, .jini-office-sticky-window) .jini-office-sticky-choice select:focus-visible { outline: 2px solid var(--jini-office-stickies-card-ink); outline-offset: 1px; }
+:is(.jini-office-sticky-card, .jini-office-sticky-window) .jini-office-sticky-choice select:disabled { opacity: .5; cursor: default; }
+.jini-office-sticky-choice option { color: CanvasText; background: Canvas; }
+/* A long note grows its card before it scrolls. */
+.jini-office-sticky-card .jini-office-sticky-editor textarea { field-sizing: content; max-height: 18rem; resize: none; }
 .jini-office-page-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
 .jini-office-card { border: var(--border-width) solid var(--border); border-radius: var(--r-lg); }
 /* The pinned window has no frame, so its title bar is what drags it. */
 .jini-office-sticky-window-title { app-region: drag; -webkit-app-region: drag; }
 .jini-office-sticky-window-title button { app-region: no-drag; -webkit-app-region: no-drag; }
+/* Each card keeps its own height, so one long note does not stretch the rest of its row. */
+.jini-office-sticky-grid { align-items: start; }

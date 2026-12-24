@@ -23,9 +23,9 @@ function reviewArguments(args: unknown) {
   return raw;
 }
 
-function reviewPrompt({ id, server, tool, args, destructive }: Pick<PhoneReviewFields, 'id' | 'server' | 'tool' | 'args'> & { destructive: boolean }) {
+function reviewPrompt({ id, server, tool, args, destructive, about }: Pick<PhoneReviewFields, 'id' | 'server' | 'tool' | 'args'> & { destructive: boolean; about?: string }) {
   const heading = `Do It For Me needs approval for ${server} · ${tool}${destructive ? ' (destructive action)' : ''}.`;
-  return [heading, args, `Review in Tasks → Needs you, reply approve or deny, or use /approve ${id} or /deny ${id}.`].join('\n\n');
+  return [heading, ...(about ? [about] : []), args, `Review in Tasks → Needs you, reply approve or deny, or use /approve ${id} or /deny ${id}.`].join('\n\n');
 }
 
 export function bindPhoneReviews(store: PhoneRunStore) {
@@ -61,7 +61,8 @@ export function bindPhoneReviews(store: PhoneRunStore) {
       timer.unref();
       pending.set(id, { pairingId, runId, expiresAt, active: () => !signal.aborted && active(), finish });
       signal.addEventListener('abort', cancel, { once: true });
-      notify({ approval: { id, expiresAt }, text: reviewPrompt({ id, server, tool, args, destructive: request.destructive }) });
+      notify({ approval: { id, expiresAt }, text: reviewPrompt({ id, server, tool: request.title ? phoneText(request.title) : tool, args, destructive: request.destructive,
+        ...(request.about && { about: phoneText(request.about).slice(0, 600) }) }) });
     });
   };
   const decide = ({ id, decision, pairingId, runId, expiresAt }: {

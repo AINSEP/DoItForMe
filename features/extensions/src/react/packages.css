@@ -35,7 +35,10 @@
 .difm-installed-package .difm-package-setup { white-space: normal; overflow-wrap: anywhere; }
 .difm-plugin-servers { display: grid; gap: var(--space-2); padding: 0 var(--space-4) var(--space-3-5); font-size: var(--text-sm); }
 .difm-plugin-server code { display: block; overflow-wrap: anywhere; color: var(--muted); }
-.difm-skill-add { display: inline-flex; align-items: center; justify-self: start; align-self: flex-start; gap: var(--space-2); text-decoration: none; }
+.difm-skill-add { display: inline-flex; align-items: center; flex: none; gap: var(--space-2); text-decoration: none; }
+/* Search and Add a skill share a row; a list of groups takes the whole row under them. */
+.difm-skill-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-block-end: var(--space-3); }
+.difm-skill-toolbar > .difm-skill-groups { flex-basis: 100%; }
 .difm-plugin-servers small, .difm-skill-row small { color: var(--muted); }
 .difm-skill-row { display: flex; align-items: baseline; flex-wrap: wrap; overflow-wrap: anywhere; gap: var(--space-2); padding: var(--space-3) var(--space-4); }
 
@@ -70,3 +73,20 @@
   }
   .difm-installed-package .jini-plugin-row-heading { flex-wrap: wrap; row-gap: 0; }
 }
+
+/* Skills: compact cards that fill the window, each with its reader button. */
+.difm-skill-search { flex: 1 1 12rem; min-inline-size: 0; max-inline-size: 24rem; margin: 0; padding: var(--space-2) var(--space-3); color: var(--fg); background: var(--surface); border: var(--border-width) solid var(--border-strong); border-radius: var(--r-sm); font: inherit; font-size: var(--text-sm); }
+.difm-skill-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.difm-skill-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; align-items: start; gap: var(--space-1) var(--space-2); padding: var(--space-2-5) var(--space-3); background: var(--surface); border: var(--border-width) solid var(--border); border-radius: var(--r-md); overflow-wrap: anywhere; }
+.difm-skill-card > div { display: grid; min-inline-size: 0; font-size: var(--text-sm); }
+.difm-skill-card small { color: var(--muted); font-size: var(--text-xs); }
+.difm-skill-card p { grid-column: 1 / -1; display: -webkit-box; margin: 0; overflow: hidden; color: var(--muted); font-size: var(--text-xs); -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.difm-skill-reader { display: grid; gap: var(--space-3); min-inline-size: 0; max-block-size: 70vh; padding: var(--space-4) var(--overlay-padding); overflow: auto; overflow-wrap: anywhere; }
+.difm-skill-reader > p { margin: 0; }
+.difm-skill-source { color: var(--muted); font-size: var(--text-xs); }
+.difm-skill-description { font-weight: var(--weight-medium); }
+/* The skill's own headings are parts of a document inside the dialog, so they stay under the dialog's title. */
+.difm-skill-reader :is(h1, h2, h3, h4, h5, h6) { margin: var(--space-4) 0 var(--space-1-5); color: var(--fg); font-size: var(--text-sm); font-weight: var(--weight-semibold); line-height: var(--leading-snug, 1.3); }
+.difm-skill-reader :is(h3, h4, h5, h6) { color: var(--muted); font-size: var(--text-xs); }
+.difm-skill-reader :is(p, ul, ol, pre) { margin-block: 0 var(--space-2); }
+.difm-skill-reader > .difm-skill-source, .difm-skill-reader > .difm-skill-description { margin: 0; }

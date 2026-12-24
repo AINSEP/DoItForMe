@@ -29,6 +29,7 @@ export interface ExtensionUi {
   useFormats(): { t: ReturnType<typeof useT>; date(value: Date | number, options?: Intl.DateTimeFormatOptions): string; number(value: number, options?: Intl.NumberFormatOptions): string };
   usePageTab(input: { route: string; ids: readonly string[]; fallback: string }): { tab: string; onTabChange(id: string): void };
   Glyph: ComponentType<Icon>;
+  Markdown: ComponentType<{ children: string }>;
   InlinePageTabs: ComponentType<{ route: string; label: string; tabs: readonly [SettingsDialogTab, ...SettingsDialogTab[]] }>;
   TabBar: ComponentType<{ tabs: readonly Tab[]; active: string; select(id: string): void; group: string; label: string }>;
   TabPanel: ComponentType<{ group: string; active: string; children: ReactNode }>;
