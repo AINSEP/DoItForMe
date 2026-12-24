@@ -6,7 +6,8 @@ import { actionItem, sourceRef, type ActionItem, type SourceRef } from '@difm/co
 import type { ActionReview } from '../adapters/action-items/review-store.ts';
 import { quoteLocation } from '../core/action-evidence.ts';
 import type { ReadActionSource, ActionScopeLookup as ScopeLookup } from '../core/ports.ts';
-import { weeklyInput, type bindWeeklyTasks } from '../adapters/action-items/weekly.ts';
+import { type bindWeeklyTasks } from '../adapters/action-items/weekly.ts';
+import { weeklyInput } from '../core/weekly-tasks.ts';
 
 const excerptLength = 12_000;
 const readInput = z.strictObject({

@@ -74,6 +74,11 @@
    "type": "table",
    "name": "office_slide_review_markups",
    "sql": "CREATE TABLE office_slide_review_markups (\n    deck_id TEXT NOT NULL, slide_id TEXT NOT NULL, revision INTEGER NOT NULL, data TEXT NOT NULL, note TEXT NOT NULL,\n    PRIMARY KEY(deck_id, slide_id)\n  ) STRICT"
+  },
+  {
+   "type": "index",
+   "name": "route_slug_alias_owner",
+   "sql": "CREATE INDEX route_slug_alias_owner ON route_slug_aliases(family, id)"
   }
  ],
  "rows": {
@@ -83,6 +88,12 @@
     "id": "0001_route_slug_index",
     "checksum": "5666c8240b494695a01a33ff3eb39208fc890b18f317a3db85c4b86634e7fa00",
     "applied_at": "2026-12-23T21:31:00.320Z"
+   },
+   {
+    "rowid_": 2,
+    "id": "0002_route_slug_alias_owner",
+    "checksum": "3bdc0bb966ed219c18bc7c7eadff3cbe0d9e15f50d36a7e4bfe4eec358588da3",
+    "applied_at": "2026-12-24T03:42:35.375Z"
    }
   ],
   "difm_slide_slug_migrations": [

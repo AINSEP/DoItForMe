@@ -5,11 +5,10 @@ import type { ExtensionUi } from '../ui.ts';
 
 import type { SkillGroupActions } from '../ui-actions.ts';
 
-function groupError(reason: unknown) {
-  if (!(reason instanceof Error)) return text.error;
-  if (reason.name === 'AbortError') return '';
-  if (reason.message.includes(text.reload)) return text.reload;
-  return text.error;
+function showGroupError(setError: (copy: string) => void, reason: unknown) {
+  if (!(reason instanceof Error)) return setError(text.error);
+  if (reason.name === 'AbortError') return setError('');
+  setError(reason.message.includes(text.reload) ? text.reload : text.error);
 }
 
 export function useSkillGroups(actions: SkillGroupActions) {
@@ -21,7 +20,7 @@ export function useSkillGroups(actions: SkillGroupActions) {
       const request = ++sequence;
       void actions.list().then((list) => {
         if (request === sequence) { setInventory(list); setError(''); }
-      }).catch((reason: unknown) => { if (request === sequence) setError(groupError(reason)); });
+      }).catch((reason: unknown) => { if (request === sequence) showGroupError(setError, reason); });
     };
     const unsubscribe = actions.subscribe(refresh);
     refresh();
@@ -75,7 +74,7 @@ function useGroupMutation(close: () => void) {
     if (busy) return;
     setBusy(true);
     setError('');
-    void action().then(close).catch((reason: unknown) => setError(groupError(reason))).finally(() => setBusy(false));
+    void action().then(close).catch((reason: unknown) => showGroupError(setError, reason)).finally(() => setBusy(false));
   };
   return { busy, error, run };
 }

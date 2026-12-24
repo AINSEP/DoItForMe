@@ -1,3 +1,4 @@
+import { LostNoteSaves } from './composition/notes-lost-saves.tsx';
 import { openPageEventName } from '@difm/contracts';
 import type { RecoveryPort } from './diagnostics/boundaries.tsx';
 import { assistantId } from './shared/ShellChrome.tsx';
@@ -26,7 +27,12 @@ import type { AssistantAction } from '../contracts/assistant-context.ts';
 import { pluginTranslator } from './i18n/plugin-text.ts';
 import { ApiKeysLauncher } from './composition/vault-ui.tsx';
 import { CommandPaletteLauncher } from './composition/command-palette.tsx';
-import { AppSidebar } from './components/AppSidebar.tsx';
+import { AppSidebar, useUniquePanelIds, type SidebarHooks } from './components/AppSidebar.tsx';
+import { useSidebar } from '@jini-ai/admin/react';
+import { useSidebarEmptyClickToggle } from '@jini-ai/admin/shell/hooks/use-sidebar-empty-click-toggle.hooks';
+import { useSortableOrder } from '@jini-ai/ui/sortable/react';
+import { useSidebarDrop } from './nav/use-sidebar-drop.ts';
+import { useLearningWaiting } from './nav/use-learning-waiting.ts';
 import { CommandPrompts } from './components/CommandPrompts.tsx';
 import { hasWorkspaceModal, useWorkspaceModalFocus } from './components/workspace-overlay-focus.ts';
 import { SetupWizard, useSetupWizard } from './composition/admin-pages.tsx';
@@ -42,6 +48,10 @@ import { useAgentInventory } from './hooks/use-agent-inventory.ts';
 import { useHashRoute } from './hooks/use-hash-route.ts';
 import { useInterfacePreferences } from './hooks/use-interface-preferences.ts';
 import { DRAWER_BELOW, useNarrowWindow } from './hooks/use-narrow-window.ts';
+
+const sidebarHooks: SidebarHooks = {
+  useT, useSidebar, useNarrowWindow, useSortableOrder, useSidebarDrop, useLearningWaiting, useUniquePanelIds, useSidebarEmptyClickToggle,
+};
 
 export interface AppProps {
   readonly model: NavModel<PageContent>;
@@ -130,7 +140,7 @@ export function App({ model: baseModel, bridge, slots, recovery = rendererRecove
       <CommandPrompts bridge={commands} logins={logins} showAssistant={showAssistant} />
       <SkipLink />
       <div className="difm-workspace">
-        <AppSidebar groups={model.groups} activeId={sidebarId} preferences={presentation.sidebar} calendar={calendar} viewingFile={fileViewer} version={version} />
+        <AppSidebar hooks={sidebarHooks} groups={model.groups} activeId={sidebarId} preferences={presentation.sidebar} calendar={calendar} viewingFile={fileViewer} version={version} />
         <main className="difm-main" data-chat-page={chatPage} data-dock-side={placement.side} id="main-content" tabIndex={-1}>
           <WorkspacePageColumn {...{ bridge, presentation, chatPage, drawerOpen, dock, placement }} approvalSlot={setApprovalSlot} slots={slots}
             keys={<PageBarKeys bridge={bridge} groups={model.groups} chatPage={chatPage} toggle={dock.toggle} draft={draftExample}
@@ -144,6 +154,7 @@ export function App({ model: baseModel, bridge, slots, recovery = rendererRecove
             approvalSlot={approvalSlot} noticeRef={setApprovalSlot} />
         </main>
         {presentation.saveError && <p role="status" className="difm-preference-status">{presentation.saveError}</p>}
+        <LostNoteSaves />
       </div>
       {meeting.dialogs}{setupModal}
     </div>

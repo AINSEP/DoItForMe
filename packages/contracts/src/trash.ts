@@ -22,3 +22,12 @@ export interface TrashBridge {
   audit: (input: { id: string }) => Promise<TrashAudit | null>;
   onChanged: (input: { listener: () => void }) => () => void;
 }
+
+/** Collection expressions and lifecycle actions supplied by the adapter that owns the table. */
+export type TrashTableOptions = {
+  title: string; kind: string; key?: string; slug?: string; where?: string; changed?: () => void; ownerOnlyRestore?: boolean;
+  remove?: (id: string) => void;
+  restore?: (id: string) => void;
+  beforePurge?: (id: string) => void;
+};
+export type TrashTableRegistrar = (collection: string, table: string, options: TrashTableOptions) => void;

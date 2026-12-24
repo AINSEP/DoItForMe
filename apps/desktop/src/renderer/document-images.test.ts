@@ -1,13 +1,9 @@
 import assert from 'node:assert/strict';
 import { it, type TestContext } from 'node:test';
-import { JSDOM } from 'jsdom';
 import * as React from 'react';
-import type { EditorImageSource } from '@difm/editor';
+import type { EditorImageSource } from '@jini-ai/office/docs/tiptap';
 import type { ImageUrlResult } from '@difm/contracts';
-
-type EditorElement = HTMLElement & {
-  editor?: { on(event: 'destroy', listener: () => void): void; commands: { insertContent(html: string): boolean } };
-};
+import { openEditorDom, type EditorElement } from './editor-test-dom.ts';
 
 const testDocument = '<p>Test document</p>';
 const png = 'data:image/png;base64,iVBORw0KGgo=';
@@ -26,62 +22,30 @@ const button = (document: Document, label: string) => {
 
 async function openDocument(test: TestContext, resolve?: EditorImageSource['resolve'], onChange = (_html: string) => {},
   read: (url: string) => Promise<ImageUrlResult> = async () => ({ problem: 'unreachable' })) {
-  const { window } = new JSDOM('<main></main>', { url: 'https://difm.test/', pretendToBeVisual: true });
-  const { document } = window;
-  // ProseMirror measures the selection when a queued focus command scrolls to it.
-  Object.assign(window.Range.prototype, {
-    getClientRects: () => [],
-    getBoundingClientRect: () => new window.DOMRect(),
-  });
-  const globals = {
-    window, document, HTMLElement: window.HTMLElement, Element: window.Element, Node: window.Node,
-    DOMParser: window.DOMParser, MutationObserver: window.MutationObserver, FileReader: window.FileReader, Blob: window.Blob,
-    getComputedStyle: window.getComputedStyle, ResizeObserver: class { observe() {} disconnect() {} },
-    requestAnimationFrame: window.requestAnimationFrame.bind(window),
-    cancelAnimationFrame: window.cancelAnimationFrame.bind(window),
-    IS_REACT_ACT_ENVIRONMENT: true,
-  };
-  const previous = Object.getOwnPropertyDescriptors(globalThis);
-  Object.assign(globalThis, globals);
-  const { createRoot } = await import('react-dom/client');
-  const { WordProcessor } = await import('@difm/editor');
-  const root = createRoot(document.body);
-  test.after(async () => {
-    // Tiptap exposes the editor on its DOM element for tests and destroys it after unmount.
-    const editor = document.querySelector<EditorElement>('.tiptap')?.editor;
-    const destroyed = editor && new Promise<void>((done) => editor.on('destroy', done));
-    try {
-      await React.act(() => root.unmount());
-      await React.act(async () => {
-        await destroyed;
-        // A focus command can have already queued a frame before the editor was destroyed.
-        await new Promise<void>((done) => window.requestAnimationFrame(() => done()));
-      });
-    } finally {
-      window.close();
-      for (const key of Object.keys(globals)) {
-        if (previous[key]) Object.defineProperty(globalThis, key, previous[key]);
-        else Reflect.deleteProperty(globalThis, key);
-      }
-    }
-  });
-  const render = (html: string, readOnly = false, key = 'document') => React.act(async () => root.render(React.createElement(WordProcessor, {
-    key, html, readOnly, label: 'Document', Glyph: () => null, onChange, onSelection: () => {},
-    imageSource: resolve ? { images: [], resolve } : undefined,
-    imageLink: { read },
-  })));
+  const { window, document, root } = await openEditorDom(test);
+  const { WordProcessor } = await import('@jini-ai/office/docs/tiptap');
+  const { useDocumentImages } = await import('@difm/views-design/react');
+  const library = resolve ? { images: [], resolve } : undefined;
+  // The app's own image source, so the address field reads through the app's reader.
+  function Editor({ html, readOnly }: { html: string; readOnly: boolean }) {
+    const imageSource = useDocumentImages({ useImageSource: () => library, readImageUrl: read });
+    return React.createElement(WordProcessor, {
+      html, readOnly, label: 'Document', Glyph: () => null, onChange, onSelection: () => {}, imageSource,
+    });
+  }
+  const render = (html: string, readOnly = false, key = 'document') => React.act(async () => root.render(React.createElement(Editor, { key, html, readOnly })));
   return { document, window, render };
 }
 
 function imageLabel(document: Document) {
-  return document.querySelector('.difm-editor-image')?.textContent;
+  return document.querySelector('.jini-office-docs-editor-image')?.textContent;
 }
 
 it('renders an embedded raster image without calling the library resolver', async (test) => {
   const resolve = test.mock.fn(async () => undefined);
   const { document, render } = await openDocument(test, resolve);
   await render(`<img src="${png}" alt="Map">`);
-  const image = document.querySelector('.difm-editor-image img');
+  const image = document.querySelector('.jini-office-docs-editor-image img');
   assert.equal(image?.getAttribute('src'), png);
   assert.equal(image?.getAttribute('alt'), 'Map');
   assert.equal(image?.getAttribute('draggable'), 'false');
@@ -99,7 +63,7 @@ it('shows loading, displays the current library image, and ignores a superseded 
   assert.equal(imageLabel(document), 'Loading {label}…');
   await React.act(async () => second.resolve(png));
   await React.act(async () => first.resolve('data:image/gif;base64,R0lGODlh'));
-  const image = document.querySelector('.difm-editor-image img');
+  const image = document.querySelector('.jini-office-docs-editor-image img');
   assert.equal(image?.getAttribute('alt'), 'Second map');
   assert.equal(image?.getAttribute('src'), png);
 });
@@ -143,7 +107,7 @@ for (const [problem, message] of [
     const { document } = fixture;
     await submitImage(fixture, 'https://example.invalid/map.png');
     assert.equal(document.querySelector('[role=status]')?.textContent, message);
-    assert.equal(document.querySelector('.difm-editor-image'), null);
+    assert.equal(document.querySelector('.jini-office-docs-editor-image'), null);
   });
 }
 
@@ -163,7 +127,7 @@ it('reads through the injected reader and inserts the data image', { timeout: 30
   await React.act(async () => { assert.match(await changed.promise, /src="data:image\/png;base64,iVBORw0KGgo="/u); });
   assert.deepEqual(read.mock.calls.map((call) => call.arguments[0]), [url]);
   assert.equal(document.querySelector('[role=status]')?.textContent, 'Image inserted.');
-  assert.equal(document.querySelector('.difm-editor-image img')?.getAttribute('src'), png);
+  assert.equal(document.querySelector('.jini-office-docs-editor-image img')?.getAttribute('src'), png);
 });
 
 it('ignores a URL image read after the insert controls unmount', { timeout: 3000 }, async (test) => {
@@ -176,7 +140,7 @@ it('ignores a URL image read after the insert controls unmount', { timeout: 3000
   assert.equal(document.querySelector('input[type=file], input[type=url]'), null);
   await React.act(async () => reading.resolve({ image: png }));
   assert.equal(changed.mock.callCount(), 0);
-  assert.equal(document.querySelector('.difm-editor-image'), null);
+  assert.equal(document.querySelector('.jini-office-docs-editor-image'), null);
 });
 
 async function uploadImage({ document, window, render }: DocumentFixture) {
@@ -203,7 +167,7 @@ it('ignores a local file image read after the insert controls unmount', { timeou
   Object.defineProperty(reader, 'result', { value: png });
   await React.act(() => { reader.dispatchEvent(new window.ProgressEvent('load')); });
   assert.equal(changed.mock.callCount(), 0);
-  assert.equal(document.querySelector('.difm-editor-image'), null);
+  assert.equal(document.querySelector('.jini-office-docs-editor-image'), null);
 });
 
 it('reopens saved document HTML with the same font, size and text colour', async (test) => {

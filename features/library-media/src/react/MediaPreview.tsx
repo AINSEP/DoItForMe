@@ -1,9 +1,10 @@
+import { operationError } from '@difm/contracts';
 import { RemixIcon as Glyph, useI18n, useT } from '@jini-ai/ui';
 import { useEffect, useRef, useState } from 'react';
 import type { LibraryItem } from '@difm/contracts';
 import type { LibraryPreview } from '@difm/contracts';
 import type { LibraryBridge, LibraryViewActions } from './library-state.js';
-import { formatDuration, libraryError } from './library-state.js';
+import { formatDuration } from './library-state.js';
 
 export function useBlobUrl({ bytes }: { bytes?: Uint8Array }) {
   const [url, setUrl] = useState<string>();
@@ -55,7 +56,7 @@ export function LibraryVideo({ id, actions, useTHook = useT }: { id: string; act
   useEffect(() => {
     let mounted = true;
     void actions.run({ type: 'play', id }).then((url) => { if (mounted) setSrc(url); })
-      .catch((error: unknown) => { if (mounted) setError(libraryError({ error })); });
+      .catch((error: unknown) => { if (mounted) setError(operationError({ error, fallback: 'The Library operation could not finish.' })); });
     return () => { mounted = false; };
   }, [actions, id]);
   if (error) return <p role="status">{t(error)}</p>;

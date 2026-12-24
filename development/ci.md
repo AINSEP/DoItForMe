@@ -17,7 +17,11 @@ Before every push, run `pnpm run check:quick` (Oxlint, tsrs and changed-file gua
 Both checks compare against the branch's merge base with `origin/main` and include staged, unstaged and untracked files. Oxlint checks complexity, function length, nesting depth and empty blocks in the same paths as the generic ESLint rules. The type check selects projects from the changed `.ts` and `.tsx` files and checks each selected project once, in sequence.
 
 <!-- Oxlint omits sonarjs/cognitive-complexity and the custom difm/* ESLint rules. -->
-This is a local check. CI still runs the full gates with ESLint and TypeScript 5.9.
+This is a local check. CI still runs the full gates with ESLint.
+
+## Type checks
+
+Type checks that write nothing run tsrs through `scripts/tsrs.mjs`, the one place that sets its flags. This covers the `typecheck` scripts CI runs, `typecheck:quick` and `typecheck:tsrs` (every tsconfig in the repository). Builds that write JavaScript or declarations still use TypeScript 5.9 `tsc`, so the gates check that code a second time. tsrs is a release candidate; keep both.
 
 ## Enable branch protection
 

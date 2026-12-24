@@ -10,7 +10,6 @@ import {
 } from '@difm/messaging-notify/react';
 
 const translate = (key: string) => key;
-const errorText = () => 'Could not load.';
 
 async function mount(test: TestContext, node: ReactNode) {
   const { window } = new JSDOM('<main></main><p id="outside">Page</p>', { url: 'http://localhost' });
@@ -52,7 +51,6 @@ it('closes the notification inbox on an outside press, Escape and a followed lin
     useNotificationInbox,
     IconButton: ({ label, icon: _icon, children, ...props }) => <button type="button" aria-label={label} {...props}>{children}</button>,
     shortUrl: (url: string) => url,
-    errorText,
     acknowledge: async () => undefined,
     setOpen: async (next: boolean) => { open.push(next); },
     act: async () => undefined,
@@ -95,7 +93,7 @@ it('closes the notification inbox on an outside press, Escape and a followed lin
 });
 
 it('retries notification preferences that failed to load', async (test) => {
-  const ui = { useT: () => translate, usePreferences, errorText, useDesktopPermission: () => ({ state: undefined, error: '' }) };
+  const ui = { useT: () => translate, usePreferences, useDesktopPermission: () => ({ state: undefined, error: '' }) };
   const reads = { onChanged: () => () => {}, preferences: failOnce({ triggers: {}, quietHours: null }) };
   const view = await mount(test, <NotificationSettings ui={ui as unknown as NotificationSettingsUi}
     reads={reads as unknown as Parameters<typeof NotificationSettings>[0]['reads']} />);

@@ -13,13 +13,13 @@
   "files": ["dist", "README.md"],
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "typecheck": "eslint src && tsc -p tsconfig.json --noEmit",
+    "typecheck": "eslint src && node ../../scripts/tsrs.mjs tsconfig.json",
     "prepack": "pnpm run build"
   },
   "dependencies": {
     "@difm/storage": "workspace:*",
-    "@jini-ai/db": "0.7.49",
-   "@jini-ai/infra": "0.7.49"
+    "@jini-ai/db": "0.7.50",
+   "@jini-ai/infra": "0.7.50"
   },
   "devDependencies": {
     "@types/node": "24.13.3",

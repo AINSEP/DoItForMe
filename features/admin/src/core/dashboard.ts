@@ -33,12 +33,17 @@ function take(items: DashboardItem[], limit: number) {
   return { count: items.length, items: items.slice(0, limit) };
 }
 
-export function bindDashboardSummary(ports: DashboardPorts) {
+// Only shown rows are redacted: an overdue list can hold thousands and the page refreshes every minute.
+function takeTasks(tasks: Task[], limit: number) {
+  return { count: tasks.length, items: tasks.slice(0, limit).map((task) => taskItem(task)) };
+}
+
+export function bindDashboardSummary(ports: DashboardPorts, now: () => number) {
   const { notifications, approvals, records } = ports;
   return async ({ limit = dashboardLimit }: z.infer<typeof dashboardInput>, caller: AdminCaller): Promise<DashboardSummary> => {
-    const now = Date.now();
-    const { date, timeZone, bounds } = dashboardDay(now, caller.timeZone);
-    const calendar = await ports.calendar(bounds, now);
+    const at = now();
+    const { date, timeZone, bounds } = dashboardDay(at, caller.timeZone);
+    const calendar = await ports.calendar(bounds, at);
     caller.signal?.throwIfAborted();
     const title = (task: { id: string; title: string }) => caller.actor === 'agent' ? ports.assistantTitle(task) : task.title;
     const tasks = ports.tasks().map((task) => ({ ...task, title: title(task) }));
@@ -54,14 +59,14 @@ export function bindDashboardSummary(ports: DashboardPorts) {
     calendarItems.push(...calendarTasks.map((entry): DashboardItem => ({ id: entry.taskId,
       title: safeText(title({ id: entry.taskId, title: entry.title }), 240), kind: 'task', href: taskHash({ id: entry.taskId }) })));
     const inbox = tasks.filter(({ status }) => inboxStatuses.includes(status));
-    const phone = records.phone(now, limit);
+    const phone = records.phone(at, limit);
     const waiting = [...inbox.slice(0, limit).map((task) => ({ ...taskItem(task, true), at: Date.parse(task.updatedAt) })), ...phone.items]
       .sort((a, b) => (b.at ?? 0) - (a.at ?? 0)).slice(0, limit);
     return {
       date, timeZone, notifications: notifications(limit, caller.actor), approvals: approvals(limit),
-      todos: { overdue: take(overdue.map((task) => taskItem(task)), limit), dueToday: take(dueToday.map((task) => taskItem(task)), limit) },
+      todos: { overdue: takeTasks(overdue, limit), dueToday: takeTasks(dueToday, limit) },
       calendar: { ...take(calendarItems, limit), events: events.length, tasks: calendarTasks.length, sync: calendar.sync },
-      schedules: records.runs(now, limit), signing: records.signing(limit),
+      schedules: records.runs(at, limit), signing: records.signing(limit),
       inbox: { count: inbox.length + phone.count, tasks: inbox.length, phone: phone.count, items: waiting },
     };
   };

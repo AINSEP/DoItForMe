@@ -5,7 +5,7 @@ import { command, type CommandCaller, type DesktopRegistry } from '../commands.t
 import { pluginTarget, resolvePluginId } from '@difm/contracts';
 import type { PluginSecretRefs } from '../../core/ports.ts';
 import type { VaultCredentialUse } from '@difm/contracts';
-import { describeFailure, type ExtensionReporter } from '../../adapters/failures.ts';
+import { describeFailure, type ExtensionReporter } from '../../core/tool-failure.ts';
 import type { LocalPluginMcp } from '../../adapters/plugins/local-mcp.ts';
 import type { PluginPackages } from '../../adapters/plugins/packages.ts';
 import type { PluginRecord } from '../../adapters/plugins/registry.ts';
@@ -45,7 +45,7 @@ export async function requirePluginCredential({ pluginId, target, pluginRefs, se
 type PluginToolPorts = { packages: PluginPackages; call: LocalPluginMcp; credentials: PluginToolCredentials; scoped: ScopedControls };
 
 function isChatTool({ contributions }: PluginRecord, tool: string) {
-  return Boolean(contributions?.chatTools && Object.hasOwn(contributions.chatTools, tool) && tool !== contributions.speechToText?.tool);
+  return Boolean(contributions?.chatTools && Object.hasOwn(contributions.chatTools, tool));
 }
 
 function catalogPluginReadFailure(error: unknown) {

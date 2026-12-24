@@ -14,3 +14,7 @@ export { bindTaskQuery, bindViewTaskQuery } from './page-query.ts';
 export { taskReadiness } from './readiness.ts';
 export * from './event-links/settings.ts';
 export { outsideTaskTitle } from './event-links/assistant-task.ts';
+
+export { desktopTaskPluginId } from './desktop-task.ts';
+export { taskSystemPrompt, buildTaskPrompt } from './task-runner-context.ts';
+export { weeklyInput } from './weekly-tasks.ts';

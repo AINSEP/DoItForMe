@@ -6,11 +6,11 @@ import type { z } from 'zod';
 import type { TrackerTask } from '@difm/contracts';
 import type { draftInput, eventInput, stepInput, TaskQuery, Task } from '@difm/contracts';
 import { initializeTaskExecution } from '../task-runner-storage.ts';
-import { bindTaskWorkspace } from '../task-runner-workspace.ts';
+import { bindTaskWorkspace, taskDigest } from '../task-runner-workspace.ts';
 import { sqliteTransaction } from '../transaction.ts';
 import { bindDependencyActivity } from './dependency-activity.ts';
 import { createTaskDependencies } from './dependencies.ts';
-import { dependenciesOnly } from './dependency-edits.ts';
+import { dependenciesOnly } from '../../core/dependency-edits.ts';
 import { createTaskActivity, type Actor } from './activity.ts';
 import { bindTaskWrites, createTaskRecords } from './records.ts';
 import { filterTaskPage } from '../../core/query.ts';
@@ -94,7 +94,7 @@ function bindReviewedWrites({ writes, write, activity, guard, records, sources }
 }
 
 function bindTaskQueries(records: ReturnType<typeof createTaskRecords>, dependencies: ReturnType<typeof createTaskDependencies>, types: ReturnType<typeof createTaskTypes>,
-  assistant: ReturnType<typeof bindAssistantTask>) {
+  assistant: ReturnType<typeof bindAssistantTask>, now: () => number) {
   const visibleLinks = (task: Task) => {
     if (!task.waitsFor?.length) return task;
     const visibleTypes = new Set(types.list().filter(({ enabled }) => enabled).map(({ id }) => id));
@@ -107,7 +107,7 @@ function bindTaskQueries(records: ReturnType<typeof createTaskRecords>, dependen
     // Locale-dependent title and due-date matching still uses the workspace's existing rules.
     const inSql = !input.query && !input.due && (!input.sort || input.sort === 'updated');
     const selected = records.readList(input, options?.visibleTypes, inSql);
-    const page = inSql ? selected : filterTaskPage(selected.rows, { ...input, readiness: undefined }, options?.timeZone);
+    const page = inSql ? selected : filterTaskPage(selected.rows, { ...input, readiness: undefined }, { now, timeZone: options?.timeZone });
     const waitsFor = dependencies.grouped(page.rows.map(({ id }) => id), options?.visibleTypes);
     return { ...page, rows: page.rows.map((task) => ({ ...task, waitsFor: waitsFor.get(task.id) ?? [] })) };
   };
@@ -152,6 +152,7 @@ export function createTaskService({ db, pluginState, changed, liveTask, purgedTa
   };
   return {
     runner,
+    digest: taskDigest,
     eventSource,
     forAssistant: assistant,
     /** For a list that can show only a title: the outside text is left out, not quoted. */
@@ -159,7 +160,7 @@ export function createTaskService({ db, pluginState, changed, liveTask, purgedTa
     importTrackerRows: ({ rows }: { rows: readonly TrackerTask[] }) => write({ work: () => importTrackerRows({ writes, activity, rows }) }),
     types,
     references,
-    ...bindTaskQueries(records, dependencies, types, assistant),
+    ...bindTaskQueries(records, dependencies, types, assistant, () => Date.parse(now())),
     detail: ({ id }: Id) => ({
       task: records.get({ id }), eventSource: eventSource(id), execution: runner.view({ id }), steps: activity.steps.list({ id }),
       artifacts: activity.artifacts.list({ id }), events: activity.events({ id }),

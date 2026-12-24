@@ -13,7 +13,7 @@ export function bindViewEditors({ registry, sources, ...ports }: Omit<Parameters
   const editors = bindEmbeddedEditors({ ...sources, ...ports });
   const officeSession = createOfficeSession();
   registry.register(command({ ...officeExportAction({
-    read: editors.exportFile,
+    open: editors.exportSource,
     check: ({ id, node }, chatId) => {
       if (!node) {
         if (editors.officeItem(id).trashed) throw new Error('Choose an active Office item.');
@@ -27,7 +27,7 @@ export function bindViewEditors({ registry, sources, ...ports }: Omit<Parameters
         link: { kind: 'chat', targetId: chatId },
         stage: ({ name }) => sources.files.stageBytes({ name, bytes }),
       });
-      return { name: item.name, reference: `LIB:${item.id}`, page: `#/library/${item.id}` };
+      return { id: item.id, name: item.name };
     },
   }), output: z.unknown(), outputSchema: {} }));
   return { editors, officeSession };

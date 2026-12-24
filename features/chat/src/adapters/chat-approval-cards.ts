@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto';
 import { SURFACE_DISMISSED_PARAM, SURFACE_EXCHANGE_ID_PARAM, SURFACE_TYPED_ANSWER_PARAM } from '@jini-ai/core';
-import { approvalText } from '@jini-ai/core/contracts/site/approval-i18n';
 import type { HumanConfirmSpec } from '@jini-ai/core/contracts/site/human-confirm';
 import { createTimeoutScheduler } from '@jini-ai/daemon/scheduler';
 import { createSurfaceExchangeStore } from '@jini-ai/daemon/surface-exchanges';
@@ -37,17 +36,14 @@ function reviewData<T>(value: T): T {
 
 // The signing plan's rows already list every value by its printed label. The shared list of arguments
 // left out would show a form's internal field names, which stay under View raw.
-function signingSpec({ spec, input, rows, locale, t }: { spec: HumanConfirmSpec; input: unknown; rows: number; locale: string; t: Text }) {
-  const leftOut = approvalText({ locale, key: 'Not shown above' });
-  const details = spec.details.filter(({ label }, index) => index < rows || label !== leftOut);
-  return { ...spec, details, detailDisclosure: { label: t('View raw'), details: [
-    { label: t('Input'), value: JSON.stringify(input, null, 2), format: 'code' as const },
-  ] } };
+function signingDisclosure({ input, t }: { input: unknown; t: Text }) {
+  return { label: t('View raw'), details: [{ label: t('Input'), value: JSON.stringify(input, null, 2), format: 'code' as const }] };
 }
 
 function cardSpec(proposal: ApprovalProposal, locale: string, t: Text) {
   const { descriptor, input, details } = reviewData({ descriptor: proposal.descriptor, input: proposal.input, details: proposal.details });
   const metadata = descriptor.metadata;
+  const signing = descriptor.id === 'pdf.fill_and_sign';
   const spec = toolApprovalConfirmation({
     descriptor: { ...descriptor, metadata: metadata && { ...metadata, title: metadata.title && t(metadata.title),
       summary: metadata.summary && t(metadata.summary), actionVerb: metadata.actionVerb && t(metadata.actionVerb) } },
@@ -56,9 +52,9 @@ function cardSpec(proposal: ApprovalProposal, locale: string, t: Text) {
       ...row, label: t(row.label), value: translateValue && typeof row.value === 'string' ? t(row.value) : row.value,
     })),
     locale, danger: proposal.danger,
-  });
+  }, { detailsAreComplete: signing });
   const disclosure = spec.detailDisclosure;
-  if (descriptor.id === 'pdf.fill_and_sign') return signingSpec({ spec, input, rows: details?.length ?? 0, locale, t });
+  if (signing) return { ...spec, detailDisclosure: signingDisclosure({ input, t }) };
   return { ...spec, detailDisclosure: disclosure && { ...disclosure, label: t(disclosure.label) } };
 }
 

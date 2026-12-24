@@ -7,6 +7,8 @@ import { errorSource, scanErrors, scanErrorSource } from './guard-errors.mjs';
 
 const adoption = 'ae8f2edbe914b3012d7d821ec150999f2c5735a4';
 const baseline = 'development/quality/error-baseline.json';
+const beforeCopyTraversal = 'c6f476a0a6f2cc63a0ac14b60619538a1cb4824b';
+const afterCopyTraversal = '5647a71e9257cc0916da6fb2e7eb2f9f44ea3ee6';
 
 function historicFindings(root) {
   const files = sourceFiles(root, adoption).filter(errorSource);
@@ -30,32 +32,46 @@ function snapshotAt(root, ref) {
 }
 
 function decode(text) {
-  const { source, findings } = JSON.parse(text);
+  const { source, findings, copyTraversal } = JSON.parse(text);
   if (source !== adoption || !Array.isArray(findings)) throw new Error('Invalid R1d error allowance.');
-  return findings;
+  return { findings, copyTraversal };
+}
+
+// The traversal fix reveals older findings in areas excluded from its rollout.
+function traversalAllowance(root) {
+  const legacy = snapshotAt(root, beforeCopyTraversal).findings;
+  const approved = snapshotAt(root, afterCopyTraversal).findings;
+  return compareDebt({ actual: approved, proposed: legacy, trusted: legacy }).regressions;
+}
+
+function withTraversalAllowance(baselineRows, additions) {
+  if (baselineRows.copyTraversal) return baselineRows.findings;
+  return [...baselineRows.findings, ...additions()];
 }
 
 export function checkErrorRatchet({ root, files, base, prepare }) {
   const file = path.join(root, baseline);
   const actual = scanErrors(root, files);
   const trustedBase = snapshotAt(root, base);
-  const trusted = trustedBase ?? historicFindings(root);
+  let traversal;
+  const additions = () => traversal ??= traversalAllowance(root);
+  const trusted = withTraversalAllowance(trustedBase ?? { findings: historicFindings(root) }, additions);
   const head = snapshotAt(root, 'HEAD');
   const rowSnapshot = snapshot(actual, {}).findings;
-  const proposed = prepare ? rowSnapshot : existsSync(file) ? decode(readFileSync(file, 'utf8')) : [];
+  const proposed = prepare ? rowSnapshot : existsSync(file) ? decode(readFileSync(file, 'utf8')).findings : [];
   const compared = compareDebt({ actual, proposed, trusted, renames: exactRenames(root, trustedBase ? base : adoption) });
-  if (head) compared.raised.push(...compareDebt({ actual: [], proposed, trusted: head, renames: exactRenames(root, 'HEAD') }).raised);
+  if (head) compared.raised.push(...compareDebt({ actual: [], proposed, trusted: withTraversalAllowance(head, additions), renames: exactRenames(root, 'HEAD') }).raised);
   const counts = (rows) => Object.fromEntries(['catch-uses-error', 'specific-copy', 'catch-reporter-copy']
     .map((name) => [name, rows.filter(({ rule }) => rule === `errors/${name}`).length]));
   console.log('R1d error guard', JSON.stringify({ before: counts(trusted), current: counts(actual) }));
   const issues = Object.entries(compared).flatMap(([kind, rows]) => rows.slice(0, 60).map((row) =>
     `  ${row.file}${row.line ? ':' + row.line : ''} ${row.rule} ${kind}: ${row.message ?? row.key}`));
   if (prepare && !issues.length) {
-    const allowance = existsSync(file) ? decode(readFileSync(file, 'utf8')) : trusted;
+    const allowance = existsSync(file) ? decode(readFileSync(file, 'utf8')).findings : trusted;
     const { stale } = compareDebt({ actual, proposed: allowance, trusted });
     for (const row of stale) console.log(`  Dropped ${row.rule} ${row.file} ${row.key}`);
     const rows = proposed.map((row) => '    ' + JSON.stringify(row)).join(',\n');
-    writeFileSync(file, `{\n  "source": "${adoption}",\n  "findings": [\n${rows}\n  ]\n}\n`);
+    writeFileSync(file, `{\n  "source": "${adoption}",\n  "copyTraversal": true,\n  "findings": [\n${rows}\n  ]\n}\n`);
   }
   return issues;
 }

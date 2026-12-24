@@ -1,3 +1,4 @@
+import { operationError } from '@difm/contracts';
 import type { PackageActions } from './ui-actions.ts';
 import type { ExtensionUi } from './ui.ts';
 import { useId, useRef, useState, type DragEvent } from 'react';
@@ -18,7 +19,7 @@ export function usePackageInstall({ bridge, family }: { bridge: PackageActions; 
     pending.current = true;
     setState(keep ?? { phase: 'busy' });
     try { setState(await operation()); }
-    catch (error) { setState({ phase: 'error', message: packageError({ error }) }); }
+    catch (error) { setState({ phase: 'error', message: operationError({ error, fallback: 'The package operation could not finish.' }) }); }
     finally { pending.current = false; }
   }
   const upload = async (bytes: Uint8Array): Promise<InstallState> => ({ phase: 'review', preview: await bridge.preview({ family, bytes }) });
@@ -45,11 +46,6 @@ export function usePackageInstall({ bridge, family }: { bridge: PackageActions; 
     } }),
     cancel: () => { if (!pending.current) setState({ phase: 'idle' }); },
   };
-}
-
-export function packageError({ error }: { error: unknown }) {
-  if (!(error instanceof Error)) return 'The package operation could not finish.';
-  return error.message.replace(/^Error invoking remote method '[^']+': (?:\w*Error: )?/, '').replace(/^Cannot run operation [\w.]+\. /, '');
 }
 
 export function PackageInstall({ ui, usePackageInstallHook = usePackageInstall, bridge, family }: { bridge: PackageActions; family: PluginFamily } & { ui: ExtensionUi; usePackageInstallHook?: typeof usePackageInstall }) {

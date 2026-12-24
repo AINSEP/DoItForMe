@@ -1,16 +1,15 @@
-import { randomUUID } from 'node:crypto';
 import { approvalLifetimeMs, type LoginApproval, type LoginDecision } from '@difm/contracts';
 import type { ToolExecutionOptions } from '@jini-ai/core';
 
 type ApprovalCaller = { signal?: AbortSignal; tool?: { options?: ToolExecutionOptions } };
 
-export function createLoginApprovals(changed: () => void) {
+export function createLoginApprovals({ changed, newId }: { changed: () => void; newId: () => string }) {
   const pending = new Map<string, { approval: LoginApproval; finish: (decision: LoginDecision) => void }>();
   return {
     async ask(details: Omit<LoginApproval, 'id'>, caller: ApprovalCaller) {
       const signal = caller.signal;
       if (!signal || signal.aborted) return 'deny';
-      const id = randomUUID();
+      const id = newId();
       const report = caller.tool?.options?.onApprovalStateChange;
       return new Promise<LoginDecision>((resolve) => {
         const expire = () => finish('deny', 'expired');

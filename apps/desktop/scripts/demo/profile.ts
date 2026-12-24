@@ -1,3 +1,4 @@
+import { desktopTaskPluginId } from '@difm/tasks';
 import { sqliteKernel } from '@jini-ai/db/kernel/sqlite';
 import { migrateSkillGroups } from '../../src/main/composition/bridges/extensions-adapters.ts';
 import { migrateTaskEventLinks } from '../../src/main/composition/bridges/goals-storage.ts';
@@ -9,15 +10,15 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { CalendarRefusal } from '@difm/contracts/calendar';
 import { CommandRegistry } from '@difm/commands';
-import { createDesktopNotes, createNotes } from '@difm/notes-office';
-import { createDocuments, createSqliteNotesStorage, documentLibrarySchemaV1, migrateStickies, notesSchemaV1 } from '../../src/main/composition/bridges/notes-office.ts';
+import { createDesktopNotes } from '@difm/notes-office';
+import { createDocuments, createLimitedNotes, createSqliteNotesStorage, documentLibrarySchemaV1, migrateStickies, notesSchemaV1 } from '../../src/main/composition/bridges/notes-office.ts';
 import { createMemory, createSqliteMemoryStorage, migrateMemory } from '@difm/memory';
 import { createNodePdf } from '@difm/pdf/node';
 import { createScheduler } from '@difm/scheduler';
 import { createSqliteSchedulerStore, migrateScheduler } from '@difm/scheduler/sqlite';
 import type { DatabaseSync } from 'node:sqlite';
 import {
-  actionItemsSchemaV1, migrateActionItemKinds, createActionReview, desktopTaskPluginId, desktopTaskState,
+  actionItemsSchemaV1, migrateActionItemKinds, createActionReview, desktopTaskState,
   todoDefinition, createTaskService,
 } from '../../src/main/composition/bridges/tasks-persistence.ts';
 import { createAppValues } from '../../src/main/app-values.ts';
@@ -73,7 +74,7 @@ async function services(userData: string, db: DatabaseSync, file: string) {
   const transaction = ({ work }: { work: () => void }) => db.isTransaction ? work() : sqliteTransaction({ db, work });
   transaction({ work: () => {
     db.exec(notesSchemaV1 + documentLibrarySchemaV1 + actionItemsSchemaV1);
-  migrateStickies(db);
+  migrateStickies(sqliteClient({ db, file }));
     migrateActionItemKinds(db);
     migrateMemory({ db });
   } });
@@ -81,7 +82,7 @@ async function services(userData: string, db: DatabaseSync, file: string) {
     db, file, userData, changed, vision: { engine: () => null, start: async () => { throw new Error('Demo seed never runs OCR.'); } },
   });
   const notes = createDesktopNotes({
-    notes: createNotes({ storage: createSqliteNotesStorage({ db: sqliteClient({ db, file }), transaction, live: (id) => liveRecord('note', id) }), now: Date.now, newId: randomUUID }),
+    notes: createLimitedNotes({ storage: createSqliteNotesStorage({ db: sqliteClient({ db, file }), transaction, live: (id) => liveRecord('note', id) }), now: Date.now, newId: randomUUID }),
     documents: createDocuments({ db, newId: randomUUID }), pdfs: pdf, tasks, changed,
     moveToTrash: (kind, id, caller) => { trash.move(kind, [id], caller); },
     isLegacyDocument: (id) => library.get({ id })?.source === legacyDocumentSource,

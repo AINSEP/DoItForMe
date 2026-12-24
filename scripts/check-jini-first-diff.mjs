@@ -7,6 +7,7 @@ import { existsSync, readFileSync } from 'node:fs';
 const queuedPath = 'development/jini-queued.json';
 const allowlistPath = 'development/app-local-allowlist.json';
 const maxQueuedGrowth = 10;
+const savedCharts = 'features/admin/src/adapters/saved-charts.ts';
 
 function git(...args) {
   return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 });
@@ -85,6 +86,12 @@ if (!queuedText) {
   process.exit(1);
 }
 const queued = JSON.parse(queuedText);
+// Apply the saved-chart freeze on the branch that queues it, as well as after integration.
+if (!queued.modules.some(({ path }) => path === savedCharts) && existsSync(queuedPath)) {
+  const working = JSON.parse(readFileSync(queuedPath, 'utf8'));
+  const entry = working.modules.find(({ path }) => path === savedCharts);
+  if (entry) queued.modules.push(entry);
+}
 const matchesPath = (path, pattern) => (pattern.endsWith('/') ? path.startsWith(pattern) : path === pattern || path.startsWith(`${pattern}/`))
   || (pattern.includes('*') && new RegExp(`^${pattern.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^/]+')}(/|$)`).test(path));
 
@@ -97,7 +104,9 @@ for (const [path, entry] of added) {
   growth.set(module, total + entry.plus - entry.minus);
 }
 for (const [module, net] of growth) {
-  if (net > maxQueuedGrowth && !acknowledged) {
+  if (module.path === savedCharts && net > 0) {
+    fail(savedCharts + ' grew by ' + net + ' line(s). Saved-chart storage is frozen while it is queued for Jini.');
+  } else if (net > maxQueuedGrowth && !acknowledged) {
     fail(`${module.path} grew by ${net} lines, but it is queued for Jini: ${module.jini}. Use that entry point, or send a JINI GAP and add a "Jini-check: JINI GAP: <spec>" commit trailer.`);
   }
 }

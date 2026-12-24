@@ -1,3 +1,4 @@
+import { operationError } from '@difm/contracts';
 import type { PackageActions } from './ui-actions.ts';
 import type { ExtensionUi } from './ui.ts';
 import { PluginRuntimeUsage } from './action-modes/RuntimeControls.tsx';
@@ -6,7 +7,6 @@ import type { InstalledPackage, PluginFamily } from '@difm/contracts';
 import { packageSetupText } from './package-setup.ts';
 import { PackageInspector } from './PackageInspector.tsx';
 import { packageIcon } from './package-icon.ts';
-import { packageError } from './PackageInstall.tsx';
 import { ComputerUseSettings } from './agent-plugins/ComputerUseSettings.tsx';
 import { PluginConnectCard } from './agent-plugins/PluginConnectCard.tsx';
 
@@ -25,7 +25,7 @@ export function useInstalledPackages({ bridge }: { bridge: PackageActions | unde
       void bridge.list().then((rows) => {
         if (current && id === generation) setPackages(rows);
       }).catch((error: unknown) => {
-        if (current && id === generation) setError(packageError({ error }));
+        if (current && id === generation) setError(operationError({ error, fallback: 'The package operation could not finish.' }));
       });
     };
     read();
@@ -40,7 +40,7 @@ export function useInstalledPackages({ bridge }: { bridge: PackageActions | unde
     setBusy(true);
     setError('');
     void operation().then(() => bridge.list()).then(setPackages)
-      .catch((error: unknown) => setError(packageError({ error }))).finally(() => {
+      .catch((error: unknown) => setError(operationError({ error, fallback: 'The package operation could not finish.' }))).finally(() => {
         pending.current = false;
         setBusy(false);
       });

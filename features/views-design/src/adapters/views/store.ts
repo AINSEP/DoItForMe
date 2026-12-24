@@ -4,7 +4,7 @@ import type { ViewTrash } from '../trash.ts';
 type TrashActor = Parameters<ViewTrash['move']>[2];
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import { checkViewDraft, draftOf, lookupBinding, pageMetadataSchema, type PageMetadata, type PersistedView, type ViewDraft, type ViewPatch, type ViewSummary, type ViewTarget } from '@difm/contracts';
+import { checkViewDraft, draftOf, pageMetadataSchema, type PageMetadata, type PersistedView, type ViewDraft, type ViewPatch, type ViewSummary, type ViewTarget } from '@difm/contracts';
 
 type ViewRow = { id: string; conversation_id: string | null; revision: number; saved: number; pinned: number;
   draft: string; history: string; page_meta: string | null; pin_order: number; trashed: number };
@@ -47,24 +47,6 @@ function applyViewPatches(previous: ViewDraft, patches: ViewPatch[]) {
     }
   }
   return checkViewDraft({ spec: { ...draft.spec, nodes: [...nodes.values()] }, bindings: [...bindings.values()], params: Object.fromEntries(params) });
-}
-
-function canEditSlot(view: PersistedView, node: ViewDraft['spec']['nodes'][number], slot: 'rows' | 'items') {
-  if (slot === 'items') return node.component === 'Checklist';
-  const flag = lookupBinding(view.bindings, node.id, 'editable')?.source;
-  return node.component === 'DataTable' && (flag?.kind === 'literal' ? flag.value : node.props['editable']) === true;
-}
-
-export function updateLiteralSlot({ view, nodeId, slot, value }: {
-  view: PersistedView; nodeId: string; slot: 'rows' | 'items'; value: ViewDraft['params'][string];
-}): ViewDraft {
-  const draft = structuredClone(draftOf(view));
-  const node = draft.spec.nodes.find(({ id }) => id === nodeId);
-  const binding = lookupBinding(draft.bindings, nodeId, slot);
-  if (!node || !canEditSlot(view, node, slot) || (binding && binding.source.kind !== 'literal')) throw new Error('This slot needs an action to save changes.');
-  if (binding?.source.kind === 'literal') binding.source.value = value;
-  else node.props[slot] = value;
-  return draft;
 }
 
 function migratePages({ db, trash }: StorePorts) {

@@ -1,4 +1,4 @@
-import { describeFailure } from './failures.js';
+import { operationError } from '@difm/contracts';
 import type { useT } from '@jini-ai/ui';
 import { useMemo, useState } from 'react';
 import type { ChatMessage } from '@jini-ai/chat';
@@ -49,7 +49,7 @@ function useMark({ ui, run, conversationId }: { ui: SkillMarkUi; run: Run; conve
     setSubmitting(true);
     setError('');
     void ui.mark(request)
-      .catch((cause: unknown) => setError(describeFailure(cause, 'Could not mark this run successful.')))
+      .catch((cause: unknown) => setError(operationError({ error: cause, fallback: 'Could not mark this run successful.' })))
       .finally(() => setSubmitting(false));
   };
   return { status: state?.value ?? null, ready: Boolean(state), failure: error || state?.error, submitting, mark };

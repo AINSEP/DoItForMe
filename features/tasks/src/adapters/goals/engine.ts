@@ -4,7 +4,7 @@ import { createLifecycle } from './engine-life.ts';
 import { createRunner } from './engine-run.ts';
 import type { EnginePorts } from './engine-types.ts';
 
-export { GoalRefusal, type EnginePorts, type PendingKind } from './engine-types.ts';
+export { type EnginePorts, type PendingKind } from './engine-types.ts';
 
 export function createGoalEngine(ports: EnginePorts) {
   const kit = createKit(ports);

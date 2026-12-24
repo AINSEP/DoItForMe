@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { keptCardLifetimeMs, keptCardLimit } from '../adapters/secret-card-late.ts';
 import { memoryCardOutcomes } from '../adapters/secret-card-outcomes.ts';
-import { createSecretCards, credentialPrincipalId, tokenField } from '../adapters/secret-cards.ts';
+import { createSecretCards } from '../adapters/secret-cards.ts';
+import { credentialPrincipalId, tokenField } from '../core/secret-card-fields.ts';
 
 type Cards = ReturnType<typeof createSecretCards>;
 type Request = Parameters<Cards['ask']>[0]['request'];

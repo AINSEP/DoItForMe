@@ -1,7 +1,8 @@
 import { DatabaseSync } from 'node:sqlite';
 import { eventLinksDdl } from '../adapters/event-links/testing/event-links-ddl.ts';
 import { createTaskService } from '../adapters/tasks/service.ts';
-import { desktopTaskState, todoDefinition, desktopTaskPluginId } from '../adapters/action-items/todo.ts';
+import { desktopTaskState, todoDefinition } from '../adapters/action-items/todo.ts';
+import { desktopTaskPluginId } from '../core/desktop-task.ts';
 import { createSqliteTaskRunnerStore } from '../adapters/execution/sqlite.ts';
 
 export function createSqliteRunnerStoreFixture() {

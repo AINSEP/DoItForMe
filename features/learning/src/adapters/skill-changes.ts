@@ -2,7 +2,8 @@ import type { LearningEvent, LearningTrigger } from '@difm/contracts/learning';
 import { planApplies } from '../core/policy.js';
 import { classifySkill, type SkillSource } from '../core/skill-policy.js';
 import type { SkillReason } from '../core/skill-rules.js';
-import { eventOf, LearningError, recordEvent, type LearningContext, type LearningSkills, type UndoPlan } from './context.js';
+import { eventOf, recordEvent, type LearningContext, type LearningSkills, type UndoPlan } from './context.js';
+import { LearningError } from '../core/learning-error.js';
 
 export type SkillProposed = {
   reviewId: string; runId: string; conversationId: string; messageId: string; key: string; name: string;

@@ -13,7 +13,7 @@ Everything visual is drawn from tokens. No hard-coded hex, rgba, px font sizes o
 - Accent is Bumble yellow `#ffc629` with black ink in BOTH themes.
 - `--accent-text` is the readable accent for text and icons: black in light, `#ffd25e` in dark. Never yellow text on white.
 - Light-mode links are amber `#8a5a00`.
-- Logo: yellow-and-white check (`apps/desktop/build/icon.svg`, copied to `renderer/public/logo-mark.svg` and `favicon.svg`).
+- Logo: the clipboard mascot. The full drawing is `apps/desktop/build/icon.svg` (rendered to `icon.png` for the Dock and app icon); the face-only drawing for small sizes is `renderer/public/logo-mark.svg` and `favicon.svg`.
 - Secondary text is near-black (light) or near-white (dark). No washed-out grey.
 - No purple (`#5b34e5`, `#6d4aff`, `#4b25c9`, `#a996ff`) anywhere.
 

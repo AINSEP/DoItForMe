@@ -8,11 +8,13 @@ import {
   fileItemKey, filesHash, fileTags, filesViewInput,
   folderColors, folderName, openFileInput, itemKeyInput, itemPlacementInput, labelInput, searchInput, backInput, getFileInput, type FileEntry, type FileFolder, type FilesView,
 } from '@difm/contracts/files';
-import { uniqueFolderName } from '../adapters/files/folders.js';
-import { type bindContentReader, locateFiles, searchFolders } from '../adapters/files/search.js';
+import { uniqueFolderName } from '../core/file-folders.js';
+import { type bindContentReader } from '../adapters/files/search.js';
+import { locateFiles, searchFolders } from '../core/file-search.js';
 import { nativeOutput } from './native.js';
 import type { LibraryImport } from '@difm/contracts';
-import { folderPath, type FilesService } from '../adapters/files/service.js';
+import { type FilesService } from '../adapters/files/service.js';
+import { folderPath } from '../core/file-folders.js';
 
 const emptyInput = z.strictObject({});
 const id = z.uuid();

@@ -35,7 +35,7 @@ function office(registry: Sink, trashed: Trashed, id: string) {
 }
 
 function views(registry: Sink, id: string, extra: object) {
-  buildViewTools(ports({ chatForRun: () => 'chat', activeViewForRun: () => undefined, catalog: {}, templates: {}, ...extra }))
+  buildViewTools(ports({ newId: () => 'surface', chatForRun: () => 'chat', activeViewForRun: () => undefined, catalog: {}, templates: {}, ...extra }))
     .filter((entry) => entry.info.id === id).forEach((entry) => registry.register(entry));
 }
 
@@ -115,7 +115,7 @@ test('undo.apply: a declined assistant undo of a duplicate names the copy and ke
   let trashed = 0;
   const { registry, cards } = setup({ id: 'doc.duplicate', title: '', name: /./u, input: {},
     bind: (sink) => office(sink, () => { trashed += 1; }, 'doc.duplicate') });
-  registerActivityHistory<CalendarCaller>(ports({ registry, list: () => [], listForChat: () => [], redactTool: (value: unknown) => value }));
+  registerActivityHistory<CalendarCaller>(ports({ now: () => 0, registry, list: () => [], listForChat: () => [], redactTool: (value: unknown) => value }));
   const caller: CalendarCaller = ports({ actor: 'agent', origin: 'ai-run', scope: 'other', turn: 'turn', historyAccess: () => true });
   await registry.invoke('doc.duplicate', { officeId: uuid, revision: 1 }, caller);
   await assert.rejects(registry.invoke('undo.apply', {}, caller));
@@ -150,7 +150,7 @@ test('Office file creation can be undone after undoing a rename in the same turn
   officeCatalog<CalendarCaller>(ports({ editors, chatRun: () => ({ runId: 'run', signal }), chatForRun: () => 'chat',
     editorScope: () => undefined, undo: () => ({ info: { id: 'unused' } }) }))
     .filter(({ info }) => ['doc.create', 'doc.rename'].includes(info.id)).forEach((entry) => registry.register(entry));
-  registerActivityHistory<CalendarCaller>(ports({ registry, list: () => [], listForChat: () => [], redactTool: (value: unknown) => value }));
+  registerActivityHistory<CalendarCaller>(ports({ now: () => 0, registry, list: () => [], listForChat: () => [], redactTool: (value: unknown) => value }));
   const caller: CalendarCaller = ports({ actor: 'agent', origin: 'ai-run', scope: 'office', turn: 'write', historyAccess: () => true });
   const { id, revision } = ports<typeof lease>(await registry.invoke('doc.create', { title: 'First draft', markdown: 'Draft body' }, caller));
   await registry.invoke('doc.rename', { id, revision, title: 'Renamed' }, caller);
@@ -181,7 +181,7 @@ test('undoing a quick note keeps the title the owner gave it on the Notes page',
   officeCatalog<CalendarCaller>(ports({ editors, chatRun: () => ({ runId: 'run', signal }), chatForRun: () => 'chat',
     editorScope: () => undefined, undo: () => ({ info: { id: 'unused' } }) }))
     .filter(({ info }) => ['doc.create', 'doc.rename'].includes(info.id)).forEach((entry) => registry.register(entry));
-  registerActivityHistory<CalendarCaller>(ports({ registry, list: () => [], listForChat: () => [], redactTool: (value: unknown) => value }));
+  registerActivityHistory<CalendarCaller>(ports({ now: () => 0, registry, list: () => [], listForChat: () => [], redactTool: (value: unknown) => value }));
   const caller: CalendarCaller = ports({ actor: 'agent', origin: 'ai-run', scope: 'office', turn: 'write', historyAccess: () => true });
   const create = async (turn: string) => ports<typeof lease>(await registry.invoke('doc.create',
     { title: 'Original', markdown: 'Draft body', quickNote: true }, { ...caller, turn }));

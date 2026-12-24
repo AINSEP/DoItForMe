@@ -1,14 +1,15 @@
+import { operationError } from '@difm/contracts';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import type { MessageDraftView, MessagingChannelView } from '@difm/contracts';
 import type { MessageDraftControls, MessagingUi } from '../ports.ts';
-import { messagingError } from './messaging-error.ts';
+import { unavailable } from './messaging-error.ts';
 
 export function useMessageDrafts(controls: MessageDraftControls) {
   const [drafts, setDrafts] = useState<MessageDraftView[]>([]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const refresh = useCallback(() => controls.list().then((value) => { setDrafts(value.drafts); })
-    .catch((error: unknown) => { setError(messagingError(error)); }), [controls]);
+    .catch((error: unknown) => { setError(operationError({ error, fallback: unavailable })); }), [controls]);
   useEffect(() => {
     void refresh();
     const timer = window.setInterval(() => void refresh(), 5_000);
@@ -18,7 +19,7 @@ export function useMessageDrafts(controls: MessageDraftControls) {
     setBusy(true);
     setError('');
     try { await work(); return true; }
-    catch (error) { setError(messagingError(error)); return false; }
+    catch (error) { setError(operationError({ error, fallback: unavailable })); return false; }
     finally { await refresh(); setBusy(false); }
   };
   return { drafts, error, busy,

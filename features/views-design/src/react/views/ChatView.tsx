@@ -1,7 +1,7 @@
+import { operationError } from '@difm/contracts';
 import { viewHash } from '@difm/contracts';
 import type { ComponentType } from 'react';
 import type { Translate } from '../types.ts';
-import { describeError } from '../../core/errors.ts';
 import type { useView } from './live-data.ts';
 import { useEffect, useRef, useState } from 'react';
 import { type PersistedView, type ViewsBridge } from '@difm/contracts';
@@ -41,7 +41,7 @@ function ChatViewControls({ ui, view }: { ui: ChatViewUi; view: PersistedView })
     try {
       if (type === 'pin') await ui.pin({ ...target, pinned: true });
       else await ui[type](target);
-    } catch (error) { report(describeError(error, 'Could not update this view.')); }
+    } catch (error) { report(operationError({ error, fallback: 'Could not update this view.' })); }
     finally { setWorking(false); }
   };
   return <>

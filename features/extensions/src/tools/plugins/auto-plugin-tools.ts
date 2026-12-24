@@ -6,7 +6,7 @@ import type { PrepareToolGuidance } from '@jini-ai/core/contracts/site/daemon';
 import { z } from 'zod';
 import type { ChatScopeReader, PluginDiscoveryGrant } from '@difm/contracts';
 import type { AutoPluginTurn, DesktopAutoPlugins } from '../../adapters/plugins/auto-plugin-runs.ts';
-import { describeLoaded } from '../../adapters/plugins/auto-plugin-report.ts';
+import { describeLoaded } from '../../core/auto-plugin-report.ts';
 
 type ScopeOf = ChatScopeReader<Pick<PluginDiscoveryGrant, 'agentPlugins'>>;
 const searchInput = z.strictObject({ query: z.string().max(240).optional(), offset: z.number().int().min(0).max(500).optional(), limit: z.number().int().min(1).max(20).optional() });

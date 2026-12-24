@@ -4,7 +4,8 @@ import { z } from 'zod';
 import type { AGUIEvent, RunAgentInput } from '@ag-ui/core';
 import { RunAgentInputSchema } from '@ag-ui/core/schemas';
 import { resolveAgUiRunInput } from '@jini-ai/chat/server/ag-ui/run-input';
-import { redactUserHistory, type ChatMessage } from '@jini-ai/chat';
+import { type ChatMessage } from '@jini-ai/chat';
+import { redactHistory } from './history-redaction.js';
 import {
   assistantContext, liveDocumentCall, pageContextSnapshot, workspaceContext, redactChatCredentials, redactSecrets,
   MAX_CHAT_PROMPT_LENGTH, chatFileReference, maxChatFiles,
@@ -199,7 +200,7 @@ export class ChatSession<Deck, Format extends string> implements ChatDelivery, C
 
   async load({ conversationId }: { conversationId: string }): Promise<ChatMessage[]> {
     const turn = this.#active.get(chatKey({ owner: 'app', threadId: conversationId }))?.turn;
-    const messages = redactUserHistory({ history: await this.#ports.history.loadMessages({ conversationId }) }, { redactUserText: redactChatCredentials });
+    const messages = await redactHistory(await this.#ports.history.loadMessages({ conversationId }));
     if (turn?.messageId &&
       !messages.some(({ id }) => id === turn.messageId)) {
       messages.push({ id: turn.messageId, role: 'assistant', content: '', runId: turn.runId, runStatus: 'running' });

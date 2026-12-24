@@ -1,9 +1,9 @@
-import { bindHostWordReader } from './notes-word.ts';
+import { readWord } from './notes-word.ts';
 import { liveRecord, type TrashService } from './admin-storage.ts';
 import { legacyDocumentSource, type NoteLink, type OfficeNotesReader } from '@difm/contracts';
 import { visibleItem } from '@difm/library-media/tools';
-import { createStickies, type WordProcess } from '@difm/notes-office';
-import { bindDocumentImport, createSqliteStickies, openNotesOffice } from '@difm/notes-office/adapters';
+import { bindDocumentImport, createStickies, openNotesOffice } from '@difm/notes-office/adapters';
+import { createSqliteStickies } from '@jini-ai/office/stickies/sqlite';
 import { buildNotesTools, notesCatalog, stickyCommands } from '@difm/notes-office/tools';
 import { workspaceFileGrants } from '../../workspace-files.ts';
 import { chatRun } from '../../commands/scoped.ts';
@@ -27,11 +27,11 @@ import { sqliteClient, sqliteTransaction } from '../../sqlite-client.ts';
 type Ports = {
   stickyDesktop?: boolean;
   trash: TrashService; db: DatabaseSync; file: string; library?: DesktopLibrary; pdf: { api: PdfApi; library: PdfLibrary }; packages: PluginPackages;
-  tasks: TaskService; dialog: Pick<Dialog, 'showOpenDialog'>; word: WordProcess; window: () => BrowserWindow | undefined;
+  tasks: TaskService; dialog: Pick<Dialog, 'showOpenDialog'>; window: () => BrowserWindow | undefined;
   now: () => number; newId: () => string; changed: () => void; report?: Diagnostics['record'];
 };
 
-export function wireDesktopNotes({ db, file, library, pdf, packages, tasks, dialog, word, window, now, newId, changed, trash, report, stickyDesktop = false }: Ports) {
+export function wireDesktopNotes({ db, file, library, pdf, packages, tasks, dialog, window, now, newId, changed, trash, report, stickyDesktop = false }: Ports) {
   const { api, library: pdfs } = pdf;
   const transaction = ({ work }: { work: () => void }) => db.isTransaction ? work() : sqliteTransaction({ db, work });
   const service = openNotesOffice({ db, client: sqliteClient({ db, file }), transaction, now, newId, changed, tasks, pdfs,
@@ -51,7 +51,7 @@ export function wireDesktopNotes({ db, file, library, pdf, packages, tasks, dial
   const references: OfficeNotesReader = { get: notes.get, find: notes.find };
   const review = createActionReview({ db, tasks, newId, changed, trash });
   const sources = bindActionSourceHost({ notes, documents, pdfs, api, library, report });
-  const importDocument = bindNotesPicker({ dialog, window, word });
+  const importDocument = bindNotesPicker({ dialog, window });
   const enabled = () => packages.enabled({ id: actionItemsPluginId }) && packages.get({ id: actionItemsPluginId }).bundled === true;
   const weekly = bindWeeklyTasks({ db, now, review, forAssistant: tasks.forAssistant });
   return {
@@ -81,8 +81,8 @@ function mountCatalog({ registry, navigate, ...ipc }: Mount, { service, stickies
   mountNotesOffice(createCheckedIpc(ipc), registry);
 }
 
-function bindNotesPicker({ dialog, window, word }: Pick<Ports, 'dialog' | 'window' | 'word'>) {
-  return bindDocumentImport({ extractWord: bindHostWordReader(word), pick: async (extensions) => {
+function bindNotesPicker({ dialog, window }: Pick<Ports, 'dialog' | 'window'>) {
+  return bindDocumentImport({ extractWord: readWord, pick: async (extensions) => {
     const owner = window();
     if (!owner) throw new Error('The library window is unavailable.');
     const result = await dialog.showOpenDialog(owner, { title: 'Import into Library', properties: ['openFile'],
@@ -106,5 +106,6 @@ function noteLinkAccess({ tasks, pdfs, library, report }: Pick<Ports, 'tasks' | 
   };
 }
 
-export { createDocuments, createSqliteNotesStorage, documentLibrarySchemaV1, migrateStickies, notesSchemaV1 } from '@difm/notes-office/adapters';
+export { createDocuments, createLimitedNotes, documentLibrarySchemaV1 } from '@difm/notes-office/adapters';
+export { createSqliteNotesStorage, migrateStickies, notesSchemaV1 } from '@jini-ai/office/notes/sqlite';
 export type DesktopNotesWiring = ReturnType<typeof wireDesktopNotes>;
