@@ -1,12 +1,12 @@
 # Use-case coverage
 
-Code: commit `b71cd467` (2026-12-22). Table written 2026-12-22. No tests or app runs were made for it; "works" rests on recorded runs, many from 2026-12-01 to 12-11, before later refactors.
+Code: commit `b71cd467` (2026-12-22). Table written 2026-12-22; the phone row was corrected from the code on 2026-12-23. No tests or app runs were made for it; "works" rests on recorded runs, many from 2026-12-01 to 12-11, before later refactors.
 
 | State | Comparison list (103) | Ranked use cases (10 visible) | All |
 |---|---|---|---|
 | works | 18 | 6 | 24 |
-| built, not proven | 37 | 1 | 38 |
-| partly | 25 | 3 | 28 |
+| built, not proven | 38 | 1 | 39 |
+| partly | 24 | 3 | 27 |
 | missing | 23 | 0 | 23 |
 | total | 103 | 10 | 113 |
 
