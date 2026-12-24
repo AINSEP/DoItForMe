@@ -67,6 +67,7 @@ export type ChatPanelUi<B extends ChatBridge, R> = PanelRoom & {
   useChatAudio: (input: Omit<Parameters<typeof import('./audio/ChatAudio.js').useChatAudio>[0], 'ui' | 'voicePorts'>) => ReturnType<typeof import('./audio/ChatAudio.js').useChatAudio>;
   useMeetingReview: (input: { review?: R; conversationId?: string; ready: boolean; composer: React.RefObject<ChatPaneComposerHandle | null> }) => string | null;
   createTransport: (input: Omit<Parameters<typeof createChatTransport>[0], 'bridge' | 'answer'> & { bridge: B }) => Transport;
+  ChatAddFolder: ComponentType<{ onPick: (path: string) => void; disabled?: boolean }>;
   ChatReferencePicker: ComponentType<{ bridge: ChatFilesBridge; conversationId: string; close: () => void }>;
   ChatMemoryReceipt?: ComponentType<{ messages: Session['messages'] }>;
   ChatSkillMark: ComponentType<{ messages: readonly ChatMessage[]; conversationId?: string; busy: boolean }>;
@@ -162,19 +163,20 @@ function AssistantPane<B extends ChatBridge, R>({ ui, useDiscovery, useCompose, 
   useCompose(composer);
   const replyActions = useMark({ Mark: ui.ChatSkillMark, messages: session.messages, conversationId, busy });
   useStop(true, () => composer.current?.stopRun());
+  const waiting = session.loading || inventory.loading;
   return <>
     <ChatPane useTHook={ui.useT} useChatPaneHook={useDesktopChatPane} transport={transport} conversationId={conversationId ?? null}
       redactUserText={redactChatCredentials}
       initialDraft={session.sample?.prompt} initialMessages={session.messages} onMessagesChange={session.setMessages} onActivityChange={onActivityChange}
       agents={agents} scanningAgents={inventory.loading} onRescanAgents={inventory.rescan}
       selection={localSelection(picker.selection, agents)} onSelectionChange={picker.changeSelection} runContext={(input) => agentRunContext(input, ui.readContext)}
-      agentHandle="difm-assistant" workingDirectoryControlPlacement="none" disabled={session.loading || inventory.loading}
+      agentHandle="difm-assistant" workingDirectoryControlPlacement="none" disabled={waiting}
       agentPluginsMode={agentPluginsMode} toolCallDisplay="collapsed" showUsageLine={false} header={header}
       placeholder={t('Ask the assistant to do something…')}
       emptyState={<h1 className="difm-chat-welcome">{t('What can I help you with?')}</h1>}
       {...fileAccess} composerHandle={composer} leadingAccessory={<ChatSteps messages={session.messages} busy={busy} useT={ui.useT} />}
       composerSlots={{ discoveryGroups, onDiscoverySelect,
-        footerLeadingAccessory: <>{meeting?.indicator}{voice.controls}</> }}
+        footerLeadingAccessory: <><ui.ChatAddFolder disabled={waiting} onPick={(path) => composer.current?.addFolders({ folders: [path] })} />{meeting?.indicator}{voice.controls}</> }}
       renderMessageActions={replyActions}
       footer={<div className="difm-chat-notices">
         {voice.status}

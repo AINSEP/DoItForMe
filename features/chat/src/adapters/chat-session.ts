@@ -20,10 +20,12 @@ import type { ChatAgUiApprovals } from './chat-ag-ui-approvals.js';
 import { createChatApprovalCards, type ChatApprovalCards } from './chat-approval-cards.js';
 
 export type ChatStart = AgentSelection & { requestId: string; conversationId: string; messageId: string; prompt: string;
-  secretRedaction?: ChatMessage['secretRedaction']; attachmentRefs?: string[]; assistantContext?: z.infer<typeof assistantContext>;
+  secretRedaction?: ChatMessage['secretRedaction']; attachmentRefs?: string[]; folders?: string[]; assistantContext?: z.infer<typeof assistantContext>;
   /** Set only when the person wrote this message in the app's composer. Missing means they did not. */
   typed?: boolean; ownCommand?: boolean; activeOfficeId?: string; activeViewId?: string; workspace?: z.infer<typeof workspaceContext>; pageContext?: PageContextSnapshot };
 
+
+const chatFolders = z.array(z.string().min(1).max(1_000)).max(20);
 
 function readId({ value }: { value: unknown }): string {
   if (typeof value !== 'string' || !/^[\w-]{1,80}$/u.test(value)) throw new Error('Invalid chat or message ID.');
@@ -67,6 +69,7 @@ function readStart({ input, selection }: { input: RunAgentInput; selection: { re
     messageId: readId({ value: user.id }), prompt: redactSecrets({ input: redacted.text }),
     secretRedaction: redacted.secretRedacted ? { secretRedacted: true, count: redacted.count } : reported.data,
     ...selected, attachmentRefs: validatedAttachmentRefs({ values: props.attachmentRefs }),
+    folders: chatFolders.optional().parse(props.folders),
   };
 }
 

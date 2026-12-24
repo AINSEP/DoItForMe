@@ -16,6 +16,7 @@ import { ChatApprovalNotice } from './chat-approval.tsx';
 import { ChatProgressLine } from './chat-progress.tsx';
 import { ChatQueueBoundary, ChatQueueFooter, ChatRetry } from './chat-queue.tsx';
 import { ChatReferencePicker } from './chat-references.tsx';
+import { ChatAddFolder } from './chat-add-folder.tsx';
 import { ChatSkillMark as SkillMark } from './chat-skill-feedback.tsx';
 import { DesktopChatSurfaces } from './chat-surfaces.tsx';
 import { ChatMemoryReceipt } from './chat-memory-receipt.tsx';
@@ -32,7 +33,7 @@ const ui: ChatPanelUi<ChatBridge, MeetingReviewDraft> = {
   useMeetingReview: useMeetingReviewDraft, useAttachmentAccess: useBoundAttachmentAccess, useAgentPluginExclusions: useBoundPluginExclusions,
   createTransport: createChatTransport, useSkillGroupDiscovery,
   AssistantHeader, ChatHistory, ChatApprovalNotice, ChatProgressLine, ChatQueueBoundary, ChatQueueFooter,
-  ChatReferencePicker, ChatRetry, ChatSkillMark, ChatMemoryReceipt, DesktopChatSurfaces,
+  ChatReferencePicker, ChatAddFolder, ChatRetry, ChatSkillMark, ChatMemoryReceipt, DesktopChatSurfaces,
 };
 
 export function ChatPanel(props: Omit<Parameters<typeof Panel<ChatBridge, MeetingReviewDraft>>[0], 'ui'>) {

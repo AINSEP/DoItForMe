@@ -60,6 +60,20 @@ it('listens before IPC start resolves and delivers only the matching AG-UI reply
   assert.equal(receive, undefined);
 });
 
+it('sends the folders the person added with the message', async (test) => {
+  const dom = new JSDOM('', { url: 'http://localhost/#/chat' });
+  Object.assign(globalThis, { location: dom.window.location });
+  test.after(() => { Reflect.deleteProperty(globalThis, 'location'); dom.window.close(); });
+  let sent: unknown;
+  const bridge = { agUiIpc: { onEvent: () => () => {}, detach: async () => {},
+    start: async ({ input }: { input: { forwardedProps?: unknown } }) => { sent = input.forwardedProps; throw new Error('stop here'); } } } as unknown as ChatBridge;
+  const transport = createChatTransport({ bridge, threadId: 'chat-1' });
+  await transport.startRun({ signal: new AbortController().signal, history: [{ id: 'prompt-1', role: 'user', content: 'hello' }],
+    agentId: 'codex', conversationId: 'chat-1', folders: ['Harbor festival/Maps'] }, { onEvent: () => {}, onDone: () => {}, onError: () => {} }).catch(() => {});
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual((sent as { folders?: string[] } | undefined)?.folders, ['Harbor festival/Maps']);
+});
+
 for (const [origin, page, expected] of [
   ['#/chat', 'calendar', 1],
   ['#/chat?thread=active', 'calendar?date=2026-12-08&event=design-review', 1],
