@@ -10,7 +10,9 @@ import type { BrowserWindow, Dialog, MessageBoxOptions, OpenDialogOptions, SaveD
 import { displaySettings } from '../contracts/app-data.ts';
 import type { AppValues } from './app-values.ts';
 
-// Approval cards name a Trash item's kind as the Trash page does, and a review decision as the task page does. Listed first, so no other card text changes.
+// The task page's button words also name a review decision.
+
+// Approval cards name a Trash item's kind as the Trash page does. Listed first, so no other card text changes.
 const trashKinds = { ...taskRunnerEs, ...filesEs, ...pluginsEs, ...secretsEs, ...notesEs, ...tasksEs, ...trashEs };
 const spanish: Readonly<Record<string, string>> = { ...trashKinds, ...shellEs, ...chatEs, ...libraryEs, ...notificationsEs, ...browserEs, ...workspaceEs, ...actionModesEs, ...schedulesEs };
 type NativeDialogs = Pick<Dialog, 'showMessageBox' | 'showOpenDialog' | 'showSaveDialog'>;
