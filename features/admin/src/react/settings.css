@@ -19,7 +19,7 @@
   justify-content: center; min-block-size: var(--control-size-lg); white-space: normal;
   font-size: var(--jini-font-size-sm); line-height: var(--leading-snug);
 }
-.difm-cli-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--jini-space-3); }
+.difm-cli-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--jini-space-3); align-items: start; }
 .difm-cli-card {
   display: flex; flex-direction: column; gap: var(--jini-space-3);
   background: var(--jini-control-bg); border-color: var(--jini-panel-border);
@@ -47,6 +47,11 @@
 .difm-cli-tools > div, .difm-cli-badges { display: flex; flex-wrap: wrap; align-items: center; gap: var(--jini-space-1) var(--jini-space-2); }
 .difm-cli-tools > div, .difm-cli-tools p, .difm-cli-action p, .difm-cli-feedback { font-size: var(--jini-font-size-sm); }
 .difm-cli-tools p, .difm-cli-action p { margin: var(--jini-space-2) 0 0; color: var(--jini-text-muted); }
+.difm-cli-others { display: flex; flex-wrap: wrap; gap: var(--jini-space-1); margin: var(--jini-space-2) 0 0; padding: 0; list-style: none; }
+.difm-cli-others li {
+  max-inline-size: 100%; padding: 0 var(--jini-space-2); overflow-wrap: anywhere; font-size: var(--jini-font-size-xs);
+  border: var(--jini-border-width) solid var(--jini-panel-border); border-radius: var(--jini-radius-sm); background: var(--jini-bg-subtle);
+}
 .difm-cli-action { margin-block-start: auto; padding-block-start: var(--jini-space-3); border-block-start: var(--jini-border-width) solid var(--jini-panel-border); }
 .difm-cli-feedback:empty { display: none; }
 .difm-cli-feedback p { margin: 0; color: var(--jini-text-muted); }

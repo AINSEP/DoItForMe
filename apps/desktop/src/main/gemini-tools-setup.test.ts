@@ -61,3 +61,35 @@ test('another Jini app keeps its "jini" bridge, and each run grants the server w
   await tools.bindBridge(bindings).strategies.for({ def }).mcpBridge!.prepare({ delivery: { kind: 'env-passthrough' }, serverName: 'jini', ...files });
   assert.deepEqual((await settings()).permissions.allow, ['mcp(difm/*)']);
 });
+
+const installed = (folder: string) => ({ command: 'node', args: [`${folder}/node_modules/@jini-ai/mcp/dist/bin/serve.js`], disabled: true });
+
+for (const folder of ['/opt/Do It For Me Notes', '/opt/my-difm-tools', '/home/someone/difm/other-project']) {
+  test(`a look-alike bridge in ${folder} is not ours and is left as it was`, async (context) => {
+    const { tools, config, path } = await machine(context, { disabled: true });
+    const lookAlike = installed(folder);
+    await writeFile(path, JSON.stringify({ mcpServers: { jini: lookAlike } }));
+    assert.equal(await tools.setup(), 'ready');
+    const { mcpServers } = await config();
+    assert.deepEqual(mcpServers['jini'], lookAlike);
+    assert.ok(mcpServers['difm']);
+  });
+}
+
+for (const folder of ['/Applications/Do It For Me.app/Contents/Resources/app.asar', 'C:\\Users\\sam\\AppData\\Local\\Programs\\difm-desktop\\resources\\app.asar',
+  '/home/sam/DoItForMe/node_modules/.pnpm/@jini-ai+mcp@0.0.1']) {
+  test(`an earlier install at ${folder} is updated in place`, async (context) => {
+    const { tools, config, path } = await machine(context, { disabled: true });
+    await writeFile(path, JSON.stringify({ mcpServers: { jini: installed(folder) } }));
+    assert.equal(await tools.setup(), 'ready');
+    const { mcpServers } = await config();
+    assert.deepEqual(mcpServers['jini'], { command: launch.command, args: launch.args });
+    assert.equal(mcpServers['difm'], undefined);
+  });
+}
+
+test('it names what is switched on beside it, by name only', async (context) => {
+  const { tools } = await machine(context, { disabled: false });
+  assert.equal(await tools.setup(), 'conflict');
+  assert.deepEqual(await tools.blockers(), ['jini', 'search', 'files', 'notes']);
+});

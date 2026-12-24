@@ -43,9 +43,9 @@ async function pluginsIn(path: string) {
   }
 }
 
-function hasForeignServer(config: RecordValue, owned?: string) {
+function foreignServers(config: RecordValue, owned?: string) {
   const servers = config.mcpServers === undefined ? {} : record(config.mcpServers);
-  return Object.entries(servers).some(([id, entry]) => id !== owned && record(entry).disabled !== true);
+  return Object.entries(servers).filter(([id, entry]) => id !== owned && record(entry).disabled !== true).map(([id]) => id);
 }
 
 function canLaunchCommands(settings: RecordValue, allow: readonly unknown[]) {
@@ -53,33 +53,44 @@ function canLaunchCommands(settings: RecordValue, allow: readonly unknown[]) {
     allow.some((rule) => typeof rule !== 'string' || /^(?:\*|command\b|unsandboxed\b|mcp\(\*\))/iu.test(rule.trim()));
 }
 
-async function hasHooks(directory: string) {
+async function hookNames(directory: string) {
   const config = await readConfig(join(directory, 'hooks.json'));
-  return Object.entries(config).some(([name, hook]) => name !== '$schema' && record(hook).enabled !== false);
+  return Object.entries(config).filter(([name, hook]) => name !== '$schema' && record(hook).enabled !== false).map(([name]) => name);
 }
 
 // agy passes the run environment to child processes. Never start another configured connector
 // or hook beside the owned bridge, and never rewrite the user's other customizations.
-async function hasForeignChildren(directory: string) {
-  if (await hasHooks(directory)) return true;
+async function foreignChildren(directory: string) {
+  const names = await hookNames(directory);
   const plugins = join(directory, 'plugins');
   for (const plugin of await pluginsIn(plugins)) {
     if (plugin.startsWith('.')) continue;
     const root = join(plugins, plugin);
-    if (hasForeignServer(await readConfig(join(root, 'mcp_config.json'))) || await hasHooks(root)) return true;
+    names.push(...foreignServers(await readConfig(join(root, 'mcp_config.json'))), ...await hookNames(root));
   }
-  return false;
+  return names;
 }
 
-const bridgeScript = /mcp[\\/]dist[\\/]bin[\\/]serve\.js$/u;
-const appFolder = /do ?it ?for ?me|difm/iu;
+async function workspaceChildren(workspace: string) {
+  const names: string[] = [];
+  for (const folder of ['.agents', '.agent', '_agents', '_agent']) {
+    const directory = join(workspace, folder);
+    names.push(...await foreignChildren(directory), ...foreignServers(await readConfig(join(directory, 'mcp_config.json'))));
+  }
+  return names;
+}
+
+// The end of this app's own connector path: packaged, or a checkout of this repository. A folder that
+// merely has the app's name in it belongs to someone else.
+const ownInstall = new RegExp(String.raw`/(?:Do It For Me\.app/Contents/Resources/app\.asar(?:\.unpacked)?|(?:Do It For Me|difm-desktop)/resources/app\.asar(?:\.unpacked)?|DoItForMe(?:/apps/desktop)?)` +
+  String.raw`/node_modules/(?:\.pnpm/[^/]+/node_modules/)?@jini-ai/mcp/dist/bin/serve\.js$`, 'iu');
 
 /** This app's own entry, perhaps from an earlier install path. Another Jini app's bridge is not ours. */
 function ownEntry(entry: unknown, script: string | undefined) {
   if (!entry || typeof entry !== 'object') return false;
   const { args } = entry as { args?: unknown };
   return Array.isArray(args) && args.some((part) => typeof part === 'string' &&
-    (part === script || (bridgeScript.test(part) && appFolder.test(part))));
+    (part === script || ownInstall.test(part.replaceAll('\\', '/'))));
 }
 
 /** The name holding our entry, else the first free one. Another program's entry is never taken. */
@@ -130,15 +141,10 @@ export function bindAntigravityTools({ home, launch, files, bindings, mcpInstall
   const settingsPath = join(home, '.gemini', 'antigravity-cli', 'settings.json');
   const script = launch.args[0];
   const ownName = async () => pickName(await readConfig(configPath), script) ?? 'difm';
-  const childState = async (config: RecordValue, serverName: ServerName, workspace?: string) => {
-    if (hasForeignServer(config, serverName) || await hasForeignChildren(dirname(configPath)) ||
-        await hasForeignChildren(dirname(settingsPath))) return 'conflict' as const;
-    if (!workspace) return undefined;
-    for (const folder of ['.agents', '.agent', '_agents', '_agent']) {
-      const directory = join(workspace, folder);
-      if (await hasForeignChildren(directory) || hasForeignServer(await readConfig(join(directory, 'mcp_config.json')))) return 'conflict' as const;
-    }
-  };
+  const blocking = async (config: RecordValue, serverName: ServerName | undefined, workspace?: string) => [
+    // With no name free, the two holding ours are what is in the way.
+    ...(serverName ? foreignServers(config, serverName) : [...serverNames]), ...await foreignChildren(dirname(configPath)),
+    ...await foreignChildren(dirname(settingsPath)), ...(workspace ? await workspaceChildren(workspace) : [])];
   const readState = async (workspace?: string): Promise<ToolState> => {
     const config = await readConfig(configPath);
     const serverName = pickName(config, script);
@@ -150,11 +156,17 @@ export function bindAntigravityTools({ home, launch, files, bindings, mcpInstall
     // The static entry can be installed without exposing a key, even when other servers exist.
     // Child isolation is required only before a bridged launch.
     if (!configured || !allow?.includes(`mcp(${serverName}/*)`)) return 'setup-required';
-    return await childState(config, serverName, workspace) ?? (canLaunchCommands(settings, allow) ? 'permissions' : 'ready');
+    if ((await blocking(config, serverName, workspace)).length) return 'conflict';
+    return canLaunchCommands(settings, allow) ? 'permissions' : 'ready';
   };
   const status = async (workspace?: string) => {
     try { return await readState(workspace); }
     catch { return 'unreadable' as const; }
+  };
+  /** Names only: a server's command, path and settings stay in Antigravity's files. */
+  const blockers = async () => {
+    const config = await readConfig(configPath);
+    return [...new Set(await blocking(config, pickName(config, script)))];
   };
   const setup = async () => {
     const current = await status();
@@ -168,6 +180,6 @@ export function bindAntigravityTools({ home, launch, files, bindings, mcpInstall
     await bridge.prepare({ delivery: { kind: 'env-passthrough' }, serverName, ...files });
     return status();
   };
-  return { status, setup, requireReady: (state: ToolState, evaluation: boolean) => requireReady(state, evaluation, setupHint),
+  return { status, blockers, setup, requireReady: (state: ToolState, evaluation: boolean) => requireReady(state, evaluation, setupHint),
     bindBridge: (target: Bindings) => bindOwnServerName(target, ownName) };
 }
