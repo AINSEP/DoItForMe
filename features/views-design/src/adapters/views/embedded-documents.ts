@@ -33,6 +33,8 @@ export async function importDocx(bytes: Buffer, validateDocx: (input: { bytes: B
   return cleanDocument('html' in imported ? imported.html : '');
 }
 
+// Jini's import writes header and footer lines as paragraphs, and its editor now keeps them in their region.
+
 type DocumentPatch = Extract<EmbeddedPatch, { op: `doc.${string}` }>;
 const headingSelector = 'h1,h2,h3,h4,h5,h6';
 

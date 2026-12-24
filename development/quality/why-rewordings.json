@@ -143,5 +143,30 @@
     "file": "apps/desktop/src/main/composition/diagnostics/dispatcher.ts",
     "from": "no settle hook is installed, so runoperation cannot return a cancellation result here.",
     "to": "no settle hook is installed, so only the caller's aborted signal leads here. answer as for any stopped action: a refusal, with no incident and no error id. the operation's own tracker has already ended as cancelled."
+  },
+  {
+    "file": "features/notes-office/src/react/QuickNotePanel.tsx",
+    "from": "jini sends the typed tags as they are, so a tag the assistant added while they were being typed would be lost. whatever appeared on the note since the first keystroke is added back before saving.",
+    "to": "jini sends typed tags merged with those the note gained meanwhile, so a tag the assistant added while they were typed stays."
+  },
+  {
+    "file": "features/notes-office/src/react/QuickNotePanel.tsx",
+    "from": "typing that carried on during the save is measured from what was saved.",
+    "to": "jini measures typing that carries on during a save from what was saved."
+  },
+  {
+    "file": "features/notes-office/src/react/QuickNotePanel.tsx",
+    "from": "closing drops what was typed, so what the note held back then says nothing about the next edit.",
+    "to": "jini drops what was typed on closing, so it says nothing about the next edit."
+  },
+  {
+    "file": "features/views-design/src/adapters/views/embedded-documents.ts",
+    "from": "jini's import writes header and footer lines as paragraphs, which its editor would move into the body.",
+    "to": "jini's import writes header and footer lines as paragraphs, and its editor now keeps them in their region."
+  },
+  {
+    "file": "features/views-design/src/adapters/views/embedded-exports.ts",
+    "from": "jini's word and pdf writers drop a whole `section` or `nav`, text and all, so columns and contents are unwrapped.",
+    "to": "jini's word and pdf writers keep the text of a `section` or `nav`, so columns and contents are passed through."
   }
 ]

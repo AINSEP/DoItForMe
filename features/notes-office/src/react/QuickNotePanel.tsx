@@ -40,6 +40,12 @@ function PanelButton(props: ComponentProps<NotesUi['IconButton']>) {
   return <IconButton {...props} label={props.label} aria-expanded={panel.open} onClick={(event) => { if (panel.open) panel.close(); else props.onClick?.(event); }} />;
 }
 
+// Jini sends typed tags merged with those the note gained meanwhile, so a tag the assistant added while they were typed stays.
+
+// Jini measures typing that carries on during a save from what was saved.
+
+// Jini drops what was typed on closing, so it says nothing about the next edit.
+
 function usePanel(ui: NotesUi, slot: HTMLElement | null) {
   const t = ui.useT();
   const [open, setOpen] = useState(false);

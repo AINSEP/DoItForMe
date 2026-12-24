@@ -4,6 +4,8 @@ import { htmlRoot, word } from './embedded-documents.ts';
 
 const print = bindPrint({ pdfHtmlExporter });
 
+// Jini's Word and PDF writers keep the text of a `section` or `nav`, so columns and contents are passed through.
+
 // Jini's PDF writer converts these names to ones it has no font for, but draws each with the same face as its stand-in.
 const pdfNames: Record<string, string> = { 'Courier New': 'Courier', 'Times New Roman': 'Georgia' };
 
