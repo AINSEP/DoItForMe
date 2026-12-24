@@ -59,7 +59,8 @@ it('keeps an upload to 2 MB and says why a larger one was refused', async (test)
   const { window, document } = await openScreen(test);
   const choose = async (size: number) => {
     const input = document.querySelector<HTMLInputElement>('input[type=file][accept^="image/"]')!;
-    const file = new window.File(['png'], 'map.png', { type: 'image/png' });
+    // Jini checks the file's first bytes, so the upload has to be a real PNG.
+    const file = new window.File([Buffer.from(png.split(',')[1]!, 'base64')], 'map.png', { type: 'image/png' });
     Object.defineProperty(file, 'size', { value: size });
     Object.defineProperty(input, 'files', { value: [file], configurable: true });
     await React.act(async () => { input.dispatchEvent(new window.Event('change', { bubbles: true })); });
@@ -69,7 +70,8 @@ it('keeps an upload to 2 MB and says why a larger one was refused', async (test)
   assert.equal(document.querySelector('[role=alert]')?.textContent, '~Choose a PNG, JPEG, GIF, or WebP image up to 2 MB.');
   assert.equal(document.querySelector('.jini-office-docs-editor-image'), null);
   await choose(2_000_000);
-  assert.equal(document.querySelector('[role=alert]'), null);
+  // Compare text, not elements: printing a whole DOM node on failure runs the test out of memory.
+  assert.equal(document.querySelector('[role=alert]')?.textContent, undefined);
   assert.ok(document.querySelector('.jini-office-docs-editor-image img'));
 });
 

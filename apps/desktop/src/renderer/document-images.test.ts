@@ -58,9 +58,9 @@ it('shows loading, displays the current library image, and ignores a superseded 
   const resolve: EditorImageSource['resolve'] = ({ id }) => id === 'first' ? first.promise : second.promise;
   const { document, render } = await openDocument(test, resolve);
   await render('<span data-library-image="library-image:first" aria-label="First map"></span>');
-  assert.equal(imageLabel(document), 'Loading {label}…');
+  assert.equal(imageLabel(document), 'Loading First map…');
   await render('<span data-library-image="library-image:second" aria-label="Second map"></span>');
-  assert.equal(imageLabel(document), 'Loading {label}…');
+  assert.equal(imageLabel(document), 'Loading Second map…');
   await React.act(async () => second.resolve(png));
   await React.act(async () => first.resolve('data:image/gif;base64,R0lGODlh'));
   const image = document.querySelector('.jini-office-docs-editor-image img');
@@ -72,10 +72,10 @@ it('renders the unavailable placeholder for an invalid reference or a rejected l
   const resolve = test.mock.fn(async () => { throw new Error('Asset missing'); });
   const { document, render } = await openDocument(test, resolve);
   await render('<span data-library-image="garbage"></span>');
-  assert.equal(imageLabel(document), '{label} is unavailable in the Library.');
+  assert.equal(imageLabel(document), 'Image is unavailable in the Library.');
   assert.equal(resolve.mock.callCount(), 0);
   await render('<span data-library-image="library-image:missing" aria-label="Map"></span>');
-  assert.equal(imageLabel(document), '{label} is unavailable in the Library.');
+  assert.equal(imageLabel(document), 'Map is unavailable in the Library.');
   assert.equal(resolve.mock.callCount(), 1);
 });
 
@@ -143,11 +143,12 @@ it('ignores a URL image read after the insert controls unmount', { timeout: 3000
   assert.equal(document.querySelector('.jini-office-docs-editor-image'), null);
 });
 
-async function uploadImage({ document, window, render }: DocumentFixture) {
+async function uploadImage({ document, window, render }: DocumentFixture, read: () => Promise<ArrayBuffer>) {
   await render(testDocument);
   const input = document.querySelector<HTMLInputElement>('input[type=file]');
   assert.ok(input);
   const image = new window.File(['png'], 'map.png', { type: 'image/png' });
+  Object.defineProperty(image, 'arrayBuffer', { value: read });
   Object.defineProperty(input, 'files', { value: [image] });
   await React.act(() => { input.dispatchEvent(new window.Event('change', { bubbles: true })); });
 }
@@ -155,17 +156,14 @@ async function uploadImage({ document, window, render }: DocumentFixture) {
 it('ignores a local file image read after the insert controls unmount', { timeout: 3000 }, async (test) => {
   const changed = test.mock.fn();
   const fixture = await openDocument(test, undefined, changed);
-  const { document, window, render } = fixture;
-  const reading = deferred<FileReader>();
-  test.mock.method(window.FileReader.prototype, 'readAsDataURL', function (this: FileReader) {
-    reading.resolve(this);
-  });
-  await uploadImage(fixture);
-  const reader = await reading.promise;
+  const { document, render } = fixture;
+  const reading = deferred<ArrayBuffer>();
+  const read = test.mock.fn(() => reading.promise);
+  await uploadImage(fixture, read);
+  assert.equal(read.mock.callCount(), 1);
   await render(testDocument, true);
   assert.equal(document.querySelector('input[type=file], input[type=url]'), null);
-  Object.defineProperty(reader, 'result', { value: png });
-  await React.act(() => { reader.dispatchEvent(new window.ProgressEvent('load')); });
+  await React.act(async () => reading.resolve(Uint8Array.from(Buffer.from(png.split(',')[1]!, 'base64')).buffer));
   assert.equal(changed.mock.callCount(), 0);
   assert.equal(document.querySelector('.jini-office-docs-editor-image'), null);
 });
