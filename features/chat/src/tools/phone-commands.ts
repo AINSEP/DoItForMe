@@ -3,8 +3,9 @@ import { phoneQueueHash, phoneRunHash, phoneRunRequest, redactData, redactSecret
 import { revisionBinding, CommandRefusal } from '@difm/commands';
 import { command, jsonOutput, type ChatCommandRegistrar } from './command.js';
 
-export function registerPhoneRunCommands({ registry, store, incoming, navigate }: {
+export function registerPhoneRunCommands({ registry, store, incoming, navigate, now }: {
   registry: ChatCommandRegistrar;
+  now: () => number;
   store: PhoneRunQueryPort;
   incoming: { stopRun(id: string): boolean; reviews: {
     isPending(review: PhoneReview): boolean;
@@ -36,7 +37,7 @@ export function registerPhoneRunCommands({ registry, store, incoming, navigate }
   const target = ({ id, approvalId }: { id: string; approvalId: string }) => {
     const run = store.detail(id);
     const review = run.reviews.find((entry) => entry.id === approvalId);
-    if (!review || run.status !== 'running' || review.state !== 'pending' || review.expiresAt <= Date.now() || !incoming.reviews.isPending(review)) {
+    if (!review || run.status !== 'running' || review.state !== 'pending' || review.expiresAt <= now() || !incoming.reviews.isPending(review)) {
       throw new CommandRefusal('UNAVAILABLE');
     }
     return { run, review };

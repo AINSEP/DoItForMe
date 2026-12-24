@@ -1,3 +1,4 @@
+import { operationError } from '@difm/contracts';
 import { useEffect, useState } from 'react';
 import type { InboxActions, NotificationReads } from '../ports.ts';
 import type { NotificationInbox, NotificationOpen } from '@difm/contracts';
@@ -26,9 +27,9 @@ function subscribeInbox({ reads, update, report, setOpen, actions }: {
       if (snapshot.open) {
         const action = snapshot.open;
         navigate(action, setOpen);
-        void actions.acknowledge(action.token).catch((error: unknown) => report(actions.errorText(error)));
+        void actions.acknowledge(action.token).catch((error: unknown) => report(operationError({ error, fallback: 'The task operation could not finish.' })));
       }
-    }).catch((error: unknown) => { if (generation === request) report(actions.errorText(error)); });
+    }).catch((error: unknown) => { if (generation === request) report(operationError({ error, fallback: 'The task operation could not finish.' })); });
   };
   const dispose = reads.onChanged({ listener: refresh });
   refresh();

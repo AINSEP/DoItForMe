@@ -1,3 +1,4 @@
+import { mcpLimits } from '@difm/extensions';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createToolRegistry, createToolRegistrationScope, ToolInputError } from '@jini-ai/core';
@@ -8,7 +9,7 @@ import { assertMcpCatalogBudget, assertMcpCatalogBytes, McpCatalogBudgetError, u
 import type { AskChatApproval, BrowserAccess, BrowserTurnGrant, CommandCaller, CommandRegistrar } from '@difm/contracts';
 import { redactData } from '../../contracts/redaction.ts';
 import { defineCommand } from '@difm/commands';
-import { type PluginPackages, bindMcpConnection, mcpLimits } from '../composition/bridges/extensions-adapters.ts';
+import { type PluginPackages, bindMcpConnection } from '../composition/bridges/extensions-adapters.ts';
 import { ainsepStatusInput, ainsepStatusOutput, type AinsepStatus } from '../../contracts/ainsep-browser.ts';
 
 import type { ChatRunMcpSlot } from '../composition/bridges/chat-adapters.ts';

@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { type PluginPageEntry } from '@difm/contracts';
 import type { FrameCommandResult, PluginRuntimeRequest } from '@difm/contracts';
-import { simulation, type bindPageEffects, type EffectOrigin } from './effects.ts';
+import { type bindPageEffects, type EffectOrigin } from './effects.ts';
+import { simulation } from '../../core/effects.ts';
 import type { PluginPageGrants } from './page-grants.ts';
 import type { ContributionCatalog } from './contribution-catalog.ts';
 import { createWidgetMounts } from './widget-frame.ts';

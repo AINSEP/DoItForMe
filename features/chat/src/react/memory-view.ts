@@ -1,3 +1,4 @@
+import { operationError } from '@difm/contracts';
 import type { MemoryRecallSummary } from '@difm/contracts/renderer-command';
 import { useEffect, useState } from 'react';
 import { recordFailureCopy } from './failures.js';
@@ -5,11 +6,6 @@ import type { MemoryBridge, MemoryMutation } from '@difm/contracts';
 
 type MemoryPageInput = Parameters<MemoryBridge['list']>[0];
 type MemoryPage = Awaited<ReturnType<MemoryBridge['list']>>;
-
-function failureMessage({ error }: { error: unknown }) {
-  if (!(error instanceof Error)) return 'The memory operation could not finish.';
-  return error.message.replace(/^Error invoking remote method '[^']+': (?:\w*Error: )?/, '');
-}
 
 function useMemoryList({ bridge, readSummary }: { bridge: MemoryBridge; readSummary: () => Promise<MemoryRecallSummary> }) {
   const [filter, setFilter] = useState<MemoryPageInput>({ state: 'accepted', query: '', offset: 0 });
@@ -24,7 +20,7 @@ function useMemoryList({ bridge, readSummary }: { bridge: MemoryBridge; readSumm
     void bridge.list(filter).then((data) => {
       if (active) setRead({ filter, data });
     }).catch((error: unknown) => {
-      if (active) setRead({ filter, error: failureMessage({ error }) });
+      if (active) setRead({ filter, error: operationError({ error, fallback: 'The memory operation could not finish.' }) });
     });
     return () => { active = false; };
   }, [bridge, filter, revision]);
@@ -54,7 +50,7 @@ export function useMemoryView({ bridge, readSummary, runMutation }: { bridge: Me
       await runMutation(input);
       return true;
     } catch (error) {
-      setError(failureMessage({ error }));
+      setError(operationError({ error, fallback: 'The memory operation could not finish.' }));
       return false;
     } finally {
       setBusy(false);

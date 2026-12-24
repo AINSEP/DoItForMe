@@ -2,7 +2,7 @@ import { CommandRefusal } from '@difm/commands';
 import { redactUserText, skillExportRequest } from '@difm/contracts';
 import { zipFolderFiles } from '@jini-ai/agent-plugins/folder-zip';
 import { jsonOutput, command, type CommandCaller, type DesktopRegistry } from '../commands.ts';
-import { isLearnedSkill } from '../../adapters/plugins/learned-skill-files.ts';
+import { isLearnedSkill } from '../../core/learned-skills.ts';
 import type { SkillLearningStore } from '../../adapters/plugins/skill-learning-store.ts';
 
 export type SaveSharedSkill = (input: { name: string; bytes: Uint8Array }, caller: CommandCaller) =>

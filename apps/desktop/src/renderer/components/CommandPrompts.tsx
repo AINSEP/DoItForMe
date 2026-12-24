@@ -1,6 +1,7 @@
 import { browserAccessInput, browserAccessDetail, browserAccessOptions, type BrowserAccess } from '@difm/contracts';
 import { MeetingApproval, isMeetingApproval } from '../composition/meeting.tsx';
 import { useT } from '@jini-ai/ui';
+import { reportRendererFailure } from '@difm/chat/react';
 import { LoginApprovalPrompt } from '../composition/vault-ui.tsx';
 import { WorkspaceConfirmation } from '../shared/WorkspaceDialog.tsx';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
@@ -61,6 +62,8 @@ export function CommandPrompts({ bridge, logins, showAssistant, useTHook = useT 
   </>;
 }
 
+const proposalUnavailable = 'This proposal is no longer available.';
+
 function CommandApproval({ proposal, invokeCommand = invoke, useTHook = useT }: {
   proposal: CommandUiState['approvals'][number]; invokeCommand?: typeof invoke; useTHook?: typeof useT;
 }) {
@@ -73,7 +76,10 @@ function CommandApproval({ proposal, invokeCommand = invoke, useTHook = useT }: 
     setBusy(true);
     setError('');
     try { await invokeCommand('commands.answer', { id: proposal.id, approved, ...(approved && browserAccess ? { browserAccess } : {}) }); }
-    catch { setError(t('This proposal is no longer available.')); }
+    catch (error) {
+      reportRendererFailure(error, 'Answer an approval');
+      setError(t(proposalUnavailable));
+    }
     finally { setBusy(false); }
   };
   return isMeetingApproval(proposal.command)

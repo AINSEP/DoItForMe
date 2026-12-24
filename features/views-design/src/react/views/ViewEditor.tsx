@@ -1,6 +1,6 @@
+import { operationError } from '@difm/contracts';
 import type { ComponentType, FormEventHandler, ReactNode } from 'react';
 import type { Translate } from '../types.ts';
-import { describeError } from '../../core/errors.ts';
 import { hasUnparsedInput } from '@jini-ai/canvas/settings-form';
 import { useState, type FormEvent } from 'react';
 import { z } from 'zod';
@@ -165,7 +165,7 @@ export function ViewEditor({ view, initial, onClose, onSave, ui }: {
   const sources = ui.useBlockSources();
   const add = (component: ViewComponent, props: ViewDraft['params']) => {
     try { setSource(appendComponent(source, component, props)); setStatus(''); }
-    catch (error) { setStatus(describeError(error, 'Fix the view JSON before adding a component.')); }
+    catch (error) { setStatus(operationError({ error, fallback: 'Fix the view JSON before adding a component.' })); }
   };
   const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -175,7 +175,7 @@ export function ViewEditor({ view, initial, onClose, onSave, ui }: {
     if (problem) return;
     setBusy(true);
     try { await onSave(checkViewDraft(JSON.parse(source)), original); }
-    catch (error) { setStatus(describeError(error, 'Could not save the view.')); }
+    catch (error) { setStatus(operationError({ error, fallback: 'Could not save the view.' })); }
     finally { setBusy(false); }
   };
   return <WorkspaceDialog title={t(view ? 'Edit view' : 'New view')} size="large" pending={busy} onClose={onClose}>

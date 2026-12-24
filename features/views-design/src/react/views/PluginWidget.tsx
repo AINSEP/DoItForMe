@@ -1,5 +1,5 @@
+import { operationError } from '@difm/contracts';
 import type { Translate } from '../types.ts';
-import { describeError } from '../../core/errors.ts';
 import type { FrameHost } from './frame-host.ts';
 import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
@@ -40,7 +40,7 @@ export function useWidgetMount(bridge: Pick<ViewsBridge, 'onChanged'>, { mount: 
         setMount(result);
         setError('');
       }).catch((problem: unknown) => {
-        if (active && request === latest) setError(describeError(problem, 'Could not open the widget.'));
+        if (active && request === latest) setError(operationError({ error: problem, fallback: 'Could not open the widget.' }));
       });
     };
     const off = bridge.onChanged({ listener: read });
@@ -110,7 +110,7 @@ export function PluginWidget({ bridge, target, node, bindings, preview, report, 
     if (!events || !Object.hasOwn(events, event)) return;
     if (preview) { report('Widget event simulated in preview.'); return; }
     void ui.event({ type: 'widgetEvent', ...target, token: mount.token, event, payload })
-      .catch((problem: unknown) => report(describeError(problem, 'Could not apply the widget event.')));
+      .catch((problem: unknown) => report(operationError({ error: problem, fallback: 'Could not apply the widget event.' })));
   };
   return <WidgetFrame host={ui.frames} key={mount.token} mount={mount} data={{ props: config, bindings: projected }} onEvent={onEvent} />;
 }

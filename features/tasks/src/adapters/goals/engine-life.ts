@@ -1,5 +1,5 @@
 import type { GoalSpec } from '@difm/contracts';
-import { GoalRefusal } from './engine-types.ts';
+import { GoalRefusal } from '../../core/goal-refusal.ts';
 import type { Kit, Views } from './engine-kit.ts';
 import type { Runner } from './engine-run.ts';
 

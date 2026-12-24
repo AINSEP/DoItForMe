@@ -11,12 +11,9 @@ import { usePluginText } from '../i18n/plugin-text.ts';
 import { WorkspaceDialog } from '../shared/WorkspaceDialog.tsx';
 import { Glyph, IconButton } from '../shared/IconButton.tsx';
 import { shortUrl } from '../components/LinkedText.tsx';
-import { operationError } from '@difm/contracts';
 import { PageErrorBoundary } from '../diagnostics/boundaries.tsx';
 import { rendererRecovery } from '../diagnostics/port.ts';
 import { openBrowserLink } from '../external-link.ts';
-
-const errorText = (error: unknown) => operationError({ error, fallback: 'The task operation could not finish.' });
 
 function openSetupLink(url: string) {
   if (!readBridge({ win: window })?.commands) return openBrowserLink(url);
@@ -27,13 +24,13 @@ function openSetupLink(url: string) {
 }
 
 const messagingUi: MessagingUi = { useT, useFormats, usePluginText, useMessaging, useMessagingList, useMessageDrafts, WorkspaceDialog, VaultSecretInput, openSetupLink };
-const settingsUi: NotificationSettingsUi = { useT, useDesktopPermission, usePreferences, errorText,
+const settingsUi: NotificationSettingsUi = { useT, useDesktopPermission, usePreferences,
   permission: () => invoke('notification.permission', {}),
   openSettings: () => invoke('notification.openSettings', {}),
   test: () => invoke('notification.test', {}),
   save: (preferences) => invoke('notification.save', { preferences }),
 };
-const bellUi: BellUi = { useT, useI18n, useNotificationInbox, IconButton, shortUrl, errorText,
+const bellUi: BellUi = { useT, useI18n, useNotificationInbox, IconButton, shortUrl,
   acknowledge: (token) => invoke('notification.acknowledge', { action: 'acknowledge', token }),
   setOpen: (open) => invoke('notification.setOpen', { open }),
   act: (request) => request.action === 'retry'

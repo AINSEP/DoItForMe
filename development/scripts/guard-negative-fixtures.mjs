@@ -1,15 +1,17 @@
+import { appPrepareCalls, pluginAppImports, toolAdapterImports } from './lib/guard-structure.mjs';
 import { demoFixtureMetadata } from './lib/guard-demo-fixtures.mjs';
 import { scanStorageSource } from './lib/guard-storage.mjs';
 import { scanErrorSource } from './lib/guard-errors.mjs';
 // An explicit Cloud guard smoke command. No desktop, network calls or test runner.
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { cycleFindings, scanBoundaries } from './lib/guard-boundaries.mjs';
 import { scanLint } from './lib/guard-lint.mjs';
 import { compareDebt, exactRenames } from './lib/guard-ratchet.mjs';
-import { git } from './lib/guard-source.mjs';
+import { git, sourceFiles } from './lib/guard-source.mjs';
 import { rewordingsFile, scanWhy } from './lib/guard-why.mjs';
 
 const root = mkdtempSync(path.join(os.tmpdir(), 'difm-guard-fixtures-'));
@@ -289,10 +291,65 @@ function errorCopy() {
     'errors/catch-reporter-copy', 'errors/catch-uses-error',
   ]);
   assert.deepEqual(scan('try { work(); } catch (error) { setError(error.message); }'), ['errors/catch-reporter-copy']);
+  assert.deepEqual(scan('try { work(); } catch (error) { setError(String(error)); }'), ['errors/catch-reporter-copy']);
+  assert.deepEqual(scan("try { work(); } catch (error) { report(error); setError(foo('Raw words')); }"), ['errors/catch-reporter-copy']);
+  assert.deepEqual(scan('import { operationError as copy } from "@difm/contracts"; try { work(); } catch (problem) { setError(copy({ error: problem, fallback: "Retry the export." })); }'), []);
+  assert.deepEqual(scan('try { work(); } catch (error) { setError(describeFailure(error)); }'), ['errors/catch-reporter-copy']);
+  assert.deepEqual(scan('function catalogFailure(error) { return error.message; } try { work(); } catch (error) { setError(catalogFailure(error)); }'), ['errors/catch-reporter-copy']);
+  assert.deepEqual(scan('import { operationError } from "./lookalike"; try { work(); } catch (error) { setError(operationError(error)); }'), ['errors/catch-reporter-copy']);
+  assert.deepEqual(scan('import { operationError } from "@difm/contracts"; function run(operationError) { try { work(); } catch (error) { setError(operationError(error)); } }'), ['errors/catch-reporter-copy']);
   const old = scanErrorSource(file, 'try { work(); } catch { return null; }');
   const fixed = scanErrorSource(file, good);
   assert.equal(compareDebt({ actual: fixed, proposed: old, trusted: old }).stale.length, 1);
   assert.equal(compareDebt({ actual: old, proposed: old, trusted: fixed }).raised.length, 1);
+}
+
+function appSql() {
+  const actual = appPrepareCalls('apps/desktop/src/main/example.ts', 'db.prepare("SELECT 1"); db["prepare"]("SELECT 2");');
+  const trusted = appPrepareCalls('apps/desktop/src/main/example.ts', 'db.prepare("SELECT 1");');
+  assert.equal(compareDebt({ actual, proposed: trusted, trusted }).regressions.length, 1);
+  assert.deepEqual(appPrepareCalls('apps/desktop/src/main/migrations/example.ts', 'db.prepare("SELECT 1");'), []);
+  assert.deepEqual(appPrepareCalls('apps/desktop/src/main/example.test.ts', 'db.prepare("SELECT 1");'), []);
+}
+
+function toolsBoundary() {
+  const file = 'features/sample/src/tools/input.ts';
+  const source = 'import type { A } from "../adapters/a"; import { type B } from "../adapters/b"; import { type C, D } from "../adapters/c";';
+  const rows = toolAdapterImports(file, source);
+  assert.deepEqual(rows.map(({ key }) => key), ['../adapters/c']);
+  assert.equal(compareDebt({ actual: rows, proposed: [], trusted: [] }).regressions.length, 1);
+}
+
+function pluginBoundary() {
+  const file = 'plugins/sample.ts';
+  const target = '../apps/desktop/src/renderer/page.ts';
+  put(file, 'import { page } from "' + target + '";');
+  assert.ok(sourceFiles(root).includes(file));
+  const trusted = pluginAppImports(file, 'import type { Page } from "' + target + '";');
+  const actual = pluginAppImports(file, 'import { page } from "' + target + '";');
+  assert.equal(trusted.length, 1);
+  assert.equal(compareDebt({ actual, proposed: trusted, trusted }).regressions.length, 1);
+  assert.deepEqual(pluginAppImports(file, 'import { contract } from "@difm/contracts";'), []);
+}
+
+function savedChartsQueue() {
+  const workspace = path.join(root, 'charts');
+  const write = fixtureWriter(workspace);
+  const queued = 'development/jini-queued.json';
+  const charts = 'features/admin/src/adapters/saved-charts.ts';
+  write(queued, { modules: [], signals: [] });
+  write(charts, 'export const empty = [];\n');
+  git(workspace, ['init', '-q']);
+  git(workspace, ['add', '.']);
+  git(workspace, ['-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-qm', 'Initial files']);
+  write(queued, { modules: [{ path: charts, jini: 'queued Jini move' }], signals: [] });
+  write(charts, 'export const empty = [];\nexport const more = [];\n');
+  const script = path.resolve(import.meta.dirname, '../../scripts/check-jini-first-diff.mjs');
+  const result = spawnSync(process.execPath, [script], {
+    cwd: workspace, encoding: 'utf8', env: { ...process.env, JINI_FIRST_BASE: 'HEAD' },
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /saved-charts\.ts grew by 1 line/u);
 }
 
 try {
@@ -306,6 +363,10 @@ try {
   rationale();
   rationaleRewordings();
   errorCopy();
+  appSql();
+  toolsBoundary();
+  pluginBoundary();
+  savedChartsQueue();
   storage();
   await demoFixtureMetadata();
   console.log('Guard fixture diagnostics confirmed. Edge, bind, exact rename, moved and increased debt, CSS, feature TSX, rationale, and error handling.');
