@@ -172,15 +172,17 @@
 .difm-task-waiting-icon { margin-inline-end: var(--space-1); color: var(--warning); }
 
 /* A to-do's own page: one action bar, the title, then the work beside its run controls and facts. */
-.difm-task-detail { container-type: inline-size; max-inline-size: 72rem; }
-.difm-task-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
-.difm-task-bar-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-1); margin-inline-start: auto; }
-.difm-task-bar-actions > p { flex-basis: 100%; text-align: end; color: var(--muted); font-size: var(--text-sm); }
-.difm-task-title { display: grid; justify-items: start; gap: var(--space-1-5); }
-.difm-task-title h2 { overflow-wrap: anywhere; text-wrap: balance; }
+.difm-task-detail { container-type: inline-size; }
+/* Back, title, actions. The middle track shrinks to nothing, so a long title wraps between the other two. */
+.difm-task-bar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: var(--space-2); }
+.difm-task-title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2-5); min-block-size: var(--control-size); }
+.difm-task-title h2 { margin: 0; min-inline-size: 0; overflow-wrap: anywhere; }
+.difm-task-bar-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-1); min-block-size: var(--control-size); }
+/* A notice under the buttons takes their width and never widens their track. */
+.difm-task-bar-actions > p { flex-basis: 100%; contain: inline-size; text-align: end; color: var(--muted); font-size: var(--text-sm); }
 .difm-task-columns { display: flex; flex-direction: column; gap: var(--space-5); }
 /* Narrow: the wrappers dissolve so run controls come first and the activity log last. */
-.difm-task-side, .difm-task-main { display: contents; }
+.difm-task-side, .difm-task-main, .difm-task-facts { display: contents; }
 .difm-task-detail .difm-task-metadata { order: 1; }
 .difm-task-run { order: 2; }
 .difm-task-content { order: 3; }
@@ -189,19 +191,30 @@
 .difm-task-detail .difm-task-run .difm-task-metadata, .difm-task-detail .difm-task-info .difm-task-metadata { order: 0; }
 .difm-task-content, .difm-task-info { display: flex; flex-direction: column; gap: var(--space-4); min-inline-size: 0; }
 .difm-task-content:empty, .difm-task-info:empty, .difm-task-run:empty, .difm-task-activity:empty { display: none; }
-.difm-task-content > *, .difm-task-log > * { max-inline-size: 44rem; }
 .difm-task-notes { display: grid; gap: var(--space-1-5); line-height: 1.6; }
+/* The notes sit on their own panel, so a single line of them still reads as the page's body. */
+.difm-task-detail .difm-task-notes > .difm-task-prose {
+  min-block-size: 7rem; padding: var(--space-3) var(--space-4); overflow-wrap: anywhere;
+  border: var(--border-width) solid var(--border); border-radius: var(--r-md); background: var(--surface-2);
+}
 .difm-task-detail .difm-task-metadata { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: var(--space-3); }
 .difm-task-metadata:empty { display: none; }
-@container (min-width: 54rem) {
+/* Two columns: the work, and everything about it stacked beside. */
+@container (min-width: 46rem) {
   .difm-task-columns { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; align-items: start; gap: var(--space-8); }
-  .difm-task-side, .difm-task-main { display: flex; flex-direction: column; gap: var(--space-5); min-inline-size: 0; }
+  .difm-task-side, .difm-task-main, .difm-task-facts { display: flex; flex-direction: column; gap: var(--space-5); min-inline-size: 0; }
   .difm-task-side { grid-column: 2; grid-row: 1; border-inline-start: var(--border-width) solid var(--border); padding-inline-start: var(--space-6); }
   .difm-task-main { grid-column: 1; grid-row: 1; }
-  .difm-task-detail .difm-task-side > .difm-task-metadata { order: 3; }
+  .difm-task-detail .difm-task-facts > .difm-task-metadata { order: 3; }
+}
+/* Three columns: run controls and facts, then links and files, side by side. */
+@container (min-width: 70rem) {
+  .difm-task-columns { grid-template-columns: minmax(0, 1fr) minmax(0, 34rem); }
+  .difm-task-side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: var(--space-6); }
+  .difm-task-info { border-inline-start: var(--border-width) solid var(--border); padding-inline-start: var(--space-6); }
 }
 .difm-task-add-notes {
-  display: flex; align-items: center; justify-content: center; gap: var(--space-2); inline-size: 100%; max-inline-size: 44rem;
+  display: flex; align-items: center; justify-content: center; gap: var(--space-2); inline-size: 100%;
   min-block-size: 7rem; border: var(--border-width) dashed var(--border-strong); border-radius: var(--r-md);
   background: var(--surface-2); color: var(--fg-2); font-weight: var(--weight-medium); cursor: pointer;
 }
