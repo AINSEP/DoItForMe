@@ -1,74 +1,60 @@
 # PDF engine, forms and signing move to `@jini-ai/office`
 
-Branch `feat/jini-pdf-1223`, from `feat/jini-0749-1223` (merged again before finishing).
+Branch `feat/jini-pdf-1223`. `origin/main` was merged at the start and again before finishing.
 
-**Do not merge until a `@jini-ai/office` version with the fixes on Jini's `fix/office-protections` branch (commit `3c8d57c863`) is on npm.** The checks below ran with that commit built, packed and copied over the installed 0.7.49. Nothing about that overlay is committed. With plain 0.7.49 from npm the results will differ.
+**Do not merge until a Jini version containing commit `bdbbefe5b0ea103c00bd6bb9c82026cbd19b21a0` (Jini branch `feat/office-viewer-and-sheet-deletes`) is on npm.** The checks below ran with `@jini-ai/office`, `@jini-ai/file-processor` and `@jini-ai/agent-plugins` built from that commit, packed and copied over the installed 0.7.49. Nothing about that overlay is committed. With plain 0.7.49 from npm the results will differ.
 
 ## What changed
 - `packages/pdf` is deleted. Engine imports use `@jini-ai/office/pdf`, `./pdf/pdfjs-node`, `./pdf/pdfjs-browser`, `./pdf/worker`, `./pdf/fonts/*`.
 - Our signing service, signing store, PDF catalog, library, page reader and assistant commands are deleted. `./pdf/signing`, `./pdf/signing-sqlite` and `./pdf/tools` replace them.
-- The app keeps: the access check (`tools/pdf/access.ts`), `tools/pdf/host.ts` (access, error types, chat-run requirement, screen-only commands, count limit, output cut), `adapters/pdf-signing.ts` (signature image size), `core/host-pdf.ts` (file size limit).
-- Screens are unchanged apart from import lines. Jini exports none of their helpers.
+- The app keeps: the access check (`tools/pdf/access.ts`), `tools/pdf/host.ts` (access, error types, chat-run requirement, count limit, output cut), `adapters/pdf-signing.ts` (900×300 signature image limit), `core/host-pdf.ts` (file size limit).
+- Screens are unchanged apart from import lines.
 - Route parity and transport checks read the PDF command ids and the signing-edit schema from Jini.
-- Against the base branch: 5,481 lines deleted, 746 added, 135 files (before this report).
+- Against `origin/main`, without this report: 134 files, 723 lines added, 5,479 deleted.
+
+## Moving to the newer build
+- Dropped our risk and human-step override for `pdf.signingEdit`: Jini registers bulk risk with the human-signature step.
+- `pdf.export` now stays as Jini registers it: local-reversible with a human step, so still screen only. It was `external` with a revision binding. The one assertion on that risk in `host.test.ts` changed to match, and one was added for the human step.
+- Dropped our edit of the `pdf.find_text` description; Jini's no longer states an OCR page limit.
+- `pdfDraftSource`, `pdfSignedSource`, `pdfMime` and `StaleInverseError` come from `./pdf/signing`, `PdfPageReader` from `./pdf/tools`. Our copies of the constants are deleted. `@difm/commands` keeps its own `StaleInverseError`, which the whole app uses; the host turns Jini's into it.
+- `signing-autofill.test.ts`: 40 of 40 on the first run, assertions unchanged (one import line moved).
+- New tests in `host.test.ts`: another signer's birth date and start date accept a given value; their signing-date box and their unlabelled date box are refused; applying the saved signature dates only the owner's signing-date box.
+- The build's new commands and screens (single-PDF viewer, Jini's `sheet.delete_rows` and `sheet.delete_columns`) are not wired. No catalog or parity check asked for them; the sheet commands of those names in the catalog are the app's own, already on main.
 
 ## Saved data
 Same three tables and same schema, no data move. `apps/desktop/src/main/pdf-signing-saved-data.test.ts` was written and passed against our old code first. It loads rows that code wrote, opens them twice through the new wiring, finds every row unchanged and finishes the unfinished signing.
 
 ## Results
+On the merged tree, with the overlay in place.
+
 | Check | Result |
 |---|---|
 | `pnpm run gates` | exit 0 |
 | `pnpm run guards` | exit 0 |
 | `pnpm run guards:fixtures` | exit 0 |
 | `pnpm run features:check` | exit 0 |
-| `pnpm test` | **exit 1**: 4 failures of 1,338 (13 + 680 + 645) |
-| Tool coverage | exit 0: 177 tests; 527 of 527 executable commands covered |
-| `pnpm test` on the untouched base branch | exit 0 |
-| Jini `tests/pdf-*.test.ts` | **1 failure** of 27 |
-| Jini `fixtures/pdf/pdf.test.mjs` | 138 of 138 |
+| `pnpm test` | exit 0: 1,378 of 1,378 (13 + 691 + 674), none skipped |
+| `pnpm run tool-coverage` | exit 0: 177 tests; 527 of 527 executable commands covered |
+| Jini `packages/office/tests/pdf-*.test.ts` | 30 of 30 (4 files), no failures |
 
-### The 4 failures
-All in `features/documents/src/tools/pdf/signing-autofill.test.ts`, left unchanged:
-- fill_fields normalizes values without a card and undoes the whole draft revision
-- fill_fields rejects invalid dates before showing approval or changing any fields
-- a supplied invalid date on a flat PDF returns INPUT instead of defaulting to today
-- a text run with an underscore guide leaves the adjacent printed words alone
-
-Each gets `[INPUT] Only the owner's own Date signed boxes can be dated here. Leave another signer's date box for them.`
-
-Why: the test dates a box whose signer has no saved signature → Jini's `planValues` refuses every `date` field that is not the owner's (`src/pdf/signing/signing-fields.ts:223`) → "owner" means the signer matches the saved signature, or nobody is named (`:145`) → so a birth date or start date is refused too. Root: Jini applies the signing-date rule to every date field. Layer: Jini.
-
-### Jini's own failing test, word for word
-```
-FAIL  tests/pdf-signing.test.ts > the finish card lists each filled field with its page and value
-AssertionError: expected Error: [HUMAN_REQUIRED] A signer response… { …(2) } to match object { code: 'APPROVAL_DECLINED' }
-(1 matching property omitted from actual)
-```
-Likely cause, not confirmed: the test's draft has no signature mark, so an assistant finish is refused before the card (`tests/pdf-signing.test.ts:102`). Our equivalent test passes.
-
-## Gaps in Jini (paths in `packages/office`, at `3c8d57c863`)
-1. Date rule above: `src/pdf/signing/signing-fields.ts:145`, `:223`.
-2. Only "Date", "Date signed", "Signing date" and "Today's date" count as signing dates. "Date of signing" and "Date of signature" are no longer dated (`signing-fields.ts:178`).
-3. No hook to skip page counting by file size (`src/pdf/core/pdf-catalog.ts:13-20`). The host withholds the bytes while a list is being built.
-4. No signature image size limit (`signing-fields.ts:24`).
-5. The 200-fields-per-document total is gone; the limit is now per request only. **Not restored here**: it was not among the limits to keep.
-6. `pdf.inspect`, `fill`, `merge`, `split`, `extract` no longer require a chat run (`src/pdf/tools/tools.ts:53`). Restored in the host.
-7. `pdf.export` and `pdf.signingEdit` are registered as `local-reversible`, and `signingEdit` has no human step (`src/pdf/tools/viewer-tools.ts:101`, `:111`). Restored in the host.
-8. `pdf.find_text` still says "up to 8 new OCR pages per call" and does not cut OCR text (`src/pdf/tools/view-commands.ts`). The host fixes the description and cuts at 32,000 characters.
-9. Not exported: the PDF MIME and source constants, the page reader type, `StaleInverseError`.
+## What Jini still lacks (paths in `packages/office`, at `bdbbefe5b0`)
+1. No size limit on page counting (`src/pdf/core/pdf-catalog.ts:20`). The host withholds the bytes while a list is being built.
+2. Signature images are limited to 4096 pixels a side (`src/pdf/signing/signing-fields.ts:24`). The host keeps 900×300.
+3. The old total of 200 fields per document is gone; 200 is now the limit per request (`src/pdf/workspace.ts:80`, `src/pdf/tools/signing-schemas.ts`). **Not restored here**: it was not among the limits to keep.
+4. `pdf.inspect`, `fill`, `merge`, `split`, `extract` do not require a chat run (`src/pdf/tools/tools.ts:53`). Required in the host.
+5. `pdf.find_text` does not cut its text. The host cuts what the assistant gets at 32,000 characters. Main never cut the text of `pdf.find_text`; that cut is new on this branch.
 
 ## Other behavior differences
-- Jini's descriptions for the field, fill, find and detect commands changed to describe its rules. Ids, inputs, risk, approval, undo and the `Keywords:`/`Examples:` endings are the same as before.
+- Jini's descriptions for the field, fill, find and detect commands describe its rules. Ids, inputs, approval, undo and the `Keywords:`/`Examples:` endings are the same as before. Risk differs only for `pdf.export`, above.
 - `pdf.ask_field_value` can now ask for a signing date; ours refused to.
 - Signing now also refuses if the source PDF's hash changed while the copy was being written.
 
 ## Screens
-The same journey ran on the base branch and this one at 960 and 760 px, light and dark, in the web build: open, page, fill a form, place a signature, sign, open the signed copy, rotate, merge, flatten, list. No page errors. Screenshots match except small anti-aliasing at 760 dark, and the sideways scroll of the sheet's tab strip after signing, which lands in either position on both branches across repeats. Merge and flatten have no screen button, so they ran as assistant commands.
+Compared on the previous build, not repeated on this one. The same journey ran on the base branch and this one at 960 and 760 px, light and dark, in the web build: open, page, fill a form, place a signature, sign, open the signed copy, rotate, merge, flatten, list. No page errors. Screenshots matched except small anti-aliasing at 760 dark, and the sideways scroll of the sheet's tab strip after signing, which landed in either position on both branches across repeats. Merge and flatten have no screen button, so they ran as assistant commands.
 
 ## Tests removed
-- `packages/pdf/fixtures/pdf.test.mjs` with its fixtures and generators. Jini has the same test with four more cases (`fixtures/pdf/pdf.test.mjs`).
+- `packages/pdf/fixtures/pdf.test.mjs` with its fixtures and generators. Jini has the same test with more cases (`fixtures/pdf/pdf.test.mjs`); that file was not rerun on this build.
 - The unused signing-store contract helpers in `features/documents/src/testing/persistence.ts`; no test called them.
 
 ## Not run
-AI evals, Electron or packaged builds, macOS and Windows.
+AI evals, sign-ins, Electron or packaged builds, macOS and Windows, the screen comparison on this build, Jini's `fixtures/pdf/pdf.test.mjs` on this build.
