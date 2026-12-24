@@ -1,11 +1,18 @@
 import { interpolate } from '@jini-ai/core/text';
 import { actionModesEs, browserEs, chatEs, confirmationTitle, notificationsEs, schedulesEs, shellEs, workspaceEs } from '@difm/contracts';
-import { libraryEs } from '@difm/library-media';
+import { filesEs, libraryEs } from '@difm/library-media';
+import { trashEs } from '@difm/admin';
+import { notesEs } from '@difm/notes-office';
+import { pluginsEs } from '@difm/extensions';
+import { secretsEs } from '@difm/secrets-vault';
+import { tasksEs } from '@difm/tasks';
 import type { BrowserWindow, Dialog, MessageBoxOptions, OpenDialogOptions, SaveDialogOptions } from 'electron';
 import { displaySettings } from '../contracts/app-data.ts';
 import type { AppValues } from './app-values.ts';
 
-const spanish: Readonly<Record<string, string>> = { ...shellEs, ...chatEs, ...libraryEs, ...notificationsEs, ...browserEs, ...workspaceEs, ...actionModesEs, ...schedulesEs };
+// Approval cards name a Trash item's kind as the Trash page does. Listed first, so no other card text changes.
+const trashKinds = { ...filesEs, ...pluginsEs, ...secretsEs, ...notesEs, ...tasksEs, ...trashEs };
+const spanish: Readonly<Record<string, string>> = { ...trashKinds, ...shellEs, ...chatEs, ...libraryEs, ...notificationsEs, ...browserEs, ...workspaceEs, ...actionModesEs, ...schedulesEs };
 type NativeDialogs = Pick<Dialog, 'showMessageBox' | 'showOpenDialog' | 'showSaveDialog'>;
 
 export function nativeLocale(values: AppValues, systemLocale: () => string) {

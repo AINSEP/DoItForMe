@@ -13,7 +13,7 @@ function setup(answer: boolean) {
   const requests: unknown[] = [];
   const registry = new CommandRegistry<ChatRunCaller>({ newId: randomUUID, now: Date.now, log: () => {},
     approve: async ({ preview }) => { cards.push(preview); return answer; } });
-  const settings = { disconnectRevision: () => 'paired', configure: async (request: unknown) => { requests.push(request); return {}; } };
+  const settings = { disconnectRevision: () => 'paired', label: () => 'Telegram · @owner_bot', configure: async (request: unknown) => { requests.push(request); return {}; } };
   bindMessagingSettingsCommands({ settings } as unknown as Parameters<typeof bindMessagingSettingsCommands>[0])
     .forEach((entry) => registry.register(entry));
   return { registry, cards, requests };
@@ -22,7 +22,7 @@ function setup(answer: boolean) {
 test('messaging.unpair: a declined assistant call shows a card and keeps the pairing', async () => {
   const { registry, cards, requests } = setup(false);
   await assert.rejects(registry.invoke('messaging.unpair', input, agent));
-  assert.deepEqual(cards.map((card) => [card?.title, card?.detail]), [['Remove paired recipient?', 'telegram']]);
+  assert.deepEqual(cards.map((card) => [card?.title, card?.detail]), [['Remove paired recipient?', 'Telegram · @owner_bot']]);
   assert.deepEqual(requests, []);
 });
 

@@ -69,3 +69,12 @@ test('watch approval cards name the watch and refuse a removed one', async () =>
   saved = [];
   await assert.rejects(async () => commands.get('watch.run_now')!.prepare({ id: watch.id }, caller).approval!(), /This watch is unavailable\./u);
 });
+
+test('the watch edit card names what changes in words, not field names', async () => {
+  const commands = new Map<string, TaskCommand>();
+  registerWatchCommands({ register: (command) => { commands.set(command.info.id, command); } },
+    { ...ports, list: () => [watch] } as unknown as Parameters<typeof registerWatchCommands>[1], () => assert.fail('unexpected trash preview'));
+  const caller = { actor: 'agent', origin: 'ai-run', scope: 'test', turn: 'test' } as const;
+  const card = await commands.get('watch.update')!.prepare({ id: watch.id, everyMinutes: 5, severity: 'urgent' }, caller).approval!();
+  assert.equal(card.rows?.at(-1)?.value, 'Minutes between checks: 5\nAlert level: urgent');
+});
