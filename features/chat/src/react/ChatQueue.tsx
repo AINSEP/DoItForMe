@@ -2,7 +2,8 @@ import { reportRendererFailure } from './failures.js';
 import type { HistoryUi } from './PastChats.js';
 import type { RedactDraft } from './chat-actions.js';
 import { DraftProvenanceContext, useDraftProvenance, type DraftProvenance } from './draft-provenance.js';
-import { heldTurn, useHeldUploads, type HeldMessage } from './held-queue.js';
+import { heldTurn, savedId, useHeldUploads, type HeldMessage } from './held-queue.js';
+import { forgetQueued, queueStorage } from './queue-storage.js';
 import { failureCopy } from '../core/run-failure-i18n.js';
 import { flushSync } from 'react-dom';
 import { redactUserText, stopAnswerEventName, type SetupEngine } from '@difm/contracts';
@@ -86,8 +87,10 @@ function useQueueControls({ messages, update, redact, readContext, goals, conver
   const [draftSize, setDraftSize] = useState(0);
   const [recovery, setRecovery] = useState<Recovery>({ retryTurn: false, continueQueue: false });
   const sendingPorts = { pane, submitting, setSending, readContext };
-  const discard = ({ id, release }: HeldMessage) => {
+  const discard = (held: HeldMessage) => {
+    const { id, release, conversationId: owner } = held;
     release?.();
+    if (owner) forgetQueued({ conversationId: owner, id: savedId(held) });
     update((current) => current.filter((message) => message.id !== id));
   };
   async function send(message: HeldMessage) {
@@ -122,7 +125,9 @@ const limitWarningAt = Math.floor(MAX_CHAT_PROMPT_LENGTH * 0.9);
 
 function turnSize({ pane }: { pane: UseChatPaneResult }) {
   const draft = pane.composer.draft.trim();
-  const joined = pane.queuedPrompt && draft ? `${pane.queuedPrompt}\n\n${draft}` : draft;
+  // A restored message is only sent on its own, so it takes none of the next turn's room.
+  const queued = pane.queuedMessages.filter(({ restored }) => !restored).map(({ text }) => text);
+  const joined = draft ? [...queued, draft].join('\n\n') : draft;
   return joined.length;
 }
 
@@ -185,39 +190,64 @@ function useRecovery(pane: UseChatPaneResult, setRecovery: ((recovery: Recovery)
 }
 
 /** A pane that is replaced hands its waiting messages to the app, which outlives it. */
-function useCarriedQueue(pane: UseChatPaneResult, ledger: UploadLedger, update: Update | undefined) {
-  const latest = useRef({ waiting: pane.queuedMessages, update });
-  latest.current = { waiting: pane.queuedMessages, update };
+function useCarriedQueue(pane: UseChatPaneResult, ledger: UploadLedger, update: Update | undefined, conversationId?: string) {
+  const latest = useRef({ waiting: pane.queuedMessages, update, conversationId });
+  latest.current = { waiting: pane.queuedMessages, update, conversationId };
   // A layout cleanup runs before the pane's own cleanup aborts the uploads.
-  useLayoutEffect(() => () => { if (latest.current.update) ledger.carry(latest.current.waiting, latest.current.update); }, [ledger]);
+  useLayoutEffect(() => () => { if (latest.current.update) ledger.carry(latest.current.waiting, latest.current.update, latest.current.conversationId); }, [ledger]);
 }
 
 /** What the app keeps about the pane's queue: who owns each upload, what survives the pane, and what can be offered. */
-function useQueueBridge(pane: UseChatPaneResult, ledger: UploadLedger, queue: ReturnType<typeof useQueueControls> | null) {
-  useEffect(() => { ledger.noteQueued(pane.queuedMessages); }, [ledger, pane.queuedMessages]);
-  useCarriedQueue(pane, ledger, queue?.update);
+function useQueueBridge(pane: UseChatPaneResult, ledger: UploadLedger, queue: ReturnType<typeof useQueueControls> | null, conversationId?: string | null) {
+  // A restored message was not queued here: it takes no running upload and is nobody's typed words.
+  useEffect(() => { ledger.noteQueued(pane.queuedMessages.filter(({ restored }) => !restored)); }, [ledger, pane.queuedMessages]);
+  useCarriedQueue(pane, ledger, queue?.update, conversationId ?? undefined);
   useRecovery(pane, queue?.setRecovery);
+}
+
+/**
+ * A message the app holds is also in storage, so a new pane restores a second copy of it. That copy stays hidden
+ * for the life of the pane, also after the held one is sent or discarded.
+ */
+function useHeldCopiesHidden(pane: UseChatPaneResult, held: readonly HeldMessage[] = []): UseChatPaneResult {
+  const hidden = useRef(new Set<string>()).current;
+  for (const message of held) hidden.add(savedId(message));
+  const queuedMessages = pane.queuedMessages.filter((input) => !(input.restored && hidden.has(savedId(input))));
+  return { ...pane, queuedMessages, queuedPrompt: queuedMessages.map(({ text }) => text).join('\n\n') || null };
+}
+
+/** A restored message was not typed here, whatever its words. */
+function useQueuedProvenance(pane: UseChatPaneResult, conversationId: UseChatPaneOptions['conversationId']) {
+  const provenance = useDraftProvenance(pane.composer, conversationId);
+  useEffect(() => { provenance?.noteQueued(pane.queuedMessages.filter(({ restored }) => !restored)); }, [provenance, pane.queuedMessages]);
+  return provenance;
 }
 
 /** The app draws Retry turn and Continue queue itself. A refused batch keeps Jini's Continue beside its error. */
 const appRecovery = (pane: UseChatPaneResult) =>
   ({ retryTurn: undefined, continueQueue: pane.queuedBatchPaused ? pane.continueQueue : undefined });
 
-export function useDesktopChatPane(options: UseChatPaneOptions): UseChatPaneResult {
-  const queue = useContext(QueueContext);
-  const firstRedaction = options.redactUserText;
-  const redact = useMemo(() => composeRedaction(firstRedaction), [firstRedaction]);
-  const { ledger, uploadAttachments } = useHeldUploads(options.uploadAttachments);
-  const pane = useChatPane({ ...options, redactUserText: redact, ...(uploadAttachments && { uploadAttachments }) });
-  useQueueBridge(pane, ledger, queue);
-  const provenance = useDraftProvenance(pane.composer, options.conversationId);
-  useEffect(() => { provenance?.noteQueued(pane.queuedMessages); }, [provenance, pane.queuedMessages]);
+/** Tells the app whether the reply failed, and how much of the next turn's limit is taken. */
+function useTurnReport(pane: UseChatPaneResult, queue: ReturnType<typeof useQueueControls> | null) {
   const setFailed = queue?.setFailed;
   const failed = Boolean(pane.conversation.error && !pane.conversation.sendError);
   useEffect(() => { setFailed?.(failed); }, [failed, setFailed]);
   const size = turnSize({ pane });
   const setDraftSize = queue?.setDraftSize;
   useEffect(() => { setDraftSize?.(size); }, [size, setDraftSize]);
+  return size;
+}
+
+export function useDesktopChatPane(options: UseChatPaneOptions): UseChatPaneResult {
+  const queue = useContext(QueueContext);
+  const firstRedaction = options.redactUserText;
+  const redact = useMemo(() => composeRedaction(firstRedaction), [firstRedaction]);
+  const { ledger, uploadAttachments } = useHeldUploads(options.uploadAttachments);
+  const stored = useChatPane({ ...options, queueStorage, redactUserText: redact, ...(uploadAttachments && { uploadAttachments }) });
+  const pane = useHeldCopiesHidden(stored, queue?.messages);
+  useQueueBridge(stored, ledger, queue, options.conversationId);
+  const provenance = useQueuedProvenance(stored, options.conversationId);
+  const size = useTurnReport(pane, queue);
   const protectedSend = useProtectedSend(pane, queue?.redact, options.conversationId, provenance);
   const messages = useMemo(() => groupSurfaceUpdates({ messages: pane.conversation.messages }), [pane.conversation.messages]);
   if (!queue) return { ...pane, conversation: { ...pane.conversation, messages } };
