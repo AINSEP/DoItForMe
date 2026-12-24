@@ -6,16 +6,20 @@ import { usePageHash } from '../shared/page-hash.ts';
 function LostSave({ draft }: { draft: LostDraft }) {
   const t = useT();
   const { key, title, body } = draft;
-  const [copyFailed, setCopyFailed] = useState(false);
+  const [copyProblem, setCopyProblem] = useState('');
   // Also catches a browser with no clipboard at all.
   const copy = async (text: string) => {
-    try { await navigator.clipboard.writeText(text); setCopyFailed(false); }
-    catch { setCopyFailed(true); }
+    try { await navigator.clipboard.writeText(text); setCopyProblem(''); }
+    catch (error) {
+      setCopyProblem(error instanceof DOMException && error.name === 'NotAllowedError'
+        ? t('Clipboard permission was denied. Select the text below to copy it.')
+        : t('Could not copy the text. Select it below and copy it yourself.'));
+    }
   };
   return <div><p>{title || t('New note')}: {t('Your last note changes were not saved.')}{' '}
     {body !== undefined && <button type="button" className="difm-button" onClick={() => void copy(body)}>{t('Copy draft text')}</button>}{' '}
     <button type="button" className="difm-button" onClick={() => dropLostDraft(key)}>{t('Discard unsaved draft')}</button></p>
-    {copyFailed && <label>{t('Could not copy the text. Select it below and copy it yourself.')}
+    {copyProblem && <label>{copyProblem}
       <textarea readOnly rows={6} value={body} /></label>}
   </div>;
 }

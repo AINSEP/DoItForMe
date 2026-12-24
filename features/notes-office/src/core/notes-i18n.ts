@@ -83,6 +83,7 @@ export const notesEs = {
   'Move “{title}” to Trash?': '¿Mover «{title}» a la papelera?',
   'Copy draft text': 'Copiar el texto del borrador',
   'Discard unsaved draft': 'Descartar el borrador sin guardar',
+  'Clipboard permission was denied. Select the text below to copy it.': 'No se permitió usar el portapapeles. Selecciona el texto de abajo para copiarlo.',
   'Could not copy the text. Select it below and copy it yourself.': 'No se pudo copiar el texto. Selecciónalo abajo y cópialo manualmente.',
   'Open unsaved draft': 'Abrir el borrador sin guardar',
   'Your last note changes were not saved.': 'No se guardaron los últimos cambios de la nota.',

@@ -35,8 +35,6 @@
     {"rule":"errors/catch-reporter-copy","file":"features/documents/src/react/slides/live-decks.ts","key":"52fa590fd31d57296111:b7d849295e96b79956f4","related":[],"value":1},
     {"rule":"errors/catch-reporter-copy","file":"features/documents/src/react/slides/presentation-import.ts","key":"openPresentations:c99033be98d75aaac97f","related":[],"value":1},
     {"rule":"errors/catch-reporter-copy","file":"features/documents/src/react/slides/style-fields.tsx","key":"useSave/run:7fe82a876a0d09ac1318","related":[],"value":1},
-    {"rule":"errors/catch-reporter-copy","file":"features/notes-office/src/react/NoteEditor.tsx","key":"useNoteDraft/save:7608303eebbc64cba5eb","related":[],"value":1},
-    {"rule":"errors/catch-reporter-copy","file":"features/notes-office/src/react/TaskArtifactDraft.tsx","key":"TaskArtifactDraft/save:783aba656c948db1b181","related":[],"value":1},
     {"rule":"errors/catch-reporter-copy","file":"packages/pdf/src/adapters/browser.ts","key":"render:b95d2afe7e477d493fd5","related":[],"value":1},
     {"rule":"errors/catch-reporter-copy","file":"packages/pdf/src/adapters/pdf-lib-load.ts","key":"inspectStructure:a1574d557f15fe894d37","related":[],"value":1},
     {"rule":"errors/catch-reporter-copy","file":"packages/pdf/src/adapters/pdf-lib-load.ts","key":"loadPdf:6d54ba9d95e977a6db53","related":[],"value":1},

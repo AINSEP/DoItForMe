@@ -1,5 +1,5 @@
 import type { NotesUi } from '@jini-ai/office/notes/react';
-import type { DifmBridge } from '../../contracts/bridge.ts';
+import { heldUnloadAnswer } from '../bridge.ts';
 
 type Guard = Parameters<NonNullable<NotesUi['guardClose']>>[0];
 export type LostDraft = { key: number; title: string; body?: string };
@@ -28,8 +28,8 @@ async function save(guard: Guard) {
  * asked for. A browser tab has no such host.
  */
 function finishUnload(saved: boolean) {
-  const host = (window as Window & { difm?: DifmBridge }).difm?.unload;
-  if (host) host.settled({ saved });
+  const answer = heldUnloadAnswer(window);
+  if (answer) answer(saved);
   else if (saved) window.close();
 }
 
