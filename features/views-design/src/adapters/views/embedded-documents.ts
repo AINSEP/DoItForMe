@@ -65,9 +65,30 @@ function sectionBlocks(root: HTMLElement, index: number) {
   return children.slice(from, end === -1 ? undefined : end);
 }
 
+const taskItem = 'li[data-checked]';
+const listTags = 'ul,ol';
+
+/** A block's text. A tick lives only in an attribute, so subtrees holding checklist items are written line by line. */
+function blockText(block: Element): string {
+  if (!block.matches(taskItem) && !block.querySelector(taskItem)) return block.textContent ?? '';
+  if (block.matches('li')) return itemText(block);
+  return Array.from(block.children, blockText).filter(Boolean).join('\n');
+}
+
+/** The item's own words, then its lists indented under it. Only checklist items get a box. */
+function itemText(item: Element) {
+  const own = item.cloneNode(true) as Element;
+  for (const list of own.querySelectorAll(listTags)) list.remove();
+  const tick = item.matches(taskItem) ? `- [${item.getAttribute('data-checked') === 'true' ? 'x' : ' '}] ` : '';
+  const nested = Array.from(item.querySelectorAll(listTags))
+    .filter((list) => list.parentElement?.closest('li') === item)
+    .map((list) => blockText(list).replace(/^/gmu, '  '));
+  return [tick + (own.textContent ?? ''), ...nested].join('\n');
+}
+
 export function readDocument({ html }: DocumentContent, selection?: EditorSelection) {
   const root = htmlRoot(html);
-  const text = Array.from(root.children).map((block) => block.textContent).join('\n\n') || root.textContent || '';
+  const text = Array.from(root.children, blockText).join('\n\n') || root.textContent || '';
   const sections = Array.from(root.children).filter((block) => block.matches(headingSelector))
     .map((block, i) => ({ section: i + 1, heading: block.textContent?.slice(0, 220), level: Number(block.tagName[1]) }));
   return { text: text.slice(0, 40_000), truncated: text.length > 40_000, sections: sections.slice(0, 500), selection: selection?.text };

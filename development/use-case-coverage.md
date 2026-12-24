@@ -1,12 +1,12 @@
 # Use-case coverage
 
-Code: commit `b71cd467` (2026-12-22). Table written 2026-12-22. No tests or app runs were made for it; "works" rests on recorded runs, many from 2026-12-01 to 12-11, before later refactors.
+Code: commit `b71cd467` (2026-12-22). Table written 2026-12-22; the phone row was corrected from the code on 2026-12-23. No tests or app runs were made for it; "works" rests on recorded runs, many from 2026-12-01 to 12-11, before later refactors.
 
 | State | Comparison list (103) | Ranked use cases (10 visible) | All |
 |---|---|---|---|
 | works | 18 | 6 | 24 |
-| built, not proven | 37 | 1 | 38 |
-| partly | 25 | 3 | 28 |
+| built, not proven | 38 | 1 | 39 |
+| partly | 24 | 3 | 27 |
 | missing | 23 | 0 | 23 |
 | total | 103 | 10 | 113 |
 
@@ -74,7 +74,7 @@ Where listed: `H n` is row n of `docs/research/hermes-what-people-love.md`; `R n
 | Use case | Listed | State | Evidence | What is missing |
 |---|---|---|---|---|
 | Telegram chat, updates and approvals | H 5 | built, not proven | plugins/agent/telegram; features/messaging-notify/test/messaging.test.mjs | Only the settings page was loaded by hand |
-| Use the same assistant from a phone | H 8 | partly | features/chat/src/adapters/phone-chat.ts; development/tool-coverage/behavior-phone.test.mjs | Phone access was switched off by decision |
+| Use the same assistant from a phone | H 8 | built, not proven | Messages from a paired Telegram or WhatsApp account start phone runs (features/messaging-notify/src/adapters/messaging.ts; features/chat/src/adapters/phone-chat.ts; plugin.json `phoneTasks`), tested with a fake Telegram server in development/tool-coverage/behavior-phone.test.mjs | No recorded run from a real phone. There is no phone app, and the desktop must be running |
 | Voice input | H 25 | built, not proven | apps/desktop/src/main/audio.ts; features/chat/src/testing/voice.test.ts (test exists) | No recorded spoken task |
 | Slack as a teammate surface | H 35 | built, not proven | plugins/agent/slack | No live workspace run |
 | WhatsApp | H 36 | built, not proven | plugins/agent/whatsapp | No live run (research doc says skip) |

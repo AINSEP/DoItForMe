@@ -39,11 +39,14 @@ function matchesDeadline(row: Task, due: Filter['due'], range: { from: string; t
   return !range || Boolean(date && date >= range.from && date <= range.to);
 }
 
+const matchesText = (row: Task, wanted: string) =>
+  [row.title, row.fields['notes'] ?? ''].some((text) => text.toLocaleLowerCase().includes(wanted));
+
 function matchingPage(rows: Task[], { status, query, due, sort, limit, readiness, offset = 0 }: Filter, range?: { from: string; to: string }) {
-  const title = query?.toLocaleLowerCase();
+  const wanted = query?.toLocaleLowerCase();
   const matching = rows.filter((row) => {
     if (status === 'open' && closedStatuses.has(row.status)) return false;
-    if (title && !row.title.toLocaleLowerCase().includes(title)) return false;
+    if (wanted && !matchesText(row, wanted)) return false;
     if (readiness && taskReadiness(row).ready !== (readiness === 'ready')) return false;
     return matchesDeadline(row, due, range);
   });

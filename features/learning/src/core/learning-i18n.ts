@@ -39,7 +39,7 @@ export const learningEs = {
   'Discard': 'Descartar',
   'Undo': 'Deshacer',
   'This memory has changed since this entry. You can edit the current memory.': 'Este recuerdo cambió después de esta entrada. Puedes editar el recuerdo actual.',
-  'Only an applied memory change can be undone.': 'Solo se puede deshacer un cambio aplicado a un recuerdo.',
+  'Only an applied change can be undone.': 'Solo se puede deshacer un cambio aplicado.',
   'This entry cannot be undone.': 'No se puede deshacer esta entrada.',
   'Edit': 'Editar',
   'Learning details': 'Detalles del aprendizaje',
