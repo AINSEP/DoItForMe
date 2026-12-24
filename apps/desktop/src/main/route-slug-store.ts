@@ -15,8 +15,9 @@ export type SlugSource = {
 export type SlugTitle = (family: string, id: string, title: string | null) => string | null;
 
 function capture(db: DatabaseSync, { family, table, id = 'id', title, when = '1' }: SlugSource) {
-  const source = db.prepare('SELECT name FROM sqlite_schema WHERE type = ? AND name = ?').get('table', table);
-  if (!source || db.prepare('SELECT family FROM route_slug_sources WHERE family = ?').get(family)) return;
+  const source = db.prepare(`SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = ?
+    AND NOT EXISTS (SELECT 1 FROM route_slug_sources WHERE family = ?)`).get(table, family);
+  if (!source) return;
   const changes = 'INSERT INTO route_slug_changes (family,id,title,deleted)';
   db.exec(`
     ${changes} SELECT '${family}', CAST(row.${id} AS TEXT), ${title}, 0 FROM ${table} AS row WHERE ${when} ORDER BY row.${id};
@@ -31,12 +32,20 @@ function capture(db: DatabaseSync, { family, table, id = 'id', title, when = '1'
     CREATE TRIGGER "route_slug_${family}_delete" AFTER DELETE ON ${table} FOR EACH ROW BEGIN
       ${changes} VALUES ('${family}', old.${id}, NULL, 1);
     END;
+    INSERT INTO route_slug_sources VALUES ('${family}');
   `);
-  db.prepare('INSERT INTO route_slug_sources VALUES (?)').run(family);
 }
 
+// One indexed range per table: "." sorts directly after "-", so this covers a base and all its numbers.
+const rangeOf = (table: string) => `SELECT slug FROM ${table} WHERE family = ? AND (slug = ? OR (slug >= ? AND slug < ?))`;
+
 function slugWriter(db: DatabaseSync) {
-  const allocator = openSlugAllocator(db);
+  const allocator = openSlugAllocator({
+    used: db.prepare(`${rangeOf('route_record_slugs')} UNION ALL ${rangeOf('route_slug_aliases')}`),
+    occupied: db.prepare(`SELECT 1 FROM route_record_slugs WHERE family = ? AND slug = ? AND id != ?
+      UNION ALL SELECT 1 FROM route_slug_aliases WHERE family = ? AND slug = ? AND id != ?`),
+    own: db.prepare('SELECT slug FROM route_slug_aliases WHERE family = ? AND id = ?'),
+  });
   const current = db.prepare('SELECT slug, base FROM route_record_slugs WHERE family = ? AND id = ?');
   const reserve = db.prepare('INSERT OR IGNORE INTO route_slug_aliases VALUES (?, ?, ?)');
   const remove = db.prepare('DELETE FROM route_record_slugs WHERE family = ? AND id = ?');

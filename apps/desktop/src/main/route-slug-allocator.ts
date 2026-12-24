@@ -1,4 +1,4 @@
-import type { DatabaseSync, StatementSync } from 'node:sqlite';
+import type { StatementSync } from 'node:sqlite';
 
 type Request = { family: string; id: string; base: string };
 
@@ -26,13 +26,8 @@ function firstUnused({ read, family, base }: { read: StatementSync; family: stri
  * share one base, so probing from 1 for each of them is quadratic. Slugs are never released (a replaced
  * or deleted one stays as an alias), so the lowest free number only moves up and can be remembered.
  */
-export function openSlugAllocator(db: DatabaseSync) {
+export function openSlugAllocator({ used, occupied, own }: { used: StatementSync; occupied: StatementSync; own: StatementSync }) {
   const floors = new Map<string, number>();
-  const rangeOf = (table: string) => `SELECT slug FROM ${table} WHERE family = ? AND (slug = ? OR (slug >= ? AND slug < ?))`;
-  const used = db.prepare(`${rangeOf('route_record_slugs')} UNION ALL ${rangeOf('route_slug_aliases')}`);
-  const occupied = db.prepare(`SELECT 1 FROM route_record_slugs WHERE family = ? AND slug = ? AND id != ?
-    UNION ALL SELECT 1 FROM route_slug_aliases WHERE family = ? AND slug = ? AND id != ?`);
-  const own = db.prepare('SELECT slug FROM route_slug_aliases WHERE family = ? AND id = ?');
   const free = ({ family, id, base }: Request) => {
     const key = `${family}\0${base}`;
     let index = floors.get(key) ?? firstUnused({ read: used, family, base });
