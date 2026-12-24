@@ -6,7 +6,6 @@ import { calendarHash } from '@difm/contracts/calendar';
 import { registerNavigation } from './navigation.ts';
 
 const id = '11111111-1111-4111-8111-111111111111';
-const other = '22222222-2222-4222-8222-222222222222';
 
 function opener() {
   const definitions = new Map<string, { prepare: (input: unknown, caller: unknown) => { apply(): Promise<{ output: unknown }> } }>();
@@ -56,20 +55,14 @@ for (const link of links) {
   });
 }
 
-test('the page opener takes a view of a page as query values', async () => {
-  const { open, opened } = opener();
-  assert.equal((await open({ page: 'tasks', query: { view: 'needs-you', phoneRun: other } }))['ok'], true);
-  assert.deepEqual(address(opened[0]!), { path: 'tasks', query: { view: 'needs-you', phoneRun: other } });
-});
-
 const refused: [string, unknown][] = [
-  ['an unknown name', { page: 'tasks', query: { sort: 'name' } }],
-  ['an unknown value', { page: 'tasks', query: { view: 'everything' } }],
-  ['a value that is not an id', { page: 'tasks', query: { panel: 'stickies', sticky: '../secrets' } }],
-  ['a record key given as a query value', { page: 'tasks', query: { task: id } }],
-  ['a name another page reads', { page: 'memory', query: { panel: 'stickies' } }],
-  ['the Stickies board on a type page', { page: 'tasks-to-do', query: { panel: 'stickies' } }],
-  ['an unknown name in a link', { page: '#/custom?catalog=1&debug=1' }],
+  ['an unknown name', { page: '#/tasks?sort=name' }],
+  ['an unknown value', { page: '#/tasks?view=everything' }],
+  ['a value that is not an id', { page: '#/tasks?panel=stickies&sticky=..%2Fsecrets' }],
+  ['a run id that is not an id', { page: '#/tasks?view=needs-you&phoneRun=%3Cscript%3E' }],
+  ['a name another page reads', { page: '#/memory?panel=stickies' }],
+  ['the Stickies board on a type page', { page: '#/tasks-to-do?panel=stickies' }],
+  ['an unknown name beside a known one', { page: '#/custom?catalog=1&debug=1' }],
   ['a web address', { page: 'https://example.com/?view=needs-you' }],
 ];
 for (const [what, input] of refused) {

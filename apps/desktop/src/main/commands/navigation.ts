@@ -15,13 +15,12 @@ import type { CommandCaller, DesktopCommands } from './service.ts';
 const itemId = z.string().trim().min(1).max(512);
 const typedItem = z.strictObject({ type: z.string().min(1).max(32), id: itemId });
 const tabId = z.string().min(1).max(512);
-const queryInput = z.record(z.string().max(32), z.string().max(600));
 const canonicalNavigationInput = z.strictObject({ page: z.string().trim().min(1).max(600).describe('Exact page ID from navigation.list, or an app link such as #/tasks?view=needs-you.'), item: itemId.optional(), tab: tabId.optional(),
-  query: queryInput.optional().describe('A view of the page, using names in its allowedQueryParams, such as {"view":"needs-you"}.'), row: z.uuid().optional().describe('Record ID to show inside a saved view’s Collection.') });
+ row: z.uuid().optional().describe('Record ID to show inside a saved view’s Collection.') });
 // Record and date query keys are produced only by the authorized lookup, never taken from model input.
 export const navigationInput = canonicalNavigationInput.extend({
   page: canonicalNavigationInput.shape.page.optional(), item: z.union([itemId, typedItem]).optional(),
-  entity: typedItem.optional(),
+  entity: typedItem.optional(), query: z.strictObject({ tab: tabId.optional() }).optional(),
 }).refine(({ page, item, entity }) => Boolean(page || item || entity), 'Provide a page or an item.')
   .refine(({ item, entity, tab, query }) => !(item && entity) && !(tab && query?.tab), 'Do not combine alternate fields.');
 const [listCapability, openCapability, contextCapability] = NAVIGATION_CAPABILITIES;
@@ -205,22 +204,22 @@ function missingDestination(screens: Map<string, Screen>) {
 }
 
 function unpackNavigation(input: OpenInput) {
-  const { tab, ...query } = input.query ?? {};
   return {
     entity: input.entity ?? (typeof input.item === 'object' ? input.item : undefined),
     item: typeof input.item === 'string' ? input.item : undefined,
-    tab: input.tab ?? tab, query,
+    tab: input.tab ?? input.query?.tab,
   };
 }
 
 const appLink = /^(?:#\/)?([\w-]+)(?:\?([^#]*))?$/u;
 
 /** The app writes its links as `#/page?name=value`. A record key in one goes through the authorized lookup like any item. */
-function unpackLink(input: OpenInput, screens: Map<string, Screen>): OpenInput {
+function unpackLink(input: OpenInput, screens: Map<string, Screen>): { input: OpenInput; view: Record<string, string> } {
   const [link, page, raw] = appLink.exec(input.page ?? '') ?? [];
-  if (!link || !page || (raw === undefined && !link.startsWith('#/'))) return input;
+  if (!link || !page || (raw === undefined && !link.startsWith('#/'))) return { input, view: {} };
   const { record, rest } = splitRecord(Object.fromEntries(new URLSearchParams(raw)), screens.get(page));
-  return { ...input, page, item: input.item ?? record, query: { ...rest, ...input.query } };
+  const { tab, ...view } = rest;
+  return { input: { ...input, page, item: input.item ?? record, tab: input.tab ?? tab }, view };
 }
 
 function splitRecord(query: Record<string, string>, screen?: Screen) {
@@ -250,9 +249,10 @@ function taskViewFor(label: string, item: string | undefined) {
 }
 
 async function openNavigation(ports: Ports, caller: CommandCaller, raw: OpenInput) {
-  const input = unpackPageShorthand(unpackLink(raw, bindNavigation(ports, caller).catalog()));
-  const { entity, item, tab, query } = unpackNavigation(input);
-  const bound = bindNavigation(ports, caller, { entity, row: input.row, query });
+  const linked = unpackLink(raw, bindNavigation(ports, caller).catalog());
+  const input = unpackPageShorthand(linked.input);
+  const { entity, item, tab } = unpackNavigation(input);
+  const bound = bindNavigation(ports, caller, { entity, row: input.row, query: linked.view });
   const screens = bound.catalog();
   const taskView = screens.has('tasks') ? taskViewFor(normalizedLabel(input.page ?? ''), item) : undefined;
   if (taskView) return ports.commands.registry.invoke('task.open', taskView, caller);
@@ -339,7 +339,7 @@ export function registerNavigation(ports: Ports) {
     apply: (_, caller) => bindNavigation(ports, caller).execute(contextCapability.id),
   }));
   registry.register(command({ output: jsonOutput,
-    id: 'navigation.open', description: 'Open a workspace page, tab, or saved item in the desktop app.\nUse when: navigating the user to a workspace page, switching to a published tab (such as {"page":"stickies"} or {"page":"needs-you"}), opening a view of a page or an app link (such as {"page":"tasks","query":{"view":"needs-you","queue":"phone"}} or {"page":"#/custom?catalog=1"}), or opening a saved record by ID or slug.\nDon\'t use when: opening a specific sticky — use task.open instead; opening a file — use files.open instead; opening a PDF — use pdf.open instead; opening the assistant dock — use assistant.open instead; or listing valid pages — use navigation.list instead.\nArguments: page (exact page ID from navigation.list, label alias, "stickies", "needs-you", or "slides/<id>"), optional item (saved record ID or slug) or entity ({type, id}), optional tab (published tab ID from navigation.list), and optional query (names from that page\'s allowedQueryParams; record and date keys are refused, pass the record as item instead). A web URL is refused. To show one record of a saved view\'s Collection, also give row (the record ID). Provide page, item, or entity; do not combine item with entity or tab with query.tab.\nReturns: On success, {ok: true, selection, label, href, entity, nextAction, warning?}; on invalid target, {ok: false, code: "invalid_destination" | "invalid_tab" | "unknown_item", validIds, message, example, field, validEntityTypes}.\nSide effects: Navigates the desktop workspace to the requested destination and updates run workspace context; does not modify saved records.\nFails when: Input schema fails (INPUT), undo is in progress (BUSY), or the target is invalid (returns ok: false with invalid_destination, invalid_tab, or unknown_item).\nKeywords: open page, navigate, go to screen.\nExamples: "Take me to the Memory page"; "Open the Needs you tab in Tasks."',
+    id: 'navigation.open', description: 'Open a workspace page, tab, or saved item in the desktop app.\nUse when: navigating the user to a workspace page, switching to a published tab (such as {"page":"stickies"} or {"page":"needs-you"}), opening an app link to a view of a page (such as {"page":"#/tasks?view=needs-you&queue=phone"} or {"page":"#/custom?catalog=1"}), or opening a saved record by ID or slug.\nDon\'t use when: opening a specific sticky — use task.open instead; opening a file — use files.open instead; opening a PDF — use pdf.open instead; opening the assistant dock — use assistant.open instead; or listing valid pages — use navigation.list instead.\nArguments: page (exact page ID from navigation.list, label alias, "stickies", "needs-you", "slides/<id>", or an app link starting #/), optional item (saved record ID or slug) or entity ({type, id}), optional tab (published tab ID from navigation.list). To show one record of a saved view\'s Collection, also give row (the record ID). Provide page, item, or entity; do not combine item with entity or tab with query.tab.\nReturns: On success, {ok: true, selection, label, href, entity, nextAction, warning?}; on invalid target, {ok: false, code: "invalid_destination" | "invalid_tab" | "unknown_item", validIds, message, example, field, validEntityTypes}.\nSide effects: Navigates the desktop workspace to the requested destination and updates run workspace context; does not modify saved records.\nFails when: Input schema fails (INPUT), undo is in progress (BUSY), or the target is invalid (returns ok: false with invalid_destination, invalid_tab, or unknown_item).\nKeywords: open page, navigate, go to screen.\nExamples: "Take me to the Memory page"; "Open the Needs you tab in Tasks."',
     input: navigationInput, inputSchema: z.toJSONSchema(canonicalNavigationInput), example: { page: 'memory' }, risk: 'local-reversible',
     apply: (input, caller) => openNavigation(ports, caller, input),
   }));
