@@ -9,7 +9,7 @@
 .difm-playground-new, .difm-playground-saved, .difm-playground-detail { display: grid; gap: var(--space-4); min-width: 0; }
 .difm-playground-form { max-width: 780px; }
 .difm-playground-form fieldset { min-width: 0; display: grid; gap: var(--space-4); margin: 0; padding: 0; border: 0; }
-.difm-playground-form :is(p, small), .difm-playground-developer { color: var(--muted); margin: 0; }
+.difm-playground-form :is(p, small) { color: var(--muted); margin: 0; }
 .difm-playground-form label, .difm-playground-rename label { display: grid; gap: var(--space-1); font-weight: var(--weight-medium); min-width: 0; }
 .difm-playground-form :is(select, input:not([type='checkbox']), textarea), .difm-playground-rename input { min-width: 0; width: 100%; font-weight: 400; }
 .difm-playground-form select { width: 100%; }
@@ -20,8 +20,6 @@
 .difm-playground-fields { display: grid; gap: var(--space-3); grid-template-columns: 2fr minmax(7rem, 1fr); }
 .difm-playground-preview { display: grid; gap: var(--space-4); }
 .difm-playground-error { margin: 0; color: var(--difm-danger); }
-.difm-playground-developer { margin-top: var(--space-5); }
-.difm-playground-developer summary { cursor: pointer; }
 
 .difm-playground-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: var(--space-4); }
 .difm-playground-tile { display: grid; align-content: start; gap: var(--space-3); padding: var(--space-3); }
