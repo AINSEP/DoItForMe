@@ -21,7 +21,7 @@ const type: ListedTaskType = {
   installed: true, enabled: false,
 };
 
-function testUi(deleted: string[], readDetail: () => TaskDetail): TaskUi {
+function testUi(deleted: string[], readDetail: () => TaskDetail, goal?: null): TaskUi {
   const translate = (key: string) => key;
   const ui = {
     useT: () => translate,
@@ -33,7 +33,7 @@ function testUi(deleted: string[], readDetail: () => TaskDetail): TaskUi {
     useNotificationParameter: () => undefined,
     invoke: async (command: string, input: { id: string }) => {
       if (command === 'task.get') return readDetail();
-      if (command === 'goal.get') return undefined;
+      if (command === 'goal.get') return goal;
       if (command === 'task.open') return { href: '#/tasks' };
       assert.equal(command, 'task.delete');
       deleted.push(input.id);
@@ -49,7 +49,7 @@ function testUi(deleted: string[], readDetail: () => TaskDetail): TaskUi {
   return ui as unknown as TaskUi;
 }
 
-async function mountTask(test: TestContext) {
+async function mountTask(test: TestContext, goal?: null) {
   const { window } = new JSDOM('<main></main>', { url: 'http://localhost' });
   const { document } = window;
   const globals = { React, window, document, HTMLElement: window.HTMLElement,
@@ -73,7 +73,7 @@ async function mountTask(test: TestContext) {
   };
   const deleted: string[] = [];
   let details = detail;
-  const ui = testUi(deleted, () => details);
+  const ui = testUi(deleted, () => details, goal);
   await act(async () => root.render(<TasksPage ui={ui} bridge={bridge as TasksBridge} types={[type]} inbox={false} typeId={undefined} />));
   const refresh = (state: AttemptState) => act(async () => {
     details = { ...detail, execution: {
@@ -115,4 +115,10 @@ it('requires a fresh Trash confirmation after a task locks', async (test) => {
   await click(trigger());
   await click(confirmation());
   assert.deepEqual(deleted, [id]);
+});
+
+it('keeps the set-a-goal flag with the other page actions', async (test) => {
+  const { document } = await mountTask(test, null);
+  const actions = [...document.querySelectorAll('.difm-page-actions > button')].map(({ textContent }) => textContent);
+  assert.deepEqual(actions, ['Set a goal', 'Edit task', 'Move to Trash']);
 });

@@ -2,13 +2,13 @@ import type { EventTaskSource } from '../../core/event-links/types.ts';
 import { eventLinkTaskCopy } from '../../core/tasks-i18n.ts';
 import type { TaskUi } from '../ui.ts';
 import type { InventoryBridge } from '../ui.ts';
-import { useCallback, useState } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { stepState, type ListedTaskType, type Task, type TaskDetail, type TaskStep, type TasksBridge } from '@difm/contracts';
 import { TaskRunControls } from './TaskRunControls.tsx';
 import { displayStatus } from './TaskBoard.tsx';
 import { TaskDetailDependencies } from './TaskDependencies.tsx';
 import { TaskEditor } from './TaskEditor.tsx';
-import { GoalStatus } from '../goals/GoalStatus.tsx';
+import { useGoalSlots } from '../goals/GoalStatus.tsx';
 
 import type { TaskLibrary } from '../ui.ts';
 
@@ -48,11 +48,11 @@ function eventMessage(message: string, t: ReturnType<TaskUi['useT']>, type: List
   return t('Step {name}: {state}.', { name: t(label), state: state ? t(stepLabels[state]) : step[2] ?? '' });
 }
 
-function TaskActivity({ ui, detail, type, bridge }: DetailPorts & { ui: TaskUi }) {
+function TaskWork({ ui, detail, type }: Omit<DetailPorts, 'bridge'> & { ui: TaskUi }) {
   const { TaskArtifactContent, useFormats, usePluginText, useTaskAction } = ui;
-  const { t, date } = useFormats();
+  const { t } = useFormats();
   const typeText = usePluginText(type.i18n);
-  const { task, artifacts, events } = detail;
+  const { task, artifacts } = detail;
   const runnerState = detail.execution?.attempt?.state;
   const locked = runnerState === 'running' || runnerState === 'waiting';
   const canApprove = !runnerState || ['ready', 'done', 'skipped'].includes(runnerState);
@@ -73,18 +73,37 @@ function TaskActivity({ ui, detail, type, bridge }: DetailPorts & { ui: TaskUi }
       {artifact.state === 'draft' && canApprove && <button type="button" className="difm-button" disabled={busy}
         onClick={() => run({ work: () => ui.invoke('task.approveDraft', { id: artifact.id }) })}>{t('Approve draft')}</button>}
     </details>)}</section>}
-    {!!events.length && <section><h3>{t('Activity')}</h3><ul>{events.map((event) => <li key={event.id}>
+  </div>;
+}
+
+function TaskLog({ ui, detail, type }: Omit<DetailPorts, 'bridge'> & { ui: TaskUi }) {
+  const { useFormats, usePluginText } = ui;
+  const { t, date } = useFormats();
+  const typeText = usePluginText(type.i18n);
+  const { events } = detail;
+  if (!events.length) return null;
+  return <div className="difm-task-activity difm-task-log">
+    <section><h3>{t('Activity')}</h3><ul>{events.map((event) => <li key={event.id}>
       <small><time dateTime={event.at}>{date(new Date(event.at), { dateStyle: 'medium', timeStyle: 'short' })}</time> · {event.actor === 'user' ? t('You') : t('Assistant')}</small>
       <p>{eventMessage(event.message, typeText, type)}</p>{event.evidence && <p className="difm-task-prose">{event.evidence}</p>}
-    </li>)}</ul></section>}
+    </li>)}</ul></section>
   </div>;
+}
+
+/** Long-form fields (notes, quoted sources) read as body text; short ones sit with the other details. */
+function TaskNotes({ ui, task, type }: { ui: TaskUi; task: Task; type: ListedTaskType }) {
+  const { TaskFieldValue, usePluginText } = ui;
+  const t = usePluginText(type.i18n);
+  return <>{type.fields.filter(({ key, multiline }) => multiline && task.fields[key]).map(({ key, label }) => <section key={key} className="difm-task-notes">
+    <h3>{t(label)}</h3><div className="difm-task-prose"><TaskFieldValue field={key} value={task.fields[key]!} /></div>
+  </section>)}</>;
 }
 
 function TaskMetadata({ ui, task, type, source }: { task: Task; type: ListedTaskType; source?: EventTaskSource } & { ui: TaskUi }) {
   const { TaskFieldValue, usePluginText } = ui;
   const t = usePluginText(type.i18n);
   return <dl className="difm-task-metadata">
-    {type.fields.map(({ key, label }) => task.fields[key] && <div key={key}><dt>{t(label)}</dt><dd><TaskFieldValue field={key} value={task.fields[key]} /></dd></div>)}
+    {type.fields.map(({ key, label, multiline }) => !multiline && task.fields[key] && <div key={key}><dt>{t(label)}</dt><dd><TaskFieldValue field={key} value={task.fields[key]} /></dd></div>)}
     {task.sourceUrl && <div><dt>{t('Source URL')}</dt><dd>{task.sourceUrl}</dd></div>}
     {task.reason && <div><dt>{t(source ? eventLinkTaskCopy.details : 'Reason')}</dt><dd>{task.reason}</dd></div>}
     {source && <div><dt>{t(eventLinkTaskCopy.source)}</dt><dd>{source.linkName}</dd></div>}
@@ -107,7 +126,7 @@ function TaskRemoval({ ui, detail, onClose }: { detail: TaskDetail; onClose: () 
   const locked = ['running', 'waiting'].includes(detail.execution?.attempt?.state ?? '');
   if (locked && confirming) setConfirming(false);
   return <>
-    <IconButton className="difm-button" label={t('Move to Trash')} icon="delete-bin-line"
+    <IconButton className="difm-icon-button" label={t('Move to Trash')} icon="delete-bin-line"
       disabled={removal.busy || locked} onClick={() => setConfirming(true)} />
     <ConfirmDialog open={confirming} title={t('Move “{title}” to Trash?', { title })}
       confirmLabel={t('Move to Trash')} cancelLabel={t('Cancel')} pending={removal.busy}
@@ -120,34 +139,70 @@ function TaskRemoval({ ui, detail, onClose }: { detail: TaskDetail; onClose: () 
   </>;
 }
 
+function hasMainContent({ detail, type }: { detail: TaskDetail; type: ListedTaskType }) {
+  const notes = type.fields.some(({ key, multiline }) => multiline && detail.task.fields[key]);
+  return [notes, detail.steps.length, type.steps.length, detail.artifacts.length, detail.events.length].some(Boolean);
+}
+
+type BodyProps = { ui: TaskUi; detail: TaskDetail & { eventSource?: EventTaskSource }; type: ListedTaskType; bridge: TasksBridge; library?: TaskLibrary; chat?: InventoryBridge };
+
+/** Run controls and facts in a side column, the work itself beside them; one column when narrow. */
+function TaskBody({ ui, detail, type, bridge, library, chat }: BodyProps) {
+  const { RecordBacklinks, TaskFiles } = ui;
+  const { id } = detail.task;
+  const running = detail.execution?.attempt?.state === 'running';
+  return <div className="difm-task-columns">
+    <div className="difm-task-side">
+      <TaskRunControls ui={ui} detail={detail} type={type} chat={chat} />
+      <div className="difm-task-info">
+        <TaskMetadata ui={ui} task={detail.task} type={type} source={detail.eventSource} />
+        <TaskDetailDependencies ui={ui} bridge={bridge} task={detail.task} locked={running} />
+        {library && <TaskFiles library={library} taskId={id} />}
+        <RecordBacklinks kind="task" id={id} />
+      </div>
+    </div>
+    <div className="difm-task-main">
+      <div className="difm-task-content">
+        <TaskNotes ui={ui} task={detail.task} type={type} />
+        <TaskWork ui={ui} detail={detail} type={type} />
+      </div>
+      <TaskLog ui={ui} detail={detail} type={type} />
+    </div>
+  </div>;
+}
+
+function TaskPage({ ui, detail, type, bridge, library, chat, back, onClose, useGoals }: BodyProps & { back: ReactNode; onClose: () => void; useGoals: typeof useGoalSlots }) {
+  const { IconButton, agentControl, pageEntity, usePluginText, useT } = ui;
+  const t = useT();
+  const typeText = usePluginText(type.i18n);
+  const [editing, setEditing] = useState(false);
+  const { id, title, updatedAt, status } = detail.task;
+  const goal = useGoals({ ui, bridge, taskId: id });
+  const running = detail.execution?.attempt?.state === 'running';
+  return <section className="difm-card difm-task-section difm-task-detail" data-sparse={!hasMainContent({ detail, type }) || undefined} {...pageEntity({
+    kind: 'task', id, title, revision: updatedAt,
+  }, true)}>
+    <div className="difm-task-bar">{back}<div className="difm-page-actions difm-task-bar-actions">{goal.action}
+      <IconButton className="difm-icon-button" label={t('Edit task')} {...agentControl('task-edit', t('Edit task'))} icon="edit-line" disabled={running} onClick={() => setEditing(true)} />
+      <TaskRemoval ui={ui} detail={detail} onClose={onClose} />
+    </div></div>
+    <header className="difm-task-title"><p className="difm-task-type">{typeText(type.name)}</p><h2>{title}</h2>
+      <span className="difm-task-status" data-status={status}>{typeText(displayStatus({ status, type }))}</span>
+    </header>
+    {goal.panel}
+    <TaskBody ui={ui} detail={detail} type={type} bridge={bridge} library={library} chat={chat} />
+    {editing && <TaskEditor ui={ui} bridge={bridge} task={detail.task} types={[type]} onClose={() => setEditing(false)} onSave={() => setEditing(false)} />}
+  </section>;
+}
+
 export function TaskDetails({ ui, id, bridge, types, onClose, library, chat }: { chat?: InventoryBridge; library?: TaskLibrary; id: string; bridge: TasksBridge; types: readonly ListedTaskType[]; onClose: () => void } & { ui: TaskUi }) {
-  const { IconButton, RecordBacklinks, TaskFiles, agentControl, pageEntity, usePluginText, useT, useTaskQuery } = ui;
+  const { IconButton, useT, useTaskQuery } = ui;
   const t = useT();
   const read = useCallback(() => ui.invoke('task.get', { id }), [ui, id]);
   const { data: detail, error } = useTaskQuery({ bridge, read });
-  const [editing, setEditing] = useState(false);
   const type = types.find((entry) => entry.id === detail?.task.typeId);
-  const typeText = usePluginText(type?.i18n);
-  const back = <IconButton className="difm-button" label={t('Back to tasks')} icon="arrow-left-line" onClick={onClose} />;
+  const back = <IconButton className="difm-icon-button" label={t('Back to tasks')} icon="arrow-left-line" onClick={onClose} />;
   if (error) return <div>{back}<p role="alert">{t(error)}</p></div>;
   if (!detail || !type) return <div>{back}<p role="status">{t('Loading task…')}</p></div>;
-  const running = detail.execution?.attempt?.state === 'running';
-  return <section className="difm-card difm-task-section" {...pageEntity({
-    kind: 'task', id, title: detail.task.title, revision: detail.task.updatedAt,
-  }, true)}>
-    <div className="difm-page-actions">{back}<IconButton className="difm-button" label={t('Edit task')} {...agentControl('task-edit', t('Edit task'))} icon="edit-line" disabled={running} onClick={() => setEditing(true)} />
-      <TaskRemoval ui={ui} detail={detail} onClose={onClose} />
-    </div>
-    <div><p className="difm-task-type">{typeText(type.name)}</p><h2>{detail.task.title}</h2>
-      <span className="difm-task-status" data-status={detail.task.status}>{typeText(displayStatus({ status: detail.task.status, type }))}</span>
-    </div>
-    <TaskDetailDependencies ui={ui} bridge={bridge} task={detail.task} locked={running} />
-    <TaskMetadata ui={ui} task={detail.task} type={type} source={detail.eventSource} />
-    <RecordBacklinks kind="task" id={detail.task.id} />
-    {library && <TaskFiles library={library} taskId={id} />}
-    <GoalStatus ui={ui} bridge={bridge} taskId={id} />
-    <TaskRunControls ui={ui} detail={detail} type={type} chat={chat} />
-    <TaskActivity ui={ui} detail={detail} type={type} bridge={bridge} />
-    {editing && <TaskEditor ui={ui} bridge={bridge} task={detail.task} types={[type]} onClose={() => setEditing(false)} onSave={() => setEditing(false)} />}
-  </section>;
+  return <TaskPage key={id} ui={ui} detail={detail} type={type} bridge={bridge} library={library} chat={chat} back={back} onClose={onClose} useGoals={useGoalSlots} />;
 }
