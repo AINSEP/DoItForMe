@@ -48,6 +48,20 @@ it('offers to read chat usage again after a failed read', async (test) => {
   assert.match(view.host.textContent!, /Usage today/u);
 });
 
+it('shows chat usage as a table with the cost note once', async (test) => {
+  const totals = { turns: 3, turnsWithoutTokens: 0, inputTokens: 1_250_000, outputTokens: 40, cachedTokens: 0, costTurns: 2, costUsd: 0.5, engines: [] };
+  const group = { ...totals, engines: [{ ...totals, engine: 'claude' }, { ...totals, engine: 'codex', costUsd: undefined }] };
+  const ui = { useT: () => translate, readUsage: async () => ({ today: group, sevenDays: group, thirtyDays: group, chats: [], omittedChats: 0 }) };
+  const view = await mount(test, <ChatUsagePanel ui={ui as unknown as Parameters<typeof ChatUsagePanel>[0]['ui']} />);
+  await act(async () => {
+    view.host.querySelector('details')!.open = true;
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  });
+  assert.equal(view.host.querySelectorAll('tbody tr').length, 9);
+  assert.equal(view.host.textContent!.match(/not a bill/gu)?.length, 1);
+  assert.equal(view.host.querySelector('tbody tr:last-child td:last-child')!.textContent, '—');
+});
+
 it('previews a plugin route by the plugin name and takes one preview at a time', async (test) => {
   let answer!: (value: unknown) => void;
   const ui = { useT: () => translate, usePluginText: () => translate };

@@ -82,8 +82,15 @@
 .difm-settings-empty { text-align: center; }
 
 .difm-usage summary { cursor: pointer; font: var(--card-title); }
-.difm-usage ul { list-style: none; margin: var(--jini-space-1) 0 0; padding: 0; }
-.difm-usage li { margin-top: var(--jini-space-1); }
-.difm-usage li li { padding-inline-start: var(--jini-space-1); }
-.difm-usage li div { display: flex; flex-wrap: wrap; gap: var(--jini-space-1) var(--space-4); }
-.difm-usage li div span, .difm-usage p { color: var(--jini-text-muted); }
+.difm-usage-scroll { overflow-x: auto; margin-block-start: var(--space-3); }
+.difm-usage table { width: 100%; border-collapse: collapse; font-size: var(--jini-font-size-sm); font-variant-numeric: tabular-nums; }
+.difm-usage caption { text-align: start; font-weight: var(--jini-font-weight-medium); padding-block-end: var(--space-1); }
+.difm-usage :is(th, td) { padding: var(--space-1-5) var(--space-2); text-align: end; white-space: nowrap; vertical-align: top; }
+.difm-usage :is(th:first-child, td:first-child) { text-align: start; white-space: normal; overflow-wrap: anywhere; min-inline-size: 7rem; }
+.difm-usage thead th { color: var(--jini-text-muted); font-weight: var(--jini-font-weight-medium); border-block-end: var(--jini-border-width) solid var(--jini-panel-border); }
+.difm-usage tbody th { font-weight: var(--jini-font-weight-medium); }
+.difm-usage tbody + tbody { border-block-start: var(--jini-border-width) solid var(--jini-panel-border); }
+.difm-usage tr.difm-usage-engine :is(th, td) { color: var(--jini-text-muted); font-weight: normal; padding-block: var(--space-0-5); }
+.difm-usage tr.difm-usage-engine th { padding-inline-start: var(--space-5); }
+.difm-usage small { display: block; color: var(--jini-text-muted); font-weight: normal; }
+.difm-usage p { color: var(--jini-text-muted); font-size: var(--jini-font-size-sm); }
