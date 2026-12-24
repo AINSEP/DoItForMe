@@ -1,17 +1,17 @@
 import type { DatabaseSync } from 'node:sqlite';
-import type { DesktopSchedule, ScheduleHistory } from '@difm/contracts';
+import { scheduleDeliveryPrefix, type DesktopSchedule, type ScheduleHistory } from '@difm/contracts';
 
 type Delivery = NonNullable<ScheduleHistory['delivery']>;
 type SentDelivery = { title: string | null; body: string | null; label: string | null };
 
 export function recoverScheduleDeliveries(db: DatabaseSync) {
   // The profile lease guarantees the previous process cannot still be sending.
-  db.exec(`
+  db.prepare(`
     UPDATE notifications_fenced_outbox SET status = CASE status WHEN 'dispatching' THEN 'uncertain' ELSE 'pending' END,
       claim_token = '', lease_expires_at = '1970-01-01T00:00:00.000Z',
       unresolved_attempt = CASE WHEN status = 'dispatching' THEN coalesce(unresolved_attempt, attempts) ELSE unresolved_attempt END
-    WHERE status IN ('leased','dispatching') AND idempotency_key LIKE 'schedule-delivery:%';
-  `);
+    WHERE status IN ('leased','dispatching') AND idempotency_key LIKE ?
+  `).run(scheduleDeliveryPrefix + '%');
 }
 
 function bindSentMessage(db: DatabaseSync) {

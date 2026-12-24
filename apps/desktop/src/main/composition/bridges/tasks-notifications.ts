@@ -1,4 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
+import { scheduleDeliveryPrefix } from '@difm/contracts';
 import type { Run } from '@difm/scheduler';
 import { redactSecrets } from '../../../contracts/redaction.ts';
 import type { WatchPost } from '../../../contracts/watches.ts';
@@ -9,7 +10,7 @@ import { bindScheduleDeliveryStore, recoverScheduleDeliveries } from '@difm/mess
 import type { createDesktopNotifications } from './messaging-resources.ts';
 
 type Notifications = ReturnType<typeof createDesktopNotifications>;
-const eventId = ({ id }: { id: string }) => 'schedule-delivery:' + id;
+const eventId = ({ id }: { id: string }) => scheduleDeliveryPrefix + id;
 
 function deliveryEvent({ run, schedule, delivery, cursor, text, label, posts }: {
   run: Run; schedule: DesktopSchedule; delivery: ScheduleDelivery; cursor: number; text: string; label: string; posts?: WatchPost[];
