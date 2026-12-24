@@ -1,11 +1,12 @@
 import { lazy, useMemo } from 'react';
 import { useT } from '@jini-ai/ui';
 import { loadLearningPage, useLearningView, type LearningCommands, type LearningUi } from '@difm/learning/react';
-import type { MemoryBridge } from '@difm/contracts';
+import { sectionsFor, type MemoryBridge } from '@difm/contracts';
 import { invoke } from '../bridge.ts';
 import { IconButton } from '../shared/IconButton.tsx';
 import { EmptyState, PageHeading } from '../shared/PageLayout.tsx';
 import { useFormats } from '../i18n/index.ts';
+import { usePageTab } from '../hooks/use-page-tab.ts';
 
 const Learning = lazy(loadLearningPage);
 
@@ -26,7 +27,7 @@ export function LearningPage({ memory }: { memory?: MemoryBridge }) {
   const commands = useMemo(() => memory && commandsFor({ onChanged: memory.onChanged }), [memory]);
   const ui = useMemo<LearningUi | undefined>(() => commands && {
     useT, useFormats, IconButton, EmptyState, PageHeading,
-    useLearningView: () => useLearningView({ commands }),
+    useLearningView: () => useLearningView({ commands, ...usePageTab({ route: 'learning', ids: sectionsFor('learning'), fallback: 'needs-review' }) }),
     openPage: (page) => { window.location.hash = '#/' + page; },
   }, [commands]);
   if (!ui) return <div className="difm-card"><EmptyState title={t('Open Do It For Me in the desktop app to see what the assistant learned')} /></div>;

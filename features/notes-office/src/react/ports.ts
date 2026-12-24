@@ -13,6 +13,7 @@ export type OfficeUi = Omit<NotesUi, 'pageEntity'> & {
   useI18n: typeof useI18n;
   agentControl: (handle: 'office-search' | 'office-rename-result' | 'office-name' | 'office-dialog-cancel', label: string) => Record<string, string>;
   pageTab: (tab: string) => Record<string, string>;
+  usePageTab: (input: { route: string; ids: readonly string[]; fallback: string }) => { tab: string; onTabChange: (id: string) => void };
   describeError: (error: unknown, fallback: string) => string;
   runOffice: <T extends OfficeCommand>(command: T) => Promise<OfficeReply<T>>;
   useOfficeList: (input: OfficeListInput) => { items?: OfficeItem[]; error: string };

@@ -32,8 +32,11 @@ function useFeed({ commands, tab, query, offset, revision }: { commands: Learnin
   return { page: result?.tab === tab ? result.page : undefined, error };
 }
 
-export function useLearningView({ commands }: { commands: LearningCommands }) {
-  const [tab, setTab] = useState<LearningTab>('needs-review');
+/** The tab lives in the address, so a click, the assistant, a reload and Back all move the same thing. */
+export function useLearningView({ commands, tab: addressTab, onTabChange }: {
+  commands: LearningCommands; tab: string; onTabChange: (tab: LearningTab) => void;
+}) {
+  const tab = addressTab as LearningTab;
   const [query, setQuery] = useState('');
   const [offset, setOffset] = useState(0);
   const [selectedId, setSelectedId] = useState<string>();
@@ -49,6 +52,10 @@ export function useLearningView({ commands }: { commands: LearningCommands }) {
   }, [commands, revision]);
   const { page, error } = useFeed({ commands, tab, query, offset, revision });
   const [actionError, setActionError] = useState('');
+  const startOver = () => { setActionError(''); setOffset(0); setSelectedId(undefined); };
+  // The address can change without a click here, so reset during render, before the next feed read.
+  const [shownTab, setShownTab] = useState(tab);
+  if (shownTab !== tab) { setShownTab(tab); startOver(); }
   const run = async <T,>(work: () => Promise<T>) => {
     setBusy(true); setActionError('');
     try { return await work(); } catch (failure) { setActionError(message(failure)); return undefined; } finally { setBusy(false); refresh(); }
@@ -57,7 +64,7 @@ export function useLearningView({ commands }: { commands: LearningCommands }) {
     tab, query, offset, page, error: actionError || error, busy, settings, selectedId,
     selected: page?.events.find(({ id }) => id === selectedId),
     select: (id?: string) => { setActionError(''); setSelectedId(id); },
-    setTab: (next: LearningTab) => { setActionError(''); setTab(next); setOffset(0); setSelectedId(undefined); },
+    setTab: (next: LearningTab) => { startOver(); onTabChange(next); },
     setQuery: (next: string) => { setQuery(next); setOffset(0); },
     setOffset,
     undo: (id: string) => run(() => commands.undo({ id })),
