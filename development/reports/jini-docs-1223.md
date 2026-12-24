@@ -1,10 +1,8 @@
 # Jini's document editor, notes screen and Word and PDF writers (2026-12-23)
 
-Branch `feat/jini-docs-1223`. **Do not merge until a Jini version with the fixes in
-`AINSEP/Jini` branch `fix/office-protections` (commit `7e24ac8dc5`) is on npm.** Every check below ran with
-`@jini-ai/office` and `@jini-ai/file-processor` packed from that commit copied over the installed 0.7.49
-files. Nothing about that overlay is committed. CI installs the published 0.7.49, so it does not check what
-was checked here.
+Branch `feat/jini-docs-1223`. **Update:** the fixes this was built on are on npm in Jini 0.7.50, and the branch now
+uses that release with no overlay. Current checks and gaps are in `jini-0750-1223.md`. The checks and line numbers
+below are from the earlier test build (0.7.49 with `office` and `file-processor` packed from `7e24ac8dc5`).
 
 ## What changed
 
