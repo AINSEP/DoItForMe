@@ -17,7 +17,7 @@ async function failingScreen(t: TestContext, render: (ui: never) => Promise<Reac
     reads += 1;
     return reads === 1 ? Promise.reject(new Error('offline')) : new Promise(() => {});
   } };
-  const ui = { useT, readBridge: () => ({ actionModes: bridge }) } as never;
+  const ui = { useT, useI18n: () => ({ t: useT(), locale: 'en-US' }), readBridge: () => ({ actionModes: bridge }) } as never;
   const { createRoot } = await import('react-dom/client');
   const host = window.document.querySelector('main')!;
   const root = createRoot(host);
