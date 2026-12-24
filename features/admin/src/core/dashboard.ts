@@ -33,6 +33,11 @@ function take(items: DashboardItem[], limit: number) {
   return { count: items.length, items: items.slice(0, limit) };
 }
 
+// Only shown rows are redacted: an overdue list can hold thousands and the page refreshes every minute.
+function takeTasks(tasks: Task[], limit: number) {
+  return { count: tasks.length, items: tasks.slice(0, limit).map((task) => taskItem(task)) };
+}
+
 export function bindDashboardSummary(ports: DashboardPorts) {
   const { notifications, approvals, records } = ports;
   return async ({ limit = dashboardLimit }: z.infer<typeof dashboardInput>, caller: AdminCaller): Promise<DashboardSummary> => {
@@ -59,7 +64,7 @@ export function bindDashboardSummary(ports: DashboardPorts) {
       .sort((a, b) => (b.at ?? 0) - (a.at ?? 0)).slice(0, limit);
     return {
       date, timeZone, notifications: notifications(limit, caller.actor), approvals: approvals(limit),
-      todos: { overdue: take(overdue.map((task) => taskItem(task)), limit), dueToday: take(dueToday.map((task) => taskItem(task)), limit) },
+      todos: { overdue: takeTasks(overdue, limit), dueToday: takeTasks(dueToday, limit) },
       calendar: { ...take(calendarItems, limit), events: events.length, tasks: calendarTasks.length, sync: calendar.sync },
       schedules: records.runs(now, limit), signing: records.signing(limit),
       inbox: { count: inbox.length + phone.count, tasks: inbox.length, phone: phone.count, items: waiting },
