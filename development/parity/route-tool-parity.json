@@ -1192,8 +1192,9 @@
       "note": "Local media playback."
     },
     "ipc difm:library:request/preview": {
-      "reason": "transport",
-      "note": "Local media preview."
+      "tools": [
+        "library.look"
+      ]
     },
     "ipc difm:library:request/share": {
       "reason": "human-decision",

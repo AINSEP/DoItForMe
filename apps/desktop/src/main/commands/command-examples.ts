@@ -81,6 +81,7 @@ export const authoredCommandExamples: Readonly<Record<string, unknown>> = {
   "integration.remove": {"id":"Example"},
   "library.delete": {"id":"00000000-0000-4000-8000-000000000001"},
   "library.get": {"reference":"LIB:00000000-0000-4000-8000-000000000001"},
+  "library.look": {"reference":"LIB:00000000-0000-4000-8000-000000000001"},
   "library.link": {"reference":"LIB:00000000-0000-4000-8000-000000000001","kind":"task"},
   "library.links": {"id":"00000000-0000-4000-8000-000000000001"},
   "library.linkTask": {"id":"00000000-0000-4000-8000-000000000001","link":{"kind":"task","targetId":"Example"}},

@@ -53,8 +53,8 @@ function officeRowContext(item: OfficeItem, pageEntity: OfficeUi['pageEntity']) 
 }
 
 function OfficeRow({ item, choose, request, single, ui }: { single: boolean; item: OfficeItem; choose: (dialog: Dialog) => void; request: (command: Mutation) => void; ui: OfficeUi }) {
-  const { useT, IconButton, Glyph, pageEntity, agentControl } = ui;
-  const t = useT();
+  const { useI18n, IconButton, Glyph, pageEntity, agentControl } = ui;
+  const { t, locale } = useI18n();
   const { id, title, revision, kind, trashed } = item;
   const glyph = kind === 'Document' ? 'file-text-line' : 'table-line';
   return <li className="difm-office-row" {...officeRowContext(item, pageEntity)}>
@@ -64,7 +64,7 @@ function OfficeRow({ item, choose, request, single, ui }: { single: boolean; ite
       <small>{item.quickNote ? t('Quick note') : kind === 'Document' ? t('Document') : t('Workbook')}</small>
     </div>
     {(item.updated > 0 || item.opened > 0) && <time dateTime={new Date(Math.max(item.updated, item.opened)).toISOString()}>
-      {new Date(Math.max(item.updated, item.opened)).toLocaleDateString()}</time>}
+      {new Date(Math.max(item.updated, item.opened)).toLocaleDateString(locale)}</time>}
     <div className="difm-office-row-tools">
       {trashed ? <IconButton label={t('Restore {title}', { title })} icon="arrow-go-back-line" onClick={() => void request({ type: 'trash', id, revision, trashed: false })} /> : <>
         <IconButton label={t('Rename {title}', { title })} {...(single ? agentControl('office-rename-result', t('Rename {title}', { title })) : {})} icon="edit-line" onClick={() => choose({ type: 'rename', item })} />

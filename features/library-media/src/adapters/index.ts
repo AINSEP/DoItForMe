@@ -8,6 +8,7 @@ export { looksLikeSvg, sanitizeSvg, svgMime } from './svg.js';
 export { createSqliteLibraryRepository } from './sqlite.js';
 export { bindMediaEdits } from './media-edits.js';
 export { createLibraryPreviews } from './previews.js';
+export { createLibraryPicture } from './look.js';
 export { repairSvgItems } from './svg-repair.js';
 export { migratePdfLibrary } from './pdf-migration.js';
 export { migrateLinkedDocuments } from './document-migration.js';

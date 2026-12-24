@@ -1,6 +1,6 @@
 {
   "id": "library",
   "title": "Library / Biblioteca",
-  "en": "Library holds imported and generated artifacts addressed by Library ID. Use library.search to find items and library.get to read one. Use files.rename and library.tags to edit metadata, and files.share to change assistant access. A file and its editable Office source are independent.",
-  "es": "La biblioteca guarda archivos importados y generados por ID. Usa library.search para encontrar elementos y library.get para leer uno. Usa files.rename y library.tags para los metadatos, y files.share para el acceso del asistente. Un archivo y su fuente editable son independientes."
+  "en": "Library holds imported and generated artifacts addressed by Library ID. Use library.search to find items and library.get to read one. To see what a saved picture shows, use library.look. Use files.rename and library.tags to edit metadata, and files.share to change assistant access. A file and its editable Office source are independent.",
+  "es": "La biblioteca guarda archivos importados y generados por ID. Usa library.search para encontrar elementos y library.get para leer uno. Para ver lo que muestra una imagen guardada, usa library.look. Usa files.rename y library.tags para los metadatos, y files.share para el acceso del asistente. Un archivo y su fuente editable son independientes."
 }

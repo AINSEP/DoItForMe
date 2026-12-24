@@ -6,6 +6,7 @@ import { checkErrorRatchet } from './lib/guard-error-ratchet.mjs';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { scanLocale } from './lib/guard-locale.mjs';
 import { scanI18n } from '../../apps/desktop/scripts/i18n-check.mjs';
 import { scanBoundaries } from './lib/guard-boundaries.mjs';
 import { scanDocPaths } from './lib/guard-doc-paths.mjs';
@@ -99,7 +100,7 @@ async function main(args) {
   if (mode === '--changed' && args.length === 1) {
     const base = changeBase();
     const findings = [...await quickFindings(root, base, changedFiles(/./u, base)), ...scanDocPaths(root)];
-    findings.push(...checkStructure({ root, base }));
+    findings.push(...checkStructure({ root, base }), ...scanLocale(root, sourceFiles(root)));
     show('Changed-file guards', findings);
     return findings.length === 0;
   }
@@ -135,7 +136,7 @@ async function main(args) {
   } else {
     const scanned = await scan(root, files);
     actual = scanned.rows;
-    hard = [...scanned.hard, ...scanWhy(root, base), ...scanCommandInput(root, files), ...scanSqlPlaceholders(root), ...scanDocPaths(root)];
+    hard = [...scanned.hard, ...scanWhy(root, base), ...scanCommandInput(root, files), ...scanSqlPlaceholders(root), ...scanDocPaths(root), ...scanLocale(root, files)];
     sizeReport(sizesAt(root, files), trusted.sizes);
     console.log('DEFERRED blanket max-params, dynamic i18n keys/interpolation and owner-only runtime checks.');
   }
