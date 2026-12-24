@@ -74,10 +74,13 @@ it('a sheet edit reads the stored workbook once and serializes only the new one'
   const workbook = (value: unknown) => typeof value === 'object' && value !== null && 'workbook' in value;
   const parse = test.mock.method(JSON, 'parse');
   const stringify = test.mock.method(JSON, 'stringify');
+  const clone = test.mock.method(globalThis, 'structuredClone');
   const second = await editors.execute({ address, revision: first.revision, patch: { op: 'sheet.set_range', range: 'B1', values: [[12]] } });
   const parsed = parse.mock.calls.filter(({ result }) => workbook(result)).length;
   const serialized = stringify.mock.calls.filter(({ arguments: [value] }) => workbook(value)).length;
+  const copied = clone.mock.calls.filter(({ arguments: [value] }) => workbook(value)).length;
   test.mock.restoreAll();
+  assert.equal(copied, 0);
   assert.equal(parsed, 1);
   assert.equal(serialized, 1);
   assert.equal(second.revision, first.revision + 1);
