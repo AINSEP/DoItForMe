@@ -26,7 +26,7 @@ import { bindBackgroundResidency } from './background-residency.ts';
 import { nativeComputerControls } from './computer-use/native-controls.ts';
 import { bindDownloads, trackDownload } from './downloads.ts';
 import { COMMAND_CHANNELS } from '../contracts/commands.ts';
-import { bindWindowDrain, closeBeforeQuit, createMainWindow } from './window.ts';
+import { bindHeldUnload, bindWindowDrain, closeBeforeQuit, createMainWindow } from './window.ts';
 
 const distDir = path.resolve(import.meta.dirname, '..');
 const devIcon = app.isPackaged ? undefined : path.join(distDir, '..', 'build', 'icon.png');
@@ -75,6 +75,7 @@ function openMainWindow(): void {
   const contents = mainWindow.webContents;
   contents.on('did-finish-load', showWorkspaceRoute);
   bindWindowDrain(mainWindow, () => prepareWindowClose?.(contents), diagnostics?.record);
+  bindHeldUnload(mainWindow, ipcMain);
   mainWindow.once('closed', () => { mainWindow = undefined; });
 }
 

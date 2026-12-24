@@ -66,10 +66,18 @@ export interface ChatBridge extends ChatTransportPort {
   openPublicLink?: (input: { url: string }) => Promise<void>;
 }
 
+/** The renderer's answer after it held its window to save: one way, so it is sent even while the page leaves. */
+export const UNLOAD_SETTLED_CHANNEL = 'difm:window:unload-settled';
+
+export interface UnloadBridge {
+  readonly settled: (input: { saved: boolean }) => void;
+}
+
 /** What the renderer may ask main for. */
 export interface DifmBridge {
   readonly getAppVersion: () => Promise<string>;
   readonly chat: ChatBridge;
+  readonly unload?: UnloadBridge;
   readonly activity?: ActivityBridge;
   readonly mcp: ExternalMcpBridge;
   readonly plugins: PluginBridge;

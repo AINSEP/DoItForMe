@@ -4619,6 +4619,10 @@
         "logins.set_redact_in_chat"
       ]
     },
+    "ipc difm:window:unload-settled": {
+      "reason": "transport",
+      "note": "The page's answer after it held a close or reload to save; no action of its own."
+    },
     "ipc difm:commands:invoke/work.setBrowserAccess": {
       "tools": [
         "work.setBrowserAccess"

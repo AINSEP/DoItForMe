@@ -1,4 +1,5 @@
 import type { NotesUi } from '@jini-ai/office/notes/react';
+import type { DifmBridge } from '../../contracts/bridge.ts';
 
 type Guard = Parameters<NonNullable<NotesUi['guardClose']>>[0];
 export type LostDraft = { key: number; title: string; body?: string };
@@ -22,14 +23,30 @@ async function save(guard: Guard) {
   catch (error) { refused.set(guard, sent); throw error; }
 }
 
-/** Closing waits for the note to be saved. A failed save keeps the window open with the draft in it. */
+/**
+ * A page cannot tell a close from a reload here, so the desktop app is told the outcome and finishes whichever it
+ * asked for. A browser tab has no such host.
+ */
+function finishUnload(saved: boolean) {
+  const host = (window as Window & { difm?: DifmBridge }).difm?.unload;
+  if (host) host.settled({ saved });
+  else if (saved) window.close();
+}
+
+let holding = false;
+
+/** Closing or reloading waits for the note to be saved. A failed save keeps the page with the draft in it. */
 function holdWindow(event: BeforeUnloadEvent) {
-  const waiting = [...leaving, ...unsaved().map(save)];
-  if (!waiting.length) return;
+  const waiting = holding ? [] : [...leaving, ...unsaved().map(save)];
+  if (!holding && !waiting.length) return;
   event.preventDefault();
   event.returnValue = '';
+  // One outcome per wait: a second report would reload a window that is already closing.
+  if (holding) return;
+  holding = true;
   void Promise.allSettled(waiting).then((results) => {
-    if (results.every(({ status }) => status === 'fulfilled')) window.close();
+    holding = false;
+    finishUnload(results.every(({ status }) => status === 'fulfilled'));
   });
 }
 

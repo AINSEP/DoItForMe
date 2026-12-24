@@ -119,6 +119,16 @@ it('keeps the window open when the save fails, and lets a second close through',
   screen.state.fail = false;
 });
 
+it('tells the desktop app a held note is saved, and leaves closing or reloading to it', async (test) => {
+  const screen = await openNotes(test, { hash: `#/notes/${id}` });
+  const settled = test.mock.fn();
+  Object.assign((screen.window as unknown as { difm: object }).difm, { unload: { settled } });
+  await screen.type(title, 'Reloaded plan');
+  assert.equal(await screen.unload(), true);
+  assert.deepEqual(settled.mock.calls.map((call) => call.arguments), [[{ saved: true }]]);
+  assert.equal(screen.close.mock.callCount(), 0);
+});
+
 it('keeps the draft and says so when a newer version arrives', async (test) => {
   const screen = await openNotes(test, { hash: `#/notes/${id}` });
   await screen.type(title, 'My draft');

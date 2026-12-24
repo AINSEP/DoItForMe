@@ -2,7 +2,8 @@ import { pathToFileURL } from 'node:url';
 import { installAppWindowNavigationPolicy, installGuestWindowOpenPolicy, installRendererNavigationPolicy } from '@jini-ai/desktop-host/electron/navigation-policy';
 import { externalLink, openExternalSafe } from '../contracts/external-link.ts';
 /** @file Creates the single DIFM window with a locked-down renderer. */
-import type { BrowserWindow as BrowserWindowInstance, BrowserWindowConstructorOptions, Event } from 'electron';
+import type { BrowserWindow as BrowserWindowInstance, BrowserWindowConstructorOptions, Event, IpcMain, IpcMainEvent } from 'electron';
+import { UNLOAD_SETTLED_CHANNEL } from '../contracts/bridge.ts';
 import type { Diagnostics } from './composition/diagnostics/index.ts';
 import type { RendererTarget } from './renderer-target.ts';
 
@@ -43,6 +44,29 @@ export function bindWindowDrain(window: WindowDrainPort,
     });
   };
   window.on('close', onClose);
+}
+
+type HeldWindowPort = Pick<BrowserWindowInstance, 'close' | 'on' | 'once'> & {
+  webContents: Pick<BrowserWindowInstance['webContents'], 'reload'>;
+};
+
+/**
+ * The renderer holds a close and a reload alike while it saves. Only main knows which one it was asked for, so
+ * it finishes that one. Bind after `bindWindowDrain`, whose held close has not reached the page.
+ */
+export function bindHeldUnload(window: HeldWindowPort, ipcMain: Pick<IpcMain, 'on' | 'removeListener'>): void {
+  let closing = false;
+  const settled = (event: IpcMainEvent, input: { saved?: unknown }) => {
+    if (event.sender !== window.webContents as unknown) return;
+    const close = closing;
+    closing = false;
+    if (input?.saved !== true) return;
+    if (close) window.close();
+    else window.webContents.reload();
+  };
+  window.on('close', (event) => { closing ||= !event.defaultPrevented; });
+  ipcMain.on(UNLOAD_SETTLED_CHANNEL, settled);
+  window.once('closed', () => { ipcMain.removeListener(UNLOAD_SETTLED_CHANNEL, settled); });
 }
 
 /**

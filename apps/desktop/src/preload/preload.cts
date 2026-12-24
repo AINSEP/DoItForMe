@@ -54,6 +54,7 @@ const bridge: DifmBridge = {
   library,
   sheets: { request: (input) => ipcRenderer.invoke('difm:sheets:request', input) },
   getAppVersion: () => ipcRenderer.invoke('difm:app:get-version') as Promise<string>,
+  unload: { settled: (input) => ipcRenderer.send('difm:window:unload-settled', input) },
   decks: {
     request: (input) => ipcRenderer.invoke('difm:decks:request', input),
     onChanged: ({ listener }) => {
