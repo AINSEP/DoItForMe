@@ -6,7 +6,7 @@ export { workspaceEs } from './i18n/workspace-i18n.ts';
 export { actionModesEn, actionModesEs } from './i18n/action-modes-i18n.ts';
 export { schedulesEs } from './i18n/schedules-i18n.ts';
 export { confirmationTitle } from './i18n/confirmation-text.ts';
-export { pluginCatalogs, type PluginCatalogs } from './plugin-i18n.ts';
+export { pluginCatalogs, pluginMessage, type PluginCatalogs } from './plugin-i18n.ts';
 export * from './plugin-id.ts';
 export { key as uiKey, file as uiAssetPath, command as uiCommand, contribution as uiContribution, field as uiDataField, dataSchema, contributionId, uiVersion, pluginPageDefinition, pluginPageRoute, type CatalogEntry, type PluginPageClient, type PluginPageDefinition, type PluginPageEntry } from './plugin-page.ts';
 export * from './tasks.ts';

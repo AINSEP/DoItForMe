@@ -61,3 +61,20 @@ it('takes the translation hook as a prop in the approval card', async (test) => 
   assert.match(text, /«Approve»/u);
   assert.match(text, /«Decline»/u);
 });
+
+it('shows a card\'s labelled lines under its text', async (test) => {
+  const { CommandPrompts, document, root } = await mount(test);
+  const bridge = {
+    state: async () => ({ approvals: [{ id: 'approval-1', command: 'task.run', description: 'Run a task', payload: {},
+      preview: { title: 'Run task', detail: 'Apply for the role', confirmLabel: 'Run task',
+        rows: [{ label: 'Model for this run', value: 'Engine default', translateValue: true }] } }], navigation: null }),
+    invoke: async () => undefined, answer: async () => {}, navigate: async () => undefined,
+    onChanged: () => () => {},
+  } as CommandBridge;
+  await React.act(async () => root.render(React.createElement(CommandPrompts, {
+    bridge, showAssistant: () => {}, useTHook: () => mark,
+  })));
+  await React.act(async () => {});
+  assert.match(document.body.querySelector('.difm-confirm-detail')?.textContent ?? '',
+    /Apply for the role\n«Model for this run»: «Engine default»/u);
+});

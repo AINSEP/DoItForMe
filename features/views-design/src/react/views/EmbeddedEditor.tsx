@@ -21,7 +21,11 @@ function useEditorState({ ui, id, node }: Props) {
   const [incoming, setIncoming] = useState<EditorSnapshot>();
   const [dirty, setDirty] = useState(false);
   const unsaved = useRef(false);
-  const [error, report] = useState('');
+  // Only a failed load offers a retry; a failed save or action keeps its message alone.
+  const [{ error, loadFailed }, setFailure] = useState({ error: '', loadFailed: false });
+  const report = (message: string) => setFailure({ error: message, loadFailed: false });
+  const [attempt, setAttempt] = useState(0);
+  const retry = () => { report(''); setAttempt((count) => count + 1); };
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
   const revision = useRef(0);
@@ -49,16 +53,16 @@ function useEditorState({ ui, id, node }: Props) {
     let active = true;
     const refresh = () => void open({ id, node }).then((next) => {
       if (active) { show(next); report(''); }
-    }, (problem: unknown) => { if (active) report(describeError(problem, 'Could not open the editor.')); });
+    }, (problem: unknown) => { if (active) setFailure({ error: describeError(problem, 'Could not open the editor.'), loadFailed: true }); });
     refresh();
     const stop = onChanged(refresh);
     const stopNotes = onNotesChanged(refresh);
     return () => { active = false; stop(); stopNotes?.(); };
-  }, [open, onChanged, onNotesChanged, id, node]);
+  }, [open, onChanged, onNotesChanged, id, node, attempt]);
   useEffect(() => {
     if (!busy && !dirty && incoming) reload();
   }, [busy, dirty, incoming]);
-  return { snapshot, incoming, dirty, unsaved, markDirty, error, report, busy, setBusy, status, setStatus, working, revision, setSnapshot, setIncoming, reload };
+  return { snapshot, incoming, dirty, unsaved, markDirty, error, loadFailed, retry, report, busy, setBusy, status, setStatus, working, revision, setSnapshot, setIncoming, reload };
 }
 
 function useEditor({ ui, id, node, ...props }: Props) {
@@ -313,10 +317,11 @@ function EditorDropStatus({ drop, ui }: { ui: EditorUi; drop: ReturnType<EditorU
   </>;
 }
 
-function EditorNotices({ editor: { incoming, dirty, reload, error, status }, quiet, t }: { editor: Controls; quiet?: boolean; t: EditorUi['t'] }) {
+function EditorNotices({ editor: { incoming, dirty, reload, error, loadFailed, retry, status }, quiet, t }: { editor: Controls; quiet?: boolean; t: EditorUi['t'] }) {
   return <>
     {incoming && dirty && <div role="status">{t('A newer revision is available.')} <button type="button" onClick={reload}>{t('Load latest and discard unsaved changes')}</button></div>}
     {error && <p role="alert">{t(error)}</p>}
+    {loadFailed && <button type="button" className="difm-button" onClick={retry}>{t('Retry')}</button>}
     {status && !quiet && <p role="status">{status}</p>}
   </>;
 }

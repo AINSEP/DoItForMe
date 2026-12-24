@@ -74,9 +74,10 @@ export function useChartActions(bridge: ChartStore, refresh: () => void) {
   return { error, busy, trashed, change };
 }
 
-function SavedResults({ ui, charts, failed, actions }: { ui: PlaygroundUi; charts?: SavedChart[]; failed: boolean; actions: RowActions }) {
+function SavedResults({ ui, charts, failed, retry, actions }: { ui: PlaygroundUi; charts?: SavedChart[]; failed: boolean; retry: () => void; actions: RowActions }) {
   const { t } = ui;
-  if (failed) return <p role="alert">{t('Could not search saved charts.')}</p>;
+  if (failed) return <><p role="alert">{t('Could not search saved charts.')}</p>
+    <button type="button" className="difm-button" onClick={retry}>{t('Retry')}</button></>;
   if (!charts) return <p role="status">{t('Searching…')}</p>;
   if (!charts.length) return <p role="status">{t('No saved charts match.')}</p>;
   return <ul className="difm-saved-list">{charts.map((saved) => <SavedRow ui={ui} key={saved.id} saved={saved} actions={actions} />)}</ul>;
@@ -100,7 +101,7 @@ function SavedList({ ui, canvas, charts, actions, useChartSearchHook = useChartS
   return <>
     <input className="difm-saved-search" type="search" value={query} maxLength={200} onChange={(event) => setQuery(event.currentTarget.value)}
       aria-label={t('Search saved charts')} placeholder={t('Search names, descriptions and notes')} />
-    <SavedResults ui={ui} charts={found.charts} failed={found.failed} actions={{ ...actions, edit: setEditing }} />
+    <SavedResults ui={ui} charts={found.charts} failed={found.failed} retry={found.retry} actions={{ ...actions, edit: setEditing }} />
     {editing && <ChartNotesDialog ui={ui} title={t('Edit name and notes')} submitLabel={t('Save')} submit={saveNotes}
       close={() => setEditing(undefined)}
       initial={{ name: chartLabel(editing).slice(0, 120), description: editing.description, notes: editing.notes }} />}

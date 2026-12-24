@@ -6,6 +6,7 @@ import type { PluginPageEntry, ViewSummary, ViewsBridge } from '@difm/contracts'
 export function useSavedViews(bridge?: ViewsBridge) {
   const [views, setViews] = useState<ViewSummary[]>([]);
   const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!bridge) return;
     let sequence = 0;
@@ -23,8 +24,10 @@ export function useSavedViews(bridge?: ViewsBridge) {
     document.addEventListener('visibilitychange', reconnected);
     read();
     return () => { active = false; off(); document.removeEventListener('visibilitychange', reconnected); };
-  }, [bridge]);
-  return { views, error };
+  }, [bridge, attempt]);
+  // The list already shown stays while it is read again.
+  const retry = () => { setError(''); setAttempt((count) => count + 1); };
+  return { views, error, retry };
 }
 
 export function usePluginPages(bridge: ViewsBridge | undefined, report: (error: unknown) => void) {

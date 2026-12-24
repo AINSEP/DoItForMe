@@ -17,6 +17,7 @@ export type AgentSettingsUi = {
   readGemini: () => Promise<GeminiToolStatus>;
   setupGemini: () => Promise<GeminiToolStatus>;
   openKeys?: () => Promise<unknown>;
+  usePageTab: (input: { route: string; ids: readonly string[]; fallback: string }) => { tab: string; onTabChange: (id: string) => void };
   readUsage: ChatUsageUi['readUsage'];
   mark: (id: `settings-cli-help-${'claude' | 'codex' | 'antigravity'}` | 'settings-execution-local' | 'settings-execution-byok', label: string) => Record<string, string>;
   Glyph: React.ComponentType<{ name: string }>;
@@ -229,16 +230,18 @@ function ApiEngineSettings({ inventory, ui }: { inventory: Inventory; ui: AgentS
   </section>;
 }
 
-const modes = [{ id: 'local', label: 'Local CLI' }, { id: 'byok', label: 'BYOK' }] as const;
+// Each side of the switch is a Settings section, so a link, the assistant, a reload and Back agree.
+const modes = [{ id: 'local', label: 'Local CLI', section: 'execution' }, { id: 'byok', label: 'BYOK', section: 'execution-byok' }] as const;
 
 export function AgentSettings(props: AgentSettingsProps) {
   const { ui } = props;
   const t = ui.useT();
-  const [mode, setMode] = useState<typeof modes[number]['id']>('local');
+  const { tab, onTabChange } = ui.usePageTab({ route: 'settings', ids: modes.map(({ section }) => section), fallback: modes[0].section });
+  const mode = tab === 'execution-byok' ? 'byok' : 'local';
   return <div className="difm-settings-stack">
     <div className="jini-seg-control difm-execution-modes" role="group" aria-label={t('Execution mode')}>
-      {modes.map(({ id, label }) => <button key={id} type="button" className={`jini-seg-btn${mode === id ? ' active' : ''}`}
-        aria-pressed={mode === id} {...ui.mark(`settings-execution-${id}`, t(label))} onClick={() => setMode(id)}>{t(label)}</button>)}
+      {modes.map(({ id, label, section }) => <button key={id} type="button" className={`jini-seg-btn${mode === id ? ' active' : ''}`}
+        aria-pressed={mode === id} {...ui.mark(`settings-execution-${id}`, t(label))} onClick={() => { if (mode !== id) onTabChange(section); }}>{t(label)}</button>)}
     </div>
     {mode === 'byok' ? <ApiEngineSettings inventory={props.inventory} ui={ui} />
       : ui.usePicker ? <CliInventory {...props} usePicker={ui.usePicker} />

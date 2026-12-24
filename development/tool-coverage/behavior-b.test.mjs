@@ -358,7 +358,7 @@ test('Start a real task review at the human step, refresh it and reject just tha
     const id = chosen.id;
     for (const key of ['intake', 'screen', 'draft']) await invoke('task.setStep', { id, key, state: 'done' });
     const draft = await invoke('task.saveDraft', { id, kind: 'Cover letter', content: 'Review my sample portfolio.' });
-    const start = await approved('task.run', { id, agentId: 'claude' }, ['Run task', chosen.title, 'claude']);
+    const start = await approved('task.run', { id, agentId: 'claude' }, ['Run task', chosen.title, 'Claude Code']);
     assert.equal(start.state, 'waiting');
     assert.equal(start.agentId, 'claude');
     const read = async () => (await get('task.get', { id })).execution;

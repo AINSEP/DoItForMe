@@ -34,6 +34,11 @@ const referenceInput = referenceScope.partial().extend({
     offset: z.number().int().min(0).optional(),
     limit: z.number().int().min(1).max(200).optional(),
   });
+// The labels of the Reference data form.
+function factRows({ key, value, source }: { key: string; value: string; source: string }) {
+  return Object.entries({ Fact: key, Text: value, Source: source }).map(([label, text]) => ({ label, value: redactSecrets({ input: text }) }));
+}
+
 function registerReferences<C extends TaskCommandCaller>({ registry, tasks }: Pick<Ports<C>, 'registry' | 'tasks'>) {
   const command = defineCommand<C>();
   const typeAccess = (typeId: string | undefined, caller: C) => {
@@ -50,8 +55,7 @@ function registerReferences<C extends TaskCommandCaller>({ registry, tasks }: Pi
     approvalBinding: revisionBinding('1', 'task.saveReference', referenceWriteInput, (input) => input.kind === 'fact'
       ? JSON.stringify(tasks.references.facts().find(({ key }) => key === input.key) ?? null)
       : ''),
-    approval: (input) => ({ title: 'Save profile fact', detail: redactSecrets({ input: input.kind === 'fact'
-      ? [input.key, input.value, 'Source: ' + input.source].join('\n') : '' }), confirmLabel: 'Save fact' }),
+    approval: (input) => ({ title: 'Save profile fact', detail: '', rows: input.kind === 'fact' ? factRows(input) : [], confirmLabel: 'Save fact' }),
     apply: (input, caller) => {
       if (input.kind === 'answer' && input.typeId) {
         typeAccess(input.typeId, caller);
