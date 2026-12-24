@@ -103,7 +103,7 @@ export const settingsEs = {
   'Automatic': 'Automático',
   'Ask first': 'Preguntar antes',
   'Chat usage': 'Uso del chat',
-  'Usage today': 'Uso de hoy',
+  'Today': 'Hoy',
   'Usage in the last 7 days': 'Uso en los últimos 7 días',
   'Usage in the last 30 days': 'Uso en los últimos 30 días',
   'Replies with no token count, not included: {count}': 'Respuestas sin recuento de tokens, no incluidas: {count}',

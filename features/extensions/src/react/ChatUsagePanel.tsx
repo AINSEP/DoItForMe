@@ -7,7 +7,7 @@ import { reportSettingsFailure } from './failures.js';
 export type ChatUsageUi = { useT: typeof useT; readUsage: () => Promise<ChatUsage> };
 
 const engineNames: Record<string, string> = { claude: 'Claude Code', codex: 'Codex CLI', antigravity: 'Antigravity', [fastApiId]: fastApiLabel };
-const periods = [['today', 'Usage today'], ['sevenDays', 'Usage in the last 7 days'], ['thirtyDays', 'Usage in the last 30 days']] as const;
+const periods = [['today', 'Today'], ['sevenDays', 'Usage in the last 7 days'], ['thirtyDays', 'Usage in the last 30 days']] as const;
 
 // English only: the translator shows an untranslated key as its English copy.
 const copy = { periods: 'By period', period: 'Period', chat: 'Chat', replies: 'Replies', input: 'Tokens in', output: 'Tokens out',
@@ -36,7 +36,9 @@ function numbers() {
   return {
     exact: new Intl.NumberFormat(locale),
     short: new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }),
-    money: new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD', maximumFractionDigits: 4 }),
+    /** To the cent; an amount under a cent keeps four places so it does not read as nothing. */
+    money: (value: number) => new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD',
+      maximumFractionDigits: value > 0 && value < 0.01 ? 4 : 2 }).format(value),
   };
 }
 
@@ -46,22 +48,32 @@ function Count({ value }: { value: number }) {
   return <td title={exact.format(value)}>{short.format(value)}</td>;
 }
 
-function Row({ name, totals, sub, ui }: { name: string; totals: ChatUsageTotals; sub?: boolean; ui: ChatUsageUi }) {
+function Row({ name, engine, totals, sub, ui }: { name: string; engine?: string; totals: ChatUsageTotals; sub?: boolean; ui: ChatUsageUi }) {
   const t = ui.useT();
   const { exact, money } = numbers();
   const { turns, turnsWithoutTokens, costUsd, costTurns } = totals;
   return <tr className={sub ? 'difm-usage-engine' : 'difm-usage-group'}>
     <th scope="row">{name}
+      {engine && <small>{engine}</small>}
       {turnsWithoutTokens > 0 && <small>{t('Replies with no token count, not included: {count}', { count: exact.format(turnsWithoutTokens) })}</small>}
     </th>
     <Count value={turns} /><Count value={totals.inputTokens} /><Count value={totals.outputTokens} /><Count value={totals.cachedTokens} />
     <td title={costUsd === undefined ? undefined : t(copy.reported, { count: exact.format(costTurns) })}>
-      {costUsd === undefined ? '—' : money.format(costUsd)}</td>
+      {costUsd === undefined ? '—' : money(costUsd)}</td>
   </tr>;
 }
 
 function engineName({ engine, model }: ChatUsageByEngine) {
   return [engineNames[engine] ?? engine, model].filter(Boolean).join(' · ');
+}
+
+/** One engine's row would repeat the group's numbers, so only its name is added to the group. */
+function GroupRows({ name, group, ui }: { name: string; group: ChatUsageGroup; ui: ChatUsageUi }) {
+  const only = group.engines.length === 1 ? group.engines[0] : undefined;
+  return <tbody>
+    <Row name={name} engine={only && engineName(only)} totals={group} ui={ui} />
+    {!only && group.engines.map((engine) => <Row key={`${engine.engine} ${engine.model ?? ''}`} sub name={engineName(engine)} totals={engine} ui={ui} />)}
+  </tbody>;
 }
 
 function UsageTable({ caption, heading, rows, ui }: {
@@ -73,10 +85,7 @@ function UsageTable({ caption, heading, rows, ui }: {
     <thead><tr><th scope="col">{heading}</th>
       {[copy.replies, copy.input, copy.output, copy.cached, copy.cost].map((label) => <th key={label} scope="col">{t(label)}</th>)}
     </tr></thead>
-    {rows.map(({ key, name, group }) => <tbody key={key}>
-      <Row name={name} totals={group} ui={ui} />
-      {group.engines.map((engine) => <Row key={`${engine.engine} ${engine.model ?? ''}`} sub name={engineName(engine)} totals={engine} ui={ui} />)}
-    </tbody>)}
+    {rows.map(({ key, name, group }) => <GroupRows key={key} name={name} group={group} ui={ui} />)}
   </table></div>;
 }
 
