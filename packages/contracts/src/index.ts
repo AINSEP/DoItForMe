@@ -67,6 +67,7 @@ export * from './live-document.js';
 export * from './diagnostics.js';
 export * from './chat-ports.js';
 export type * from './run-ports.js';
+export * from './approval-cancel.js';
 export { chatRun } from './chat-caller.js';
 export * from './chat-engines.js';
 export * from './gemini-tools.js';
