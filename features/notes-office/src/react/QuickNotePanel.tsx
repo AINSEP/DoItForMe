@@ -48,6 +48,7 @@ function PanelButton(props: ComponentProps<NotesUi['IconButton']>) {
 function useKeptTags(ui: NotesUi) {
   const latest = useRef<string[]>([]);
   const whenTyped = useRef<string[]>(undefined);
+  const edits = useRef(0);
   const useNotesRead: NotesUi['useNotesRead'] = (input) => {
     const result = ui.useNotesRead(input);
     const tags = (result?.value as { tags?: string[] } | undefined)?.tags;
@@ -57,12 +58,20 @@ function useKeptTags(ui: NotesUi) {
   const mutateNote: NotesUi['mutateNote'] = async (input) => {
     const seen = whenTyped.current;
     const added = seen && input.operation === 'update' ? latest.current.filter((tag) => !seen.includes(tag) && !input.tags.includes(tag)) : [];
+    const sent = edits.current;
     const saved = await ui.mutateNote(input.operation === 'update' ? { ...input, tags: [...input.tags, ...added] } : input);
-    whenTyped.current = undefined;
+    // Typing that carried on during the save is measured from what was saved.
+    whenTyped.current = edits.current === sent ? undefined : saved?.tags;
     return saved;
   };
-  const typed = (event: FormEvent) => { if ((event.target as HTMLInputElement).type === 'text') whenTyped.current ??= latest.current; };
-  return { useNotesRead, mutateNote, typed };
+  const typed = (event: FormEvent) => {
+    if ((event.target as HTMLInputElement).type !== 'text') return;
+    edits.current += 1;
+    whenTyped.current ??= latest.current;
+  };
+  // Closing drops what was typed, so what the note held back then says nothing about the next edit.
+  const forget = () => { whenTyped.current = undefined; };
+  return { useNotesRead, mutateNote, typed, forget };
 }
 
 function usePanel(ui: NotesUi, slot: HTMLElement | null) {
@@ -75,7 +84,7 @@ function usePanel(ui: NotesUi, slot: HTMLElement | null) {
     // Jini prints this text as it gets it, so it is translated here.
     notesError: (input) => t(ui.notesError(input)) }), [ui, t]);
   const panel: Panel = { ui, slot, open, typed: kept.typed, close: () => closer.current?.(),
-    opened: (close) => { closer.current = close; setOpen(Boolean(close)); } };
+    opened: (close) => { closer.current = close; setOpen(Boolean(close)); if (!close) kept.forget(); } };
   return { panel, panelUi };
 }
 

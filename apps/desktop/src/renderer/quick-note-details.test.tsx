@@ -26,6 +26,13 @@ async function mount(test: { after: (cleanup: () => Promise<void>) => void }) {
 async function openPanel(test: Parameters<typeof mount>[0]) {
   const { window, host, root } = await mount(test);
   const state = { note: { id, title: 'Plan', body: 'first', tags: ['old'], links: [], revision: 1, updatedAt: 1 } as Note, saved: [] as { tags: string[] }[] };
+  let held: Promise<void> | undefined;
+  /** Makes the next saves wait, as a slow store does; the answer lets them finish. */
+  const hold = () => {
+    let finish!: () => void;
+    held = new Promise<void>((done) => { finish = done; });
+    return () => { held = undefined; finish(); };
+  };
   const listeners = new Set<() => void>();
   const notes = {
     get: async () => state.note, links: async () => [], backlinks: async () => [],
@@ -40,7 +47,9 @@ async function openPanel(test: Parameters<typeof mount>[0]) {
     mutateNote: async (input: { tags: string[] }) => {
       if (input.tags.some((tag) => tag.length > 48)) throw new Error('Use up to 30 tags, each no longer than 48 characters.');
       state.saved.push(input);
-      return state.note;
+      await held;
+      // The store answers with what it wrote, one revision on.
+      return { ...state.note, tags: input.tags, revision: state.note.revision + 1 };
     },
     notesError: ({ error }: { error: Error }) => error.message, linkHref: () => '#',
   } as unknown as OfficeUi;
@@ -61,7 +70,8 @@ async function openPanel(test: Parameters<typeof mount>[0]) {
     await act(async () => { for (const listener of listeners) listener(); });
   };
   const save = () => host.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
-  return { host, state, tags, type, changed, save };
+  const press = (label: string) => act(async () => host.querySelector<HTMLButtonElement>('[aria-label="' + label + '"]')!.click());
+  return { host, state, tags, type, changed, save, press, hold };
 }
 
 it('keeps unsaved tags when the note body is saved, and saves them on the new revision', async (test) => {
@@ -86,4 +96,29 @@ it('saves a tag the assistant added while the person was typing theirs', async (
   assert.equal(tags().value, 'old, mine');
   await act(async () => save());
   assert.deepEqual(state.saved.at(-1)?.tags, ['old', 'mine', 'assistant']);
+});
+
+it('leaves a tag deleted when the panel was closed on unsaved typing before it was added', async (test) => {
+  const { state, tags, type, changed, save, press } = await openPanel(test);
+  await type('old, never saved');
+  await press('Close');
+  await changed({ tags: ['old', 'later'], revision: 2 });
+  await press('Note links and tags');
+  assert.equal(tags().value, 'old, later');
+  await type('old');
+  await act(async () => save());
+  assert.deepEqual(state.saved.at(-1)?.tags, ['old']);
+});
+
+it('keeps a tag the assistant adds while the person types again during a save', async (test) => {
+  const { state, tags, type, changed, save, hold } = await openPanel(test);
+  await type('old, first');
+  const finish = hold();
+  await act(async () => save());
+  await type('old, first, second');
+  await act(async () => finish());
+  await changed({ tags: ['old', 'first', 'assistant'], revision: 3 });
+  assert.equal(tags().value, 'old, first, second');
+  await act(async () => save());
+  assert.deepEqual(state.saved.at(-1)?.tags, ['old', 'first', 'second', 'assistant']);
 });
