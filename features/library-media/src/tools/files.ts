@@ -106,8 +106,9 @@ function resolveFolder(service: FilesService, input: { folderId?: string | null;
 function listFiles(service: FilesService, input: z.output<typeof listInput>) {
   const { folders, items } = service.snapshot();
   const folderId = resolveFolder(service, input);
-  const everywhere = input.everywhere ?? false;
   const query = input.query?.toLowerCase();
+  // A search with no folder named has no narrower place to look, so it covers the whole catalog.
+  const everywhere = input.everywhere ?? Boolean(query && folderId === null);
   const inScope = (entry: FileEntry) => everywhere || (folderId !== null && entry.folderId === folderId);
   const matching = items.filter((entry) => inScope(entry) && (!query || entry.name.toLowerCase().includes(query)))
     .sort((a, b) => (input.sort === 'added' ? (b.placed ?? -1) - (a.placed ?? -1) : 0) || a.name.localeCompare(b.name));
