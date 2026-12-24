@@ -76,17 +76,29 @@ function compact(entry: FileEntry, folders: readonly FileFolder[]) {
 
 const listInput = z.strictObject({
   folderId: parent.optional().describe('Folder to list; null or omitted lists the top level.'),
-  path: z.string().trim().max(400).optional(), query: z.string().trim().max(240).optional(),
+  path: z.string().trim().max(400).optional().describe('Full folder path such as "Work/Receipts", or a folder name that only one folder has.'), query: z.string().trim().max(240).optional(),
   everywhere: z.boolean().optional().describe('Search all folders. Defaults to true when query is set and no folder is named.'),
   sort: z.enum(['name', 'added']).optional().describe('Use added for most recently filed first. The default is name.'),
   offset: z.number().int().min(0).max(100_000).optional(),
 });
 
+/** A full path always wins; a plain name works only while exactly one folder has it. */
+function findFolder(folders: readonly FileFolder[], value: string) {
+  const wanted = value.replace(/^\/+|\/+$/gu, '').toLowerCase();
+  const exact = folders.find((folder) => folderPath(folders, folder.id).toLowerCase() === wanted);
+  if (exact) return exact;
+  const named = folders.filter((folder) => folder.name.toLowerCase() === wanted);
+  if (named.length > 1) {
+    const paths = named.map((folder) => folderPath(folders, folder.id)).sort();
+    throw new CommandRefusal('INPUT', `Several folders have this name. Use a full path: ${paths.join(', ')}.`);
+  }
+  return named[0];
+}
+
 function resolveFolder(service: FilesService, input: { folderId?: string | null; path?: string }) {
   if (input.folderId) return service.folders.folder(input.folderId).id;
   if (!input.path) return null;
-  const folders = service.folders.list();
-  const found = folders.find((folder) => folderPath(folders, folder.id).toLowerCase() === input.path!.replace(/^\/+|\/+$/gu, '').toLowerCase());
+  const found = findFolder(service.folders.list(), input.path);
   if (!found) throw new CommandRefusal('INPUT', 'This folder is unavailable.');
   return found.id;
 }
@@ -147,7 +159,7 @@ function registerItemCommands<C extends Caller>({ registry, command, service, pr
   registry.register(command({ output: jsonOutput, id: 'files.snapshot', risk: 'read', uiOnly: true, description: 'Read the full Folders workspace snapshot of all folders and source items for the UI.\nUse when: the renderer needs every folder and item placement in one call.\nDon\'t use when: browsing or searching from chat — use files.list, files.search or files.locate instead (this command is uiOnly).\nArguments: takes an empty object `{}`.\nReturns: `{ folders, items }` with Folder counts and every FileEntry placement.\nSide effects: none (read-only).\nFails when: CommandRefusal(\'HUMAN_REQUIRED\') when called by an agent; CommandRefusal(\'INPUT\') on unexpected fields.\nKeywords: files snapshot, all folders, workspace files list. Example requests: "load all my folders and files"; "refresh the folders view".',
     input: emptyInput, apply: () => service.snapshot() }));
   registry.register(command({ output: jsonOutput, id: 'files.list', risk: 'read',
-    description: 'List folders and filed items at the Folders root, inside a specific folder, or across the whole catalog.\nUse when: browsing a folder by folderId or full path, listing recently added items (sort: "added"), or enumerating all items including loose items with everywhere: true.\nDon\'t use when: searching by partial folder name without full path or searching inside file text — use files.search or files.locate instead.\nArguments: optional folderId (UUID or null for root), exact slash path, substring query, everywhere boolean, sort ("name" default or "added"), and offset (page size 100).\nReturns: `{ folder, folders, items, total, nextOffset, unfiled }`; each item has key, name, kind, labels, folderId, folder, and optional size/modified/addedAt.\nSide effects: none (read-only).\nFails when: CommandRefusal(\'INPUT\') if folderId or path does not match an available folder or input validation fails.\nKeywords: list files, browse folder, recently added files. Example requests: "what files are in my Work/Receipts folder?"; "show my most recently filed items".',
+    description: 'List folders and filed items at the Folders root, inside a specific folder, or across the whole catalog.\nUse when: browsing a folder by folderId, full path or unique folder name, listing recently added items (sort: "added"), or enumerating all items including loose items with everywhere: true.\nDon\'t use when: searching by part of a folder name or searching inside file text — use files.search or files.locate instead.\nArguments: optional folderId (UUID or null for root), path (exact slash path, or the whole name of a folder when only one folder has it; a full path match wins), substring query, everywhere boolean, sort ("name" default or "added"), and offset (page size 100).\nReturns: `{ folder, folders, items, total, nextOffset, unfiled }`; each item has key, name, kind, labels, folderId, folder, and optional size/modified/addedAt.\nSide effects: none (read-only).\nFails when: CommandRefusal(\'INPUT\') if folderId or path does not match an available folder, a plain name matches several folders (the message lists their full paths), or input validation fails.\nKeywords: list files, browse folder, recently added files. Example requests: "what files are in my Work/Receipts folder?"; "show my most recently filed items".',
     input: listInput, apply: (input) => listFiles(service, input) }));
   registry.register(command({ output: jsonOutput, id: 'files.move', serialize: service.serialize, risk: 'local-reversible',
     description: 'Move one or more item references into a destination folder, or remove a placement.\nUse when: filing loose items or moving items from one folder to another (creating path folders if path is supplied).\nDon\'t use when: moving a folder itself (use files.folder.move), adding an extra folder reference while keeping all others (use files.item.add), or sorting many items into multiple folders in one approval (use files.organize).\nArguments: keys (1–500 item keys), plus folderId (UUID or null) or slash-separated path; optional fromFolderId (UUID to replace only that folder\'s reference, null to file loose items, or omit to replace all placements).\nReturns: `{ moved, folder }` with the count moved and destination folder path or null.\nSide effects: updates folder placements (and creates missing folders when path is passed); does not delete underlying items.\nFails when: CommandRefusal(\'INPUT\') if neither folderId nor path is supplied, any key/folder is invalid, or path has invalid segments; CommandRefusal(\'BUSY\') during undo.\nKeywords: move file, file into folder, change folder placement. Example requests: "move this invoice into Work/Receipts"; "file these loose PDFs into Taxes".',
