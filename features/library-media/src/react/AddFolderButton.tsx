@@ -1,4 +1,4 @@
-import { useState, type ComponentType, type FormEventHandler, type ReactNode } from 'react';
+import { useEffect, useState, type ComponentType, type FormEventHandler, type ReactNode } from 'react';
 import type { useT } from '@jini-ai/ui';
 import { RemixIcon as Glyph } from '@jini-ai/ui';
 import type { FileFolder } from '@difm/contracts/files';
@@ -21,15 +21,23 @@ export function folderReference(folders: readonly FileFolder[], id: string) {
   return folderPath(folders, id).map(({ name }) => name).join('/');
 }
 
-function AddFolderDialog({ ui, onPick, close }: { ui: AddFolderUi; onPick: (path: string) => void; close: () => void }) {
-  const t = ui.useT();
+function useLoadedFolders(read: AddFolderUi['folders']) {
   const [loaded, setLoaded] = useState<{ folders?: readonly FileFolder[]; error?: string }>();
+  useEffect(() => {
+    let live = true;
+    void read().then((folders) => { if (live) setLoaded({ folders }); },
+      (error: unknown) => { if (live) setLoaded({ error: operationError({ error, fallback: 'The operation could not finish.' }) }); });
+    return () => { live = false; };
+  }, [read]);
+  return loaded;
+}
+
+function AddFolderDialog({ ui, onPick, close, useFolders = useLoadedFolders }: {
+  ui: AddFolderUi; onPick: (path: string) => void; close: () => void; useFolders?: typeof useLoadedFolders;
+}) {
+  const t = ui.useT();
   const [chosen, setChosen] = useState('');
-  if (!loaded) {
-    setLoaded({});
-    void ui.folders().then((folders) => setLoaded({ folders }),
-      (error: unknown) => setLoaded({ error: operationError({ error, fallback: 'The operation could not finish.' }) }));
-  }
+  const loaded = useFolders(ui.folders);
   const folders = loaded?.folders;
   return <ui.WorkspaceDialog title={t(copy.add)} size="small" onClose={close}>
     <ui.DialogForm onSubmit={(event) => {
