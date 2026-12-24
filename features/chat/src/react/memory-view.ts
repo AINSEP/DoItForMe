@@ -56,7 +56,9 @@ function useMemoryList({ bridge, readSummary, ...page }: { bridge: MemoryBridge;
     return () => { active = false; };
   }, [readSummary, revision]);
   const current = read?.filter === filter ? read : undefined;
-  return { filter, setFilter, data: current?.data, readError: current?.error, summary, summaryError };
+  // Clearing the failure takes the button away until this read settles.
+  const retrySummary = () => { setSummaryError(undefined); refresh(); };
+  return { filter, setFilter, data: current?.data, readError: current?.error, summary, summaryError, retrySummary };
 }
 
 export function useMemoryView({ bridge, readSummary, runMutation, tab, onTabChange }: {

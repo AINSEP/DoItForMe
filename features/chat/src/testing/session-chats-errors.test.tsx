@@ -49,3 +49,33 @@ test('a refresh that works keeps the error of another action', async (t) => {
   await view.change();
   assert.equal(view.session().error, 'Could not rename the conversation.');
 });
+
+test('a failed first load can be tried again, one load at a time', async (t) => {
+  let reads = 0;
+  let answer!: (chats: (typeof chat)[]) => void;
+  const view = await mount(t, async () => {
+    reads += 1;
+    if (reads === 1) throw new Error('offline');
+    return new Promise((resolve) => { answer = resolve; });
+  });
+  assert.equal(view.session().error, 'Could not load your chats.');
+  await act(async () => view.session().retry!());
+  assert.equal(view.session().retry, undefined, 'no second load while one runs');
+  assert.equal(view.session().loading, true);
+  await act(async () => answer([chat]));
+  assert.equal(reads, 2);
+  assert.deepEqual(view.session().chats, [chat]);
+  assert.equal(view.session().error, null);
+});
+
+test('a failed refresh can be tried again, and another action’s error cannot', async (t) => {
+  let fails = false;
+  const view = await mount(t, async () => { if (fails) throw new Error('offline'); return [chat]; });
+  fails = true;
+  await view.change();
+  fails = false;
+  await act(async () => view.session().retry!());
+  assert.equal(view.session().error, null);
+  await act(() => view.session().rename({ id: 'first', title: 'New name' }));
+  assert.equal(view.session().retry, undefined);
+});

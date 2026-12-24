@@ -29,7 +29,10 @@ type EditMode = { entry?: MemoryEntry };
 
 function MemorySummary({ view, ui }: { view: MemoryView; ui: MemoryUi }) {
   const t = ui.useT();
-  if (view.summaryError) return <p role="status">{t(view.summaryError)}</p>;
+  if (view.summaryError) return <>
+    <p role="status">{t(view.summaryError)}</p>
+    <button type="button" className="difm-button" onClick={view.retrySummary}>{t('Retry')}</button>
+  </>;
   const data = view.summary;
   if (!data) return null;
   if (data.saved + data.pending === 0) return <p className="difm-memory-summary">{t("Say 'Remember I prefer short answers'")}</p>;

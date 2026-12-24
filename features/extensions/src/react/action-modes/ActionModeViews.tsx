@@ -49,10 +49,11 @@ export function ActionModeAudit({ ui, useActionDataHook = useActionData }: { ui:
   const { useT } = ui;
   const t = useT();
   const bridge = ui.readBridge()?.actionModes;
-  const { value, failed } = useActionDataHook(bridge, readModeAudit);
+  const { value, failed, retry } = useActionDataHook(bridge, readModeAudit);
   return <section className="difm-card difm-action-card" aria-label={t('Action mode audit')}>
     <h3>{t('Action mode audit')}</h3>
-    {failed && <p role="alert">{t('Could not load action mode activity.')}</p>}
+    {failed && <><p role="alert">{t('Could not load action mode activity.')}</p>
+      <button type="button" className="difm-button" onClick={retry}>{t('Retry')}</button></>}
     {bridge && !value && !failed && <p role="status">{t('Loading…')}</p>}
     {value && (value.entries.length ? <div className="difm-task-table"><table aria-label={t('Action mode audit')}>
       <thead><tr>{(['Time', 'Action mode', 'Target', 'Operation', 'Outcome', 'Run'] as const).map((label) =>

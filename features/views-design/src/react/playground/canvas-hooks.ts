@@ -9,6 +9,7 @@ export type Board = { columns: number; cards: CanvasCard[] };
 export function useCanvasCards(canvas: CanvasCommands) {
   const [board, setBoard] = useState<Board>();
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let current = true;
     let sequence = 0;
@@ -21,10 +22,11 @@ export function useCanvasCards(canvas: CanvasCommands) {
     load();
     const stop = canvas.onChanged({ listener: load });
     return () => { current = false; stop(); };
-  }, [canvas]);
+  }, [canvas, attempt]);
+  const retry = () => { setFailed(false); setAttempt((value) => value + 1); };
   const place = (id: string, next: Place) => setBoard((value) => value &&
     { ...value, cards: value.cards.map((card) => card.id === id ? { ...card, ...next } : card) });
-  return { board, failed, place };
+  return { board, failed, place, retry };
 }
 
 type Mode = 'move' | 'resize';

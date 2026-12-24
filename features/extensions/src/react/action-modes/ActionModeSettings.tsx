@@ -93,9 +93,11 @@ export function ActionModeSettings({ ui, useActionDataHook = useActionData }: { 
   const { useT } = ui;
   const t = useT();
   const bridge = ui.readBridge()?.actionModes;
-  const { value, setValue, failed } = useActionDataHook(bridge, readModeState);
+  const { value, setValue, failed, retry } = useActionDataHook(bridge, readModeState);
   const [error, setError] = useState(false);
-  if (!bridge || failed) return <p role="alert">{t('Action mode settings are unavailable.')}</p>;
+  if (!bridge) return <p role="alert">{t('Action mode settings are unavailable.')}</p>;
+  if (failed) return <><p role="alert">{t('Action mode settings are unavailable.')}</p>
+    <button type="button" className="difm-button" onClick={retry}>{t('Retry')}</button></>;
   if (!value) return <p role="status">{t('Loading action modes…')}</p>;
   const update: Update = (work) => {
     setError(false);
