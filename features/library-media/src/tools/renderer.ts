@@ -86,7 +86,7 @@ function libraryLinks<C extends Caller>({ library, validateTask, access }: Ports
     riskFor: (_, { actor }) => actor === 'agent' ? 'destructive' : 'local-reversible',
     approvalBinding: revisionBinding('1', 'library.unlink', linkInput, (input, caller) => JSON.stringify(itemLinks(input, caller))),
     approval: (input, caller) => namedReview(unlinkCopy, { kind: 'File', id: input.id, name: allowed({ library, ...input, caller, access }).name,
-      rows: [{ label: 'Linked to', value: input.link.kind }] }),
+      rows: [{ label: 'Linked to', value: `${input.link.kind} ${input.link.targetId}` }] }),
     apply: (input, caller) => {
       if (caller.actor === 'user') return library.unlink(input);
       const expected = JSON.stringify(itemLinks(input, caller));

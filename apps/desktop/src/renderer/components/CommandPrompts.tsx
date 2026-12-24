@@ -1,4 +1,4 @@
-import { browserAccessInput, browserAccessDetail, browserAccessOptions, type BrowserAccess } from '@difm/contracts';
+import { approvalTitle, browserAccessInput, browserAccessDetail, browserAccessOptions, type BrowserAccess } from '@difm/contracts';
 import { MeetingApproval, isMeetingApproval } from '../composition/meeting.tsx';
 import { useT } from '@jini-ai/ui';
 import { reportRendererFailure } from '@difm/chat/react';
@@ -113,9 +113,9 @@ function DefaultApproval({ proposal, error, pending, answer, browserAccess, setB
     onCancel={() => { void answer(false); }} onConfirm={() => answer(true)} body={body} />;
 }
 
-/** A preview's words are about this very input, so they win over the command's general ones. */
-function cardWords({ preview, copy }: CommandUiState['approvals'][number]) {
-  return { title: preview?.title ?? copy?.title ?? 'Approve command', confirm: preview?.confirmLabel ?? copy?.actionVerb ?? 'Approve' };
+function cardWords(proposal: CommandUiState['approvals'][number]) {
+  const { preview, copy } = proposal;
+  return { title: approvalTitle(proposal) ?? 'Approve command', confirm: preview?.confirmLabel ?? copy?.actionVerb ?? 'Approve' };
 }
 
 type Line = { label: string; value: string; quiet?: boolean };

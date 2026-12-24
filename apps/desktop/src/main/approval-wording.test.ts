@@ -67,3 +67,13 @@ test('the phone review carries the same title and names what it is about', async
   assert.deepEqual(asked.map(({ remoteName, title, about }) => ({ remoteName, title, about })),
     [{ remoteName: 'sample.remove', title: 'Delete the invoice?', about: 'Invoice 12' }]);
 });
+
+test('a preview that only repeats its button as a title does not replace the command\'s own', async (context) => {
+  const titles: string[] = [];
+  const desktop = sampleDesktop(context, async ({ title }) => { titles.push(title); return false; });
+  desktop.registry.register(command({ id: 'sample.terse', description: guide, input: z.strictObject({}), output: z.void(), outputSchema: {}, risk: 'external',
+    approvalCopy: copy, approval: () => ({ title: 'Run now', confirmLabel: 'Run now', detail: 'Morning summary' }),
+    approvalBinding: revisionBinding('1', 'sample.terse', z.strictObject({}), async () => 'same'), apply: async () => {} }));
+  await desktop.registry.invoke('sample.terse', {}, { ...agent, signal: new AbortController().signal }).catch(() => {});
+  assert.deepEqual(titles, ['Send it?']);
+});

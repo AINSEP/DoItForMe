@@ -1,7 +1,7 @@
 import { CommandRefusal } from '@difm/commands';
 import { addressableCommand } from './route-addresses.ts';
 import type { RouteAddresses } from '../route-addresses.ts';
-import { approvalLifetimeMs, browserAccessInput } from '@difm/contracts';
+import { approvalLifetimeMs, approvalTitle, browserAccessInput } from '@difm/contracts';
 import type { BrowserAccess, ApprovalProposal, ApprovalRelay, ApprovalRelayRequest, CommandCaller } from '@difm/contracts';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
@@ -22,8 +22,6 @@ function reportPhoneRefusal(reason: string, refused: Approval['refused']) {
   if (reason === 'expired') refused?.('expired');
 }
 
-// A preview's words are about this very input, so they win over the command's general ones. Chat, window and phone share this.
-const cardTitle = ({ preview, copy }: Approval) => preview?.title ?? copy?.title;
 const cardText = (preview: Approval['preview']) => preview
   && [preview.detail, ...(preview.rows ?? []).map(({ label, value }) => `${label} — ${value}`)].filter(Boolean).join('\n');
 
@@ -32,7 +30,7 @@ function phoneApproval(proposal: Approval, caller: CommandCaller) {
   if (!phone || proposal.risk !== 'destructive' || !caller.signal) return;
   const args = z.record(z.string(), z.unknown()).parse(proposal.payload);
   return phone.confirmReview({ connectionLabel: 'Do It For Me', remoteName: proposal.command,
-    title: cardTitle(proposal), about: cardText(proposal.preview), arguments: args, destructive: true }, caller.signal).then((decision) => {
+    title: approvalTitle(proposal), about: cardText(proposal.preview), arguments: args, destructive: true }, caller.signal).then((decision) => {
     if (!decision.confirmed) reportPhoneRefusal(decision.result.reason, proposal.refused);
     return decision.confirmed;
   });
@@ -52,7 +50,7 @@ function commandCard(proposal: Approval, signal: AbortSignal, info: ReturnType<D
   return {
     signal, refused: proposal.refused, input: proposal.payload, danger: proposal.risk === 'destructive',
     descriptor: { id: proposal.command, inputSchema: info?.inputSchema, metadata: {
-      title: cardTitle(proposal),
+      title: approvalTitle(proposal),
       // The registry's description is the quote, else the command's summary.
       summary: proposal.description,
       actionVerb: proposal.preview?.confirmLabel ?? proposal.copy?.actionVerb ?? 'Approve',
@@ -73,7 +71,7 @@ function relayApproval(relay: ApprovalRelay | undefined, proposal: Approval, cal
 
 function legacyReview(proposal: Approval) {
   return {
-    title: cardTitle(proposal) ?? 'Approve command',
+    title: approvalTitle(proposal) ?? 'Approve command',
     detail: cardText(proposal.preview) ?? JSON.stringify(redactData(proposal.payload), null, 2),
     message: redactSecrets({ input: proposal.description }),
   };
