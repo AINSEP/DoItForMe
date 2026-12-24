@@ -45,7 +45,7 @@ export async function requirePluginCredential({ pluginId, target, pluginRefs, se
 type PluginToolPorts = { packages: PluginPackages; call: LocalPluginMcp; credentials: PluginToolCredentials; scoped: ScopedControls };
 
 function isChatTool({ contributions }: PluginRecord, tool: string) {
-  return Boolean(contributions?.chatTools && Object.hasOwn(contributions.chatTools, tool) && tool !== contributions.speechToText?.tool);
+  return Boolean(contributions?.chatTools && Object.hasOwn(contributions.chatTools, tool));
 }
 
 function catalogPluginReadFailure(error: unknown) {
