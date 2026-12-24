@@ -29,9 +29,16 @@
   --jini-foreground: var(--difm-sticky-yellow-ink); --jini-muted: var(--difm-sticky-yellow-ink);
 }
 :is(.jini-office-sticky-card, .jini-office-sticky-window) .difm-icon-button:not(:disabled) { color: var(--jini-office-stickies-card-ink); }
-/* The colour menu sits on the paper: a faint frame says it is a control without boxing each card. */
-:is(.jini-office-sticky-card, .jini-office-sticky-window) .jini-office-sticky-choice select { background: transparent; border-color: color-mix(in srgb, currentcolor 25%, transparent); }
-:is(.jini-office-sticky-card, .jini-office-sticky-window) .jini-office-sticky-choice select:is(:hover, :focus-visible) { border-color: currentcolor; }
+/* The colour menu is shown as a dot button. It stays a native select, so its tooltip, name and keys come with it.
+   The ring is in the card's ink, so a dot of the paper's own colour still shows. */
+:is(.jini-office-sticky-card, .jini-office-sticky-window) .jini-office-sticky-choice select {
+  appearance: none; inline-size: var(--icon-button-size); block-size: var(--icon-button-size); padding: 0; border: 0;
+  border-radius: var(--r-pill); color: transparent; cursor: pointer;
+  background: radial-gradient(circle, var(--jini-office-sticky-color) 0 0.32rem, var(--jini-office-stickies-card-ink) 0.36rem 0.45rem, transparent 0.5rem);
+}
+:is(.jini-office-sticky-card, .jini-office-sticky-window) .jini-office-sticky-choice select:hover:not(:disabled) { background-color: color-mix(in srgb, var(--jini-office-stickies-card-ink) 12%, transparent); }
+:is(.jini-office-sticky-card, .jini-office-sticky-window) .jini-office-sticky-choice select:focus-visible { outline: 2px solid var(--jini-office-stickies-card-ink); outline-offset: 1px; }
+:is(.jini-office-sticky-card, .jini-office-sticky-window) .jini-office-sticky-choice select:disabled { opacity: .5; cursor: default; }
 .jini-office-sticky-choice option { color: CanvasText; background: Canvas; }
 /* A long note grows its card before it scrolls. */
 .jini-office-sticky-card .jini-office-sticky-editor textarea { field-sizing: content; max-height: 18rem; resize: none; }
@@ -40,7 +47,5 @@
 /* The pinned window has no frame, so its title bar is what drags it. */
 .jini-office-sticky-window-title { app-region: drag; -webkit-app-region: drag; }
 .jini-office-sticky-window-title button { app-region: no-drag; -webkit-app-region: no-drag; }
-/* Cards in a row share one height, so their actions line up along the bottom. */
-.jini-office-sticky-card.jini-office-card { display: flex; flex-direction: column; }
-.jini-office-sticky-card .jini-office-sticky-editor { flex: 1; }
-.jini-office-sticky-card .jini-office-sticky-edit-actions { margin-block-start: auto; }
+/* Each card keeps its own height, so one long note does not stretch the rest of its row. */
+.jini-office-sticky-grid { align-items: start; }
