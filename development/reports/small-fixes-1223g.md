@@ -28,5 +28,5 @@ All five parts were still true. Base `85e3052f`, final code commit `85c3863a`. N
 | `pnpm run guards:fixtures` | 0 | |
 | `pnpm run features:check` | 0 | 11 workspaces |
 | `pnpm test` | 0 | 151 + 746 + 827 = 1724 pass, 0 fail, 0 skipped |
-| `pnpm run tool-coverage` | still running | |
+| `pnpm run tool-coverage` | 0 | 177 tests pass; catalog 647, 527 executable all covered, 120 unavailable, 0 failures |
 `pnpm test` and tool-coverage used `PLAYWRIGHT_BROWSERS_PATH` mapping expected Chromium 1255 to the installed 1243; nothing installed.
