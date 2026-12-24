@@ -181,21 +181,33 @@
 .difm-task-columns { display: flex; flex-direction: column; gap: var(--space-5); }
 /* Narrow: the wrappers dissolve so run controls come first and the activity log last. */
 .difm-task-side, .difm-task-main { display: contents; }
-.difm-task-run { order: 1; }
-.difm-task-content { order: 2; }
-.difm-task-info { order: 3; }
-.difm-task-log { order: 4; }
+.difm-task-detail .difm-task-metadata { order: 1; }
+.difm-task-run { order: 2; }
+.difm-task-content { order: 3; }
+.difm-task-info { order: 4; }
+.difm-task-log { order: 5; }
+.difm-task-detail .difm-task-run .difm-task-metadata, .difm-task-detail .difm-task-info .difm-task-metadata { order: 0; }
 .difm-task-content, .difm-task-info { display: flex; flex-direction: column; gap: var(--space-4); min-inline-size: 0; }
 .difm-task-content:empty, .difm-task-info:empty, .difm-task-run:empty, .difm-task-activity:empty { display: none; }
 .difm-task-content > *, .difm-task-log > * { max-inline-size: 44rem; }
 .difm-task-notes { display: grid; gap: var(--space-1-5); line-height: 1.6; }
-.difm-task-detail :is(.difm-task-run, .difm-task-info) .difm-task-metadata { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: var(--space-3); }
+.difm-task-detail .difm-task-metadata { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: var(--space-3); }
 .difm-task-metadata:empty { display: none; }
 @container (min-width: 54rem) {
   .difm-task-columns { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; align-items: start; gap: var(--space-8); }
   .difm-task-side, .difm-task-main { display: flex; flex-direction: column; gap: var(--space-5); min-inline-size: 0; }
   .difm-task-side { grid-column: 2; grid-row: 1; border-inline-start: var(--border-width) solid var(--border); padding-inline-start: var(--space-6); }
   .difm-task-main { grid-column: 1; grid-row: 1; }
+  .difm-task-detail .difm-task-side > .difm-task-metadata { order: 3; }
 }
-/* Nothing to read yet: a compact card, not a wide one with an empty column. */
-.difm-task-detail[data-sparse] { max-inline-size: 36rem; }
+.difm-task-add-notes {
+  display: flex; align-items: center; justify-content: center; gap: var(--space-2); inline-size: 100%; max-inline-size: 44rem;
+  min-block-size: 7rem; border: var(--border-width) dashed var(--border-strong); border-radius: var(--r-md);
+  background: var(--surface-2); color: var(--fg-2); font-weight: var(--weight-medium); cursor: pointer;
+}
+.difm-task-add-notes:hover:not(:disabled) { background: var(--hover-bg); color: var(--fg); }
+.difm-task-add-notes:disabled { opacity: .5; cursor: default; }
+/* "Waits for" and "Linked files" are two sections of one column, headed alike. */
+.difm-task-detail .difm-task-info :is(h3, .difm-task-dependency-row > span) {
+  margin: 0; color: var(--fg); font-size: var(--text-sm); font-weight: var(--weight-semibold);
+}

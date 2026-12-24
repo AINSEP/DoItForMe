@@ -91,12 +91,24 @@ function TaskLog({ ui, detail, type }: Omit<DetailPorts, 'bridge'> & { ui: TaskU
 }
 
 /** Long-form fields (notes, quoted sources) read as body text; short ones sit with the other details. */
-function TaskNotes({ ui, task, type }: { ui: TaskUi; task: Task; type: ListedTaskType }) {
+function TaskNotes({ ui, task, type, locked, onWrite }: { ui: TaskUi; task: Task; type: ListedTaskType; locked: boolean; onWrite: (field: string) => void }) {
   const { TaskFieldValue, usePluginText } = ui;
   const t = usePluginText(type.i18n);
-  return <>{type.fields.filter(({ key, multiline }) => multiline && task.fields[key]).map(({ key, label }) => <section key={key} className="difm-task-notes">
+  const long = type.fields.filter(({ multiline }) => multiline);
+  const filled = long.filter(({ key }) => task.fields[key]);
+  if (!filled.length && long[0]) return <AddNotes ui={ui} label={t(long[0].label)} disabled={locked} onClick={() => onWrite(long[0]!.key)} />;
+  return <>{filled.map(({ key, label }) => <section key={key} className="difm-task-notes">
     <h3>{t(label)}</h3><div className="difm-task-prose"><TaskFieldValue field={key} value={task.fields[key]!} /></div>
   </section>)}</>;
+}
+
+/** The empty place where notes go, so a new task reads as waiting for them and not as a hole. */
+function AddNotes({ ui, label, disabled, onClick }: { ui: TaskUi; label: string; disabled: boolean; onClick: () => void }) {
+  const { Glyph, useT } = ui;
+  const t = useT();
+  return <button type="button" className="difm-task-add-notes" disabled={disabled} onClick={onClick}>
+    <Glyph name="add-line" size={16} />{`${t('Add')} ${label.toLocaleLowerCase()}`}
+  </button>;
 }
 
 function TaskMetadata({ ui, task, type, source }: { task: Task; type: ListedTaskType; source?: EventTaskSource } & { ui: TaskUi }) {
@@ -139,23 +151,18 @@ function TaskRemoval({ ui, detail, onClose }: { detail: TaskDetail; onClose: () 
   </>;
 }
 
-function hasMainContent({ detail, type }: { detail: TaskDetail; type: ListedTaskType }) {
-  const notes = type.fields.some(({ key, multiline }) => multiline && detail.task.fields[key]);
-  return [notes, detail.steps.length, type.steps.length, detail.artifacts.length, detail.events.length].some(Boolean);
-}
-
 type BodyProps = { ui: TaskUi; detail: TaskDetail & { eventSource?: EventTaskSource }; type: ListedTaskType; bridge: TasksBridge; library?: TaskLibrary; chat?: InventoryBridge };
 
 /** Run controls and facts in a side column, the work itself beside them; one column when narrow. */
-function TaskBody({ ui, detail, type, bridge, library, chat }: BodyProps) {
+function TaskBody({ ui, detail, type, bridge, library, chat, onWrite }: BodyProps & { onWrite: (field: string) => void }) {
   const { RecordBacklinks, TaskFiles } = ui;
   const { id } = detail.task;
   const running = detail.execution?.attempt?.state === 'running';
   return <div className="difm-task-columns">
     <div className="difm-task-side">
       <TaskRunControls ui={ui} detail={detail} type={type} chat={chat} />
+      <TaskMetadata ui={ui} task={detail.task} type={type} source={detail.eventSource} />
       <div className="difm-task-info">
-        <TaskMetadata ui={ui} task={detail.task} type={type} source={detail.eventSource} />
         <TaskDetailDependencies ui={ui} bridge={bridge} task={detail.task} locked={running} />
         {library && <TaskFiles library={library} taskId={id} />}
         <RecordBacklinks kind="task" id={id} />
@@ -163,7 +170,7 @@ function TaskBody({ ui, detail, type, bridge, library, chat }: BodyProps) {
     </div>
     <div className="difm-task-main">
       <div className="difm-task-content">
-        <TaskNotes ui={ui} task={detail.task} type={type} />
+        <TaskNotes ui={ui} task={detail.task} type={type} locked={running} onWrite={onWrite} />
         <TaskWork ui={ui} detail={detail} type={type} />
       </div>
       <TaskLog ui={ui} detail={detail} type={type} />
@@ -175,23 +182,25 @@ function TaskPage({ ui, detail, type, bridge, library, chat, back, onClose, useG
   const { IconButton, agentControl, pageEntity, usePluginText, useT } = ui;
   const t = useT();
   const typeText = usePluginText(type.i18n);
-  const [editing, setEditing] = useState(false);
+  // The field to open the editor at, or the whole task when empty.
+  const [editing, setEditing] = useState<string>();
   const { id, title, updatedAt, status } = detail.task;
   const goal = useGoals({ ui, bridge, taskId: id });
   const running = detail.execution?.attempt?.state === 'running';
-  return <section className="difm-card difm-task-section difm-task-detail" data-sparse={!hasMainContent({ detail, type }) || undefined} {...pageEntity({
+  return <section className="difm-card difm-task-section difm-task-detail" {...pageEntity({
     kind: 'task', id, title, revision: updatedAt,
   }, true)}>
     <div className="difm-task-bar">{back}<div className="difm-page-actions difm-task-bar-actions">{goal.action}
-      <IconButton className="difm-icon-button" label={t('Edit task')} {...agentControl('task-edit', t('Edit task'))} icon="edit-line" disabled={running} onClick={() => setEditing(true)} />
+      <IconButton className="difm-icon-button" label={t('Edit task')} {...agentControl('task-edit', t('Edit task'))} icon="edit-line" disabled={running} onClick={() => setEditing('')} />
       <TaskRemoval ui={ui} detail={detail} onClose={onClose} />
     </div></div>
     <header className="difm-task-title"><p className="difm-task-type">{typeText(type.name)}</p><h2>{title}</h2>
       <span className="difm-task-status" data-status={status}>{typeText(displayStatus({ status, type }))}</span>
     </header>
     {goal.panel}
-    <TaskBody ui={ui} detail={detail} type={type} bridge={bridge} library={library} chat={chat} />
-    {editing && <TaskEditor ui={ui} bridge={bridge} task={detail.task} types={[type]} onClose={() => setEditing(false)} onSave={() => setEditing(false)} />}
+    <TaskBody ui={ui} detail={detail} type={type} bridge={bridge} library={library} chat={chat} onWrite={setEditing} />
+    {editing !== undefined && <TaskEditor ui={ui} bridge={bridge} task={detail.task} types={[type]} focusField={editing || undefined}
+      onClose={() => setEditing(undefined)} onSave={() => setEditing(undefined)} />}
   </section>;
 }
 

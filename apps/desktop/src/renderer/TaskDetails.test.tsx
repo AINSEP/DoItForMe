@@ -22,6 +22,7 @@ const type: ListedTaskType = {
 };
 
 function testUi(deleted: string[], readDetail: () => TaskDetail, goal?: null): TaskUi {
+  const nothing = () => <></>;
   const translate = (key: string) => key;
   const ui = {
     useT: () => translate,
@@ -43,13 +44,23 @@ function testUi(deleted: string[], readDetail: () => TaskDetail, goal?: null): T
     RecordBacklinks: () => null,
     IconButton: ({ label, icon: _icon, ...props }) => <button type="button" {...props}>{label}</button>,
     ConfirmDialog,
+    Glyph: nothing,
+    TaskFieldValue: ({ value }) => value,
+    TaskArtifactContent: nothing,
+    Disclosure: ({ children, defaultOpen }) => <details open={defaultOpen}>{children}</details>,
+    WorkspaceDialog: ({ title, children }) => <dialog open aria-label={title}>{children}</dialog>,
+    DialogForm: ({ children }) => <form>{children}</form>,
+    PriorityField: nothing,
+    DatePicker: nothing,
+    useI18n: () => ({ t: translate, locale: 'en' as const, setLocale: () => {} }),
+    pluginTranslator: () => translate,
   } satisfies Partial<Omit<TaskUi, 'invoke'>> & {
     invoke: (command: string, input: { id: string }) => Promise<unknown>;
   };
   return ui as unknown as TaskUi;
 }
 
-async function mountTask(test: TestContext, goal?: null) {
+async function mountTask(test: TestContext, goal?: null, shownType = type) {
   const { window } = new JSDOM('<main></main>', { url: 'http://localhost' });
   const { document } = window;
   const globals = { React, window, document, HTMLElement: window.HTMLElement,
@@ -74,7 +85,7 @@ async function mountTask(test: TestContext, goal?: null) {
   const deleted: string[] = [];
   let details = detail;
   const ui = testUi(deleted, () => details, goal);
-  await act(async () => root.render(<TasksPage ui={ui} bridge={bridge as TasksBridge} types={[type]} inbox={false} typeId={undefined} />));
+  await act(async () => root.render(<TasksPage ui={ui} bridge={bridge as TasksBridge} types={[shownType]} inbox={false} typeId={undefined} />));
   const refresh = (state: AttemptState) => act(async () => {
     details = { ...detail, execution: {
       attempt: { id, attemptId: 'attempt', state, engine: 'codex', runId: null, revision: date, at: 0 },
@@ -121,4 +132,14 @@ it('keeps the set-a-goal flag with the other page actions', async (test) => {
   const { document } = await mountTask(test, null);
   const actions = [...document.querySelectorAll('.difm-page-actions > button')].map(({ textContent }) => textContent);
   assert.deepEqual(actions, ['Set a goal', 'Edit task', 'Move to Trash']);
+});
+
+it('uses the whole page for an empty to-do, with a way in to write its notes', async (test) => {
+  const notes: ListedTaskType = { ...type, fields: [{ key: 'notes', label: 'Notes', multiline: true }] };
+  const { document } = await mountTask(test, null, notes);
+  assert.equal(document.querySelector('.difm-task-detail')?.hasAttribute('data-sparse'), false);
+  const add = [...document.querySelectorAll<HTMLButtonElement>('.difm-task-content button')].find(({ textContent }) => textContent === 'Add notes');
+  await click(add);
+  const field = document.querySelector('dialog textarea[name="field-notes"]');
+  assert.ok(field?.hasAttribute('data-jini-autofocus'), 'The editor opens at the notes');
 });
