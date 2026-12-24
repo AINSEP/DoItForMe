@@ -22,7 +22,7 @@ const pageSections: Partial<Record<keyof typeof pageNames, readonly string[]>> =
   // 'add' is no longer a tab; it stays so an old address still validates and lands on Skills.
   skills: ['skills', 'add', 'import'],
   pdfs: ['list', 'add'],
-  learning: ['needs-review', 'feed'],
+  learning: ['needs-review', 'feed', 'tidy-up'],
   playground: ['canvas', 'manual', 'saved'],
   views: ['new', 'saved', 'samples'],
   schedules: ['history', 'settings', 'watches'],
