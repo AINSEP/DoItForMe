@@ -1,7 +1,8 @@
 import { isInteractiveChat } from '../../commands/mcp.ts';
 import { randomUUID } from 'node:crypto';
-import { createLibraryPreviews, readLibraryText, wordDocumentFormat } from '@difm/library-media/adapters';
+import { createLibraryPicture, createLibraryPreviews, readLibraryText, wordDocumentFormat } from '@difm/library-media/adapters';
 import { buildLibraryTools, libraryRendererCommands, mediaTools } from '@difm/library-media/tools';
+import { pageImageLongEdge } from '@difm/documents/adapters';
 import type { DesktopLibrary } from '../bridges/library-resources.ts';
 import type { DesktopRunScope } from '../../desktop-agent-turn-policy.ts';
 import { workspaceFileGrants } from '../../workspace-files.ts';
@@ -53,6 +54,7 @@ export function libraryCommands({ library, tasks, packages, scopeOf, stickies }:
     canReadStickies: (runId) => isInteractiveChat(scopeOf({ runId })),
     readText: (input) => readLibraryText({ ...input, ...library }),
     supportsWord: (item) => Boolean(library.readWord && wordDocumentFormat(item)),
+    readPicture: createLibraryPicture({ files: library.files, images: library.images, longEdge: pageImageLongEdge }),
   }),
     ...mediaTools({ ...library, scopeOf: (input) => {
       const scope = scopeOf(input);

@@ -147,3 +147,4 @@ export * from './task-recipes.ts';
 export * from './task-goals.ts';
 export { operationError } from './operation-error.ts';
 export * from './connectors.js';
+export { imageReply } from './image-reply.js';

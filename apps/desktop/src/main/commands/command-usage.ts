@@ -157,6 +157,7 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'files.label.remove': 'Remove one specified label without removing the item from its folder.',
 
   'library.get': 'Read an accessible item by reference. NOTE references require interactive desktop chat and return up to 12,000 characters.',
+  'library.look': 'See a saved picture itself. Use library.get for details and text.',
   'library.link': 'Attach a visible file by reference to a task, chat or plugin. Use library.linkTask when working with a file ID and task link.',
   'library.linkTask': 'Attach a library item by ID to an available task. The link kind must be task.',
   'library.links': 'Inspect existing associations by library item ID before unlinking.',
