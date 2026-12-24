@@ -74,7 +74,7 @@ Where listed: `H n` is row n of `docs/research/hermes-what-people-love.md`; `R n
 | Use case | Listed | State | Evidence | What is missing |
 |---|---|---|---|---|
 | Telegram chat, updates and approvals | H 5 | built, not proven | plugins/agent/telegram; features/messaging-notify/test/messaging.test.mjs | Only the settings page was loaded by hand |
-| Use the same assistant from a phone | H 8 | partly | features/chat/src/adapters/phone-chat.ts; development/tool-coverage/behavior-phone.test.mjs | Phone access was switched off by decision |
+| Use the same assistant from a phone | H 8 | built, not proven | Messages from a paired Telegram or WhatsApp account start phone runs (features/messaging-notify/src/adapters/messaging.ts; features/chat/src/adapters/phone-chat.ts; plugin.json `phoneTasks`), tested with a fake Telegram server in development/tool-coverage/behavior-phone.test.mjs | No recorded run from a real phone. There is no phone app, and the desktop must be running |
 | Voice input | H 25 | built, not proven | apps/desktop/src/main/audio.ts; features/chat/src/testing/voice.test.ts (test exists) | No recorded spoken task |
 | Slack as a teammate surface | H 35 | built, not proven | plugins/agent/slack | No live workspace run |
 | WhatsApp | H 36 | built, not proven | plugins/agent/whatsapp | No live run (research doc says skip) |
