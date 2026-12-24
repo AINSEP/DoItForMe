@@ -3,6 +3,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { setImmediate as tick } from 'node:timers/promises';
 import { ChatSession, createChatAgUiApprovals } from '@difm/chat/adapters';
+import { CommandRefusal } from '@difm/commands';
 import type { ApprovalProposal } from '@difm/contracts';
 import type { BrowserWindow, Dialog } from 'electron';
 import { bindActionModeStore, bindActionRouter } from './composition/bridges/extensions-adapters.ts';
@@ -155,4 +156,12 @@ test('an unscoped approval is attached to the live app chat card and stops with 
     detach();
     await session.stop(address);
   }
+});
+
+test('sharing a tab behind another card shares nothing, and other failures are not hidden', async () => {
+  const { ports, signal } = fixture();
+  const request = { origin: 'https://example.com', signal };
+  const share = (failure: Error) => approveShare({ ...ports, approveActive: () => Promise.reject(failure) })(request);
+  assert.equal(await share(new CommandRefusal('BUSY', 'Another approval is still waiting.')), false);
+  await assert.rejects(share(new Error('The card could not be drawn.')), /could not be drawn/u);
 });

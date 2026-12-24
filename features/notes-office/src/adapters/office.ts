@@ -41,9 +41,17 @@ function records(db: DatabaseSync) {
   const byKey = db.prepare('SELECT * FROM office_items WHERE resource=?');
   const insert = db.prepare('INSERT OR IGNORE INTO office_items (id,kind,title,resource,reference,quick_note,updated) VALUES (?,?,?,?,?,?,?)');
   const noteTitle = db.prepare('SELECT title FROM notes WHERE id=?');
+  const adoptNote = db.prepare(`INSERT OR IGNORE INTO office_items (id,kind,title,resource,reference,quick_note,updated)
+    SELECT id,'Document',substr(title,1,160),'Document:NOTE:'||id,'NOTE:'||id,1,updated_at FROM notes WHERE id=?`);
+  const stored = (id: string) => {
+    const row = byId.get(id) as Row | undefined;
+    // A note saved on its own has no item until something lists documents, yet its page is opened by ID.
+    if (row || !adoptNote.run(id).changes) return row;
+    return byId.get(id) as Row;
+  };
   // A quick note can be renamed on the Notes page, which leaves the title stored here behind.
   const find = (id: string) => {
-    const row = byId.get(id) as Row | undefined;
+    const row = stored(id);
     const note = row?.quick_note ? noteTitle.get(id) as { title: string } | undefined : undefined;
     return row && note ? { ...row, title: note.title } : row;
   };

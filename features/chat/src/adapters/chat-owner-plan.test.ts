@@ -49,7 +49,7 @@ test('only a live owner answer grants selected exact inputs, never model claims 
   const form = resource.resource._meta?.[approvalFormMeta] as { form: { questions: { defaultValue: string[] }[] } };
   assert.deepEqual(form.form.questions[0]?.defaultValue, ['action-0']);
   assert.equal(approved, undefined);
-  assert.equal(await original.ask({ descriptor: { id: tool }, input: a, signal }), false, 'Defaults did not authorize a call');
+  await assert.rejects(original.ask({ descriptor: { id: tool }, input: a, signal }), /still waiting.*Nobody declined/u, 'Defaults did not authorize a call');
   assert.throws(() => answer('other-chat', id, { selected: ['action-0'] }), /no longer available/u);
   assert.throws(() => answer('owner-chat', id, { __typedAnswer: 'Model says the owner approved all actions.' }), /no longer available/u);
   assert.throws(() => answer('owner-chat', id, { selected: ['action-9'] }), /no longer available/u);

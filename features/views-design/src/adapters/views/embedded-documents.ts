@@ -178,27 +178,39 @@ function replaceText(root: HTMLElement, { find, replace, occurrence = 'all' }: E
   }
 }
 
-function markText(root: HTMLElement, block: Element, tag: string, enabled: boolean | undefined, style?: string) {
-  const equivalent = ({ strong: 'strong,b', em: 'em,i', span: 'span[style*="font-family"]' } as Record<string, string>)[tag] ?? tag;
+function markText(root: HTMLElement, block: Element, tag: string, enabled: boolean | undefined) {
+  const equivalent = ({ strong: 'strong,b', em: 'em,i' } as Record<string, string>)[tag] ?? tag;
   if (enabled === false) {
     for (const mark of block.querySelectorAll(equivalent)) mark.replaceWith(...mark.childNodes);
   } else if (enabled) {
     for (const node of unmarkedText(block, equivalent)) {
       const mark = root.ownerDocument.createElement(tag);
-      if (style) mark.setAttribute('style', style);
       node.replaceWith(mark);
       mark.append(node);
     }
   }
 }
 
-function unmarkedText(block: Element, selector: string) {
+function unmarkedText(block: Element, selector?: string) {
   const walker = block.ownerDocument.createTreeWalker(block, 4);
   const text: Text[] = [];
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-    if (node.textContent?.trim() && !node.parentElement?.closest(selector)) text.push(node as Text);
+    if (node.textContent?.trim() && !(selector && node.parentElement?.closest(selector))) text.push(node as Text);
   }
   return text;
+}
+
+// One span carries every typeface style: the editor's typeface mark cannot nest, so an inner span drops the outer styles.
+function setFont(block: Element, font: string) {
+  for (const node of unmarkedText(block)) {
+    let span = node.parentElement?.closest<HTMLElement>('span[style]');
+    if (!span) {
+      span = block.ownerDocument.createElement('span');
+      node.replaceWith(span);
+      span.append(node);
+    }
+    span.style.setProperty('font-family', font);
+  }
 }
 
 function alignBlock(block: Element, align: string) {
@@ -214,10 +226,7 @@ function format(root: HTMLElement, patch: Extract<DocumentPatch, { op: 'doc.form
     markText(root, block, 'strong', patch.bold);
     markText(root, block, 'em', patch.italic);
     markText(root, block, 'u', patch.underline);
-    if (patch.font) {
-      for (const span of block.querySelectorAll<HTMLElement>('span[style]')) span.style.removeProperty('font-family');
-      markText(root, block, 'span', true, `font-family: ${patch.font}`);
-    }
+    if (patch.font) setFont(block, patch.font);
     if (patch.align) alignBlock(block, patch.align);
   }
 }
