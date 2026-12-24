@@ -47,7 +47,8 @@ export async function createDiagnostics({ userData, version, ports = {}, isPacka
     traceEvents: (events: EventLog) => traces?.wrap(events) ?? events,
     bindToolLookup: (lookup: (id: string) => boolean) => { knownTool = lookup; },
     reporter: deps.reporter, dispatch, log, record, incident,
-    renderCrash: ({ id, screen, code }: RenderCrash) => incident({ operation: 'difm.render_crash', attributes: { screen, code }, id }),
+    renderCrash: ({ id, screen, code, cause }: RenderCrash) =>
+      incident({ operation: 'difm.render_crash', attributes: { screen, code, ...(cause ? { cause } : {}) }, id }),
     traceFile: traces?.file,
     /** Present only while trace recording is on. */
     queryObservability: traces?.port,

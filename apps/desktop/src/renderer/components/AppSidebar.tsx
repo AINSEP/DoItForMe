@@ -18,6 +18,7 @@ import type { useSidebarDrop } from '../nav/use-sidebar-drop.ts';
 import type { useLearningWaiting } from '../nav/use-learning-waiting.ts';
 import { waitingAttributes } from '../nav/learning-waiting.ts';
 import { SidebarBrand } from '../shared/ShellChrome.tsx';
+import type { useRevealCurrent } from '../nav/use-reveal-current.ts';
 
 const filePageIds = new Set([FILES_PANEL_ID, MEDIA_PANEL_ID, LIBRARY_PANEL_ID]);
 type SidebarPreferences = ReturnType<typeof useInterfacePreferences>['sidebar'];
@@ -26,6 +27,7 @@ export type SidebarHooks = {
   useT: typeof useT; useSidebar: typeof useSidebar; useNarrowWindow: typeof useNarrowWindow;
   useSortableOrder: typeof useSortableOrder; useSidebarDrop: typeof useSidebarDrop;
   useLearningWaiting: typeof useLearningWaiting; useUniquePanelIds: typeof useUniquePanelIds;
+  useRevealCurrent: typeof useRevealCurrent;
   useSidebarEmptyClickToggle: typeof useSidebarEmptyClickToggle;
 };
 
@@ -100,8 +102,8 @@ export function useUniquePanelIds(root: RefObject<HTMLDivElement | null>) {
   });
 }
 
-function SortableSections({ groups, preferences, root, hooks }: {
-  groups: readonly AdminNavGroup[]; preferences: SidebarPreferences; root: RefObject<HTMLDivElement | null>; hooks: SidebarHooks;
+function SortableSections({ groups, activeId, preferences, root, hooks }: {
+  groups: readonly AdminNavGroup[]; activeId: string; preferences: SidebarPreferences; root: RefObject<HTMLDivElement | null>; hooks: SidebarHooks;
 }) {
   const t = hooks.useT();
   hooks.useUniquePanelIds(root);
@@ -112,6 +114,7 @@ function SortableSections({ groups, preferences, root, hooks }: {
   const onOrderChange = hooks.useSidebarDrop(root, saved.onOrderChange);
   const { named } = useMemo(() => sidebarGroups(groups), [groups]);
   const translate = useMemo(() => sidebarTranslate(t), [t]);
+  hooks.useRevealCurrent(root, activeId, saved.ready);
   if (!saved.ready) return null;
   return <>
     <SortableGroups order={saved.order} onOrderChange={onOrderChange} label={t('Sidebar sections')} translate={translate}
@@ -196,7 +199,7 @@ export function AppSidebar({ groups, activeId, preferences, calendar, viewingFil
         collapsed, narrow, filesPage, normalCollapsed: preferences.collapsed, filesPinned: preferences.filesPinned,
       })} onClick={(event) => openCalendar(event, calendar)}>
         {fixed.map((group) => <FixedGroup key={group.label ?? 'top'} group={group} useT={hooks.useT} />)}
-        <SortableSections groups={groups} preferences={preferences} root={scroll} hooks={hooks} />
+        <SortableSections groups={groups} activeId={activeId} preferences={preferences} root={scroll} hooks={hooks} />
       </div>
       <Sidebar.Footer className="difm-sidebar-footer">
         <SidebarItems groups={groups} preferences={preferences} hooks={hooks} />

@@ -32,6 +32,7 @@ import { useSidebar } from '@jini-ai/admin/react';
 import { useSidebarEmptyClickToggle } from '@jini-ai/admin/shell/hooks/use-sidebar-empty-click-toggle.hooks';
 import { useSortableOrder } from '@jini-ai/ui/sortable/react';
 import { useSidebarDrop } from './nav/use-sidebar-drop.ts';
+import { useRevealCurrent } from './nav/use-reveal-current.ts';
 import { useLearningWaiting } from './nav/use-learning-waiting.ts';
 import { CommandPrompts } from './components/CommandPrompts.tsx';
 import { hasWorkspaceModal, useWorkspaceModalFocus } from './components/workspace-overlay-focus.ts';
@@ -50,7 +51,7 @@ import { useInterfacePreferences } from './hooks/use-interface-preferences.ts';
 import { DRAWER_BELOW, useNarrowWindow } from './hooks/use-narrow-window.ts';
 
 const sidebarHooks: SidebarHooks = {
-  useT, useSidebar, useNarrowWindow, useSortableOrder, useSidebarDrop, useLearningWaiting, useUniquePanelIds, useSidebarEmptyClickToggle,
+  useT, useSidebar, useNarrowWindow, useSortableOrder, useSidebarDrop, useLearningWaiting, useUniquePanelIds, useRevealCurrent, useSidebarEmptyClickToggle,
 };
 
 export interface AppProps {
