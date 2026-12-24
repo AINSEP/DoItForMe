@@ -107,6 +107,16 @@ it('saves a changed note when it is left', async (test) => {
   assert.deepEqual(screen.calls.map(({ id: command, input }) => [command, input['title'], input['revision']]), [['note.update', 'Changed plan', 1]]);
 });
 
+it('keeps a note\'s tags and links when it is edited in the editor and saved', async (test) => {
+  const links = [{ kind: 'task', id }] as unknown as [];
+  const note = { id, title: 'Plan', body: 'Made-up body', tags: ['garden', 'spring'], links, revision: 1, updatedAt: 1 };
+  const screen = await openNotes(test, { hash: `#/notes/${id}`, notes: [note] });
+  await screen.type(title, 'Changed plan');
+  await screen.go('#/tasks');
+  assert.deepEqual(screen.calls.map(({ input }) => [input['title'], input['tags'], input['links']]),
+    [['Changed plan', ['garden', 'spring'], links]]);
+});
+
 it('keeps the draft of a save that failed after leaving, says so anywhere, and reopens it on Notes', async (test) => {
   const screen = await openNotes(test, { hash: `#/notes/${id}`, fail: true });
   await screen.type(title, 'Unsaved plan');

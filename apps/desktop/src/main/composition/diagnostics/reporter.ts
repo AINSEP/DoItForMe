@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { createSystemClock } from '@jini-ai/platform/system';
 import { createNoopObservabilityPort, type ObservabilityPort, type ErrorReport } from '@jini-ai/core/contracts/observability';
-import { combineObservabilityPorts } from '@jini-ai/diagnostics/observability';
+import { combineObservabilityPorts } from '@jini-ai/observability';
 import { createErrorReporter, type ErrorReporter } from '@jini-ai/core/errors/reporter';
 import { ToolInputError } from '@jini-ai/core';
 import { CommandRefusal, formatInputIssues } from '@difm/commands';
