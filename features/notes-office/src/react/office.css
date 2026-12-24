@@ -32,6 +32,8 @@
 }
 .difm-quick-note-editor { display: grid; grid-template-columns: minmax(0, 1fr); }
 .difm-quick-note-editor > * { min-width: 0; }
+/* The panel inside fills the column, so its divider runs the full height. */
+.difm-quick-note-slot { display: grid; }
 .difm-quick-note-slot:empty { display: none; }
 .difm-quick-note-editor:has(.difm-quick-note-details) { grid-template-columns: minmax(0, 1fr) minmax(188px, min(28%, 280px)); }
 .difm-quick-note-details {
