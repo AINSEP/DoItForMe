@@ -115,10 +115,43 @@ function DefaultApproval({ proposal, error, pending, answer, browserAccess, setB
     onCancel={() => { void answer(false); }} onConfirm={() => answer(true)} body={body} />;
 }
 
+type Line = { label: string; value: string };
+
+/** `dependencyIds` reads as "Dependency ids". The value stays exactly what will be sent. */
+function payloadLine([key, value]: [string, unknown]): Line {
+  const words = key.replace(/([a-z\d])([A-Z])/gu, '$1 $2').replace(/[_-]+/gu, ' ').toLowerCase();
+  return { label: words.charAt(0).toUpperCase() + words.slice(1),
+    value: lineValue(value) };
+}
+
+const plain = (value: unknown) => ['string', 'number', 'boolean'].includes(typeof value);
+
+/** Lists of plain values read one per line; anything nested keeps its structure. */
+function lineValue(value: unknown) {
+  if (typeof value === 'string') return value;
+  if (Array.isArray(value) && value.length && value.every(plain)) return value.join(', ');
+  return JSON.stringify(value, null, 2);
+}
+
+/** A card with no preview still shows everything that will run, one field per line. */
+function payloadLines(payload: unknown): Line[] {
+  if (payload && typeof payload === 'object' && !Array.isArray(payload)) return Object.entries(payload).map(payloadLine);
+  return payload === undefined ? [] : [{ label: '', value: JSON.stringify(payload, null, 2) }];
+}
+
+function approvalLines(preview: CommandUiState['approvals'][number]['preview'], payload: unknown, t: ReturnType<typeof useT>): Line[] {
+  if (!preview) return payloadLines(payload);
+  return (preview.rows ?? []).map(({ label, value, translateValue }) => ({ label: t(label), value: translateValue ? t(value) : value }));
+}
+
 function ApprovalDetails({ proposal, t }: { proposal: CommandUiState['approvals'][number]; t: ReturnType<typeof useT> }) {
-  const preview = proposal.preview;
-  const detail = preview?.detail ?? JSON.stringify(proposal.payload, null, 2);
-  const rows = (preview?.rows ?? []).map(({ label, value, translateValue }) => `${t(label)}: ${translateValue ? t(value) : value}`);
-  const text = [detail, ...rows].filter(Boolean).join('\n');
-  return text ? <pre className="difm-confirm-detail">{text}</pre> : null;
+  const detail = proposal.preview?.detail;
+  const lines = approvalLines(proposal.preview, proposal.payload, t);
+  if (!detail && !lines.length) return null;
+  return <div className="difm-confirm-detail">
+    {detail}{detail && lines.length ? '\n' : ''}
+    {lines.map(({ label, value }, index) => <span key={index} className="difm-confirm-line">
+      {label && <strong>{label}: </strong>}{value}{index < lines.length - 1 ? '\n' : ''}
+    </span>)}
+  </div>;
 }

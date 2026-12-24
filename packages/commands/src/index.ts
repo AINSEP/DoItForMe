@@ -546,7 +546,9 @@ export class CommandRegistry<C extends Caller> {
     let browserAccess: BrowserAccess | undefined;
     let refusal: 'declined' | 'expired' | undefined;
     const accepted = await this.#options.approve({
-      id: this.#options.newId(), command: info.id, description: quoted?.description ?? info.description,
+      id: this.#options.newId(), command: info.id,
+      // A person reads this. `info.description` is the usage guide written for the assistant.
+      description: quoted?.description ?? info.approvalCopy?.summary ?? 'Review the details before allowing this action.',
       payload: review, preview, risk,
       // Checklist grants only identify the input, so they cannot represent state-bound consent.
       ...checklistReview(initial, Boolean(quote)),

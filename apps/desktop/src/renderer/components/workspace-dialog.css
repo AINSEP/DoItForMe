@@ -67,10 +67,14 @@
   border: 1px solid var(--border);
   border-radius: var(--r-sm);
   background: var(--surface-2);
-  font: var(--font-code);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  max-block-size: min(20rem, 40vh);
+  overflow: auto;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+.difm-confirm-line > strong { color: var(--muted); font-weight: var(--weight-medium); }
 .difm-dialog :is(.jini-dialog-close, .jini-confirm-dialog-actions > button) {
   min-block-size: var(--control-size);
   padding: var(--space-1) var(--space-3);
