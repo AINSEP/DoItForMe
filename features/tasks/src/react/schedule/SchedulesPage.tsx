@@ -22,7 +22,6 @@ const tabs = sectionsFor('schedules');
 type Request = Parameters<SchedulesBridge['request']>[0];
 
 function useSchedulePage({ ui, bridge, offset }: { bridge: SchedulesBridge; offset: number } & { ui: TaskUi }) {
-  const { taskError } = ui;
   const [overview, setOverview] = useState<ScheduleOverview>();
   const [context, setContext] = useState(emptyContext);
   const [revision, setRevision] = useState(0);
@@ -195,7 +194,7 @@ function ScheduleHistoryPanel({ ui, useScheduleHistoryHook = useScheduleHistory,
   const { IconButton, useFormats } = ui;
   const { t, number } = useFormats();
   const [cursors, setCursors] = useState<number[]>([]);
-  const { page, error, next } = useScheduleHistoryHook({ ui, bridge, id: filter?.id, revision, before: cursors.at(-1) });
+  const { page, error, next } = useScheduleHistoryHook({ bridge, id: filter?.id, revision, before: cursors.at(-1) });
   return <div className="difm-schedule-section">
     {filter && <div className="difm-schedule-filter-heading">
       <strong className="difm-schedule-ellipsis" title={filter.name}>{filter.name}</strong>

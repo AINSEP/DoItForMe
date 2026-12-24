@@ -5,7 +5,7 @@ import type { ScheduleHistory, SchedulesBridge } from '@difm/contracts';
 import { History } from './panels.tsx';
 
 export function ScheduleNotificationRun({ ui, bridge, cursor }: { bridge: SchedulesBridge; cursor: number } & { ui: TaskUi }) {
-  const { Glyph, PageHeading, taskError, useT } = ui;
+  const { Glyph, PageHeading, useT } = ui;
   const t = useT();
   const [run, setRun] = useState<ScheduleHistory | null>();
   const [error, setError] = useState('');

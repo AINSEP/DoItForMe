@@ -81,7 +81,6 @@ export interface TaskUi {
   pageTab: (tab: string) => Record<string, string>;
   agentControl: (handle: 'task-edit' | 'task-due-date' | 'task-edit-cancel', label: string) => Record<string, string>;
   diagnostic: (message: string, t: Translate, number?: (value: number) => string) => string;
-  taskError: (input: { error: unknown }) => string;
   notesError: (input: { error: unknown }) => string;
   linkHref: (link: SourceRef | { kind: 'task'; id: string }) => string;
   reviewReference: (input: { id: string }) => string;

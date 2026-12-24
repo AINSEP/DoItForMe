@@ -75,7 +75,7 @@ function WatchFields({ ui, initial }: { initial?: FeedWatchSchedule } & { ui: Ta
 }
 
 function WatchDialog({ ui, initial, onClose }: { initial?: FeedWatchSchedule; onClose: (runError?: string) => void } & { ui: TaskUi }) {
-  const { DialogForm, WorkspaceDialog, invoke, taskError, useT } = ui;
+  const { DialogForm, WorkspaceDialog, invoke, useT } = ui;
   const t = useT();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -155,7 +155,7 @@ function WatchRow({ ui, watch, selected, busy, edit, history, act }: {
 function WatchHistory({ ui, useScheduleHistoryHook = useScheduleHistory, watch, bridge, revision, close }: { watch: FeedWatchSchedule; bridge: SchedulesBridge; revision: number; close: () => void } & { ui: TaskUi; useScheduleHistoryHook?: typeof useScheduleHistory }) {
   const { IconButton, useT } = ui;
   const t = useT();
-  const { page, error, next } = useScheduleHistoryHook({ ui, bridge, id: watch.id, revision, before: undefined });
+  const { page, error, next } = useScheduleHistoryHook({ bridge, id: watch.id, revision, before: undefined });
   return <aside className="difm-schedule-sidebar" aria-label={t('Watch history')}>
     <div className="difm-schedule-filter-heading"><h2>{t('Watch history')}</h2><IconButton label={t('Close')} icon="close-line" onClick={close} /></div>
     <strong>{watch.name}</strong>
@@ -171,7 +171,7 @@ function WatchHistory({ ui, useScheduleHistoryHook = useScheduleHistory, watch, 
 }
 
 function useWatchWorkspace({ ui, bridge }: { bridge: SchedulesBridge } & { ui: TaskUi }) {
-  const { invoke, taskError } = ui;
+  const { invoke } = ui;
   const [editor, setEditor] = useState<FeedWatchSchedule | 'new'>();
   const [selection, select] = useState<string>();
   const [snapshot, setSnapshot] = useState<WatchList>();

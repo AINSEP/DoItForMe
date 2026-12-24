@@ -1,14 +1,12 @@
 import { operationError } from '@difm/contracts';
-import type { TaskUi } from '../ui.ts';
 import { useEffect, useState } from 'react';
 import type { ScheduleHistory, SchedulesBridge } from '@difm/contracts';
 
 const pageSize = 15;
 
-export function useScheduleHistory({ ui, bridge, id, revision, before }: {
+export function useScheduleHistory({ bridge, id, revision, before }: {
   bridge: SchedulesBridge; id?: string; revision: number; before?: number;
-} & { ui: TaskUi }) {
-  const { taskError } = ui;
+}) {
   const [loaded, setLoaded] = useState<{ before?: number; items: ScheduleHistory[] }>();
   const [error, setError] = useState('');
   useEffect(() => {

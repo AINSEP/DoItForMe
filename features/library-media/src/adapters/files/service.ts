@@ -3,7 +3,7 @@ import { CommandRefusal } from '@difm/commands';
 import type { TrashActor } from '@difm/contracts';
 import type { FileRenames, FilesDatabase, FilesReporter, FilesTransaction } from './ports.js';
 import type { Library } from '../../core/index.js';
-import type { FileEntry, FileFolder, FilesSnapshot } from '@difm/contracts/files';
+import type { FileEntry, FilesSnapshot } from '@difm/contracts/files';
 import type { OfficeCommand, OfficeItem } from '@difm/contracts';
 import type { LibraryFileStore } from '../../core/index.js';
 import { createFileCatalog, libraryEntry, type CatalogVisibility, type FileCatalog } from './catalog.js';
