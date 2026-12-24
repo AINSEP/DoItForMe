@@ -34,7 +34,8 @@ const pageSections: Partial<Record<keyof typeof pageNames, readonly string[]>> =
   secrets: ['saved', 'passwords'],
   connectors: ['add', 'external-mcp', 'always-allow'],
   integrations: ['mcp-server', 'webhooks'],
-  settings: ['execution', 'action-modes', 'notifications', 'messaging', 'voice', 'local-access', 'privacy', 'language', 'interface', 'workspace', 'about'],
+  // 'execution-byok' is the AI agent tab showing its BYOK side.
+  settings: ['execution', 'execution-byok', 'action-modes', 'notifications', 'messaging', 'voice', 'local-access', 'privacy', 'language', 'interface', 'workspace', 'about'],
 };
 
 const pageId = z.enum(Object.keys(pageNames) as [keyof typeof pageNames, ...(keyof typeof pageNames)[]]);

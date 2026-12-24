@@ -29,6 +29,7 @@ export type AdminUi = {
   InlinePageTabs: ComponentType<{
     route: string; label: string; tabs: readonly [SettingsDialogTab, ...SettingsDialogTab[]];
     groups?: readonly { label: string; ids: readonly string[] }[];
+    aliases?: Readonly<Record<string, string>>;
   }>;
   locales: Readonly<{ en: string; es: string }>;
   themeModes: readonly ('system' | 'light' | 'dark')[];
