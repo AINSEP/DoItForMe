@@ -143,5 +143,10 @@
     "file": "apps/desktop/src/main/composition/diagnostics/dispatcher.ts",
     "from": "no settle hook is installed, so runoperation cannot return a cancellation result here.",
     "to": "no settle hook is installed, so only the caller's aborted signal leads here. answer as for any stopped action: a refusal, with no incident and no error id. the operation's own tracker has already ended as cancelled."
+  },
+  {
+    "file": "features/chat/src/react/ChatSkillFeedback.tsx",
+    "from": "a compact “this reply worked” control for the composer footer. marking a run successful asks the assistant to look for a reusable skill; the result shows in the icon and its tooltip.",
+    "to": "a compact “this reply worked” control beside that reply's copy button. marking a run successful asks the assistant to look for a reusable skill; the result shows in the icon and its tooltip."
   }
 ]

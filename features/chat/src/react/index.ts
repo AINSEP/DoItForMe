@@ -35,7 +35,7 @@ export { DesktopChatSurfaces, bindChatSurfaces } from './ChatSurfaces.js';
 
 export { ChatReferencePicker, type ReferenceUi } from './ChatReferencePicker.js';
 
-export { ChatSkillMark, type SkillMarkUi } from './ChatSkillFeedback.js';
+export { ChatSkillMark, useReplyMark, type SkillMarkUi } from './ChatSkillFeedback.js';
 
 export { ChatQueueBoundary, ChatQueueFooter, ChatRetry, retryWith, useDesktopChatPane, useStopRequests, type HeldMessage, type GoalFollowUp, type ReadChatContext } from './ChatQueue.js';
 
