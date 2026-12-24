@@ -1,4 +1,5 @@
 import { recordFailureCopy } from './failures.js';
+import { pruneQueues } from './queue-storage.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ChatMessage } from '@jini-ai/chat';
 import type { SessionHistory, RedactDraft } from './chat-actions.js';
@@ -48,6 +49,7 @@ function useInitialChats({ history }: { history: SessionHistory | undefined }) {
     async function loadInitial({ store }: { store: SessionHistory }) {
       const list = await store.list();
       if (!current) return;
+      pruneQueues(list);
       const selectedId = sessionStorage.getItem('difm-active-chat');
       const first = list.find(({ id }) => id === selectedId) ?? list[0] ?? await store.start();
       const messages = await store.load({ conversationId: first.id });
@@ -66,6 +68,7 @@ function useInitialChats({ history }: { history: SessionHistory | undefined }) {
       const request = ++sequence;
       void history.list().then((chats) => {
         if (!current || request !== sequence) return;
+        pruneQueues(chats);
         setSession((state) => {
           const ids = new Set(chats.map(({ id }) => id));
           const activeId = state.activeId && ids.has(state.activeId) ? state.activeId : null;
@@ -93,6 +96,7 @@ function trashAction({ history, activeId, setSession, change }: {
     void change({ work: async () => {
       await remove({ id });
       const chats = await bridge.list();
+      pruneQueues(chats);
       if (id !== activeId) {
         setSession((current) => ({ ...current, chats }));
         return;

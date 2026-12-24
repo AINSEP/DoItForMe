@@ -19,6 +19,8 @@ function fixture() {
   const approveActive = (proposal: ApprovalProposal) => {
     if (answer === undefined) return undefined;
     cards.push(proposal);
+    // Like the real card, a refusal is reported as well as answered.
+    if (!answer) proposal.refused?.('declined');
     return Promise.resolve(answer);
   };
   const dialog: Pick<Dialog, 'showMessageBox'> = {
@@ -91,11 +93,13 @@ test('external MCP routes scoped and unscoped reviews to chat cards when attache
       assert.equal(daemonRunId, 'chat-run');
       assert.equal(proposal?.descriptor.id, 'create_event');
       ownedReviews++;
+      // The chat card reports its own refusal.
+      proposal?.refused?.('declined');
       return Promise.resolve(false);
     },
   })({ label: 'Calendar', confirmation: 'Create an event?' });
   const request = { context: { signal }, request: { remoteName: 'create_event', arguments: {} } };
-  const declined = { confirmed: false, result: { cancelled: true } };
+  const declined = { confirmed: false, result: { cancelled: true, reason: 'declined' } };
   assert.deepEqual(await confirm({ ...request, context: { signal, run: { id: 'chat-run' } } }), declined);
   assert.equal(ownedReviews, 1);
   assert.deepEqual(await confirm(request), declined);

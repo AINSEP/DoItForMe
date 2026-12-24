@@ -116,6 +116,12 @@ function bindChannelSettings({ channels, signal, changed }: { channels: ChannelR
       const status = messaging.status();
       return { id: view.id, name: view.name, connected: Boolean(status.account), paired: status.paired, pollingProblem: receiver.problem() };
     }),
+    /** What a card calls a channel: its name and the account it is signed in to. */
+    label: (id: string) => {
+      const channel = channels.find(({ view }) => view.id === id);
+      if (!channel) return 'This channel';
+      return [channel.view.name, channel.messaging.status().account?.label].filter(Boolean).join(' · ');
+    },
     disconnectRevision: (id: string) => {
       const channel = channels.find(({ view }) => view.id === id);
       const status = channel?.messaging.status();

@@ -8,9 +8,9 @@ export function bindMcpConfirmation({ dialog, window, approve, approveActive, t 
 }) {
   let busy = false;
   const reviewInWindow: NativeReview = async ({ title, message, detail, signal, reviewLength }) => {
-    if (reviewLength > 3_000) return false;
+    if (reviewLength > 3_000) return undefined;
     const parent = window();
-    if (!parent || parent.isDestroyed() || busy || signal.aborted) return false;
+    if (!parent || parent.isDestroyed() || busy || signal.aborted) return undefined;
     busy = true;
     try {
       const { response } = await dialog.showMessageBox(parent, {

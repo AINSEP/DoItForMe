@@ -5,8 +5,8 @@ import { createToolRegistry, createToolRegistrationScope, ToolInputError } from 
 import { createToolExecutor } from '@jini-ai/daemon';
 import { buildFederatedMcpRegistrations, defaultFederationMessages, type FederationDeps, type McpSessionPort } from '@jini-ai/mcp/federation';
 import type { PrepareRunTools } from '@jini-ai/daemon/host';
-import { assertMcpCatalogBudget, assertMcpCatalogBytes, McpCatalogBudgetError, uniqueMcpCatalogTools } from '@difm/contracts';
-import type { AskChatApproval, BrowserAccess, BrowserTurnGrant, CommandCaller, CommandRegistrar } from '@difm/contracts';
+import { assertMcpCatalogBudget, assertMcpCatalogBytes, cancelledApproval, McpCatalogBudgetError, uniqueMcpCatalogTools } from '@difm/contracts';
+import type { ApprovalCancelReason, ReportApprovalRefusal, AskChatApproval, BrowserAccess, BrowserTurnGrant, CommandCaller, CommandRegistrar } from '@difm/contracts';
 import { redactData } from '../../contracts/redaction.ts';
 import { defineCommand } from '@difm/commands';
 import { type PluginPackages, bindMcpConnection } from '../composition/bridges/extensions-adapters.ts';
@@ -57,7 +57,6 @@ async function liveBrowsers(connect: ReturnType<typeof bindCompanionConnection>,
 }
 
 const maySend = (input: unknown) => JSON.stringify(input) === JSON.stringify(redactData(input));
-const refused = { confirmed: false as const, result: { cancelled: true } };
 
 type BrowserConfirmation = Parameters<Confirm>[0];
 
@@ -71,15 +70,31 @@ function browserApprovalCard({ context, request }: BrowserConfirmation, browser:
     } }, details: [{ label: 'Operation', value: request.remoteName }] };
 }
 
+type Answer = { confirmed: boolean; refusal?: Parameters<ReportApprovalRefusal>[0]; stopped: boolean; changed: boolean };
+
+// A silent `false` from the chat card means the run ended: a decline or an expiry is always reported.
+function cancelReason({ confirmed, refusal, stopped, changed }: Answer): ApprovalCancelReason | undefined {
+  if (!confirmed) return refusal ?? 'stopped';
+  if (stopped) return 'stopped';
+  return changed ? 'browser-changed' : undefined;
+}
+
+function recordedDecision(reason: ApprovalCancelReason | undefined) {
+  if (!reason) return 'approved' as const;
+  return reason === 'declined' || reason === 'expired' ? reason : 'abandoned' as const;
+}
+
 async function askBrowserApproval(call: BrowserConfirmation, ask: AskChatApproval, rememberKey: () => string | undefined) {
   const { context } = call;
   context.onApprovalStateChange?.({ pending: true });
-  let decision: 'approved' | 'declined' | 'abandoned' = 'abandoned';
+  let decision: ReturnType<typeof recordedDecision> = 'abandoned';
   try {
     const browser = rememberKey();
-    const confirmed = await ask(browserApprovalCard(call, browser)) && !context.signal.aborted && rememberKey() === browser;
-    decision = confirmed ? 'approved' : 'declined';
-    return confirmed ? { confirmed: true as const } : refused;
+    let refusal: Answer['refusal'];
+    const confirmed = await ask({ ...browserApprovalCard(call, browser), refused: (why) => { refusal = why; } });
+    const reason = cancelReason({ confirmed, refusal, stopped: context.signal.aborted, changed: rememberKey() !== browser });
+    decision = recordedDecision(reason);
+    return reason ? cancelledApproval(reason) : { confirmed: true as const };
   } finally {
     context.onApprovalStateChange?.({ pending: false, decision });
   }
@@ -88,10 +103,11 @@ async function askBrowserApproval(call: BrowserConfirmation, ask: AskChatApprova
 export function confirmThroughChat(ask: AskChatApproval | undefined, rememberKey: () => string | undefined, permits: (name: string, args: unknown) => boolean, access?: BrowserAccess): Confirm {
   return async (call) => {
     const { context, request } = call;
-    if (context.signal.aborted || !maySend(request.arguments) || !permits(request.remoteName, request.arguments)) return refused;
+    if (context.signal.aborted) return cancelledApproval('stopped');
+    if (!maySend(request.arguments) || !permits(request.remoteName, request.arguments)) return cancelledApproval('not-allowed');
     // The catalog's dispatch guard still enforces operation and tab ownership.
     if (access === 'full' || access === 'read-only') return { confirmed: true };
-    if (!ask || access === 'none') return refused;
+    if (!ask || access === 'none') return cancelledApproval('not-allowed');
     return askBrowserApproval(call, ask, rememberKey);
   };
 }
