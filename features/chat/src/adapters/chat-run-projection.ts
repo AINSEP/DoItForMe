@@ -7,6 +7,7 @@ import { describeFailureCause } from './chat-failure-causes.ts';
 import type { RunEndPayload, RunProtocolEvent } from '@jini-ai/protocol';
 import { classifyAgentServiceFailure } from '@jini-ai/agent-runtime';
 import { terminalReasonNotice, translateRunAgentPayload } from '@jini-ai/chat/core/run-events';
+import { mergeAdjacentTextEvents } from '@jini-ai/chat/core';
 import { limitNotice } from '../core/limit-notice.js';
 import { failureCopy, nativeToolApprovalText } from '../core/run-failure-i18n.js';
 import type { ChatReplyEvent, ChatSurfaceEvent } from '@difm/contracts';
@@ -66,6 +67,11 @@ function forcedFailure({ forced, status, error, text, eventCount }: {
   forced: boolean; status?: Status; error: string; text: string; eventCount: number;
 }) {
   return forced && status === 'succeeded' && (Boolean(error) || (!text.trim() && eventCount === 0));
+}
+
+/** Usage and thinking are not an answer: a run that only thought or reported its cost has said nothing. */
+function answerCount(events: ChatReplyEvent[]) {
+  return events.filter((event) => event.kind !== 'usage' && event.kind !== 'thinking').length;
 }
 
 const codeNotices: ReadonlyMap<string, string> = new Map([
@@ -147,6 +153,12 @@ function limited(reply: Reply, { reason, push }: { reason?: string; push?: Publi
   return { ...reply, content: reply.content + text, events: [...reply.events, notice], ...(reason === 'output_limit' && { cutOff: label }) };
 }
 
+/** Thinking streams in small pieces. Save each stretch as one event, so secret masking sees a key split between two. */
+function joinThinking(reply: Reply): Reply {
+  // Joining only rebuilds text and thinking events, so every event is still a reply event.
+  return { ...reply, events: mergeAdjacentTextEvents({ events: reply.events }) as ChatReplyEvent[] };
+}
+
 function couldBeCredentialDirective(text: string) {
   const start = text.trimStart();
   return credentialCardDirective.startsWith(start) || start.startsWith(credentialCardDirective);
@@ -199,12 +211,11 @@ export function createChatRunProjection({ agentId, push, allowCredentialDirectiv
   };
   const finish = ({ status, forced = false, notice }: { status?: Status; forced?: boolean; notice?: string }): Reply => {
     const card = allowCredentialDirective && credentialReply({ held, events, status });
-    if (!card && forcedFailure({ forced, status, error: notice ?? failures.error(), text: content + held, eventCount: events.length })) status = 'failed';
+    if (!card && forcedFailure({ forced, status, error: notice ?? failures.error(), text: content + held, eventCount: answerCount(events) })) status = 'failed';
     const auth = signInRequired({ status, explicit: failures.explicitSignIn(), text: held });
     // Keep directives private even on failure, while still recording the terminal reason.
     if (status === 'failed') events.push(terminalFailure({ agentId, auth, notice: failures.notice(notice) }));
-    if (card) return card;
-    return limited(finalText({ content, held, auth, push, status, events }), { reason: endReason, push });
+    return joinThinking(card || limited(finalText({ content, held, auth, push, status, events }), { reason: endReason, push }));
   };
   const noteEnd = ({ reason }: Pick<RunEndPayload, 'reason'>) => { endReason = reason; };
   const noteDuration = (durationMs: number) => {
