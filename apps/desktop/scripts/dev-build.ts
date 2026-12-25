@@ -168,7 +168,7 @@ const steps = [
   }),
   buildStep({
     name: 'preload', inputs: () => appFiles('src/preload', 'src/contracts', 'package.json', 'tsconfig.preload.json', 'tsconfig.base.json', 'scripts/build-preload.ts'),
-    outputs: [dist('preload')], build: () => runScript('build-preload'),
+    outputs: [dist('preload')], dependencies: ['contracts'], build: () => runScript('build-preload'),
   }),
 ];
 
