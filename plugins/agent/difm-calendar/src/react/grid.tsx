@@ -18,7 +18,6 @@ const views = { month: 'dayGridMonth', week: 'timeGridWeek', day: 'timeGridDay',
 const names = { month: 'Month', week: 'Week', day: 'Day', list: 'List' } as const;
 type Translate = ReturnType<CalendarUi['useI18n']>['t'];
 
-
 function toFullCalendar(entry: CalendarEntry, writable: boolean): EventInput {
   return {
     id: entry.id, title: entry.title, start: entry.start, allDay: entry.allDay,
