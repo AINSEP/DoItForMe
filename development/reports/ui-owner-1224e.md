@@ -53,7 +53,7 @@ Grade incomplete. A type-level check flags additions and removals in the shared 
 
 4. Main already used a shared item, with an ID in every hint and no dismissal. The list now separates title and type, shows IDs only for duplicate titles on the current page, and uses shared outside and Escape dismissal. Escape restores focus. Paging and choosing passed in the task tests. The browser also verified paging and Escape. Grade B at all three widths in both themes. Checked the task run controls and file insertion panels for the same inline-picker pattern. Neither is a matching transient list. The task editor form was not visually checked.
 5. Main bound a plain source textarea directly to authored HTML. The shared formatter now indents the view, wraps long values and keeps inline and preformatted text. The format button and deck.format_html do not save. The source editor maps edits back to authored text and falls back to raw source when formatting exceeds its bounds. Grade B at all three widths in both themes. Opening and formatting left the revision unchanged in the browser. Tests cover raw text, inline spaces, no draft edit and the assistant command. Actual model invocation and a custom stylesheet that changes tag display were not checked.
-6. Reusing the plugin viewer for skills remains open. No narrow viewer check.
+6. Main opened installed skills in a Markdown-only dialog. Installed skills now use the package file viewer, with supporting files from the skill folder and no visible tree for one file. The existing plugin file command reads the same material. Grade B at all six width and theme combinations with fictional packages. File switching, wrapping, fullscreen and return from fullscreen all worked. Learned skill version history and a binary supporting file were not visually checked.
 7. The light-mode settings accent was visibly blue. Tidy-up icons, narrow Events and selected-button contrast were not visually checked.
 
 ## Belongs in Jini
@@ -61,9 +61,10 @@ Grade incomplete. A type-level check flags additions and removals in the shared 
 - A host needs a reliable supported-capabilities contract and a clear unavailable state with no inactive switch.
 - Add an output budget to the shared source formatter for deeply nested markup. The host currently limits candidates and falls back to raw source.
 - A host option to restrict the shared split control to assistant replies would avoid changing the user-message action row.
+- In fullscreen, the shared stage covers the viewer’s close control. The fullscreen control still returns to the closable view.
 
 ## Verification and remaining work
 
 Browser checks used synthetic data at 1440, 1000 and 700 px in light and dark. The pinned browser download returned 403, so the visual pass used the installed browser with Playwright.
 
-89 affected chat, contracts and desktop tests passed. All 107 task feature tests and 82 document feature and deck store tests passed. Quick checks ran Oxlint, tsrs and changed-file guards. Route parity classified 851 routes and actions with no errors. The translation guard passed.
+89 affected chat, contracts and desktop tests passed. All 107 task feature tests and 82 document feature and deck store tests passed. All 119 extension feature tests passed. Quick checks ran Oxlint, tsrs and changed-file guards. Route parity classified 851 routes and actions with no errors. The translation guard passed.
