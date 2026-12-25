@@ -72,11 +72,12 @@ export function bindApprovals({ actionItems, pendingChat, pendingLearning }: Pic
     const items: DashboardItem[] = pendingChat().map((pending) => ({ id: pending.cardId, title: safeText(pending.title, 240),
       kind: 'chat-approval', href: chatApprovalHref(pending) }));
     const chat = items.length;
+    const learning = pendingLearning?.() ?? { events: [], pendingCount: 0 };
+    // Ahead of Action Items, which run long enough to push every learned item past the limit.
+    items.push(...learning.events.map(learnedRow));
     const proposals = actionItems.enabled() ? actionItems.review.listPage({}) : { items: [], total: 0 };
     items.push(...proposals.items.map(({ id, title }): DashboardItem =>
       ({ id, title: safeText(title, 240), kind: 'action-item', href: actionItemHref(id) })));
-    const learning = pendingLearning?.() ?? { events: [], pendingCount: 0 };
-    items.push(...learning.events.map(learnedRow));
     const shown = items.slice(0, limit);
     return { count: chat + proposals.total + learning.pendingCount, chat, actionItems: proposals.total, learned: learning.pendingCount,
       items: actor === 'agent' ? shown.map(assistantDashboardItem) : shown };

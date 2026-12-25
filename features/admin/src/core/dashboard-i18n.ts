@@ -7,6 +7,7 @@ export const dashboardEs = {
   'Sign': 'Firmar',
   // New sentences are English only; Spanish shows the English.
   'Skill change': 'Skill change',
+  'Learned memory': 'Learned memory',
   'Showing {v1} of {v2}': 'Mostrando {v1} de {v2}',
   '{v1} things need you now': '{v1} cosas requieren tu atención ahora',
   'All caught up. Nothing needs you right now.': 'Todo al día. Nada requiere tu atención ahora.',

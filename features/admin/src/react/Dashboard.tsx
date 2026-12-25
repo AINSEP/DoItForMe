@@ -25,6 +25,7 @@ function RowMeta({ ui, item, time, day }: { item: DashboardItem; time: Intl.Date
   const { t } = useI18n();
   const parts: ReactNode[] = [];
   if (item.kind === 'calendar-event') parts.push(calendarTime(item, time, t));
+  if (item.kind === 'learned-memory') parts.push(t('Learned memory'));
   if (item.kind === 'learned-skill') parts.push(t('Skill change'));
   if (item.kind === 'task' && item.date) parts.push(<time key="d" dateTime={item.date}>{day.format(new Date(item.date))}</time>);
   if (readTaskLocation(item.href)?.inbox && item.status) parts.push(t(statusLabels[item.status]));
