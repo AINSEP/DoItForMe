@@ -16,7 +16,7 @@ async function mount(test: TestContext, hash: string) {
   const invoke = async ({ operation, input }: { operation?: string; name?: string; id?: string; input: FeedInput }) => {
     if (!('offset' in input)) return undefined;
     reads.push(input);
-    return { events: [entry], nextOffset: 30, pendingCount: 0, operation };
+    return { events: [entry, { ...entry, id: 'two', afterText: 'Prefers mornings' }], nextOffset: 30, pendingCount: 0, operation };
   };
   Object.assign(window, { difm: { commands: { invoke } } });
   Object.assign(globalThis, { React, window, document: window.document, location: window.location, HTMLElement: window.HTMLElement,
@@ -63,10 +63,33 @@ test('a tab change from the address resets paging and the open entry', async (co
   await page.press('Next');
   assert.equal(page.last().offset, 30);
   await act(async () => page.host.querySelector<HTMLButtonElement>('.difm-learning-row')!.click());
-  assert.ok(page.host.querySelector('.difm-learning-row[aria-pressed="true"]'));
+  assert.ok(page.host.querySelector('.difm-learning-row[aria-expanded="true"]'));
   await page.go('#/learning?tab=needs-review');
   assert.equal(page.last().offset, 0);
-  assert.equal(page.host.querySelector('.difm-learning-row[aria-pressed="true"]'), null);
+  assert.equal(page.host.querySelector('.difm-learning-row[aria-expanded="true"]'), null);
+});
+
+test('an entry unfolds under its own row, one at a time, and folds away again', async (context) => {
+  const page = await mount(context, '#/learning?tab=feed');
+  const rows = () => [...page.host.querySelectorAll<HTMLButtonElement>('.difm-learning-row')];
+  const press = async (button: HTMLButtonElement) => { await act(async () => button.click()); await page.settle(); };
+  const open = () => rows().map((row) => row.getAttribute('aria-expanded'));
+  const details = () => [...page.host.querySelectorAll('[aria-label="Learning details"]')];
+  await press(rows()[0]!);
+  assert.deepEqual(open(), ['true', 'false']);
+  const panel = page.window.document.getElementById(rows()[0]!.getAttribute('aria-controls')!)!;
+  assert.ok(panel.contains(details()[0]!), 'the details are the panel the row controls');
+  assert.ok(rows()[0]!.closest('li')!.contains(panel), 'the details sit in the same card as their row');
+  assert.equal(rows()[0]!.closest('li')!.textContent!.match(/Likes short answers/gu)!.length, 1, 'the text is not shown twice');
+  await press(rows()[1]!);
+  assert.deepEqual(open(), ['false', 'true']);
+  assert.equal(details().length, 1);
+  await press(rows()[1]!);
+  assert.deepEqual(open(), ['false', 'false']);
+  await press(rows()[0]!);
+  await page.press('Close details');
+  assert.equal(details().length, 0);
+  assert.equal(page.window.document.activeElement, rows()[0], 'closing returns to the row');
 });
 
 test('the tidy-up tab is a section the assistant can choose', () => {
