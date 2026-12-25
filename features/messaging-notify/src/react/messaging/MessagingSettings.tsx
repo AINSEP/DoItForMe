@@ -53,19 +53,18 @@ function CredentialDialog({ ui, channel, busy, error, run, close }: ConnectPorts
     input.value = '';
     void run({ action: 'connect', credential });
   };
-  const { WorkspaceDialog, VaultSecretInput } = ui;
+  const { DialogForm, WorkspaceDialog, VaultSecretInput } = ui;
   return <WorkspaceDialog title={t('{channel} API keys', { channel: pluginText(channel.name) })} onClose={close} pending={busy}>
-    <form className="difm-messaging-settings" onSubmit={submit}>
+    <DialogForm onSubmit={submit} actions={<>
+      <button className="difm-button" type="button" disabled={busy} onClick={close}>{t('Cancel')}</button>
+      <button className="difm-button is-primary" type="submit" disabled={busy}>{busy ? t('Connecting…') : t('Save and connect {accountLabel}', { accountLabel: channel.accountLabel })}</button>
+    </>}><div className="difm-messaging-settings">
       <p>{pluginText(channel.credentialInstructions)}</p>
       {channel.setupHelp && <ChannelSetupHelp {...channel.setupHelp} open={ui.openSetupLink} label={pluginText(channel.setupHelp.label)} />}
       <label htmlFor={`difm-${channel.id}-credential`}>{pluginText(channel.credentialLabel)}</label>
       <VaultSecretInput id={`difm-${channel.id}-credential`} ref={field} label={pluginText(channel.credentialLabel)} autoComplete="off" toggleLabels={{ show: t('Show secret value'), hide: t('Hide secret value') }} required maxLength={4096} disabled={busy} />
       {error && <p role="alert">{pluginText(error)}</p>}
-      <div className="difm-page-actions">
-        <button className="difm-button is-primary" type="submit" disabled={busy}>{busy ? t('Connecting…') : t('Save and connect {accountLabel}', { accountLabel: channel.accountLabel })}</button>
-        <button className="difm-button" type="button" disabled={busy} onClick={close}>{t('Cancel')}</button>
-      </div>
-    </form>
+    </div></DialogForm>
   </WorkspaceDialog>;
 }
 

@@ -57,7 +57,7 @@ function SkillReader({ ui, entry, document, close }: { ui: ExtensionUi; entry: E
   const t = ui.useT();
   const text = ui.usePluginText(entry.plugin.i18n);
   return <ui.WorkspaceDialog title={text(entry.skill.name)} size="large" onClose={close}>
-    <div className="difm-skill-reader">
+    <div className="difm-dialog-body difm-skill-reader">
       <p className="difm-skill-source">{t(copy.from, { plugin: text(entry.plugin.name), file: entry.skill.file })}</p>
       {document === undefined && <p role="status">{t('Reading file…')}</p>}
       {document === null && <p role="alert">{t(copy.unreadable)}</p>}

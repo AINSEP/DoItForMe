@@ -94,7 +94,6 @@ function SlideMarkupDialog({ ui, useMarkupPortHook = useMarkupPort, bridge, deck
       </AnnotationCanvas>
     </div>
     <div className="difm-slide-markup-dock" ref={setDock} />
-    <div className="difm-slide-actions"><button type="button" className="difm-button" onClick={onClose}>{t('Close')}</button></div>
   </SlideModal>;
 }
 

@@ -48,6 +48,8 @@
   padding: var(--overlay-padding);
   overflow-wrap: anywhere;
 }
+/* A body with no footer is a direct child of the dialog's two columns and spans both. */
+.difm-dialog > .difm-dialog-body { grid-column: 1 / -1; }
 .difm-dialog-footer, .difm-dialog > .jini-confirm-dialog-actions {
   display: flex;
   flex-wrap: wrap;
