@@ -13,7 +13,7 @@ const launcher = fileURLToPath(new URL('../../scripts/launch-dev.ts', import.met
 const fakePnpm = `
   import assert from 'node:assert/strict';
   import { spawn } from 'node:child_process';
-  assert.deepEqual(process.argv.slice(2), ['run', 'build:main']);
+  assert.deepEqual(process.argv.slice(2), ['run', 'build:dev']);
   const worker = spawn(process.execPath, ['--eval', 'setTimeout(() => {}, 20_000)'], { stdio: 'inherit' });
   worker.once('spawn', () => console.log('building ' + process.pid + ' ' + worker.pid));
   worker.once('exit', () => { process.exitCode = 1; });
