@@ -1,4 +1,4 @@
-import { watch } from 'node:fs';
+import { existsSync, watch } from 'node:fs';
 import path from 'node:path';
 import { onDevStop, type launchChild } from './dev-process.ts';
 
@@ -14,7 +14,7 @@ function mainSourceRoots(appRoot: string) {
   return [
     ...[...appDirectories, ...workspaceDirectories, path.join(appRoot, 'scripts')].map((root) => ({ root, recursive: true })),
     ...[appRoot, workspace].map((root) => ({ root, recursive: false })),
-  ];
+  ].filter(({ root }) => existsSync(root));
 }
 
 function watchMainSource({ root, recursive, changed, stop }: {
