@@ -30,8 +30,14 @@
 .difm-sidebar-scroll { position: relative; }
 
 /* How many learned items wait for review. */
-.difm-sidebar-scroll a.cms-item[data-count]::after { content: attr(data-count); margin-inline-start: auto; font-size: var(--text-sm, 0.875rem); color: var(--muted); }
-.cms-nav.is-rail .difm-sidebar-scroll a.cms-item[data-count]::after { display: none; }
+.cms-nav:not(.is-rail) .difm-sidebar-scroll a.cms-item[data-count] {
+  --difm-learning-count: attr(data-count);
+  padding-inline-end: calc(var(--jini-ui-sortable-menu-inset) + 24px + var(--space-1));
+}
+.cms-nav:not(.is-rail) .difm-sidebar-scroll a.cms-item[data-count] > span:not(.soon)::after {
+  content: ' ' var(--difm-learning-count);
+  color: var(--muted);
+}
 
 /* Each page is a one-row Jini nav; only the section around it should space the rows. */
 .difm-sidebar-scroll .jini-sortable-item > .cms-section { margin: 0; padding: 0; border: 0; }
