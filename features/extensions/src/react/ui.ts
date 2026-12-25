@@ -1,4 +1,4 @@
-import type { ComponentType, ComponentProps, ReactNode } from 'react';
+import type { ComponentType, ComponentProps, FormEvent, ReactNode } from 'react';
 import type { RemixIcon, SettingsDialogTab, useT, useI18n } from '@jini-ai/ui';
 import type { ConfirmDialogProps, SecretInput } from '@jini-ai/ui-kit/react';
 import type { useZipDrop } from '@jini-ai/admin/shell/components/InstallTabCard/use-zip-drop.hooks';
@@ -39,7 +39,8 @@ export interface ExtensionUi {
   ChannelSetupHelp: ComponentType<{ url: string; label: string }>;
   ConfirmDialog: ComponentType<ConfirmDialogProps>;
   WorkspaceConfirmation: ComponentType<Pick<ConfirmDialogProps, 'title' | 'body' | 'cancelLabel' | 'confirmLabel' | 'tone' | 'pending' | 'onCancel' | 'onConfirm'>>;
-  WorkspaceDialog: ComponentType<{ title: string; size?: 'small' | 'medium' | 'large' | 'wide'; onClose(): void; pending?: boolean; children: ReactNode }>;
+  WorkspaceDialog: ComponentType<{ title: string; size?: 'small' | 'medium' | 'large' | 'wide'; onClose(): void; pending?: boolean; closeLabel?: string; children: ReactNode }>;
+  DialogForm: ComponentType<{ children: ReactNode; actions: ReactNode; onSubmit(event: FormEvent<HTMLFormElement>): void }>;
   DialogX: ComponentType<{ onClose(): void }>;
   VaultSecretInput: ComponentType<Omit<ComponentProps<typeof SecretInput>, 'revealed' | 'onRevealedChange' | 'useSecretRevealHook'>>;
 }

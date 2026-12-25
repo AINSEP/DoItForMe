@@ -14,7 +14,7 @@ import { InlinePageTabs } from '../pages/InlinePageTabs.tsx';
 import { ChannelSetupHelp } from './messaging-notify.tsx';
 import { Glyph } from '../shared/IconButton.tsx';
 import { EmptyState, PageHeading } from '../shared/PageLayout.tsx';
-import { DialogX, WorkspaceDialog, WorkspaceConfirmation } from '../shared/WorkspaceDialog.tsx';
+import { DialogForm, DialogX, WorkspaceDialog, WorkspaceConfirmation } from '../shared/WorkspaceDialog.tsx';
 
 import { skillGroupActions } from './skill-groups.ts';
 
@@ -24,7 +24,7 @@ const ui: views.ExtensionUi = {
   ainsepStatus: () => invoke('browser.ainsep_status', {}),
   usePageTab, useFormats, useI18n, usePluginText, useT, useZipDrop,
   ChannelSetupHelp, DialogX, EmptyState, Glyph, InlinePageTabs, Markdown, PageHeading, TabBar, TabPanel,
-  ConfirmDialog, VaultSecretInput, WorkspaceConfirmation, WorkspaceDialog,
+  ConfirmDialog, VaultSecretInput, DialogForm, WorkspaceConfirmation, WorkspaceDialog,
   ToggleSwitch: ({ label, checked, disabled, onChange }) => <span title={label}>
     <Switch label="" checked={checked} disabled={disabled} agentHandle={false} attrs={{ 'aria-label': label }}
       onCheckedChange={({ checked }) => onChange(checked)} />
