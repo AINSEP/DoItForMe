@@ -81,6 +81,7 @@ type RendererCommands = {
   'navigation.forward': [Record<string, never>, unknown];
   'chat.saveReferences': Operation<ChatFilesBridge['saveReferences']>;
   'chat.answerChoice': [ChoiceAnswer, { delivered: true }];
+  'chat.fork': [{ conversationId: string; messageId: string }, { id: string }];
   'chat.usage': [{ conversationId?: string }, ChatUsage];
   'doc.import_files': [{ mode: 'create'; sources: string[] } | { mode: 'append'; sources: string[]; target: { id: string; node?: string; revision: number } }, unknown];
   'doc.insert_image': [{ local: { url: string } }, ImageUrlResult];
@@ -239,6 +240,7 @@ export const rendererCommandId = z.enum({
   'navigation.back': 'navigation.back',
   'navigation.forward': 'navigation.forward',
   'chat.saveReferences': 'chat.saveReferences',
+  'chat.fork': 'chat.fork',
   'chat.usage': 'chat.usage',
   'chat.answerChoice': 'chat.answerChoice',
   'deck.open': 'deck.open',

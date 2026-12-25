@@ -106,7 +106,7 @@ export async function createFixture(directory, label = 'fixture', { withCompanio
     await page.route('**/*', (route) => new URL(route.request().url()).origin === host.url ? route.continue() : route.abort());
     await page.goto(host.url);
     await page.getByRole('button', { name: 'Set up later', exact: true }).click({ timeout: 35_000 });
-    return { page, host, root, close, phoneTurn: (send, work) => runPhoneTurn({ host, root, send, work }), scheduleTurn: (work) => runScheduleTurn({ page, host, root, work }), taskTurn: (input, work) => runTaskTurn({ page, host, root, input, work }), turn: (work, context, says) => runTurn({ page, host, root, work, context, says }) };
+    return { page, host, root, close, phoneTurn: (send, work) => runPhoneTurn({ host, root, send, work }), scheduleTurn: (work) => runScheduleTurn({ page, host, root, work }), taskTurn: (input, work) => runTaskTurn({ page, host, root, input, work }), turn: (work, context, says, threadId) => runTurn({ page, host, root, work, context, says, threadId }) };
   } catch (error) {
     await captureFailure(page, directory, label + '-setup');
     await close();
@@ -114,12 +114,13 @@ export async function createFixture(directory, label = 'fixture', { withCompanio
   }
 }
 
-async function runTurn({ page, host, root, work, context = {}, says = '' }) {
+async function runTurn({ page, host, root, work, context = {}, says = '', threadId }) {
   const id = randomUUID();
   const dir = join(root, id);
   await mkdir(dir);
-  const finished = page.evaluate(async ({ id, context, says }) => {
-    const threadId = (await window.difm.chat.history.create()).id;
+  // A new chat, unless the test continues one it already has.
+  const finished = page.evaluate(async ({ id, context, says, existing }) => {
+    const threadId = existing ?? (await window.difm.chat.history.create()).id;
     const events = [];
     window.coverageApproval = undefined;
     const response = await window.difm.chat.agUiHttp({ signal: AbortSignal.timeout(65_000), input: {
@@ -161,7 +162,7 @@ async function runTurn({ page, host, root, work, context = {}, says = '' }) {
       const text = new DOMParser().parseFromString(resource.text, 'text/html').body.textContent;
       window.coverageApproval = { exchange, threadId, text };
     }
-  }, { id, context, says });
+  }, { id, context, says, existing: threadId });
   return connectTurn({ dir, root, host, work: (turn) => work({ ...turn, approve: (expected, decision) => approve(page, expected, decision) }), finished });
 }
 

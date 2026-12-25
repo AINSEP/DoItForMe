@@ -114,3 +114,46 @@ test('a turn names the folders the person added, as data for files.list', () => 
     priorAttachments: { prompt: '' }, approved: { prompt: '' }, referenceText: '', surfaceText: '' } as never, renderTurnHistory);
   assert.match(prompt, /files\.list and its path\): \["Harbor festival\/Maps"\]/u);
 });
+
+test('reports engine costs without inferring a charge from elapsed time', () => {
+  const elapsed = createChatRunProjection({ agentId: 'codex' });
+  elapsed.noteDuration(9800);
+  assert.deepEqual(elapsed.finish({ status: 'succeeded' }).events, [{ kind: 'usage', durationMs: 9800 }]);
+
+  const reported = createChatRunProjection({ agentId: 'claude' });
+  reported.accept({ kind: 'agent', payload: { type: 'usage', costUsd: 0.04, durationMs: 2200 } });
+  reported.noteDuration(9800);
+  assert.deepEqual(reported.finish({ status: 'succeeded' }).events, [{ kind: 'usage', costUsd: 0.04, durationMs: 2200 }]);
+});
+
+test('a forced run that only thought and reported usage failed, not answered with a blank reply', () => {
+  const run = createChatRunProjection({ agentId: 'codex' });
+  run.accept({ kind: 'agent', payload: { type: 'thinking_delta', delta: 'Considering.' } });
+  run.accept({ kind: 'agent', payload: { type: 'usage', costUsd: 0.04 } });
+  run.noteDuration(9800);
+  const reply = run.finish({ status: 'succeeded', forced: true });
+  assert.equal(reply.status, 'failed');
+  assert.deepEqual(reply.events.at(-1), { kind: 'status', code: 'run_terminal',
+    label: 'The assistant could not finish the reply. You can retry your message.' });
+});
+
+test('streamed thinking pieces are saved as one event, so a split key is whole again', () => {
+  const run = createChatRunProjection({ agentId: 'codex' });
+  for (const delta of ['The key is sk-', 'abc', 'def.']) run.accept({ kind: 'agent', payload: { type: 'thinking_delta', delta } });
+  assert.deepEqual(run.finish({ status: 'succeeded' }).events, [{ kind: 'thinking', text: 'The key is sk-abcdef.' }]);
+});
+
+test('thinking on either side of a surface card stays as two events in order', () => {
+  const run = createChatRunProjection({ agentId: 'codex' });
+  const think = (delta: string) => run.accept({ kind: 'agent', payload: { type: 'thinking_delta', delta } });
+  think('Before ');
+  think('the card.');
+  run.accept({ kind: 'agent', payload: { type: 'a2ui', message: { createSurface: { surfaceId: 'card' } } } as never });
+  think('After ');
+  think('the card.');
+  assert.deepEqual(run.finish({ status: 'succeeded' }).events, [
+    { kind: 'thinking', text: 'Before the card.' },
+    { kind: 'ext', name: 'a2ui', data: { createSurface: { surfaceId: 'card' } } },
+    { kind: 'thinking', text: 'After the card.' },
+  ]);
+});

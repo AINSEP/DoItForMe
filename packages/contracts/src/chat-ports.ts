@@ -41,7 +41,8 @@ export type ChatAgentPluginsEvent = { readonly kind: 'ext'; readonly name: 'agen
   readonly plugins: readonly { readonly id: string; readonly name: string }[];
 } };
 
-export type ChatReplyEvent = ChatSurfaceEvent | ChatAgentPluginsEvent | { readonly kind: 'status'; readonly code: 'run_terminal' | 'max_tool_turns' | 'output_limit'; readonly label: string };
+type ChatDisplayEvent = Extract<NonNullable<ChatMessage['events']>[number], { kind: 'usage' | 'thinking' }>;
+export type ChatReplyEvent = ChatDisplayEvent | ChatSurfaceEvent | ChatAgentPluginsEvent | { readonly kind: 'status'; readonly code: 'run_terminal' | 'max_tool_turns' | 'output_limit'; readonly label: string };
 
 export interface ConversationBridge {
   search?: (input: { query: string }) => Promise<ChatSearchHit[]>;

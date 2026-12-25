@@ -232,7 +232,7 @@ function DeckProperties({ ui, style, deck, write, bridge, content, controls }: {
   const { state, action, save } = controls;
   return <div className="difm-slide-properties">
     {style.open ? <DeckStylePanel ui={ui} deck={deck} onClose={style.close} write={write} /> : <>
-      <SlideInspector ui={ui} content={content} bridge={bridge} update={state.edit} disabled={action.pending} />
+      <SlideInspector key={state.slide.id} ui={ui} content={content} bridge={bridge} update={state.edit} disabled={action.pending} />
       <DraftActions ui={ui} state={state} action={action} save={() => void save()} />
     </>}
   </div>;

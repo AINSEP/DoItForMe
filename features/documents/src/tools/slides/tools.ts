@@ -13,6 +13,7 @@ import {
   isHtmlDeck, libraryAsset, slideContent, slideLayout, type DeckStyle, type SlideContent, type SlideDeck,
 } from '@difm/contracts';
 import { libraryRefs } from '@difm/contracts';
+import { formatSlideHtml } from '../../core/slide-html-display.js';
 import type { SlideAssets } from '../../core/slide-ports.js';
 import type { DeckStore } from '../../core/deck-store.js';
 import type { WorkspaceContext } from '@difm/contracts';
@@ -292,8 +293,22 @@ function registerDeckImport({ registry, store, presentations, report }: Ports & 
     } }));
 }
 
+function registerHtmlDisplay({ registry, store }: Ports & { registry: DesktopRegistry }) {
+  registry.register(command({ id: 'deck.format_html', risk: 'read',
+    input: deckGet.partial().extend({ slideId: z.uuid() }).strict(), output: z.strictObject({ html: z.string() }),
+    description: 'Format a saved slide’s HTML for reading.\nUse when: showing indented source or checking structure without editing the slide.\nDon\'t use when: saving an intentional source edit — use deck.update_slide.\nArguments: slideId from deck.get and optional deck id, defaulting to the active deck.\nReturns: html with display indentation where it fits within the source limit.\nSide effects: None (read-only).\nFails when: the deck or HTML slide is unavailable (INPUT).\nKeywords: format slide source, pretty-print slide HTML. Examples: "Show me the formatted HTML of this slide."',
+    apply: ({ id, slideId }, caller) => {
+      const deck = savedDeck(store, { id }, caller);
+      const content = deck.slides.find((slide) => slide.id === slideId)?.content;
+      if (content?.layout !== 'html') throw new CommandRefusal('INPUT', 'Choose an HTML slide.');
+      return { html: formatSlideHtml(content.html) };
+    },
+  }));
+}
+
 export function registerDeckCommands(ports: Ports & { registry: DesktopRegistry }) {
   registerDeckReads(ports);
+  registerHtmlDisplay(ports);
   registerDeckNavigation(ports);
   registerDeckExport(ports);
   registerDeckWrites(ports);

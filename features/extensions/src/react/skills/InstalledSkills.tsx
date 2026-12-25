@@ -1,14 +1,16 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { PackageFilesModal } from '@jini-ai/admin/screens/plugins/PackageFilesModal';
 import type { InstalledPackage } from '@difm/contracts';
 import { parseSkillDocument } from '../../core/skill-document.ts';
+import { PackageFileFrame, usePackageFile } from '../PackageInspector.tsx';
+import { useInspectorFocus } from '../inspector-focus.ts';
 import { useInstalledPackages } from '../PackageList.tsx';
 import type { PackageActions } from '../ui-actions.ts';
 import type { ExtensionUi } from '../ui.ts';
 import '../packages.css';
 
 // English only: the translator shows an untranslated key as its English copy.
-const copy = { search: 'Search skills', none: 'No skills match your search.', read: 'Read {name}', from: 'From {plugin} · {file}',
-  unreadable: 'Could not read this skill.' } as const;
+const copy = { search: 'Search skills', none: 'No skills match your search.', read: 'Read {name}' } as const;
 
 type Skill = InstalledPackage['skills'][number];
 type Entry = { key: string; skill: Skill; plugin: InstalledPackage };
@@ -53,20 +55,28 @@ function SkillCard({ ui, entry, description, open }: { ui: ExtensionUi; entry: E
   </li>;
 }
 
-function SkillReader({ ui, entry, document, close }: { ui: ExtensionUi; entry: Entry; document: SkillDocument | undefined; close: () => void }) {
+function skillFiles({ skill, plugin }: Entry) {
+  const folder = skill.file.slice(0, skill.file.lastIndexOf('/') + 1);
+  if (!folder || !skill.file.endsWith('/SKILL.md')) return [skill.file];
+  return [...new Set([skill.file, ...plugin.files.filter((file) => file.startsWith(folder))])];
+}
+
+function SkillReader({ ui, entry, bridge, close, usePackageFileHook = usePackageFile, useInspectorFocusHook = useInspectorFocus }: {
+  ui: ExtensionUi; entry: Entry; bridge: PackageActions; close: () => void;
+  usePackageFileHook?: typeof usePackageFile; useInspectorFocusHook?: typeof useInspectorFocus;
+}) {
   const t = ui.useT();
   const text = ui.usePluginText(entry.plugin.i18n);
-  return <ui.WorkspaceDialog title={text(entry.skill.name)} size="large" onClose={close}>
-    <div className="difm-dialog-body difm-skill-reader">
-      <p className="difm-skill-source">{t(copy.from, { plugin: text(entry.plugin.name), file: entry.skill.file })}</p>
-      {document === undefined && <p role="status">{t('Reading file…')}</p>}
-      {document === null && <p role="alert">{t(copy.unreadable)}</p>}
-      {document && <>
-        {document.description && <p className="difm-skill-description">{document.description}</p>}
-        <ui.Markdown>{document.body}</ui.Markdown>
-      </>}
-    </div>
-  </ui.WorkspaceDialog>;
+  const files = skillFiles(entry);
+  const wrapper = useInspectorFocusHook();
+  const { selected, setFile } = usePackageFileHook({ bridge, id: entry.plugin.id, files, initialFile: entry.skill.file });
+  return <PackageFileFrame wrapper={wrapper} singleFile={files.length === 1}>
+    <PackageFilesModal title={text(entry.skill.name)} subtitle={text(entry.plugin.name)} onClose={close}
+      files={files.map((relativePath) => ({ relativePath, content: null }))}
+      selectedFile={selected ? { relativePath: selected.file, content: selected.content,
+        unavailableReason: selected.content === null ? t(selected.unavailableReason ?? 'Could not read this skill.') : undefined } : null}
+      status={{ role: 'status', text: t('Reading file…') }} handlePrefix="installed-skill-file" t={t} onSelectFile={setFile} />
+  </PackageFileFrame>;
 }
 
 function matches(entry: Entry, description: string, words: readonly string[]) {
@@ -77,7 +87,7 @@ function matches(entry: Entry, description: string, words: readonly string[]) {
 /** What is beside the search box, and what sits between that row and the list. */
 type Frame = { toolbar: ReactNode; children?: ReactNode };
 
-function SkillGrid({ ui, entries, documents, toolbar, children }: { ui: ExtensionUi; entries: readonly Entry[]; documents: Documents } & Frame) {
+function SkillGrid({ ui, entries, documents, bridge, toolbar, children }: { ui: ExtensionUi; entries: readonly Entry[]; documents: Documents; bridge: PackageActions } & Frame) {
   const t = ui.useT();
   const [query, setQuery] = useState('');
   const [opened, setOpened] = useState('');
@@ -94,7 +104,7 @@ function SkillGrid({ ui, entries, documents, toolbar, children }: { ui: Extensio
     {shown.length ? <ul className="difm-skill-grid">{shown.map((entry) => <SkillCard key={entry.key} ui={ui} entry={entry}
       description={documents.get(entry.key)?.description ?? ''} open={() => setOpened(entry.key)} />)}</ul>
       : <p role="status">{t(copy.none)}</p>}
-    {reading && <SkillReader ui={ui} entry={reading} document={documents.get(reading.key)} close={() => setOpened('')} />}
+    {reading && <SkillReader key={reading.key} ui={ui} entry={reading} bridge={bridge} close={() => setOpened('')} />}
   </>;
 }
 
@@ -125,5 +135,5 @@ export function InstalledSkills({ ui, toolbar, children, useInstalledPackagesHoo
   if (!entries) return unlisted(<p role="status">{t('Loading skills…')}</p>);
   if (!entries.length) return unlisted(<div className="difm-card"><ui.EmptyState title={t('No skills from enabled plugins')}
     hint={t('Install and enable an agent plugin that contains skills.')} /></div>);
-  return <SkillGrid ui={ui} entries={entries} documents={documents} toolbar={toolbar}>{children}</SkillGrid>;
+  return <SkillGrid ui={ui} bridge={bridge} entries={entries} documents={documents} toolbar={toolbar}>{children}</SkillGrid>;
 }

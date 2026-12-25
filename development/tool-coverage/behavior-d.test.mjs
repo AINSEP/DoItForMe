@@ -231,6 +231,21 @@ test('An HTML deck saves shared style and returns the exact slide markup and not
     });
   });
 
+test('Slides formats a saved HTML slide for reading without editing it',
+  ['deck.format_html'], () => fixture.turn(async (turn) => {
+    const { invoke, get } = tools(turn);
+    const html = '<main><h1>Tide table</h1><ul><li>06:10</li><li>18:40</li></ul></main>';
+    const deck = await invoke('deck.create', { title: 'Tide times', slides: [{ layout: 'html', title: 'Tide table', html }] });
+    const [slideId] = ids(deck.slides);
+    const saved = () => ({ ...row('SELECT * FROM office_slide_decks WHERE id = ?', deck.id) });
+    const before = saved();
+    assert.deepEqual(await get('deck.format_html', { id: deck.id, slideId }), {
+      html: '<main>\n  <h1>Tide table</h1>\n  <ul>\n    <li>06:10</li>\n    <li>18:40</li>\n  </ul>\n</main>',
+    });
+    assert.deepEqual(saved(), before);
+    assert.equal((await get('deck.get', { id: deck.id, slideId })).slide.content.html, html);
+  }));
+
 // Observe the application's real approval card without replacing any tool or
 // command handler. Submit the browser bridge decision the card itself exposes.
 async function observeApprovalCards() {
