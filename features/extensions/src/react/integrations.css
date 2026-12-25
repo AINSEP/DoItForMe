@@ -83,3 +83,18 @@
 .difm-mcp-form textarea { resize: vertical; font-family: var(--font-mono); }
 .difm-mcp-form :is(input, select, textarea):focus-visible, .difm-mcp-grant select:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: 1px; }
 .difm-mcp-grant select { flex: 0 0 auto; max-width: 100%; }
+
+/* The add window is the app's dialog; drop the box the package draws for a dialog of its own. */
+.difm-dialog-body.jini-connectors-dialog { width: auto; max-height: none; border: 0; border-radius: 0; background: transparent; }
+.difm-dialog-body.jini-connectors-dialog { padding: var(--overlay-padding); }
+/* Search has the whole row, with room above and below it. */
+.difm-dialog-body.jini-connectors-dialog input[type='search'] { display: block; width: 100%; margin-block: 0 var(--space-4); }
+.difm-dialog-body.jini-connectors-dialog :is(.jini-connectors-grid + button, .jini-connectors-page__url) { margin-block-start: var(--space-4); }
+
+/* Connector cards: white on a light page, the raised surface on a dark one, yellow for hover, focus and added. */
+.difm-page-connectors .jini-connectors-card { background: var(--surface); border-color: var(--border-strong); }
+:root[data-theme='dark'] .difm-page-connectors .jini-connectors-card { background: var(--surface-2); }
+.difm-page-connectors .jini-connectors-card:is(:hover, :focus-within, [data-state='connected'], [data-state='disabled']),
+:root[data-theme='dark'] .difm-page-connectors .jini-connectors-card:is(:hover, :focus-within, [data-state='connected'], [data-state='disabled']) {
+  border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent);
+}

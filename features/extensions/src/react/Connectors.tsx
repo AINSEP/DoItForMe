@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { ConnectorsPage } from '@jini-ai/connectors/react';
 import type { ConnectorCatalogPort, ConnectorListing, ConnectorsCopy } from '@jini-ai/connectors/ports';
-import { Dialog, Switch } from '@jini-ai/ui-kit/react';
+import type { ConnectorsKit } from '@jini-ai/connectors/react';
+import { Switch } from '@jini-ai/ui-kit/react';
 import { createConnectorPorts } from './connector-ports.ts';
 import { ExternalMcpPanel } from './ExternalMcpPanel.tsx';
 import type { IntegrationActions } from './ui-actions.ts';
@@ -64,6 +65,15 @@ function useRemoveQuestion() {
   return { question, confirmRemove };
 }
 
+/** The package's window closes with a word; this one is the app's own, so it closes with an X like the rest. */
+function connectorDialog(WorkspaceDialog: ExtensionUi['WorkspaceDialog']): ConnectorsKit['Dialog'] {
+  return function ConnectorDialog({ title, closeLabel, className, pending, onClose, children }) {
+    return <WorkspaceDialog title={title} closeLabel={closeLabel} size="large" pending={pending} onClose={onClose}>
+      <div className={`difm-dialog-body ${className}`}>{children}</div>
+    </WorkspaceDialog>;
+  };
+}
+
 function AddConnector({ ui, useConnectorPortsHook = useConnectorPorts, useRemoveQuestionHook = useRemoveQuestion, useCuratedHook = useCurated }: {
   ui: ExtensionUi; useConnectorPortsHook?: typeof useConnectorPorts; useRemoveQuestionHook?: typeof useRemoveQuestion;
   useCuratedHook?: typeof useCurated;
@@ -73,6 +83,8 @@ function AddConnector({ ui, useConnectorPortsHook = useConnectorPorts, useRemove
   const { question, confirmRemove } = useRemoveQuestionHook();
   const ports = useConnectorPortsHook({ bridge: ui.readBridge()?.mcp, report: setProblem, confirmRemove });
   const curated = useCuratedHook(ports?.catalog);
+  // A new component on every render would remount the open window and lose what was typed in it.
+  const Dialog = useMemo(() => connectorDialog(ui.WorkspaceDialog), [ui.WorkspaceDialog]);
   if (!ports) return <div className="difm-card"><ui.EmptyState title={t('Open Do It For Me in the desktop app to manage MCP servers')} /></div>;
   return <>
     {problem && <p className="difm-connectors-problem" role="alert">{t(problem)}</p>}
