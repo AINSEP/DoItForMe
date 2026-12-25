@@ -22,6 +22,8 @@
 }
 /* Yellow is the app's own brighter paper rather than a tint. */
 :is(.jini-office-sticky-card, .jini-office-sticky-window)[data-color='yellow'] { --difm-sticky-paper: var(--difm-sticky-yellow); }
+/* The app highlights selected text in this paper's own yellow, so here it is inked the other way round. */
+:is(.jini-office-sticky-card, .jini-office-sticky-window)[data-color='yellow'] ::selection { background: var(--difm-sticky-yellow-ink); color: var(--difm-sticky-yellow); }
 /* Full-strength yellow needs dark ink in both themes, for every control on the paper. */
 :is(.jini-office-sticky-card, .jini-office-sticky-window)[data-color='yellow'] {
   --jini-office-stickies-card-ink: var(--difm-sticky-yellow-ink);
