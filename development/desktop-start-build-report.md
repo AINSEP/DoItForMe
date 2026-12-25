@@ -23,23 +23,41 @@ Times are wall-clock seconds. Totals sum the listed commands and exclude outer p
 
 ## Development build after the change
 
-| Scenario | Before (s) | After (s) | What ran after |
+Main and this branch, timed in alternation on one Linux machine (4 cores, 15 GB) with Node 24.
+Each value is the median of three rounds in seconds, with the range in brackets, including the outer pnpm invocation.
+Main runs `build:main`, which is what its launcher runs. The branch runs `build:dev`. This machine differs from the baseline one above, so compare within this table.
+
+| Scenario | Main (s) | Branch (s) | What the branch ran |
 | --- | ---: | ---: | --- |
-| Clean / forced | 100.123 | 132.889 | All development steps |
-| Nothing changed | 47.404 | 1.036 | Cache validation |
-| One desktop main file edited | 49.242 | 11.571 | Desktop main compilation |
+| Clean | 58.5 (55.0–64.8) | 45.1 (43.9–53.0) | All steps |
+| Nothing changed | 26.5 (23.3–27.0) | 0.7 (0.6–0.7) | Cache validation |
+| One desktop main file edited | 24.3 (22.7–27.4) | 6.7 (6.6–6.8) | Desktop main |
+| One contracts file edited, same types | 25.5 (25.4–27.0) | 9.1 (8.8–9.8) | Reference projects, agent plugins, desktop main, preload |
+| One contracts file, exported type added | 55.5 (50.0–63.0) | 40.0 (33.6–43.4) | Same as above |
+| One feature core file edited | 26.3 (25.4–31.1) | 10.6 (9.0–12.2) | Same as above |
 
-The after values include the outer pnpm invocation. The forced build runs each package and reference project independently, which costs more on a cold build than the baseline's parallel package build and single TypeScript reference process.
+No scenario is slower than main.
 
-The desktop launcher uses the same runner for startup and main-process restarts. Each step records a source and configuration fingerprint, the upstream build fingerprints, and its emitted files. Changed compiler and bundle steps clean the outputs they own before rebuilding. The cache is ignored by Git and updates after a successful build with stable inputs and outputs. Set `DIFM_DESKTOP_FRESH=1` when launching to force the initial build.
+## How it works
 
-Both the development and clean release paths still emit the workspace packages. The second set of five identical package builds was removed from `prebuild:main`. CI, packaging and web builds use their existing build paths.
+The six other packages each have a cached step. The TypeScript reference projects are one step running `tsc -b tsconfig.workspaces.json` followed by the feature asset copy, so TypeScript skips dependents whose declarations did not change. Independent steps run up to three at a time.
+
+`tsc -b` does not look at its own outputs, so before each run the step removes files in `dist` that no current source or asset produces, and drops the build info of any project with a missing or altered output. A compile that was killed leaves no output manifest, so the next one trusts nothing. Desktop main, agent plugins and preload rebuild when the packages they use do.
+
+Saving a file restarts Electron only if the main process or a bundle it loads can use it. Interface folders, tests and ordinary documentation do not.
+
+The launcher uses the same runner for startup and restarts. Set `DIFM_DESKTOP_FRESH=1` to force the initial build. CI, packaging and web builds use their existing build paths. `prebuild:main` no longer builds five packages a second time.
 
 ## Verification
 
-- Checked latest main before each part. The timing report, incremental runner, runner tests, and inline Learning count were all missing.
-- The Linux build completed in all three timing scenarios. The unchanged run skipped all steps and the edit rebuilt desktop main only.
-- `pnpm run check:quick` passed before the baseline, runner, tests and sidebar pushes. The new unit tests cover source and asset changes, metadata, Node version, upstream dependencies, missing files, failed and interrupted builds, deletion cleanup and forced builds. Full checks run on GitHub.
+- A clean development build and a clean main build of the same sources produced identical paths and bytes for 4,280 files, excluding TypeScript build info and the renderer.
+- In the real tree, deleting a built feature file restored it, and adding then removing a contracts source left no emitted JavaScript behind.
+- Unit tests run a real two-project `tsc -b` for deleted and renamed sources and assets, missing and altered outputs, type errors and an interrupted compile. A table test covers which paths restart Electron, including Windows separators.
+- Native Electron startup, live restarts, and macOS and Windows packaging were not exercised.
+
+## Limits
+
 - The fingerprints assume installed third-party dependencies match the lockfile. Edits directly inside `node_modules` with the same lockfile, or concurrent release and development builds writing to the same output directories, are outside the cache's coordination.
+- Any file in a reference project, including a test or an interface file, reruns that step and its dependents at the next build, though it no longer restarts the app.
 
 Jini check: n/a
