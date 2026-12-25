@@ -188,6 +188,37 @@ test('The live chat returns its user message, search link and only its granted r
     assert.notEqual(decoy.id, note.id);
   }));
 
+test('Chat forks at the chosen reply and leaves the original chat as it was',
+  ['chat.fork'], async () => {
+    // A finished reply first. The synthetic engine answers this one by itself, as it does a message typed in the page.
+    const source = await browser(async () => {
+      const threadId = (await window.difm.chat.history.create()).id;
+      const response = await window.difm.chat.agUiHttp({ signal: AbortSignal.timeout(30_000), input: {
+        threadId, runId: crypto.randomUUID(), state: null, tools: [], context: [], forwardedProps: { agentId: 'claude' },
+        messages: [{ id: crypto.randomUUID(), role: 'user', content: 'tool-coverage next question' }],
+      } });
+      await response.text();
+      return threadId;
+    });
+    // The reply that is still running is left out, because it changes while the test reads it.
+    const settled = () => db(`SELECT id, role, content FROM ai_chat_messages WHERE conversation_id=?
+      AND coalesce(run_status, '') NOT IN ('queued', 'running') ORDER BY position`, [source], 'all', 'chats.db');
+    await fixture.turn(async (turn) => {
+      const { act, read } = commands(turn);
+      const before = settled();
+      assert.deepEqual(before.map(({ role }) => role), ['user', 'assistant', 'user']);
+      const reply = (await read('chat.history', { conversationId: source })).find(({ role }) => role === 'assistant');
+      assert.equal(reply.content, 'Only the new question is answered.');
+      const { id } = await act('chat.fork', { conversationId: source, messageId: reply.id });
+      assert.notEqual(id, source);
+      const copied = db('SELECT id, role, content FROM ai_chat_messages WHERE conversation_id=? ORDER BY position', [id], 'all', 'chats.db');
+      const text = (messages) => messages.map(({ role, content }) => ({ role, content }));
+      assert.deepEqual(text(copied), text(before.slice(0, 2)));
+      assert.ok(copied.every((copy) => before.every((message) => message.id !== copy.id)));
+      assert.deepEqual(settled(), before);
+    }, {}, '', source);
+  });
+
 test('Chat usage counts finished replies and agrees between its periods',
   ['chat.usage'], () => fixture.turn(async (turn) => {
     const { act, read } = commands(turn);
