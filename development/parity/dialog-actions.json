@@ -160,6 +160,13 @@
         "integration.remove"
       ]
     },
+    "dialog features/extensions/src/react/Connectors.tsx#connectorDialog": {
+      "reason": "transport",
+      "note": "Shared dialog frame; the components that use it are listed with their own actions."
+    },
+    "dialog features/extensions/src/react/McpTools.tsx#ToolDetails": {
+      "tools": ["list_external_mcp_tools"]
+    },
     "dialog features/extensions/src/react/ExternalMcpPanel.tsx#RemoveMcpSource": {
       "tools": [
         "integration.remove"

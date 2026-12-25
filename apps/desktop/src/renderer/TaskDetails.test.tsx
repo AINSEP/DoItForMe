@@ -60,7 +60,7 @@ function testUi(deleted: string[], readDetail: () => TaskDetail, goal?: null): T
   return ui as unknown as TaskUi;
 }
 
-async function mountTask(test: TestContext, goal?: null, shownType = type) {
+async function mountTask(test: TestContext, goal?: null, shownType = type, shown = detail) {
   const { window } = new JSDOM('<main></main>', { url: 'http://localhost' });
   const { document } = window;
   const globals = { React, window, document, HTMLElement: window.HTMLElement,
@@ -83,11 +83,11 @@ async function mountTask(test: TestContext, goal?: null, shownType = type) {
     },
   };
   const deleted: string[] = [];
-  let details = detail;
+  let details = shown;
   const ui = testUi(deleted, () => details, goal);
   await act(async () => root.render(<TasksPage ui={ui} bridge={bridge as TasksBridge} types={[shownType]} inbox={false} typeId={undefined} />));
   const refresh = (state: AttemptState) => act(async () => {
-    details = { ...detail, execution: {
+    details = { ...shown, execution: {
       attempt: { id, attemptId: 'attempt', state, engine: 'codex', runId: null, revision: date, at: 0 },
       receipts: [], review: null,
     } };
@@ -142,4 +142,23 @@ it('uses the whole page for an empty to-do, with a way in to write its notes', a
   await click(add);
   const field = document.querySelector('dialog textarea[name="field-notes"]');
   assert.ok(field?.hasAttribute('data-jini-autofocus'), 'The editor opens at the notes');
+});
+
+it('heads a new to-do with back, its title and the actions, with no type or status label', async (test) => {
+  const { document } = await mountTask(test, null);
+  const header = document.querySelector('.difm-task-detail header');
+  assert.equal(header?.querySelector('h2')?.textContent, 'Test task');
+  assert.equal(header?.querySelector('.difm-task-status'), null);
+  assert.equal(document.querySelector('.difm-task-type'), null);
+  assert.deepEqual([...header?.querySelectorAll('button') ?? []].map(({ textContent }) => textContent),
+    ['Back to tasks', 'Set a goal', 'Edit task', 'Move to Trash']);
+  assert.equal(document.querySelector('.difm-task-metadata')?.textContent, '');
+});
+
+it('names a later status after the title, and a task type other than the to-do with the facts', async (test) => {
+  const done: TaskDetail = { ...detail, task: { ...detail.task, status: 'done', typeId: 'job' } };
+  const { document } = await mountTask(test, null, { ...type, id: 'job', name: 'Job application' }, done);
+  assert.equal(document.querySelector('.difm-task-title .difm-task-status')?.textContent, 'Done');
+  assert.equal(document.querySelector('.difm-task-title h2')?.textContent, 'Test task');
+  assert.equal(document.querySelector('.difm-task-metadata')?.textContent, 'TypeJob application');
 });

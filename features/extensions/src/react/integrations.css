@@ -30,30 +30,73 @@
   justify-self: start;
 }
 
-.difm-mcp-actions,
-.difm-mcp-grant {
+.difm-mcp-actions {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
+  justify-content: flex-end;
   gap: var(--space-2);
+  margin-inline-start: auto;
 }
 
+.difm-mcp-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
+.difm-mcp-head > div:first-child { flex: 1 1 16rem; min-width: 0; display: grid; gap: var(--space-1); }
+.difm-mcp-head > .difm-mcp-failure { flex-basis: 100%; }
+.difm-mcp-state { color: var(--fg); font-weight: var(--weight-medium); }
+
+.difm-mcp-tools { display: grid; gap: var(--space-2); }
+.difm-mcp-tools-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.difm-mcp-tools-head input { flex: 0 1 18rem; min-width: 0; }
+.difm-mcp-tools ul { margin: 0; padding: 0; list-style: none; }
+
+/* Name and summary, the full-text button, then the access select; the last two keep to the right edge. */
 .difm-mcp-grant {
-  justify-content: space-between;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
   border-top: 1px solid var(--border);
-  padding-top: var(--space-2-5);
+  padding-block: var(--space-2);
+}
+.difm-mcp-tool { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
+.difm-mcp-tool small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.difm-mcp-source h3 { overflow-wrap: anywhere; }
+
+.difm-mcp-description { display: grid; gap: var(--space-3); align-content: start; }
+.difm-mcp-description :is(p, figure) { margin: 0; white-space: pre-wrap; }
+.difm-mcp-description figure { display: grid; gap: var(--space-1); }
+.difm-mcp-description figcaption { color: var(--muted); font-size: var(--text-sm); font-weight: var(--weight-semibold); }
+.difm-mcp-description pre {
+  margin: 0; padding: var(--space-3); overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere;
+  border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface-2); font-size: var(--text-sm);
 }
 
-.difm-mcp-grant > span { flex: 1 1 12rem; min-width: 0; }
-.difm-mcp-grant > span, .difm-mcp-source h3 { overflow-wrap: anywhere; }
-.difm-mcp-grant small {
-  display: block;
-}
+/* The secret and its Save button share a row, sized to what they hold. */
+.difm-mcp-credential { display: flex; flex-wrap: wrap; align-items: flex-end; }
+.difm-mcp-form.difm-mcp-credential label { flex: 0 1 20rem; min-width: 0; }
 
 .difm-mcp-retry { justify-self: start; }
 .difm-mcp-source { padding: var(--space-5); }
-.difm-mcp-source p, .difm-mcp-form p, .difm-mcp-grant small { color: var(--muted); font-size: var(--text-sm); }
+.difm-mcp-source p, .difm-mcp-form p, .difm-mcp-tool small { color: var(--muted); font-size: var(--text-sm); }
 .difm-mcp-form :is(input, select, textarea) { width: 100%; }
 .difm-mcp-form textarea { resize: vertical; font-family: var(--font-mono); }
 .difm-mcp-form :is(input, select, textarea):focus-visible, .difm-mcp-grant select:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: 1px; }
-.difm-mcp-grant select { max-width: 100%; }
+.difm-mcp-grant select { flex: 0 0 auto; max-width: 100%; }
+
+/* The add window is the app's dialog; drop the box the package draws for a dialog of its own. */
+.difm-dialog-body.jini-connectors-dialog { width: auto; max-height: none; border: 0; border-radius: 0; background: transparent; }
+.difm-dialog-body.jini-connectors-dialog { padding: var(--overlay-padding); }
+/* The package pads and outlines every button on its page, which pushes the window's X off centre. */
+.difm-page-connectors .difm-dialog > .difm-dialog-icon-close { padding: 0; border: 0; }
+/* Search has the whole row, with room above and below it. */
+.difm-dialog-body.jini-connectors-dialog input[type='search'] { display: block; width: 100%; margin-block: 0 var(--space-4); }
+.difm-dialog-body.jini-connectors-dialog :is(.jini-connectors-grid + button, .jini-connectors-page__url) { margin-block-start: var(--space-4); }
+
+/* Connector cards: white on a light page, the raised surface on a dark one, yellow for hover, focus and added. */
+.difm-page-connectors .jini-connectors-card { background: var(--surface); border-color: var(--border-strong); }
+:root[data-theme='dark'] .difm-page-connectors .jini-connectors-card { background: var(--surface-2); }
+.difm-page-connectors .jini-connectors-card:is(:hover, :focus-within, [data-state='connected'], [data-state='disabled']),
+:root[data-theme='dark'] .difm-page-connectors .jini-connectors-card:is(:hover, :focus-within, [data-state='connected'], [data-state='disabled']) {
+  border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent);
+}

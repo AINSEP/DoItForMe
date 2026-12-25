@@ -58,12 +58,12 @@ function GroupEditor({ ui, group, inventory, save, close, useMutation }: {
   const toggle = (key: string) => setMembers((keys) => keys.includes(key) ? keys.filter((member) => member !== key) : [...keys, key]);
   const submit = (event: FormEvent) => { event.preventDefault(); run(() => save({ id: group?.id, expectedRevision: group?.revision, name, members })); };
   return <ui.WorkspaceDialog title={t(group ? text.edit : text.add)} onClose={close} pending={busy}>
-    <form onSubmit={submit} className="difm-skill-group-editor">
-      <label>{t(text.name)}<input value={name} maxLength={60} required onChange={(event) => setName(event.target.value)} /></label>
+    <ui.DialogForm onSubmit={submit} actions={
+      <button className="difm-button is-primary" type="submit" disabled={busy || !name.trim() || !members.length || members.length > 12}>{t('Save')}</button>}>
+      <div className="difm-skill-group-editor"><label>{t(text.name)}<input value={name} maxLength={60} required onChange={(event) => setName(event.target.value)} /></label>
       <MemberFields ui={ui} inventory={inventory} selected={members} toggle={toggle} />
-      {error && <p role="alert">{t(error)}</p>}
-      <button className="difm-button is-primary" type="submit" disabled={busy || !name.trim() || !members.length || members.length > 12}>{t('Save')}</button>
-    </form>
+      {error && <p role="alert">{t(error)}</p>}</div>
+    </ui.DialogForm>
   </ui.WorkspaceDialog>;
 }
 

@@ -111,10 +111,14 @@ function AddNotes({ ui, label, disabled, onClick }: { ui: TaskUi; label: string;
   </button>;
 }
 
+/** The plain to-do is what a task is unless it says otherwise, so only another type is worth naming. */
+const plainTaskType = 'to-do';
+
 function TaskMetadata({ ui, task, type, source }: { task: Task; type: ListedTaskType; source?: EventTaskSource } & { ui: TaskUi }) {
   const { TaskFieldValue, usePluginText } = ui;
   const t = usePluginText(type.i18n);
   return <dl className="difm-task-metadata">
+    {task.typeId !== plainTaskType && <div><dt>{t('Type')}</dt><dd>{t(type.name)}</dd></div>}
     {type.fields.map(({ key, label, multiline }) => !multiline && task.fields[key] && <div key={key}><dt>{t(label)}</dt><dd><TaskFieldValue field={key} value={task.fields[key]} /></dd></div>)}
     {task.sourceUrl && <div><dt>{t('Source URL')}</dt><dd>{task.sourceUrl}</dd></div>}
     {task.reason && <div><dt>{t(source ? eventLinkTaskCopy.details : 'Reason')}</dt><dd>{task.reason}</dd></div>}
@@ -158,10 +162,13 @@ function TaskBody({ ui, detail, type, bridge, library, chat, onWrite }: BodyProp
   const { RecordBacklinks, TaskFiles } = ui;
   const { id } = detail.task;
   const running = detail.execution?.attempt?.state === 'running';
+  // A wide card gives what the task is linked to a third column of its own.
   return <div className="difm-task-columns">
     <div className="difm-task-side">
-      <TaskRunControls ui={ui} detail={detail} type={type} chat={chat} />
-      <TaskMetadata ui={ui} task={detail.task} type={type} source={detail.eventSource} />
+      <div className="difm-task-facts">
+        <TaskRunControls ui={ui} detail={detail} type={type} chat={chat} />
+        <TaskMetadata ui={ui} task={detail.task} type={type} source={detail.eventSource} />
+      </div>
       <div className="difm-task-info">
         <TaskDetailDependencies ui={ui} bridge={bridge} task={detail.task} locked={running} />
         {library && <TaskFiles library={library} taskId={id} />}
@@ -178,25 +185,33 @@ function TaskBody({ ui, detail, type, bridge, library, chat, onWrite }: BodyProp
   </div>;
 }
 
+/** Back, the title and the page's actions in one row. A status is named only once it has moved on from the start. */
+function TaskHeader({ ui, detail, type, back, children }: { ui: TaskUi; detail: TaskDetail; type: ListedTaskType; back: ReactNode; children: ReactNode }) {
+  const t = ui.usePluginText(type.i18n);
+  const { title, status } = detail.task;
+  return <header className="difm-task-bar">{back}
+    <div className="difm-task-title"><h2>{title}</h2>
+      {status !== 'new' && <span className="difm-task-status" data-status={status}>{t(displayStatus({ status, type }))}</span>}
+    </div>
+    <div className="difm-page-actions difm-task-bar-actions">{children}</div>
+  </header>;
+}
+
 function TaskPage({ ui, detail, type, bridge, library, chat, back, onClose, useGoals }: BodyProps & { back: ReactNode; onClose: () => void; useGoals: typeof useGoalSlots }) {
-  const { IconButton, agentControl, pageEntity, usePluginText, useT } = ui;
+  const { IconButton, agentControl, pageEntity, useT } = ui;
   const t = useT();
-  const typeText = usePluginText(type.i18n);
   // The field to open the editor at, or the whole task when empty.
   const [editing, setEditing] = useState<string>();
-  const { id, title, updatedAt, status } = detail.task;
+  const { id, title, updatedAt } = detail.task;
   const goal = useGoals({ ui, bridge, taskId: id });
   const running = detail.execution?.attempt?.state === 'running';
   return <section className="difm-card difm-task-section difm-task-detail" {...pageEntity({
     kind: 'task', id, title, revision: updatedAt,
   }, true)}>
-    <div className="difm-task-bar">{back}<div className="difm-page-actions difm-task-bar-actions">{goal.action}
+    <TaskHeader ui={ui} detail={detail} type={type} back={back}>{goal.action}
       <IconButton className="difm-icon-button" label={t('Edit task')} {...agentControl('task-edit', t('Edit task'))} icon="edit-line" disabled={running} onClick={() => setEditing('')} />
       <TaskRemoval ui={ui} detail={detail} onClose={onClose} />
-    </div></div>
-    <header className="difm-task-title"><p className="difm-task-type">{typeText(type.name)}</p><h2>{title}</h2>
-      <span className="difm-task-status" data-status={status}>{typeText(displayStatus({ status, type }))}</span>
-    </header>
+    </TaskHeader>
     {goal.panel}
     <TaskBody ui={ui} detail={detail} type={type} bridge={bridge} library={library} chat={chat} onWrite={setEditing} />
     {editing !== undefined && <TaskEditor ui={ui} bridge={bridge} task={detail.task} types={[type]} focusField={editing || undefined}

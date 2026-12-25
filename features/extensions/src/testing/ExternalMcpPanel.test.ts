@@ -25,8 +25,14 @@ async function mount(test: TestContext) {
   return { ExternalMcpPanel, document, root };
 }
 
+const translate = (key: string, values: Record<string, unknown> = {}) => key.replace(/\{(\w+)\}/gu, (_, name: string) => String(values[name]));
 const ui = {
-  useT: () => (key: string) => key,
+  useT: () => translate,
+  useFormats: () => ({ t: translate, date: () => 'today' }),
+  readBridge: () => undefined,
+  Glyph: () => null,
+  WorkspaceDialog: ({ title, children }: { title: string; children: React.ReactNode }) => React.createElement('dialog', { open: true, 'aria-label': title }, children),
+  ConfirmDialog: () => null,
   EmptyState: ({ title }: { title: string }) => React.createElement('p', null, title),
 } as unknown as ExtensionUi;
 
@@ -83,3 +89,44 @@ for (const text of ['["unclosed"', '["a", 2]', '[not json]']) {
     assert.equal(alert, 'Enter one argument per line, or a JSON array of strings.');
   });
 }
+
+const hostile = 'Deletes <img src=x onerror=alert(1)> things. More follows.\n\n<example>\n<script>steal()</script>\n</example>';
+
+async function showSource(test: TestContext, count: number) {
+  const { ExternalMcpPanel, document, root } = await mount(test);
+  const tools = Array.from({ length: count }, (_, index) => ({ name: `tool_${index}`, description: index ? 'Short.' : hostile,
+    readEligible: false, grant: index === 1 ? 'write' : null }));
+  const source = { id: 'one', label: 'Server', transport: 'http', status: 'stale', verifiedAt: '2026-12-19T00:00:00.000Z', toolsStale: true, tools };
+  const bridge = { list: async () => [source] } as unknown as Parameters<typeof ExternalMcpPanel>[0]['bridge'];
+  await React.act(async () => root.render(React.createElement(ExternalMcpPanel, { ui, bridge, grantsOnly: false })));
+  return document;
+}
+
+it('shows each tool as its first sentence, and the whole text on request as text only', async (test) => {
+  const document = await showSource(test, 2);
+  assert.match(document.body.textContent ?? '', /1 of 2 tools have access/u);
+  assert.match(document.body.textContent ?? '', /Needs a new check · Last checked today/u);
+  assert.equal(document.querySelector('.difm-mcp-tool small')?.textContent, 'Deletes <img src=x onerror=alert(1)> things.');
+  assert.equal(document.querySelector('[aria-label="About tool_1"]'), null, 'Nothing more to read, so no button');
+  assert.equal(document.querySelector('input[type="search"]'), null);
+  await React.act(async () => document.querySelector<HTMLButtonElement>('[aria-label="About tool_0"]')!.click());
+  const dialog = document.querySelector('dialog[aria-label="tool_0"]')!;
+  assert.equal(dialog.querySelector('figcaption')?.textContent, 'Example 1');
+  assert.equal(dialog.querySelector('pre')?.textContent, '<script>steal()</script>');
+  assert.equal(document.querySelector('img, script'), null);
+  assert.ok(document.querySelector('select[aria-label="Grant for tool_0"]'));
+});
+
+it('adds a search field for a long list of tools', async (test) => {
+  const document = await showSource(test, 30);
+  const window = document.defaultView!;
+  const search = document.querySelector<HTMLInputElement>('input[type="search"]')!;
+  const type = (value: string) => React.act(async () => {
+    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')!.set!.call(search, value);
+    search.dispatchEvent(new window.Event('input', { bubbles: true }));
+  });
+  await type('tool_29');
+  assert.equal(document.querySelectorAll('.difm-mcp-grant').length, 1);
+  await type('nothing like this');
+  assert.match(document.body.textContent ?? '', /No tools match your search\./u);
+});

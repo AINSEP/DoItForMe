@@ -16,7 +16,7 @@ function Approval({ bridge, request, WorkspaceDialog, useTranslate = useT }: { b
     });
   };
   return <WorkspaceDialog title={t('Allow website sign-in?')} size="small" pending={busy} onClose={() => decide('deny')}>
-    <div className="difm-dialog-body">
+    <div className="difm-dialog-layout"><div className="difm-dialog-body">
       <p>{t(request.submit ? 'Do It For Me will fill and submit this website login.' : 'Do It For Me will fill this website login.')}</p>
       <p><strong>{request.site}</strong><br />{request.username}</p>
       {failed && <p role="alert">{t('Could not answer the sign-in request.')}</p>}
@@ -25,7 +25,7 @@ function Approval({ bridge, request, WorkspaceDialog, useTranslate = useT }: { b
       <button className="difm-button" type="button" disabled={busy} onClick={() => decide('deny')}>{t('Deny')}</button>
       <button className="difm-button" type="button" disabled={busy} onClick={() => decide('always')}>{t('Always for this site')}</button>
       <button className="difm-button is-primary" type="button" disabled={busy} onClick={() => decide('once')}>{t('Allow once')}</button>
-    </footer>
+    </footer></div>
   </WorkspaceDialog>;
 }
 

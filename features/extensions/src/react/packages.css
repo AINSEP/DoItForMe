@@ -81,7 +81,7 @@
 .difm-skill-card > div { display: grid; min-inline-size: 0; font-size: var(--text-sm); }
 .difm-skill-card small { color: var(--muted); font-size: var(--text-xs); }
 .difm-skill-card p { grid-column: 1 / -1; display: -webkit-box; margin: 0; overflow: hidden; color: var(--muted); font-size: var(--text-xs); -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.difm-skill-reader { display: grid; gap: var(--space-3); min-inline-size: 0; max-block-size: 70vh; padding: var(--space-4) var(--overlay-padding); overflow: auto; overflow-wrap: anywhere; }
+.difm-skill-reader { display: grid; align-content: start; gap: var(--space-3); }
 .difm-skill-reader > p { margin: 0; }
 .difm-skill-source { color: var(--muted); font-size: var(--text-xs); }
 .difm-skill-description { font-weight: var(--weight-medium); }

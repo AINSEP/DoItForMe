@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { allowOncePromptJobs, defaultBrowserAccess, recipeRepeat, recipeWeekday,
   type RecipeCatalogEntry, type RecipeProvenance, type RecipeSlot, type RecipeValues } from '@difm/contracts';
 import type { TaskUi, Translate } from '../ui.ts';
@@ -48,8 +48,9 @@ function readTemplate(value: string | undefined, values: RecipeValues) {
   return value?.replace(/\{\{([a-z][a-zA-Z0-9_]*)\}\}/gu, (_match, key: string) => String(values[key] ?? '')) ?? '';
 }
 
-function RecipeForm({ ui, entry, busy, timeZone, preview }: {
+function RecipeForm({ ui, entry, busy, timeZone, preview, back, error }: {
   ui: TaskUi; entry: RecipeCatalogEntry; busy: boolean; timeZone: string; preview: (recipeId: string, values: RecipeValues) => void;
+  back: ReactNode; error: ReactNode;
 }) {
   const { DialogForm, usePluginText } = ui;
   const t = usePluginText(entry.i18n);
@@ -72,6 +73,7 @@ function RecipeForm({ ui, entry, busy, timeZone, preview }: {
     event.preventDefault();
     preview(recipe.id, Object.fromEntries(Object.entries(values).filter(([, value]) => value !== '')));
   }} actions={<button className="difm-button is-primary" type="submit" disabled={busy}>{t('Preview')}</button>}>
+    {back}
     <fieldset className="difm-schedule-form" disabled={busy}>
       {recipe.slots.filter(({ type }) => (type !== 'date' || kind === 'once') && (type !== 'weekday' || kind === 'weekly'))
         .map((slot) => <label key={slot.key}>{t(slot.label)}
@@ -81,6 +83,7 @@ function RecipeForm({ ui, entry, busy, timeZone, preview }: {
     </fieldset>
     <p aria-live="polite">{[summary, timeZone, ...urls.map((host) => t('Reads {host}', { host })),
       t(browserAccessLabel(recipe.template.browserAccess))].join(' · ')}</p>
+    {error}
   </DialogForm>;
 }
 
@@ -107,10 +110,13 @@ export function RecipePicker({ ui, entries, busy, error, timeZone, close, previe
   const entry = entries.find(({ recipe }) => recipe.id === selected);
   const t = usePluginText(entry?.i18n);
   return <WorkspaceDialog title={entry ? t(entry.recipe.title) : t('From a recipe')} pending={busy} iconClose onClose={close}>
-    {entry && <IconButton label={t('Back to recipes')} icon="arrow-left-line" disabled={busy} onClick={() => select(undefined)} />}
-    {entry?.enabled ? <RecipeForm key={entry.recipe.id} ui={ui} entry={entry} busy={busy} timeZone={timeZone} preview={preview} />
-      : <ul className="difm-schedule-plain difm-recipe-list">{entries.map((entry) => <RecipeChoice key={entry.recipe.id} ui={ui} entry={entry}
-        choose={() => select(entry.recipe.id)} />)}</ul>}
-    {error && <p role="alert">{t(error)}</p>}
+    {entry?.enabled ? <RecipeForm key={entry.recipe.id} ui={ui} entry={entry} busy={busy} timeZone={timeZone} preview={preview}
+      back={<IconButton label={t('Back to recipes')} icon="arrow-left-line" disabled={busy} onClick={() => select(undefined)} />}
+      error={error && <p role="alert">{t(error)}</p>} />
+      : <div className="difm-dialog-body">
+        <ul className="difm-schedule-plain difm-recipe-list">{entries.map((entry) => <RecipeChoice key={entry.recipe.id} ui={ui} entry={entry}
+          choose={() => select(entry.recipe.id)} />)}</ul>
+        {error && <p role="alert">{t(error)}</p>}
+      </div>}
   </WorkspaceDialog>;
 }
