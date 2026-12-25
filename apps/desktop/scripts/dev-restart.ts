@@ -3,24 +3,26 @@ import path from 'node:path';
 import { onDevStop, type launchChild } from './dev-process.ts';
 
 type Launch = () => ReturnType<typeof launchChild>;
-const source = /\.(?:[cm]?tsx?|[cm]?js|json)$/u;
-const ignored = /(?:^|[/\\])(?:dist|node_modules|\.git|\.cache)(?:[/\\]|$)|\.tsbuildinfo$/u;
+const ignored = /(?:^|[/\\])(?:dist|node_modules|\.git|\.cache|\.dev-app)(?:[/\\]|$)|\.tsbuildinfo$/u;
+const rootInputs = /^(?:package\.json|pnpm-(?:lock|workspace)\.yaml|tsconfig.*\.json|\.npmrc)$/u;
 
 function mainSourceRoots(appRoot: string) {
   const workspace = path.resolve(appRoot, '../..');
-  return [
-    ...['main', 'preload', 'contracts', 'features'].map((dir) => path.join(appRoot, 'src', dir)),
-    ...['packages', 'features', 'plugins/agent'].map((dir) => path.join(workspace, dir)),
-  ];
+  const appDirectories = ['main', 'preload', 'contracts', 'features', 'plugin-hosts'].map((dir) => path.join(appRoot, 'src', dir));
+  const workspaceDirectories = ['packages', 'features', 'plugins/agent', 'apps/chrome-extension', 'apps/chrome-native-host',
+    'development/scripts'].map((dir) => path.join(workspace, dir));
+  return {
+    directories: [...appDirectories, ...workspaceDirectories, path.join(appRoot, 'scripts')],
+    configs: [appRoot, workspace],
+  };
 }
 
-function isMainSource(file: string | null) {
-  return file && source.test(file) && !ignored.test(file) &&
-    !/(?:^|[/\\])(?:renderer|react)(?:[/\\]|$)|\.test\.[cm]?tsx?$/u.test(file);
-}
-
-function watchMainSource(root: string, changed: (file: string | null) => void, stop: () => void) {
-  return watch(root, { recursive: true }, (_event, file) => changed(file)).on('error', (error) => {
+function watchMainSource({ root, recursive, changed, stop }: {
+  root: string; recursive: boolean; changed: (file: string | null) => void; stop: () => void;
+}) {
+  return watch(root, { recursive }, (_event, file) => {
+    if (!file || (recursive ? !ignored.test(file) : rootInputs.test(file))) changed(file);
+  }).on('error', (error) => {
     console.error('[difm] Main source watcher failed:', error.message);
     stop();
   });
@@ -39,8 +41,7 @@ export async function watchDesktopMain({ appRoot, launch, build }: { appRoot: st
     current?.stop();
     wake?.();
   };
-  const changed = (file: string | null) => {
-    if (!isMainSource(file)) return;
+  const changed = () => {
     dirty = true;
     clearTimeout(debounce);
     debounce = setTimeout(() => { if (!building) current?.stop(); wake?.(); }, 120);
@@ -53,7 +54,9 @@ export async function watchDesktopMain({ appRoot, launch, build }: { appRoot: st
   };
   const offStop = onDevStop(stop);
   try {
-    for (const root of mainSourceRoots(appRoot)) watchers.push(watchMainSource(root, changed, stop));
+    const { directories, configs } = mainSourceRoots(appRoot);
+    for (const root of directories) watchers.push(watchMainSource({ root, recursive: true, changed, stop }));
+    for (const root of configs) watchers.push(watchMainSource({ root, recursive: false, changed, stop }));
     let code = await run(launch);
     while (!stopping && dirty) {
       dirty = false;
