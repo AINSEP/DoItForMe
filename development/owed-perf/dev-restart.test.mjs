@@ -56,6 +56,9 @@ test('a main source edit stops Electron, rebuilds and launches it again', { time
     await writeFile(entry, '// changed');
     await waitFor('launch 2');
     assert.deepEqual(seen, ['launch 1', 'stop 1', '[difm] Rebuilding Electron main process', 'build', 'launch 2']);
+    await writeFile(join(root, 'features/probe.css'), 'body { color: inherit; }');
+    await waitFor('launch 3');
+    assert.deepEqual(seen.slice(5), ['stop 2', '[difm] Rebuilding Electron main process', 'build', 'launch 3']);
     child.kill('SIGTERM');
     assert.deepEqual(await exited, [0, null]);
   } finally {
