@@ -93,6 +93,7 @@ export const slidesEs = {
   "Export slide PNG": "Exportar diapositiva a PNG",
   "Slide {position} · {title}": "Diapositiva {position} · {title}",
   "Duplicate slide": "Duplicar diapositiva",
+  "Format source display": "Formatear la vista del código",
   "Slide HTML": "HTML de la diapositiva",
   "Section": "Sección",
   "Source line": "Línea de fuente",
