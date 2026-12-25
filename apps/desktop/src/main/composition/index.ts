@@ -93,7 +93,7 @@ export async function startServices(input: ServicePorts): Promise<CompositionSer
     ipcMain, assertSender, ready, registry, conversations, runs, historyReady, testAgentSelfApprove: ports.env['DIFM_TEST_AGENT_SELF_APPROVE'] === '1', report: diagnostics.record, search: chats.search, usage: chats.usage, selection,
     fastModelAvailable: fastApi.supports, files: chatFiles, references, trashChat: (id, caller) => { trash.move('chat', [id], caller); },
   }, integrations);
-  slices.admin.mountDashboard({ commands, db, chatDb: chats.db, tasks, notifications, calendar, actionItems: notes.actionItems, pendingChat: () => chat.pendingApprovalSummaries(), report: diagnostics.record });
+  slices.admin.mountDashboard({ commands, db, chatDb: chats.db, tasks, notifications, calendar, actionItems: notes.actionItems, pendingChat: () => chat.pendingApprovalSummaries(), pendingLearning: () => selfLearning.service.feed({ status: 'pending' }), report: diagnostics.record });
   const close = bindShutdown({ ready, db, chats, inventory, mcp, runs, packages, libraryIpc, drainTasks, schedules, notifications,
     messaging, incoming, phone, learning: startSelfLearning({ chat: () => ready, available: inventory.available, selection: selection.read, learning: selfLearning, skills: learning }), browser, audio, stopTracker: tracker.stop, stopGoals: goals.stop, logger, closeBackups },
   { registry, ipcMain, assertSender, trash, values, changed: trashChanged, cleanup, logger, historyReady, report: diagnostics.record, assistantItem: assistantTrashItems(tasks) },

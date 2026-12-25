@@ -1,4 +1,4 @@
-import { readTaskLocation, type ContextEntity, type DashboardItem, type DashboardSummary, type PageContextSnapshot, type TrashItem } from '@difm/contracts';
+import { assistantDashboardItem, readTaskLocation, type ContextEntity, type DashboardItem, type DashboardSummary, type PageContextSnapshot, type TrashItem } from '@difm/contracts';
 import type { DesktopNotification } from '@difm/contracts';
 import type { CommandCaller } from '../../commands/service.ts';
 import type { TaskService } from './tasks-persistence.ts';
@@ -28,7 +28,8 @@ function assistantDashboard(tasks: Tasks) {
     return id ? { ...row, detail: tasks.assistantTitle({ id, title: row.detail! }) } : row;
   };
   const section = <S extends { items: DashboardItem[] }>(part: S): S => ({ ...part, items: part.items.map(item) });
-  return ({ notifications, todos, calendar, inbox, ...rest }: DashboardSummary): DashboardSummary => ({ ...rest,
+  return ({ notifications, approvals, todos, calendar, inbox, ...rest }: DashboardSummary): DashboardSummary => ({ ...rest,
+    approvals: { ...approvals, items: approvals.items.map(assistantDashboardItem) },
     notifications: section(notifications), calendar: section(calendar), inbox: section(inbox),
     todos: { overdue: section(todos.overdue), dueToday: section(todos.dueToday) } });
 }

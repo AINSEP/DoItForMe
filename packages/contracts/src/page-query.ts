@@ -37,6 +37,7 @@ const pages: Readonly<Record<string, PageQueryRules>> = {
   custom: { view: address, catalog: ['1'], template: sourceId },
   playground: { chart: address },
   memory: { id: address },
+  learning: { item: address },
   chat: { conversation: address, message: address, approval: address },
   dashboard: { notification: sourceId },
   schedules: { run: address },

@@ -11,7 +11,8 @@ function markOpened(event: MouseEvent<HTMLAnchorElement>, item: DashboardItem, m
 }
 
 type MarkRead = (id: string) => Promise<unknown>;
-const actionLabels: Partial<Record<DashboardItem['kind'], string>> = { 'chat-approval': 'Review', 'action-item': 'Review', 'pdf-signing': 'Sign' };
+const actionLabels: Partial<Record<DashboardItem['kind'], string>> = { 'chat-approval': 'Review', 'action-item': 'Review', 'pdf-signing': 'Sign',
+  'learned-memory': 'Review', 'learned-skill': 'Review' };
 
 function calendarTime(item: DashboardItem, time: Intl.DateTimeFormat, t: ReturnType<AdminUi['useT']>) {
   if (item.allDay) return t('All day');
@@ -24,6 +25,7 @@ function RowMeta({ ui, item, time, day }: { item: DashboardItem; time: Intl.Date
   const { t } = useI18n();
   const parts: ReactNode[] = [];
   if (item.kind === 'calendar-event') parts.push(calendarTime(item, time, t));
+  if (item.kind === 'learned-skill') parts.push(t('Skill change'));
   if (item.kind === 'task' && item.date) parts.push(<time key="d" dateTime={item.date}>{day.format(new Date(item.date))}</time>);
   if (readTaskLocation(item.href)?.inbox && item.status) parts.push(t(statusLabels[item.status]));
   if (item.detail) parts.push(item.detail);

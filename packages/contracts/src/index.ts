@@ -17,7 +17,7 @@ export { editorAddress, sheetName, a1Range } from './editor-address.ts';
 export { assistantAction, assistantContext, assistantCorner, type AssistantAction, type AssistantContext, type AssistantObject } from './assistant-context.ts';
 export { folderTreeLayout, folderTreeWidth, navigationLayout, savedFolderTreeWidth, type FolderTreePreferences, type NavigationLayout } from './file-layout.ts';
 export * from './notification-route.ts';
-export { dashboardInput, dashboardLimit, dashboardPage, dashboardSummary, type DashboardItem, type DashboardSummary } from './dashboard.ts';
+export { assistantDashboardItem, dashboardInput, dashboardLimit, dashboardPage, dashboardSummary, type DashboardItem, type DashboardSummary } from './dashboard.ts';
 export { describeWorkspace, legacySettingsRoute, readWorkspaceContext, sectionsFor, workspaceContext, type WorkspaceContext } from './workspace-context.ts';
 export { isAgentPageDestination } from './agent-page-route.ts';
 export * from './page-query.ts';
