@@ -87,6 +87,8 @@
 /* The add window is the app's dialog; drop the box the package draws for a dialog of its own. */
 .difm-dialog-body.jini-connectors-dialog { width: auto; max-height: none; border: 0; border-radius: 0; background: transparent; }
 .difm-dialog-body.jini-connectors-dialog { padding: var(--overlay-padding); }
+/* The package pads and outlines every button on its page, which pushes the window's X off centre. */
+.difm-page-connectors .difm-dialog > .difm-dialog-icon-close { padding: 0; border: 0; }
 /* Search has the whole row, with room above and below it. */
 .difm-dialog-body.jini-connectors-dialog input[type='search'] { display: block; width: 100%; margin-block: 0 var(--space-4); }
 .difm-dialog-body.jini-connectors-dialog :is(.jini-connectors-grid + button, .jini-connectors-page__url) { margin-block-start: var(--space-4); }
