@@ -89,16 +89,20 @@ function projectStep(config: string) {
     onUnRecoverableConfigFileDiagnostic: (error) => { throw new Error(ts.flattenDiagnosticMessageText(error.messageText, '\n')); },
   });
   if (!project) throw new Error(`Cannot read ${config}.`);
-  const info = ts.getTsBuildInfoEmitOutputFilePath(project.options);
+  const infoPath = ts.getTsBuildInfoEmitOutputFilePath(project.options);
+  const info = infoPath && path.resolve(infoPath);
   const output = path.join(dir, 'dist');
-  if (project.options.outDir !== output) throw new Error(`Expected the desktop workspace output in dist for ${config}.`);
+  // TypeScript reports forward-slash paths even when Node uses Windows separators.
+  if (!project.options.outDir || path.resolve(project.options.outDir) !== output) {
+    throw new Error(`Expected the desktop workspace output in dist for ${config}.`);
+  }
   const feature = dir.startsWith(resolve('features') + path.sep);
   const referenceNames = (project.projectReferences ?? []).map(({ path: reference }) => path.basename(
     reference.endsWith('.json') ? path.dirname(reference) : reference));
   const step = buildStep({
     name: workspaceName(config), dependencies: [...new Set([...dependencies(config), ...referenceNames])],
     inputs: () => [...configFiles, ...projectInputs(dir, feature)],
-    outputs: [output, ...(info && path.dirname(info) === dir ? [info] : [])],
+    outputs: [output, ...(info?.endsWith('.tsbuildinfo') && path.dirname(info) === dir ? [info] : [])],
     build: () => run(project.options.composite ? [tsc, '-p', config] : [pnpm, 'run', 'build'], dir),
   });
   // Feature assets share dist with TypeScript, but the asset copy owns those files.
