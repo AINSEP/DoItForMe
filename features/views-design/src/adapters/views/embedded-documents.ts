@@ -1,10 +1,19 @@
+import { createRequire } from 'node:module';
 import { ToolInputError } from '@jini-ai/core';
-import { JSDOM } from 'jsdom';
 import { marked } from 'marked';
 import mammoth from 'mammoth';
 import sanitizeHtml from 'sanitize-html';
 import Turndown from 'turndown';
 import type { DocumentContent, EditorSelection, EmbeddedPatch } from '@difm/contracts';
+import { keepTaskItems, styleBlock, taskLists, textNodes } from './document-format.ts';
+
+const require = createRequire(import.meta.url);
+
+// jsdom and its CSS parser load on the first document operation, not at startup. require keeps callers synchronous.
+export function createDom() {
+  const { JSDOM } = require('jsdom') as typeof import('jsdom');
+  return new JSDOM('<!doctype html>');
+}
 
 const raster = /^data:image\/(?:png|jpe?g|gif|webp);base64,[a-z0-9+/=]+$/iu;
 const libraryImage = /^library-image:[a-f0-9-]{36}$/u;
@@ -38,13 +47,14 @@ export function cleanDocument(html: string) {
 }
 
 export function fromMarkdown(markdown: string) {
-  return cleanDocument(marked.parse(markdown, { async: false, gfm: true }));
+  return cleanDocument(taskLists(marked.parse(markdown, { async: false, gfm: true }), htmlRoot));
 }
 
 export function toMarkdown(html: string) {
   const converter = new Turndown({ headingStyle: 'atx', bulletListMarker: '-' });
   converter.keep(['table', 'u', 'span', 's', 'sub', 'sup', 'mark', 'section']);
   converter.remove((node) => node.nodeName === 'DIV' && node.hasAttribute('data-page-size'));
+  keepTaskItems(converter);
   return converter.turndown(html);
 }
 
@@ -90,7 +100,7 @@ type DocumentPatch = Extract<EmbeddedPatch, { op: `doc.${string}` }>;
 const headingSelector = 'h1,h2,h3,h4,h5,h6';
 
 function htmlRoot(html: string) {
-  const dom = new JSDOM('<!doctype html>');
+  const dom = createDom();
   dom.window.document.body.innerHTML = html;
   return dom.window.document.body;
 }
@@ -108,9 +118,15 @@ function sectionBlocks(root: HTMLElement, index: number) {
   return children.slice(from, end === -1 ? undefined : end);
 }
 
+// A task list reads as Markdown, so the assistant sees what is ticked and a rewrite keeps the checklist.
+function blockText(block: Element) {
+  const taskList = '[data-type="taskList"]';
+  return block.matches(taskList) || block.querySelector(taskList) ? toMarkdown(block.outerHTML) : block.textContent;
+}
+
 export function readDocument({ html }: DocumentContent, selection?: EditorSelection) {
   const root = htmlRoot(html);
-  const text = Array.from(root.children).map((block) => block.textContent).join('\n\n') || root.textContent || '';
+  const text = Array.from(root.children).map(blockText).join('\n\n') || root.textContent || '';
   const sections = Array.from(root.children).filter((block) => block.matches(headingSelector))
     .map((block, i) => ({ section: i + 1, heading: block.textContent?.slice(0, 220), level: Number(block.tagName[1]) }));
   return { text: text.slice(0, 40_000), truncated: text.length > 40_000, sections: sections.slice(0, 500), selection: selection?.text };
@@ -213,14 +229,13 @@ function replaceText(root: HTMLElement, { find, replace, occurrence = 'all' }: E
   }
 }
 
-function markText(root: HTMLElement, block: Element, tag: string, enabled: boolean | undefined, style?: string) {
-  const equivalent = ({ strong: 'strong,b', em: 'em,i', span: 'span[style*="font-family"]' } as Record<string, string>)[tag] ?? tag;
+function markText(root: HTMLElement, block: Element, tag: string, enabled: boolean | undefined) {
+  const equivalent = ({ strong: 'strong,b', em: 'em,i' } as Record<string, string>)[tag] ?? tag;
   if (enabled === false) {
     for (const mark of block.querySelectorAll(equivalent)) mark.replaceWith(...mark.childNodes);
   } else if (enabled) {
     for (const node of unmarkedText(block, equivalent)) {
       const mark = root.ownerDocument.createElement(tag);
-      if (style) mark.setAttribute('style', style);
       node.replaceWith(mark);
       mark.append(node);
     }
@@ -228,19 +243,7 @@ function markText(root: HTMLElement, block: Element, tag: string, enabled: boole
 }
 
 function unmarkedText(block: Element, selector: string) {
-  const walker = block.ownerDocument.createTreeWalker(block, 4);
-  const text: Text[] = [];
-  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-    if (node.textContent?.trim() && !node.parentElement?.closest(selector)) text.push(node as Text);
-  }
-  return text;
-}
-
-function alignBlock(block: Element, align: string) {
-  const paragraph = 'p,h1,h2,h3,h4,h5,h6';
-  const children = Array.from(block.querySelectorAll<HTMLElement>(paragraph));
-  if (block.matches(paragraph)) children.unshift(block as HTMLElement);
-  for (const child of children) child.style.textAlign = align;
+  return textNodes(block).filter((node) => !node.parentElement?.closest(selector));
 }
 
 function format(root: HTMLElement, patch: Extract<DocumentPatch, { op: 'doc.format' }>) {
@@ -249,11 +252,7 @@ function format(root: HTMLElement, patch: Extract<DocumentPatch, { op: 'doc.form
     markText(root, block, 'strong', patch.bold);
     markText(root, block, 'em', patch.italic);
     markText(root, block, 'u', patch.underline);
-    if (patch.font) {
-      for (const span of block.querySelectorAll<HTMLElement>('span[style]')) span.style.removeProperty('font-family');
-      markText(root, block, 'span', true, `font-family: ${patch.font}`);
-    }
-    if (patch.align) alignBlock(block, patch.align);
+    styleBlock(block, patch);
   }
 }
 

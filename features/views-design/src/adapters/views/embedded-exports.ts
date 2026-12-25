@@ -1,10 +1,9 @@
 import { createRequire } from 'node:module';
-import { JSDOM } from 'jsdom';
 import htmlToDocx from 'html-to-docx';
 import htmlToPdfmake from 'html-to-pdfmake';
 import PdfPrinter from 'pdfmake';
 import type { Content, TFontDictionary } from 'pdfmake/interfaces.js';
-import { resolveDocumentImages, toMarkdown } from './embedded-documents.ts';
+import { createDom, resolveDocumentImages, toMarkdown } from './embedded-documents.ts';
 
 const docxMime = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 const require = createRequire(import.meta.url);
@@ -39,7 +38,17 @@ function paperSettings(document: Document) {
     text: { header: header.text, footer: footer.text } } as const;
 }
 
+// DOCX and PDF output has no checkbox control, so a task item keeps its state as text.
+// The bundled PDF font (Roboto) has no ballot box glyphs, so PDF uses brackets.
+function taskMarkers(document: Document, format: 'docx' | 'pdf') {
+  const [done, open] = format === 'docx' ? ['\u2612 ', '\u2610 '] : ['[x] ', '[ ] '];
+  for (const item of Array.from(document.querySelectorAll('li[data-type="taskItem"]'))) {
+    (item.querySelector(':scope > p, :scope > div > p') ?? item).prepend(item.getAttribute('data-checked') === 'true' ? done : open);
+  }
+}
+
 function exportStructure(document: Document, format: 'docx' | 'pdf') {
+  taskMarkers(document, format);
   for (const element of Array.from(document.querySelectorAll<HTMLElement>('[data-paragraph-style]'))) {
     element.style.fontSize = element.dataset['paragraphStyle'] === 'title' ? '24pt' : '16pt';
     if (element.dataset['paragraphStyle'] === 'title') element.style.fontWeight = 'bold';
@@ -53,7 +62,7 @@ function exportStructure(document: Document, format: 'docx' | 'pdf') {
 }
 
 function pdfSource(html: string) {
-  const dom = new JSDOM('<!doctype html>');
+  const dom = createDom();
   const { document } = dom.window;
   document.body.innerHTML = html;
   const setup = paperSettings(document);
@@ -101,7 +110,7 @@ export async function exportDocument(html: string, title: string, format: 'docx'
     return { mime: 'text/html;charset=utf-8', bytes: new TextEncoder().encode('<!doctype html><meta charset="utf-8"><title>' + safeTitle + '</title><style>' + stylesheet + '</style>' + resolved) };
   }
   if (format === 'pdf') return { mime: 'application/pdf', bytes: await pdfBytes(resolved, title) };
-  const document = new JSDOM('<!doctype html>').window.document;
+  const document = createDom().window.document;
   document.body.innerHTML = resolved;
   const { size, orientation, margin, regions } = paperSettings(document);
   exportStructure(document, 'docx');
