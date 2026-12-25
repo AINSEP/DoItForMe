@@ -46,6 +46,10 @@
 p.difm-learning-meta { white-space: normal; }
 p.difm-learning-meta .difm-link { font: inherit; }
 @container (width < 46rem) {
+  .difm-learning-curator-row > .difm-learning-head { align-items: start; }
+  .difm-learning-curator-row > .difm-learning-head > :is(.difm-icon-button, .difm-learning-actions) {
+    margin-block-start: var(--space-1);
+  }
   .difm-learning-row { grid-template-columns: auto auto minmax(0, 1fr); }
   .difm-learning-row .difm-learning-meta { justify-self: end; }
   .difm-learning-text { grid-column: 2 / -1; grid-row: 2; white-space: normal; overflow-wrap: anywhere; }

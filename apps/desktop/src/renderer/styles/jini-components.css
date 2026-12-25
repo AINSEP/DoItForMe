@@ -29,6 +29,12 @@
   --jini-chat-font-mono: var(--font-mono);
 }
 
+.difm-chat .jini-chat-settings-dialog {
+  --jini-chat-settings-accent: var(--accent);
+  --jini-chat-settings-selected-text: var(--accent-text);
+  --jini-chat-settings-selected-bg: var(--accent-dim);
+}
+
 /* MCP-UI copies these values into an isolated document with a neutral color scheme. */
 :root[data-theme='dark'] .difm-chat [data-mcpui-host] {
   --jini-bg: var(--jini-theme-dark-bg);

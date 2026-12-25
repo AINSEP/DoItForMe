@@ -171,6 +171,8 @@
   .difm-calendar-panel { grid-row: 1; }
   .difm-calendar-sources { display: flex; flex-wrap: wrap; column-gap: var(--space-4); }
   .difm-calendar-panel-content { max-block-size: calc(var(--space-16) * 3); }
+  /* The stacked event list scrolls with the page so the panel never slices through a row. */
+  .difm-calendar-panel-content:has(> .difm-calendar-entry-list) { max-block-size: none; overflow: visible; }
 }
 @container difm-content (width < 37rem) {
   .difm-calendar-grid { overflow-x: auto; }
