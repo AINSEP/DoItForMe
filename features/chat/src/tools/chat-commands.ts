@@ -54,6 +54,8 @@ type Ports = {
     pendingApprovals?(): ApprovalNotice[];
     pendingApprovalForRun?(runId: string): (ApprovalNotice & Record<typeof SURFACE_EXCHANGE_ID_PARAM, string>) | undefined;
   };
+  forkChat?: (input: { conversationId: string; messageId: string }) => Promise<{ id: string } | null>;
+  openFork?: (id: string) => void;
   trashChat?: (id: string, caller: CommandCaller) => void;
   openApproval?: (notice: ApprovalNotice) => void;
 };
@@ -185,6 +187,22 @@ export function registerChatFileCommands(registry: Ports['registry'], files: Fil
     description: 'Open a user-selected HTTP or HTTPS link in the external web browser.\nUse when: the user clicks or explicitly requests opening a public web link from chat.\nDon\'t use when: navigating to an in-app workspace page — use navigation.open instead.\nArguments: url (public HTTP or HTTPS URL selected by the user).\nReturns: Resolves once the external link open request completes.\nSide effects: Opens the URL in the system browser; external risk, UI-only, does not modify app data.\nFails when: Called by an agent (HUMAN_REQUIRED), input is invalid (INPUT), or undo is running (BUSY).\nKeywords: open link, launch website, open URL.\nExamples: "Open this web link in my browser"; "Visit the external URL from chat."', apply: ({ url }) => files.openPublicLink(url) }));
 }
 
+function registerFork({ registry, historyReady, forkChat, openFork }: Ports) {
+  if (!forkChat) return;
+  registry.register(command({ id: 'chat.fork', risk: 'local-reversible',
+    input: z.strictObject({ conversationId: chatId, messageId: chatId }), output: z.strictObject({ id: chatId }),
+    description: 'Split a conversation at a saved message.\nUse when: opening a new conversation with the messages through a specific reply.\nDon\'t use when: starting an empty conversation — use chat.create.\nArguments: conversationId and messageId from chat.history. Assistants can split their current conversation.\nReturns: id of the new chat.\nSide effects: Saves and opens a new chat, leaving the source chat intact.\nFails when: The reply is missing or unavailable (INPUT), or undo is running (BUSY).\nKeywords: split chat, fork conversation, branch reply. Examples: "Split this chat at the previous reply."',
+    apply: async (input, { actor, scope }) => {
+      if (actor === 'agent' && input.conversationId !== scope) throw new CommandRefusal('INPUT', 'Choose a reply in the current chat.');
+      await historyReady;
+      const result = await forkChat(input);
+      if (!result) throw new CommandRefusal('INPUT', 'Choose a saved message.');
+      if (actor === 'agent') openFork?.(result.id);
+      return result;
+    },
+  }));
+}
+
 export function registerChatCommands(ports: Ports) {
   const { registry, ready } = ports;
   // The chat's "Using:" strip saves removed plugins here, so the chat's server-side plugin state stays the one source of truth.
@@ -196,6 +214,7 @@ export function registerChatCommands(ports: Ports) {
   registerApprovals(ports);
   registerHistory(ports);
   registerUsage(ports);
+  registerFork(ports);
 }
 
 export function registerChatReferenceCommands({ registry, get, updateGrants }: {

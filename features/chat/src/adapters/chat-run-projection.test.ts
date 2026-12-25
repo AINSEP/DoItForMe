@@ -114,3 +114,14 @@ test('a turn names the folders the person added, as data for files.list', () => 
     priorAttachments: { prompt: '' }, approved: { prompt: '' }, referenceText: '', surfaceText: '' } as never, renderTurnHistory);
   assert.match(prompt, /files\.list and its path\): \["Harbor festival\/Maps"\]/u);
 });
+
+test('reports engine costs without inferring a charge from elapsed time', () => {
+  const elapsed = createChatRunProjection({ agentId: 'codex' });
+  elapsed.noteDuration(9800);
+  assert.deepEqual(elapsed.finish({ status: 'succeeded' }).events, [{ kind: 'usage', durationMs: 9800 }]);
+
+  const reported = createChatRunProjection({ agentId: 'claude' });
+  reported.accept({ kind: 'agent', payload: { type: 'usage', costUsd: 0.04, durationMs: 2200 } });
+  reported.noteDuration(9800);
+  assert.deepEqual(reported.finish({ status: 'succeeded' }).events, [{ kind: 'usage', costUsd: 0.04, durationMs: 2200 }]);
+});

@@ -6,7 +6,7 @@ import { secretCard } from '@difm/contracts';
 import { describeFailureCause } from './chat-failure-causes.ts';
 import type { RunEndPayload, RunProtocolEvent } from '@jini-ai/protocol';
 import { classifyAgentServiceFailure } from '@jini-ai/agent-runtime';
-import { terminalReasonNotice } from '@jini-ai/chat/core/run-events';
+import { terminalReasonNotice, translateRunAgentPayload } from '@jini-ai/chat/core/run-events';
 import { limitNotice } from '../core/limit-notice.js';
 import { failureCopy, nativeToolApprovalText } from '../core/run-failure-i18n.js';
 import type { ChatReplyEvent, ChatSurfaceEvent } from '@difm/contracts';
@@ -18,7 +18,7 @@ export type Reply = { content: string; events: ChatReplyEvent[]; status: Status;
 type Event = Pick<Extract<RunProtocolEvent, { kind: 'agent' }>, 'kind' | 'payload'>
   | Pick<Extract<RunProtocolEvent, { kind: 'error' }>, 'kind' | 'payload'>;
 type StatusNotice = Extract<ChatReplyEvent, { kind: 'status' }>;
-type Publish = (event: { kind: 'text'; text: string } | StatusNotice | ChatSurfaceEvent) => void;
+type Publish = (event: { kind: 'text'; text: string } | ChatReplyEvent) => void;
 
 const textAuthStarts = ['not logged in', 'please run /login', 'authentication required'];
 const authError = /\b(?:not logged in|please run \/login|unauthorized|authentication (?:failed|required|error)|(?:invalid|missing) api key|incorrect api key|(?:status(?: code)?[ :]+|http\s+)401)\b/i;
@@ -159,6 +159,12 @@ function credentialReply({ held, events, status }: { held: string; events: ChatR
   return { content: '', events, status: status ?? 'failed', ...(status === 'succeeded' ? { credentialRequest } : {}) };
 }
 
+function projectDisplay(payload: Extract<Event, { kind: 'agent' }>['payload']) {
+  if (payload.type !== 'usage' && payload.type !== 'thinking_delta') return;
+  const event = translateRunAgentPayload({ payload });
+  return event?.kind === 'usage' || event?.kind === 'thinking' ? event : undefined;
+}
+
 export function createChatRunProjection({ agentId, push, allowCredentialDirective }: { agentId: string; push?: Publish; allowCredentialDirective?: boolean }) {
   let [content, held] = ['', ''];
   let endReason: string | undefined;
@@ -184,10 +190,11 @@ export function createChatRunProjection({ agentId, push, allowCredentialDirectiv
     if (kind === 'error') failures.record(payload);
     else if (payload.type === 'text_delta') text({ delta: payload.delta });
     else {
-      const surface = projectSurface({ payload, choiceCalls });
-      if (!surface) return;
-      if (persistentSurface(surface)) events.push(surface);
-      push?.(surface);
+      const event = projectDisplay(payload) ?? projectSurface({ payload, choiceCalls });
+      if (!event) return;
+      if (event.kind !== 'ext' || persistentSurface(event)) events.push(event);
+      // The live transport already forwards engine display events as they arrive.
+      if (event.kind === 'ext') push?.(event);
     }
   };
   const finish = ({ status, forced = false, notice }: { status?: Status; forced?: boolean; notice?: string }): Reply => {
@@ -200,7 +207,13 @@ export function createChatRunProjection({ agentId, push, allowCredentialDirectiv
     return limited(finalText({ content, held, auth, push, status, events }), { reason: endReason, push });
   };
   const noteEnd = ({ reason }: Pick<RunEndPayload, 'reason'>) => { endReason = reason; };
-  return { accept, noteEnd, awaitingChoice: () => [...choiceCalls.values()].includes(true), finish };
+  const noteDuration = (durationMs: number) => {
+    if (!(durationMs > 0) || events.some((event) => event.kind === 'usage' && event.durationMs !== undefined)) return;
+    const event = { kind: 'usage', durationMs } as const;
+    events.push(event);
+    push?.(event);
+  };
+  return { accept, noteEnd, noteDuration, awaitingChoice: () => [...choiceCalls.values()].includes(true), finish };
 }
 
 function finalText({ content, held, auth, push, status, events }: {

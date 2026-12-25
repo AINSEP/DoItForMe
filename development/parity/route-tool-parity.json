@@ -361,7 +361,7 @@
         "examples.show",
         "examples.list"
       ],
-      "note": "Includes locale, theme, interface font, tab wrapping, chat history, and sidebar sections and links. Set sidebarCollapsed for the normal rail, sidebarFilesPinned to pin or collapse navigation on file pages, and folderTreeWidth for the saved splitter width. stopOnExit sets the Agent behavior switch for stopping the AI when the person closes the assistant or app window. The page heading lightbulb saves examplesShown; examples.show does the same per page and examples.list reads the examples."
+      "note": "Includes locale, theme, interface font, tab wrapping, chat history, and sidebar sections and links. Set sidebarCollapsed for the normal rail, sidebarFilesPinned to pin or collapse navigation on file pages, and folderTreeWidth for the saved splitter width. stopOnExit sets the Agent behavior switch for stopping the AI when the person closes the assistant or app window. The chat display switches save chatDoneLine, chatThinking and chatToolCalls. The page heading lightbulb saves examplesShown; examples.show does the same per page and examples.list reads the examples."
     },
     "ipc difm:audio:changed": {
       "reason": "transport",
@@ -2718,6 +2718,7 @@
         "assistant.close",
         "navigation.open",
         "chat.create",
+        "chat.fork",
         "chat.list",
         "chat.rename",
         "chat.search",
@@ -4590,6 +4591,12 @@
       "tools": [
         "deck.undo"
       ]
+    },
+    "ipc difm:commands:invoke/chat.fork": {
+      "tools": [
+        "chat.fork"
+      ],
+      "note": "Splits the saved transcript through the selected message."
     },
     "ipc difm:commands:invoke/chat.usage": {
       "tools": [

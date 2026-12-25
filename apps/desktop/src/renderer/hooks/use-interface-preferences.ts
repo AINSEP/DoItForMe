@@ -123,6 +123,7 @@ export function useInterfacePreferences({ bridge }: { bridge: AppDataBridge | un
     onLocaleChange: (locale: DisplaySettings['locale']) => save({ locale }),
     onFontChange: (font: DisplaySettings['font']) => save({ font }),
     onThemeChange: (theme: DisplaySettings['theme']) => save({ theme }),
+    saveChatDisplay: (updates: Pick<DisplayUpdates, 'chatDoneLine' | 'chatThinking' | 'chatToolCalls' | 'agentPlugins'>) => save(updates),
     onAgentPluginsChange: (agentPlugins: NonNullable<DisplaySettings['agentPlugins']>) => save({ agentPlugins }),
     sidebar: {
       collapsed: display.sidebarCollapsed ?? false,
