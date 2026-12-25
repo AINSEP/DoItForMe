@@ -11,10 +11,10 @@ function mainSourceRoots(appRoot: string) {
   const appDirectories = ['main', 'preload', 'contracts', 'features', 'plugin-hosts'].map((dir) => path.join(appRoot, 'src', dir));
   const workspaceDirectories = ['packages', 'features', 'plugins/agent', 'apps/chrome-extension', 'apps/chrome-native-host',
     'development/scripts'].map((dir) => path.join(workspace, dir));
-  return {
-    directories: [...appDirectories, ...workspaceDirectories, path.join(appRoot, 'scripts')],
-    configs: [appRoot, workspace],
-  };
+  return [
+    ...[...appDirectories, ...workspaceDirectories, path.join(appRoot, 'scripts')].map((root) => ({ root, recursive: true })),
+    ...[appRoot, workspace].map((root) => ({ root, recursive: false })),
+  ];
 }
 
 function watchMainSource({ root, recursive, changed, stop }: {
@@ -54,9 +54,7 @@ export async function watchDesktopMain({ appRoot, launch, build }: { appRoot: st
   };
   const offStop = onDevStop(stop);
   try {
-    const { directories, configs } = mainSourceRoots(appRoot);
-    for (const root of directories) watchers.push(watchMainSource({ root, recursive: true, changed, stop }));
-    for (const root of configs) watchers.push(watchMainSource({ root, recursive: false, changed, stop }));
+    for (const source of mainSourceRoots(appRoot)) watchers.push(watchMainSource({ ...source, changed, stop }));
     let code = await run(launch);
     while (!stopping && dirty) {
       dirty = false;
