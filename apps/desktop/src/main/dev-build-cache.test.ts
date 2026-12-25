@@ -141,3 +141,25 @@ test('an upstream edit during a dependent build prevents publishing both results
   await assert.rejects(build({ steps: [upstream, downstream] }), /while building upstream/u);
   assert.deepEqual(await build({ steps: [upstream, step] }), ['upstream', 'main']);
 });
+
+test('independent steps run together within the limit and a failure waits for the others', async (t) => {
+  const { build } = fixture(t);
+  let active = 0;
+  let peak = 0;
+  const finished: string[] = [];
+  const slow = (name: string, fail = false): BuildStep => ({
+    name, inputs: () => [], outputs: () => [], run: async () => {
+      peak = Math.max(peak, ++active);
+      await new Promise((resolve) => setTimeout(resolve, fail ? 1 : 30));
+      active--;
+      if (fail) throw new Error('build failed');
+      finished.push(name);
+    },
+  });
+  await build({ steps: [slow('a'), slow('b'), slow('c')], limit: 2 });
+  assert.equal(peak, 2);
+  finished.length = 0;
+  await assert.rejects(build({ steps: [slow('d', true), slow('e'), slow('f')], limit: 2 }), /build failed/u);
+  assert.deepEqual(finished, ['e']);
+  assert.equal(active, 0);
+});

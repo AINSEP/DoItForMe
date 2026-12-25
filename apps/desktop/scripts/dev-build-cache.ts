@@ -12,7 +12,7 @@ export type BuildStep = {
 };
 
 type CacheEntry = { input: string; output: string };
-type BuildOptions = { cache: string; steps: BuildStep[]; signal: AbortSignal; force?: boolean; nodeVersion?: string };
+type BuildOptions = { cache: string; steps: BuildStep[]; signal: AbortSignal; force?: boolean; nodeVersion?: string; limit?: number };
 const ignored = new Set(['node_modules', 'dist', '.git', '.cache', '.dev-app']);
 
 export function filesIn(root: string): string[] {
@@ -23,7 +23,7 @@ export function filesIn(root: string): string[] {
     ignored.has(entry.name) ? [] : filesIn(path.join(root, entry.name)));
 }
 
-function fingerprint(files: string[], contents: boolean) {
+export function fingerprint(files: string[], contents: boolean) {
   const hash = createHash('sha256');
   for (const file of [...new Set(files)].sort()) {
     const info = lstatSync(file, { throwIfNoEntry: false });
@@ -90,18 +90,54 @@ function claimCache(cache: string) {
 
 type StepResult = { step: BuildStep; upstream: CacheEntry[]; key: CacheEntry; rebuilt: boolean };
 
-async function buildSteps(options: BuildOptions) {
-  const results = new Map<string, StepResult>();
-  for (const step of options.steps) {
-    options.signal.throwIfAborted();
-    const upstream = (step.dependencies ?? []).map((name) => {
-      const entry = results.get(name);
-      if (!entry) throw new Error(`Build dependency ${name} must run before ${step.name}.`);
-      return entry.key;
-    });
-    results.set(step.name, { step, upstream, ...await runStep(step, options, upstream) });
+// Independent steps share a few slots: enough to use the machine without exhausting a 16 GB one.
+function limiter(limit: number) {
+  let active = 0;
+  const waiting: (() => void)[] = [];
+  return async <T>(work: () => Promise<T>) => {
+    while (active >= limit) await new Promise<void>((resolve) => waiting.push(resolve));
+    active++;
+    try { return await work(); }
+    finally {
+      active--;
+      waiting.shift()?.();
+    }
+  };
+}
+
+function checkOrder(steps: BuildStep[]) {
+  const seen = new Set<string>();
+  for (const step of steps) {
+    const missing = step.dependencies?.find((name) => !seen.has(name));
+    if (missing) throw new Error(`Build dependency ${missing} must run before ${step.name}.`);
+    seen.add(step.name);
   }
-  return [...results.values()];
+}
+
+async function buildSteps(options: BuildOptions) {
+  checkOrder(options.steps);
+  const slot = limiter(options.limit ?? 3);
+  const started = new Map<string, Promise<StepResult>>();
+  let failure: { error: unknown } | undefined;
+  for (const step of options.steps) {
+    const needed = (step.dependencies ?? []).map((name) => started.get(name)!);
+    const result = Promise.all(needed).then((results) => slot(async () => {
+      if (failure) throw failure.error;
+      options.signal.throwIfAborted();
+      const upstream = results.map(({ key }) => key);
+      // Record the failure before the slot is handed on, so no queued step starts after it.
+      try { return { step, upstream, ...await runStep(step, options, upstream) }; }
+      catch (error) {
+        failure ??= { error };
+        throw error;
+      }
+    }));
+    started.set(step.name, result);
+  }
+  // Wait for every running compiler before releasing the cache, even after a failure.
+  await Promise.allSettled(started.values());
+  if (failure) throw failure.error;
+  return Promise.all(started.values());
 }
 
 function verifyResults(results: StepResult[], options: BuildOptions) {
