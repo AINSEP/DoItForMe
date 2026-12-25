@@ -51,7 +51,7 @@ Grade incomplete. A type-level check flags additions and removals in the shared 
 
 ## Parts 4–7
 
-4. Dependency picker and other inline pickers remain open. No browser checks of paging, selection or dismissal.
+4. Main already used a shared item, with an ID in every hint and no dismissal. The list now separates title and type, shows IDs only for duplicate titles on the current page, and uses shared outside and Escape dismissal. Escape restores focus. Paging and choosing passed in the task tests. The browser also verified paging and Escape. Grade B at all three widths in both themes. Checked the task run controls and file insertion panels for the same inline-picker pattern. Neither is a matching transient list. The task editor form was not visually checked.
 5. Slide markup formatting, formatting command, and edit/undo checks remain open.
 6. Reusing the plugin viewer for skills remains open. No narrow viewer check.
 7. The light-mode settings accent was visibly blue. Tidy-up icons, narrow Events and selected-button contrast were not visually checked.
@@ -66,4 +66,4 @@ Grade incomplete. A type-level check flags additions and removals in the shared 
 
 Browser checks used synthetic data at 1440, 1000 and 700 px in light and dark. The pinned browser download returned 403, so the visual pass used the installed browser with Playwright.
 
-89 affected chat, contracts and desktop tests passed. Quick checks ran Oxlint, tsrs and changed-file guards. Route parity classified 851 routes and actions with no errors. The translation guard passed.
+89 affected chat, contracts and desktop tests passed. All 107 task feature tests passed. Quick checks ran Oxlint, tsrs and changed-file guards. Route parity classified 851 routes and actions with no errors. The translation guard passed.

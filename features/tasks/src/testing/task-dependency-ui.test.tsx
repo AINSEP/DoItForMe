@@ -41,8 +41,10 @@ test('dependency choices exclude linked tasks before paging and identify matchin
     const { excludeIds, offset = 0, limit = 100 } = input ?? {};
     return rows.filter(({ id }) => !excludeIds?.includes(id)).slice(offset, offset + limit);
   } } as TasksBridge;
-  await act(async () => root.render(<TaskDependencies ui={ui} bridge={bridge} taskId={rows[0]!.id} value={linked} onChange={() => {}} />));
-  await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Add prerequisite"]')!.click());
+  const changes: string[][] = [];
+  await act(async () => root.render(<TaskDependencies ui={ui} bridge={bridge} taskId={rows[0]!.id} value={linked} onChange={(next) => { changes.push(next.map(({ id }) => id)); }} />));
+  const add = () => host.querySelector<HTMLButtonElement>('[aria-label="Add prerequisite"]')!;
+  await act(async () => add().click());
   assert.deepEqual(calls[0]?.excludeIds, rows.slice(0, 11).map(({ id }) => id));
   const options = () => [...host.querySelectorAll('.difm-task-dependency-options button')];
   assert.equal(options().length, 20);
@@ -50,6 +52,20 @@ test('dependency choices exclude linked tasks before paging and identify matchin
   await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Next page"]')!.click());
   assert.equal(calls.at(-1)?.offset, 20);
   assert.equal(options().length, 1);
+  assert.equal(options()[0]?.textContent, 'Same titleTo-do');
+  await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Previous page"]')!.click());
+  assert.equal(calls.at(-1)?.offset, 0);
+  assert.equal(options().length, 20);
+  await act(async () => host.querySelector('input')!.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+  assert.equal(options().length, 0);
+  assert.equal(window.document.activeElement, add());
+  await act(async () => add().click());
+  await act(async () => window.document.body.dispatchEvent(new window.Event('pointerdown', { bubbles: true })));
+  assert.equal(options().length, 0);
+  await act(async () => add().click());
+  await act(async () => (options()[0] as HTMLButtonElement).click());
+  assert.equal(options().length, 0);
+  assert.deepEqual(changes, [[...linked, rows[11]!].map(({ id }) => id)]);
   const task = { ...rows[0]!, waitsFor: [rows[1]!] };
   for (const board of [false, true]) {
     await act(async () => root.render(<TaskResults ui={ui} board={board} inbox={false} rows={[task]} status="" types={[]}

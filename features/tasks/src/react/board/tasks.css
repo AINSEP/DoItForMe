@@ -168,7 +168,13 @@
 .difm-task-dependency-chip button { flex: none; }
 .difm-task-dependency-picker { display: grid; max-inline-size: 28rem; gap: var(--space-1); }
 .difm-task-dependency-options { max-block-size: 12rem; overflow-y: auto; }
-.difm-task-dependency-options button { inline-size: 100%; text-align: start; }
+.difm-task-dependency-options .jini-popover__item {
+  inline-size: 100%; padding: var(--space-2); border: 0; border-radius: var(--r-sm);
+  background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer;
+}
+.difm-task-dependency-options .jini-popover__item:hover { background: var(--accent-dim); }
+.difm-task-dependency-options :is(.jini-popover__label, .jini-popover__hint) { display: block; overflow-wrap: anywhere; }
+.difm-task-dependency-options .jini-popover__hint { color: var(--muted); font-size: var(--text-xs); }
 .difm-task-waiting-icon { margin-inline-end: var(--space-1); color: var(--warning); }
 
 /* A to-do's own page: one action bar, the title, then the work beside its run controls and facts. */
