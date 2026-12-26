@@ -12,7 +12,7 @@ import { approvalFormMeta, approvalLifetimeMs, approvalTool, approvalUriPrefix, 
 import { browserAccessDetail, browserAccessOptions, redactData, type ChatChoice } from '@difm/contracts';
 import type { QuestionForm } from '@jini-ai/chat/core';
 import { approvalWaiting } from './approval-waiting.ts';
-import { approvalKey, chatApprovalGrants } from './chat-approval-grants.js';
+import { approvalKey, chatApprovalGrants, type GrantScope } from './chat-approval-grants.js';
 import type { ChatAgUiTurn as Turn } from './chat-ag-ui-turn.ts';
 type ChatAgUiTurn = Pick<Turn, 'approvalOpened' | 'messageId' | 'approvalClosed' | 'terminal' | 'lifetime' | 'owner' | 'threadId' | 'runId' | 'daemonRunId'>;
 
@@ -102,7 +102,7 @@ function selectionCard({ proposal, spec, exchangeId, uri, lang, t }: {
   return { ...resource, resource: { ...resource.resource, _meta: { ...resource.resource._meta, [approvalFormMeta]: { mode: 'batch', form } } } };
 }
 
-function selectionHandler(proposal: ApprovalProposal, chat: string, grants: Ports['grants']): Pending['selection'] {
+function selectionHandler(proposal: ApprovalProposal, scope: GrantScope, grants: Ports['grants']): Pending['selection'] {
   const batch = proposal.batch;
   if (batch) return (answer) => {
     const cancel = 'decision' in answer && answer.decision === 'cancel';
@@ -110,7 +110,7 @@ function selectionHandler(proposal: ApprovalProposal, chat: string, grants: Port
     const indices = 'selected' in answer ? [...new Set(answer.selected.map((value) => Number(value.slice(7))))] : [];
     if (indices.some((index) => !batch.actions[index])) return;
     return () => {
-      grants.record(chat, batch.actions.map(({ tool, target }, index) => [approvalKey(tool, target), indices.includes(index), batch.revisions?.[index]]));
+      grants.record(scope, batch.actions.map(({ tool, target }, index) => [approvalKey(tool, target), indices.includes(index), batch.revisions?.[index]]));
       batch.accepted(indices);
     };
   };
@@ -131,7 +131,7 @@ function recordDecision(answer: Awaited<ReturnType<typeof requireHumanConfirm>>,
 function approvalRemember(proposal: ApprovalProposal, turn: ChatAgUiTurn, grants: Ports['grants']) {
   if (!proposal.rememberKey) return proposal.remember;
   return { label: 'Allow for this chat', accepted: () => {
-    grants.record(turn.threadId, [['browser:' + proposal.rememberKey, true]]);
+    grants.record(turn, [['browser:' + proposal.rememberKey, true]]);
   } };
 }
 
@@ -192,12 +192,12 @@ async function requestDecision({ turn, proposal, record }: Ask, ports: Ports) {
   const { timeoutMs = approvalLifetimeMs } = proposal;
   const remember = approvalRemember(proposal, turn, grants);
   if (hasDuplicateTargets(proposal)) return false;
-  const selection = selectionHandler(proposal, turn.threadId, grants);
+  const selection = selectionHandler(proposal, turn, grants);
   const timeout = AbortSignal.timeout(timeoutMs);
   const signal = AbortSignal.any([proposal.signal, turn.lifetime, timeout]);
   const notice = approvalNotice(turn, signal, pending);
   if (!notice) return false;
-  const known = grants.decision(turn.threadId, proposal);
+  const known = grants.decision(turn, proposal);
   // A recorded false is the owner leaving this exact action unchecked.
   if (known !== undefined) return answered(proposal, known);
   const result = await confirmApproval({ turn, proposal, record, notice, signal, selection, remember, timeoutMs }, ports);
