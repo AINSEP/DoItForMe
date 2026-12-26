@@ -625,7 +625,7 @@ test('Plugin reads and controls stop at the missing account grant without connec
   ['plugin.callRead', 'plugin.control'], () => fixture.turn(async (turn) => {
     const { act, read } = commands(turn);
     const id = 'home-assistant';
-    const request = { id, tool: 'list_areas', arguments: {} };
+    const request = { id, tool: 'list_areas' };
     const decoy = pluginRow('page-builder');
     assert.equal(await browser((id) => window.difm.plugins.controlSettings({ type: 'get', id }), id), null);
     await browser((target) => window.difm.actionModes.request({ action: 'permission', mode: 'plugin', target, allowed: true }), id);
