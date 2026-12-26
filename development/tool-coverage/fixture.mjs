@@ -55,6 +55,8 @@ async function startHost(root, port, withCompanion, ranker, hostChromium, telegr
       HOME: home, PATH: [bin, dirname(process.execPath), '/usr/bin', '/bin'].join(delimiter), LANG: 'C.UTF-8', TMPDIR: root,
       XDG_CONFIG_HOME: join(home, '.config'), XDG_CACHE_HOME: join(home, '.cache'), XDG_DATA_HOME: join(home, '.local/share'),
       DIFM_AGENT_PATH: bin, DIFM_USER_DATA_DIR: profile, DIFM_DEV_OPEN: '0', ELECTRON_RUN_AS_NODE: '1',
+      // Keeps the thrown message and stack of a failed turn, which the failure report below prints.
+      DIFM_AI_TRACE: '1',
       DIFM_CHROMIUM_PATH: hostChromium,
       ...(telegramOrigin && { TOOL_COVERAGE_TELEGRAM_ORIGIN: telegramOrigin }),
       DIFM_DEV_PORT: String(port), TOOL_COVERAGE_FIXTURE: root,
