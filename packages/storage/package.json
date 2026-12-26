@@ -10,7 +10,7 @@
     }
   },
   "dependencies": {
-    "@jini-ai/db": "0.7.56"
+    "@jini-ai/db": "0.7.57"
   },
   "files": ["transaction.mjs", "transaction.d.mts"]
 }
