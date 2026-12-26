@@ -1,5 +1,5 @@
 import { CommandRefusal } from '@difm/commands';
-import { describeFailure, type ExtensionReporter } from '../../core/tool-failure.ts';
+import { describeFailure, reportSignInFailure, type ExtensionReporter } from '../../core/tool-failure.ts';
 import { randomBytes } from 'node:crypto';
 import type { McpOAuthVault } from '@difm/mcp-oauth';
 import { createOAuthSession } from '../mcp-oauth-session.ts';
@@ -82,7 +82,7 @@ export function bindBundledStdioOAuth(ports: Ports) {
       try { await get(source).authorize(); }
       catch (error) {
         if (error instanceof CommandRefusal) throw error;
-        ports.report?.({ operation: 'extensions.stdio.authorize.' + source.pluginId, error });
+        reportSignInFailure(ports.report, 'extensions.stdio.authorize.' + source.pluginId, error);
         throw describeFailure(error, `Sign-in did not complete. Check the ${source.managedStdio.oauth.clientSecretLabel} entry in Secrets and try again.`);
       }
     },
