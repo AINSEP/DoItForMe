@@ -110,7 +110,9 @@ async function readOr<T>({ packages, pluginId, operation, report, read, fallback
     if (!seen.has(key)) {
       seen.add(key);
       // The incident history has no plugin field; the id is a package name, not a credential.
-      console.warn(unreadPluginNotice, operation, pluginId, safeReadFailure(error));
+      // Redacted and capped: this is a developer log line, never copy shown to the person.
+      const redacted = safeReadFailure(error);
+      console.warn(unreadPluginNotice, operation, pluginId, redacted);
       report({ operation, error });
     }
     return fallback;
