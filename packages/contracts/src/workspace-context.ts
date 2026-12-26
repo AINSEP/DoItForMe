@@ -6,6 +6,7 @@ import { taskStatus } from './tasks.ts';
 import { workspaceTimeZone } from './task-query.ts';
 import { deckIdFromHash } from './nav/slides.ts';
 import { pluginId } from './plugin-id.ts';
+import { connectorContentTabs, integrationContentTabs } from './nav/add-on-tabs.ts';
 
 const pageNames = {
   chat: 'Chat', folders: 'Folders', library: 'Library', custom: 'Custom', 'office-docs': 'Docs', 'office-sheets': 'Sheets', pdfs: 'Office PDFs', plugin: 'Plugin page', notes: 'Notes', 'action-items': 'Action Items',
@@ -32,8 +33,8 @@ const pageSections: Partial<Record<keyof typeof pageNames, readonly string[]>> =
   views: ['new', 'saved', 'samples'],
   schedules: ['history', 'settings', 'watches'],
   secrets: ['saved', 'passwords'],
-  connectors: ['add', 'external-mcp', 'always-allow'],
-  integrations: ['mcp-server', 'webhooks'],
+  connectors: ['add', 'external-mcp', 'always-allow', ...connectorContentTabs.map(({ id }) => id)],
+  integrations: integrationContentTabs.map(({ id }) => id),
   // 'execution-byok' is the AI agent tab showing its BYOK side.
   settings: ['execution', 'execution-byok', 'action-modes', 'notifications', 'messaging', 'voice', 'local-access', 'privacy', 'language', 'interface', 'workspace', 'about'],
 };

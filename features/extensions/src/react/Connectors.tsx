@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useId, useMemo, useState } from 'react';
+import { connectorContentTabs } from '@difm/contracts';
 import { ConnectorsPage } from '@jini-ai/connectors/react';
 import type { ConnectorCatalogPort, ConnectorListing, ConnectorsCopy } from '@jini-ai/connectors/ports';
 import type { ConnectorErrorText, ConnectorsKit } from '@jini-ai/connectors/react';
 import { Switch } from '@jini-ai/ui-kit/react';
+import { AddOnTabContent, contentTabs } from './AddOnContentTab.tsx';
 import { createConnectorPorts } from './connector-ports.ts';
 import { ExternalMcpPanel } from './ExternalMcpPanel.tsx';
 import { failureText } from './failures.ts';
@@ -16,6 +18,7 @@ const connectorTabs = (ui: ExtensionUi) => [
   { id: 'add', label: 'Your connectors', icon: <ui.Glyph name="add-line" /> },
   { id: 'external-mcp', label: 'External MCP', icon: <ui.Glyph name="plug-line" /> },
   { id: 'always-allow', label: 'Always allow', icon: <ui.Glyph name="shield-check-line" /> },
+  ...contentTabs(ui, connectorContentTabs),
 ];
 
 function connectorCopy(t: (text: string) => string): ConnectorsCopy {
@@ -102,6 +105,15 @@ function AddConnector({ ui, useConnectorPortsHook = useConnectorPorts, useRemove
   </>;
 }
 
+function connectorPanel(ui: ExtensionUi, tab: string) {
+  if (tab === 'add') return <AddConnector ui={ui} />;
+  if (tab === 'external-mcp' || tab === 'always-allow') {
+    return <ExternalMcpPanel ui={ui} key={tab} bridge={ui.readBridge()?.mcp} grantsOnly={tab === 'always-allow'} />;
+  }
+  const entry = connectorContentTabs.find(({ id }) => id === tab);
+  return entry && <AddOnTabContent ui={ui} entry={entry} />;
+}
+
 export function Connectors({ ui }: { ui: ExtensionUi }) {
   const { useT, usePageTab } = ui;
   const t = useT();
@@ -113,8 +125,7 @@ export function Connectors({ ui }: { ui: ExtensionUi }) {
       <ui.PageHeading title={t('Connectors')} />
       <ui.TabBar label={t('Connectors')} tabs={tabs} active={tab} select={onTabChange} group={group} />
       <ui.TabPanel group={group} active={tab}>
-        {tab === 'add' ? <AddConnector ui={ui} />
-          : <ExternalMcpPanel ui={ui} key={tab} bridge={ui.readBridge()?.mcp} grantsOnly={tab === 'always-allow'} />}
+        {connectorPanel(ui, tab)}
       </ui.TabPanel>
     </section>
   );
