@@ -152,18 +152,26 @@ async function main(args) {
   show('Allowance raised above trusted base', result.raised);
   show('Findings missing from the working allowance', result.missing);
   show('Stale or unreduced allowance', result.stale);
-  if (hard.length || Object.values(result).some((rows) => rows.length)) return false;
-  if (mode === '--i18n') return true;
-  const structure = checkStructure({ root, base, prepare: preparing });
-  show('Structure guard ratchet', structure);
-  if (structure.length) return false;
-  const errors = checkErrorRatchet({ root, files, base, prepare: preparing });
-  show('Error lint ratchet', errors);
-  if (errors.length) return false;
-  const storage = checkStorageRatchet({ root, files, base, prepare: preparing });
-  show('Storage ratchet', storage);
-  if (storage.length) return false;
-  if (preparing) writeSnapshot(proposed);
+  let failed = hard.length > 0 || Object.values(result).some((rows) => rows.length);
+  if (mode === '--i18n') return !failed;
+  // Validate every ratchet before writing any baseline.
+  const baselineWrites = [];
+  for (const [title, ratchet] of [['Structure guard ratchet', checkStructure],
+    ['Error lint ratchet', checkErrorRatchet], ['Storage ratchet', checkStorageRatchet]]) {
+    let findings;
+    try {
+      findings = ratchet({ root, files, base, prepare: preparing, save: (write) => baselineWrites.push(write) });
+    } catch (error) {
+      findings = [String(error?.stack ?? error)];
+    }
+    show(title, findings);
+    failed ||= findings.length > 0;
+  }
+  if (failed) return false;
+  if (preparing) {
+    for (const write of baselineWrites) write();
+    writeSnapshot(proposed);
+  }
   return true;
 }
 

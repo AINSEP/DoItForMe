@@ -32,12 +32,18 @@ function values(node: ts.Expression | undefined) {
 
 function inspect(file: string, read: (node: ts.Node) => void) { walk(source(file), read); }
 
+// Every contract is compared, even after one fails.
+function fail(message: string) {
+  console.error(message);
+  process.exitCode = 1;
+}
+
 function same(label: string, actual: Iterable<string>, expected: Iterable<string>) {
   const want = new Set(expected);
   const got = new Set(actual);
   const missing = [...want].filter((item) => !got.has(item)).sort();
   const extra = [...got].filter((item) => !want.has(item)).sort();
-  if (missing.length || extra.length) throw new Error(`${label}. Missing [${missing}]. Extra [${extra}].`);
+  if (missing.length || extra.length) fail(`${label}. Missing [${missing}]. Extra [${extra}].`);
 }
 
 function calls(files: string[], receiver: RegExp, methods: RegExp) {
@@ -139,10 +145,10 @@ const streams = [...tuple(declaration('chat', 'electronChatDelivery')).flatMap(s
 const mounted = new Set([...routes.map(([channel]) => channel), ...streams, ...library, ...noteMutationChannel, ...phoneChannel, ...documentChannels, ...viewChannels, ...eventLinkChannels]);
 if (mounted.size !== routes.length + streams.length + library.length + noteMutationChannel.length + phoneChannel.length + documentChannels.length + viewChannels.length + eventLinkChannels.length) throw new Error('Duplicate migrated transport channel.');
 const ids = commandIds();
-for (const [channel, id] of routes) if (!ids.has(id)) throw new Error(`${channel} maps to missing command ${id}.`);
-for (const id of libraryCommands) if (!ids.has(id)) throw new Error(`Missing Library command ${id}.`);
-for (const id of noteMutations) if (!ids.has(id)) throw new Error(`Missing Notes mutation command ${id}.`);
-for (const id of phoneCommands) if (!ids.has(id)) throw new Error(`Missing Phone command ${id}.`);
+for (const [channel, id] of routes) if (!ids.has(id)) fail(`${channel} maps to missing command ${id}.`);
+for (const id of libraryCommands) if (!ids.has(id)) fail(`Missing Library command ${id}.`);
+for (const id of noteMutations) if (!ids.has(id)) fail(`Missing Notes mutation command ${id}.`);
+for (const id of phoneCommands) if (!ids.has(id)) fail(`Missing Phone command ${id}.`);
 const invokes = calls(preload, /^ipcRenderer$/u, /^invoke$/u);
 same('Migrated IPC vs sandboxed preload', mounted, [...invokes].filter((channel) => migrated.test(channel)));
 // Browser-native public links depend on the active click. Start/stop/detach are the separate AG-UI SSE delivery.

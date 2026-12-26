@@ -50,9 +50,14 @@ async function guideViolations(guide, names) {
 async function checkTeachingPages() {
   const refs = path.join(guideRoots[1], 'skills/computer-and-browser/references');
   for (const page of computerPages) {
-    const { id, title, en, es } = JSON.parse(await readFile(path.join(refs, page + '.json'), 'utf8'));
-    if (id !== page || ![title, en, es].every((text) => typeof text === 'string' && text.trim()) || en === es) {
-      throw new Error(`Missing bilingual guidance for computer-and-browser/${page}.`);
+    try {
+      const { id, title, en, es } = JSON.parse(await readFile(path.join(refs, page + '.json'), 'utf8'));
+      if (id !== page || ![title, en, es].every((text) => typeof text === 'string' && text.trim()) || en === es) {
+        throw new Error('Missing bilingual guidance.');
+      }
+    } catch (error) {
+      console.error(`computer-and-browser/${page}: ${error.message}`);
+      process.exitCode = 1;
     }
   }
 }
@@ -62,7 +67,7 @@ try {
   const names = await fixtureNames();
   const violations = (await Promise.all(guideRoots.map((guide) => guideViolations(guide, names)))).flat();
   if (violations.length) throw new Error('Demo fixtures found in the playbook / Datos de demostración en la guía:\n' + violations.join('\n'));
-  console.log(`Playbook fixture check passed (${names.size} fixture names). / La guía no contiene nombres de demostración.`);
+  if (!process.exitCode) console.log(`Playbook fixture check passed (${names.size} fixture names). / La guía no contiene nombres de demostración.`);
 } finally {
   await removeTempProfile(scratch);
 }

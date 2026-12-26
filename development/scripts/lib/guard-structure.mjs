@@ -109,7 +109,7 @@ function rowsFor(root, includes, scan, ref) {
     scan(file, ref ? git(root, ['show', ref + ':' + file]) : readSource(root, file)));
 }
 
-export function checkStructure({ root, base, prepare = false }) {
+export function checkStructure({ root, base, prepare = false, save = (write) => write() }) {
   const committed = fromRef(root, base);
   const head = fromRef(root, 'HEAD');
   const file = path.join(root, baseline);
@@ -124,7 +124,7 @@ export function checkStructure({ root, base, prepare = false }) {
   const issues = Object.entries(compared).flatMap(([kind, rows]) => rows.map((row) =>
     finding(row.rule, row.file, row.key, { ...row, message: kind + ': ' + (row.message ?? row.key) })));
   if (prepare && !issues.length) {
-    writeFileSync(file, JSON.stringify({ rules: rules.map(({ rule }) => rule), findings: proposed }, null, 2) + '\n');
+    save(() => writeFileSync(file, JSON.stringify({ rules: rules.map(({ rule }) => rule), findings: proposed }, null, 2) + '\n'));
   }
   return issues;
 }
