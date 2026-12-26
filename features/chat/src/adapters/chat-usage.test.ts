@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
-import { bindChatUsage } from './chat-usage.ts';
+import { bindChatUsage } from './chat-usage-store.ts';
 
 const day = 86_400_000;
 const now = new Date(2026, 5, 15, 12).getTime();
@@ -10,14 +10,14 @@ function fixture() {
   const db = new DatabaseSync(':memory:');
   db.exec(`
     CREATE TABLE ai_chats (id TEXT PRIMARY KEY, title TEXT, hidden INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL DEFAULT 0);
-    CREATE TABLE ai_chat_messages (conversation_id TEXT, run_id TEXT, run_status TEXT, agent_id TEXT, created_at INTEGER, ended_at INTEGER);
+    CREATE TABLE ai_chat_messages (conversation_id TEXT, run_id TEXT, run_status TEXT, agent_id TEXT, created_at INTEGER, ended_at INTEGER, role TEXT DEFAULT 'assistant');
     CREATE TABLE desktop_chat_runs (runId TEXT PRIMARY KEY, conversationId TEXT, agentId TEXT, saved INTEGER);
     CREATE TABLE jini_event_log_entries (run_id TEXT, cursor INTEGER, event TEXT, data TEXT, recorded_at INTEGER,
       PRIMARY KEY (run_id, cursor));
   `);
   const chat = db.prepare('INSERT INTO ai_chats (id, title, hidden) VALUES (?, ?, ?)');
   const run = db.prepare('INSERT INTO desktop_chat_runs VALUES (?, ?, ?, ?)');
-  const insertMessage = db.prepare('INSERT INTO ai_chat_messages VALUES (?, ?, ?, ?, ?, NULL)');
+  const insertMessage = db.prepare('INSERT INTO ai_chat_messages (conversation_id, run_id, run_status, agent_id, created_at) VALUES (?, ?, ?, ?, ?)');
   const touch = db.prepare('UPDATE ai_chats SET updated_at = MAX(updated_at, ?) WHERE id = ?');
   // As the chat store does: saving a reply also moves its chat's updated_at.
   const message = (conversationId: string, runId: string, status: string, agentId: string, at: number) => {
@@ -27,8 +27,14 @@ function fixture() {
   const event = db.prepare("INSERT INTO jini_event_log_entries VALUES (?, ?, 'agent', ?, ?)");
   const events = (runId: string, at: number, ...payloads: object[]) =>
     payloads.forEach((payload, cursor) => event.run(runId, cursor, JSON.stringify(payload), at));
-  const read = bindChatUsage({ db, liveChat: 'ai_chats.hidden = 0' }, { now: () => now });
-  return { db, chat, run, message, events, read };
+  const usage = bindChatUsage({ db, liveChat: 'ai_chats.hidden = 0',
+    sqliteTransaction: ({ work }) => {
+      db.exec('BEGIN');
+      try { work(); db.exec('COMMIT'); }
+      catch (error) { db.exec('ROLLBACK'); throw error; }
+    } }, { now: () => now });
+  const read = async (input: Parameters<typeof usage.read>[0]) => { await usage.backfill(); return usage.read(input); };
+  return { db, chat, run, message, events, usage, read };
 }
 
 test('chat usage totals each finished turn once, by period, engine, model and chat', async () => {
@@ -95,15 +101,44 @@ test('an older run of a chat still in use offsets the cumulative session cost', 
   assert.equal(usage.thirtyDays.costUsd, 0.5);
 });
 
-test('chat usage does not read a chat with no turn in 30 days unless it is asked for', async () => {
-  const { db, chat, run, message, read } = fixture();
+test('usage reads only the app ledger after an idempotent backfill', async () => {
+  const { db, chat, run, message, usage, events } = fixture();
   chat.run('stale', 'Renamed lately', 0);
-  run.run('broken', 'stale', 'claude', 1);
-  message('stale', 'broken', 'succeeded', 'claude', now - 60 * day);
+  run.run('old', 'stale', 'claude', 1);
+  message('stale', 'old', 'succeeded', 'claude', now - 60 * day);
   db.prepare("UPDATE ai_chats SET updated_at = ? WHERE id = 'stale'").run(now);
-  // Reading this row would throw, which shows whether it was read.
-  db.prepare("INSERT INTO jini_event_log_entries VALUES ('broken', 0, 'agent', 'not json', ?)").run(now - 60 * day);
+  events('old', now - 60 * day, { type: 'usage', costUsd: 0.25, usage: { input_tokens: 1, output_tokens: 2 } });
+  // The following comment describes the legacy reader and its regression fixture.
 
-  assert.equal((await read({})).thirtyDays.turns, 0);
-  await assert.rejects(read({ conversationId: 'stale' }), /JSON/u);
+  // Reading this row would throw, which shows whether it was read.
+  db.prepare("INSERT INTO jini_event_log_entries VALUES ('old', 1, 'agent', 'not json', ?)").run(now - 60 * day);
+  await usage.backfill();
+  await usage.backfill();
+  db.exec('ALTER TABLE jini_event_log_entries RENAME TO old_events');
+  assert.equal((await usage.read({})).thirtyDays.turns, 0);
+  const old = (await usage.read({ conversationId: 'stale' })).chats[0];
+  assert.equal(old?.turns, 1);
+  assert.equal(old.costUsd, 0.25);
+  assert.equal(old.inputTokens, 1);
+});
+
+test('late recovery and live replies reconcile the same session after log rollover', async () => {
+  const { db, chat, run, events, usage } = fixture();
+  chat.run('a', 'Session', 0);
+  const event = (total: number) => ({ type: 'usage', cumulativeCostUsd: total, costSessionId: 'shared' });
+  events('live', now - 2 * day, event(2.5));
+  usage.record({ runId: 'live', conversationId: 'a', engine: 'claude' });
+  run.run('recovered', 'a', 'claude', 1);
+  events('recovered', now - 100 * day, event(2));
+  await usage.backfill();
+  db.exec(`ALTER TABLE jini_event_log_entries RENAME TO old_events;
+    CREATE TABLE jini_event_log_entries AS SELECT * FROM old_events WHERE 0`);
+  db.prepare("INSERT INTO jini_event_log_entries VALUES ('next', 0, 'agent', ?, ?)").run(JSON.stringify(event(3)), now);
+  usage.record({ runId: 'next', conversationId: 'a', engine: 'claude' });
+  usage.record({ runId: 'next', conversationId: 'a', engine: 'claude' });
+  const result = await usage.read({ conversationId: 'a' });
+  assert.equal(result.chats[0]?.turns, 3);
+  assert.equal(result.chats[0]?.costUsd, 3);
+  assert.equal(result.thirtyDays.turns, 2);
+  assert.equal(result.thirtyDays.costUsd, 1);
 });
