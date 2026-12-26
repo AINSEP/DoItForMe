@@ -33,6 +33,7 @@
   },
   "dependencies": {
     "@duckdb/node-api": "2.0.1-r.1",
+    "@jini-ai/sandbox": "0.7.57",
     "@univerjs/core": "1.6.2",
     "@univerjs/engine-formula": "1.6.2",
     "@univerjs/sheets": "1.6.2",
