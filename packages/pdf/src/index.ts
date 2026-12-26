@@ -86,7 +86,7 @@ export interface PdfTextPort {
   extractText(input: PdfTextInput): Promise<PdfResult<PdfPageText[]>>;
 }
 
-export interface PdfApi extends Omit<PdfEditPort, 'inspectStructure' | 'signCopy' | 'signatureWidgets'> {
+export interface PdfApi extends Omit<PdfEditPort, 'signCopy' | 'signatureWidgets'> {
   detectSignFields(input: PdfBytes): Promise<PdfResult<PdfSigningSuggestion[]>>;
   signCopy(input: PdfSignInput): Promise<PdfResult<Uint8Array>>;
   inspect(input: PdfBytes): Promise<PdfResult<PdfInspection>>;
@@ -109,6 +109,7 @@ export function createPdf({ edits, text }: { edits: PdfEditPort; text: PdfTextPo
   return {
     detectSignFields: (input) => detectSignFields({ input, edits, text }),
     signCopy: (input) => edits.signCopy?.(input) ?? Promise.resolve(unsupported({ reason: 'unsupported-field' })),
+    inspectStructure: (input) => edits.inspectStructure(input),
     inspect: async (input) => {
       const structure = await edits.inspectStructure(input);
       if (structure.kind !== 'ok') return structure;

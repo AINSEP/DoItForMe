@@ -22,9 +22,9 @@
     "typecheck": "node ../../scripts/tsrs.mjs tsconfig.json"
   },
   "dependencies": {
-    "@jini-ai/core": "0.7.56",
-    "@jini-ai/memory": "0.7.56",
-    "@jini-ai/observability": "0.7.56"
+    "@jini-ai/core": "0.7.57",
+    "@jini-ai/memory": "0.7.57",
+    "@jini-ai/observability": "0.7.57"
   },
   "devDependencies": {
     "@types/node": "24.13.3",
