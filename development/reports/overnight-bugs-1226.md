@@ -23,3 +23,12 @@ The regression covers a changed workspace, a replaced run, cancellation, and a c
 The commands reuse the existing approval cards. Added command examples, usage notes, parity mappings, and browser-host behavior coverage. The targeted skill, recipe, and schedule card unit files passed all 20 tests. The approval-freshness and route-tool-parity checks passed.
 
 The complete `behavior-b.test.mjs` and `behavior-e.test.mjs` rerun passed all 51 tests.
+
+## 4. Older slide, login, and Library findings
+
+All four were already covered on the base. A disposable browser-mode profile started with zero saved logins. Its first login write succeeded and persisted a vault row. An assistant lookup returned only the ID, site, and username. A synthetic assistant turn created a deck, exported it, verified the Library MIME type and PDF header, and renamed the Library item while retaining its extension.
+
+- Slides PDF export is supported by [deck.export](../../features/documents/src/tools/slides/tools.ts#L160).
+- The vault accepts first use without an existing key file and generates one during the first write. [Vault initialization](../../features/secrets-vault/src/adapters/secrets.ts#L27)
+- Site-scoped saved-login lookup returns metadata only. [logins.list](../../features/secrets-vault/src/tools/login-commands.ts#L247)
+- Chat can rename Library files with a Folders item key. [files.rename](../../features/library-media/src/tools/files.ts#L178) · [Library rename implementation](../../features/library-media/src/adapters/files/service.ts#L33)
