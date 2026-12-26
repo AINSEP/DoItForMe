@@ -37,7 +37,9 @@ async function runArea({ area, context, ports, wanted }: { area: SearchArea; con
     return { name, found: await area.find(context) };
   } catch (error) {
     context.caller.signal?.throwIfAborted();
-    return { name, reason: failureReason(error, ports.report) };
+    // Only a deliberate refusal's own words or a fixed sentence; see failureReason.
+    const reason = failureReason(error, ports.report);
+    return { name, reason };
   }
 }
 
