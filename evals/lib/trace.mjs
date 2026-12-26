@@ -53,9 +53,15 @@ const unansweredApproval = /approval(?: card)? (?:was never answered|expired(?:[
 const ambiguousApproval = /approval was declined or expired/i;
 const waitingForDecision = (approval) => approval === 'pending' || approval === 'expired';
 
+const decisionState = (approval) => approval === 'pending' ? 'approval was unanswered' : 'approval expired';
+
 function missingDecision({ tool, since = 0 }, { attempts, calls, approvals }) {
+  if (!tool) {
+    const waiting = attempts.findLast((row) => Date.parse(row.at) >= since && waitingForDecision(row.approval));
+    return waiting && `${waiting.tool} ${decisionState(waiting.approval)}`;
+  }
   const attempt = attempts.findLast((row) => row.tool === tool && Date.parse(row.at) >= since);
-  if (waitingForDecision(attempt?.approval)) return attempt.approval === 'pending' ? 'approval was unanswered' : 'approval expired';
+  if (waitingForDecision(attempt?.approval)) return decisionState(attempt.approval);
   if (attempt?.approval && !['unknown', 'declined'].includes(attempt.approval)) return;
   // Older traces recorded an ambiguous refusal and sometimes gave expiry the same state as a decline.
   if (approvals.some(({ kind }) => kind === 'denied')) return;
@@ -67,7 +73,7 @@ function outcomeGap(check, evidence, approvalEvidence) {
   if (/check error/i.test(check.detail)) return gap('f', evidence);
   const binding = check.approvalDependency;
   const reason = binding && missingDecision(binding, approvalEvidence);
-  if (reason) return gap('g', `${evidence} The check depends on ${binding.tool}: ${reason}.`);
+  if (reason) return gap('g', `${evidence} ${binding.tool ? `The check depends on ${binding.tool}` : 'The check counts approval cards'}: ${reason}.`);
   const code = /time|no-secret/.test(check.name + ' ' + check.detail) ? 'f' : 'e';
   return gap(code, evidence);
 }
