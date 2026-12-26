@@ -21,7 +21,7 @@
       "tools": ["skill.group.delete"]
     },
     "dialog features/library-media/src/react/AddFolderButton.tsx#AddFolderDialog": {
-      "tools": ["files.list"]
+      "tools": ["files.list", "files.folder.create"]
     },
     "dialog apps/desktop/src/renderer/components/CommandPrompts.tsx#DefaultApproval": {
       "reason": "human-decision",
@@ -74,8 +74,8 @@
       "note": "Shared dialog frame; the components that use it are listed with their own actions."
     },
     "dialog features/chat/src/react/ChatReferencePicker.tsx#ChatReferencePicker": {
-      "reason": "human-decision",
-      "note": "The owner picks what to attach to their own message."
+      "tools": ["chat.references", "chat.saveReferences"],
+      "note": "Changes to chat grants are reviewed in chat."
     },
     "dialog features/chat/src/react/DockPastChats.tsx#DockPastChats": {
       "tools": [
@@ -331,7 +331,8 @@
     },
     "dialog features/tasks/src/react/schedule/panels.tsx#Proposals": {
       "reason": "human-decision",
-      "note": "The owner confirms or dismisses what was proposed."
+      "note": "The owner confirms or dismisses a pending proposal. Chat can directly create or edit a schedule.",
+      "assistedBy": ["schedule.overview", "schedule.create", "schedule.update"]
     },
     "dialog features/views-design/src/react/playground/ChartNotesDialog.tsx#ChartNotesDialog": {
       "tools": [
@@ -358,8 +359,8 @@
       "note": "Shared dialog frame; the components that use it are listed with their own actions."
     },
     "dialog features/views-design/src/react/views/PageTransfer.tsx#ImportPage": {
-      "reason": "human-decision",
-      "note": "The owner reviews a page file before adding it."
+      "tools": ["page.previewImport", "page.import"],
+      "note": "The assistant can review and import a page bundle from JSON text."
     },
     "dialog features/views-design/src/react/views/PluginPageAccess.tsx#AccessReview": {
       "tools": [
