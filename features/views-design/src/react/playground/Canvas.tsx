@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState, type RefObject } from 'react';
 import { chartData, type CanvasCard, type ChartNotes, type SavedChart } from '@difm/contracts';
 import type { CanvasCommands, PlaygroundUi } from './ports.ts';
-import { boardRows, freePlace, rowHeight, type Place } from '../../core/canvas-grid.ts';
+import { boardRows, freePlace, rowHeight, type Place } from './canvas-grid.ts';
 import { useCanvasCards, useCardDrag, useHistoryKeys, useToast, type HistoryDirection, type Toast } from './canvas-hooks.ts';
 import { ChartNotesDialog } from './ChartNotesDialog.tsx';
 

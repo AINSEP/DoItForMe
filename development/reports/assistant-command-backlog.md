@@ -55,3 +55,9 @@ This is a source audit of dialog outcomes and the existing parity map. It does n
 All five requested rules are available in Oxlint 1.97.0 and are enabled as warnings. CI compares the same rule output on the trusted base and the candidate. It checks the warning identity and occurrence count, so line shifts and existing warnings do not fail CI. The check runs in the existing gates job and preserves draft skipping.
 
 Fixed stale command ports for slide opening and markup, the replacement callback for task list pagination, and the PDF selection and scroll observation callbacks. The hook check reported 119 warnings on the base, 112 on the candidate, and zero new warnings. An injected conditional hook made it fail with one new finding, and the injected code was removed. Quick Oxlint, tsrs, and changed-file guards passed.
+
+## Canvas Views
+
+- The installed Canvas 0.7.51 provides `clampGridRect`, `moveGridRect`, and `freeGridRect` from `@jini-ai/canvas/views`. The Playground renderer now uses those primitives, and the app's duplicate grid implementation was removed in the same commit. The renderer adapter still supplies the app's dimensions, keyboard gestures, and board height. The existing grid regression moved intact and passed.
+- The local editable-view renderer, editor, and rebase still use `ViewDraft` with stable arbitrary root IDs, binding sources, refresh policy, collection references, and page parameters. The shipped `/views/core` validates a different Canvas document with a fixed root. The shipped `/views` editor has host ports for rendering and action dispatch, but no built-in round trip for these saved bindings or their reconciliation with concurrent edits. Swapping those paths requires a validated compatibility mapping.
+- JINI GAP: Provide an adapter contract for stable host root IDs and separately persisted bindings, with validation and revision rebase that preserve bindings and host action approvals.
