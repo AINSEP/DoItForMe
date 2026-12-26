@@ -123,9 +123,9 @@ test('full CLI access reaches a message the person typed, and no scheduled, mess
   assert.equal(open.runOptions?.permissionMode, 'bypass');
   assert.equal(open.runOptions?.nativeToolAccess, true);
   assert.equal(open.runOptions?.nativeCapabilities?.userMcp, true);
-  assert.equal(open.runOptions?.credentialEnv?.LOGIN_ONLY, 'yes');
   // The shell adds variables but not PATH: the CLI that starts is the one the app found.
-  assert.deepEqual([open.runOptions?.credentialEnv?.PATH, open.runOptions?.credentialEnv?.Path], ['/app/bin', undefined]);
+  const { LOGIN_ONLY, PATH, Path } = open.runOptions?.credentialEnv ?? {};
+  assert.deepEqual([LOGIN_ONLY, PATH, Path], ['yes', '/app/bin', undefined]);
   assert.equal(isRestrictedRun(typed, () => saved), false);
   const unattended: DesktopRunScope[] = [chat,
     { ...chat, scheduled: true },
