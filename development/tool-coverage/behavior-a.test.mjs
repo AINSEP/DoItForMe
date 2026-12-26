@@ -179,8 +179,8 @@ test('Folder paths, labels and placements follow the chosen file, including the 
     });
 
     const view = await invoke('files.view');
-    await invoke('files.view', { sort: 'modified', direction: 'desc' });
-    const expected = { ...view, sort: 'modified', direction: 'desc' };
+    await invoke('files.view', { layout: 'grid', sort: 'modified', direction: 'desc' });
+    const expected = { ...view, layout: 'grid', sort: 'modified', direction: 'desc' };
     assert.deepEqual(JSON.parse(sql('SELECT state FROM file_view_preferences WHERE id=1').state), expected);
     assert.deepEqual(await invoke('files.view'), expected);
     await invoke('files.view', view);

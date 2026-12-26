@@ -1,6 +1,6 @@
 import type { FilesUi } from './ui.js';
 import { useI18n, useT } from '@jini-ai/ui';
-import { useMemo, useRef, useState, type DragEvent } from 'react';
+import { useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { RemixIcon as Glyph } from '@jini-ai/ui';
 import type { FileFolder, FilesSnapshot, FilesView } from '@difm/contracts/files';
 import { FilesBrowser } from './FilesBrowser.js';
@@ -8,7 +8,7 @@ import { CardDialog, InlineCardRename, cardFileActions, type CardRequest } from 
 import { useHeldRenames } from './held-renames.js';
 import { ItemPicker, ManageRow, NewFolder } from './FolderPanels.js';
 import { acceptFolderDrop, dropIntoFolder, uploadToFolder } from './folder-drag.js';
-import { directRows, folderPath, folderRow, itemRow, sortRows, type Row } from './files-model.js';
+import { directRows, folderLayout, folderPath, folderRow, itemRow, sortRows, type Row } from './files-model.js';
 import { useFileAction, useFilesSnapshot, type FilesPorts } from './use-files.js';
 import { useFilesView, useFolderSearch } from './use-files-page.js';
 import './files.css';
@@ -50,7 +50,7 @@ function availableLabels(snapshot: FilesSnapshot | undefined, locale: string) {
   return [...labels.values()].sort((a, b) => a.localeCompare(b, locale));
 }
 
-function FolderFilters({ useTHook = useT, ui, filtering, inside }: { filtering: ReturnType<typeof useFolderRows>; inside: boolean } & { useTHook?: typeof useT; ui: FilesUi }) {
+function FolderFilters({ useTHook = useT, ui, filtering, inside, children }: { filtering: ReturnType<typeof useFolderRows>; inside: boolean; children?: ReactNode } & { useTHook?: typeof useT; ui: FilesUi }) {
   const { IconButton } = ui;
   const t = useTHook();
   const { query, setQuery, label, setLabel, all, setAll, everywhere, tags } = filtering;
@@ -65,7 +65,17 @@ function FolderFilters({ useTHook = useT, ui, filtering, inside }: { filtering: 
       {label && !tags.includes(label) && <option value={label}>{label}</option>}
       {tags.map((tag) => <option key={tag} value={tag}>{tag}</option>)}
     </select>
+    {children}
   </div>;
+}
+
+function LayoutSwitch({ useTHook = useT, ui, layout, choose }: { layout: 'list' | 'grid'; choose: (layout: 'list' | 'grid') => void } & { useTHook?: typeof useT; ui: FilesUi }) {
+  const { IconButton } = ui;
+  const t = useTHook();
+  return <span className="difm-folders-view-switch" role="group" aria-label={t('Layout')}>
+    <IconButton icon="list-check" label={t('List view')} aria-pressed={layout === 'list'} onClick={() => choose('list')} />
+    <IconButton icon="layout-grid-line" label={t('Grid view')} aria-pressed={layout === 'grid'} onClick={() => choose('grid')} />
+  </span>;
 }
 
 function getManagedRow(editing: 'new' | Row | undefined, snapshot: FilesSnapshot | undefined) {
@@ -103,8 +113,9 @@ function useFolderWorkspace(ports: FilesPorts, folderId: string | null, { snapsh
   };
   const panel = view.preferences.panel;
   const picker = !editing && folderId && panel !== 'hidden' ? panel : undefined;
+  const layout = folderLayout(snapshot && directRows(snapshot, folderId).items, view.preferences.layout);
   const open = (folderId: string | null) => run(async () => { await files.run({ type: 'open', folderId }); });
-  return { files, snapshot, error, filtering, view, action, run, close, drop, editing, edit, picker, open };
+  return { files, library: ports.library, layout, snapshot, error, filtering, view, action, run, close, drop, editing, edit, picker, open };
 }
 
 type Workspace = ReturnType<typeof useFolderWorkspace>;
@@ -128,7 +139,9 @@ function FolderHeader({ useTHook = useT, ui, state, trail, title, inside, upload
         <IconButton label={t('New folder')} icon="folder-add-line" disabled={action.busy} onClick={(event) => edit('new', event.currentTarget)} />
       </div>
     </div>
-    <FolderFilters ui={ui} filtering={state.filtering} inside={inside} />
+    <FolderFilters ui={ui} filtering={state.filtering} inside={inside}>
+      <LayoutSwitch ui={ui} layout={state.layout} choose={(layout) => run(() => view.update({ layout }))} />
+    </FolderFilters>
   </header>;
 }
 
@@ -171,6 +184,7 @@ export function FolderResults({ useTHook = useT, useRenamesHook = useHeldRenames
     .map(({ name }) => name).join(' / ') : undefined;
   return <>
     <FilesBrowser ui={ui} rows={rows} label={title} preferences={preferences} folderOnly={!inside && !searching}
+    layout={state.layout} library={state.library}
     sort={(sort) => run(() => update({ sort, direction: preferences.sort === sort && preferences.direction === 'asc' ? 'desc' : 'asc' }))}
     reveal={reveal} where={where} open={(row) => {
       if (row.type === 'folder') open(row.folder.id);

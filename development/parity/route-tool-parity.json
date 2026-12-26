@@ -4112,7 +4112,7 @@
       "tools": [
         "files.view"
       ],
-      "note": "For non-PDF files, inspector selects and expands Details, Labels (tags) or Actions, or collapses with hidden. sheetHeight resizes the same bottom sheet. openFiles lists the open file tabs; leaving a key out closes its tab."
+      "note": "layout switches Folders between list rows and grid thumbnails, or auto. For non-PDF files, inspector selects and expands Details, Labels (tags) or Actions, or collapses with hidden. sheetHeight resizes the same bottom sheet. openFiles lists the open file tabs; leaving a key out closes its tab."
     },
     "ipc difm:files:request/back": {
       "tools": [

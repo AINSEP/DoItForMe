@@ -1,6 +1,9 @@
 export const filesEs = {
   'Choose a folder': 'Elige una carpeta',
   'Folders workspace': 'Espacio de carpetas',
+  'Layout': 'Diseño',
+  'List view': 'Vista de lista',
+  'Grid view': 'Vista de cuadrícula',
   'Viewer': 'Visor',
   'Add': 'Añadir',
   'Open files': 'Archivos abiertos',

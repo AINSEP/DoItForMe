@@ -17,7 +17,8 @@ export function useBlobUrl({ bytes }: { bytes?: Uint8Array }) {
   return url;
 }
 
-export function useThumbnail({ library, id, sha256 }: { library: LibraryBridge; id: string; sha256: string }) {
+// `version` changes when the file's content does, so the picture is asked for again.
+export function useThumbnail({ library, id, version }: { library: LibraryBridge; id: string; version: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const [preview, setPreview] = useState<LibraryPreview>();
   useEffect(() => {
@@ -32,13 +33,13 @@ export function useThumbnail({ library, id, sha256 }: { library: LibraryBridge; 
     }, { rootMargin: '140px' });
     observer.observe(element);
     return () => { mounted = false; observer.disconnect(); };
-  }, [library, id, sha256]);
+  }, [library, id, version]);
   return { ref, preview, url: useBlobUrl({ bytes: preview?.thumbnail }) };
 }
 
 export function MediaThumbnail({ item, library, useI18nHook = useI18n, useThumbnailHook = useThumbnail }: { item: LibraryItem; library: LibraryBridge } & { useI18nHook?: typeof useI18n; useThumbnailHook?: typeof useThumbnail }) {
   const { t, locale } = useI18nHook();
-  const { ref, preview, url } = useThumbnailHook({ library, id: item.id, sha256: item.sha256 });
+  const { ref, preview, url } = useThumbnailHook({ library, id: item.id, version: item.sha256 });
   const video = item.kind === 'video';
   return <div className="difm-library-thumbnail" ref={ref}>
     {url ? <img src={url} alt="" /> : <span className="difm-library-preview-note">

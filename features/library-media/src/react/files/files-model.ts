@@ -27,6 +27,13 @@ export function directRows(snapshot: FilesSnapshot, folder: string | null) {
   };
 }
 
+// Until someone picks a layout, a folder of mostly pictures opens as a grid. Counted over the folder itself,
+// so typing in the search field never flips the view.
+export function folderLayout(items: readonly Pick<FileEntry, 'preview'>[] = [], chosen?: FilesView['layout']): 'list' | 'grid' {
+  if (chosen === 'list' || chosen === 'grid') return chosen;
+  return items.filter(({ preview }) => preview === 'image').length * 2 > items.length ? 'grid' : 'list';
+}
+
 export function sortRows(snapshot: FilesSnapshot, { sort, direction }: FilesView, locale: string) {
   const collator = new Intl.Collator(locale, { numeric: true, sensitivity: 'base' });
   const comparators: Record<FilesView['sort'], (a: Row, b: Row) => number> = {
