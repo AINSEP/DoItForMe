@@ -256,6 +256,9 @@ importers:
       '@jini-ai/protocol':
         specifier: 0.7.54
         version: 0.7.54
+      '@jini-ai/provider-plugins':
+        specifier: 0.7.54
+        version: 0.7.54(@jini-ai/core@0.7.54)(@jini-ai/protocol@0.7.54)
       '@jini-ai/registry':
         specifier: 0.7.54
         version: 0.7.54
@@ -338,9 +341,6 @@ importers:
       '@jini-ai/plugin-catalog':
         specifier: 0.7.54
         version: 0.7.54
-      '@jini-ai/provider-plugins':
-        specifier: 0.7.54
-        version: 0.7.54(@jini-ai/core@0.7.54)(@jini-ai/protocol@0.7.54)
       '@msgpack/msgpack':
         specifier: ^3.1.3
         version: 3.1.3

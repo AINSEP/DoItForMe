@@ -7,7 +7,11 @@ import { createDispatcher } from './dispatcher.ts';
 import { openErrorLog } from './local-log.ts';
 import { makeReporter, type DiagnosticPorts } from './reporter.ts';
 import type { EventLog } from '@jini-ai/protocol';
-import { masterKeyEnv } from '@difm/contracts';
+import { knownSecretValues, masterKeyEnv, redactSecrets } from '@difm/contracts';
+import { combineObservabilityPorts } from '@jini-ai/observability';
+import type { ObservabilityPort } from '@jini-ai/core/contracts/observability';
+import { runEvents } from './traces/trace-session.ts';
+import { startObservability } from './observability.ts';
 
 export type { DiagnosticPorts } from './reporter.ts';
 export type Diagnostics = Awaited<ReturnType<typeof createDiagnostics>>;
@@ -21,14 +25,56 @@ async function startTracing(userData: string, env: NodeJS.ProcessEnv) {
     onFailure: () => console.warn('[difm] Could not write local AI trace data.') });
 }
 
-/** Fail closed unless an unpackaged host explicitly opts in with DIFM_AI_TRACE=1. */
-export async function createDiagnostics({ userData, version, ports = {}, isPackaged, env = {} }: {
-  userData: string; version: string; ports?: Omit<DiagnosticPorts, 'traces'>; isPackaged?: boolean; env?: NodeJS.ProcessEnv;
+function maskLocalErrors(port: ObservabilityPort): ObservabilityPort {
+  return { ...port, reportError: ({ error, context }) => {
+    const mask = (input: string) => redactSecrets({ input }, { redactPii: true, exactSecrets: [...knownSecretValues(), ...context.exactSecrets ?? []] });
+    const masked = error instanceof Error ? new Error(mask(error.message)) : typeof error === 'string' ? mask(error) : error;
+    if (masked instanceof Error && error instanceof Error) {
+      masked.name = error.name;
+      masked.stack = error.stack && mask(error.stack);
+    }
+    return port.reportError({ error: masked, context });
+  } };
+}
+
+function liveObservability(userData: string, version: string, env: NodeJS.ProcessEnv, role: 'main' | 'site-server' | undefined) {
+  if (!role) return;
+  const exactSecrets = [env[masterKeyEnv], env['DIFM_AG_UI_EXTERNAL_TOKEN']].filter((value): value is string => Boolean(value));
+  const live = startObservability({ userData, version, role, exactSecrets });
+  const port = maskLocalErrors(live.server.recorder.observability);
+  const runs = runEvents(live.server.recorder.aiTraceSink, port, { exactSecrets, onFailure: () => console.warn('[difm] Could not record an AI trace event.') });
+  const detach = live.monitorFatal();
+  return { ...live, port, runs, close: async () => {
+    detach();
+    runs.clear();
+    await live.server.close().catch(() => console.warn('[difm] Could not close local observability.'));
+  } };
+}
+
+function tracingPorts(live: ReturnType<typeof liveObservability>, traces: Awaited<ReturnType<typeof startTracing>> | undefined) {
+  return {
+    traceEvents: (events: EventLog) => {
+      const observed = traces?.wrap(events) ?? events;
+      return live?.runs.wrap(observed) ?? observed;
+    },
+    incidentSpan: (id: string) => traces?.incidentSpan(id),
+    localObservability: live?.server, bindTraceDatabase: live?.bindDatabase, startupSpanSink: live?.startupSpanSink,
+    /** Present only while trace recording is on. */
+    queryObservability: live && traces ? combineObservabilityPorts({ ports: [traces.port, live.port] }) : live?.port ?? traces?.port,
+    closeTraces: async () => { await traces?.close(); await live?.close(); },
+  };
+}
+
+/** The separate development trace still requires an unpackaged host to opt in with DIFM_AI_TRACE=1. */
+export async function createDiagnostics({ userData, version, ports = {}, isPackaged, env = {}, role }: {
+  userData: string; version: string; ports?: Omit<DiagnosticPorts, 'traces'>; isPackaged?: boolean; env?: NodeJS.ProcessEnv; role?: 'main' | 'site-server';
 }) {
   const log = openErrorLog(userData);
   const traces = isPackaged === false && env['DIFM_AI_TRACE'] === '1' ? await startTracing(userData, env) : undefined;
+  const live = liveObservability(userData, version, env, role);
+  const tracing = tracingPorts(live, traces);
   let knownTool = (_id: string) => false;
-  const deps = makeReporter({ knownTool: (id) => knownTool(id), ports: { ...ports, traces: traces?.port }, version, persist: (row) => {
+  const deps = makeReporter({ knownTool: (id) => knownTool(id), ports: { ...ports, traces: tracing.queryObservability }, version, persist: (row) => {
     // Echo only the reference and fixed operation label. The same record is available from chat.
     if (row.operation !== 'process.fatal') console.error(`[difm] ${row.operation} (${row.id})`);
     log.add(row);
@@ -42,18 +88,14 @@ export async function createDiagnostics({ userData, version, ports = {}, isPacka
     endOnce({ tracker, verdict: { outcome: 'failed', failed: true } });
     return result;
   };
-  const dispatch = createDispatcher(deps, traces?.tracker);
+  const dispatch = createDispatcher(deps, traces?.tracker ?? live?.runs.tracker);
   return {
-    traceEvents: (events: EventLog) => traces?.wrap(events) ?? events,
+    ...tracing,
     bindToolLookup: (lookup: (id: string) => boolean) => { knownTool = lookup; },
     reporter: deps.reporter, dispatch, log, record, incident,
     renderCrash: ({ id, screen, code, cause }: RenderCrash) =>
       incident({ operation: 'difm.render_crash', attributes: { screen, code, ...(cause ? { cause } : {}) }, id }),
     traceFile: traces?.file,
-    /** Present only while trace recording is on. */
-    queryObservability: traces?.port,
-    incidentSpan: (id: string) => traces?.incidentSpan(id),
-    closeTraces: () => traces?.close() ?? Promise.resolve(),
   };
 }
 

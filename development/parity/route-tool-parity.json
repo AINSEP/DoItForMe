@@ -2657,6 +2657,41 @@
         "plugin.enable"
       ]
     },
+    "route /observability": {
+      "tools": [
+        "navigation.open",
+        "observability_clear_trace",
+        "observability_read_ai_runs",
+        "observability_read_ai_totals",
+        "observability_read_crashes",
+        "observability_read_error",
+        "observability_read_error_groups",
+        "observability_read_error_occurrences",
+        "observability_read_examples",
+        "observability_read_export_status",
+        "observability_read_freezes",
+        "observability_read_job_totals",
+        "observability_read_jobs",
+        "observability_read_launches",
+        "observability_read_losses",
+        "observability_read_page_paint_totals",
+        "observability_read_page_paints",
+        "observability_read_process_memory",
+        "observability_read_resource_samples",
+        "observability_read_resource_series",
+        "observability_read_slowest",
+        "observability_read_startup_steps",
+        "observability_read_timings",
+        "observability_read_trace_spans",
+        "observability_read_warnings",
+        "observability_run_self_test"
+      ],
+      "note": "Opens local observability and supports the same trace reads, self-test, and confirmed clear through chat."
+    },
+    "ipc difm:observability:request": {
+      "reason": "transport",
+      "note": "Trusted desktop renderer transport for the observability page and local browser measurements."
+    },
     "route /activity": {
       "note": "Read redacted activity and preview the current chat's undo target.",
       "tools": [

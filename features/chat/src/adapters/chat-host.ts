@@ -134,8 +134,9 @@ export function hostMcpPorts(runtime: DesktopAgentRuntime, workDir: string, eval
   };
 }
 
-export function hostRunPorts({ runtime, workDir, eventLog, isolateBrowser, usesScopedChatMcp, requireGeminiTools, reporter }: {
+export function hostRunPorts({ runtime, workDir, eventLog, isolateBrowser, usesScopedChatMcp, requireGeminiTools, reporter, startupSpanSink }: {
   runtime: DesktopAgentRuntime; workDir: string; eventLog: EventLog; isolateBrowser: boolean; reporter: Pick<ErrorReporter, 'record'>;
+  startupSpanSink?: NonNullable<Parameters<Factory>[1]>['startupSpanSink'];
   usesScopedChatMcp: (input: { id: string }) => boolean; requireGeminiTools: CheckGemini;
 }): AssistantHostRequired<unknown, null, ChatMessage>['run'] {
   const bindings = isolateBrowser ? isolatedEvalBindings(runtime.bindings, usesScopedChatMcp) : runtime.bindings;
@@ -151,7 +152,7 @@ export function hostRunPorts({ runtime, workDir, eventLog, isolateBrowser, usesS
   return {
     workDir,
     ensureDirectory: async ({ path }: { path: string }) => { await mkdir(path, { recursive: true }); },
-    eventLog, executorOptions: { reporter },
+    eventLog, executorOptions: { reporter, ...(startupSpanSink ? { startupSpanSink } : {}) },
     // Saved values are masked before Jini cuts a failure text, so a cut cannot leave part of one behind.
     lifecycleOptions: { readExactSecrets: () => knownSecretValues() },
     hostEnv: runtime.hostEnv, runtime: runtime.execution, agentRuntime,

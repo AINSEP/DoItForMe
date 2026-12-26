@@ -151,7 +151,7 @@ export async function runBrowserHost({ env, appRoot, ...overrides }: HostOverrid
   let uninstallFatal: (() => void) | undefined;
   try {
     const lease = claimProfile({ mode: 'Browser', userData });
-    diagnostics = await createDiagnostics({ userData, version, ports: overrides.diagnosticPorts, isPackaged: false, env });
+    diagnostics = await createDiagnostics({ userData, version, ports: overrides.diagnosticPorts, isPackaged: false, env, role: 'site-server' });
     uninstallFatal = installHostFatalHandlers({ reporter: diagnostics.reporter });
     await recoverWorkspaceRestore(userData, diagnostics.record);
     startupPhase?.('profileReady');

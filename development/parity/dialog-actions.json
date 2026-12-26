@@ -1,5 +1,9 @@
 {
   "dialogs": {
+    "dialog apps/desktop/src/renderer/composition/observability.tsx#WorkspaceObservability": {
+      "tools": ["observability_clear_trace"],
+      "note": "Clearing local traces requires confirmation in the workspace and approval in chat."
+    },
     "dialog features/tasks/src/react/schedule/EventLinksEditor.tsx#EventLinksEditor": {
       "tools": ["eventLink.create"]
     },

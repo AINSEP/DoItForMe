@@ -1,0 +1,6 @@
+{
+  "id": "observability",
+  "title": "Observability / Observabilidad",
+  "en": "Open Observability with navigation.open. Use observability_read_timings or observability_read_error_groups to start an investigation, then use observability_read_error with an ERR reference. Use observability_run_self_test to check local recording and masking. Only use observability_clear_trace when the user asks to delete trace history and can approve.",
+  "es": "Abre Observabilidad con navigation.open. Usa observability_read_timings u observability_read_error_groups para investigar y observability_read_error con una referencia ERR. Usa observability_run_self_test para verificar el registro local y el enmascaramiento. Usa observability_clear_trace solo si el usuario pide borrar el historial y puede aprobarlo."
+}

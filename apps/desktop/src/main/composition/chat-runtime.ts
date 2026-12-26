@@ -10,7 +10,7 @@ import { slices } from './manifest.ts';
 import { collectTurnGuidance, type CalendarTurnRouting } from './turn-guidance.ts';
 
 type ChatStagePorts = RunCommandResources & { ports: ServicePorts; calendarRouting?: CalendarTurnRouting;
-  diagnostics: Pick<Diagnostics, 'reporter' | 'dispatch' | 'bindToolLookup' | 'traceEvents'> };
+  diagnostics: Pick<Diagnostics, 'reporter' | 'dispatch' | 'bindToolLookup' | 'traceEvents' | 'startupSpanSink'> };
 
 export function stageChat(resources: ChatStagePorts) {
   const { ports, integrations, workspace } = resources;

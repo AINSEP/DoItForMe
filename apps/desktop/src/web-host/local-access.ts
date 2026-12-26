@@ -12,6 +12,7 @@ export interface LocalAccessPort {
   document(request: Request & { res: ServerResponse }): boolean;
   authenticated(request: Request): boolean;
   rpc(request: Request): boolean;
+  observability(request: Request): boolean;
   chatOwner(request: Request): 'app' | 'external' | undefined;
   upgrade(request: Request): boolean;
   lockedUpgrade(request: Request): boolean;
@@ -53,7 +54,7 @@ export function createLocalAccess({ origin, token = secret(), externalToken = se
   const lockedUpgrade = ({ req }: Request) => credentials(req)
     || matches(req.headers['sec-websocket-protocol'], webBridge.socketProtocol + token);
   const access: LocalAccessPort = {
-    local, authenticated,
+    local, authenticated, observability: ({ req }) => Boolean(shell(req)) && local({ req }),
     sandboxOrigin: origin.origin,
     // This inert iframe lives on a separate origin by design and has no bridge.
     sandbox: ({ req }) => req.url === mcpUiSandboxPath && req.method === 'GET'
