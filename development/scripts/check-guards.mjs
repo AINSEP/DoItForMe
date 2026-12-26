@@ -154,12 +154,13 @@ async function main(args) {
   show('Stale or unreduced allowance', result.stale);
   let failed = hard.length > 0 || Object.values(result).some((rows) => rows.length);
   if (mode === '--i18n') return !failed;
-  // Every ratchet reports, even after an earlier failure; none writes a baseline once one has failed.
+  // Validate every ratchet before writing any baseline.
+  const baselineWrites = [];
   for (const [title, ratchet] of [['Structure guard ratchet', checkStructure],
     ['Error lint ratchet', checkErrorRatchet], ['Storage ratchet', checkStorageRatchet]]) {
     let findings;
     try {
-      findings = ratchet({ root, files, base, prepare: preparing, write: !failed });
+      findings = ratchet({ root, files, base, prepare: preparing, save: (write) => baselineWrites.push(write) });
     } catch (error) {
       findings = [String(error?.stack ?? error)];
     }
@@ -167,7 +168,10 @@ async function main(args) {
     failed ||= findings.length > 0;
   }
   if (failed) return false;
-  if (preparing) writeSnapshot(proposed);
+  if (preparing) {
+    for (const write of baselineWrites) write();
+    writeSnapshot(proposed);
+  }
   return true;
 }
 

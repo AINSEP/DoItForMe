@@ -117,7 +117,7 @@ function counts(rows) {
     rawTransactions: raw.filter(({ key }) => key === 'BEGIN' || key === 'SAVEPOINT').length, rawStatements: raw.length };
 }
 
-export function checkStorageRatchet({ root, files, base, prepare, write = true }) {
+export function checkStorageRatchet({ root, files, base, prepare, save = (write) => write() }) {
   const show = (ref) => debtAtBase({ root, file: baseline }, { baseRef: ref }) ?? null;
   const trustedBase = show(base);
   const trusted = trustedBase ? baselineRows(trustedBase) : scan(root, sourceFiles(root, adoption), adoption);
@@ -132,8 +132,8 @@ export function checkStorageRatchet({ root, files, base, prepare, write = true }
   console.log('Storage guard', JSON.stringify({ before: counts(trusted), current: counts(actual) }));
   const issues = Object.entries(comparison).flatMap(([kind, rows]) =>
     rows.map(({ file, line, rule, key }) => `${file}${line ? ':' + line : ''} ${rule} ${kind} (${key})`));
-  if (prepare && write && !issues.length) {
-    writeFileSync(file, `{\n  "source": "${adoption}",\n  "findings": [\n${proposed.map((finding) => '    ' + JSON.stringify(finding)).join(',\n')}\n  ]\n}\n`);
+  if (prepare && !issues.length) {
+    save(() => writeFileSync(file, `{\n  "source": "${adoption}",\n  "findings": [\n${proposed.map((finding) => '    ' + JSON.stringify(finding)).join(',\n')}\n  ]\n}\n`));
   }
   return issues;
 }
