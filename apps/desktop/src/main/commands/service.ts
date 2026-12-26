@@ -1,3 +1,4 @@
+import { operationLog, type MeasureWork } from '../composition/bridges/admin-storage.ts';
 import { CommandRefusal } from '@difm/commands';
 import { addressableCommand } from './route-addresses.ts';
 import type { RouteAddresses } from '../route-addresses.ts';
@@ -5,7 +6,7 @@ import { approvalLifetimeMs, approvalTitle, browserAccessInput } from '@difm/con
 import type { BrowserAccess, ApprovalProposal, ApprovalRelay, ApprovalRelayRequest, CommandCaller } from '@difm/contracts';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import { CommandRegistry, defineCommand, type Approval, type Operation, type RunCommandOperation } from '@difm/commands';
+import { CommandRegistry, defineCommand, type Approval, type RunCommandOperation } from '@difm/commands';
 import type { WebContents } from 'electron';
 import { z } from 'zod';
 import type { AssistantAction } from '../../contracts/assistant-context.ts';
@@ -139,24 +140,6 @@ function approvalQueue(changed: () => void) {
     },
     close: () => { for (const { finish } of pending.values()) finish(false); },
   };
-}
-
-type MeasureWork = <T>(operation: string, work: () => T) => T;
-
-function operationLog(db: DatabaseSync, measure: MeasureWork) {
-  db.exec(`CREATE TABLE IF NOT EXISTS command_operations (
-    id TEXT PRIMARY KEY, command TEXT NOT NULL, actor TEXT NOT NULL, scope TEXT NOT NULL,
-    turn TEXT NOT NULL, risk TEXT NOT NULL, at INTEGER NOT NULL, state TEXT NOT NULL, approval_decision TEXT
-  ) STRICT`);
-  if (!db.prepare('PRAGMA table_info(command_operations)').all().some(({ name }) => name === 'approval_decision')) {
-    db.exec('ALTER TABLE command_operations ADD COLUMN approval_decision TEXT');
-  }
-  const write = db.prepare(`INSERT INTO command_operations
-    (id, command, actor, scope, turn, risk, at, state, approval_decision) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-    ON CONFLICT(id) DO UPDATE SET state = excluded.state, risk = excluded.risk, approval_decision = excluded.approval_decision`);
-  // The write is synchronous on the main thread. Its own span puts a slow one in the stall record by command and phase.
-  return ({ id, command: name, actor, scope, turn, risk, at, state, approvalDecision }: Operation) => measure(`${name}.ledger_${state}`,
-    () => { write.run(id, name, actor, scope, turn, risk, at, state, approvalDecision ?? null); });
 }
 
 function rendererRelay<T>({ changed, navigationTarget }: {
