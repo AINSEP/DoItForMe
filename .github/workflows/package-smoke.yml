@@ -19,7 +19,9 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-ci
+        if: ${{ !cancelled() }}
       - name: Build unpacked desktop app
+        if: ${{ !cancelled() }}
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
         run: pnpm --filter difm-desktop run package --linux --dir --publish never -c.linux.executableName=difm-smoke
