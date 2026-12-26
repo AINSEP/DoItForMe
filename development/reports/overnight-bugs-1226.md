@@ -13,3 +13,13 @@ In the built browser host I held the initial inventory RPC, observed the disable
 The new regression reproduced a stale workspace activation on the base. `doc.open` read the editor, waited for confirmation, then invoked a callback that still held the original run scope. The app now checks the live run instance and workspace revision before dispatching navigation and again before recording the active editor. The session checks cancellation before navigation and after editor confirmation. Workspace changes advance the revision even within the same millisecond.
 
 The regression covers a changed workspace, a replaced run, cancellation, and a current run. `doc.create` and `sheet.create` already return a record and route without activation, as shown in [office.ts](../../features/notes-office/src/tools/office.ts#L68). The five targeted Office, turn policy, and approval test files passed all 43 tests.
+
+## 3. Assistant commands that require an owner decision
+
+- `schedule.reviewProposal` asks the owner to apply or dismiss a specific proposal. An apply card names an existing schedule if the scheduler would update it and shows the effective timing, status, job, delivery, and browser access. The approval is bound to the proposal and any matching saved configuration.
+- `template.install` now returns `reviewId` for `template.commit`. Only the chat that prepared the review can request installation. Its card identifies the template, plugin enablement if needed, and collections it would create. The review is checked again when installed.
+- `skill.enable` now accepts assistant requests with an owner card for the required terminal and file grants. It names the imported skill and its declared executables and describes the file access policy. Desktop Skills controls still use the existing enable action. The assistant must use an interactive app chat, and scheduled, phone, and channel runs are refused before an approval can be issued. Per-operation terminal and file approvals still apply.
+
+The commands reuse the existing approval cards. Added command examples, usage notes, parity mappings, and browser-host behavior coverage. The targeted skill, recipe, and schedule card unit files passed all 20 tests. The approval-freshness and route-tool-parity checks passed.
+
+The complete `behavior-b.test.mjs` and `behavior-e.test.mjs` rerun passed all 51 tests.

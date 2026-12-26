@@ -492,7 +492,7 @@ test('Custom pages create, preview, revise, rename, undo, pin, render and trash 
   }));
 
 test('Catalog separates a template review from a plugin page, whose grant is approved in chat',
-  ['template.search', 'template.install', 'page.pluginAccess', 'chat.pendingApproval', 'chat.openPendingApproval', 'chat.retryApproval'],
+  ['template.search', 'template.install', 'template.commit', 'page.pluginAccess', 'chat.pendingApproval', 'chat.openPendingApproval', 'chat.retryApproval'],
   () => fixture.turn(async (turn) => {
     const { act, read } = commands(turn);
     const entries = await read('template.search', { query: 'workspace' });
@@ -532,6 +532,18 @@ test('Catalog separates a template review from a plugin page, whose grant is app
     assert.equal(await act('chat.retryApproval', { id: cardId }), false);
     assert.equal(await read('chat.pendingApproval'), null);
     assert.equal(new URL(fixture.page.url()).hash, route);
+    const budgetReview = await act('template.install', { contribution: 'workspace-starter/budget' });
+    const installation = { reviewId: budgetReview.reviewId };
+    await assert.rejects(review(act('template.commit', installation), {
+      title: /Install reviewed template/u, detail: /Budget Tracker/u, decide: 'cancel', beforeDecision: () => assert.equal(count(), views),
+    }), /declined/u);
+    const installed = await review(act('template.commit', installation), {
+      title: /Install reviewed template/u, detail: /Create collection[\s\S]*Expenses/u, beforeDecision: () => assert.equal(count(), views),
+    });
+    assert.equal(count(), views + 1);
+    assert.equal(installed.title, 'Budget Tracker');
+    assert.equal(installed.route, '#/view-' + installed.id);
+    assert.equal(storedPage(installed.id).pinned, 1);
   }, { workspace: { page: 'dashboard' } }));
 
 test('Published live controls find, highlight, click, fill and scroll only the addressed calendar field',
@@ -831,7 +843,7 @@ test('A reply of the current chat is checked and marked for skill learning, neve
   }));
 
 test('The skill catalog identifies compatibility and imports only the approved source skill',
-  ['skill.catalog', 'skill.import'], () => fixture.turn(async (turn) => {
+  ['skill.catalog', 'skill.import', 'skill.enable'], () => fixture.turn(async (turn) => {
     const { act, read } = commands(turn);
     const source = 'hermes';
     const skill = 'systematic-debugging';
@@ -854,6 +866,15 @@ test('The skill catalog identifies compatibility and imports only the approved s
     assert.equal(row.importedSkill.source, source);
     assert.deepEqual(row.importedSkill.grants, []);
     assert.ok(!pluginRow('skill-hermes-test-driven-development'));
+    const grants = () => JSON.parse(pluginRow(result.id).payload).importedSkill.grants;
+    const input = { source, skill, grants: ['terminal', 'files'] };
+    const beforeDecision = () => assert.deepEqual(grants(), []);
+    await assert.rejects(review(act('skill.enable', input), {
+      title: /Enable imported skill/u, detail: /Terminal access[\s\S]*File access/u, decide: 'cancel', beforeDecision,
+    }), /declined/u);
+    assert.deepEqual(grants(), []);
+    assert.equal((await review(act('skill.enable', input), { detail: /systematic-debugging/u, beforeDecision })).enabled, true);
+    assert.deepEqual(grants(), input.grants);
   }));
 
 test('An explicitly selected skill reads and writes only the reviewed local file',
