@@ -1,9 +1,44 @@
+import { createNodeWorkerFactory, createNodeWorkerScheduler, createWorkerCapacity, runInWorkerSandbox } from '@jini-ai/sandbox/node-worker';
 import { sheetLimits } from '../limits.js';
-import type { SheetCodec, SheetEdit } from '../ports.js';
+import type { SheetCodec, SheetEdit, Worksheet } from '../ports.js';
 import { encodeResult, readCsv, saveCsv } from './csv.js';
-import { readXlsx, readXlsxGrid, saveXlsx } from './xlsx.js';
+import { packWorksheets, unpackWorksheets } from './workbook.js';
+import type { XlsxReply, XlsxRequest, XlsxResult } from './xlsx-worker.js';
 
-export { writeSheetRows } from './xlsx.js';
+const workerEntry = new URL('./xlsx-worker.js', import.meta.url);
+const workerFactory = createNodeWorkerFactory({ env: process.env.TZ === undefined ? {} : { TZ: process.env.TZ } });
+const scheduler = createNodeWorkerScheduler({});
+const capacity = createWorkerCapacity({ maxConcurrent: 2 });
+
+function runXlsx<Job extends XlsxRequest>(input: Job): Promise<XlsxResult<Job['operation']>> {
+  return runInWorkerSandbox({
+    workerEntry, workerFactory, scheduler, input, capacity,
+    errorLabel: 'Spreadsheet',
+    defaultTimeoutMs: 30_000,
+    defaultResourceLimits: { maxOldGenerationSizeMb: 384 },
+    decodeResult: ({ message }) => {
+      const reply = message as XlsxReply;
+      if (reply?.ok === false && typeof reply.error === 'string') throw new Error(reply.error);
+      if (reply?.ok !== true || reply.operation !== input.operation) throw new Error('Invalid spreadsheet worker reply.');
+      return reply.result as XlsxResult<Job['operation']>;
+    },
+  });
+}
+
+export function writeSheetRows(input: Extract<XlsxRequest, { operation: 'write' }>['input']) {
+  return runXlsx({ operation: 'write', input });
+}
+
+export async function exportXlsx(sheets: Worksheet[], original?: Uint8Array, grid?: string) {
+  if (original) checkBytes({ bytes: original });
+  return runXlsx({ operation: 'export', input: { sheets: packWorksheets(sheets), original: original && xlsxBytes(original), grid } });
+}
+
+// Clone only the file's bytes when the input is a view over a larger backing allocation.
+function xlsxBytes(bytes: Uint8Array) {
+  return bytes.buffer instanceof ArrayBuffer && bytes.byteLength === bytes.buffer.byteLength ? bytes : Uint8Array.from(bytes);
+}
+
 export { createDuckDbAnalysis } from './duckdb.js';
 
 function checkBytes({ bytes }: { bytes: Uint8Array }) {
@@ -39,17 +74,28 @@ export function createNodeSheetCodec(_input: Record<string, never>): SheetCodec 
     open: async (input) => {
       checkBytes(input);
       if (input.format === 'csv') return [readCsv(input)];
-      return readXlsx(input);
+      return unpackWorksheets(await runXlsx({ operation: 'open', input: { bytes: xlsxBytes(input.bytes) } }));
+    },
+    openWithGrid: async (input) => {
+      checkBytes(input);
+      if (input.format === 'csv') return { worksheets: [readCsv(input)] };
+      const { worksheets, grid } = await runXlsx({ operation: 'openWithGrid', input: { bytes: xlsxBytes(input.bytes) } });
+      return { worksheets: unpackWorksheets(worksheets), grid };
     },
     grid: async (input) => {
       checkBytes(input);
-      return input.format === 'xlsx' ? readXlsxGrid(input) : undefined;
+      if (input.format === 'xlsx') {
+        return runXlsx({ operation: 'grid', input: { bytes: xlsxBytes(input.bytes), worksheets: packWorksheets(input.worksheets) } });
+      }
+      return undefined;
     },
     save: async (input) => {
       checkBytes(input);
       checkEdits(input);
       if (!input.edits.length) return input.bytes;
-      const bytes = input.format === 'csv' ? saveCsv(input) : await saveXlsx(input);
+      const bytes = input.format === 'csv' ? saveCsv(input) : await runXlsx({
+        operation: 'save', input: { bytes: xlsxBytes(input.bytes), edits: input.edits },
+      });
       checkBytes({ bytes });
       return bytes;
     },
@@ -61,7 +107,6 @@ export { AddWorksheetMergeCommand } from '@univerjs/sheets';
 export type { FWorksheet as NativeWorksheet } from '@univerjs/sheets/facade';
 export { calculateWorkbook, withSheetEngine } from './calculate.js';
 export { exportCsv } from './csv.js';
-export { exportXlsx } from './xlsx.js';
 
 export { shareStyles } from './shared-styles.js';
 export { applyNumberFormat, captureWorkbook, restoreWorkbook } from './workbook.js';

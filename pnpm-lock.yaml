@@ -1400,6 +1400,9 @@ importers:
       '@duckdb/node-api':
         specifier: 2.0.1-r.1
         version: 2.0.1-r.1
+      '@jini-ai/sandbox':
+        specifier: 0.7.57
+        version: 0.7.57
       '@univerjs/core':
         specifier: 1.6.2
         version: 1.6.2(react@19.3.1)(rxjs@7.8.2)
@@ -2758,6 +2761,14 @@ packages:
       fuse.js:
         optional: true
       minisearch:
+        optional: true
+
+  '@jini-ai/sandbox@0.7.57':
+    resolution: {integrity: sha512-6mH3uL6Tvgs6mVnubshmQ8tSJduuNiA9k1j4/ORa4QNf1VwjswhoTtgaz1B3TNePMPqWUmkfbg3QLbVSNv57Ww==}
+    peerDependencies:
+      '@e2b/code-interpreter': ^2.0.0
+    peerDependenciesMeta:
+      '@e2b/code-interpreter':
         optional: true
 
   '@jini-ai/ui-kit@0.7.57':
@@ -9080,6 +9091,8 @@ snapshots:
     dependencies:
       '@jini-ai/core': 0.7.57
       '@jini-ai/protocol': 0.7.57
+
+  '@jini-ai/sandbox@0.7.57': {}
 
   '@jini-ai/ui-kit@0.7.57(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:

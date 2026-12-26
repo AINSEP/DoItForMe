@@ -23,6 +23,7 @@ export interface SheetEdit extends SheetCell {
 
 export interface SheetCodec {
   open(input: { format: SheetFormat; bytes: Uint8Array }): Promise<Worksheet[]>;
+  openWithGrid?(input: { format: SheetFormat; bytes: Uint8Array }): Promise<Omit<SheetDocument, 'format'>>;
   /** The editable grid for a file whose formatting it can carry. */
   grid(input: { format: SheetFormat; bytes: Uint8Array; worksheets: Worksheet[] }): Promise<string | undefined>;
   save(input: { format: SheetFormat; bytes: Uint8Array; edits: SheetEdit[] }): Promise<Uint8Array>;

@@ -45,3 +45,26 @@ it('round-trips compressible extracted rows that fit the workbook byte limits', 
   assert.ok(sheet);
   assert.deepEqual(sheet.cells.map(({ value }) => value), ['Text', ...rows.flat()]);
 });
+
+it('keeps the host event loop responsive while opening a large XLSX workbook', async () => {
+  const columns = Array.from({ length: 20 }, (_, column) => `Column ${column}`);
+  const rows = Array.from({ length: 9_000 }, (_, row) => columns.map((_, column) => row * columns.length + column));
+  const bytes = Buffer.from(await writeSheetRows({ columns, rows }));
+  const codec = createNodeSheetCodec({});
+  let previous = performance.now();
+  let peakGap = 0;
+  const timer = setInterval(() => {
+    const now = performance.now();
+    peakGap = Math.max(peakGap, now - previous);
+    previous = now;
+  }, 5);
+  try {
+    const [sheet] = await codec.open({ bytes, format: 'xlsx' });
+    assert.equal(sheet?.cells.length, 180_020);
+    // Let a delayed tick run even if the load resolved before its callback.
+    await new Promise<void>((resolve) => { setTimeout(resolve, 5); });
+    assert.ok(peakGap < 150, `Peak event-loop gap was ${peakGap.toFixed(1)} ms`);
+  } finally {
+    clearInterval(timer);
+  }
+});
