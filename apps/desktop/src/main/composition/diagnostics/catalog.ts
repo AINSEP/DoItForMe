@@ -101,3 +101,10 @@ export function catalogStallWriteFailure(error: unknown) {
   return diskFull ? '[difm] The disk is full. Free space to save main-process stall diagnostics.'
     : '[difm] Could not save main-process stall diagnostics. Check that the local data folder is writable.';
 }
+
+/** The login shell could not be read, so the turn keeps the app's own variables. */
+export function catalogLoginEnvFailure(error: unknown) {
+  const timedOut = (error as NodeJS.ErrnoException | null)?.code === 'ETIMEDOUT';
+  return timedOut ? '[difm] Reading the login environment timed out. Check the shell profile for a step that waits for input.'
+    : '[difm] Could not read the login environment. Check that the shell profile runs without errors.';
+}
