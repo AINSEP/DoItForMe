@@ -330,7 +330,7 @@ function startHost({ routing, registry, bindCommands, runtime, workDir, appVersi
     app: bindAssistantBridge(surfaceAudit(audit, stdioRoutes), { describe: startup.bridgeDescribe, run: diagnostics.dispatch,
       readContext: readBridgeContext(scopeOf), readRun: (input) => lifecycle?.get(input) }),
     identity: { principal: { id: 'desktop-operator', roles: ['owner'] }, contextRef: 'desktop-chat', auditWorkspaceId: 'difm' },
-    run: hostRunPorts({ runtime, workDir, eventLog: diagnostics.traceEvents(activityLog.log), isolateBrowser: Boolean(evalBrowser), usesScopedChatMcp, requireGeminiTools, reporter: diagnostics.reporter, startupSpanSink: diagnostics.startupSpanSink, approvals: approveActive && !evalBrowser ? createCliApprovals({ ask: approveActive, restricted: (runId) => isRestrictedRun(scopeOf({ runId }), cliAccess) }) : undefined }),
+    run: hostRunPorts({ runtime, workDir, eventLog: diagnostics.traceEvents(activityLog.log), isolateBrowser: Boolean(evalBrowser), usesScopedChatMcp, requireGeminiTools, reporter: diagnostics.reporter, startupSpanSink: diagnostics.startupSpanSink }),
     tools, credentials: desktopCredentials(),
     // Startup state belongs to this host. Persisting it as usage would keep resolved gaps after a restart.
     conversations: { ...conversations, listToolGaps: async (input, options) =>
@@ -349,7 +349,7 @@ function startHost({ routing, registry, bindCommands, runtime, workDir, appVersi
       startFailureMessage: 'The selected agent could not start. Check its CLI installation and login.',
     },
     shutdown: { deadline: () => ({ signal: AbortSignal.timeout(10_000), dispose: () => {} }) },
-  }, { makeAgentExecutor: bindChatExecutor({ commandTools, startupToolIds, startup, usesScopedChatMcp, runMcp,
+  }, { makeAgentExecutor: bindChatExecutor({ commandTools, startupToolIds, startup, usesScopedChatMcp, runMcp, approvals: approveActive && !evalBrowser ? createCliApprovals({ ask: approveActive, restricted: (runId) => isRestrictedRun(scopeOf({ runId }), cliAccess) }) : undefined,
     onRunSettled: bindRunEnd(browser, endComputerRun), runNotice: takeRunNotice,
     openFast: fastApi && bindFastApiExecutor && (({ lifecycle, bridge }) => bindFastApiExecutor({ keys: fastApi, lifecycle, bridge, catalog: fastTools, executeCommand, report: ({ operation, error }) => { diagnostics.reporter.record({ operation, step: operation, error }); } })),
     observeNative: postWrite && ((observed, runs) => inspectNativeWrites(observed, postWrite, runs, report)),

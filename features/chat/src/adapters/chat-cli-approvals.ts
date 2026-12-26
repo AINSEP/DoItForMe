@@ -1,4 +1,5 @@
 import type { ActiveChatApproval, ApprovalProposal } from '@difm/contracts';
+import { createAgentExecutor, type AgentExecutor } from '@jini-ai/daemon';
 import type { DeleteApprovalPort, DeleteApprovalProposal } from '@jini-ai/core/contracts/agents/live-chat-session';
 import { defaultFederationMessages } from '@jini-ai/mcp/federation';
 import { createPersonalToolApprovalGate, type FederatedConfirmationContext, type FederatedConfirmationSpec } from '@jini-ai/mcp/federation/approvals';
@@ -18,11 +19,10 @@ function deleteCard(proposal: DeleteApprovalProposal, signal: AbortSignal): Appr
     details, danger: true, batchable: false, signal };
 }
 
-/** Jini's approval ports for command-line turns, answered on the app's own cards. The ports cover every
- *  run, so one without Full CLI access (scheduled, phone, messaging) has nobody to ask: it is refused
- *  whatever would need a card, unless Jini finds that call approved with the run's schedule. */
+/** Jini's approval ports for command-line turns, answered on the app's own cards, and which runs may
+ *  have them: not one without Full CLI access (scheduled, phone, messaging), where nobody can answer. */
 export function createCliApprovals({ ask, restricted }: { ask: ActiveChatApproval; restricted: (runId: string) => boolean }) {
-  // No card to show means no.
+  // No card to show means no, also for a run whose switches were turned off after it started.
   const show = async (runId: string, proposal: ApprovalProposal) => !restricted(runId) && (await ask(proposal, runId) ?? false);
   // Jini's own gate is the port; the app only says how its card is shown.
   const personalToolApproval = createPersonalToolApprovalGate<CardContext, null>({
@@ -35,7 +35,32 @@ export function createCliApprovals({ ask, restricted }: { ask: ActiveChatApprova
   const nativeDeleteApproval: DeleteApprovalPort = {
     requestApproval: async (proposal, { turnId, signal }) => ({ approved: await show(turnId, deleteCard(proposal, signal)) }),
   };
-  return { personalToolApproval, nativeDeleteApproval };
+  return { ports: { personalToolApproval, nativeDeleteApproval }, attended: (runId: string) => !restricted(runId) };
 }
 
 export type CliApprovals = ReturnType<typeof createCliApprovals>;
+
+/** Jini takes the ports per executor, so every other run gets a second executor without them and
+ *  launches as it would with no cards at all. */
+export function createAttendedExecutor(approvals: CliApprovals | undefined, create: typeof createAgentExecutor = createAgentExecutor): typeof createAgentExecutor {
+  return (required, options) => {
+    const unattended = create(required, options);
+    return approvals ? splitExecutor(create(required, { ...options, ...approvals.ports }), unattended, approvals.attended) : unattended;
+  };
+}
+
+function splitExecutor(attended: AgentExecutor, unattended: AgentExecutor, isAttended: CliApprovals['attended']): AgentExecutor {
+  const both = [attended, unattended];
+  return {
+    ...unattended,
+    run: async (input, optional) => {
+      const [own, other] = isAttended(input.runId) ? [attended, unattended] : [unattended, attended];
+      // A chat process the other executor kept has not seen this turn, so it must not answer the next one.
+      const chatId = optional?.liveChat ? optional.liveChat.chatId : undefined;
+      if (chatId) await other.closeLiveChats?.({ chatId, idleOnly: true });
+      return own.run(input, optional);
+    },
+    closeLiveChats: async (input) => { await Promise.all(both.map((executor) => executor.closeLiveChats?.(input))); },
+    closeWarmSessions: async (input) => { await Promise.all(both.map((executor) => executor.closeWarmSessions?.(input))); },
+  };
+}

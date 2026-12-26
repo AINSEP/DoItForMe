@@ -106,8 +106,9 @@ test('eval host admission rejects unsupported engines before path setup', async 
   await assert.doesNotReject(async () => withoutAinsep.plan({ ...args, input: { agentId: 'antigravity', prompt: 'Open the page.' }, scope }));
 });
 
-function assertNoCliAccess(options: { permissionMode?: unknown; nativeToolAccess?: unknown; credentialEnv?: Record<string, unknown> } | undefined, restricted: boolean) {
-  assert.deepEqual([options?.permissionMode, options?.nativeToolAccess, options?.credentialEnv?.LOGIN_ONLY, restricted], ['restricted', false, undefined, true]);
+// No personal MCP servers and no native tools (so nothing to delete with): these runs need no approval card.
+function assertNoCliAccess(options: { permissionMode?: unknown; nativeToolAccess?: unknown; nativeCapabilities?: { userMcp?: boolean }; credentialEnv?: Record<string, unknown> } | undefined, restricted: boolean) {
+  assert.deepEqual([options?.permissionMode, options?.nativeToolAccess, options?.nativeCapabilities?.userMcp, options?.credentialEnv?.LOGIN_ONLY, restricted], ['restricted', false, false, undefined, true]);
 }
 
 test('full CLI access reaches a message the person typed, and no scheduled, messaging, phone or unmarked run', async () => {

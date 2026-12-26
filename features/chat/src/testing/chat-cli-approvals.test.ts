@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ApprovalProposal } from '@difm/contracts';
-import { createCliApprovals } from '../adapters/chat-cli-approvals.ts';
+import type { createAgentExecutor } from '@jini-ai/daemon';
+import { createAttendedExecutor, createCliApprovals } from '../adapters/chat-cli-approvals.ts';
 
 /** Both ports over one recorded card: `answer` is what the person clicks, undefined when no card could show. */
 function approvals(answer: boolean | undefined, restrictedRuns: string[] = []) {
   const cards: ApprovalProposal[] = [];
-  const ports = createCliApprovals({ restricted: (runId) => restrictedRuns.includes(runId),
+  const { ports } = createCliApprovals({ restricted: (runId) => restrictedRuns.includes(runId),
     ask: async (proposal) => { cards.push(proposal); return answer; } });
   const signal = new AbortController().signal;
   const tool = (turnId: string, toolName: string) => ports.personalToolApproval.approve(
@@ -43,4 +44,25 @@ test('a run without CLI access gets no card and is refused whatever would need o
   assert.equal((await tool('scheduled', 'send_message')).approved, false);
   assert.equal((await remove('scheduled')).approved, false);
   assert.equal(cards.length, 0);
+});
+
+test('only a run a person can answer for reaches the executor that holds the approval ports', async () => {
+  const ran: [runId: string, ports: boolean][] = [];
+  const closed: [ports: boolean, chatId: string | undefined][] = [];
+  const create = ((_required, options = {}) => {
+    const ports = Boolean(options.personalToolApproval && options.nativeDeleteApproval);
+    assert.equal(ports, 'personalToolApproval' in options || 'nativeDeleteApproval' in options);
+    return { run: async ({ runId }) => { ran.push([runId, ports]); }, closeLiveChats: async (input) => { closed.push([ports, input?.chatId]); } };
+  }) as typeof createAgentExecutor;
+  const approvalsFor = createCliApprovals({ restricted: (runId) => runId === 'scheduled', ask: async () => true });
+  const executor = createAttendedExecutor(approvalsFor, create)({} as Parameters<typeof createAgentExecutor>[0], {});
+  const run = (runId: string) => executor.run({ runId, agentId: 'claude', prompt: 'Hello', cwd: '/tmp' },
+    { liveChat: { workspaceId: 'work', principalId: 'owner', chatId: 'chat' } });
+  await run('typed');
+  await run('scheduled');
+  assert.deepEqual(ran, [['typed', true], ['scheduled', false]]);
+  // Each turn drops the chat process the other executor kept, and closing chats reaches both.
+  assert.deepEqual(closed.splice(0), [[false, 'chat'], [true, 'chat']]);
+  await executor.closeLiveChats?.({ shutdown: true });
+  assert.deepEqual(closed, [[true, undefined], [false, undefined]]);
 });
