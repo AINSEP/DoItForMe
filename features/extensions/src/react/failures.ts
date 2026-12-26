@@ -1,3 +1,5 @@
+import { redactSecrets } from '@difm/contracts';
+
 /** A cancelled renderer request leaves the previous status intact. */
 export function actionableFailure(error: unknown) {
   return !(error instanceof Error && error.name === 'AbortError');
@@ -17,5 +19,6 @@ export function failureText(error: unknown) {
   const message = error.message.replace(/^Error invoking remote method '[^']+': (?:\w*Error: )?/u, '');
   // The browser host sends the code beside the message; the desktop host already writes it into the message.
   const { code } = error as { code?: unknown };
-  return typeof code === 'string' && !message.startsWith('[') ? `[${code}] ${message}` : message;
+  const detail = typeof code === 'string' && !message.startsWith('[') ? `[${code}] ${message}` : message;
+  return redactSecrets({ input: detail }, { redactPii: true });
 }

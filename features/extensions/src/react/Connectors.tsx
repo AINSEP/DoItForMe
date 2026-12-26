@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { ConnectorsPage } from '@jini-ai/connectors/react';
 import type { ConnectorCatalogPort, ConnectorListing, ConnectorsCopy } from '@jini-ai/connectors/ports';
-import type { ConnectorsKit } from '@jini-ai/connectors/react';
+import type { ConnectorErrorText, ConnectorsKit } from '@jini-ai/connectors/react';
 import { Switch } from '@jini-ai/ui-kit/react';
 import { createConnectorPorts } from './connector-ports.ts';
 import { ExternalMcpPanel } from './ExternalMcpPanel.tsx';
+import { failureText } from './failures.ts';
 import type { IntegrationActions } from './ui-actions.ts';
 import type { ExtensionUi } from './ui.ts';
 import '@jini-ai/ui-kit/react/native/dialog.css';
@@ -74,6 +75,11 @@ function connectorDialog(WorkspaceDialog: ExtensionUi['WorkspaceDialog']): Conne
   };
 }
 
+const connectorErrorText: ConnectorErrorText = (code, error) =>
+  code === 'CONNECTOR_LIST_FAILED' && error.cause instanceof Error
+    ? `${error.message} ${failureText(error.cause)}`
+    : undefined;
+
 function AddConnector({ ui, useConnectorPortsHook = useConnectorPorts, useRemoveQuestionHook = useRemoveQuestion, useCuratedHook = useCurated }: {
   ui: ExtensionUi; useConnectorPortsHook?: typeof useConnectorPorts; useRemoveQuestionHook?: typeof useRemoveQuestion;
   useCuratedHook?: typeof useCurated;
@@ -89,7 +95,7 @@ function AddConnector({ ui, useConnectorPortsHook = useConnectorPorts, useRemove
   return <>
     {problem && <p className="difm-connectors-problem" role="alert">{t(problem)}</p>}
     <ConnectorsPage catalog={ports.catalog} curated={curated} installer={ports.installer} marketplace={{ registry: ports.registry }}
-      copy={connectorCopy(t)} kit={{ Dialog, Switch }} showTitle={false} showSettingsLink={false} />
+      copy={connectorCopy(t)} errorText={connectorErrorText} kit={{ Dialog, Switch }} showTitle={false} showSettingsLink={false} />
     <ui.ConfirmDialog open={Boolean(question)} title={t('Move “{name}” to Trash?', { name: question?.name ?? '' })}
       confirmLabel={t('Move to Trash')} cancelLabel={t('Cancel')}
       onCancel={() => question?.answer(false)} onConfirm={() => question?.answer(true)} />
