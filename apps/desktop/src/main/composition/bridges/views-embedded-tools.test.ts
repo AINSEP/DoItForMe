@@ -35,17 +35,21 @@ function openingDocument() {
 }
 
 test('a confirmed Office editor activates only for the same live run and workspace', async () => {
-  for (const scenario of ['workspace', 'replacement run', 'cancelled run', 'current run']) {
+  type Change = (opening: ReturnType<typeof openingDocument>) => void;
+  const scenarios: { name: string; change?: Change; active?: string }[] = [
+    { name: 'workspace', change: ({ scope }) => updateRunWorkspace(scope, { page: 'office-docs', recordId: otherId }), active: otherId },
+    { name: 'replacement run', change: ({ replaceRun }) => replaceRun() },
+    { name: 'cancelled run', change: ({ abort }) => abort.abort() },
+    { name: 'current run', active: id },
+  ];
+  for (const { name, change, active } of scenarios) {
     const opening = openingDocument();
     const pending = opening.open();
     await opening.reading;
-    if (scenario === 'workspace') updateRunWorkspace(opening.scope, { page: 'office-docs', recordId: otherId });
-    if (scenario === 'replacement run') opening.replaceRun();
-    if (scenario === 'cancelled run') opening.abort.abort();
+    change?.(opening);
     opening.confirm();
-    if (scenario === 'current run') await pending;
-    else await assert.rejects(pending, scenario);
-    const active = scenario === 'workspace' ? otherId : scenario === 'current run' ? id : undefined;
-    assert.equal(opening.scope.activeOfficeId, active, scenario);
+    if (change) await assert.rejects(pending, name);
+    else await pending;
+    assert.equal(opening.scope.activeOfficeId, active, name);
   }
 });
