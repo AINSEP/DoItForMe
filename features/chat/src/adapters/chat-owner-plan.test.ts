@@ -190,7 +190,7 @@ test('a review checkbox reads in words, with what really runs beside the model\'
   const meta = resource.resource._meta?.[approvalFormMeta] as { raw: string; form: { questions: { allowCustom: boolean; options: { label: string; description?: string }[] }[] } };
   const question = meta.form.questions[0];
   assert.deepEqual(question?.options.map(({ label, description }) => [label, description]), [
-    ['Move the handoff', 'Calendar update · Start: 2026-12-26T17:00:00-08:00'],
+    ['Move the handoff', 'Calendar update · Start: 2026-12-26 17:00 -08:00'],
     ['Files trash · Identified only by an id. See View raw.', undefined],
   ]);
   assert.equal(question?.allowCustom, false, 'A typed answer cannot approve anything, so the card offers none');

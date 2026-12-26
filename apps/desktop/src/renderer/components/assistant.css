@@ -161,3 +161,5 @@
 .difm-chat .question-form button.primary:disabled { opacity: 0.5; cursor: default; }
 .difm-chat .question-form .qf-input, .difm-chat .question-form .qf-select, .difm-chat .question-form .qf-textarea { padding: var(--space-1) var(--space-2); background: var(--surface); color: var(--fg); border: 1px solid var(--difm-chat-border-strong); border-radius: var(--r-sm); }
 .difm-chat .jini-qf-custom { display: flex; flex-direction: column; gap: var(--space-1); margin-block-start: var(--space-2); }
+/* The card's own buttons say what to do. */
+.difm-chat [data-approval-inline] .jini-qf-hint { display: none; }

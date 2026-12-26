@@ -80,7 +80,8 @@ function actionRuns({ tool, target }: { tool: string; target: Record<string, unk
   const spec = toolApprovalConfirmation({ descriptor: { id: tool }, input: target, locale: lang });
   const rows = spec.details.filter(({ label, value }) => !/etag$/iu.test(label) && !opaqueIds.test(String(value)));
   const shown = rows.map(({ label, value }) => {
-    const text = String(value);
+    // An ISO time reads as date, time and offset.
+    const text = String(value).replace(/^(\d{4}-\d\d-\d\d)T(\d\d:\d\d)(?::00(?:\.0+)?)?(?=Z|[+-])/u, '$1 $2 ');
     return `${label}: ${text.length > 200 ? text.slice(0, 200) + '…' : text}`;
   });
   if (spec.details.length && !rows.length) shown.push(t('Identified only by an id. See View raw.'));
