@@ -103,9 +103,13 @@ export async function startServices(input: ServicePorts): Promise<CompositionSer
 }
 
 function publishServices(ports: Pick<ServicePorts, 'bindEvalWorkspace'>, workspace: Parameters<typeof bindEvalWorkspace>[0],
-  services: Pick<CompositionServices, 'stickyDesktop' | 'widgetFrame'>, lifecycle: Parameters<typeof bindServiceLifecycle>): CompositionServices {
+  services: Pick<CompositionServices, 'stickyDesktop' | 'widgetFrame'>, [close, closeAudio, stopChat, recording]: Parameters<typeof bindServiceLifecycle>): CompositionServices {
   ports.bindEvalWorkspace?.(bindEvalWorkspace(workspace));
-  return { chat: workspace.chat, ...services, ...bindServiceLifecycle(...lifecycle) };
+  const closeWindowRuns = () => {
+    workspace.commands.close();
+    return stopChat();
+  };
+  return { chat: workspace.chat, ...services, ...bindServiceLifecycle(close, closeAudio, closeWindowRuns, recording) };
 }
 
 async function startWorkspaceChat(startChat: () => void, routes: Parameters<typeof wireRouteAddresses>[0]) {

@@ -96,26 +96,28 @@ async function reportApproval(approval: Promise<boolean>, caller: CommandCaller,
   let decision: 'approved' | 'declined' | 'expired' | 'abandoned' = 'abandoned';
   try {
     const approved = await approval;
-    decision = approved ? 'approved' : caller.signal?.aborted ? 'abandoned' : refusal() ?? 'declined';
+    decision = approved ? 'approved' : caller.signal?.aborted ? 'abandoned' : refusal() ?? 'abandoned';
     return approved;
   } finally { report?.({ pending: false, decision }); }
 }
 
+type QueueDecision = 'approved' | 'declined' | 'expired' | 'abandoned';
+
 function approvalQueue(changed: () => void) {
-  const pending = new Map<string, { proposal: Approval; turn: string; finish: (approved: boolean) => void }>();
+  const pending = new Map<string, { proposal: Approval; turn: string; finish: (decision: QueueDecision) => void }>();
   const queue = (proposal: Approval, caller: CommandCaller) => new Promise<boolean>((resolve) => {
     if (caller.signal?.aborted) { resolve(false); return; }
-    const abort = () => finish(false, 'abandoned');
+    const abort = () => finish('abandoned');
     // Only the deadline means nobody answered.
-    const timer = setTimeout(() => { proposal.refused?.('expired'); finish(false, 'expired'); }, approvalLifetimeMs);
+    const timer = setTimeout(() => { proposal.refused?.('expired'); finish('expired'); }, approvalLifetimeMs);
     timer.unref();
     const report = caller.tool?.options?.onApprovalStateChange;
-    const finish = (approved: boolean, decision: 'approved' | 'declined' | 'expired' | 'abandoned' = approved ? 'approved' as const : 'declined' as const) => {
+    const finish = (decision: QueueDecision) => {
       pending.delete(proposal.id);
       clearTimeout(timer);
       caller.signal?.removeEventListener('abort', abort);
       report?.({ pending: false, decision });
-      resolve(approved);
+      resolve(decision === 'approved');
       changed();
     };
     pending.set(proposal.id, { proposal, turn: caller.turn, finish });
@@ -136,9 +138,9 @@ function approvalQueue(changed: () => void) {
         request.proposal.chooseBrowserAccess(browserAccess);
       }
       if (!approved) request.proposal.refused?.('declined');
-      request.finish(approved);
+      request.finish(approved ? 'approved' : 'declined');
     },
-    close: () => { for (const { finish } of pending.values()) finish(false); },
+    close: () => { for (const { finish } of pending.values()) finish('abandoned'); },
   };
 }
 

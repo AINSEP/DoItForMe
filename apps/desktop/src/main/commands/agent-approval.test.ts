@@ -216,7 +216,7 @@ function queuedApproval(t: TestContext) {
     return start();
   };
   return {
-    desktop, writes: () => writes, awaitingCard,
+    desktop, db, writes: () => writes, awaitingCard,
     invoke: (caller: Caller) => awaitingCard(() => desktop.registry.invoke(id, {}, caller)),
     waitForCard: async () => {
       await cardShown;
@@ -241,7 +241,7 @@ test('an agent write waits for a desktop card answer and a person can write dire
 });
 
 test('declining or closing the desktop approval queue leaves the requested state unchanged', { timeout: 2_000 }, async (t) => {
-  const { desktop, invoke, waitForCard, writes } = queuedApproval(t);
+  const { desktop, db, invoke, waitForCard, writes } = queuedApproval(t);
   const denied = invoke(agent);
   const card = await waitForCard();
   desktop.answer({ id: card.id, approved: false });
@@ -253,6 +253,8 @@ test('declining or closing the desktop approval queue leaves the requested state
   desktop.close();
   // Closing the app is not the owner declining.
   await assert.rejects(abandoned, { status: 'not-approved' });
+  assert.deepEqual(db.prepare('SELECT approval_decision FROM command_operations ORDER BY rowid').all()
+    .map(({ approval_decision }) => approval_decision), ['declined', 'cancelled']);
   assert.equal(writes(), 0);
   assert.deepEqual(desktop.state().approvals, []);
 });
