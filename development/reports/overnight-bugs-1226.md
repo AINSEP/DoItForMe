@@ -36,3 +36,18 @@ All four were already covered on the base. A disposable browser-mode profile sta
 ## 5. Calendar date-range cost
 
 Already fixed on the base. [taskEntries](../../plugins/agent/difm-calendar/src/core/sources.mts#L23) lazily computes the local date range once for all date-only tasks. Timestamped tasks still use instant comparisons. The [existing regression](../../plugins/agent/difm-calendar/src/testing/source-cost.test.mts#L5) checks 3,000 tasks across the New York spring offset change and observes one formatter construction. That regression and the desktop calendar-time file passed.
+
+## 6. Chat masking cost
+
+Measured isolated redaction work on 32 KiB and 256 KiB of synthetic prose, each with a mock credential-shaped value and a registered mock exact value. Each stage had 8 warmups and 40 measured calls on Node 24.22.3. Timings include the redactor and its wrapper call, without engine, transport, or SQLite time. The save and load stages received the already-masked output of the previous stage. The last two rows are a separate user-text control for the session ingress.
+
+| Stage | 32 KiB median / p95 (ms) | 256 KiB median / p95 (ms) |
+| --- | ---: | ---: |
+| Final text masking | 1.194 / 2.234 | 6.330 / 8.124 |
+| Save scrub over projected reply | 1.271 / 1.805 | 7.626 / 11.398 |
+| Load scrub over saved reply | 1.518 / 2.240 | 8.081 / 10.094 |
+| Session replay over an assistant reply | 0.001 / 0.003 | 0.001 / 0.014 |
+| Card-aware user-text ingress | 2.282 / 3.276 | 20.142 / 24.010 |
+| Strict user-text ingress after the card-aware stage | 1.204 / 2.287 | 8.428 / 9.952 |
+
+Kept all passes. [Final projection](../../features/chat/src/adapters/chat-run-projection.ts#L230) masks only reply text. [Save and load](../../features/chat/src/adapters/chat-database.ts#L139) also handle nested values, restored history, and previously saved text against the current in-memory credential set. A mock placeholder survived the first session ingress masker and changed under the second, so they are not equivalent. Session replay already skips assistant text in `@jini-ai/chat@0.7.51`, `dist/core/user-text-redaction.js:90`. The benchmark verified both synthetic values were absent from the scrubbed message.
