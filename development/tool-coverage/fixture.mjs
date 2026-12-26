@@ -105,7 +105,10 @@ export async function createFixture(directory, label = 'fixture', { withCompanio
     page = await browser.newPage();
     await page.route('**/*', (route) => new URL(route.request().url()).origin === host.url ? route.continue() : route.abort());
     await page.goto(host.url);
-    await page.getByRole('button', { name: 'Set up later', exact: true }).click({ timeout: 35_000 });
+    const later = page.getByRole('button', { name: 'Set up later', exact: true });
+    await later.click({ timeout: 35_000 });
+    // The modal closes only after the choice is saved. Until then the page is inert and fill() there is silently lost.
+    await later.waitFor({ state: 'hidden', timeout: 35_000 });
     return { page, host, root, close, phoneTurn: (send, work) => runPhoneTurn({ host, root, send, work }), scheduleTurn: (work) => runScheduleTurn({ page, host, root, work }), taskTurn: (input, work) => runTaskTurn({ page, host, root, input, work }), turn: (work, context, says, threadId) => runTurn({ page, host, root, work, context, says, threadId }) };
   } catch (error) {
     await captureFailure(page, directory, label + '-setup');

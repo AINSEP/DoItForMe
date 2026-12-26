@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { test, type TestContext } from 'node:test';
 import type { RemoteToolDescriptor } from '@jini-ai/mcp/federation';
-import { createExternalMcp, createExternalMcpStore, fingerprintTool } from '@difm/extensions/adapters';
+import { bindMcpCredentials, createExternalMcp, createExternalMcpStore, fingerprintTool } from '@difm/extensions/adapters';
 
 const source = { id: 'fixture', config: { transport: 'http', url: 'https://example.com/mcp', label: 'Fixture' } } as const;
 const tool = (index: number): RemoteToolDescriptor => ({
@@ -78,4 +78,35 @@ test('lists the address of an owner-added HTTP server and signs in to it only on
   assert.equal(mcp.list()[0]?.status, 'ready');
   await assert.rejects(mcp.signIn({ id: 'plugin' }), /HTTP servers you added/u);
   assert.deepEqual(signedIn, [source.id]);
+});
+
+test('the connector list reads existing server, credential and Always allow records in place', async (t) => {
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  db.exec('CREATE TABLE secrets_vault (id TEXT PRIMARY KEY) STRICT');
+  createExternalMcpStore({ db });
+  bindMcpCredentials({ db });
+  const { id, config } = source;
+  const granted = tool(1);
+  const verifiedAt = '2026-01-01T00:00:00.000Z';
+  db.prepare('INSERT INTO mcp_servers VALUES (?, ?)').run(id, JSON.stringify(config));
+  db.prepare('INSERT INTO secrets_vault VALUES (?)').run('fixture-reference');
+  db.prepare('INSERT INTO mcp_secret_refs VALUES (?, ?, NULL)').run(id, 'fixture-reference');
+  db.prepare('INSERT INTO mcp_tool_catalogs VALUES (?, ?, ?)').run(id, JSON.stringify([tool(0), granted]), verifiedAt);
+  db.prepare('INSERT INTO mcp_grants VALUES (?, ?, ?, ?)').run(id, granted.name, 'read', fingerprintTool({ tool: granted }));
+
+  const mcp = createExternalMcp({
+    store: createExternalMcpStore({ db }),
+    credentials: bindMcpCredentials({ db }),
+    connect: async () => assert.fail('listing saved settings does not reconnect'),
+  });
+  t.after(() => mcp.close());
+  const [saved] = mcp.list();
+  assert.equal(mcp.list().length, 1);
+  assert.equal(saved?.id, id);
+  assert.equal(saved.label, config.label);
+  assert.equal(saved.url, config.url);
+  assert.deepEqual(saved.credential, { id: 'fixture-reference' });
+  assert.equal(saved.verifiedAt, verifiedAt);
+  assert.deepEqual(saved.tools.map(({ name, grant }) => [name, grant]), [[tool(0).name, null], [granted.name, 'read']]);
 });

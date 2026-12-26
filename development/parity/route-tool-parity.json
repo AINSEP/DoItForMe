@@ -2911,18 +2911,6 @@
         "workspace_select_section"
       ]
     },
-    "route /integrations?tab=mcp-server": {
-      "note": "Switches tabs on the workspace page already open for this chat turn.",
-      "tools": [
-        "workspace_select_section"
-      ]
-    },
-    "route /integrations?tab=webhooks": {
-      "note": "Switches tabs on the workspace page already open for this chat turn.",
-      "tools": [
-        "workspace_select_section"
-      ]
-    },
     "ipc difm:commands:invoke/memory.summary": {
       "tools": ["memory.summary"]
     },

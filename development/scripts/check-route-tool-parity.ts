@@ -1,5 +1,5 @@
 import { observabilityCommandExamples } from '../../apps/desktop/src/main/composition/diagnostics/observability-tools.ts';
-import { customPanel, DIFM_PANELS, libraryRouteAliases, readWorkspaceContext, sectionsFor, taskTypePanels, viewPanels, viewsPanel } from '@difm/contracts';
+import { connectorContentTabs, customPanel, DIFM_PANELS, integrationContentTabs, libraryRouteAliases, readWorkspaceContext, sectionsFor, taskTypePanels, viewPanels, viewsPanel } from '@difm/contracts';
 /** Desktop adaptation of Tovu's route/tool parity gate. Reads app contracts without starting a profile. */
 import { existsSync, globSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -127,8 +127,13 @@ const classification = z.union([
 const manifest = z.strictObject({ routes: z.record(z.string(), classification) });
 const readParity = (name: string) => JSON.parse(readFileSync(path.join(root, 'development/parity', name), 'utf8'));
 const dialogManifest = z.strictObject({ dialogs: z.record(z.string(), classification) });
+const contentTabEntries = Object.fromEntries([
+  ...connectorContentTabs.map(({ id }) => `route /connectors?tab=${id}`),
+  ...integrationContentTabs.map(({ id }) => `route /integrations?tab=${id}`),
+].map((key) => [key, { tools: ['navigation.open', 'workspace_select_section'], note: 'Read-only content from the Add-ons tab configuration.' }]));
+
 // Routes, IPC actions and dialog save actions are classified the same way.
-const entries = { ...manifest.parse(readParity('route-tool-parity.json')).routes, ...dialogManifest.parse(readParity('dialog-actions.json')).dialogs };
+const entries: Record<string, z.infer<typeof classification>> = { ...contentTabEntries, ...manifest.parse(readParity('route-tool-parity.json')).routes, ...dialogManifest.parse(readParity('dialog-actions.json')).dialogs };
 const dialogs = dialogKeys(dialogSources.flatMap(files).map(source), (file) => file.fileName);
 const live = new Set([...rendererRoutes(), ...ipcRoutes(), ...dialogs]);
 const { commands, hidden } = commandIds();
