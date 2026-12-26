@@ -44,7 +44,7 @@ test('a host metrics failure returns unavailable readings and reports its origin
   const failure = new Error('Host metrics are temporarily inaccessible.');
   const incidents: unknown[] = [];
   const read = createMemoryDiagnostics({ platform: process.platform, appKind: 'main',
-    electronMetrics: () => { throw failure; }, report: (incident) => incidents.push(incident) });
+    electronMetrics: () => { throw failure; }, report: (incident) => { incidents.push(incident); return { errorId: 'test-error' }; } });
   const first = await read({ panelOpen: true });
   const second = await read({ panelOpen: false });
   deepStrictEqual(first.groups, []);
