@@ -80,7 +80,7 @@ async function serve({ req, res, ...ports }: Request & Ports & { observability: 
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
   res.setHeader('Referrer-Policy', 'no-referrer');
-  if (!ports.access.local({ req })) throw new RequestRefusal('UNTRUSTED');
+  if (!ports.access.entry({ req })) throw new RequestRefusal('UNTRUSTED');
   // The port is reserved while the workspace opens and registers its handlers.
   const ready = await ports.ready;
   if (res.destroyed) return;
