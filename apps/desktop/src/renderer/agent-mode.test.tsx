@@ -32,7 +32,7 @@ async function openSettings(test: TestContext, hash: string) {
   await settle();
   const mode = () => [...host.querySelectorAll('.difm-execution-modes button')]
     .find((button) => button.getAttribute('aria-pressed') === 'true')?.textContent;
-  const go = async (next: () => void) => { await act(async () => next()); await settle(); };
+  const go = async (next: () => unknown) => { await act(async () => next()); await settle(); };
   return { window, host, mode, go };
 }
 
@@ -42,7 +42,9 @@ test('a link opens BYOK, the buttons write the address, and Back returns', async
   const local = [...page.host.querySelectorAll<HTMLButtonElement>('.difm-execution-modes button')][0]!;
   await page.go(() => local.click());
   assert.deepEqual([page.window.location.hash, page.mode()], ['#/settings?tab=execution', 'Local CLI']);
-  await page.go(() => page.window.history.back());
+  // The test browser goes back on a later task, so wait for its event instead of a fixed time.
+  const returned = new Promise((resolve) => page.window.addEventListener('popstate', resolve, { once: true }));
+  await page.go(() => { page.window.history.back(); return returned; });
   assert.equal(page.mode(), 'BYOK');
 });
 
