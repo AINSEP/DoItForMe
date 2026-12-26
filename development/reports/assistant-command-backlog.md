@@ -61,3 +61,17 @@ Fixed stale command ports for slide opening and markup, the replacement callback
 - The installed Canvas 0.7.51 provides `clampGridRect`, `moveGridRect`, and `freeGridRect` from `@jini-ai/canvas/views`. The Playground renderer now uses those primitives, and the app's duplicate grid implementation was removed in the same commit. The renderer adapter still supplies the app's dimensions, keyboard gestures, and board height. The existing grid regression moved intact and passed.
 - The local editable-view renderer, editor, and rebase still use `ViewDraft` with stable arbitrary root IDs, binding sources, refresh policy, collection references, and page parameters. The shipped `/views/core` validates a different Canvas document with a fixed root. The shipped `/views` editor has host ports for rendering and action dispatch, but no built-in round trip for these saved bindings or their reconciliation with concurrent edits. Swapping those paths requires a validated compatibility mapping.
 - JINI GAP: Provide an adapter contract for stable host root IDs and separately persisted bindings, with validation and revision rebase that preserve bindings and host action approvals.
+
+## Saved charts
+
+Retained the app store. In 0.7.51, `@jini-ai/agentic/core` exports a service over a host-supplied `ChartStore`. There is no direct reader for the app's SQLite table.
+
+| Contract | App behavior to preserve | Installed Jini service |
+| --- | --- | --- |
+| Stored data | Existing UUIDs, legacy and current chart specs, name, description, notes, Trash timestamp, and pinned view IDs in `saved_visualizations`. | Scoped chart/table snapshots, explicit title, metadata on create, revision, folder, timestamps and boolean pin/Trash fields. Storage and legacy decoding belong to the host. |
+| Saved chart changes | Updates name, description and notes in place, deduplicates identical standalone saves, and uses the current chart ID when saving a linked card. | Rename, duplicate, pin, trash and restore. An optional store port replaces snapshots. The change union does not edit metadata or specify reuse/deduplication. |
+| Linked data | Updating a chart updates linked Playground cards and its pinned view atomically and participates in undo. | Pin is a boolean and open returns a display description. Canvas links, pinned view IDs, exact revisions and undo are host responsibilities. |
+
+Evidence is in `features/admin/src/adapters/saved-charts.ts:22` and `:87`, `apps/desktop/src/main/app-storage-migrations.ts:44` and `:91`, and the installed service's `dist/core/saved-charts.d.ts:15` and `:73`.
+
+JINI GAP: Add metadata edits and a lossless host-store mapping for existing chart IDs and legacy specs, pinned-view links, card links, and reversible snapshot changes before the app store can be retired.
