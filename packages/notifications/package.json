@@ -18,8 +18,8 @@
   },
   "dependencies": {
     "@difm/storage": "workspace:*",
-    "@jini-ai/db": "0.7.55",
-   "@jini-ai/infra": "0.7.55"
+    "@jini-ai/db": "0.7.56",
+   "@jini-ai/infra": "0.7.56"
   },
   "devDependencies": {
     "@types/node": "24.13.3",
