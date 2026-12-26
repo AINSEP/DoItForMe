@@ -1,5 +1,6 @@
 import { useComposerVoiceInput } from '@jini-ai/voice/react';
 import { useShownChat } from './chat-on-screen.js';
+import { typedAnswerDelivery } from './ChatSurfaces.js';
 import type { useI18n, useT } from '@jini-ai/ui';
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ChatStopOnExitPort, ComposerDiscoveryGroup, ComposerDiscoverySelection } from '@jini-ai/chat/react';
@@ -9,7 +10,7 @@ import { chatPaneAgent, localSelection } from './pane-selection.js';
 import { isPickerEngine } from '@difm/contracts';
 import type { AudioBridge, AudioSettings } from '@difm/contracts/audio';
 import type { ReplyListener } from './audio/use-spoken-reply.js';
-import type { ChatFilesBridge, ApprovalAnswer, ChatApprovalNoticePort, ConversationBridge } from '@difm/contracts';
+import type { ChatFilesBridge, ApprovalAnswer, ChoiceAnswer, ChatApprovalNoticePort, ConversationBridge } from '@difm/contracts';
 import type { ComponentType, MouseEvent, ReactNode } from 'react';
 import { redactChatCredentials } from '@difm/contracts';
 import type { createChatTransport } from './chat-transport.js';
@@ -66,6 +67,7 @@ export type ChatPanelUi<B extends ChatBridge, R> = PanelRoom & {
   useAttachmentAccess: (input: { bridge?: ChatFilesBridge; conversationId?: string }) => ReturnType<typeof import('./use-attachment-access.js').useAttachmentAccess>;
   useChatAudio: (input: Omit<Parameters<typeof import('./audio/ChatAudio.js').useChatAudio>[0], 'ui' | 'voicePorts'>) => ReturnType<typeof import('./audio/ChatAudio.js').useChatAudio>;
   forkChat?: (input: { conversationId: string; messageId: string }) => Promise<{ id: string }>;
+  answerChoice?: (input: ChoiceAnswer) => Promise<{ delivered: boolean }>;
   useMeetingReview: (input: { review?: R; conversationId?: string; ready: boolean; composer: React.RefObject<ChatPaneComposerHandle | null> }) => string | null;
   createTransport: (input: Omit<Parameters<typeof createChatTransport>[0], 'bridge' | 'answer'> & { bridge: B }) => Transport;
   ChatAddFolder: ComponentType<{ onPick: (path: string) => void; disabled?: boolean }>;
@@ -190,7 +192,7 @@ function AssistantPane<B extends ChatBridge, R>({ ui, useDiscovery, useCompose, 
   const split = useSplit({ ui, session });
   return <>
     <ChatPane useTHook={ui.useT} useChatPaneHook={useDesktopChatPane} transport={transport} conversationId={conversationId ?? null}
-      redactUserText={redactChatCredentials}
+      redactUserText={redactChatCredentials} deliverTypedAnswer={typedAnswerDelivery({ conversationId, record: ui.answerChoice })}
       initialDraft={session.sample?.prompt} initialMessages={session.messages} onMessagesChange={session.setMessages} onActivityChange={onActivityChange}
       agents={agents} scanningAgents={inventory.loading} onRescanAgents={inventory.rescan}
       selection={localSelection(picker.selection, agents)} onSelectionChange={picker.changeSelection} runContext={(input) => agentRunContext(input, ui.readContext)}

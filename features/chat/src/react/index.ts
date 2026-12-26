@@ -31,7 +31,7 @@ export { useAgentPluginExclusions, type ExcludePlugins } from './use-agent-plugi
 
 export { ChatSecretCard, secretCardSlot, type SecretCardUi } from './ChatSecretCard.js';
 
-export { DesktopChatSurfaces, bindChatSurfaces } from './ChatSurfaces.js';
+export { DesktopChatSurfaces, bindChatSurfaces, typedAnswerDelivery } from './ChatSurfaces.js';
 
 export { ChatReferencePicker, type ReferenceUi } from './ChatReferencePicker.js';
 
