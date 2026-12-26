@@ -56,16 +56,17 @@ function sizeReport(current, initial) {
   }
 }
 
-// Hook injection updates these two frozen sources. Continue checking their exact bytes.
-const frozenHookInjection = new Map([
-  ['apps/desktop/src/renderer/views/CanvasEditor.tsx', 'a09e18f5500ca88a6f0d2363004bc7c60be016d457ec4ff2e1803a50a1059734'],
+// Reviewed changes to these two frozen sources: hook injection, and the block dialog's settings fields.
+// Continue checking their exact bytes.
+const frozenReviewed = new Map([
+  ['apps/desktop/src/renderer/views/CanvasEditor.tsx', '3188b567778b28ae6f1450515c6129bfe1fd33023777397a8d59610ff7301ef3'],
   ['apps/desktop/src/renderer/views/ViewCanvas.tsx', 'a3e9f6d8807d429c16aefcd6a16c02bb5171a8056b83a24eb481cf96d78177e3'],
 ]);
 
 function frozenChanges(source) {
-  const original = frozenCanvasFiles.filter((file) => !frozenHookInjection.has(file));
+  const original = frozenCanvasFiles.filter((file) => !frozenReviewed.has(file));
   const changed = git(source, ['diff', '--name-only', '-z', adoptionSource, '--', ...original]).split('\0').filter(Boolean);
-  for (const [file, expected] of frozenHookInjection) {
+  for (const [file, expected] of frozenReviewed) {
     const absolute = path.join(source, file);
     if (!existsSync(absolute) || createHash('sha256').update(readFileSync(absolute)).digest('hex') !== expected) changed.push(file);
   }
