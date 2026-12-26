@@ -9,9 +9,9 @@ import { createChatApprovalCards } from './chat-approval-cards.ts';
 function setup() {
   const cards = createChatApprovalCards();
   const signal = new AbortController().signal;
-  const turn = (threadId: string) => {
+  const turn = (threadId: string, runId = 'run') => {
     let opened: unknown;
-    const instance = { owner: 'app', threadId, runId: 'run', messageId: 'reply', lifetime: signal, terminal: false,
+    const instance = { owner: 'app', threadId, runId, messageId: 'reply', lifetime: signal, terminal: false,
       approvalOpened: (resource: unknown) => { opened = resource; }, approvalClosed: () => {} };
     const ask = (proposal: ApprovalProposal) => cards.ask({ turn: instance, proposal, record: () => {} });
     return { ask, async resource() {
@@ -60,6 +60,10 @@ test('only a live owner answer grants selected exact inputs, never model claims 
   assert.equal(await turn('owner-chat').ask({ descriptor: { id: tool }, input: a, signal }), true);
   assert.equal(cards.pending(), undefined);
   assert.equal(await turn('owner-chat').ask({ descriptor: { id: tool }, input: b, signal }), false, 'Unchecked target was denied');
+  const nextReply = turn('owner-chat', 'next');
+  const requestedAgain = nextReply.ask({ descriptor: { id: tool }, input: b, signal });
+  answer('owner-chat', exchange((await nextReply.resource()).resource.text), { decision: 'cancel' });
+  assert.equal(await requestedAgain, false, 'The new reply required its own answer');
   const other = turn('other-chat');
   const fresh = other.ask({ descriptor: { id: tool }, input: a, signal });
   answer('other-chat', exchange((await other.resource()).resource.text), { decision: 'cancel' });

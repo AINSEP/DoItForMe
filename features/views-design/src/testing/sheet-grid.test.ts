@@ -63,3 +63,16 @@ test('added rows start below a merge that reaches past the last filled row', asy
   assert.deepEqual(readRange(added, 'Budget', 'A1:C5').values,
     [['Region', null, 'Total'], [null, null, null], [null, null, null], ['North', 'East', 1], ['South', 'West', 2]]);
 });
+
+test('worker recalculation preserves cross-sheet formulas and the original workbook', async () => {
+  const { recalculateInWorker } = await import('../adapters/views/workbook-recalculation.ts');
+  const source: WorkbookContent = { kind: 'Spreadsheet', charts: [], workbook: { format: 'xlsx', worksheets: [
+    { name: 'Other', rows: 1, columns: 1, cells: [{ row: 0, column: 0, value: 21 }] },
+    { name: 'Budget', rows: 1, columns: 1, cells: [{ row: 0, column: 0, value: null, formula: '=Other!A1*2' }] },
+  ] } };
+  const local = await patchWorkbook(source, { op: 'sheet.recalc' }, blank);
+  const worked = await recalculateInWorker(source);
+  assert.deepEqual(worked, local);
+  assert.deepEqual(readRange(worked, 'Budget', 'A1').values, [[{ formula: '=Other!A1*2', value: 42 }]]);
+  assert.deepEqual(readRange(source, 'Budget', 'A1').values, [[{ formula: '=Other!A1*2', value: null }]]);
+});

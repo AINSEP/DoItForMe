@@ -7,6 +7,7 @@ export * from './backups/restore.ts';
 export * from './command-activity.ts';
 export * from './run-activity.ts';
 export * from './tool-activity.ts';
+export * from './command-operations.ts';
 export * from './tool-row-summary.ts';
 export * from './trash/maintenance.ts';
 export * from './saved-charts.ts';

@@ -44,14 +44,17 @@ type PlaywrightPorts = {
   onError(error: unknown): void;
 };
 
-async function reviewBrowserAction(proposal: Omit<ApprovalProposal, 'signal'>, { signal, tool }: Pick<CommandCaller, 'signal' | 'tool'>, ask?: AskChatApproval) {
+async function reviewBrowserAction(proposal: Omit<ApprovalProposal, 'signal' | 'refused'>, { signal, tool }: Pick<CommandCaller, 'signal' | 'tool'>, ask?: AskChatApproval) {
   if (!signal || !ask || JSON.stringify(redactData(proposal.details)) !== JSON.stringify(proposal.details)) return false;
   const report = tool?.options?.onApprovalStateChange ?? (() => {});
   report({ pending: true });
-  let decision: 'approved' | 'declined' | 'abandoned' = 'abandoned';
+  let decision: 'approved' | 'declined' | 'expired' | 'abandoned' = 'abandoned';
+  let refusal: 'declined' | 'expired' | 'abandoned' = 'abandoned';
   try {
-    const approved = await ask({ ...proposal, signal }) && !signal.aborted;
-    decision = approved ? 'approved' : 'declined';
+    const approved = await ask({ ...proposal, signal, refused: (reason) => {
+      refusal = reason;
+    } }) && !signal.aborted;
+    decision = approved ? 'approved' : signal.aborted ? 'abandoned' : refusal;
     return approved;
   } finally {
     report({ pending: false, decision });

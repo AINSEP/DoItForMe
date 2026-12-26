@@ -82,14 +82,24 @@ function listActivity<T extends ChatRow>(db: DatabaseSync, audience: 'owner' | '
   };
 }
 
+function pruneToolActivity(db: DatabaseSync) {
+  // Leave legacy rows unmarked even when an existing attempt is resumed or settled.
+  db.exec(`CREATE INDEX IF NOT EXISTS tool_attempts_retention ON tool_attempts(retained_from)
+    WHERE retained_from IS NOT NULL AND risk = 'read' AND approval = 'not-required' AND outcome = 'completed'`);
+  const cutoff = Date.now() - 90 * 24 * 60 * 60 * 1000;
+  db.prepare(`DELETE FROM tool_attempts WHERE retained_from < ? AND risk = 'read'
+    AND approval = 'not-required' AND outcome = 'completed' AND login_site IS NULL`).run(cutoff);
+}
+
 /** One row per attempt, with the requested phase persisted before any command can execute. */
 export function createToolActivity(db: DatabaseSync) {
+  pruneToolActivity(db);
   const describeLogin = db.prepare('UPDATE tool_attempts SET login_site = ?, login_username = ? WHERE id = ?');
   const login = (id: string, { site, username }: { site: string; username: string }) => { describeLogin.run(site, username, id); };
   db.exec("UPDATE tool_attempts SET approval = 'abandoned' WHERE approval = 'pending' AND outcome = 'unknown'");
   const insert = db.prepare(`INSERT OR IGNORE INTO tool_attempts
-    (id, at, run_id, principal, agent, tool, source, risk, approval, outcome, digest)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'unknown', ?)`);
+    (id, at, run_id, principal, agent, tool, source, risk, approval, outcome, digest, retained_from)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'unknown', ?, ?)`);
   const settle = db.prepare('UPDATE tool_attempts SET outcome = ?, duration_ms = ? WHERE id = ? AND duration_ms IS NULL');
   const classify = db.prepare('UPDATE tool_attempts SET risk = ? WHERE id = ?');
   const approve = db.prepare('UPDATE tool_attempts SET approval = ? WHERE id = ?');
@@ -99,7 +109,7 @@ export function createToolActivity(db: DatabaseSync) {
     const { runId, principal, source } = identity;
     const agent = redactSecrets({ input: identity.agent });
     const tool = redactSecrets({ input: identity.tool });
-    insert.run(id, new Date().toISOString(), runId, principal, agent, tool.slice(0, 160), source, riskOf(descriptor), defaultApproval(descriptor), digest(input));
+    insert.run(id, new Date().toISOString(), runId, principal, agent, tool.slice(0, 160), source, riskOf(descriptor), defaultApproval(descriptor), digest(input), Date.now());
     return id;
   };
   const finish = (id: string, outcome: ActivityRow['outcome'], durationMs: number) => {

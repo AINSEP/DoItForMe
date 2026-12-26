@@ -544,7 +544,7 @@ export class CommandRegistry<C extends Caller> {
 
   #recordApproval(entry: Operation, { accepted, refusal, signal }: { accepted: boolean; refusal?: 'declined' | 'expired'; signal?: AbortSignal }) {
     const aborted = signal?.aborted;
-    entry.approvalDecision = accepted ? 'approved' : aborted ? 'cancelled' : refusal ?? 'declined';
+    entry.approvalDecision = accepted ? 'approved' : aborted ? 'cancelled' : refusal ?? 'cancelled';
     // Persist consent before any side effect, even if the command never finishes.
     this.#options.log({ ...entry });
     if (!accepted || aborted) throw new CommandApprovalError(aborted ? 'cancelled' : refusal ?? 'not-approved');

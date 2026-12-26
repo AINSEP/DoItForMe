@@ -229,6 +229,10 @@ export async function patchOwnedWorkbook(next: WorkbookContent, patch: SheetPatc
     case 'sheet.recalc': break;
     default: return editGrid(next, patch);
   }
+  return recalculateWorkbook(next);
+}
+
+export async function recalculateWorkbook(next: WorkbookContent) {
   checkWorkbookSize(next);
   next.workbook = await calculateWorkbook(next.workbook);
   return next;

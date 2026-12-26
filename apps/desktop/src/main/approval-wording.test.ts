@@ -1,3 +1,4 @@
+import { migrateAppStorage } from './app-storage-migrations.ts';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { test, type TestContext } from 'node:test';
@@ -12,6 +13,7 @@ const guide = 'Do a thing.\nUse when: never shown to a person.\nArguments: none.
 
 test('an approval window gets words for a person, never the assistant\'s usage guide', async (context) => {
   const db = new DatabaseSync(':memory:');
+  await migrateAppStorage({ db, file: ':memory:' });
   const desktop = createDesktopCommands({ db, changed: () => {} });
   context.after(() => db.close());
   const input = z.strictObject({});
@@ -29,8 +31,9 @@ test('an approval window gets words for a person, never the assistant\'s usage g
 
 const copy = { title: 'Send it?', summary: 'Sends the sample.', actionVerb: 'Send' };
 
-function sampleDesktop(context: TestContext, approve: Parameters<typeof createDesktopCommands>[0]['approve']) {
+async function sampleDesktop(context: TestContext, approve: Parameters<typeof createDesktopCommands>[0]['approve']) {
   const db = new DatabaseSync(':memory:');
+  await migrateAppStorage({ db, file: ':memory:' });
   const desktop = createDesktopCommands({ db, changed: () => {}, approve });
   context.after(() => db.close());
   const input = z.strictObject({});
@@ -43,7 +46,7 @@ function sampleDesktop(context: TestContext, approve: Parameters<typeof createDe
 
 test('chat card and window relay name the command the same way, and a preview\'s own words win', async (context) => {
   const relayed: { title: string; card: ApprovalProposal['descriptor']['metadata'] }[] = [];
-  const desktop = sampleDesktop(context, async ({ title, proposal }) => {
+  const desktop = await sampleDesktop(context, async ({ title, proposal }) => {
     relayed.push({ title, card: proposal!.descriptor.metadata });
     return false;
   });
@@ -57,7 +60,7 @@ test('chat card and window relay name the command the same way, and a preview\'s
 
 test('the phone review carries the same title and names what it is about', async (context) => {
   const asked: PhoneReviewRequest[] = [];
-  const desktop = sampleDesktop(context, undefined);
+  const desktop = await sampleDesktop(context, undefined);
   const phone = { confirmReview: async (request: PhoneReviewRequest) => { asked.push(request); return { confirmed: false, result: { cancelled: true, reason: 'reject' } }; } };
   const caller = { ...agent, signal: new AbortController().signal, chatScope: { phone } } as unknown as CommandCaller;
   desktop.registry.register(command({ id: 'sample.remove', description: guide, input: z.strictObject({}), output: z.void(), outputSchema: {}, risk: 'destructive',
@@ -70,7 +73,7 @@ test('the phone review carries the same title and names what it is about', async
 
 test('a preview that only repeats its button as a title does not replace the command\'s own', async (context) => {
   const titles: string[] = [];
-  const desktop = sampleDesktop(context, async ({ title }) => { titles.push(title); return false; });
+  const desktop = await sampleDesktop(context, async ({ title }) => { titles.push(title); return false; });
   desktop.registry.register(command({ id: 'sample.terse', description: guide, input: z.strictObject({}), output: z.void(), outputSchema: {}, risk: 'external',
     approvalCopy: copy, approval: () => ({ title: 'Run now', confirmLabel: 'Run now', detail: 'Morning summary' }),
     approvalBinding: revisionBinding('1', 'sample.terse', z.strictObject({}), async () => 'same'), apply: async () => {} }));

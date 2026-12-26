@@ -16,7 +16,7 @@ import { createSystemClock } from '@jini-ai/platform/system';
 import { chatOwner, migrateLegacyChats } from './chat-migration.ts';
 import { bindChatSurfaceUpgrades } from './surface-upgrades.ts';
 import { bindChatSearch } from './chat-search.ts';
-import { bindChatUsage } from './chat-usage.ts';
+import { bindChatUsage, migrateChatUsage } from './chat-usage-store.ts';
 
 const schema = `
   CREATE TABLE IF NOT EXISTS desktop_chat_migrations (id TEXT PRIMARY KEY) STRICT;
@@ -113,8 +113,9 @@ function bindFork({ store, kernel, newId }: {
   });
 }
 
-function bindConversations({ db, store, kernel, migrationError, upgrades, liveChat, isBrowserTool }: {
+function bindConversations({ db, store, kernel, migrationError, upgrades, liveChat, isBrowserTool, recordUsage }: {
   db: DatabaseSync; store: ReturnType<typeof createSqliteChatStore>; kernel: Pick<StorageKernel<unknown>, 'transaction'>; migrationError: unknown; upgrades: () => readonly ChatSurfaceUpgrade[]; liveChat: string; isBrowserTool: (name: string) => boolean;
+  recordUsage: (conversationId: string, message: ChatMessage) => Promise<void>;
 }, { newId = randomUUID } = {}): DesktopConversations {
   const requireHistory = () => { if (migrationError) throw migrationError; };
   const visible = db.prepare(`SELECT 1 FROM ai_chats WHERE id = ? AND ${liveChat}`);
@@ -149,11 +150,21 @@ function bindConversations({ db, store, kernel, migrationError, upgrades, liveCh
       const message = redactData(rawMessage);
       const row = await store.appendMessage({ conversationId, message });
       if (!row) throw new Error('This conversation is unavailable.');
+      await recordUsage(conversationId, message);
       const title = titleFrom({ message });
       if (title && (await store.get({ id: conversationId }))?.title === null) {
         await store.rename({ id: conversationId, title }, { source: 'generated' });
       }
     },
+  };
+}
+
+function bindUsageRecorder(usage: () => Promise<ReturnType<typeof bindChatUsage>>, report?: ChatFailureReporter) {
+  return async (conversationId: string, message: ChatMessage) => {
+    if (message.role !== 'assistant' || !message.runId || !['succeeded', 'failed', 'canceled'].includes(message.runStatus ?? '')) return;
+    try {
+      (await usage()).record({ runId: message.runId, conversationId, engine: message.agentId ?? null });
+    } catch (error) { report?.({ operation: 'chat.usage.record', error }); }
   };
 }
 
@@ -171,10 +182,18 @@ export function openChatDatabase({ userData, db, client, upgrades, liveChat, isB
     try { migrateLegacyChats({ db, userData, sqliteTransaction }); } catch (error) { report?.({ operation: 'chat.migrate', error }); migrationError = error; }
     const kernel = sqliteKernel<ChatDatabase & AgentSessionDatabase & SqliteEventLogDatabase>({ source: client });
     const store = createSqliteChatStore({ kernel, clock, scope: chatOwner }, { redactUserText });
-    const conversations = bindConversations({ db, store, kernel, migrationError, upgrades, liveChat, isBrowserTool });
     const sessions = createSqliteAgentSessionStore({ kernel, clock });
     const eventLog = createKernelSqliteEventLog({ kernel, clock });
-    return { db, conversations, sessions, eventLog, migrationError, search: bindChatSearch({ db, sqliteTransaction }), usage: bindChatUsage({ db, liveChat }), pinning: { list: conversations.list, setPinned: async (input: { id: string; pinned: boolean }) => {
+    let usageReady: Promise<ReturnType<typeof bindChatUsage>> | undefined;
+    const usage = () => usageReady ??= eventLog.then(async () => {
+      await migrateChatUsage(client);
+      return bindChatUsage({ db, liveChat, sqliteTransaction });
+    });
+    const recordUsage = bindUsageRecorder(usage, report);
+    const conversations = bindConversations({ db, store, kernel, migrationError, upgrades, liveChat, isBrowserTool, recordUsage });
+    return { db, conversations, sessions, eventLog, migrationError, search: bindChatSearch({ db, sqliteTransaction }),
+      usage: async (input: { conversationId?: string }) => (await usage()).read(input),
+      backfillUsage: async () => (await usage()).backfill(), pinning: { list: conversations.list, setPinned: async (input: { id: string; pinned: boolean }) => {
       if (db.prepare("SELECT 1 FROM trash_items WHERE collection = 'chat' AND record_id = ?").get(input.id)) return false;
       return store.setPinned(input);
     } } };
