@@ -98,7 +98,7 @@ export async function createFixture(directory, label = 'fixture', { withCompanio
   try {
     const chromiumPath = process.env.DIFM_CHROMIUM_PATH || (process.env.DIFM_COVERAGE_CHROMIUM
       ?? (!existsSync(chromium.executablePath()) && existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined));
-    const hostChromium = builtInBrowser ? chromiumPath ?? chromium.executablePath() : process.env.DIFM_CHROMIUM_PATH;
+    const hostChromium = builtInBrowser ? chromiumPath ?? chromium.executablePath() : undefined;
     host = await startHost(root, await loopbackPort(), withCompanion, ranker, hostChromium, telegramOrigin, openCode);
     browser = await chromium.launch({ headless: true, executablePath: chromiumPath,
       env: { HOME: join(root, 'home'), PATH: '/usr/bin:/bin', LANG: 'C.UTF-8' } });
