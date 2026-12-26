@@ -14,10 +14,10 @@ import { createHttpServer } from './http-server.ts';
 import { createIpcAdapter } from './ipc-adapter.ts';
 import { createLocalAccess } from './local-access.ts';
 
-async function fixture(context: TestContext, observability = false) {
+async function fixture(context: TestContext, observability = false, outsidePageLoads = false) {
   const userData = mkdtempSync(join(tmpdir(), 'difm-access-'));
   const origin = new URL('http://localhost:4321');
-  const local = createLocalAccess({ origin });
+  const local = createLocalAccess({ origin, outsidePageLoads });
   const clients = createBrowserClients({ url: origin.href });
   const diagnostics = await createDiagnostics({ userData, version: 'test', ...(observability ? { role: 'site-server' } : {}) });
   const server = createHttpServer({
@@ -94,4 +94,33 @@ test('observability refuses signed-out reads, writes and ingest, including in Op
   assert.equal(await send(signedIn, observabilityPath + '/errors', 'GET'), 200);
   assert.equal(await send(signedIn, observabilitySelfTestPath, 'POST', {}), 403);
   assert.equal(await send({ ...signedIn, Origin: origin.origin }, observabilitySelfTestPath, 'POST', {}), 200);
+});
+
+const outsideLoad = { 'Sec-Fetch-Mode': 'navigate', 'Sec-Fetch-Dest': 'document', 'Sec-Fetch-Site': 'cross-site' };
+
+test('a page load started by another site is refused unless the launcher opts in', async (context) => {
+  const { send } = await fixture(context);
+  assert.equal(await send(outsideLoad, '/', 'GET'), 403);
+});
+
+test('opting in admits only the page, never an asset, a bridge route, an upgrade or a locked host', async (context) => {
+  const { local, send } = await fixture(context, false, true);
+  const auth = { Authorization: 'Bearer ' + local.mcpToken };
+  assert.equal(await send(outsideLoad, '/', 'GET'), 200);
+  assert.equal(await send(outsideLoad, '/index.html', 'GET'), 200);
+  assert.equal(await send(outsideLoad, '/?launch=anything', 'GET'), 403);
+  assert.equal(await send({ ...outsideLoad, 'Sec-Fetch-Site': 'same-site' }, '/', 'GET'), 200);
+  assert.equal(await send({ ...outsideLoad, 'X-Forwarded-Host': 'example.org' }, '/', 'GET'), 403);
+  assert.equal(await send(outsideLoad, observabilityPath, 'GET'), 403);
+  assert.equal(await send(outsideLoad, '/assets/app.js', 'GET'), 403);
+  assert.equal(await send(outsideLoad, webBridge.connection, 'GET'), 403);
+  assert.equal(await send({ ...outsideLoad, 'Sec-Fetch-Dest': 'iframe' }, '/', 'GET'), 403);
+  assert.equal(await send({ ...outsideLoad, Origin: 'https://example.org' }, '/', 'GET'), 403);
+  assert.equal(await send({ ...outsideLoad, Host: 'example.org' }, '/', 'GET'), 403);
+  assert.equal(await send({ ...auth, 'Sec-Fetch-Site': 'cross-site' }), 403);
+  assert.equal(await send({ ...auth, 'Sec-Fetch-Site': 'cross-site', Connection: 'Upgrade', Upgrade: 'websocket',
+    'Sec-WebSocket-Version': '13', 'Sec-WebSocket-Key': 'dGhlIHNhbXBsZSBub25jZQ==' }, webBridge.events, 'GET'), 403);
+  local.update('locked');
+  assert.equal(await send(outsideLoad, '/', 'GET'), 403);
+  assert.equal(await send({ ...outsideLoad, ...auth }, '/', 'GET'), 403);
 });

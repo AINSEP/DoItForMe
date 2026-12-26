@@ -61,7 +61,7 @@ async function startWebHost({ appRoot, origin, port, userData, version, env, dia
   appRoot: string; origin: URL; port: number; userData: string; version: string; env: NodeJS.ProcessEnv; diagnostics: Diagnostics; startupPhase?: (phase: string) => void;
 }) {
   // Refuse anonymous upgrades until the profile has supplied its effective mode.
-  const local = createLocalAccess({ origin, initialMode: 'locked' });
+  const local = createLocalAccess({ origin, initialMode: 'locked', outsidePageLoads: env['DIFM_DEV_OUTSIDE_PAGE'] === '1' });
   const { access } = local;
   const url = origin.href;
   const ipc = createIpcAdapter({ url });
