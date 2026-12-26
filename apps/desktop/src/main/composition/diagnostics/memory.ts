@@ -51,9 +51,10 @@ type ReadingPorts = {
 type UsageRunner = NonNullable<NonNullable<Parameters<typeof listProcessUsage>[0]>['run']>;
 
 /** Jini does the bounded OS read and parses it. Capture the exact PID of the inventory probe. */
-function probe(onPid: (pid: number) => void): UsageRunner {
+function probe(onPid: (pid: number) => void, onFailure: (error: NodeJS.ErrnoException) => void): UsageRunner {
   return (command, args, options) => new Promise((resolve) => {
     const child = execFile(command, [...args], { ...options, encoding: 'utf8' }, (error, stdout, stderr) => {
+      if (error) onFailure(error as NodeJS.ErrnoException);
       resolve({ ok: !error, stdout, stderr, error, code: error?.code ?? 0 });
     });
     if (child.pid !== undefined) onPid(child.pid);
@@ -62,7 +63,12 @@ function probe(onPid: (pid: number) => void): UsageRunner {
 
 async function readProcessTree(pid: number, platform: NodeJS.Platform) {
   let sampler: number | undefined;
-  const usages = await listProcessUsage({ platform, run: probe((id) => { sampler = id; }) });
+  let failure: NodeJS.ErrnoException | undefined;
+  // Jini returns an empty list for every failure, so the probe's own error is the only way to tell them apart.
+  const usages = await listProcessUsage({ platform, run: probe((id) => { sampler = id; }, (error) => { failure = error; }) });
+  // A machine without the system command is expected and quiet; any other failure is a fault to report.
+  if (failure?.code === 'ENOENT') return;
+  if (failure) throw failure;
   if (!usages.some((row) => row.pid === pid)) return [];
   // Drop the probe's edge before walking so neither its PID nor its descendants are attributed to DIFM.
   const inventory = usages.filter((row) => row.pid !== sampler);
@@ -87,7 +93,8 @@ function processRole(row: ProcessUsage, ownPid: number, appKind: 'main' | 'brows
 
 async function sampleTree({ platform, appKind, electronMetrics, previous }: ReadingPorts & { previous: Map<number, CpuSample> }) {
   const usages = await readProcessTree(process.pid, platform);
-  if (!usages.length) return;
+  if (!usages) return;
+  if (!usages.length) throw new Error('Process inventory did not contain Do It For Me.');
   const at = performance.now();
   const electron = electronMetrics?.() ?? [];
   const kinds = new Map(electron.map(({ pid, type }) => [pid, type]));

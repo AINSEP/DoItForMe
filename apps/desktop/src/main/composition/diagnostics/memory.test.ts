@@ -1,4 +1,7 @@
-import { deepStrictEqual } from 'node:assert';
+import { deepStrictEqual, match } from 'node:assert';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { createMemoryDiagnostics, createMemoryGrowthWarnings } from './memory.ts';
 
@@ -68,3 +71,29 @@ test('a missing OS process probe leaves memory unavailable without raising an in
   deepStrictEqual(sample.rssBytes, null);
   deepStrictEqual(incidents, []);
 });
+
+for (const [name, script, message] of [
+  ['that exits with an error', 'exit 1', /Command failed/u],
+  ['with unreadable output', 'echo not-a-process-row', /did not contain Do It For Me/u],
+  ['whose list lacks this app', 'echo "1 0 100 0:00.00 init"', /did not contain Do It For Me/u],
+] as const) {
+  test(`a process probe ${name} leaves memory unavailable and reports one incident`, async (t) => {
+    const directory = await mkdtemp(join(tmpdir(), 'difm-probe-'));
+    await writeFile(join(directory, 'ps'), `#!/bin/sh\n${script}\n`, { mode: 0o755 });
+    const previousPath = process.env.PATH;
+    process.env.PATH = directory;
+    t.after(async () => {
+      if (previousPath === undefined) delete process.env.PATH;
+      else process.env.PATH = previousPath;
+      await rm(directory, { recursive: true, force: true });
+    });
+    const incidents: { operation: string; error: unknown }[] = [];
+    const read = createMemoryDiagnostics({ platform: 'linux', appKind: 'main',
+      report: (incident) => { incidents.push(incident); return { errorId: 'test-error' }; } });
+    const sample = await read({ panelOpen: true });
+    deepStrictEqual(sample.groups, []);
+    deepStrictEqual(sample.rssBytes, null);
+    deepStrictEqual(incidents.map(({ operation }) => operation), ['diagnostics.memory.sample']);
+    match(String(incidents[0]?.error), message);
+  });
+}
