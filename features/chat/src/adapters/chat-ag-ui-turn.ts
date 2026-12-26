@@ -9,7 +9,7 @@ import { closeAgUiRun, createAgUiTranslationState, translateAgentEventToAgUi } f
 import type { AgentEvent } from '@jini-ai/core/contracts/site/chat-core';
 import { editableViewComponentId } from '@difm/contracts';
 import type { RunEndPayload } from '@jini-ai/protocol';
-import { approvalEventName, chatEventNames, openPageEventName, isAgUiTerminal, viewEvents, viewRevisionPath } from '@difm/contracts';
+import { approvalEventName, chatEventNames, commandDispatchId, openPageEventName, isAgUiTerminal, viewEvents, viewRevisionPath } from '@difm/contracts';
 
 type Sink = (event: AGUIEvent) => void;
 type Status = NonNullable<RunEndPayload['status']>;
@@ -21,6 +21,7 @@ export class ChatAgUiTurn<Deck = unknown, Format extends string = string> {
   readonly #events: AGUIEvent[] = [];
   readonly #sinks = new Set<Sink>();
   readonly #projection;
+  readonly #dispatchCalls = new Set<string>();
   #segmentOffset = 0;
   #segmentId: string;
   #terminal = false;
@@ -119,6 +120,13 @@ export class ChatAgUiTurn<Deck = unknown, Format extends string = string> {
   }
 
   project(event: AgentEvent) {
+    // The daemon gives the continuation its own call ID. Keep it off the transcript
+    // while retaining its events in the run log for diagnostics.
+    if (event.kind === 'tool_use' && event.name === commandDispatchId) {
+      this.#dispatchCalls.add(event.id);
+      return;
+    }
+    if (event.kind === 'tool_result' && this.#dispatchCalls.has(event.toolUseId)) return;
     if (event.kind === 'text') this.closeStep();
     for (const frame of translateAgentEventToAgUi({ event, state: this.#projection })) {
       this.emit(event.kind === 'ext' && event.name === 'a2ui' ? viewFrame({ frame, data: event.data }) : frame);

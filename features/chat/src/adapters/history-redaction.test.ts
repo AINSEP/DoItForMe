@@ -16,3 +16,19 @@ test('a long history is checked in batches, letting other work run between them'
   assert.deepEqual(safe.map(({ id }) => id), history.map(({ id }) => id));
   assert.equal(safe[449]!.content.includes('hunter2-very-secret'), false);
 });
+
+test('saved transcripts omit internal dispatch calls and their results', async () => {
+  const visible: NonNullable<ChatMessage['events']> = [
+    { kind: 'tool_use', id: 'visible', name: 'task.list', input: {} },
+    { kind: 'tool_result', toolUseId: 'visible', content: 'Unavailable', isError: true },
+  ];
+  const events: NonNullable<ChatMessage['events']> = [
+    visible[0]!,
+    { kind: 'tool_use', id: 'internal', name: 'difm_command_dispatch', input: { token: '[masked]', toolId: 'task.list' } },
+    { kind: 'tool_result', toolUseId: 'internal', content: 'Internal failure', isError: true },
+    visible[1]!,
+  ];
+  const [reply] = await redactHistory([{ id: 'reply', role: 'assistant', content: 'Finished.', events }]);
+  assert.deepEqual(reply?.events, visible);
+  assert.equal(events.length, 4);
+});
