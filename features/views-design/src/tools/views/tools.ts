@@ -18,6 +18,7 @@ import type { TemplateService } from '../../adapters/views/templates.ts';
 import type { ViewFailure, ViewRecords } from '../../core/ports.ts';
 import { activeWidget } from '../../core/views/active-widget.ts';
 import { type ViewStore } from '../../adapters/views/store.ts';
+import { templateCommit } from './template-commit.ts';
 import { checkPageQueries } from './query-bindings.ts';
 
 const command = defineCommand<ChatRunCaller>();
@@ -315,12 +316,12 @@ function discoveryTools(ports: Ports) {
             ...(entry.kind === 'page' && { page: `plugin/${entry.pluginId}/${entry.routeKey}`, granted: entry.granted, digest: entry.digest, permissions: entry.requiresPermissions }) };
         });
       } }),
-    viewCommand({ id: 'template.install', risk: 'local-reversible', description: 'Prepare an installation review for a kind "template" contribution from template.search.\nUse when: Reviewing blockers, components, collections, and the install review route for a template found via template.search.\nDon\'t use when: Opening a kind "page" plugin page — use navigation.open with its page ID instead; granting access to a reviewed plugin page — use page.pluginAccess instead; loading a built-in sample — use view.samples.load instead.\nArguments: Required contribution (qualifiedId string of a kind "template" result from template.search).\nReturns: Object with title, blockers (string array), components (component/widget list), collections (schemas), and route (#/custom?template=...).\nSide effects: Registers a short-lived (10-minute) install review token in memory. Does not install the template, create collections, or enable plugins.\nFails when: Throws CommandRefusal with code INPUT if there is no active chat, contribution is missing, not found, or is a plugin page rather than a template; BUSY while undoing; UNAVAILABLE if disabled.\nKeywords: install page template, review template, add template page. Examples: "Set up that budget tracker template"; "Check what is needed to install this page template".',
+    viewCommand({ id: 'template.install', risk: 'local-reversible', description: 'Prepare an installation review for a kind "template" contribution from template.search.\nUse when: Reviewing blockers, components, collections, and the install review route for a template found via template.search.\nDon\'t use when: Opening a kind "page" plugin page — use navigation.open with its page ID instead; granting access to a reviewed plugin page — use page.pluginAccess instead; loading a built-in sample — use view.samples.load instead.\nArguments: Required contribution (qualifiedId string of a kind "template" result from template.search).\nReturns: Object with reviewId (pass to template.commit), title, blockers (string array), components (component/widget list), collections (schemas), and route (#/custom?template=...).\nSide effects: Registers a short-lived (10-minute) install review token in memory. Does not install the template, create collections, or enable plugins.\nFails when: Throws CommandRefusal with code INPUT if there is no active chat, contribution is missing, not found, or is a plugin page rather than a template; BUSY while undoing; UNAVAILABLE if disabled.\nKeywords: install page template, review template, add template page. Examples: "Set up that budget tracker template"; "Check what is needed to install this page template".',
       input: templateSelection,
       run: async ({ contribution }, runId) => {
-        conversationFor(ports, runId);
-        const { entry, blockers, components } = await ports.templates.review(contribution);
-        return { title: entry.title, blockers, components, collections: entry.collections,
+        const chat = conversationFor(ports, runId);
+        const { token: reviewId, entry, blockers, components } = await ports.templates.review(contribution, chat);
+        return { reviewId, title: entry.title, blockers, components, collections: entry.collections,
           route: `#/custom?template=${encodeURIComponent(contribution)}` };
       } }),
     viewCommand({ id: 'collection.list', description: 'List local workspace collections with their typed field schemas and stable UUIDs.\nUse when: Discovering existing collections and their IDs/fields before querying rows with collection.query, writing rows with collection.write, or binding a page component.\nDon\'t use when: Reading rows inside a specific collection — use collection.query instead; writing records — use collection.write instead.\nArguments: None (empty object {}).\nReturns: Array of workspace collection definitions with stable UUIDs, titles, fields, and optional statusField.\nSide effects: None (read-only).\nFails when: Throws CommandRefusal with code INPUT if there is no active chat or extra fields are provided; UNAVAILABLE if disabled.\nKeywords: list collections, data tables, collection schemas. Examples: "What collections do I have in my workspace?"; "Find the ID of my contacts table".',
@@ -339,5 +340,5 @@ function discoveryTools(ports: Ports) {
 }
 
 export function buildViewTools(ports: Ports) {
-  return [...viewTools(ports), ...pageTools(ports), manageSavedPage(ports), ...discoveryTools(ports), ...collectionTools(ports)];
+  return [...viewTools(ports), ...pageTools(ports), manageSavedPage(ports), ...discoveryTools(ports), templateCommit(ports), ...collectionTools(ports)];
 }

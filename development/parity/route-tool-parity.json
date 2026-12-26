@@ -1830,8 +1830,8 @@
       "note": "Changes require owner approval."
     },
     "ipc difm:schedules:request/confirm": {
-      "reason": "human-decision",
-      "note": "Human approval for a proposed schedule."
+      "tools": ["schedule.reviewProposal"],
+      "note": "Save the reviewed proposal. The assistant requests owner approval in chat."
     },
     "ipc difm:schedules:request/context": {
       "tools": [
@@ -1844,8 +1844,8 @@
       ]
     },
     "ipc difm:schedules:request/dismiss": {
-      "reason": "human-decision",
-      "note": "Human decision on proposed schedule."
+      "tools": ["schedule.reviewProposal"],
+      "note": "Discard the pending proposal. The assistant requests owner approval in chat."
     },
     "ipc difm:schedules:request/history": {
       "tools": [
@@ -1979,14 +1979,14 @@
       "note": "Refreshes the versioned skill inventory after changes."
     },
     "ipc difm:skills:enable": {
-      "reason": "human-decision",
-      "note": "Owner grants an imported skill's capabilities."
+      "tools": ["skill.enable"],
+      "note": "The owner can grant imported skill access on the Skills page or approve it in app chat."
     },
     "ipc difm:skills:import": {
       "tools": [
         "skill.import"
       ],
-      "note": "Assistant imports require approval. Capability grants stay owner-only."
+      "note": "Assistant imports require approval. The owner reviews capability grants separately."
     },
     "ipc difm:skills:request/accept": {
       "tools": [
@@ -2584,13 +2584,11 @@
       ]
     },
     "ipc difm:views:request/templateInstall": {
-      "tools": [
-        "template.install"
-      ]
+      "tools": ["template.commit"],
+      "note": "Chat installation requires the owner to approve the reviewed template."
     },
     "ipc difm:views:request/templateReview": {
-      "reason": "human-decision",
-      "note": "Human review of a template before it is added."
+      "tools": ["template.install"]
     },
     "ipc difm:views:request/templateSearch": {
       "tools": [
@@ -2771,6 +2769,8 @@
         "navigation.list",
         "navigation.open",
         "template.search",
+        "template.install",
+        "template.commit",
         "page.pluginAccess"
       ],
       "note": "Custom includes saved pages and enabled plugin task pages. Task pages keep their existing tasks-:type routes."
@@ -3374,6 +3374,7 @@
         "schedule.recipes",
         "schedule.previewRecipe",
         "schedule.createFromRecipe",
+        "schedule.reviewProposal",
         "eventLink.overview",
         "eventLink.create",
         "eventLink.change",
@@ -3608,10 +3609,8 @@
       ]
     },
     "route /skills?tab=import": {
-      "note": "Switches tabs on the workspace page already open for this chat turn.",
-      "tools": [
-        "workspace_select_section"
-      ]
+      "tools": ["workspace_select_section", "skill.catalog", "skill.import", "skill.enable"],
+      "note": "An imported skill's permissions require an owner decision."
     },
     "route /skills?tab=skills": {
       "note": "Switches tabs on the workspace page already open for this chat turn.",
