@@ -32,3 +32,7 @@ All four were already covered on the base. A disposable browser-mode profile sta
 - The vault accepts first use without an existing key file and generates one during the first write. [Vault initialization](../../features/secrets-vault/src/adapters/secrets.ts#L27)
 - Site-scoped saved-login lookup returns metadata only. [logins.list](../../features/secrets-vault/src/tools/login-commands.ts#L247)
 - Chat can rename Library files with a Folders item key. [files.rename](../../features/library-media/src/tools/files.ts#L178) · [Library rename implementation](../../features/library-media/src/adapters/files/service.ts#L33)
+
+## 5. Calendar date-range cost
+
+Already fixed on the base. [taskEntries](../../plugins/agent/difm-calendar/src/core/sources.mts#L23) lazily computes the local date range once for all date-only tasks. Timestamped tasks still use instant comparisons. The [existing regression](../../plugins/agent/difm-calendar/src/testing/source-cost.test.mts#L5) checks 3,000 tasks across the New York spring offset change and observes one formatter construction. That regression and the desktop calendar-time file passed.
