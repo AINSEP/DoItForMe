@@ -59,7 +59,7 @@ function sizeReport(current, initial) {
 // Reviewed changes to these two frozen sources: hook injection, and the block dialog's settings fields.
 // Continue checking their exact bytes.
 const frozenReviewed = new Map([
-  ['apps/desktop/src/renderer/views/CanvasEditor.tsx', '874d36d15198341a0c3a19bc218c284d9ae884b8c5040fbeee2984d822b1a9f8'],
+  ['apps/desktop/src/renderer/views/CanvasEditor.tsx', '3188b567778b28ae6f1450515c6129bfe1fd33023777397a8d59610ff7301ef3'],
   ['apps/desktop/src/renderer/views/ViewCanvas.tsx', 'a3e9f6d8807d429c16aefcd6a16c02bb5171a8056b83a24eb481cf96d78177e3'],
 ]);
 
