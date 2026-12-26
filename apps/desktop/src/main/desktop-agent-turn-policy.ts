@@ -2,8 +2,8 @@ import { backgroundBrowserAccess } from './background-browser.ts';
 import { COMMAND_SURFACE_GUIDANCE } from '@jini-ai/mcp';
 import { fillNativePermissions } from '@jini-ai/agent-runtime/native-permissions';
 import { LOCAL_HOST_DEFAULT_PERMISSIONS } from '@jini-ai/agent-runtime/native-tool-policy';
-import { claudeChromeRunOptions, cliAccessKeys, hasCliAccess, type CliAccess, type CliAccessKey, type EvalBrowser, type PhoneScope, type RunWorkspaceState } from '@difm/contracts';
-import { catalogLoginEnvFailure } from './composition/diagnostics/catalog.ts';
+import { claudeChromeRunOptions, cliAccessKeys, hasCliAccess, redactError, type CliAccess, type CliAccessKey, type EvalBrowser, type PhoneScope, type RunWorkspaceState } from '@difm/contracts';
+import { catalogLoginEnvNotice } from './composition/diagnostics/catalog.ts';
 import { browserRunGuidance, selectBrowserControl, type BrowserAvailability } from './desktop-browser-policy.ts';
 import { chatEngineOptions, openCodeRunOptions, scopedToolsAvailable, usesScopedChatMcp } from '@difm/chat';
 export { desktopToolProfile, backgroundToolProfile, usesScopedChatMcp } from '@difm/chat';
@@ -199,7 +199,7 @@ async function withLoginEnv(planned: TurnPlan, readLoginEnv: (() => Promise<Reco
   const options = planned.runOptions;
   if (!readLoginEnv || !options?.cliParity || !options.nativeCapabilities?.loginEnvironment) return planned;
   // A broken shell profile must not stop the chat; the turn keeps the PATH it already has.
-  const login = await readLoginEnv().catch((error: unknown) => { console.warn(catalogLoginEnvFailure(error)); return {}; });
+  const login = await readLoginEnv().catch((error: unknown) => { console.warn(catalogLoginEnvNotice); console.warn(redactError(error)); return {}; });
   return { ...planned, runOptions: { ...options, credentialEnv: { ...options.credentialEnv, ...login } } };
 }
 

@@ -103,8 +103,4 @@ export function catalogStallWriteFailure(error: unknown) {
 }
 
 /** The login shell could not be read, so the turn keeps the app's own variables. */
-export function catalogLoginEnvFailure(error: unknown) {
-  const timedOut = (error as NodeJS.ErrnoException | null)?.code === 'ETIMEDOUT';
-  return timedOut ? '[difm] Reading the login environment timed out. Check the shell profile for a step that waits for input.'
-    : '[difm] Could not read the login environment. Check that the shell profile runs without errors.';
-}
+export const catalogLoginEnvNotice = '[difm] Could not read the login environment. Check that the shell profile runs without errors.';
