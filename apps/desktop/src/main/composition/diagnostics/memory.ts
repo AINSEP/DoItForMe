@@ -6,7 +6,7 @@ import { groupMemoryMetric, readDesktopMemory, type MemoryUsage } from '@jini-ai
 import { createMemoryGrowthDetector } from '@jini-ai/observability/support-bundle';
 import { listProcessUsage, sampleProcessPrivateMemory } from '@jini-ai/platform/process';
 import type { ResourceProcess } from '@jini-ai/core/contracts/site/contracts-resources';
-import { type MemoryProcess, type MemoryReading, type MemorySnapshot } from '../../../contracts/diagnostics-memory.ts';
+import { memorySnapshot, type MemoryProcess, type MemoryReading, type MemorySnapshot } from '../../../contracts/diagnostics-memory.ts';
 import type { Diagnostics } from './index.ts';
 
 export type MemoryHostMetrics = () => ReadonlyArray<Parameters<typeof readDesktopMemory>[0]['electronMetrics'][number] & { type: string }>;
@@ -14,6 +14,7 @@ const memoryThreshold = 1_500_000_000;
 const cpuThreshold = 80;
 const fast = 2_000;
 const slow = 10_000;
+const sampledMetrics = memorySnapshot.omit({ pollIntervalMs: true });
 const unknown: MemoryReading = { rssBytes: null, memoryMetric: null, cpuPercent: null, memoryWarning: false, cpuWarning: false };
 type CpuSample = { name: string; ppid: number; cpuSeconds: number; at: number; hot: boolean };
 
@@ -150,10 +151,12 @@ export function createMemoryDiagnostics({ report, ...ports }: ReadingPorts & { r
   async function sample() {
     try {
       const { snapshot, current, rows } = await sampleTree({ ...ports, previous });
+      // Validate inside the sampler so an invalid native reading uses the same fallback as a failed probe.
+      const result = sampledMetrics.parse(snapshot);
       growth.observe(rows);
       previous = current;
       unavailable = false;
-      return snapshot;
+      return result;
     } catch (error) {
       if (!unavailable) report({ operation: 'diagnostics.memory.sample', error });
       unavailable = true;

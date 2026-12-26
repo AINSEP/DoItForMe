@@ -1,6 +1,6 @@
 import { deepStrictEqual } from 'node:assert';
 import { test } from 'node:test';
-import { createMemoryGrowthWarnings } from './memory.ts';
+import { createMemoryDiagnostics, createMemoryGrowthWarnings } from './memory.ts';
 
 function fixture() {
   let at = 0;
@@ -38,4 +38,17 @@ test('a sustained high memory floor warns independently of growth', () => {
   deepStrictEqual(observed, []);
   sample(15, 2100);
   deepStrictEqual(observed, ['[difm] Process memory stayed above the diagnostic limit.']);
+});
+
+test('a host metrics failure returns unavailable readings and reports its original reason once', async () => {
+  const failure = new Error('Host metrics are temporarily inaccessible.');
+  const incidents: unknown[] = [];
+  const read = createMemoryDiagnostics({ platform: process.platform, appKind: 'main',
+    electronMetrics: () => { throw failure; }, report: (incident) => incidents.push(incident) });
+  const first = await read({ panelOpen: true });
+  const second = await read({ panelOpen: false });
+  deepStrictEqual(first.groups, []);
+  deepStrictEqual(first.rssBytes, null);
+  deepStrictEqual(second.cpuPercent, null);
+  deepStrictEqual(incidents, [{ operation: 'diagnostics.memory.sample', error: failure }]);
 });
