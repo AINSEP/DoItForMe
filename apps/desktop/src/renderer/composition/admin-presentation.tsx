@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useAgentPluginFileTree } from '@jini-ai/admin/agent-plugins/react';
-import { AdminKitProvider, type AdminKit } from '@jini-ai/admin/react/kit';
+import { AdminKitProvider, type AdminKitInput } from '@jini-ai/admin/react/kit';
 import { CodeWithLines, CodeWrapToggle, Icon, InfoTip, RemixIcon, SettingsDialogShell, useCodeWrap, useI18n } from '@jini-ai/ui';
 import { AdminPresentation as AdminViewPresentation } from '@difm/admin/react';
 import { dictionaries } from '../i18n/dictionaries.ts';
@@ -14,7 +14,7 @@ function unsupported(): never {
 }
 
 /** The desktop screens use this subset of the admin presentation ports. */
-const presentationKit = {
+export const presentationKit = {
   components: {
     Icon, InfoTip, SettingsDialogShell, Notice, Spinner, PreviewModalShell, RemixIcon, CodeWithLines, CodeWrapToggle,
     Button: unsupported,
@@ -67,7 +67,7 @@ const presentationKit = {
   get theme() { return unsupported(); },
   get values() { return unsupported(); },
   get chat() { return unsupported(); },
-} satisfies AdminKit;
+} satisfies AdminKitInput;
 
 function DesktopAdminKit({ children }: { children: ReactNode }) {
   return <AdminKitProvider kit={presentationKit}>{children}</AdminKitProvider>;

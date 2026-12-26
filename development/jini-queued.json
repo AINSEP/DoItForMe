@@ -11,7 +11,7 @@
     },
     {
       "path": "plugins/agent/browser-speech",
-      "jini": "JINI GAP: @jini-ai/voice/browser reports every recognition error as one microphone failure and picks the default voice without the browser language"
+      "jini": "@jini-ai/voice/browser; 0.7.55 names permission and language failures and picks a voice by browser language; not yet swapped"
     },
     {
       "path": "packages/sheets",
@@ -43,19 +43,19 @@
     },
     {
       "path": "plugins/agent/slack",
-      "jini": "JINI GAP: @jini-ai/agent-plugins/slack drops the error class of a send that got no answer, so the app records nothing"
+      "jini": "@jini-ai/agent-plugins/slack; 0.7.55 reports the error class of an uncertain send; not yet compared or swapped"
     },
     {
       "path": "plugins/agent/discord",
-      "jini": "JINI GAP: @jini-ai/agent-plugins/discord drops the error class of a send that got no answer, so the app records nothing"
+      "jini": "@jini-ai/agent-plugins/discord; 0.7.55 reports the error class of an uncertain send; not yet compared or swapped"
     },
     {
       "path": "plugins/agent/whatsapp",
-      "jini": "JINI GAP: @jini-ai/agent-plugins/whatsapp drops the error class of a send that got no answer, so the app records nothing"
+      "jini": "@jini-ai/agent-plugins/whatsapp; 0.7.55 reports the error class of an uncertain send; not yet compared or swapped"
     },
     {
       "path": "plugins/agent/signal",
-      "jini": "JINI GAP: @jini-ai/agent-plugins/signal drops the error class of a send that got no answer, so the app records nothing"
+      "jini": "@jini-ai/agent-plugins/signal; 0.7.55 reports the error class of an uncertain send; not yet compared or swapped"
     },
     {
       "path": "plugins/agent/email",
@@ -71,7 +71,7 @@
     },
     {
       "path": "plugins/agent/home-assistant",
-      "jini": "JINI GAP: @jini-ai/agent-plugins/home-assistant grant options drop the scene and script warning and results drop room names"
+      "jini": "@jini-ai/agent-plugins/home-assistant; 0.7.55 keeps the scene and script warning and room names; not yet swapped"
     },
     {
       "path": "plugins/agent/weather",

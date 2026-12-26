@@ -35,6 +35,10 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - uses: ./.github/actions/setup-ci
+        if: ${{ !cancelled() }}
+      - name: Check that no workflow stops at the first failure
+        if: ${{ !cancelled() }}
+        run: pnpm exec jini-host-checks ci-workflow
       - name: Check for new React hook findings
         if: ${{ !cancelled() }}
         run: node development/scripts/check-react-hooks.mjs
@@ -58,7 +62,9 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - uses: ./.github/actions/setup-ci
+        if: ${{ !cancelled() }}
       - name: Install the pinned Playwright Chromium
+        if: ${{ !cancelled() }}
         run: pnpm exec playwright-core install chromium
       - name: Run tool coverage
         if: ${{ !cancelled() }}
@@ -84,9 +90,12 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - uses: ./.github/actions/setup-ci
+        if: ${{ !cancelled() }}
       - name: Install the pinned Playwright Chromium
+        if: ${{ !cancelled() }}
         run: pnpm exec playwright-core install chromium
       - name: Install FFmpeg for the slide artwork regression
+        if: ${{ !cancelled() }}
         run: sudo apt-get install -y --no-install-recommends ffmpeg
       - name: Run the full test suite
         if: ${{ !cancelled() }}
