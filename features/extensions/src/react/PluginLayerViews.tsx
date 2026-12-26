@@ -9,6 +9,7 @@ type Change = (input: { operation: () => Promise<void> }) => void;
 
 export function usePluginLayers({ bridge, plugin }: Ports) {
   const [layers, setLayers] = useState<PluginLayers>();
+  const [noteDraft, setNoteDraft] = useState<string>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const load = () => bridge.runLayers({ id: plugin.id });
@@ -24,7 +25,16 @@ export function usePluginLayers({ bridge, plugin }: Ports) {
     setError('');
     void operation().then(load).then(setLayers).catch((error: unknown) => setError(operationError({ error, fallback: 'The package operation could not finish.' }))).finally(() => setBusy(false));
   };
-  return { layers, busy, error, change };
+  const saveNote = () => {
+    if (noteDraft === undefined) return;
+    change({ operation: async () => {
+      await bridge.runSaveNotes({ id: plugin.id, content: noteDraft });
+      setNoteDraft((current) => current === noteDraft ? undefined : current);
+    } });
+  };
+  const note = { value: noteDraft ?? layers?.notes ?? '', dirty: noteDraft !== undefined && noteDraft !== layers?.notes,
+    edit: setNoteDraft, save: saveNote };
+  return { layers, busy, error, change, note };
 }
 
 function LayerStatus({ ui, error, layers }: Pick<ReturnType<typeof usePluginLayers>, 'error' | 'layers'> & { ui: ExtensionUi }) {
@@ -119,18 +129,15 @@ export function PluginImprovements({ ui, bridge, plugin, layers, error, change, 
   </div>;
 }
 
-export function PluginNotes({ ui, bridge, plugin, layers, error, change, busy }: LayerProps & { ui: ExtensionUi }) {
+export function PluginNotes({ ui, layers, error, busy, note }: LayerProps & { ui: ExtensionUi }) {
   const { useT } = ui;
   const t = useT();
-  const [content, setContent] = useState<string>();
-  const value = content ?? layers?.notes ?? '';
   return <div className="difm-plugin-layer">
     <LayerStatus ui={ui} error={error} layers={layers} />
     {layers && <>
-      <label>{t('Plugin notes')}<textarea rows={12} maxLength={16000} value={value} onChange={(event) => setContent(event.target.value)} /></label>
+      <label>{t('Plugin notes')}<textarea rows={12} maxLength={16000} value={note.value} onChange={(event) => note.edit(event.target.value)} /></label>
       <div className="difm-page-actions difm-plugin-layer-actions">
-        <button type="button" className="difm-button is-primary" disabled={busy || value === layers.notes}
-          onClick={() => change({ operation: async () => { await bridge.runSaveNotes({ id: plugin.id, content: value }); setContent(undefined); } })}>{t('Save notes')}</button>
+        <button type="button" className="difm-button is-primary" disabled={busy || !note.dirty} onClick={note.save}>{t('Save notes')}</button>
       </div>
     </>}
   </div>;

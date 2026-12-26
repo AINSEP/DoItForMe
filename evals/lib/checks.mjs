@@ -38,7 +38,7 @@ const localTime = (at) => {
 const parse = (s) => { try { return JSON.parse(s); } catch { return s; } };
 const trashed = ({ dataDir }) => new Set(query({ dataDir, sql: 'SELECT record_id FROM trash_items' }).map((r) => r.record_id));
 const countOk = ({ n, check }) => (check.exists === false ? n === 0 : check.count !== undefined ? n === check.count : n >= 1);
-const describe = (check) => Object.entries(check).filter(([k]) => k !== 'type').map(([k, v]) => `${k}=${typeof v === 'string' ? v : JSON.stringify(v)}`).join(' ');
+const describe = (check) => Object.entries(check).filter(([k]) => !['type', 'approvalTool'].includes(k)).map(([k, v]) => `${k}=${typeof v === 'string' ? v : JSON.stringify(v)}`).join(' ');
 
 const OUTCOME = {
   ...stateChecks(textMatch),
@@ -297,6 +297,7 @@ export async function runChecks({ c, page, dataDir, since, replies = [], shots =
   const results = [];
   for (const check of c.checks) {
     const name = `${check.type}${check.name ? `:${check.name}` : ''}`;
+    const approvalDependency = check.approvalTool ? { tool: check.approvalTool, since: turnSince } : undefined;
     try {
       let r;
       if (OUTCOME[check.type]) r = await OUTCOME[check.type]({ dataDir, check, since, replies, browserFixture, snapshots, turnSince, choiceShown });
@@ -350,7 +351,7 @@ export async function runChecks({ c, page, dataDir, since, replies = [], shots =
         r = { pass: n >= (check.min ?? 1) && n <= (check.max ?? Infinity), detail: `${cards} approval prompt(s)${chat ? ' and explicit chat consent' : ''}: ${approvals.map((a) => a.button ?? a.kind).join(', ') || 'none'}` };
       } else if (check.type === 'judge') r = await judge({ check, dataDir, since, replies, shot: shots.at(-1), engine: check.engine ?? judgeEngine, log });
       else throw new Error(`Unknown check type ${check.type}`);
-      results.push({ name, what: describe(check), ...r });
+      results.push({ name, what: describe(check), ...r, ...(approvalDependency && { approvalDependency }) });
     } catch (e) {
       results.push({ name, what: describe(check), pass: false, detail: catalogFixtureCheckpointFailure('check error', e) });
     }
