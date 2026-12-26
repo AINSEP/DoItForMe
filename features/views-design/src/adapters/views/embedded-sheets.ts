@@ -59,11 +59,27 @@ function overwrite(tab: Worksheet, edits: SheetCell[], merges: MergeRange[] | un
 
 type Place = { row: number; column: number; merges: MergeRange[] | undefined };
 
-function writeMatrix(tab: Worksheet, matrix: Matrix, start: Place) {
-  overwrite(tab, matrix.flatMap((line, r) => line.map((entry, c) => ({
+function matrixCells(matrix: Matrix, start: Place): SheetCell[] {
+  return matrix.flatMap((line, r) => line.map((entry, c) => ({
     row: start.row + r, column: start.column + c,
     ...(entry !== null && typeof entry === 'object' ? { value: null, formula: entry.formula } : { value: entry }),
-  }))), start.merges);
+  })));
+}
+
+function writeMatrix(tab: Worksheet, matrix: Matrix, start: Place) {
+  overwrite(tab, matrixCells(matrix, start), start.merges);
+}
+
+function appendMatrix(tab: Worksheet, matrix: Matrix, start: Place) {
+  const rows = start.row + matrix.length;
+  const columns = Math.max(tab.columns, ...matrix.map((line) => line.length));
+  checkSheetSize({ rows, columns });
+  // These rows start below the existing cells and merges, so no old cell can be replaced.
+  for (const cell of matrixCells(matrix, start)) {
+    if (cell.value !== null || cell.formula) tab.cells.push(cell);
+  }
+  tab.rows = rows;
+  tab.columns = columns;
 }
 
 function applyGridEdits(content: WorkbookContent, edits: SheetEdit[]) {
@@ -90,7 +106,7 @@ function applyCells(content: WorkbookContent, patch: Extract<SheetPatch, { op: '
   if (patch.op === 'sheet.add_rows') {
     // A merge can reach below the last filled row.
     const row = rowPastMerges(merges, tab.rows, { rows: patch.values.length, columns: Math.max(...patch.values.map((line) => line.length)) });
-    writeMatrix(tab, patch.values, { row, column: 0, merges });
+    appendMatrix(tab, patch.values, { row, column: 0, merges });
     return;
   }
   const { start, end } = bounds(patch.range);
