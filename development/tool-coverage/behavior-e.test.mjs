@@ -188,6 +188,28 @@ test('The live chat returns its user message, search link and only its granted r
     assert.notEqual(decoy.id, note.id);
   }));
 
+test('One app search returns saved items with their links and keeps a waiting memory marked unsaved',
+  ['app.search'], () => fixture.turn(async (turn) => {
+    const { act, read } = commands(turn);
+    const note = await act('note.create', { title: 'Quillwort packing note', body: 'Bring a sample.' });
+    const task = await act('task.create', { title: 'Quillwort delivery' });
+    const draft = await act('memory.propose', { text: 'Quillwort parcels go to the side door.', kind: 'preference' });
+    assert.equal(draft.status, 'pending');
+    const waiting = db('SELECT id FROM memory_entries WHERE text=?', ['Quillwort parcels go to the side door.']);
+    const reply = await read('app.search', { query: 'Quillwort', areas: ['memory', 'waiting-memory', 'notes', 'tasks'] });
+    const hit = (area) => reply.results.filter((result) => result.area === area);
+    assert.deepEqual(hit('notes').map(({ id, href }) => ({ id, href })), [{ id: 'note:' + note.id, href: '#/notes/' + note.id }]);
+    assert.deepEqual(hit('tasks').map(({ id, href }) => ({ id, href })), [{ id: 'task:' + task.id, href: '#/tasks/' + task.id }]);
+    assert.deepEqual(hit('waiting-memory').map(({ id, status }) => ({ id, status })),
+      [{ id: 'memory:' + waiting.id, status: 'waiting-for-review' }]);
+    assert.deepEqual(hit('memory'), []);
+    assert.deepEqual(reply.searched.map(({ area }) => area), ['memory', 'waiting-memory', 'notes', 'tasks']);
+    assert.ok(reply.leftOut.some(({ area, reason }) => area === 'files' && reason === 'Not requested.'));
+    assert.deepEqual(reply.cutOff, []);
+    // Leave no proposal waiting for the tests that count the review queue.
+    await browser((id) => window.difm.memory.mutate({ action: 'decide', id, accept: false }), waiting.id);
+  }));
+
 test('Chat forks at the chosen reply and leaves the original chat as it was',
   ['chat.fork'], async () => {
     // A finished reply first. The synthetic engine answers this one by itself, as it does a message typed in the page.

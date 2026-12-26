@@ -18,6 +18,7 @@ import type { prepareWorkspace } from './workspace.ts';
 import type { bindWorkspaceCredentials } from './bridges/vault-extensions.ts';
 import { slices } from './manifest.ts';
 import { workspaceFileGrants } from '../workspace-files.ts';
+import { appSearch } from '../search/app-search.ts';
 
 export type RunCommandResources = {
   integrations: Awaited<ReturnType<typeof createDesktopIntegrations>>;
@@ -60,6 +61,8 @@ export function bindRunCommands({ integrations, workspace, library, credentialRe
       commandContribution('messaging-notify', slices.messagingNotify.messagingCommands({ messaging, confirm, externalWritesAllowed, phoneArtifacts, scopeOf, library, report })),
       commandContribution('schedules', slices.schedules.scheduleCommands({ schedules })),
       commandContribution('memory', memory.tools(chatForRun)),
+      commandContribution('app', [appSearch({ registry, waiting: memory.waiting(chatForRun),
+        report: (error) => console.warn('[difm] app search area failed', error) })]),
       commandContribution('library-media', slices.libraryMedia.libraryCommands({ library, tasks, packages, scopeOf, stickies: notes.stickies })),
       commandContribution('documents', slices.documents.sheetCommands({ ...library,
         chatForRun: (input) => scopeOf(input)?.libraryChatId, approvedFiles: (input) => workspaceFileGrants(scopeOf(input)),
