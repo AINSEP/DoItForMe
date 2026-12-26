@@ -65,7 +65,7 @@ export function visibleItem({ library, reference, chatId, approved }: { library:
   const id = reference.slice(4);
   const item = library.get({ id });
   if (item && (item.shared || approved?.includes(id))) return item;
-  if (item && [artifactSource, chatAttachmentSource, 'pdf-draft', 'pdf-signed', 'office-export', transcriptSource, recordingSource].includes(item.source) && linkedToChat({ library, id, chatId })) return item;
+  if (item && [artifactSource, chatAttachmentSource, 'pdf-draft', 'pdf-signed', 'office-export', 'sheet-copy', transcriptSource, recordingSource].includes(item.source) && linkedToChat({ library, id, chatId })) return item;
   throw new ToolInputError({ message: 'This Library item is unavailable. Ask the user to share it or use an output from this chat.' });
 }
 
@@ -157,13 +157,13 @@ export function buildLibraryTools(ports: ToolPorts) {
           validate: () => signal.throwIfAborted() });
         return describe(item);
       } }),
-    tool({ id: 'library.link', description: 'Link a visible Library item (`LIB:` reference) to an enabled task, enabled plugin, or the current chat.\nUse when: attaching an existing shared or chat-created Library item to a task, plugin, or the active chat.\nDon\'t use when: unlinking an item (use library.unlink) or linking by bare UUID from the renderer (use library.linkTask).\nArguments: `reference` (`LIB:<uuid>`), `kind` ("task" | "chat" | "plugin"), and `targetId` (required UUID for task or enabled plugin ID for plugin; optional/current chat ID for chat).\nReturns: `{ reference, linked: { kind, targetId } }`.\nSide effects: adds a link on the Library item (background-allowed); does not copy or move the file.\nFails when: CommandRefusal(\'INPUT\') on schema errors; ToolInputError if outside an active chat, item is not visible, or targetId is not an enabled task/plugin or the current chat; CommandRefusal(\'BUSY\') during undo.\nKeywords: link library reference, attach file to task, connect file to plugin. Example requests: "link this generated report to my Q2 task"; "attach this Library file to the current chat".',
-      input: link, risk: 'local-reversible', background: true, run: async ({ data, chatId, signal }) => {
-        const item = visibleItem({ library, chatId, reference: data.reference });
+    tool({ id: 'library.link', description: 'Link a visible Library item (`LIB:` reference) to an enabled task, enabled plugin, or the current chat.\nUse when: attaching an existing Library item visible to the current turn to a task, plugin, or the active chat.\nDon\'t use when: unlinking an item (use library.unlink) or linking by bare UUID from the renderer (use library.linkTask).\nArguments: `reference` (`LIB:<uuid>`), `kind` ("task" | "chat" | "plugin"), and `targetId` (required UUID for task or enabled plugin ID for plugin; optional/current chat ID for chat).\nReturns: `{ reference, linked: { kind, targetId } }`.\nSide effects: adds a link on the Library item (background-allowed); does not copy or move the file.\nFails when: CommandRefusal(\'INPUT\') on schema errors; ToolInputError if outside an active chat, item is not visible, or targetId is not an enabled task/plugin or the current chat; CommandRefusal(\'BUSY\') during undo.\nKeywords: link library reference, attach file to task, connect file to plugin. Example requests: "link this generated report to my Q2 task"; "attach this Library file to the current chat".',
+      input: link, risk: 'local-reversible', background: true, run: async ({ data, chatId, approved, signal }) => {
+        const item = visibleItem({ library, chatId, reference: data.reference, approved });
         const target = linkedTarget({ data, chatId, ...ports });
         await library.link({ id: item.id, link: target, authorize: () => {
           signal.throwIfAborted();
-          visibleItem({ library, chatId, reference: data.reference });
+          visibleItem({ library, chatId, reference: data.reference, approved });
           linkedTarget({ data, chatId, ...ports });
         } });
         return { reference: data.reference, linked: target };
