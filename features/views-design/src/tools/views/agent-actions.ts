@@ -65,7 +65,7 @@ function registerImport(registry: CommandRegistry<Caller>, { bundles, catalog }:
   registry.register(command({ id: 'page.previewImport', output: jsonOutput, risk: 'local-reversible',
     input: z.strictObject({ source: z.string().min(1).max(500_000) }),
     example: { source: '{"format":"difm-page","version":1,"draft":{"spec":{"title":"Briefing","root":"main","nodes":[{"id":"main","component":"Stack","props":{}}]},"bindings":[],"params":{}},"collections":{}}' },
-    description: 'Review a page bundle before importing it. Pass the JSON text from a .difm-page.json bundle in source. Returns the review token, component summary, compatible collections, and references that need mapping. No page is created. Example: Review this exported briefing page before importing it.',
+    description: 'Review a page bundle before importing it. Pass the JSON text from a .difm-page.json bundle in source. Returns the review token, component summary, compatible collections, and references that need mapping. No page is created. Example: "Review this exported page bundle before importing it."',
     apply: async ({ source }, caller) => {
       await catalog.ready;
       return bundles.review(source, caller.scope);
@@ -73,7 +73,7 @@ function registerImport(registry: CommandRegistry<Caller>, { bundles, catalog }:
   registry.register(command({ id: 'page.import', output: jsonOutput, risk: 'local-reversible',
     input: z.strictObject({ token: z.uuid(), choices: importChoices }),
     example: { token: '00000000-0000-4000-8000-000000000001', choices: { collections: {}, references: {} } },
-    description: 'Save a page from a bundle reviewed with page.previewImport in this chat. Pass its token and choices with collections (each required key mapped to "new" or a compatible collection ID) and references (source keys mapped to local resource references). Use empty maps when no mappings are needed. Returns the imported page. Example: Import the reviewed briefing page with a new collection.',
+    description: 'Save a page from a bundle reviewed with page.previewImport in this chat. Pass its token and choices with collections (each required key mapped to "new" or a compatible collection ID) and references (source keys mapped to local resource references). Use empty maps when no mappings are needed. Returns the imported page. Example: "Save the reviewed page bundle as a new page."',
     apply: ({ token, choices }, caller) => bundles.apply(token, choices, caller.scope) }));
 }
 

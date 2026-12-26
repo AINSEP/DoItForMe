@@ -239,7 +239,7 @@ function registerSaveReferences({ registry, get, describe, updateGrants }: ChatR
   registry.register(command({ output: jsonOutput, id: 'chat.saveReferences', input: chatReferenceGrant,
     risk: 'local-reversible', agentNeedsPerson: true,
     example: { conversationId: 'current-chat-id', references: ['LIB:00000000-0000-4000-8000-000000000001'] },
-    description: 'Replace the Library file and note grants for the current chat with owner approval. Pass conversationId for the current chat and the complete references array of LIB: or NOTE: IDs. Call chat.references first to keep existing grants, or pass an empty array to clear them. Returns the updated grants. Example: Grant this chat access to the handoff note.',
+    description: 'Replace the Library file and note grants for the current chat with owner approval. Pass conversationId for the current chat and the complete references array of LIB: or NOTE: IDs. Call chat.references first to keep existing grants, or pass an empty array to clear them. Returns the updated grants. Example: "Give this chat access to the handoff note."',
     approvalBinding: revisionBinding('1', 'chat.saveReferences', chatReferenceGrant, (input, caller) => {
       checkReferenceChat(input, caller);
       return JSON.stringify([get(input), selection(input)]);

@@ -427,7 +427,7 @@ test('Page buttons run like a click, stop at links, and a page exports into Libr
 test('Import a reviewed page bundle as a saved page', ['page.previewImport', 'page.import'],
   () => fixture.turn(async (turn) => {
     const { act } = commands(turn);
-    const draft = pageDraft('Fixture imported page', 'Imported briefing');
+    const draft = { ...pageDraft('Fixture imported page', 'Imported briefing'), params: {} };
     const source = JSON.stringify({ format: 'difm-page', version: 1, draft, collections: {} });
     const review = await act('page.previewImport', { source });
     assert.equal(review.title, draft.spec.title);
