@@ -1,3 +1,4 @@
+import { migrateAppStorage } from '../app-storage-migrations.ts';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
@@ -10,8 +11,9 @@ import { createChatApprovalCards } from '../composition/bridges/chat-adapters.ts
 import { bindCommandSurface } from './mcp.ts';
 import { createDesktopCommands, userCall } from './service.ts';
 
-function setup(t: TestContext, testAgentSelfApprove?: boolean) {
+async function setup(t: TestContext, testAgentSelfApprove?: boolean) {
   const db = new DatabaseSync(':memory:');
+  await migrateAppStorage({ db, file: ':memory:' });
   const abort = new AbortController();
   const commands = createDesktopCommands({ db, changed: () => {}, testAgentSelfApprove });
   t.after(() => { abort.abort(); commands.close(); db.close(); });
@@ -51,7 +53,7 @@ function setup(t: TestContext, testAgentSelfApprove?: boolean) {
 }
 
 test('default approval cards render and wait for the owner', async (t) => {
-  const { agent, call, openChatCard, registry, commands, abort } = setup(t);
+  const { agent, call, openChatCard, registry, commands, abort } = await setup(t);
   const { input, decision } = await openChatCard();
   assert.equal((await call('describe_tool', { id: approvalTool })).isError, true);
   assert.ok(!Object.hasOwn(await registry.invoke('chat.pendingApproval', {}, agent) as object, SURFACE_EXCHANGE_ID_PARAM));
@@ -68,7 +70,7 @@ test('default approval cards render and wait for the owner', async (t) => {
 });
 
 test('the test switch exposes approval response tools for the requesting run', async (t) => {
-  const { call, openChatCard, commands, agent, registry, abort } = setup(t, true);
+  const { call, openChatCard, commands, agent, registry, abort } = await setup(t, true);
   const { input, decision } = await openChatCard();
   await assert.rejects(registry.invoke(approvalTool, input, { ...agent, turn: 'another-run' }), /no longer available/u);
   assert.equal((await call('describe_tool', { id: approvalTool })).isError, undefined);

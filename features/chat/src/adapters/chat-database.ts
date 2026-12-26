@@ -16,7 +16,7 @@ import { createSystemClock } from '@jini-ai/platform/system';
 import { chatOwner, migrateLegacyChats } from './chat-migration.ts';
 import { bindChatSurfaceUpgrades } from './surface-upgrades.ts';
 import { bindChatSearch } from './chat-search.ts';
-import { bindChatUsage } from './chat-usage-store.ts';
+import { bindChatUsage, migrateChatUsage } from './chat-usage-store.ts';
 
 const schema = `
   CREATE TABLE IF NOT EXISTS desktop_chat_migrations (id TEXT PRIMARY KEY) STRICT;
@@ -159,12 +159,11 @@ function bindConversations({ db, store, kernel, migrationError, upgrades, liveCh
   };
 }
 
-function bindUsageRecorder(eventLog: Promise<unknown>, usage: ReturnType<typeof bindChatUsage>, report?: ChatFailureReporter) {
+function bindUsageRecorder(usage: () => Promise<ReturnType<typeof bindChatUsage>>, report?: ChatFailureReporter) {
   return async (conversationId: string, message: ChatMessage) => {
     if (message.role !== 'assistant' || !message.runId || !['succeeded', 'failed', 'canceled'].includes(message.runStatus ?? '')) return;
     try {
-      await eventLog;
-      usage.record({ runId: message.runId, conversationId, engine: message.agentId ?? null });
+      (await usage()).record({ runId: message.runId, conversationId, engine: message.agentId ?? null });
     } catch (error) { report?.({ operation: 'chat.usage.record', error }); }
   };
 }
@@ -185,11 +184,16 @@ export function openChatDatabase({ userData, db, client, upgrades, liveChat, isB
     const store = createSqliteChatStore({ kernel, clock, scope: chatOwner }, { redactUserText });
     const sessions = createSqliteAgentSessionStore({ kernel, clock });
     const eventLog = createKernelSqliteEventLog({ kernel, clock });
-    const usage = bindChatUsage({ db, liveChat, sqliteTransaction });
-    const recordUsage = bindUsageRecorder(eventLog, usage, report);
+    let usageReady: Promise<ReturnType<typeof bindChatUsage>> | undefined;
+    const usage = () => usageReady ??= eventLog.then(async () => {
+      await migrateChatUsage(client);
+      return bindChatUsage({ db, liveChat, sqliteTransaction });
+    });
+    const recordUsage = bindUsageRecorder(usage, report);
     const conversations = bindConversations({ db, store, kernel, migrationError, upgrades, liveChat, isBrowserTool, recordUsage });
     return { db, conversations, sessions, eventLog, migrationError, search: bindChatSearch({ db, sqliteTransaction }),
-      usage: usage.read, backfillUsage: usage.backfill, pinning: { list: conversations.list, setPinned: async (input: { id: string; pinned: boolean }) => {
+      usage: async (input: { conversationId?: string }) => (await usage()).read(input),
+      backfillUsage: async () => (await usage()).backfill(), pinning: { list: conversations.list, setPinned: async (input: { id: string; pinned: boolean }) => {
       if (db.prepare("SELECT 1 FROM trash_items WHERE collection = 'chat' AND record_id = ?").get(input.id)) return false;
       return store.setPinned(input);
     } } };

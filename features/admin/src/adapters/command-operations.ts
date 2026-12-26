@@ -7,9 +7,6 @@ const auditRetentionMs = 90 * 24 * 60 * 60 * 1000;
 
 function pruneCommandOperations(db: DatabaseSync) {
   // Only inserts by this version get a retention timestamp. Startup has no live undo history.
-  if (!db.prepare("SELECT 1 FROM pragma_table_info('command_operations') WHERE name = 'retained_from'").get()) {
-    db.exec('ALTER TABLE command_operations ADD COLUMN retained_from INTEGER');
-  }
   db.exec(`CREATE INDEX IF NOT EXISTS command_operations_retention ON command_operations(retained_from)
     WHERE retained_from IS NOT NULL AND approval_decision IS NULL`);
   db.prepare(`DELETE FROM command_operations WHERE retained_from < ? AND approval_decision IS NULL
@@ -18,13 +15,6 @@ function pruneCommandOperations(db: DatabaseSync) {
 }
 
 export function operationLog(db: DatabaseSync, measure: MeasureWork) {
-  db.exec(`CREATE TABLE IF NOT EXISTS command_operations (
-    id TEXT PRIMARY KEY, command TEXT NOT NULL, actor TEXT NOT NULL, scope TEXT NOT NULL,
-    turn TEXT NOT NULL, risk TEXT NOT NULL, at INTEGER NOT NULL, state TEXT NOT NULL, approval_decision TEXT
-  ) STRICT`);
-  if (!db.prepare('PRAGMA table_info(command_operations)').all().some(({ name }) => name === 'approval_decision')) {
-    db.exec('ALTER TABLE command_operations ADD COLUMN approval_decision TEXT');
-  }
   pruneCommandOperations(db);
   const write = db.prepare(`INSERT INTO command_operations
     (id, command, actor, scope, turn, risk, at, state, approval_decision, retained_from) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)

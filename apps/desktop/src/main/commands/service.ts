@@ -34,7 +34,7 @@ function phoneApproval(proposal: Approval, caller: CommandCaller) {
   const destructive = proposal.risk === 'destructive';
   if (!phone || !caller.signal || (!destructive && proposal.risk !== 'external')) return;
   const args = z.record(z.string(), z.unknown()).parse(proposal.payload);
-  const about = [proposal.description, cardText(proposal.preview)].filter(Boolean).join('\n');
+  const about = cardText(proposal.preview) || proposal.description;
   return approveOnPhone(phone, { connectionLabel: 'Do It For Me', remoteName: proposal.command,
     title: approvalTitle(proposal), about, arguments: args, destructive }, caller.signal, proposal.refused);
 }

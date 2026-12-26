@@ -1,11 +1,17 @@
 import { setImmediate as yieldToHost } from 'node:timers/promises';
 import type { DatabaseSync } from 'node:sqlite';
 import { redactSecrets } from '@difm/contracts';
+import { executeDdl, migrate, sourceChecksum } from '@jini-ai/db/migrate';
+import { sqliteKernel } from '@jini-ai/db/kernel/sqlite';
+import type { SqliteClient } from '@jini-ai/core/contracts/storage';
 import { turnUsage } from '@jini-ai/chat';
 import type { ChatSqliteTransaction } from './sqlite-port.ts';
 import { dayMs, projectUsage, summarizeChatUsage, type ChatUsageTurn, type CostReading, type UsageRun } from './chat-usage.ts';
 
-const schema = `
+type Kernel = Parameters<typeof executeDdl>[0]['kernel'];
+
+function usageSteps() {
+  const ddl = `
   CREATE TABLE IF NOT EXISTS desktop_chat_usage (
     run_id TEXT PRIMARY KEY, conversation_id TEXT NOT NULL REFERENCES ai_chats(id) ON DELETE CASCADE,
     at INTEGER NOT NULL, engine TEXT NOT NULL, model TEXT,
@@ -21,6 +27,15 @@ const schema = `
   CREATE INDEX IF NOT EXISTS desktop_chat_usage_session_order ON desktop_chat_usage_session_charges(session_key, at, run_id);
   CREATE INDEX IF NOT EXISTS desktop_chat_usage_session_run ON desktop_chat_usage_session_charges(run_id);
 `;
+  const checksum = '98d188bc27594321a7316a01f4aac64adfb0861938dfcb70d4e57ee01a905336';
+  if (sourceChecksum({ text: ddl }) !== checksum) throw new Error('The chat usage migration changed after its checksum was pinned.');
+  return [{ id: '0001_reply_usage', checksum, up: (kernel: Kernel) => executeDdl({ kernel, ddl }) }];
+}
+
+export function migrateChatUsage(client: SqliteClient) {
+  return migrate({ kernel: sqliteKernel({ source: client }), ledgerTable: 'difm_chat_usage_migrations', steps: [...usageSteps()] },
+    { appName: 'Do It For Me', atomicity: 'batch', historyCheck: 'ordered-prefix' });
+}
 
 // A run is finished once the desktop saved it, or its reply (a messaging app's, say) left the running state.
 const missingRuns = `
@@ -140,7 +155,6 @@ function bindReader(db: DatabaseSync, liveChat: string, now: () => number) {
 
 export function bindChatUsage({ db, liveChat, sqliteTransaction }: { db: DatabaseSync; liveChat: string; sqliteTransaction: ChatSqliteTransaction },
   { now = Date.now } = {}) {
-  db.exec(schema);
   const write = bindWriter(db, sqliteTransaction);
   return {
     backfill: () => backfill(db, write),

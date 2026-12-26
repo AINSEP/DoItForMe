@@ -84,9 +84,6 @@ function listActivity<T extends ChatRow>(db: DatabaseSync, audience: 'owner' | '
 
 function pruneToolActivity(db: DatabaseSync) {
   // Leave legacy rows unmarked even when an existing attempt is resumed or settled.
-  if (!db.prepare("SELECT 1 FROM pragma_table_info('tool_attempts') WHERE name = 'retained_from'").get()) {
-    db.exec('ALTER TABLE tool_attempts ADD COLUMN retained_from INTEGER');
-  }
   db.exec(`CREATE INDEX IF NOT EXISTS tool_attempts_retention ON tool_attempts(retained_from)
     WHERE retained_from IS NOT NULL AND risk = 'read' AND approval = 'not-required' AND outcome = 'completed'`);
   const cutoff = Date.now() - 90 * 24 * 60 * 60 * 1000;

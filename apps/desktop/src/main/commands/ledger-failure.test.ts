@@ -1,3 +1,4 @@
+import { migrateAppStorage } from '../app-storage-migrations.ts';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
@@ -52,6 +53,7 @@ void test('every ledger write is measured under its command and phase', async (t
   const db = new DatabaseSync(':memory:');
   t.after(() => db.close());
   const measured: string[] = [];
+  await migrateAppStorage({ db, file: ':memory:' });
   const { registry } = createDesktopCommands({ db, changed: () => {},
     measure: (operation, work) => { measured.push(operation); return work(); } });
   registry.register(command({ id: 'sample.read', description: 'Read the sample value.', risk: 'read',

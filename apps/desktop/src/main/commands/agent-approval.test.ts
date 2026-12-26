@@ -1,3 +1,4 @@
+import { migrateAppStorage } from '../app-storage-migrations.ts';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
@@ -117,6 +118,7 @@ test('approval decisions persist separately from the initiator and preserve exis
     turn TEXT NOT NULL, risk TEXT NOT NULL, at INTEGER NOT NULL, state TEXT NOT NULL
   ) STRICT;
   INSERT INTO command_operations VALUES ('prior', 'sample.audit', 'agent', 'test', 'prior', 'local-reversible', 0, 'applied');`);
+  await migrateAppStorage({ db, file: ':memory:' });
   let decision: 'approved' | 'declined' | 'expired' = 'approved';
   const desktop = createDesktopCommands({ db, changed: () => {}, approve: async ({ refused }) => {
     if (decision !== 'approved') refused?.(decision);
@@ -153,6 +155,7 @@ test('approval decisions persist separately from the initiator and preserve exis
 
 test('the operation ledger skips status polling and ages only eligible new records', async (t) => {
   const db = new DatabaseSync(':memory:');
+  await migrateAppStorage({ db, file: ':memory:' });
   t.after(() => db.close());
   const desktop = createDesktopCommands({ db, changed: () => {} });
   desktop.registry.register(command({ id: 'skill.status', description: 'Read skill status.', risk: 'read',
@@ -200,8 +203,9 @@ test('draft approval records local risk and asks a person even on a new agent tr
   assert.equal(state, 'approved');
 });
 
-function queuedApproval(t: TestContext) {
+async function queuedApproval(t: TestContext) {
   const db = new DatabaseSync(':memory:');
+  await migrateAppStorage({ db, file: ':memory:' });
   let showCard: (() => void) | undefined;
   let cardShown: Promise<void> = Promise.resolve();
   let writes = 0;
@@ -229,7 +233,7 @@ function queuedApproval(t: TestContext) {
 }
 
 test('an agent write waits for a desktop card answer and a person can write directly', { timeout: 2_000 }, async (t) => {
-  const { desktop, invoke, waitForCard, writes } = queuedApproval(t);
+  const { desktop, invoke, waitForCard, writes } = await queuedApproval(t);
   const pending = invoke(agent);
   const card = await waitForCard();
   assert.equal(writes(), 0);
@@ -241,7 +245,7 @@ test('an agent write waits for a desktop card answer and a person can write dire
 });
 
 test('declining or closing the desktop approval queue leaves the requested state unchanged', { timeout: 2_000 }, async (t) => {
-  const { desktop, db, invoke, waitForCard, writes } = queuedApproval(t);
+  const { desktop, db, invoke, waitForCard, writes } = await queuedApproval(t);
   const denied = invoke(agent);
   const card = await waitForCard();
   desktop.answer({ id: card.id, approved: false });
@@ -264,7 +268,7 @@ const expiredMessage = 'Command approval expired before anyone answered, so noth
 
 test('the desktop queue tells a declined card, an expired card and a stopped run apart', { timeout: 2_000 }, async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
-  const { desktop, invoke, waitForCard, writes } = queuedApproval(t);
+  const { desktop, invoke, waitForCard, writes } = await queuedApproval(t);
   const denied = invoke(agent);
   desktop.answer({ id: (await waitForCard()).id, approved: false });
   await assert.rejects(denied, { status: 'declined', message: declinedMessage });
@@ -285,7 +289,7 @@ test('the desktop queue tells a declined card, an expired card and a stopped run
 
 test('the AI dispatch reply for a declined or expired approval says whether to ask again', { timeout: 2_000 }, async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
-  const { desktop, awaitingCard, waitForCard, writes } = queuedApproval(t);
+  const { desktop, awaitingCard, waitForCard, writes } = await queuedApproval(t);
   const abort = new AbortController();
   t.after(() => abort.abort());
   const surface = bindCommandSurface({ registry: desktop.registry, keywords: () => ({}),
@@ -317,6 +321,7 @@ test('the AI dispatch reply for a declined or expired approval says whether to a
 
 test('phone review and relayed chat cards carry their refusal reason to the command', async (t) => {
   const db = new DatabaseSync(':memory:');
+  await migrateAppStorage({ db, file: ':memory:' });
   let relayed: 'declined' | 'expired' | undefined;
   const desktop = createDesktopCommands({ db, changed: () => {}, approve: async ({ refused }) => {
     if (relayed) refused?.(relayed);
@@ -346,6 +351,7 @@ test('phone review and relayed chat cards carry their refusal reason to the comm
 
 test('an external command sends its review to the paired phone without asking the desktop', async (t) => {
   const db = new DatabaseSync(':memory:');
+  await migrateAppStorage({ db, file: ':memory:' });
   const desktop = createDesktopCommands({ db, changed: () => {}, approve: () => assert.fail('Phone review used desktop') });
   t.after(() => { desktop.close(); db.close(); });
   desktop.registry.register(command({ id: 'sample.send', description: 'Send.', risk: 'external',
