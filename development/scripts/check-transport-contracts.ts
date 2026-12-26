@@ -166,7 +166,9 @@ const checkedLegacy = [
 ].map((file) => `${app}/main/${file}`);
 const checked = calls(checkedLegacy, /^ipc$/u, /^handleIpc$/u);
 same('Checked legacy IPC must not duplicate a mounted handler', [...checked].filter((channel) => direct.has(channel) || mounted.has(channel)), []);
-const remaining = new Set([...direct, ...checked, ...appData]);
+const observability = calls([`${app}/main/composition/diagnostics/observability-routes.ts`], /^ipc$/u, /^handlePort$/u);
+same('Checked desktop observability wire', observability, ['difm:observability:request']);
+const remaining = new Set([...direct, ...checked, ...appData, ...observability]);
 same('Concrete sandboxed preload invokes', [...mounted, ...remaining], invokes);
 const stickyPreload = preload.filter((file) => file.endsWith('/sticky-window.cts'));
 same('Scoped sticky preload invokes', calls(stickyPreload, /^ipcRenderer$/u, /^invoke$/u),

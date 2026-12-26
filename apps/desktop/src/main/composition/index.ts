@@ -141,7 +141,7 @@ function bindCommands(integrations: Awaited<ReturnType<typeof createDesktopInteg
   registerLocalAccess({ registry: bound.registry, values: integrations.values, host: ports.localAccess, changed: () => ports.publishChange({ channel: APP_DATA_CHANNELS.changed }) });
   bindDiagnosticsCommands({ registry: bound.registry, diagnostics, values: integrations.values });
   if (diagnostics.localObservability) {
-    bindObservabilityIpc({ ipcMain: ports.ipcMain, assertSender: ({ event }) => assertChatSender({ event, ports: ports.sender }) }, diagnostics);
+    if (!ports.browserUrl) bindObservabilityIpc({ ipcMain: ports.ipcMain, assertSender: ({ event }) => assertChatSender({ event, ports: ports.sender }) }, diagnostics);
     bindObservabilityTools(bound.registry, diagnostics.localObservability, () => integrations.values.read({ key: 'aiErrorDetails' }) !== false);
   }
   return bound;

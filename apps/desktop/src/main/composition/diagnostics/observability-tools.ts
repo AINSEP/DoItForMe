@@ -45,8 +45,11 @@ function commandFor(descriptor: ReturnType<ReturnType<typeof createToolRegistry>
     id, description: description ?? id, input, inputSchema: schema.parse(descriptor.inputSchema), output: jsonOutput,
     example: observabilityCommandExamples[id] ?? {}, usageNotes: 'Uses the local workspace trace. Use IDs from the corresponding observability reads.',
     risk: requiresConfirmation ? 'destructive' : sideEffects === 'none' ? 'read' : 'local-reversible',
-    ...(requiresConfirmation ? { approvalBinding: { definitionVersion: '1', freshness: { kind: 'stateless' as const,
-      reason: 'The explicit time cutoff or all-records scope is bound to the approved request.' } } } : {}),
+    ...(requiresConfirmation ? {
+      approvalCopy: { title: 'Clear recorded data', summary: 'Permanently delete the selected local trace history.', actionVerb: 'Clear' },
+      approvalBinding: { definitionVersion: '1', freshness: { kind: 'stateless' as const,
+        reason: 'The explicit time cutoff or all-records scope is bound to the approved request.' } },
+    } : {}),
     apply: (args, caller) => execute(id, args, caller),
   });
 }

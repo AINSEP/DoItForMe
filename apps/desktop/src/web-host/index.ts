@@ -145,13 +145,14 @@ export async function runBrowserHost({ env, appRoot, ...overrides }: HostOverrid
   const origin = new URL(url);
   const { productName, version } = JSON.parse(readFileSync(path.join(appRoot, 'package.json'), 'utf8')) as { productName: string; version: string };
   const userData = resolveWebUserData({ appName: productName, env, platform: process.platform });
+  const diagnosticEnv = { ...env };
   delete process.env[masterKeyEnv];
   delete process.env['DIFM_AG_UI_EXTERNAL_TOKEN'];
   let diagnostics: Diagnostics | undefined;
   let uninstallFatal: (() => void) | undefined;
   try {
     const lease = claimProfile({ mode: 'Browser', userData });
-    diagnostics = await createDiagnostics({ userData, version, ports: overrides.diagnosticPorts, isPackaged: false, env, role: 'site-server' });
+    diagnostics = await createDiagnostics({ userData, version, ports: overrides.diagnosticPorts, isPackaged: false, env: diagnosticEnv, role: 'site-server' });
     uninstallFatal = installHostFatalHandlers({ reporter: diagnostics.reporter });
     await recoverWorkspaceRestore(userData, diagnostics.record);
     startupPhase?.('profileReady');

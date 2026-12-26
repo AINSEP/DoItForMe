@@ -58,7 +58,8 @@ const routeInput = z.strictObject({
 
 export function bindObservabilityIpc(ports: Parameters<typeof createCheckedIpc>[0], diagnostics: Diagnostics) {
   const serve = createObservabilityRoutes(diagnostics, localOrigin);
-  createCheckedIpc(ports).handlePort('difm:observability:request', routeInput, async ({ path, method, body }) => {
+  const ipc = createCheckedIpc(ports);
+  ipc.handlePort('difm:observability:request', routeInput, async ({ path, method, body }) => {
     const request = new Request(localOrigin + path, {
       method, ...(method === 'POST' ? { body } : {}),
       headers: { origin: localOrigin, 'content-type': 'application/json' },

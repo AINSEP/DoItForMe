@@ -47,7 +47,7 @@ function liveObservability(userData: string, version: string, env: NodeJS.Proces
   return { ...live, port, runs, close: async () => {
     detach();
     runs.clear();
-    await live.server.close().catch(() => console.warn('[difm] Could not close local observability.'));
+    await live.server.close();
   } };
 }
 
@@ -61,7 +61,6 @@ function tracingPorts(live: ReturnType<typeof liveObservability>, traces: Awaite
     localObservability: live?.server, bindTraceDatabase: live?.bindDatabase, startupSpanSink: live?.startupSpanSink,
     /** Present only while trace recording is on. */
     queryObservability: live && traces ? combineObservabilityPorts({ ports: [traces.port, live.port] }) : live?.port ?? traces?.port,
-    closeTraces: async () => { await traces?.close(); await live?.close(); },
   };
 }
 
@@ -96,6 +95,10 @@ export async function createDiagnostics({ userData, version, ports = {}, isPacka
     renderCrash: ({ id, screen, code, cause }: RenderCrash) =>
       incident({ operation: 'difm.render_crash', attributes: { screen, code, ...(cause ? { cause } : {}) }, id }),
     traceFile: traces?.file,
+    closeTraces: async () => {
+      await traces?.close();
+      await live?.close().catch((error: unknown) => record({ operation: 'observability.close', error }));
+    },
   };
 }
 
