@@ -1,6 +1,6 @@
 {
   "id": "memory",
   "title": "Memory / Memoria",
-  "en": "memory.summary shows what is saved, and memory.search finds memories and their IDs. Use discovery for memory operations by intent. A proposed memory is pending until the owner accepts it. Check its kind and whether it applies to one conversation or all chats.",
-  "es": "memory.summary muestra lo guardado y memory.search encuentra memorias y sus ID. Busca las operaciones de memoria según la intención. Una propuesta queda pendiente hasta que el usuario la acepte. Verifica el tipo y si se aplica a una conversación o a todas."
+  "en": "memory.summary shows what is saved, and memory.search finds memories and their IDs. Use discovery for memory operations by intent. A proposed memory is pending until the owner accepts it. Check its kind and whether it applies to one conversation or all chats. Memory and Notes are already saved in the app’s local SQLite database on this computer; note.search finds notes and files.search finds files. No app command runs SQL or creates a database; say so plainly and offer Memory or Notes.",
+  "es": "memory.summary muestra lo guardado y memory.search encuentra memorias y sus ID. Busca las operaciones de memoria según la intención. Una propuesta queda pendiente hasta que el usuario la acepte. Verifica el tipo y si se aplica a una conversación o a todas. La memoria y las notas ya se guardan en la base de datos SQLite local de la app, en este equipo; note.search busca notas y files.search busca archivos. Ningún comando de la app ejecuta SQL ni crea una base de datos; dilo con claridad y ofrece Memoria o Notas."
 }
