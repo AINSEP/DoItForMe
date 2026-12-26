@@ -49,3 +49,9 @@ This is a source audit of dialog outcomes and the existing parity map. It does n
 - Already on main. `features/extensions/src/tools/plugins/invoke.ts:120` registers the generic plugin reads and home controls. `features/extensions/src/tools/external-mcp.ts:187` carries the background and phone approval context into connection calls. The provider account, tool grant, and required action approval still apply.
 - Already on main. `features/tasks/src/tools/schedules.ts:100` and `:110` expose schedule creation and editing. The fixture in `development/tool-coverage/behavior-b.test.mjs:488` calls both from chat.
 - `development/tool-coverage/behavior-runs.test.mjs:12` checks that Calendar, Mail, Web, Weather/Home, and schedule commands reach the same dispatch path in both background surfaces. That scenario checks reachability. Successful authenticated calls and delivery require real connected accounts. The scheduler needed no code change for the requested access.
+
+## React hook rules
+
+All five requested rules are available in Oxlint 1.97.0 and are enabled as warnings. CI compares the same rule output on the trusted base and the candidate. It checks the warning identity and occurrence count, so line shifts and existing warnings do not fail CI. The check runs in the existing gates job and preserves draft skipping.
+
+Fixed stale command ports for slide opening and markup, the replacement callback for task list pagination, and the PDF selection and scroll observation callbacks. The hook check reported 119 warnings on the base, 112 on the candidate, and zero new warnings. An injected conditional hook made it fail with one new finding, and the injected code was removed. Quick Oxlint, tsrs, and changed-file guards passed.

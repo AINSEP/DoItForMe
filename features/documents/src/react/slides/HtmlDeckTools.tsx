@@ -71,7 +71,7 @@ function useMarkupPort(ui: DocumentsUi, { deck, slideId, stage, onDone }: {
         return { ok: true };
       } catch (problem) { return { ok: false, message: t(slideError(problem, 'Could not save the markup.')) }; }
     },
-  }), [deck, onDone, slideId, stage, t]);
+  }), [composeForAssistant, deck, invoke, onDone, slideId, stage, t]);
 }
 
 /** The owner marks up one slide; the image and note go to the assistant for a revision. */
