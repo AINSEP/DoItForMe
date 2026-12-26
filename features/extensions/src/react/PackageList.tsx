@@ -34,7 +34,7 @@ export function useInstalledPackages({ bridge }: { bridge: PackageActions | unde
     return () => { current = false; unsubscribe?.(); window.removeEventListener('focus', read); };
   }, [bridge, attempt]);
   const retry = () => { setError(''); setAttempt((value) => value + 1); };
-  const run = (operation: () => Promise<void>, onError = setError) => {
+  const run = (operation: () => Promise<void>, onError: (message: string) => void = setError) => {
     if (!bridge || pending.current) return;
     pending.current = true;
     setBusy(true);
