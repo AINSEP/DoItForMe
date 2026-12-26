@@ -66,3 +66,23 @@ test('only a run a person can answer for reaches the executor that holds the app
   await executor.closeLiveChats?.({ shutdown: true });
   assert.deepEqual(closed, [[true, undefined], [false, undefined]]);
 });
+
+test('a message sent mid-turn reaches the executor that started the run, even after the switches change', async () => {
+  const reached: [call: string, runId: string, ports: boolean][] = [];
+  const create = ((_required, options = {}) => {
+    const ports = Boolean(options.personalToolApproval);
+    return { run: async () => {},
+      sendUserMessage: async ({ runId }) => { reached.push(['send', runId, ports]); return { kind: 'delivered' }; },
+      claimUserMessages: ({ runId }) => { reached.push(['claim', runId, ports]); return []; } };
+  }) as typeof createAgentExecutor;
+  let switchedOff = false;
+  const approvalsFor = createCliApprovals({ restricted: (runId) => switchedOff || runId === 'scheduled', ask: async () => true });
+  const executor = createAttendedExecutor(approvalsFor, create)({} as Parameters<typeof createAgentExecutor>[0], {});
+  await executor.run({ runId: 'typed', agentId: 'claude', prompt: 'Hello', cwd: '/tmp' });
+  await executor.run({ runId: 'scheduled', agentId: 'claude', prompt: 'Hello', cwd: '/tmp' });
+  switchedOff = true;
+  await executor.sendUserMessage({ runId: 'typed', text: 'Also this.' });
+  executor.claimUserMessages({ runId: 'typed', via: 'hook' as Parameters<typeof executor.claimUserMessages>[0]['via'] });
+  await executor.sendUserMessage({ runId: 'scheduled', text: 'Also this.' });
+  assert.deepEqual(reached, [['send', 'typed', true], ['claim', 'typed', true], ['send', 'scheduled', false]]);
+});

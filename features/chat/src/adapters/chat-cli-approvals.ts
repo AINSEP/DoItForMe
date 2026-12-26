@@ -51,15 +51,21 @@ export function createAttendedExecutor(approvals: CliApprovals | undefined, crea
 
 function splitExecutor(attended: AgentExecutor, unattended: AgentExecutor, isAttended: CliApprovals['attended']): AgentExecutor {
   const both = [attended, unattended];
+  // Remembered when a run starts: its switches can change mid-run, but its process stays where it is.
+  const held = new Set<string>();
+  const executorOf = (runId: string) => held.has(runId) ? attended : unattended;
   return {
     ...unattended,
     run: async (input, optional) => {
       const [own, other] = isAttended(input.runId) ? [attended, unattended] : [unattended, attended];
+      if (own === attended) held.add(input.runId);
       // A chat process the other executor kept has not seen this turn, so it must not answer the next one.
       const chatId = optional?.liveChat ? optional.liveChat.chatId : undefined;
       if (chatId) await other.closeLiveChats?.({ chatId, idleOnly: true });
       return own.run(input, optional);
     },
+    sendUserMessage: (input, optional) => executorOf(input.runId).sendUserMessage(input, optional),
+    claimUserMessages: (input, options) => executorOf(input.runId).claimUserMessages(input, options),
     closeLiveChats: async (input) => { await Promise.all(both.map((executor) => executor.closeLiveChats?.(input))); },
     closeWarmSessions: async (input) => { await Promise.all(both.map((executor) => executor.closeWarmSessions?.(input))); },
   };
