@@ -51,10 +51,9 @@ type ReadingPorts = {
 type UsageRunner = NonNullable<NonNullable<Parameters<typeof listProcessUsage>[0]>['run']>;
 
 /** Jini does the bounded OS read and parses it. Capture the exact PID of the inventory probe. */
-function probe(onPid: (pid: number) => void, onFailure: (error: unknown) => void): UsageRunner {
+function probe(onPid: (pid: number) => void): UsageRunner {
   return (command, args, options) => new Promise((resolve) => {
     const child = execFile(command, [...args], { ...options, encoding: 'utf8' }, (error, stdout, stderr) => {
-      if (error) onFailure(error);
       resolve({ ok: !error, stdout, stderr, error, code: error?.code ?? 0 });
     });
     if (child.pid !== undefined) onPid(child.pid);
@@ -63,9 +62,7 @@ function probe(onPid: (pid: number) => void, onFailure: (error: unknown) => void
 
 async function readProcessTree(pid: number, platform: NodeJS.Platform) {
   let sampler: number | undefined;
-  let failure: unknown;
-  const usages = await listProcessUsage({ platform, run: probe((id) => { sampler = id; }, (error) => { failure = error; }) });
-  if (failure) throw failure;
+  const usages = await listProcessUsage({ platform, run: probe((id) => { sampler = id; }) });
   if (!usages.some((row) => row.pid === pid)) return [];
   // Drop the probe's edge before walking so neither its PID nor its descendants are attributed to DIFM.
   const inventory = usages.filter((row) => row.pid !== sampler);
@@ -90,7 +87,7 @@ function processRole(row: ProcessUsage, ownPid: number, appKind: 'main' | 'brows
 
 async function sampleTree({ platform, appKind, electronMetrics, previous }: ReadingPorts & { previous: Map<number, CpuSample> }) {
   const usages = await readProcessTree(process.pid, platform);
-  if (!usages.length) throw new Error('Process inventory did not contain Do It For Me.');
+  if (!usages.length) return;
   const at = performance.now();
   const electron = electronMetrics?.() ?? [];
   const kinds = new Map(electron.map(({ pid, type }) => [pid, type]));
@@ -150,20 +147,22 @@ export function createMemoryDiagnostics({ report, ...ports }: ReadingPorts & { r
 
   async function sample() {
     try {
-      const { snapshot, current, rows } = await sampleTree({ ...ports, previous });
-      // Validate inside the sampler so an invalid native reading uses the same fallback as a failed probe.
-      const result = sampledMetrics.parse(snapshot);
-      growth.observe(rows);
-      previous = current;
-      unavailable = false;
-      return result;
+      const reading = await sampleTree({ ...ports, previous });
+      if (reading) {
+        // Validate inside the sampler so an invalid native reading uses the same fallback as a failed probe.
+        const result = sampledMetrics.parse(reading.snapshot);
+        growth.observe(reading.rows);
+        previous = reading.current;
+        unavailable = false;
+        return result;
+      }
     } catch (error) {
       if (!unavailable) report({ operation: 'diagnostics.memory.sample', error });
       unavailable = true;
-      previous.clear();
-      growth.reset();
-      return { ...unknown, groups: [] };
     }
+    previous.clear();
+    growth.reset();
+    return { ...unknown, groups: [] };
   }
 
   return async ({ panelOpen }: { panelOpen: boolean }): Promise<MemorySnapshot> => {

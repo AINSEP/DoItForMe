@@ -52,3 +52,19 @@ test('a host metrics failure returns unavailable readings and reports its origin
   deepStrictEqual(second.cpuPercent, null);
   deepStrictEqual(incidents, [{ operation: 'diagnostics.memory.sample', error: failure }]);
 });
+
+test('a missing OS process probe leaves memory unavailable without raising an incident', async (t) => {
+  const previousPath = process.env.PATH;
+  process.env.PATH = '';
+  t.after(() => {
+    if (previousPath === undefined) delete process.env.PATH;
+    else process.env.PATH = previousPath;
+  });
+  const incidents: unknown[] = [];
+  const read = createMemoryDiagnostics({ platform: 'linux', appKind: 'main',
+    report: (incident) => { incidents.push(incident); return { errorId: 'test-error' }; } });
+  const sample = await read({ panelOpen: true });
+  deepStrictEqual(sample.groups, []);
+  deepStrictEqual(sample.rssBytes, null);
+  deepStrictEqual(incidents, []);
+});
