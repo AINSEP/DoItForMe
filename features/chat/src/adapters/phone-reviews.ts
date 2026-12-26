@@ -8,6 +8,10 @@ import type { PhoneRunStore } from './phone-run-store.ts';
 
 export type PhoneReviewOutcome = { kind: 'approve' | 'reject' | 'expired' | 'cancelled' };
 type Pending = { pairingId: string; runId: string; expiresAt: number; active: () => boolean; finish: (outcome: PhoneReviewOutcome) => void };
+type ReviewInput = {
+  runId: string; pairingId: string; request: PhoneReviewRequest; signal: AbortSignal;
+  notify: (input: { text: string; approval: ApprovalTarget }) => void; active: () => boolean;
+};
 const reviewLifetime = 3 * 60_000;
 
 export function phoneText(text: string) {
@@ -25,7 +29,9 @@ function reviewArguments(args: unknown) {
 
 function reviewPrompt({ id, server, tool, args, destructive, about }: Pick<PhoneReviewFields, 'id' | 'server' | 'tool' | 'args'> & { destructive: boolean; about?: string }) {
   const heading = `Do It For Me needs approval for ${server} · ${tool}${destructive ? ' (destructive action)' : ''}.`;
-  return [heading, ...(about ? [about] : []), args, `Review in Tasks → Needs you, reply approve or deny, or use /approve ${id} or /deny ${id}.`].join('\n\n');
+  const text = [heading, ...(about ? [about] : []), args, `Review in Tasks → Needs you, reply approve or deny, or use /approve ${id} or /deny ${id}.`].join('\n\n');
+  if (text.length > 3700) throw new ToolInputError({ message: 'This review is too long to display safely on the paired channel.' });
+  return text;
 }
 
 export function bindPhoneReviews(store: PhoneRunStore) {
@@ -34,10 +40,7 @@ export function bindPhoneReviews(store: PhoneRunStore) {
     const entry = pending.get(id);
     return Boolean(entry?.expiresAt === expiresAt && expiresAt > Date.now() && entry.active());
   };
-  const ask = ({ runId, pairingId, request, signal, notify, active }: {
-    runId: string; pairingId: string; request: PhoneReviewRequest; signal: AbortSignal;
-    notify: (input: { text: string; approval: ApprovalTarget }) => void; active: () => boolean;
-  }) => {
+  const ask = ({ runId, pairingId, request, signal, notify, active }: ReviewInput) => {
     signal.throwIfAborted();
     if ([...pending.values()].some((entry) => entry.runId === runId)) throw new ToolInputError({ message: 'Wait for the current review before requesting another action.' });
     const id = randomUUID();
@@ -45,6 +48,8 @@ export function bindPhoneReviews(store: PhoneRunStore) {
     const server = phoneText(request.connectionLabel).slice(0, 180);
     const tool = phoneText(request.remoteName).slice(0, 180);
     const args = reviewArguments(request.arguments);
+    const text = reviewPrompt({ id, server, tool: request.title ? phoneText(request.title) : tool, args,
+      destructive: request.destructive, about: request.about && phoneText(request.about) });
     store.addReview({ id, runId, pairingId, expiresAt, server, tool, args });
     return new Promise<PhoneReviewOutcome>((resolve) => {
       const finish = (outcome: PhoneReviewOutcome) => {
@@ -61,8 +66,7 @@ export function bindPhoneReviews(store: PhoneRunStore) {
       timer.unref();
       pending.set(id, { pairingId, runId, expiresAt, active: () => !signal.aborted && active(), finish });
       signal.addEventListener('abort', cancel, { once: true });
-      notify({ approval: { id, expiresAt }, text: reviewPrompt({ id, server, tool: request.title ? phoneText(request.title) : tool, args, destructive: request.destructive,
-        ...(request.about && { about: phoneText(request.about).slice(0, 600) }) }) });
+      notify({ approval: { id, expiresAt }, text });
     });
   };
   const decide = ({ id, decision, pairingId, runId, expiresAt }: {

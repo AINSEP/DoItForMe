@@ -344,6 +344,26 @@ test('phone review and relayed chat cards carry their refusal reason to the comm
   assert.equal(writes, 0);
 });
 
+test('an external command sends its review to the paired phone without asking the desktop', async (t) => {
+  const db = new DatabaseSync(':memory:');
+  const desktop = createDesktopCommands({ db, changed: () => {}, approve: () => assert.fail('Phone review used desktop') });
+  t.after(() => { desktop.close(); db.close(); });
+  desktop.registry.register(command({ id: 'sample.send', description: 'Send.', risk: 'external',
+    approvalCopy: { title: 'Send?', summary: 'Send the message.', actionVerb: 'Send' },
+    approvalBinding: { definitionVersion: '1', freshness: { kind: 'stateless', reason: 'The fixture checks the route.' } },
+    input: z.strictObject({ text: z.string() }), output: z.string(), apply: ({ text }) => text }));
+  const signal = new AbortController().signal;
+  const phone = { confirmReview: async (review: unknown, providedSignal: AbortSignal) => {
+    assert.deepEqual(review, { connectionLabel: 'Do It For Me', remoteName: 'sample.send', title: 'Send?',
+      about: 'Send the message.', arguments: { text: 'hello' }, destructive: false });
+    assert.equal(providedSignal, signal);
+    return { confirmed: true as const };
+  } } as NonNullable<NonNullable<CommandCaller['chatScope']>['phone']>;
+  const result = await desktop.registry.invoke('sample.send', { text: 'hello' },
+    { ...agent, signal, chatScope: { phone, externalWritesAllowed: false } });
+  assert.equal(result, 'hello');
+});
+
 test('registration rejects a gated command with no approval binding', () => {
   const registry = new CommandRegistry<Caller>({
     newId: () => 'approval', now: () => 0, log: () => {},

@@ -15,7 +15,7 @@ async function sendCard(id: string, input: unknown) {
   const sent: unknown[] = [];
   const approveSend = bindExternalConfirmation({
     reviewInWindow: async () => assert.fail('The chat card is available'),
-    approve: ({ proposal }) => { cards.push(proposal); return Promise.resolve(false); },
+    approve: ({ proposal, refused }) => { cards.push(proposal); refused?.('declined'); return Promise.resolve(false); },
   })({ label: 'external message', confirmation: 'Send this exact message to the paired recipient?' });
   const ports = { approveSend, approveFileSend: approveSend, externalWritesAllowed: () => true, files: {},
     messaging: { target: () => ({ name: 'Telegram', account: 'bot', attaches: false, peer: { id: 'peer', chatId: '7' } }),

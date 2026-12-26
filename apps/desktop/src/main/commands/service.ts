@@ -3,7 +3,7 @@ import { CommandRefusal } from '@difm/commands';
 import { addressableCommand } from './route-addresses.ts';
 import type { RouteAddresses } from '../route-addresses.ts';
 import { approvalLifetimeMs, approvalTitle, browserAccessInput } from '@difm/contracts';
-import type { BrowserAccess, ApprovalProposal, ApprovalRelay, ApprovalRelayRequest, CommandCaller } from '@difm/contracts';
+import type { BrowserAccess, ApprovalProposal, ApprovalRelay, ApprovalRelayRequest, CommandCaller, PhoneScope, PhoneReviewRequest } from '@difm/contracts';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { CommandRegistry, defineCommand, type Approval, type RunCommandOperation } from '@difm/commands';
@@ -18,9 +18,12 @@ export const command = defineCommand<CommandCaller>();
 export type DesktopRegistry = CommandRegistry<CommandCaller>;
 export const userCall = (): CommandCaller => ({ actor: 'user', origin: 'renderer', scope: 'desktop', turn: randomUUID() });
 
-function reportPhoneRefusal(reason: string, refused: Approval['refused']) {
-  if (reason === 'reject') refused?.('declined');
-  if (reason === 'expired') refused?.('expired');
+export async function approveOnPhone(phone: PhoneScope, request: PhoneReviewRequest, signal: AbortSignal, refused: Approval['refused']) {
+  const decision = await phone.confirmReview(request, signal);
+  if (decision.confirmed) return true;
+  if (decision.result.reason === 'reject') refused?.('declined');
+  if (decision.result.reason === 'expired') refused?.('expired');
+  return false;
 }
 
 const cardText = (preview: Approval['preview']) => preview
@@ -28,13 +31,12 @@ const cardText = (preview: Approval['preview']) => preview
 
 function phoneApproval(proposal: Approval, caller: CommandCaller) {
   const phone = caller.chatScope?.phone;
-  if (!phone || proposal.risk !== 'destructive' || !caller.signal) return;
+  const destructive = proposal.risk === 'destructive';
+  if (!phone || !caller.signal || (!destructive && proposal.risk !== 'external')) return;
   const args = z.record(z.string(), z.unknown()).parse(proposal.payload);
-  return phone.confirmReview({ connectionLabel: 'Do It For Me', remoteName: proposal.command,
-    title: approvalTitle(proposal), about: cardText(proposal.preview), arguments: args, destructive: true }, caller.signal).then((decision) => {
-    if (!decision.confirmed) reportPhoneRefusal(decision.result.reason, proposal.refused);
-    return decision.confirmed;
-  });
+  const about = [proposal.description, cardText(proposal.preview)].filter(Boolean).join('\n');
+  return approveOnPhone(phone, { connectionLabel: 'Do It For Me', remoteName: proposal.command,
+    title: approvalTitle(proposal), about, arguments: args, destructive }, caller.signal, proposal.refused);
 }
 
 function reviewDetails(preview: Approval['preview']) {

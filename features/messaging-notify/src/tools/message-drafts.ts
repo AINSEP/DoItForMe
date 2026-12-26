@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { chatRun, maxMessageAttachments, pluginId, type ChatRunCaller, type MessageDraftView } from '@difm/contracts';
 import { CommandRefusal, defineCommand, jsonOutput } from '@difm/commands';
 import type { MessageDrafts, StoredDraft } from '../adapters/messaging/drafts.ts';
-import { approvalArguments, messageText, sendTarget, sendWithFiles, type SendPorts } from './message-send.ts';
+import { unapprovedSendStatus, approvalArguments, messageText, sendTarget, sendWithFiles, type SendPorts } from './message-send.ts';
 import { prepareMessageFiles, type PreparedFile } from './message-files.ts';
 
 const command = defineCommand<ChatRunCaller>();
@@ -89,7 +89,7 @@ function bindDraftSend(ports: DraftPorts) {
     const approval = await approve({ context: { run, signal, onApprovalStateChange: options?.onApprovalStateChange }, request: {
       remoteName: 'message.send', arguments: { ...approvalArguments({ target, text: draft.text, prepared }), draft: id, revision }, destructive: true,
     } });
-    if (!approval.confirmed) return { status: 'declined' };
+    if (!approval.confirmed) return { status: unapprovedSendStatus(approval.result) };
     if (!canSend()) return { status: 'not_sent' };
     if (!ports.messaging.drafts.claim({ id, revision })) return { status: 'not_sent', note: 'The draft changed while approval was open. Nothing was sent.' };
     return sendClaimed(ports, draft, { channel: draft.channel, pairingId: target.peer.id, text: draft.text, prepared, signal, canSend });
@@ -120,7 +120,7 @@ export function bindMessageDraftTools(ports: DraftPorts) {
     apply: (input) => view(drafts.cancel(input)),
   }), command({
     id: 'messaging.draft.send', approvalCopy: { title: 'Send this draft?', summary: 'Sends it to your paired recipient. A sent message cannot be taken back.', actionVerb: 'Send' }, input: revisionInput, risk: 'external', handlesApproval: true, background: true, output: jsonOutput,
-    description: 'Send one saved draft revision to the paired recipient after desktop approval.\nUse when: The user asks to send a saved draft.\nDon\'t use when: Sending a new message; use messaging.send.\nArguments: id and revision (from the latest read).\nReturns: The messaging.send result plus draft {id, state}. A state of unknown means it may have arrived; do not send it again.\nSide effects: Prompts for approval, then transmits the text and files and records the draft state.\nFails when: Nothing is sent if the revision is stale, the recipient or a file changed, or external sends are not allowed.\nKeywords: send draft, send saved message. Examples: "Send the saved message draft about dinner"',
+    description: 'Send one saved draft revision to the paired recipient after owner approval.\nUse when: The user asks to send a saved draft.\nDon\'t use when: Sending a new message; use messaging.send.\nArguments: id and revision (from the latest read).\nReturns: The messaging.send result plus draft {id, state}. A state of unknown means it may have arrived; do not send it again.\nSide effects: Prompts for approval, then transmits the text and files and records the draft state.\nFails when: Nothing is sent if the revision is stale, the recipient or a file changed, or external sends are not allowed.\nKeywords: send draft, send saved message. Examples: "Send the saved message draft about dinner"',
     apply: bindDraftSend(ports),
   })];
 }
