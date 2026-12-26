@@ -12,15 +12,18 @@ export function registerTaskNavigation({ registry, tasks, navigate }: { registry
       }
       if (input.id) tasks.typeFor({ id: input.id, actor });
       const href = taskHash(input);
-      if (actor === 'agent') navigate(href);
+      if (actor === 'agent') {
+        if (caller.chatScope?.openPage) caller.chatScope.openPage(href.slice(2));
+        else navigate(href);
+      }
       return { href };
     } }));
   registry.register(command({ output: jsonOutput, id: 'task.context', description: 'Read the currently open Tasks page state, active filters, selected task, and that task’s latest run and review.\nUse when: Checking what the user is currently viewing on the Tasks or task-type page (including Needs you tab filters and selected task execution state) at the start of a turn.\nDon\'t use when: Searching tasks across the database — use task.list instead; reading a specific task’s full steps and drafts by ID — use task.get instead; inspecting non-Tasks pages — use get_page_context instead.\nArguments: None (empty object {}).\nReturns: If not on a tasks or task-type page, { page: workspace.page ?? null }; otherwise the workspace context object, merged with runner execution/review view when a non-phone task recordId is selected.\nSide effects: None (read-only).\nFails when: Throws CommandRefusal with code INPUT on unexpected arguments, Error if the selected task’s type is disabled for the agent, or UNAVAILABLE if disabled.\nKeywords: current task page, selected task context, active task filters. Examples: "Which task do I have open right now?"; "Check the filters and latest run on the task I’m viewing".',
-    input: emptyInput, risk: 'read', apply: (_, { chatScope }) => {
+    input: emptyInput, risk: 'read', apply: (_, { actor, chatScope }) => {
       const workspace = chatScope?.workspace;
       if (!workspace || !['tasks', 'task-type'].includes(workspace.page)) return { page: workspace?.page ?? null };
       if (!workspace.recordId || workspace.phoneRunId) return workspace;
-      tasks.typeFor({ id: workspace.recordId, actor: 'agent' });
+      tasks.typeFor({ id: workspace.recordId, actor });
       return { ...workspace, ...tasks.runner.view({ id: workspace.recordId }) };
     } }));
 }

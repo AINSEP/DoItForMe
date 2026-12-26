@@ -26,7 +26,7 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'task.saveReference': 'Save a reusable answer, site note or fact outside the activity log. Facts require approval and credentials are rejected from chat.',
   'task.previewTracker': 'Stage a tracker from Markdown, CSV or a library reference. Keep the previewId for confirmation.',
   'task.confirmTracker': 'Import a staged tracker after approval. Pass the previewId from task.previewTracker.',
-  'task.run': 'Start execution of an existing task after approval. The selected engine must still be installed.',
+  'task.run': 'Start execution after approval. If choosing an engine or model, use chat.agents and pick an available entry with taskRuns: true.',
   'taskRun.draft': 'Save work against the active step without advancing it. Use its current key and version.',
   'taskRun.complete': 'Record a step outcome and check for a next step. Include notes and the current step version.',
   'taskRun.refresh': 'Refresh a pending review without deciding it. Supply both task and approval IDs.',

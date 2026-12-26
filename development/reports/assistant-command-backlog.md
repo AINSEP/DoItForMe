@@ -35,3 +35,10 @@
 | Recording and transcription choice, discard, review | `recording.start`, `recording.status`, `recording.stop`, `recording.discard`, `recording.prepareReview`, `recording.open`. Recording requires OS permission and the owner reviews external transcription. |
 
 This is a source audit of dialog outcomes and the existing parity map. It does not verify every renderer control in a running app. Native file selection, secrets, and OS prompts require a real user session.
+
+## Task running, page context, and main screens
+
+- The task picker and review already use `task.run`, `taskRun.refresh`, and `taskRun.review` in `features/tasks/src/react/board/TaskRunControls.tsx:113`. `features/chat/src/tools/agent-picker.ts:33` exposes the engine list with task-run support. The command usage points to that inventory. Submitted status remains an owner attestation.
+- `task.open` now navigates the initiating chat when it has a page channel, as Files and Calendar already do. `task.context` uses the actual caller for the selected task type check. Use the live `get_page_context` command after navigation to confirm the renderer state.
+- `apps/desktop/src/main/commands/page-controls.ts:57` already exposes live route, selection, visible records, history, and layout. `apps/desktop/src/main/commands/navigation.ts:324` already covers tab and item navigation without clicking.
+- Dashboard's read/open/mark-read operations, Files and Library actions, Calendar entry actions, and schedule operations already have commands in the route parity map. Chat Settings already routes the conversations toggle, launcher visibility, and tab wrapping through `settings.set`. Its description now names the exact keys.
