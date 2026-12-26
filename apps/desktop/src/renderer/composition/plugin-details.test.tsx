@@ -44,7 +44,19 @@ async function clickButton(root: ParentNode, label: string) {
   await act(async () => button.click());
 }
 
-test('opens installed plugin and agent plugin details with the workspace provider', async (t) => {
+async function editNote(window: JSDOM['window'], modal: Element) {
+  await clickButton(modal, 'Notes');
+  const textarea = modal.querySelector('textarea');
+  assert.ok(textarea);
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value')!.set!.call(textarea, 'Unsaved note');
+    textarea.dispatchEvent(new window.Event('input', { bubbles: true }));
+  });
+  const save = [...modal.querySelectorAll('button')].find((button) => button.textContent === 'Save notes');
+  assert.equal(save?.disabled, false);
+}
+
+test('keeps or discards a note draft when closing plugin and agent plugin details', async (t) => {
   const { window, document, render } = await openWorkspace(t);
   const { Plugins, AgentPlugins } = await import('./extensions.tsx');
   for (const [View, route, pkg] of [[Plugins, 'plugins', installed[0]!], [AgentPlugins, 'agent-plugins', installed[1]!]] as const) {
@@ -56,19 +68,20 @@ test('opens installed plugin and agent plugin details with the workspace provide
     assert.equal(modal.querySelector('[data-preview-modal-title]')?.textContent, pkg.name);
     assert.equal(modal.querySelector('h3')?.textContent, pkg.files[0]);
     assert.equal(modal.querySelector('.jini-code-viewer__line-content')?.textContent, JSON.stringify({ id: pkg.id }));
+    await editNote(window, modal);
+    await clickButton(modal, 'Close');
+    const confirmation = document.querySelector('dialog.confirm-dialog[open]');
+    assert.ok(confirmation);
+    assert.equal(confirmation.querySelector('h2')?.textContent, 'Discard unsaved changes?');
+    await clickButton(confirmation, 'Keep editing');
+    assert.equal(modal.querySelector('textarea')?.value, 'Unsaved note');
+    await clickButton(modal, 'Package files');
+    await clickButton(modal, 'Notes');
+    assert.equal(modal.querySelector('textarea')?.value, 'Unsaved note');
+    await clickButton(modal, 'Close');
+    const again = document.querySelector('dialog.confirm-dialog[open]');
+    assert.ok(again);
+    await clickButton(again, 'Discard changes');
+    assert.equal(document.querySelector('.jini-agent-plugin-source-modal'), null);
   }
-});
-
-test('package viewer can ask to discard unsaved changes with the workspace provider', async (t) => {
-  const { document, render } = await openWorkspace(t);
-  const { PackageFilesModal } = await import('@jini-ai/admin/screens/plugins/PackageFilesModal');
-  let closed = false;
-  await render(<PackageFilesModal title="Package details" files={[]} selectedFile={null} onSelectFile={() => {}}
-    status={null} handlePrefix="fixture" t={(key) => key} onClose={() => { closed = true; }} unsavedChanges />);
-  await clickButton(document, 'Close');
-  const confirmation = document.querySelector('dialog.confirm-dialog[open]');
-  assert.ok(confirmation);
-  await clickButton(confirmation, 'Keep editing');
-  assert.equal(closed, false);
-  assert.ok(document.querySelector('.jini-agent-plugin-source-modal'));
 });

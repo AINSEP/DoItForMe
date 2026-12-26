@@ -42,11 +42,10 @@ export function PackageInspector({ ui, useInspectorFocusHook = useInspectorFocus
   const t = useT();
   const pluginText = usePluginText(plugin.i18n);
   const wrapper = useInspectorFocusHook();
-  const dismiss = () => { if (!document.querySelector('dialog:modal')) onClose(); };
   const layerProps = { bridge, plugin, ...usePluginLayersHook({ bridge, plugin }) };
   const { file, setFile, selected } = usePackageFileHook({ bridge, id: plugin.id, files: plugin.files });
   const controls = plugin.bundled && plugin.contributions?.scopedControls;
-  return <PackageFileFrame wrapper={wrapper}><PackageFilesModal title={pluginText(plugin.name)} subtitle={t('{id} · {version}', { id: plugin.id, version: plugin.version })} onClose={dismiss}
+  return <PackageFileFrame wrapper={wrapper}><PackageFilesModal title={pluginText(plugin.name)} subtitle={t('{id} · {version}', { id: plugin.id, version: plugin.version })} onClose={onClose} unsavedChanges={layerProps.note.dirty}
     listNotice={packageSetupText(plugin, t, pluginText)}
     additionalViews={[
       ...(controls ? [{ id: 'settings', label: t('Settings'), custom: <PluginControlSettings ui={ui} id={plugin.id} enabled={plugin.enabled}
