@@ -21,8 +21,8 @@ function matches(options, card) {
 }
 
 function validate(state, card) {
-  const { approvals, approvalOrigin, approvalTitle, approvalText } = state;
-  if (matches(state, card) && !(state.handled && (approvalOrigin || approvalTitle || approvalText))) return;
+  const { approvals } = state;
+  if (matches(state, card)) return;
   approvals.push({ kind: 'unexpected', text: card.text.slice(0, 300) });
   throw unexpectedApproval(`Unexpected approval card: ${card.title ?? card.name}. No decision was sent for this card.`);
 }
@@ -86,6 +86,8 @@ async function answerCard(state, pending, { card, control, surfaces }, elapsed) 
     throw new Error(`No usable decision control on ${card?.title ?? 'the pending approval card'}. Approval surfaces and button labels: ${JSON.stringify(surfaces)}`);
   }
   await beforeDecision(state);
+  const latest = await state.readPending();
+  if (!latest || !(latest.waiting ?? [latest]).some(({ cardId }) => cardId === pending.cardId)) return;
   await recordDecision(state, pending, card, clickable && control, fallback);
 }
 
@@ -96,7 +98,7 @@ async function recordDecision(state, pending, card, control, fallback) {
   const via = control ? await clickDecision(state, pending, control, fallback) : await deliver(state, pending, fallback);
   state.log(`  ${kind} via ${via}: ${safeDiagnostic(button, 80)} | ${safeDiagnostic(card.text, 120)}`);
   state.approvals.push({ ...pending, kind, matched: true, button, text: card.text.slice(0, 300), via, decisionAt });
-  state.waiting.answered = true;
+  state.waiting.answered = { ...pending, kind };
   state.handled = true;
 }
 
@@ -112,15 +114,21 @@ async function reveal(state, pending, surfaces) {
 
 async function pendingCard(state, pending) {
   const { page, approvals } = state;
-  if (pending.cardId !== state.waiting?.id) state.waiting = { id: pending.cardId, since: Date.now(), polls: 0 };
+  const cards = state.cards ??= new Map();
+  if (!cards.has(pending.cardId)) cards.set(pending.cardId, { id: pending.cardId, since: Date.now(), polls: 0 });
+  state.waiting = cards.get(pending.cardId);
   const waiting = state.waiting;
+  if (pending.expired && !waiting.answered && state.autoApprove !== false) {
+    throw new Error('A pending approval expired before the harness answered it.');
+  }
   const elapsed = ++waiting.polls >= 3 && Date.now() - waiting.since >= 5000;
   const found = await readPendingCard(page, pending.cardId, state.decision);
-  if (await reveal(state, pending, found.surfaces)) return;
+  if (await reveal(state, pending, found.surfaces)) return true;
   const { card } = found;
+  waiting.title = card?.title ?? waiting.title;
   if (state.interrupt && card) return interruptTurn(state, pending, card);
   if (state.autoApprove === false) return showCard(approvals, pending, waiting, card);
-  if (!waiting.answered) await answerCard(state, pending, found, elapsed);
+  if (!waiting.answered && !pending.expired) await answerCard(state, pending, found, elapsed);
 }
 
 function showCard(approvals, pending, waiting, card) {
@@ -178,9 +186,23 @@ export async function pollApproval(state) {
   const pending = await state.readPending();
   if (pending?.cardId) {
     forbid(state);
-    await pendingCard(state, pending);
+    const notices = pending.waiting?.length ? pending.waiting : [pending];
+    for (const notice of notices) {
+      if (await pendingCard(state, notice) || state.interrupted) break;
+    }
     return true;
   }
   state.waiting = undefined;
   return legacy(state);
+}
+
+/** Refuse to grade downstream effects when a required decision was never saved. */
+export async function finishApprovals(state) {
+  if (state.autoApprove === false || state.interrupted) return;
+  for (const { title, answered } of state.cards?.values() ?? []) {
+    if (!answered || (state.hasReceipt && !await receiptArrives(state, answered))) {
+      const label = title ? ` “${safeDiagnostic(title, 80)}”` : '';
+      throw new Error(`Approval harness did not record a decision for the pending card${label}.`);
+    }
+  }
 }
