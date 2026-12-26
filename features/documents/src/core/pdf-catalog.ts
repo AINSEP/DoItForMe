@@ -21,7 +21,10 @@ export function createPdfCatalog({ library, api, signing, report }: { library: P
   const inspectPages = async (id: string) => {
     try {
       const file = await library.read({ id });
-      const result = file && await api.inspect({ bytes: file.bytes });
+      // Parsing runs on the caller's thread and a read can resolve without leaving it, so each file gets its own turn.
+      await new Promise<void>((resolve) => { setTimeout(resolve, 0); });
+      // The list needs only the page count; full inspection also loads the text engine.
+      const result = file && await api.inspectStructure({ bytes: file.bytes });
       return result?.kind === 'ok' ? result.value.pageCount : null;
     } catch (error) {
       report?.({ operation: 'pdf.list', error });
