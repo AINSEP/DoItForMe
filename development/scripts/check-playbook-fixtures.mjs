@@ -58,7 +58,11 @@ async function checkTeachingPages() {
 }
 
 try {
-  await checkTeachingPages();
+  // A teaching page fault is reported and the fixture name check still runs.
+  await checkTeachingPages().catch((error) => {
+    console.error(error.message);
+    process.exitCode = 1;
+  });
   const names = await fixtureNames();
   const violations = (await Promise.all(guideRoots.map((guide) => guideViolations(guide, names)))).flat();
   if (violations.length) throw new Error('Demo fixtures found in the playbook / Datos de demostración en la guía:\n' + violations.join('\n'));

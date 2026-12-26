@@ -364,25 +364,25 @@ function savedChartsQueue() {
   assert.match(result.stderr, /saved-charts\.ts grew by 1 line/u);
 }
 
-try {
-  await boundaries();
+async function typeCycles() {
   const typeCycle = cycleFindings([{ from: 'a.ts', to: 'b.ts', kind: 'module' }, { from: 'b.ts', to: 'a.ts', kind: 'type' }]);
   assert.equal(typeCycle.filter(({ rule }) => rule === 'boundary/type-cycle').length, 2);
   assert.ok(typeCycle.every(({ rule }) => rule !== 'boundary/runtime-cycle'));
-  await ratchet();
-  await lintScopes();
-  await rendererUi();
-  rationale();
-  rationaleRewordings();
-  errorCopy();
-  appSql();
-  localeDates();
-  toolsBoundary();
-  pluginBoundary();
-  savedChartsQueue();
-  storage();
-  await demoFixtureMetadata();
-  console.log('Guard fixture diagnostics confirmed. Edge, bind, exact rename, moved and increased debt, CSS, feature TSX, rationale, and error handling.');
+}
+
+try {
+  const fixtures = [boundaries, typeCycles, ratchet, lintScopes, rendererUi, rationale, rationaleRewordings, errorCopy,
+    appSql, localeDates, toolsBoundary, pluginBoundary, savedChartsQueue, storage, demoFixtureMetadata];
+  // Every fixture runs, even after one fails.
+  for (const fixture of fixtures) {
+    try {
+      await fixture();
+    } catch (error) {
+      console.error(`Guard fixture ${fixture.name} failed:`, error);
+      process.exitCode = 1;
+    }
+  }
+  if (!process.exitCode) console.log('Guard fixture diagnostics confirmed. Edge, bind, exact rename, moved and increased debt, CSS, feature TSX, rationale, and error handling.');
 } finally {
   rmSync(root, { recursive: true, force: true });
 }

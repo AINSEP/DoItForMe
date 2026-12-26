@@ -14,8 +14,13 @@ const directory = join(root, '.difm-integration/tool-coverage');
 await rm(directory, { recursive: true, force: true });
 await mkdir(directory, { recursive: true });
 const catalog = await buildCatalog(directory);
-checkScenarioTools(join(root, 'evals/scenarios'), catalog);
 const failures = [];
+// An unknown scenario ID fails the run, and the behavior suites still run.
+try {
+  checkScenarioTools(join(root, 'evals/scenarios'), catalog);
+} catch (error) {
+  failures.push(error.message);
+}
 const evidence = new Set();
 for (const path of discoverTests().filter(needsWebHost).sort()) {
   const file = basename(path);

@@ -49,7 +49,7 @@ function withTraversalAllowance(baselineRows, additions) {
   return [...baselineRows.findings, ...additions()];
 }
 
-export function checkErrorRatchet({ root, files, base, prepare }) {
+export function checkErrorRatchet({ root, files, base, prepare, write = true }) {
   const file = path.join(root, baseline);
   const actual = scanErrors(root, files);
   const trustedBase = snapshotAt(root, base);
@@ -66,7 +66,7 @@ export function checkErrorRatchet({ root, files, base, prepare }) {
   console.log('R1d error guard', JSON.stringify({ before: counts(trusted), current: counts(actual) }));
   const issues = Object.entries(compared).flatMap(([kind, rows]) => rows.slice(0, 60).map((row) =>
     `  ${row.file}${row.line ? ':' + row.line : ''} ${row.rule} ${kind}: ${row.message ?? row.key}`));
-  if (prepare && !issues.length) {
+  if (prepare && write && !issues.length) {
     const allowance = existsSync(file) ? decode(readFileSync(file, 'utf8')).findings : trusted;
     const { stale } = compareDebt({ actual, proposed: allowance, trusted });
     for (const row of stale) console.log(`  Dropped ${row.rule} ${row.file} ${row.key}`);

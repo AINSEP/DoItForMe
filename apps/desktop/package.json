@@ -15,11 +15,11 @@
     "build:dev": "node --disable-warning=ExperimentalWarning scripts/dev-build.ts",
     "build:main": "pnpm run prebuild:main && node --disable-warning=ExperimentalWarning scripts/clean.ts dist/main dist/contracts dist/features dist/agent-plugins && node scripts/bundle-agent-plugins.ts && node scripts/bundle-browser-companion.ts && tsc -p tsconfig.main.json && node scripts/build-preload.ts",
     "build:renderer": "pnpm --workspace-root run build:workspaces && vite build",
-    "typecheck": "pnpm run pretypecheck && node ../../scripts/tsrs.mjs tsconfig.main.json tsconfig.web.json tsconfig.preload.json tsconfig.renderer.json tsconfig.scripts.json",
+    "typecheck": "node ../../scripts/run-all.mjs \"pnpm run typecheck:deps\" \"pnpm --filter @difm/sheets run typecheck:types\" \"node ../../scripts/tsrs.mjs tsconfig.main.json tsconfig.web.json tsconfig.preload.json tsconfig.renderer.json tsconfig.scripts.json\"",
     "package": "pnpm run build && electron-builder",
-    "gates": "pnpm run typecheck && pnpm run build",
+    "gates": "node ../../scripts/run-all.mjs \"pnpm run typecheck\" \"pnpm run build\"",
     "prebuild:main": "pnpm --workspace-root run build:workspaces",
-    "pretypecheck": "pnpm --workspace-root run build:workspaces && pnpm --filter @difm/pdf run build && pnpm --filter @difm/mcp-oauth run build && pnpm --filter @difm/memory run build && pnpm --filter @difm/sheets run typecheck:types && pnpm --filter @difm/sheets run build && pnpm --filter @difm/scheduler run build"
+    "typecheck:deps": "pnpm --workspace-root run build:workspaces && pnpm --filter @difm/pdf run build && pnpm --filter @difm/mcp-oauth run build && pnpm --filter @difm/memory run build && pnpm --filter @difm/sheets run build && pnpm --filter @difm/scheduler run build"
   },
   "engines": {
     "node": ">=24"

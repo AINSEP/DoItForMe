@@ -1,5 +1,7 @@
 name: CI
 
+# Every check runs even after another one fails; the job still ends red. Put
+# `if: ${{ !cancelled() }}` on each check step, and never add it to a publish or release step.
 # CI waste rules 1-3 (AGENTS.md): pull_request runs skip drafts and start again at
 # ready_for_review; pushes run only on main, so a branch with a PR is never checked twice.
 on:
@@ -34,11 +36,13 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup-ci
       - name: Run gates
+        if: ${{ !cancelled() }}
         run: pnpm run gates
         env:
           # New app-local exceptions need the owner's label; re-run the job after adding it.
           APP_LOCAL_APPROVED: ${{ contains(github.event.pull_request.labels.*.name, 'app-local-approved') }}
       - name: Run guard fixtures
+        if: ${{ !cancelled() }}
         run: pnpm run guards:fixtures
 
   tool-coverage:
@@ -54,6 +58,7 @@ jobs:
       - name: Install the pinned Playwright Chromium
         run: pnpm exec playwright-core install chromium
       - name: Run tool coverage
+        if: ${{ !cancelled() }}
         run: xvfb-run -a pnpm run tool-coverage
       - name: Upload tool coverage diagnostics
         if: ${{ always() }}
@@ -81,4 +86,5 @@ jobs:
       - name: Install FFmpeg for the slide artwork regression
         run: sudo apt-get install -y --no-install-recommends ffmpeg
       - name: Run the full test suite
+        if: ${{ !cancelled() }}
         run: pnpm test
