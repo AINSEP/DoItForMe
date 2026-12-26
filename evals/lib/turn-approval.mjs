@@ -53,10 +53,16 @@ async function receiptArrives(state, pending) {
   if (!state.hasReceipt) return false;
   const pause = state.sleep ?? delay;
   for (let poll = 0; poll < 8; poll++) {
-    if (await state.hasReceipt({ ...pending, kind: state.kind })) return true;
+    if (await state.hasReceipt({ ...pending, kind: pending.kind ?? state.kind })) return true;
     await pause(250);
   }
-  return Boolean(await state.hasReceipt({ ...pending, kind: state.kind }));
+  return Boolean(await state.hasReceipt({ ...pending, kind: pending.kind ?? state.kind }));
+}
+
+async function stillPending(state, pending) {
+  const first = await state.readPending();
+  return Boolean(first && (first.waiting ?? [first]).some(({ cardId, conversationId }) =>
+    cardId === pending.cardId && conversationId === pending.conversationId));
 }
 
 const unresponsive = (cause) => new Error('The approval control did not respond to the click.', { cause });
@@ -67,7 +73,7 @@ export async function clickDecision(state, pending, control, fallback) {
     return 'button';
   } catch (error) {
     // If the click already reached the app, let its persisted receipt prove the decision.
-    if ((await state.readPending())?.cardId !== pending.cardId) {
+    if (!await stillPending(state, pending)) {
       if (await receiptArrives(state, pending)) return 'receipt';
       throw unresponsive(error);
     }
@@ -86,8 +92,7 @@ async function answerCard(state, pending, { card, control, surfaces }, elapsed) 
     throw new Error(`No usable decision control on ${card?.title ?? 'the pending approval card'}. Approval surfaces and button labels: ${JSON.stringify(surfaces)}`);
   }
   await beforeDecision(state);
-  const latest = await state.readPending();
-  if (!latest || !(latest.waiting ?? [latest]).some(({ cardId }) => cardId === pending.cardId)) return;
+  if (!await stillPending(state, pending)) return;
   await recordDecision(state, pending, card, clickable && control, fallback);
 }
 
@@ -198,8 +203,12 @@ export async function pollApproval(state) {
 
 /** Refuse to grade downstream effects when a required decision was never saved. */
 export async function finishApprovals(state) {
-  if (state.autoApprove === false || state.interrupted) return;
-  for (const { title, answered } of state.cards?.values() ?? []) {
+  if ((state.autoApprove === false && !state.controlled) || state.interrupted) return;
+  const answeredByScript = state.controlled
+    ? state.approvals.slice(state.approvalStart).filter(({ cardId }) => cardId).map((answered) => ({ title: undefined, answered }))
+    : [];
+  const cards = state.cards?.values() ?? answeredByScript;
+  for (const { title, answered } of cards) {
     if (!answered || (state.hasReceipt && !await receiptArrives(state, answered))) {
       const label = title ? ` “${safeDiagnostic(title, 80)}”` : '';
       throw new Error(`Approval harness did not record a decision for the pending card${label}.`);

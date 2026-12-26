@@ -193,7 +193,7 @@ export async function choiceCardVisible(page) {
 function approvalState(options) {
   const { page, autoApprove } = options;
   const deny = autoApprove === 'deny';
-  return { ...options, idle: 0, sawBusy: false, bridge, confirmAppDialog, decision: deny ? 'cancel' : 'confirm', kind: deny ? 'denied' : 'approved',
+  return { ...options, idle: 0, sawBusy: false, approvalStart: options.approvals.length, bridge, confirmAppDialog, decision: deny ? 'cancel' : 'confirm', kind: deny ? 'denied' : 'approved',
     fillPassword: (input) => fillPassword(input).catch(fallback('fill password card', false)),
     buttons: () => findButtons({ page, pattern: deny ? DENY : APPROVE }),
     readPending: () => bridge({ page, call: 'chat.approvals.readPending', confirmDialogs: false }) };

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { JSDOM } from 'jsdom';
 import { cardAnswer, readPendingCard } from './approval-card.mjs';
+import { ainsepTurnControl } from './ainsep-approval.mjs';
 import { finishApprovals, pollApproval } from './turn-approval.mjs';
 
 // Playwright locator double for inert HTML. No browser, app host, or engine is needed.
@@ -144,4 +145,29 @@ test('an expired approval is a harness error before any decision can be sent', a
   state.readPending = async () => ({ ...pending, expired: true });
   await assert.rejects(pollApproval(state), /approval expired before the harness answered/u);
   assert.deepEqual(state.approvals, []);
+});
+
+test('AINSEP accepts changed headings but still requires the scripted destination and action', async (t) => {
+  const { page, document } = fixture(t, '<div data-approval-card="pending"><iframe></iframe></div>');
+  page.evaluate = async () => pending;
+  const frame = document.querySelector('iframe').contentDocument;
+  const origin = 'http://localhost:9000';
+  frame.body.innerHTML = `<section><h2>Review this request</h2><dl>
+    <dt>Destination</dt><dd>${origin}/elsewhere</dd><dt>Action</dt><dd>Submit fixture form</dd></dl>
+    <button data-mcpui-action="confirm">Proceed</button></section>`;
+  const approvals = [];
+  const control = ainsepTurnControl({ page, step: { browserApprovals: [
+    { decision: 'confirm', route: '/form', includes: ['fixture form'] },
+  ] }, approvals, since: 0, log() {}, browserFixture: { origin, companion: { duringTurn: () => false } } });
+  const clicks = [];
+  frame.querySelector('button').addEventListener('click', () => clicks.push('clicked'));
+  await assert.rejects(control.poll(), /did not match the scripted fixture/u);
+  assert.deepEqual(clicks, []);
+  frame.querySelector('dd').textContent = origin + '/form';
+  await control.poll();
+  control.finish();
+  assert.deepEqual(clicks, ['clicked']);
+  const state = { autoApprove: false, approvals, controlled: control, approvalStart: 0, sleep: async () => {},
+    hasReceipt: ({ kind }) => kind === 'denied' };
+  await assert.rejects(finishApprovals(state), /did not record a decision/u);
 });
