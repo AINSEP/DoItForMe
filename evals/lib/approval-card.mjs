@@ -78,5 +78,18 @@ export async function readPendingCard(page, cardId, decision) {
     const found = await readSurface({ surface: iframe.contentFrame().locator('body'), decision, diagnostic });
     if (found) return { ...found, surfaces };
   }
-  return { surfaces };
+  if (surfaces.length) return { surfaces };
+  return { ...await readFrameCard(page, decision, surfaces), surfaces };
+}
+
+// Some cards render inside the MCP UI sandbox frame with no parent host; take one only when it is the single live card.
+async function readFrameCard(page, decision, surfaces) {
+  const live = [];
+  for (const frame of page.frames().filter((item) => item !== page.mainFrame())) {
+    const diagnostic = { url: frame.url().startsWith('data:') ? 'data:<sandbox>' : frame.url(), labels: [], child: true };
+    const found = await readSurface({ surface: frame.locator('.mcpui-surface').first(), decision, diagnostic });
+    if (diagnostic.labels.length) surfaces.push(diagnostic);
+    if (found) live.push(found);
+  }
+  return live.length === 1 ? live[0] : {};
 }

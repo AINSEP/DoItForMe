@@ -173,5 +173,10 @@
     "file": "features/chat/src/react/ChatSkillFeedback.tsx",
     "from": "a compact “this reply worked” control for the composer footer. marking a run successful asks the assistant to look for a reusable skill; the result shows in the icon and its tooltip.",
     "to": "a compact “this reply worked” control beside that reply's copy button. marking a run successful asks the assistant to look for a reusable skill; the result shows in the icon and its tooltip."
+  },
+  {
+    "file": "features/extensions/src/adapters/playwright.ts",
+    "from": "playwright-core loads on first use, not at startup. require keeps builtinchromiumpath synchronous.",
+    "to": "playwright-core loads on first browser launch, not at startup or while choosing the browser for a turn."
   }
 ]

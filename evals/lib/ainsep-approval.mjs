@@ -4,6 +4,10 @@ import { fixtureURL } from './ainsep-mcp.mjs';
 import { unexpectedApproval } from './attempt-errors.mjs';
 import { safeDiagnostic } from './redact.mjs';
 
+// Keep the AINSEP-specific decision adapter here so shared eval card handling can replace it.
+// A trusted click on the *identified* pending card goes through chat.approvals.recordDecision
+// with the exchange ID from that card. Never guess an ID or click a generic Confirm button.
+
 // AINSEP verifies the exact fixture destination and action before clicking a tagged decision.
 async function answerAinsepApproval({ page, browserFixture, expected, beforeApproval, pending }) {
   const { card: details, control: button } = await readPendingCard(page, pending.cardId, expected.decision);
