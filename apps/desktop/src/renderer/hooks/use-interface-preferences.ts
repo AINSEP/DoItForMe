@@ -7,7 +7,9 @@ import { useThemePreference } from '@jini-ai/ui/app-shell';
 import { defaultInterfaceFont, displaySettings, type AppDataBridge, type DisplaySettings, type DisplayUpdates } from '../../contracts/app-data.ts';
 import type { SidebarRequest, SidebarSection } from '../../contracts/sidebar.ts';
 import { applyFont } from '../appearance.ts';
-import { sidebarRequestFor } from '@difm/contracts';
+import { cliAccessKeys, sidebarRequestFor, type CliAccessKey } from '@difm/contracts';
+import { fillNativePermissions } from '@jini-ai/agent-runtime/native-permissions';
+import { LOCAL_HOST_DEFAULT_PERMISSIONS } from '@jini-ai/agent-runtime/native-tool-policy';
 import { readLegacySidebar } from '../nav/sidebar-preferences.ts';
 import { folderTreeWidth } from '../../contracts/file-layout.ts';
 import { connectExamplesShown, loadExamplesShown } from '../examples/examples-state.ts';
@@ -111,7 +113,9 @@ function chatSwitchPorts({ bridge, display, saving, error, save }: {
   return {
     stopOnExit: { on: display.stopOnExit, busy: saving === 'stopOnExit', error,
       onChange: ({ on }: { on: boolean }) => save({ stopOnExit: on }) },
-    cliAccess: { access: display.cliAccess, busy: saving === 'cliAccess', error,
+    // The dialog shows Jini's local-app default under the saved switches, as a typed turn applies them.
+    cliAccess: { access: fillNativePermissions({ capabilityKeys: cliAccessKeys, enabled: LOCAL_HOST_DEFAULT_PERMISSIONS.enabled,
+      capabilities: display.cliAccess as Record<CliAccessKey, boolean> | undefined }).capabilities, busy: saving === 'cliAccess', error,
       onChange: (cliAccess: NonNullable<DisplaySettings['cliAccess']>) => save({ cliAccess }) },
   };
 }

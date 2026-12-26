@@ -9,10 +9,10 @@ import { ChatBehaviorSettings } from '../react/ChatBehaviorSettings.js';
 async function switchCliAccess(host: Element, asked: CliAccess[]) {
   const switches = () => [...host.querySelectorAll<HTMLInputElement>('[role="switch"]')];
   const checked = () => switches().map((input) => input.checked);
-  // Off to begin with: the master switch and one row per capability, all editable.
+  // The host hands in every switch as it applies; none here is on. All are editable.
   assert.deepEqual(checked(), Array(cliAccessKeys.length + 1).fill(false));
   assert.equal(switches().some((input) => input.disabled), false);
-  assert.match(host.textContent ?? '', /Commands and file changes run here without an approval card\./u);
+  assert.match(host.textContent ?? '', /Commands and file changes run without an approval card\./u);
   await act(async () => switches()[0]!.click());
   assert.deepEqual(asked.at(-1), Object.fromEntries(cliAccessKeys.map((key) => [key, true])));
   assert.deepEqual(checked(), Array(cliAccessKeys.length + 1).fill(true));

@@ -1,6 +1,8 @@
 import { backgroundBrowserAccess } from './background-browser.ts';
 import { COMMAND_SURFACE_GUIDANCE } from '@jini-ai/mcp';
-import { claudeChromeRunOptions, type CliAccess, type EvalBrowser, type PhoneScope, type RunWorkspaceState } from '@difm/contracts';
+import { fillNativePermissions } from '@jini-ai/agent-runtime/native-permissions';
+import { LOCAL_HOST_DEFAULT_PERMISSIONS } from '@jini-ai/agent-runtime/native-tool-policy';
+import { claudeChromeRunOptions, cliAccessKeys, hasCliAccess, type CliAccess, type CliAccessKey, type EvalBrowser, type PhoneScope, type RunWorkspaceState } from '@difm/contracts';
 import { browserRunGuidance, selectBrowserControl, type BrowserAvailability } from './desktop-browser-policy.ts';
 import { chatEngineOptions, openCodeRunOptions, scopedToolsAvailable, usesScopedChatMcp } from '@difm/chat';
 export { desktopToolProfile, backgroundToolProfile, usesScopedChatMcp } from '@difm/chat';
@@ -182,7 +184,23 @@ function chatTurnContext(scope: DesktopRunScope | null, scopedMcp: boolean, rout
 }
 
 /** Full CLI access reaches only a turn the person typed. Read for each turn, so a change applies to the next one. */
-const typedCliAccess = (scope: DesktopRunScope | null | undefined, saved: ChatPlanPorts['cliAccess']) => scope?.typedByPerson && !isTextScope(scope) ? saved?.() : undefined;
+const typedCliAccess = (scope: DesktopRunScope | null | undefined, saved: ChatPlanPorts['cliAccess']) =>
+  // A switch nobody has changed takes Jini's local-app default.
+  saved && scope?.typedByPerson && !isTextScope(scope) && !scope.task ? fillNativePermissions({ capabilityKeys: cliAccessKeys,
+    enabled: LOCAL_HOST_DEFAULT_PERMISSIONS.enabled, capabilities: saved() as Record<CliAccessKey, boolean> | undefined }).capabilities : undefined;
+
+/** A known run that holds none of the person's CLI access. An unknown run is not restricted, so it must ask. */
+export const isRestrictedRun = (scope: DesktopRunScope | null | undefined, saved: ChatPlanPorts['cliAccess']) =>
+  Boolean(scope) && !hasCliAccess(typedCliAccess(scope, saved));
+
+/** Turns with the login-environment switch on get the login shell's variables, not only its PATH. */
+async function withLoginEnv(planned: TurnPlan, readLoginEnv: (() => Promise<Record<string, string>>) | undefined): Promise<TurnPlan> {
+  const options = planned.runOptions;
+  if (!readLoginEnv || !options?.cliParity || !options.nativeCapabilities?.loginEnvironment) return planned;
+  // A broken shell profile must not stop the chat; the turn keeps the PATH it already has.
+  const login = await readLoginEnv().catch((error: unknown) => { console.warn('Could not read the login environment:', error instanceof Error ? error.message : 'unknown error'); return {}; });
+  return { ...planned, runOptions: { ...options, credentialEnv: { ...options.credentialEnv, ...login } } };
+}
 
 function bindChatPlan({ toolIds, pluginGuidance, skillInventory, evalBrowser, routing, cliAccess }: ChatPlanPorts & { skillInventory: () => string }) {
   const toolNames = createToolNameMap({ toolIds });
@@ -312,7 +330,7 @@ function assertEvalEngine(evalBrowser: EvalBrowser | undefined, agentId: string,
   if (evalBrowser?.ainsep && agentId === 'antigravity') throw new Error('AINSEP fixture runs require Claude Code or Codex. Gemini cannot enforce per-run browser isolation.');
 }
 
-export function bindDesktopTurnPolicy({ routing, readPath, taskTurnPlan, toolIds = [renderUiToolId], isPdfShared, pluginGuidance = () => '', skillInventory = () => '', memoryDigest = () => '', allowExternalWrites = () => true, skillInstructions, agentPluginGuidance, evalBrowser, browserAvailability, cliAccess }: {
+export function bindDesktopTurnPolicy({ routing, readPath, taskTurnPlan, toolIds = [renderUiToolId], isPdfShared, pluginGuidance = () => '', skillInventory = () => '', memoryDigest = () => '', allowExternalWrites = () => true, skillInstructions, agentPluginGuidance, evalBrowser, browserAvailability, cliAccess, readLoginEnv }: {
   routing: TurnGuidance; readPath: () => string | undefined; taskTurnPlan: TaskTurnPlanner; toolIds?: readonly string[]; agentPluginGuidance?: AgentPluginGuidance;
   isPdfShared?: (input: { id: string }) => boolean;
   skillInventory?: () => string;
@@ -323,6 +341,7 @@ export function bindDesktopTurnPolicy({ routing, readPath, taskTurnPlan, toolIds
   skillInstructions?: SkillInstructions;
   /** The person's saved Full CLI access switches. */
   cliAccess?: () => CliAccess | undefined;
+  readLoginEnv?: () => Promise<Record<string, string>>;
 }): TurnPolicy {
   const chatPlan = bindChatPlan({ toolIds, pluginGuidance, skillInventory, evalBrowser, routing, cliAccess });
   return {
@@ -351,7 +370,7 @@ export function bindDesktopTurnPolicy({ routing, readPath, taskTurnPlan, toolIds
       // Jini plans before it prepares the run's catalog. Both receive this same scope.
       if (scope?.browserChat && !evalBrowser) scope.browserControl = await selectBrowserControl(input.agentId, scope.libraryChatId, browserAvailability);
       const plan = addMemory({ plan: chatPlan({ input, workDir, scope, path }), scope, prompt: input.prompt, memoryDigest });
-      return withAgentPlugins({ planned: withSelectedSkill(plan, { scope, agentId: input.agentId, runId }, skillInstructions), scope, agentId: input.agentId }, agentPluginGuidance);
+      return withLoginEnv(await withAgentPlugins({ planned: withSelectedSkill(plan, { scope, agentId: input.agentId, runId }, skillInstructions), scope, agentId: input.agentId }, agentPluginGuidance), readLoginEnv);
     },
   };
 }

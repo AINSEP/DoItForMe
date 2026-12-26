@@ -6,7 +6,7 @@ import { chatSettingsLabel } from '../core/chat-settings-i18n.js';
 import type { HistoryUi } from './PastChats.js';
 import '@jini-ai/chat/react/styles/chat-settings.css';
 
-/** The saved Full CLI access switches. An absent switch is off. */
+/** The Full CLI access switches as they apply now; the host fills in the ones nobody has changed. */
 export type ChatCliAccessPort = { access?: CliAccess; busy?: boolean; error?: string | null; onChange: (updates: CliAccess) => void };
 
 /** Jini's permission list over those switches: the master switch sets all of them, a row sets its own. */

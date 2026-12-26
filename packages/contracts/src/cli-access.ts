@@ -1,24 +1,23 @@
 import type { NativeCapabilities } from '@jini-ai/core/contracts/agents';
 
-/**
- * The CLI's own tools that a person can switch on for the chat.
- * The person's own MCP servers are not offered: their calls would skip the app's approval cards.
- */
-export const cliAccessKeys = ['shell', 'fileWrite', 'web', 'subagents', 'workflows', 'userSettings'] as const satisfies readonly (keyof NativeCapabilities)[];
+/** Jini's native CLI capabilities, in the order the chat settings list them. */
+export const cliAccessKeys = ['shell', 'fileWrite', 'userMcp', 'subagents', 'userSettings', 'web', 'workflows', 'loginEnvironment'] as const satisfies readonly (keyof NativeCapabilities)[];
 export type CliAccessKey = (typeof cliAccessKeys)[number];
-/** Unset is off: nothing is granted until the person turns it on. */
+/** Only the switches the person has changed. An unset one takes Jini's local-app default, which is on. */
 export type CliAccess = Partial<Record<CliAccessKey, boolean | undefined>>;
 
 export const cliAccessRows: readonly { key: CliAccessKey; label: string; description: string }[] = [
-  { key: 'shell', label: 'Bash/shell', description: 'Run terminal commands such as git, npm or scripts.' },
-  { key: 'fileWrite', label: 'File edit/write', description: 'Create and edit files with the CLI’s file tools.' },
-  { key: 'web', label: 'Web fetch', description: 'Open web addresses with the CLI’s web fetch. Web search stays on either way.' },
-  { key: 'subagents', label: 'Subagents/Task', description: 'Hand parts of a task to other agents. Stays off while the assistant controls Chrome through Claude.' },
-  { key: 'workflows', label: 'Workflows', description: 'Use scheduled tasks, worktrees and remote workflows.' },
-  { key: 'userSettings', label: 'Your skills and settings', description: 'Load your own CLI skills, settings, hooks and plugins.' },
+  { key: 'shell', label: 'Shell', description: 'Run native commands.' },
+  { key: 'fileWrite', label: 'File edits', description: 'Create and edit files directly.' },
+  { key: 'userMcp', label: 'Personal MCP servers', description: 'Use the CLI’s configured MCP tools.' },
+  { key: 'subagents', label: 'Subagents', description: 'Delegate work on engines that support it.' },
+  { key: 'userSettings', label: 'Personal settings', description: 'Load the CLI’s own settings.' },
+  { key: 'web', label: 'Web tools', description: 'Use the engine’s native web tools.' },
+  { key: 'workflows', label: 'Workflows', description: 'Use the CLI’s native workflows.' },
+  { key: 'loginEnvironment', label: 'Login environment', description: 'Use the local CLI environment.' },
 ];
 
-/** What a person must know before turning any of it on. */
-export const cliAccessNote = 'Applies to Claude Code and Codex, and only to messages you type here. With any switch on, the CLI can read files on this computer. Commands and file changes run here without an approval card.';
+/** What a person must know about what is on. */
+export const cliAccessNote = 'Applies to Claude Code and Codex, and only to messages you type here. With any switch on, the CLI can read files on this computer. Commands and file changes run without an approval card. Deleting files, and sending, posting or spending through your personal MCP servers, still ask first.';
 
 export const hasCliAccess = (access: CliAccess | undefined): access is CliAccess => cliAccessKeys.some((key) => access?.[key] === true);

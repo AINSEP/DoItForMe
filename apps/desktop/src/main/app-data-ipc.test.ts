@@ -49,7 +49,7 @@ test('the assistant is offered stop on exit without multiple-agent settings', (c
   assert.doesNotMatch(command?.description ?? '', /multiple ?agents/iu);
 });
 
-test('full CLI access starts off, and saving one switch leaves the others alone', async (context) => {
+test('no CLI switch is saved until someone changes one, and saving one leaves the others alone', async (context) => {
   const { open } = settingsStore(context);
   const read = () => open().invoke('settings.get', {}, userCall()) as Promise<{ cliAccess?: object }>;
   assert.equal((await read()).cliAccess, undefined);
@@ -71,9 +71,9 @@ test('the assistant cannot change CLI access unless the person approves, and und
   answer = true;
   await registry.invoke('settings.set', { cliAccess: { shell: true } }, agent);
   assert.equal(asked.length, 2);
-  assert.match(asked[1] ?? '', /Turn on: Bash\/shell\..*without an approval card/u);
+  assert.match(asked[1] ?? '', /Turn on: Shell\..*without an approval card/u);
   await registry.undo(agent).catch(() => {});
   assert.deepEqual((await read()).cliAccess, { shell: true });
   await registry.invoke('settings.set', { cliAccess: { shell: false }, aiErrorDetails: true }, agent);
-  assert.match(asked.at(-1) ?? '', /Turn off: Bash\/shell\..*"Allow access"/u);
+  assert.match(asked.at(-1) ?? '', /Turn off: Shell\..*"Allow access"/u);
 });

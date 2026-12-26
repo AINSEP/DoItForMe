@@ -46,7 +46,7 @@ function grantedRunOptions(access: CliAccess, chromeIntegration: boolean) {
   return { permissionMode: 'bypass' as const, nativeToolAccess: true, cliParity: true, nativeCapabilities: {
     shell: on('shell'), fileWrite: on('fileWrite'), workflows: on('workflows'), userSettings: on('userSettings'),
     // Search is on in every chat; the web row adds fetching.
-    web: true, userMcp: false,
+    web: true, userMcp: on('userMcp'), loginEnvironment: on('loginEnvironment'),
     // Browser tools inside the CLI ask for approval only because the instructions say so; a subagent may not get them.
     subagents: on('subagents') && !chromeIntegration,
   } };

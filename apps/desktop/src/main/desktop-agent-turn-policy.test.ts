@@ -2,8 +2,8 @@ import { collectTurnGuidance } from './composition/turn-guidance.ts';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { askChoiceToolId } from '@difm/contracts';
-import { bindDesktopTurnPolicy, type DesktopRunScope } from './desktop-agent-turn-policy.ts';
+import { askChoiceToolId, cliAccessKeys, type CliAccess } from '@difm/contracts';
+import { bindDesktopTurnPolicy, isRestrictedRun, type DesktopRunScope } from './desktop-agent-turn-policy.ts';
 
 test('fresh and resumed desktop turns retain Trash and choice-card guidance', async () => {
   const policy = bindDesktopTurnPolicy({ routing: collectTurnGuidance(), readPath: () => undefined, taskTurnPlan: () => { throw new Error('Not a task runner turn'); }, toolIds: [askChoiceToolId] });
@@ -106,14 +106,24 @@ test('eval host admission rejects unsupported engines before path setup', async 
   await assert.doesNotReject(async () => withoutAinsep.plan({ ...args, input: { agentId: 'antigravity', prompt: 'Open the page.' }, scope }));
 });
 
+function assertNoCliAccess(options: { permissionMode?: unknown; nativeToolAccess?: unknown; credentialEnv?: Record<string, unknown> } | undefined, restricted: boolean) {
+  assert.deepEqual([options?.permissionMode, options?.nativeToolAccess, options?.credentialEnv?.LOGIN_ONLY, restricted], ['restricted', false, undefined, true]);
+}
+
 test('full CLI access reaches a message the person typed, and no scheduled, messaging, phone or unmarked run', async () => {
-  let saved: { shell: boolean } | undefined = { shell: true };
-  const policy = bindDesktopTurnPolicy({ routing: collectTurnGuidance(), readPath: () => undefined, taskTurnPlan: () => { throw new Error('Not a task runner turn'); }, cliAccess: () => saved });
-  const options = async (scope: DesktopRunScope) => (await policy.plan({ input: { agentId: 'claude', prompt: 'List the files.' }, signals: null, workDir: '/tmp', runId: 'run', scope: policy.snapshotScope({ scope }) })).runOptions;
+  let saved: CliAccess = {};
+  const policy = bindDesktopTurnPolicy({ routing: collectTurnGuidance(), readPath: () => undefined, taskTurnPlan: () => { throw new Error('Not a task runner turn'); }, cliAccess: () => saved,
+    readLoginEnv: async () => ({ LOGIN_ONLY: 'yes' }) });
+  const planned = (scope: DesktopRunScope) => policy.plan({ input: { agentId: 'claude', prompt: 'List the files.' }, signals: null, workDir: '/tmp', runId: 'run', scope: policy.snapshotScope({ scope }) });
   const chat: DesktopRunScope = { externalWritesAllowed: false, toolProfile: 'full', libraryChatId: 'chat' };
   const typed: DesktopRunScope = { ...chat, typedByPerson: true };
-  assert.equal((await options(typed))?.permissionMode, 'bypass');
-  assert.equal((await options(typed))?.nativeToolAccess, true);
+  // Nothing saved: Jini's local-app default is every switch on.
+  const open = await planned(typed);
+  assert.equal(open.runOptions?.permissionMode, 'bypass');
+  assert.equal(open.runOptions?.nativeToolAccess, true);
+  assert.equal(open.runOptions?.nativeCapabilities?.userMcp, true);
+  assert.equal(open.runOptions?.credentialEnv?.LOGIN_ONLY, 'yes');
+  assert.equal(isRestrictedRun(typed, () => saved), false);
   const unattended: DesktopRunScope[] = [chat,
     { ...chat, scheduled: true },
     { ...chat, channelMessage: {} as DesktopRunScope['channelMessage'] },
@@ -121,10 +131,8 @@ test('full CLI access reaches a message the person typed, and no scheduled, mess
     // A run no one is watching stays restricted even if the typed mark reached it.
     { ...typed, scheduled: true },
   ];
-  for (const scope of unattended) {
-    assert.equal((await options(scope))?.permissionMode, 'restricted');
-    assert.equal((await options(scope))?.nativeToolAccess, false);
-  }
-  saved = undefined;
-  assert.equal((await options(typed))?.permissionMode, 'restricted');
+  for (const scope of unattended) assertNoCliAccess((await planned(scope)).runOptions, isRestrictedRun(scope, () => saved));
+  saved = Object.fromEntries(cliAccessKeys.map((key) => [key, false]));
+  assert.equal((await planned(typed)).runOptions?.permissionMode, 'restricted');
+  assert.equal(isRestrictedRun(typed, () => saved), true);
 });

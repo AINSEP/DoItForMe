@@ -9,7 +9,7 @@ export const interfaceFont = z.enum(['inter', 'geist']);
 export type InterfaceFont = z.infer<typeof interfaceFont>;
 export const defaultInterfaceFont: InterfaceFont = 'inter';
 
-/** Full CLI access for messages the person types; unset is off. */
+/** Full CLI access for messages the person types; an unset switch is on. */
 export const cliAccessSettings = z.object(Object.fromEntries(cliAccessKeys.map((key) => [key, z.boolean().optional()])) as Record<CliAccessKey, z.ZodOptional<z.ZodBoolean>>).strict();
 
 export const displaySettings = z.object({

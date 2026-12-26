@@ -98,8 +98,11 @@ function bindDesktopRuntime({ runtime, readEnv, bindings, usesScopedChatMcp, man
   };
 }
 
+const readLoginShell = ({ baseEnv, readLogin }: { baseEnv: NodeJS.ProcessEnv; readLogin: ReadLogin }) =>
+  readLogin({ baseEnv, excludedPrefixes: ['DIFM_', 'JINI_'], excludedKeys: ['DATABASE_URL'], excludedSuffixes: ['_ROOT_KEY'] });
+
 async function readAgentEnv({ baseEnv, readLogin }: { baseEnv: NodeJS.ProcessEnv; readLogin: ReadLogin }): Promise<NodeJS.ProcessEnv> {
-  const login = await readLogin({ baseEnv, excludedPrefixes: ['DIFM_', 'JINI_'], excludedKeys: ['DATABASE_URL'] });
+  const login = await readLoginShell({ baseEnv, readLogin });
   // Import PATH from the shell without inheriting credentials or other settings from it.
   const baseEntries = Object.entries(baseEnv);
   const isPath = ([key]: [string, string | undefined]) => key.toUpperCase() === 'PATH';
@@ -157,6 +160,8 @@ export interface DesktopAgentRuntime {
   execution: ReturnType<typeof bindDesktopExecution>;
   geminiTools?: GeminiTools;
   readPath: () => string | undefined;
+  /** The login shell's environment, for turns that may use it; nothing named for the app or the host comes with it. */
+  readLoginEnv: () => Promise<Record<string, string>>;
   isAgentInstalled: (input: { id: string }) => boolean;
 }
 
@@ -181,6 +186,8 @@ export async function createDesktopAgentRuntime({ baseEnv, bundledDir, userData,
     hostEnv, bindings, scanAgents, setupEngines, dispose: () => runtime.dispose({}),
     execution, geminiTools: adapters?.geminiTools,
     readPath: () => readEnv().PATH,
+    readLoginEnv: async () => Object.fromEntries(Object.entries(await readLoginShell({ baseEnv, readLogin }))
+      .filter((entry): entry is [string, string] => entry[1] !== undefined)),
     isAgentInstalled: ({ id }: { id: string }) => {
       const def = bindings.defs.get({ id });
       return def !== null && Boolean(bindings.launch.resolve({ def }).launchPath);

@@ -26,12 +26,12 @@ test('with every switch off, a typed turn is planned exactly like any other turn
   }
 });
 
-test('the switches give claude and codex their own tools, without personal MCP servers', () => {
+test('every switch on gives claude and codex their own tools, personal MCP servers and the login environment', () => {
   for (const agentId of ['claude', 'codex']) {
     const run = typed(agentId, allOn);
     assert.equal(run.permissionMode, 'bypass', agentId);
     assert.equal(run.nativeToolAccess, true, agentId);
-    assert.deepEqual(run.nativeCapabilities, { shell: true, fileWrite: true, web: true, subagents: true, workflows: true, userSettings: true, userMcp: false }, agentId);
+    assert.deepEqual(run.nativeCapabilities, allOn, agentId);
   }
 });
 
@@ -43,6 +43,13 @@ test('a switch left off stays off, and Claude keeps the tools that would get rou
   const open = typed('claude', { shell: true, web: true });
   for (const tool of ['WebFetch', 'Monitor', 'PowerShell', 'REPL']) assert.equal(open.disallowedTools?.includes(tool), false, tool);
   assert.ok(open.disallowedTools?.includes('Artifact'));
+});
+
+test('personal MCP servers and the login environment follow their own switches', () => {
+  const run = typed('claude', { shell: true });
+  assert.equal(run.nativeCapabilities?.userMcp, false);
+  assert.equal(run.nativeCapabilities?.loginEnvironment, false);
+  assert.equal(typed('codex', { userMcp: true }).nativeCapabilities?.userMcp, true);
 });
 
 test('subagents stay off while Claude controls Chrome', () => {

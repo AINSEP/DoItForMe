@@ -85,5 +85,7 @@ export function registerAgentRuntimeFixture(createDesktopAgentRuntime: RuntimeFi
     assert.equal(runtime.bindings.launch.resolve({ def }).launchPath, cli);
     await runtime.scanAgents({ rescan: false });
     assert.equal(loginReads, 2);
+    // The host never holds the shell's key; a turn with the login-environment switch on is handed it.
+    assert.equal((await runtime.readLoginEnv())['ANTHROPIC_API_KEY'], 'shell-only');
   });
 }
