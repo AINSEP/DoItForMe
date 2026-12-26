@@ -1,5 +1,4 @@
 import type { ActiveChatApproval, ApprovalProposal } from '@difm/contracts';
-import type { PersonalToolApprovalPort } from '@jini-ai/core';
 import type { DeleteApprovalPort, DeleteApprovalProposal } from '@jini-ai/core/contracts/agents/live-chat-session';
 import { defaultFederationMessages } from '@jini-ai/mcp/federation';
 import { createPersonalToolApprovalGate, type FederatedConfirmationContext, type FederatedConfirmationSpec } from '@jini-ai/mcp/federation/approvals';
@@ -25,13 +24,14 @@ function deleteCard(proposal: DeleteApprovalProposal, signal: AbortSignal): Appr
 export function createCliApprovals({ ask, restricted }: { ask: ActiveChatApproval; restricted: (runId: string) => boolean }) {
   // No card to show means no.
   const show = async (runId: string, proposal: ApprovalProposal) => !restricted(runId) && (await ask(proposal, runId) ?? false);
-  const gate = createPersonalToolApprovalGate<CardContext, null>({
+  // Jini's own gate is the port; the app only says how its card is shown.
+  const personalToolApproval = createPersonalToolApprovalGate<CardContext, null>({
     messages: defaultFederationMessages, fingerprintDomain: 'difm-cli-tools', errorCode: 'CLI_TOOL_REFUSED', surfaceExchanges: null,
     contextFor: ({ call, context }) => ({ principal: { id: context.principalId }, run: { id: context.turnId }, input: call.input, signal: context.signal }),
     humanConfirm: { ask: async ({ context, spec }) => await show(context.run.id, toolCard(spec, context))
       ? { confirmed: true } : { confirmed: false, result: { message: 'The person did not approve this call.' } } },
   });
-  const personalToolApproval: PersonalToolApprovalPort = { approve: (call, context) => gate.approve(call, context) };
+  // Jini has the contract for delete approval and no card for it yet, so this is the thin connection.
   const nativeDeleteApproval: DeleteApprovalPort = {
     requestApproval: async (proposal, { turnId, signal }) => ({ approved: await show(turnId, deleteCard(proposal, signal)) }),
   };
