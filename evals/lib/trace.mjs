@@ -46,12 +46,47 @@ const categories = {
   d: ['Missing page context', 'Expose the record ID, selection or latest revision in the context snapshot.'],
   e: ['Guidance gap', 'Document the workflow decision or record relationship in the relevant page reference.'],
   f: ['Engine or harness problem', 'Inspect the renderer, engine and bridge timeline and correct the failing integration.'],
+  g: ['Approval unanswered or expired', 'Check the card and its saved decision before evaluating the dependent action.'],
 };
+
+const unansweredApproval = /approval(?: card)? (?:was never answered|expired(?:[.!]| before))|approval harness did not record a decision/i;
+const ambiguousApproval = /approval was declined or expired/i;
+const waitingForDecision = (approval) => approval === 'pending' || approval === 'expired';
+
+function missingDecision({ tool, since = 0 }, { attempts, calls, approvals }) {
+  const attempt = attempts.findLast((row) => row.tool === tool && Date.parse(row.at) >= since);
+  if (waitingForDecision(attempt?.approval)) return attempt.approval === 'pending' ? 'approval was unanswered' : 'approval expired';
+  if (attempt?.approval && !['unknown', 'declined'].includes(attempt.approval)) return;
+  // Older traces recorded an ambiguous refusal and sometimes gave expiry the same state as a decline.
+  if (approvals.some(({ kind }) => kind === 'denied')) return;
+  const call = calls.findLast((row) => row.at >= since && [row.name, row.input?.command].includes(tool));
+  if (call?.error && matches(ambiguousApproval, call.result)) return 'no approval decision was recorded; the tool reported decline or expiry';
+}
+
+function outcomeGap(check, evidence, approvalEvidence) {
+  if (/check error/i.test(check.detail)) return gap('f', evidence);
+  const binding = check.approvalDependency;
+  const reason = binding && missingDecision(binding, approvalEvidence);
+  if (reason) return gap('g', `${evidence} The check depends on ${binding.tool}: ${reason}.`);
+  const code = /time|no-secret/.test(check.name + ' ' + check.detail) ? 'f' : 'e';
+  return gap(code, evidence);
+}
+
+export function outcomeGaps({ checks, attempts, calls, approvals, hasGaps, safe }) {
+  const gaps = [];
+  for (const check of checks) {
+    if (check.pass || (check.name === 'failed-tools' && (hasGaps || gaps.length))) continue;
+    const evidence = `Outcome check ${check.name}: ${safe(check.publicDetail ?? check.detail).slice(0, 300)}`;
+    gaps.push(outcomeGap(check, evidence, { attempts, calls, approvals }));
+  }
+  return gaps;
+}
 
 function classification(call) {
   const { name, input, result } = call;
   const text = packed(result);
-  if (/get_active_context|check_messages|broken pipe|ECONN|timed out|HTTP 404|approval was declined or expired|approval was declined, so nothing ran|approval expired before anyone answered|approval was not given/i.test(name + text)) return 'f';
+  if (unansweredApproval.test(text)) return 'g';
+  if (/get_active_context|check_messages|broken pipe|ECONN|timed out|HTTP 404|approval was declined or expired|approval was declined, so nothing ran|approval was not given/i.test(name + text)) return 'f';
   if (/read-only access to integrations/i.test(text)) return 'c';
   if (/no active |stale revision|page context|no current (?:page|record)/i.test(text)) return 'd';
   if (discovery.test(name + packed(input)) && noMatches.test(text)) return 'b';
@@ -177,17 +212,15 @@ export async function writeTrace({ directory, dataDir, since, engine, c, replies
   }
   const failedCalls = new Set(calls.filter(({ error }) => error).flatMap(({ name, input }) => [name, input?.command]).filter(Boolean));
   for (const { tool, source, outcome, approval } of attempts) {
-    if (['failed', 'invalid', 'partial-failure', 'unknown'].includes(outcome) && !failedCalls.has(tool)) {
-      const code = approval === 'pending' || approval === 'expired' || source === 'native' ? 'f' : outcome === 'invalid' ? 'c' : 'e';
+    if (waitingForDecision(approval)) {
+      gaps.push(gap('g', `Activity recorded ${tool} with ${approval === 'pending' ? 'an unanswered approval' : 'an expired approval'}.`));
+    } else if (['failed', 'invalid', 'partial-failure', 'unknown'].includes(outcome) && !failedCalls.has(tool)) {
+      const code = source === 'native' ? 'f' : outcome === 'invalid' ? 'c' : 'e';
       gaps.push(gap(code, `Activity recorded ${tool} as ${outcome} (${approval}). The engine did not expose a paired error for that command.`));
     }
   }
-  for (const check of checks.filter((item) => !item.pass)) {
-    if (check.name === 'failed-tools' && gaps.length) continue;
-    const code = /time|check error|no-secret/.test(check.name + ' ' + check.detail) ? 'f' : 'e';
-    gaps.push(gap(code, `Outcome check ${check.name}: ${safe(check.publicDetail ?? check.detail).slice(0, 300)}`));
-  }
-  if (error) gaps.push(gap('f', safe(error)));
+  gaps.push(...outcomeGaps({ checks, attempts, calls, approvals: drive?.approvals ?? [], hasGaps: gaps.length > 0, safe }));
+  if (error) gaps.push(gap(unansweredApproval.test(error) ? 'g' : 'f', safe(error)));
   if (!events.length) gaps.push(gap('f', 'No run events were captured. Check engine startup and the isolated eval host.'));
 
   const lines = [`# Trace · ${c.id} · ${engine}`, '', 'Times are elapsed from the first prompt. App-wire and CLI records may describe the same tool call.', '',
