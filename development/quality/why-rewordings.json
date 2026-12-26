@@ -178,5 +178,15 @@
     "file": "features/extensions/src/adapters/playwright.ts",
     "from": "playwright-core loads on first use, not at startup. require keeps builtinchromiumpath synchronous.",
     "to": "playwright-core loads on first browser launch, not at startup or while choosing the browser for a turn."
+  },
+  {
+    "file": "features/views-design/src/adapters/views/embedded-exports.ts",
+    "from": "jini's pdf writer converts these names to ones it has no font for, but draws each with the same face as its stand-in.",
+    "to": "jini's pdf writer resolves font names with spaces itself, including courier new and times new roman."
+  },
+  {
+    "file": "features/views-design/src/adapters/views/embedded-exports.ts",
+    "from": "writes each font name without quotes: jini's word writer takes the escaped quote itself as the font name.",
+    "to": "forward quoted font names intact so jini's word writer can resolve them."
   }
 ]
