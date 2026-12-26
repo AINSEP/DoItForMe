@@ -432,7 +432,7 @@ test('Import a reviewed page bundle as a saved page', ['page.previewImport', 'pa
     const review = await act('page.previewImport', { source });
     assert.equal(review.title, draft.spec.title);
     assert.equal(db("SELECT id FROM editable_views WHERE json_extract(draft, '$.spec.title')=?", [review.title]), undefined);
-    const page = await act('page.import', { token: review.token, choices: { collections: {}, references: {} } });
+    const page = await act('page.import', { reviewId: review.reviewId, choices: { collections: {}, references: {} } });
     assert.equal(storedPage(page.id).saved, 1);
     assert.deepEqual(storedPage(page.id).draft.spec, draft.spec);
   }));
