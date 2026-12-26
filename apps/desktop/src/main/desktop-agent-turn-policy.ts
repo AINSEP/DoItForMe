@@ -200,7 +200,10 @@ async function withLoginEnv(planned: TurnPlan, readLoginEnv: (() => Promise<Reco
   if (!readLoginEnv || !options?.cliParity || !options.nativeCapabilities?.loginEnvironment) return planned;
   // A broken shell profile must not stop the chat; the turn keeps the PATH it already has.
   const login = await readLoginEnv().catch((error: unknown) => { console.warn(catalogLoginEnvNotice); console.warn(redactError(error)); return {}; });
-  return { ...planned, runOptions: { ...options, credentialEnv: { ...options.credentialEnv, ...login } } };
+  // The run keeps its own PATH (Windows spells it Path): it is the one the app found this CLI on, so the
+  // shell's copy would start a different program than the one detected.
+  const added = Object.fromEntries(Object.entries(login).filter(([key]) => key.toUpperCase() !== 'PATH'));
+  return { ...planned, runOptions: { ...options, credentialEnv: { ...options.credentialEnv, ...added } } };
 }
 
 function bindChatPlan({ toolIds, pluginGuidance, skillInventory, evalBrowser, routing, cliAccess }: ChatPlanPorts & { skillInventory: () => string }) {

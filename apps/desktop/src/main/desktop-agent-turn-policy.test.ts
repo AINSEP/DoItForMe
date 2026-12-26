@@ -113,8 +113,8 @@ function assertNoCliAccess(options: { permissionMode?: unknown; nativeToolAccess
 
 test('full CLI access reaches a message the person typed, and no scheduled, messaging, phone or unmarked run', async () => {
   let saved: CliAccess = {};
-  const policy = bindDesktopTurnPolicy({ routing: collectTurnGuidance(), readPath: () => undefined, taskTurnPlan: () => { throw new Error('Not a task runner turn'); }, cliAccess: () => saved,
-    readLoginEnv: async () => ({ LOGIN_ONLY: 'yes' }) });
+  const policy = bindDesktopTurnPolicy({ routing: collectTurnGuidance(), readPath: () => '/app/bin', taskTurnPlan: () => { throw new Error('Not a task runner turn'); }, cliAccess: () => saved,
+    readLoginEnv: async () => ({ LOGIN_ONLY: 'yes', PATH: '/login/bin', Path: '/login/bin' }) });
   const planned = (scope: DesktopRunScope) => policy.plan({ input: { agentId: 'claude', prompt: 'List the files.' }, signals: null, workDir: '/tmp', runId: 'run', scope: policy.snapshotScope({ scope }) });
   const chat: DesktopRunScope = { externalWritesAllowed: false, toolProfile: 'full', libraryChatId: 'chat' };
   const typed: DesktopRunScope = { ...chat, typedByPerson: true };
@@ -124,6 +124,8 @@ test('full CLI access reaches a message the person typed, and no scheduled, mess
   assert.equal(open.runOptions?.nativeToolAccess, true);
   assert.equal(open.runOptions?.nativeCapabilities?.userMcp, true);
   assert.equal(open.runOptions?.credentialEnv?.LOGIN_ONLY, 'yes');
+  // The shell adds variables but not PATH: the CLI that starts is the one the app found.
+  assert.deepEqual([open.runOptions?.credentialEnv?.PATH, open.runOptions?.credentialEnv?.Path], ['/app/bin', undefined]);
   assert.equal(isRestrictedRun(typed, () => saved), false);
   const unattended: DesktopRunScope[] = [chat,
     { ...chat, scheduled: true },
