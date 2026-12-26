@@ -1,5 +1,5 @@
 import type { PluginCredentialCard } from '@jini-ai/core/contracts/credentials';
-import type { VaultDiagnostics } from '@difm/contracts';
+import { redactSecrets, type VaultDiagnostics } from '@difm/contracts';
 import type { ApiKeyProbe, KeyDeclaration, VaultMcpServer as Server } from '@difm/secrets-vault';
 import type { InstalledPackage } from '../../../contracts/plugins.ts';
 import { readAgentPackageServers, readPluginCredentials, type PluginServerRecord, type PluginPackages } from './extensions-adapters.ts';
@@ -89,6 +89,13 @@ const unreadPluginNotice = '[difm] Could not read what a plugin declares:';
 // Every credential listing reads each package again, so a broken one is recorded once until its read succeeds.
 const recorded = new WeakMap<PluginPackages, Set<string>>();
 
+function safeReadFailure(error: unknown) {
+  const message = error instanceof Error ? error.message : 'Unknown failure';
+  const path = (error as NodeJS.ErrnoException | null)?.path;
+  const withoutPath = path ? message.replaceAll(path, '[path]') : message;
+  return redactSecrets({ input: withoutPath }, { redactPii: true }).slice(0, 300);
+}
+
 async function readOr<T>({ packages, pluginId, operation, report, read, fallback }: {
   packages: PluginPackages; pluginId: string; operation: string; report: VaultDiagnostics; read: () => Promise<T>; fallback: T;
 }): Promise<T> {
@@ -103,7 +110,8 @@ async function readOr<T>({ packages, pluginId, operation, report, read, fallback
     if (!seen.has(key)) {
       seen.add(key);
       // The incident history has no plugin field; the id is a package name, not a credential.
-      console.warn(unreadPluginNotice, operation, pluginId);
+      const redacted = safeReadFailure(error);
+      console.warn(unreadPluginNotice, operation, pluginId, redacted);
       report({ operation, error });
     }
     return fallback;

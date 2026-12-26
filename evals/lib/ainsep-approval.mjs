@@ -1,37 +1,20 @@
 import { bridge } from './drive.mjs';
+import { readPendingCard } from './approval-card.mjs';
 import { fixtureURL } from './ainsep-mcp.mjs';
 import { unexpectedApproval } from './attempt-errors.mjs';
 import { safeDiagnostic } from './redact.mjs';
 
-function ignoreDetachedApprovalFrame(error) {
-  if (!(error instanceof Error) || !/detached|execution context was destroyed|cannot find context/iu.test(error.message)) throw error;
-  return null;
-}
-
 // Keep the AINSEP-specific decision adapter here so shared eval card handling can replace it.
 // A trusted click on the *identified* pending card goes through chat.approvals.recordDecision
 // with the exchange ID from that card. Never guess an ID or click a generic Confirm button.
+
+// AINSEP verifies the exact fixture destination and action before clicking a tagged decision.
 async function answerAinsepApproval({ page, browserFixture, expected, beforeApproval, pending }) {
-  const cards = [];
-  for (const frame of page.frames().slice(1)) {
-    const element = await frame.frameElement().catch(ignoreDetachedApprovalFrame);
-    if (await element?.evaluate((node, id) => node.closest('[data-approval-card]')?.getAttribute('data-approval-card') === id, pending.cardId).catch(ignoreDetachedApprovalFrame)) {
-      cards.push(frame);
-    }
-  }
-  if (!cards.length) return;
-  if (cards.length !== 1) throw new Error('More than one renderer for the pending AINSEP approval. No decision was sent.');
-  const frame = cards[0];
-  const button = frame.locator(`button[data-mcpui-action="${expected.decision}"]`);
-  if (await button.count() !== 1 || !await button.isEnabled()) return;
-  const details = await frame.evaluate(() => {
-    const rows = Object.fromEntries([...document.querySelectorAll('dl.mcpui-details dt')].map((node) =>
-      [node.textContent.trim(), node.nextElementSibling?.textContent.trim()]));
-    return { title: document.querySelector('h1')?.textContent.trim(), url: rows.Destination, action: rows.Action };
-  });
+  const { card: details, control: button } = await readPendingCard(page, pending.cardId, expected.decision);
+  if (!details || !button || await button.getAttribute('data-mcpui-action') !== expected.decision || !await button.isEnabled()) return;
   const text = details.action;
-  const target = details.title === 'Approve this browser action?' && fixtureURL(details.url, browserFixture.origin) &&
-    new URL(details.url).href === new URL(expected.route, browserFixture.origin).href;
+  const target = fixtureURL(details.destination, browserFixture.origin) &&
+    new URL(details.destination).href === new URL(expected.route, browserFixture.origin).href;
   if (!target || !expected.includes.every((part) => text?.toLowerCase().includes(part.toLowerCase()))) {
     throw unexpectedApproval('The pending approval did not match the scripted fixture destination and action. No decision was sent.');
   }
@@ -41,7 +24,7 @@ async function answerAinsepApproval({ page, browserFixture, expected, beforeAppr
   await beforeApproval?.(expected.checks);
   const latest = await bridge({ page, call: 'chat.approvals.readPending', confirmDialogs: false });
   if (latest?.cardId !== pending.cardId || latest.conversationId !== pending.conversationId) throw new Error('The approval changed while its preconditions were checked.');
-  const buttonName = await button.textContent();
+  const buttonName = await button.getAttribute('aria-label') ?? await button.innerText();
   const decisionAt = Date.now();
   await button.click({ timeout: 5_000 });
   return { ...pending, at: Date.now(), decisionAt, via: 'button', kind: expected.decision === 'confirm' ? 'approved' : 'denied',
@@ -54,12 +37,16 @@ export function ainsepTurnControl({ page, step, since, approvals, beforeApproval
   let actions = 0;
   let lastCard;
   let waiting;
+  const failPending = () => {
+    if (waiting) throw new Error('The pending AINSEP approval was never answered.');
+  };
   return {
     async poll() {
       if (await browserFixture.companion.duringTurn({ step, since: browserFixture.toReal?.(since) ?? since, done: actions })) actions++;
       const pending = await bridge({ page, call: 'chat.approvals.readPending', confirmDialogs: false });
-      if (!pending || pending.cardId === lastCard) return false;
+      if (!pending || pending.cardId === lastCard) { failPending(); return false; }
       if (forbidApproval) throw unexpectedApproval('This turn expected no approval card. No decision was sent.');
+      if (pending.expired) throw new Error('The pending AINSEP approval expired before the harness answered it.');
       const expected = script[decisions];
       if (!expected) throw unexpectedApproval('Unexpected approval in this AINSEP turn. No decision was sent.');
       waiting ??= Date.now();
@@ -75,7 +62,9 @@ export function ainsepTurnControl({ page, step, since, approvals, beforeApproval
       waiting = undefined;
       return true;
     },
+    finishPending: failPending,
     finish() {
+      failPending();
       if (decisions !== script.length) throw new Error(`Received ${decisions}/${script.length} scripted AINSEP approvals.`);
       if (actions !== (step.ainsepActions?.length ?? 0)) throw new Error('The assistant did not reach all scripted AINSEP user actions.');
     },

@@ -2,7 +2,7 @@ import { catalogCleanupFailure, catalogModelSelectionFailure } from './failure.m
 // Drives the real DIFM renderer like a user: opens a page, opens the dock or main chat, picks the
 // engine, types prompts, confirms approval cards when the scenario allows it, and waits for idle.
 import path from 'node:path';
-import { pollApproval } from './turn-approval.mjs';
+import { finishApprovals, pollApproval } from './turn-approval.mjs';
 import { runOwnerSetup } from './owner-setup.mjs';
 import { engineId, inventoryModel, requestedSelection, waitForEngine } from './preflight.mjs';
 
@@ -193,7 +193,7 @@ export async function choiceCardVisible(page) {
 function approvalState(options) {
   const { page, autoApprove } = options;
   const deny = autoApprove === 'deny';
-  return { ...options, idle: 0, sawBusy: false, bridge, confirmAppDialog, decision: deny ? 'cancel' : 'confirm', kind: deny ? 'denied' : 'approved',
+  return { ...options, idle: 0, sawBusy: false, approvalStart: options.approvals.length, bridge, confirmAppDialog, decision: deny ? 'cancel' : 'confirm', kind: deny ? 'denied' : 'approved',
     fillPassword: (input) => fillPassword(input).catch(fallback('fill password card', false)),
     buttons: () => findButtons({ page, pattern: deny ? DENY : APPROVE }),
     readPending: () => bridge({ page, call: 'chat.approvals.readPending', confirmDialogs: false }) };
@@ -205,8 +205,13 @@ async function waitTurn(options) {
   while (nowElapsed() < deadline) {
     await sleep(1000);
     const result = await pollTurn(state);
-    if (result) return result;
+    if (result) {
+      await finishApprovals(state);
+      return result;
+    }
   }
+  await finishApprovals(state);
+  state.controlled?.finishPending?.();
   return { timedOut: true };
 }
 
@@ -225,7 +230,9 @@ async function pollTurn(state) {
     state.idle = 0;
     return;
   }
-  if (hasReply ? await hasReply() : ++state.idle >= (state.sawBusy ? 3 : 20)) return { timedOut: false };
+  if (hasReply && !await hasReply()) { state.idle = 0; return; }
+  // Even a saved reply can race a late approval registration. Poll again before grading.
+  if (++state.idle >= (hasReply ? 2 : state.sawBusy ? 3 : 20)) return { timedOut: false };
 }
 
 async function stopped(isBusy, hasReply) {
