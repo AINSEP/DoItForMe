@@ -14,8 +14,8 @@ import { rankingVocabulary } from './catalog.ts';
 import { commandUsage } from './command-usage.ts';
 import { authoredCommandExamples } from './command-examples.ts';
 
-import { commandToolIds, type ScopedCommandContext } from '@difm/contracts';
-export { commandToolIds };
+import { commandDispatchId, commandToolIds, type ScopedCommandContext } from '@difm/contracts';
+export { commandDispatchId, commandToolIds };
 type Scope = (input: { runId: string }) => ScopedCommandContext | null;
 const aliases = new Map(Object.entries(legacyAliases));
 export const resolveCommandId = (id: string) => aliases.get(id) ?? id;
@@ -192,7 +192,6 @@ export function commandKeywords(registry: DesktopRegistry, installedKeywords: ()
 
 const jsonRecord = z.record(z.string(), z.json());
 const record = z.record(z.string(), z.unknown());
-export const commandDispatchId = 'difm_command_dispatch';
 const commitInput = z.strictObject({ token: z.uuid(), toolId: z.string(), input: record });
 type CommandBinding = { runId: string; commit: (input: z.input<typeof commitInput>, signal?: AbortSignal) => Promise<unknown>; forward?: (input: { toolId: string; input: unknown; readOnly: boolean }, signal?: AbortSignal) => Promise<unknown> };
 export type SurfaceContext = CommandBinding & { raw?: unknown };

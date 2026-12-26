@@ -417,3 +417,22 @@ it('an AG-UI approval reports an explicit deny and an unanswered retry window se
   assert.equal(await unanswered.result, false);
   assert.deepEqual(reasons, ['expired']);
 });
+
+it('streams the command once and omits the internal dispatch receipt', async () => {
+  const { handlers, frame, sender, emit, pushed, terminalDelivered } = setup();
+  await handlers.get(CHAT_CHANNELS.start)!({ sender, senderFrame: frame }, startInput);
+  await tick();
+  emit({ kind: 'agent', payload: { type: 'tool_use', id: 'visible', name: 'task.list', input: {} } } as RunProtocolEvent);
+  emit({ kind: 'agent', payload: { type: 'tool_use', id: 'internal', name: 'difm_command_dispatch',
+    input: { token: '[masked]', toolId: 'task.list' }, toolOrigin: 'bridge' } } as RunProtocolEvent);
+  emit({ kind: 'agent', payload: { type: 'tool_result', toolUseId: 'internal', content: 'Internal failure', isError: true } } as RunProtocolEvent);
+  emit({ kind: 'agent', payload: { type: 'tool_result', toolUseId: 'visible', content: 'Unavailable', isError: true } } as RunProtocolEvent);
+  emit(endEvent({}));
+  await terminalDelivered;
+
+  const events = pushed.map(({ message }) => message.event);
+  assert.deepEqual(events.flatMap((event) => event.type === EventType.TOOL_CALL_START ? [event.toolCallName] : []), ['task.list']);
+  assert.deepEqual(events.flatMap((event) => event.type === EventType.TOOL_CALL_RESULT
+    ? [{ id: event.toolCallId, isError: 'isError' in event && event.isError }] : []), [{ id: 'visible', isError: true }]);
+  assert.doesNotMatch(JSON.stringify(events), /difm_command_dispatch|\[masked\]|Internal failure/);
+});
