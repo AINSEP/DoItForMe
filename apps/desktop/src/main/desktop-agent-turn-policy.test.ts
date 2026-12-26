@@ -118,6 +118,8 @@ test('full CLI access reaches a message the person typed, and no scheduled, mess
     { ...chat, scheduled: true },
     { ...chat, channelMessage: {} as DesktopRunScope['channelMessage'] },
     { ...chat, toolProfile: 'phone', phone: { check: () => {} } as DesktopRunScope['phone'] },
+    // A run no one is watching stays restricted even if the typed mark reached it.
+    { ...typed, scheduled: true },
   ];
   for (const scope of unattended) {
     assert.equal((await options(scope))?.permissionMode, 'restricted');

@@ -51,7 +51,9 @@ function permissionApproval({ aiErrorDetails, cliAccess }: DisplayUpdates) {
   if (!cliAccess) return errorDetailsApproval(Boolean(aiErrorDetails));
   const cli = cliAccessApproval(cliAccess);
   if (aiErrorDetails === undefined) return cli;
-  return { ...cli, detail: `${cli.detail} ${errorDetailsApproval(aiErrorDetails).detail}.` };
+  // One card covers both, so it says "Turn off" only when neither change adds access.
+  return { ...cli, detail: `${cli.detail} ${errorDetailsApproval(aiErrorDetails).detail}.`,
+    confirmLabel: aiErrorDetails ? 'Allow access' : cli.confirmLabel };
 }
 
 export function registerSettings({ registry, values, changed }: { registry: DesktopRegistry; values: AppValues; changed: () => void }) {

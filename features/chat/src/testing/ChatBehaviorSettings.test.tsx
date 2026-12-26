@@ -12,7 +12,7 @@ async function switchCliAccess(host: Element, asked: CliAccess[]) {
   // Off to begin with: the master switch and one row per capability, all editable.
   assert.deepEqual(checked(), Array(cliAccessKeys.length + 1).fill(false));
   assert.equal(switches().some((input) => input.disabled), false);
-  assert.match(host.textContent ?? '', /Commands and file changes run on this computer without an approval card\./u);
+  assert.match(host.textContent ?? '', /Commands and file changes run here without an approval card\./u);
   await act(async () => switches()[0]!.click());
   assert.deepEqual(asked.at(-1), Object.fromEntries(cliAccessKeys.map((key) => [key, true])));
   assert.deepEqual(checked(), Array(cliAccessKeys.length + 1).fill(true));

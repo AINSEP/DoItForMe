@@ -182,7 +182,7 @@ function chatTurnContext(scope: DesktopRunScope | null, scopedMcp: boolean, rout
 }
 
 /** Full CLI access reaches only a turn the person typed. Read for each turn, so a change applies to the next one. */
-const typedCliAccess = (scope: DesktopRunScope | null | undefined, saved: ChatPlanPorts['cliAccess']) => scope?.typedByPerson ? saved?.() : undefined;
+const typedCliAccess = (scope: DesktopRunScope | null | undefined, saved: ChatPlanPorts['cliAccess']) => scope?.typedByPerson && !isTextScope(scope) ? saved?.() : undefined;
 
 function bindChatPlan({ toolIds, pluginGuidance, skillInventory, evalBrowser, routing, cliAccess }: ChatPlanPorts & { skillInventory: () => string }) {
   const toolNames = createToolNameMap({ toolIds });

@@ -19,6 +19,6 @@ export const cliAccessRows: readonly { key: CliAccessKey; label: string; descrip
 ];
 
 /** What a person must know before turning any of it on. */
-export const cliAccessNote = 'Applies to Claude Code and Codex, and only to messages you type here. Commands and file changes run on this computer without an approval card.';
+export const cliAccessNote = 'Applies to Claude Code and Codex, and only to messages you type here. With any switch on, the CLI can read files on this computer. Commands and file changes run here without an approval card.';
 
 export const hasCliAccess = (access: CliAccess | undefined): access is CliAccess => cliAccessKeys.some((key) => access?.[key] === true);

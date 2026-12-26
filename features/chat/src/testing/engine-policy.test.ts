@@ -39,9 +39,9 @@ test('a switch left off stays off, and Claude keeps the tools that would get rou
   const run = typed('claude', { fileWrite: true });
   assert.equal(run.nativeCapabilities?.shell, false);
   assert.equal(run.nativeCapabilities?.subagents, false);
-  for (const tool of ['WebFetch', 'Monitor', 'Artifact']) assert.ok(run.disallowedTools?.includes(tool), tool);
+  for (const tool of ['WebFetch', 'Monitor', 'PowerShell', 'REPL', 'Artifact']) assert.ok(run.disallowedTools?.includes(tool), tool);
   const open = typed('claude', { shell: true, web: true });
-  for (const tool of ['WebFetch', 'Monitor']) assert.equal(open.disallowedTools?.includes(tool), false, tool);
+  for (const tool of ['WebFetch', 'Monitor', 'PowerShell', 'REPL']) assert.equal(open.disallowedTools?.includes(tool), false, tool);
   assert.ok(open.disallowedTools?.includes('Artifact'));
 });
 

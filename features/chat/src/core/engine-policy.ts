@@ -54,8 +54,8 @@ function grantedRunOptions(access: CliAccess, chromeIntegration: boolean) {
 
 /** Claude tools Jini's switch lists do not name: a turn with CLI access would otherwise run them unasked. */
 function unlistedDenies(access: CliAccess) {
-  // Artifact publishes a page, and posting needs an approval card. Monitor runs shell commands.
-  return ['Artifact', ...(access.shell ? [] : ['Monitor'])];
+  // Artifact publishes a page, and posting needs an approval card. The rest run commands, as the shell row does.
+  return ['Artifact', ...(access.shell ? [] : ['Monitor', 'PowerShell', 'REPL'])];
 }
 
 function claudeToolRules({ approvedTools, fixtureBrowser, isolated, browserDenies, access }: {

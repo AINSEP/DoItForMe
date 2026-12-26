@@ -38,7 +38,7 @@ export const publishedChatEs = {
   'Use scheduled tasks, worktrees and remote workflows.': 'Usar tareas programadas, árboles de trabajo y flujos remotos.',
   'Your skills and settings': 'Tus habilidades y ajustes',
   'Load your own CLI skills, settings, hooks and plugins.': 'Cargar tus propias habilidades, ajustes, hooks y plugins de la CLI.',
-  'Applies to Claude Code and Codex, and only to messages you type here. Commands and file changes run on this computer without an approval card.': 'Se aplica a Claude Code y Codex, y solo a los mensajes que escribas aquí. Los comandos y cambios de archivos se ejecutan en este equipo sin tarjeta de aprobación.',
+  'Applies to Claude Code and Codex, and only to messages you type here. With any switch on, the CLI can read files on this computer. Commands and file changes run here without an approval card.': 'Se aplica a Claude Code y Codex, y solo a los mensajes que escribas aquí. Con cualquier interruptor activado, la CLI puede leer archivos de este equipo. Los comandos y cambios de archivos se ejecutan aquí sin tarjeta de aprobación.',
   'Turn every capability below on or off at once.': 'Activa o desactiva todos los permisos de abajo a la vez.',
   'Message draft': 'Borrador de mensaje',
   'Send a message…': 'Enviar un mensaje…',

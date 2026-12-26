@@ -74,4 +74,6 @@ test('the assistant cannot change CLI access unless the person approves, and und
   assert.match(asked[1] ?? '', /Turn on: Bash\/shell\..*without an approval card/u);
   await registry.undo(agent).catch(() => {});
   assert.deepEqual((await read()).cliAccess, { shell: true });
+  await registry.invoke('settings.set', { cliAccess: { shell: false }, aiErrorDetails: true }, agent);
+  assert.match(asked.at(-1) ?? '', /Turn off: Bash\/shell\..*"Allow access"/u);
 });
