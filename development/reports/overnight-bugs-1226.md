@@ -51,3 +51,35 @@ Measured isolated redaction work on 32 KiB and 256 KiB of synthetic prose, each 
 | Strict user-text ingress after the card-aware stage | 1.204 / 2.287 | 8.428 / 9.952 |
 
 Kept all passes. [Final projection](../../features/chat/src/adapters/chat-run-projection.ts#L230) masks only reply text. [Save and load](../../features/chat/src/adapters/chat-database.ts#L139) also handle nested values, restored history, and previously saved text against the current in-memory credential set. A mock placeholder survived the first session ingress masker and changed under the second, so they are not equivalent. Session replay already skips assistant text in `@jini-ai/chat@0.7.51`, `dist/core/user-text-redaction.js:90`. The benchmark verified both synthetic values were absent from the scrubbed message.
+
+## Verification
+
+Code and tests verified through `dbe64f950a90d1225b817c198be7fb00564cc3e5`. The branch targets `main` through [draft PR #352](https://github.com/AINSEP/DoItForMe/pull/352).
+
+| Command | Result |
+| --- | --- |
+| `pnpm install --frozen-lockfile` with pnpm 10.33.2 | Passed |
+| `node development/scripts/check-react-hooks.mjs` | Passed |
+| `node scripts/check-generic-placement.mjs` | Passed |
+| `node scripts/check-jini-first-diff.mjs` | Passed |
+| `node development/tool-coverage/allowlist.mjs` | Passed |
+| `node --import tsx development/scripts/check-approval-freshness.mts` | Passed |
+| `pnpm run parity` | Passed, 850 entries and zero classification errors |
+| `pnpm run transport:check` | Passed |
+| `pnpm run tools:check` | Passed |
+| `pnpm --filter difm-desktop run gates` | Passed |
+| `pnpm --filter difm-desktop run build:web` | Passed |
+| `pnpm run features:check` | Passed |
+| `pnpm run guards` | Initially failed on the Office regression’s cognitive complexity. Preserved all four cases and flattened the assertions in `dbe64f95`. The direct rerun with `node development/scripts/check-guards.mjs` passed. |
+| `pnpm run playbook:check` | Passed |
+| `pnpm run guards:fixtures` | Passed |
+| `pnpm test` | Passed, 1,917 tests, zero skipped. This run exercised the flattened Office regression. |
+| `xvfb-run -a pnpm run tool-coverage` | Passed, 184 tests across 24 files, zero skipped. Covered all 537 executable tools, with zero failures and zero demo claim gaps. `chat-stop-cards.test.mjs` passed again with the original waits. |
+| `pnpm exec playwright-core install chromium` | Blocked by HTTP 403 from the browser download service. Browser checks used installed Chromium 156.0.8078.79. System FFmpeg was available. |
+| `pnpm run check:quick` | Passed before each push |
+
+The targeted calendar suite passed 10 tests and the history-redaction test passed. The private lessons tracker path was unavailable in this Cloud workspace.
+
+## What needs a real run
+
+The synthetic engine can prove the submitted prompt reaches the host and draws a reply under the tested readiness conditions. A real-engine occurrence with the per-Enter snapshots can establish the cause of the intermittent first-message stall. A native desktop run can verify the full focus and navigation sequence while switching workspaces during editor startup. Tests exercised the approval relay and background grant refusal with fixtures. A paired device and a real connected browser account are needed to verify live delivery and autofill behavior.
