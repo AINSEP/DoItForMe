@@ -24,6 +24,7 @@ export * from './page-query.ts';
 export * from './page-context.ts';
 export * from './chat-table.ts';
 export * from './channels.ts';
+export * from './cli-access.ts';
 export * from './contributions.ts';
 export { defaultSidebarOrder, migrateSidebarOrder, sidebarMove, sidebarOrder, sidebarRequest, sidebarSection, sidebarSectionByLabel, sidebarSectionLabels, versionedSidebarOrder, type SidebarMove, type SidebarOrder, type SidebarRequest, type SidebarSection } from './sidebar.ts';
 export { createNavModel, findPanel, panelIdFromHash, sidebarActiveId, type NavModel } from './nav/model.ts';

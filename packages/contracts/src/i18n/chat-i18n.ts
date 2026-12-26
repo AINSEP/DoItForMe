@@ -108,6 +108,7 @@ export const chatEs = {
   'Review the attached files.': 'Revisa los archivos adjuntos.',
   'This approval expired.': 'Esta aprobación ha caducado.',
   'Decline': 'Rechazar',
+  'View raw': 'Ver datos originales',
   'Confirm this request': 'Confirmar esta solicitud',
   'This confirmation is no longer available.': 'Esta confirmación ya no está disponible.',
   'Pie charts need nonnegative values and a positive total.': 'Los gráficos circulares necesitan valores no negativos y un total positivo.',

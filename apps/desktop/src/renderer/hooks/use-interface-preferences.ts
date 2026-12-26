@@ -7,7 +7,9 @@ import { useThemePreference } from '@jini-ai/ui/app-shell';
 import { defaultInterfaceFont, displaySettings, type AppDataBridge, type DisplaySettings, type DisplayUpdates } from '../../contracts/app-data.ts';
 import type { SidebarRequest, SidebarSection } from '../../contracts/sidebar.ts';
 import { applyFont } from '../appearance.ts';
-import { sidebarRequestFor } from '@difm/contracts';
+import { cliAccessKeys, sidebarRequestFor, type CliAccessKey } from '@difm/contracts';
+import { fillNativePermissions } from '@jini-ai/agent-runtime/native-permissions';
+import { LOCAL_HOST_DEFAULT_PERMISSIONS } from '@jini-ai/agent-runtime/native-tool-policy';
 import { readLegacySidebar } from '../nav/sidebar-preferences.ts';
 import { folderTreeWidth } from '../../contracts/file-layout.ts';
 import { connectExamplesShown, loadExamplesShown } from '../examples/examples-state.ts';
@@ -40,11 +42,14 @@ function sidebarOrderPort(bridge: AppDataBridge): SortableOrderPort {
 const themeStorage = { getItem: () => readLegacyDisplay().theme, setItem: () => {} };
 const matchMedia = (query: string) => window.matchMedia(query);
 
+/** Switches that show the host's saved value once it answers, never an optimistic one. */
+const confirmedSwitches = ['stopOnExit', 'cliAccess'] as const;
+
 function useSavedDisplay({ bridge }: { bridge: AppDataBridge | undefined }) {
   const [display, setDisplay] = useState(readLegacyDisplay);
   const revision = useRef(0);
   const [saveError, setSaveError] = useState('');
-  const [savingStopOnExit, setSavingStopOnExit] = useState(false);
+  const [saving, setSaving] = useState<(typeof confirmedSwitches)[number]>();
   const refresh = useCallback(async () => {
     const requested = ++revision.current;
     const stored = await bridge?.readDisplay(readLegacyDisplay());
@@ -63,19 +68,19 @@ function useSavedDisplay({ bridge }: { bridge: AppDataBridge | undefined }) {
     revision.current++;
     // Show privacy changes only after the host confirms the saved value.
     const privacyChange = updates.aiErrorDetails !== undefined;
-    const stopOnExitChange = updates.stopOnExit !== undefined;
-    if (stopOnExitChange) setSavingStopOnExit(true);
-    if (!privacyChange && !stopOnExitChange) setDisplay((old) => ({
+    const confirmed = confirmedSwitches.find((key) => updates[key] !== undefined);
+    if (confirmed) setSaving(confirmed);
+    if (!privacyChange && !confirmed) setDisplay((old) => ({
       ...old, ...updates,
       sidebarSections: { ...old.sidebarSections, ...updates.sidebarSections },
       sidebarItems: { ...old.sidebarItems, ...updates.sidebarItems },
       examplesShown: { ...old.examplesShown, ...updates.examplesShown },
     }));
-    void bridge?.saveDisplay(updates).then(() => stopOnExitChange ? refresh() : undefined)
+    void bridge?.saveDisplay(updates).then(() => confirmed ? refresh() : undefined)
       .catch((error: unknown) => {
         reportRendererFailure(error, 'Save interface preferences');
         setSaveError('Could not save interface preferences.');
-      }).finally(() => { if (stopOnExitChange) setSavingStopOnExit(false); });
+      }).finally(() => { if (confirmed) setSaving(undefined); });
   };
   const changeSidebar = async (request: SidebarRequest) => {
     setSaveError('');
@@ -88,7 +93,7 @@ function useSavedDisplay({ bridge }: { bridge: AppDataBridge | undefined }) {
       return false;
     }
   };
-  return { display, save, saveError, changeSidebar, savingStopOnExit };
+  return { display, save, saveError, changeSidebar, saving };
 }
 
 /** "Show examples" per page lives in app settings, so the lightbulb and the AI's examples.show stay in step. */
@@ -99,9 +104,25 @@ function useExamplesSetting(saved: DisplaySettings['examplesShown'], save: (upda
   useEffect(() => { loadExamplesShown(saved ?? {}); }, [saved]);
 }
 
+/** The chat's permission and stop switches, present only where the host can save them. */
+function chatSwitchPorts({ bridge, display, saving, error, save }: {
+  bridge: AppDataBridge | undefined; display: DisplaySettings; saving: (typeof confirmedSwitches)[number] | undefined;
+  error: string | null; save: (updates: DisplayUpdates) => void;
+}) {
+  if (!bridge) return { stopOnExit: undefined, cliAccess: undefined };
+  return {
+    stopOnExit: { on: display.stopOnExit, busy: saving === 'stopOnExit', error,
+      onChange: ({ on }: { on: boolean }) => save({ stopOnExit: on }) },
+    // The dialog shows Jini's local-app default under the saved switches, as a typed turn applies them.
+    cliAccess: { access: fillNativePermissions({ capabilityKeys: cliAccessKeys, enabled: LOCAL_HOST_DEFAULT_PERMISSIONS.enabled,
+      capabilities: display.cliAccess as Record<CliAccessKey, boolean> | undefined }).capabilities, busy: saving === 'cliAccess', error,
+      onChange: (cliAccess: NonNullable<DisplaySettings['cliAccess']>) => save({ cliAccess }) },
+  };
+}
+
 export function useInterfacePreferences({ bridge }: { bridge: AppDataBridge | undefined }) {
   const { setLocale, t } = useI18n();
-  const { display, save, saveError, changeSidebar, savingStopOnExit } = useSavedDisplay({ bridge });
+  const { display, save, saveError, changeSidebar, saving } = useSavedDisplay({ bridge });
   const [, setTheme] = useThemePreference({
     storage: themeStorage, storageKey: 'difm.theme', defaultPreference: 'system', matchMedia, root: document.documentElement,
   });
@@ -118,8 +139,7 @@ export function useInterfacePreferences({ bridge }: { bridge: AppDataBridge | un
   useExamplesSetting(display.examplesShown, save);
   const changePreference = ({ name, value }: { name: InterfacePreference; value: boolean }) => save({ [name]: value });
   return { preferences: display, changePreference, saveError: saveError && t(saveError),
-    stopOnExit: bridge && { on: display.stopOnExit, busy: savingStopOnExit,
-      error: saveError ? t(saveError) : null, onChange: ({ on }: { on: boolean }) => save({ stopOnExit: on }) },
+    ...chatSwitchPorts({ bridge, display, saving, error: saveError ? t(saveError) : null, save }),
     onLocaleChange: (locale: DisplaySettings['locale']) => save({ locale }),
     onFontChange: (font: DisplaySettings['font']) => save({ font }),
     onThemeChange: (theme: DisplaySettings['theme']) => save({ theme }),

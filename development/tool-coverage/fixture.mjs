@@ -6,6 +6,7 @@ import { once } from 'node:events';
 import { existsSync } from 'node:fs';
 import { chmod, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
+import { DatabaseSync } from 'node:sqlite';
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -54,6 +55,8 @@ async function startHost(root, port, withCompanion, ranker, hostChromium, telegr
       HOME: home, PATH: [bin, dirname(process.execPath), '/usr/bin', '/bin'].join(delimiter), LANG: 'C.UTF-8', TMPDIR: root,
       XDG_CONFIG_HOME: join(home, '.config'), XDG_CACHE_HOME: join(home, '.cache'), XDG_DATA_HOME: join(home, '.local/share'),
       DIFM_AGENT_PATH: bin, DIFM_USER_DATA_DIR: profile, DIFM_DEV_OPEN: '0', ELECTRON_RUN_AS_NODE: '1',
+      // Keeps the thrown message and stack of a failed turn, which the failure report below prints.
+      DIFM_AI_TRACE: '1',
       DIFM_CHROMIUM_PATH: hostChromium,
       ...(telegramOrigin && { TOOL_COVERAGE_TELEGRAM_ORIGIN: telegramOrigin }),
       DIFM_DEV_PORT: String(port), TOOL_COVERAGE_FIXTURE: root,
@@ -233,9 +236,19 @@ async function runTaskTurn({ page, host, root, input, work }) {
   return connectTurn({ dir, root, host, work: (turn) => work(turn, claim) });
 }
 
+/** Saved diagnostics keep only ids; the fixture's own trace store holds what was thrown. It is written in the background. */
+async function thrownErrors(profile) {
+  await delay(1000);
+  try {
+    const store = new DatabaseSync(join(profile, 'trace.sqlite'), { readOnly: true });
+    try { return '\n' + JSON.stringify(store.prepare('SELECT operation, message, stack FROM errors ORDER BY occurred_at DESC LIMIT 5').all()); }
+    finally { store.close(); }
+  } catch (error) { return '\nTrace store unreadable: ' + error.message; }
+}
+
 async function connectTurn({ dir, root, host, work, finished }) {
   // Attach a rejection handler now; if the turn fails early, surface its terminal/error instead of waiting for a file.
-  const premature = finished?.then((events) => { throw new Error('Fixture turn ended before the synthetic engine connected: ' + JSON.stringify(events.at(-1)) + host.errors()); });
+  const premature = finished?.then(async (events) => { throw new Error('Fixture turn ended before the synthetic engine connected: ' + JSON.stringify(events.at(-1)) + host.errors() + await thrownErrors(host.profile)); });
   let n = 0;
   let connected = false;
   try {

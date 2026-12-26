@@ -1,6 +1,7 @@
 export { DesktopChatTurn } from './chat-ag-ui-turn.js';
 export { createChatAgUiApprovals, type ChatAgUiApprovals } from './chat-ag-ui-approvals.js';
 export { createChatApprovalCards, type ChatApprovalCards } from './chat-approval-cards.js';
+export { createCliApprovals, type CliApprovals } from './chat-cli-approvals.js';
 export { projectCredentialCard, describeExpectedChatFailure, describeChatLaunchFailure, type Reply } from './chat-run-projection.js';
 export { engineGoneNotice } from './engine-failure.js';
 export { bindNoticeLanguage } from '../core/limit-notice.js';

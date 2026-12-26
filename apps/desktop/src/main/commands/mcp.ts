@@ -88,7 +88,7 @@ const desktopKeywords = { get_page_context: 'current workspace route tab visible
   'integration.signIn': 'sign in login authorize OAuth connect account MCP server connector sign-in required',
   'activity.list': 'activity audit history what did you change recent changes today last hour tool attempts',
   'undo.target': 'undo that last change can revert roll back previous turn inverse preview',
-  'settings.set': 'switch application interface language English Spanish locale theme dark light sidebar collapse expand pin unpin icon rail navigation folder tree resize width wider narrower tab wrapping chat history switch app light theme dark mode system appearance',
+  'settings.set': 'switch application interface language English Spanish locale theme dark light sidebar collapse expand pin unpin icon rail navigation folder tree resize width wider narrower tab wrapping chat history switch app light theme dark mode system appearance full cli access terminal shell commands file editing chat permissions',
   'navigation.open': 'open go to show switch navigate workspace destination page screen section Tasks Notes Files Calendar Settings Learning Scheduled Jobs stickies board sticky notes',
   'task.open': 'open show view task detail All Tasks list board Needs you inbox waiting task type page filter status',
   'stickies.create': 'add new quick sticky note jot down remember post-it yellow memo board',

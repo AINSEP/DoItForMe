@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { ChartChange, ChartSpec, SavedChart } from '@difm/contracts';
+import { cliAccessKeys, type ChartChange, type ChartSpec, type CliAccessKey, type SavedChart } from '@difm/contracts';
 import { sidebarOrder, sidebarSection, type SidebarRequest } from './sidebar.ts';
 import { savedFolderTreeWidth } from './file-layout.ts';
 
@@ -8,6 +8,9 @@ export const sidebarSections = z.partialRecord(sidebarSection, z.boolean());
 export const interfaceFont = z.enum(['inter', 'geist']);
 export type InterfaceFont = z.infer<typeof interfaceFont>;
 export const defaultInterfaceFont: InterfaceFont = 'inter';
+
+/** Full CLI access for messages the person types; an unset switch is on. */
+export const cliAccessSettings = z.object(Object.fromEntries(cliAccessKeys.map((key) => [key, z.boolean().optional()])) as Record<CliAccessKey, z.ZodOptional<z.ZodBoolean>>).strict();
 
 export const displaySettings = z.object({
   locale: z.enum(['system', 'en', 'es']),
@@ -22,6 +25,7 @@ export const displaySettings = z.object({
   chatToolCalls: z.enum(['show', 'collapsed', 'hidden']).optional(),
   /** A person closing the assistant panel or app window stops the running answer. Unset is off. */
   stopOnExit: z.boolean().optional(),
+  cliAccess: cliAccessSettings.optional(),
   sidebarCollapsed: z.boolean().optional(),
   sidebarFilesPinned: z.boolean().optional(),
   folderTreeWidth: savedFolderTreeWidth.optional(),

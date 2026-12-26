@@ -193,6 +193,8 @@ for (const [name, mark, expected] of [['a request without the typed mark', {}, [
     await handlers.get(CHAT_CHANNELS.start)!({ sender, senderFrame: frame }, request({ forwardedProps: { ...runInput.forwardedProps, ...mark } }));
     await tick();
     assert.deepEqual(calls.typed, expected);
+    // Full CLI access reads this mark, so only the composer's message carries it.
+    assert.equal((calls.started[0] as { options: { scope: { typedByPerson?: boolean } } }).options.scope.typedByPerson, expected.length > 0);
   });
 }
 
