@@ -310,7 +310,7 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'settings.local_access.get': 'Check local API access for MCP 401 or 403 errors. The current token is visible only in browser Settings.',
   'settings.local_access.set': 'Use localAccess locked to require credentials immediately. Use localAccess open to allow local programs to connect without a token.',
   'settings.get': 'Read stored display preferences. Use get_page_context for the effective layout.',
-  'settings.set': 'Patch display, guidance or stop-on-close preferences. Use sidebar.move for ordering.',
+  'settings.set': 'Patch display, guidance, stop-on-close or Full CLI access preferences. Use sidebar.move for ordering.',
   'workspace.backup.schedule': 'Set automatic backups to daily, weekly or off with interval, or pass retention with daily or weekly counts. Read the current values with workspace.backup.list. Use workspace.backup.createLocal for an immediate manual backup.',
 
   'activity.list': 'Audit recent tool attempts in interactive chat. Set changesOnly to focus on changes.',

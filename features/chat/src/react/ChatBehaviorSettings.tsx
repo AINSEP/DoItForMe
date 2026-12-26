@@ -1,17 +1,27 @@
 import { ChatSettingsDialog, useChatSettingsDialog, type ChatPermissionsPort, type ChatStopOnExitPort } from '@jini-ai/chat/react';
 import type { ChatSettingsSection } from '@jini-ai/chat/react';
+import { cliAccessKeys, cliAccessNote, cliAccessRows, type CliAccess } from '@difm/contracts';
 type AgentPluginsMode = 'auto' | 'ask' | 'off';
 import { chatSettingsLabel } from '../core/chat-settings-i18n.js';
 import type { HistoryUi } from './PastChats.js';
 import '@jini-ai/chat/react/styles/chat-settings.css';
 
-const permissions: ChatPermissionsPort = {
-  enabled: false,
-  canEdit: false,
-  unavailableReason: 'Full CLI access cannot be changed in this app yet.',
-  capabilities: [],
-  onChange() {},
-};
+/** The Full CLI access switches as they apply now; the host fills in the ones nobody has changed. */
+export type ChatCliAccessPort = { access?: CliAccess; busy?: boolean; error?: string | null; onChange: (updates: CliAccess) => void };
+
+/** Jini's permission list over those switches: the master switch sets all of them, a row sets its own. */
+function permissionsPort(port: ChatCliAccessPort | undefined, t: (key: string) => string): ChatPermissionsPort {
+  const access = port?.access ?? {};
+  return {
+    enabled: cliAccessKeys.every((key) => access[key] === true),
+    canEdit: Boolean(port),
+    busy: port?.busy,
+    error: port?.error,
+    unavailableReason: cliAccessNote,
+    capabilities: cliAccessRows.map(({ key, label, description }) => ({ key, label: t(label), description: t(description), enabled: access[key] === true })),
+    onChange: ({ key, enabled }) => port?.onChange(Object.fromEntries(cliAccessKeys.filter((name) => !key || name === key).map((name) => [name, enabled]))),
+  };
+}
 
 type DisplayChoices = {
   chatDoneLine?: boolean;
@@ -44,8 +54,8 @@ function displayGroups(display: ChatDisplay, t: (key: string) => string): ChatSe
   ];
 }
 
-export function ChatBehaviorSettings({ ui, stopOnExit, history, display, useSettings = useChatSettingsDialog }: {
-  ui: Pick<HistoryUi, 'IconButton' | 'useT'>; stopOnExit?: ChatStopOnExitPort;
+export function ChatBehaviorSettings({ ui, stopOnExit, cliAccess, history, display, useSettings = useChatSettingsDialog }: {
+  ui: Pick<HistoryUi, 'IconButton' | 'useT'>; stopOnExit?: ChatStopOnExitPort; cliAccess?: ChatCliAccessPort;
   display?: ChatDisplay; history: { open: boolean; toggle: () => void }; useSettings?: typeof useChatSettingsDialog;
 }) {
   const { IconButton, useT } = ui;
@@ -54,7 +64,7 @@ export function ChatBehaviorSettings({ ui, stopOnExit, history, display, useSett
   if (!stopOnExit) return null;
   return <>
     <IconButton icon="settings-3-line" label={t(chatSettingsLabel)} aria-haspopup="dialog" aria-expanded={open} onClick={() => show()} />
-    <ChatSettingsDialog open={open} onClose={close} t={t} stopOnExit={stopOnExit} permissions={permissions}
+    <ChatSettingsDialog open={open} onClose={close} t={t} stopOnExit={stopOnExit} permissions={permissionsPort(cliAccess, t)}
       displaySections={[...(display ? displayGroups(display, t) : []), { key: 'conversations', items: [
         { key: 'history', label: t('Show conversations'), checked: history.open, onSelect: history.toggle },
       ] }]} />

@@ -1,6 +1,7 @@
+import { createAttendedExecutor, type CliApprovals } from './chat-cli-approvals.js';
 import { mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { createAgentExecutor, type EventLog, type RunLifecycle } from '@jini-ai/daemon';
+import type { createAgentExecutor, EventLog, RunLifecycle } from '@jini-ai/daemon';
 import type { AssistantHostRequired } from '@jini-ai/daemon/host';
 import { createNodeCredentialCrypto } from '@jini-ai/daemon/run-credentials';
 import type { ChatMessage } from '@jini-ai/chat';
@@ -29,9 +30,9 @@ export type ChatRunMcpSlot = {
   start: (runId: string, work: () => ReturnType<Executor['run']>) => ReturnType<Executor['run']>;
 };
 
-export function bindChatExecutor({ commandTools, startupToolIds, onLifecycle, openFast, observeNative, hasReplyText, startup, usesScopedChatMcp, runMcp, onRunSettled, runNotice }: {
+export function bindChatExecutor({ commandTools, startupToolIds, onLifecycle, openFast, observeNative, hasReplyText, startup, usesScopedChatMcp, runMcp, onRunSettled, runNotice, approvals }: {
   commandTools: CommandMcpMount;
-  runMcp?: ChatRunMcpSlot;
+  runMcp?: ChatRunMcpSlot; approvals?: CliApprovals;
   onRunSettled?: (runId: string) => Promise<void> | undefined;
   /** Something learned after the turn was planned that the assistant must know before it answers. Read once. */
   runNotice?: (runId: string) => string | undefined;
@@ -42,6 +43,7 @@ export function bindChatExecutor({ commandTools, startupToolIds, onLifecycle, op
   hasReplyText: (id: string) => boolean;
   startup: ChatStartupSlot;
 }): typeof createAgentExecutor {
+  const create = createAttendedExecutor(approvals);
   return (required, options = {}) => {
     onLifecycle(required.lifecycle);
     const runs = new Map<string, ChatNativeRun>();
@@ -49,14 +51,14 @@ export function bindChatExecutor({ commandTools, startupToolIds, onLifecycle, op
     const driver = { ...required, lifecycle: observeNative?.(observed, runs) ?? observed };
     const { mcpJsonInjection, ...unbridgedOptions } = options;
     if (!mcpJsonInjection) throw new Error('The assistant requires staged CLI configuration.');
-    const unbridged = createAgentExecutor(startup.ports(driver), unbridgedOptions);
+    const unbridged = create(startup.ports(driver), unbridgedOptions);
     const bridge = startup.bridge(withRunHttpMcp({ ...mcpJsonInjection, startupToolIds }, commandTools));
     const ports = startup.ports(driver);
-    const isolated = createAgentExecutor(runMcp?.ports(ports) ?? ports, {
+    const isolated = create(runMcp?.ports(ports) ?? ports, {
       ...unbridgedOptions, mcpJsonInjection: runMcp?.injection(bridge) ?? bridge,
     });
     // agy receives only its run key through the existing, verified Jini bridge.
-    const inherited = createAgentExecutor(driver, { ...unbridgedOptions, mcpJsonInjection: { ...mcpJsonInjection, env: {}, startupToolIds } });
+    const inherited = create(driver, { ...unbridgedOptions, mcpJsonInjection: { ...mcpJsonInjection, env: {}, startupToolIds } });
     const runGemini: typeof inherited.run = (input, options) =>
       (options?.nativeCapabilities?.userMcp === true ? inherited : unbridged).run(input, options);
     const fast = openFast?.({ lifecycle: required.lifecycle, bridge: mcpJsonInjection });

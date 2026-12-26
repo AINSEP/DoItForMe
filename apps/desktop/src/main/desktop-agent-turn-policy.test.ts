@@ -2,8 +2,8 @@ import { collectTurnGuidance } from './composition/turn-guidance.ts';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { askChoiceToolId } from '@difm/contracts';
-import { bindDesktopTurnPolicy, type DesktopRunScope } from './desktop-agent-turn-policy.ts';
+import { askChoiceToolId, cliAccessKeys, type CliAccess } from '@difm/contracts';
+import { bindDesktopTurnPolicy, isRestrictedRun, type DesktopRunScope } from './desktop-agent-turn-policy.ts';
 
 test('fresh and resumed desktop turns retain Trash and choice-card guidance', async () => {
   const policy = bindDesktopTurnPolicy({ routing: collectTurnGuidance(), readPath: () => undefined, taskTurnPlan: () => { throw new Error('Not a task runner turn'); }, toolIds: [askChoiceToolId] });
@@ -104,4 +104,38 @@ test('eval host admission rejects unsupported engines before path setup', async 
   }
   const withoutAinsep = bindDesktopTurnPolicy({ ...base, readPath: () => undefined, evalBrowser: {} });
   await assert.doesNotReject(async () => withoutAinsep.plan({ ...args, input: { agentId: 'antigravity', prompt: 'Open the page.' }, scope }));
+});
+
+// No personal MCP servers and no native tools (so nothing to delete with): these runs need no approval card.
+function assertNoCliAccess(options: { permissionMode?: unknown; nativeToolAccess?: unknown; nativeCapabilities?: { userMcp?: boolean }; credentialEnv?: Record<string, unknown> } | undefined, restricted: boolean) {
+  assert.deepEqual([options?.permissionMode, options?.nativeToolAccess, options?.nativeCapabilities?.userMcp, options?.credentialEnv?.LOGIN_ONLY, restricted], ['restricted', false, false, undefined, true]);
+}
+
+test('full CLI access reaches a message the person typed, and no scheduled, messaging, phone or unmarked run', async () => {
+  let saved: CliAccess = {};
+  const policy = bindDesktopTurnPolicy({ routing: collectTurnGuidance(), readPath: () => '/app/bin', taskTurnPlan: () => { throw new Error('Not a task runner turn'); }, cliAccess: () => saved,
+    readLoginEnv: async () => ({ LOGIN_ONLY: 'yes', PATH: '/login/bin', Path: '/login/bin' }) });
+  const planned = (scope: DesktopRunScope) => policy.plan({ input: { agentId: 'claude', prompt: 'List the files.' }, signals: null, workDir: '/tmp', runId: 'run', scope: policy.snapshotScope({ scope }) });
+  const chat: DesktopRunScope = { externalWritesAllowed: false, toolProfile: 'full', libraryChatId: 'chat' };
+  const typed: DesktopRunScope = { ...chat, typedByPerson: true };
+  // Nothing saved: Jini's local-app default is every switch on.
+  const open = await planned(typed);
+  assert.equal(open.runOptions?.permissionMode, 'bypass');
+  assert.equal(open.runOptions?.nativeToolAccess, true);
+  assert.equal(open.runOptions?.nativeCapabilities?.userMcp, true);
+  // The shell adds variables but not PATH: the CLI that starts is the one the app found.
+  const { LOGIN_ONLY, PATH, Path } = open.runOptions?.credentialEnv ?? {};
+  assert.deepEqual([LOGIN_ONLY, PATH, Path], ['yes', '/app/bin', undefined]);
+  assert.equal(isRestrictedRun(typed, () => saved), false);
+  const unattended: DesktopRunScope[] = [chat,
+    { ...chat, scheduled: true },
+    { ...chat, channelMessage: {} as DesktopRunScope['channelMessage'] },
+    { ...chat, toolProfile: 'phone', phone: { check: () => {} } as DesktopRunScope['phone'] },
+    // A run no one is watching stays restricted even if the typed mark reached it.
+    { ...typed, scheduled: true },
+  ];
+  for (const scope of unattended) assertNoCliAccess((await planned(scope)).runOptions, isRestrictedRun(scope, () => saved));
+  saved = Object.fromEntries(cliAccessKeys.map((key) => [key, false]));
+  assert.equal((await planned(typed)).runOptions?.permissionMode, 'restricted');
+  assert.equal(isRestrictedRun(typed, () => saved), true);
 });

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { cliAccessKeys, type CliAccess } from '@difm/contracts';
 import { chatEngineOptions } from '../core/engine-policy.ts';
 
 const options = (agentId: string) => chatEngineOptions({
@@ -11,4 +12,53 @@ test('chat keeps subagents off on claude and codex until browser approvals are e
 
 test('agy is asked for no native-tool switch it cannot enforce', () => {
   assert.deepEqual(options('antigravity'), { nativeCapabilities: { userMcp: true } });
+});
+
+const allOn = Object.fromEntries(cliAccessKeys.map((key) => [key, true]));
+const typed = (agentId: string, cliAccess?: CliAccess, more: Partial<Parameters<typeof chatEngineOptions>[0]> = {}) => chatEngineOptions({
+  agentId, approvedTools: [], evalBrowser: undefined, fixtureBrowser: false, browserControl: 'none', cliAccess, ...more });
+
+test('with every switch off, a typed turn is planned exactly like any other turn', () => {
+  for (const agentId of ['claude', 'codex']) {
+    for (const off of [{}, { shell: false, web: false }]) assert.deepEqual(typed(agentId, off), options(agentId), agentId);
+    assert.equal(options(agentId).nativeToolAccess, false, agentId);
+    assert.equal(options(agentId).permissionMode, undefined, agentId);
+  }
+});
+
+test('every switch on gives claude and codex their own tools, personal MCP servers and the login environment', () => {
+  for (const agentId of ['claude', 'codex']) {
+    const run = typed(agentId, allOn);
+    assert.equal(run.permissionMode, 'bypass', agentId);
+    assert.equal(run.nativeToolAccess, true, agentId);
+    assert.deepEqual(run.nativeCapabilities, allOn, agentId);
+  }
+});
+
+test('a switch left off stays off, and Claude keeps the tools that would get round it denied', () => {
+  const run = typed('claude', { fileWrite: true });
+  assert.equal(run.nativeCapabilities?.shell, false);
+  assert.equal(run.nativeCapabilities?.subagents, false);
+  for (const tool of ['WebFetch', 'Monitor', 'PowerShell', 'REPL', 'Artifact']) assert.ok(run.disallowedTools?.includes(tool), tool);
+  const open = typed('claude', { shell: true, web: true });
+  for (const tool of ['WebFetch', 'Monitor', 'PowerShell', 'REPL']) assert.equal(open.disallowedTools?.includes(tool), false, tool);
+  assert.ok(open.disallowedTools?.includes('Artifact'));
+});
+
+test('personal MCP servers and the login environment follow their own switches', () => {
+  const run = typed('claude', { shell: true });
+  assert.equal(run.nativeCapabilities?.userMcp, false);
+  assert.equal(run.nativeCapabilities?.loginEnvironment, false);
+  assert.equal(typed('codex', { userMcp: true }).nativeCapabilities?.userMcp, true);
+});
+
+test('subagents stay off while Claude controls Chrome', () => {
+  assert.equal(typed('claude', allOn, { browserControl: 'claude-in-chrome' }).nativeCapabilities?.subagents, false);
+});
+
+test('evaluation runs and engines that cannot enforce each switch stay restricted', () => {
+  const evalBrowser = {} as NonNullable<Parameters<typeof chatEngineOptions>[0]['evalBrowser']>;
+  assert.equal(typed('claude', allOn, { evalBrowser }).permissionMode, undefined);
+  assert.equal(typed('claude', allOn, { evalBrowser }).nativeToolAccess, false);
+  for (const agentId of ['antigravity', 'opencode']) assert.equal(typed(agentId, allOn).permissionMode, undefined, agentId);
 });
