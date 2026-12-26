@@ -92,11 +92,11 @@ function ApprovalQuestion({ form, mode, raw, active, redeem, t }: ApprovalForm &
     <QuestionForm form={form} interactive={!sending} onSubmit={(_, answers) => {
       void submit(mode === 'batch' ? { selected: answers.selected ?? [] } : { browserAccess: answers.browserAccess });
     }} />
-    {raw && <details><summary>{t('View raw')}</summary><pre>{raw}</pre></details>}
     <button type="button" className="difm-button" data-approval-decision="cancel" disabled={sending} onClick={() => { void submit({ decision: 'cancel' }); }}>
       {t(mode === 'batch' ? 'Deny all' : 'Decline')}
     </button>
     {error && <div role="alert">{error}</div>}
+    {raw && <details><summary>{t('View raw')}</summary><pre>{raw}</pre></details>}
   </div>;
 }
 
