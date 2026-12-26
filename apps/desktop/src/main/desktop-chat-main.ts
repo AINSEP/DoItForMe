@@ -193,7 +193,7 @@ async function prepareBrowser(ports: BrowserPorts, input: PrepareBrowserInput, n
   const prepared = command && await ports.browser?.scheduledChrome({ command, runId, appVersion: ports.appVersion,
     access: scope.browserAccess, signal });
   if (prepared) return prepared;
-  scope.browserControl = ports.browser?.playwrightAvailable() ? 'playwright' : 'none';
+  scope.browserControl = await ports.browser?.playwrightAvailable() ? 'playwright' : 'none';
 }
 
 function bindDesktopTools(ports: ToolPorts & BrowserPorts & { audit: CommandActivitySink; gapToolId: string; reporter: ErrorReporter; bindToolLookup: ChatDiagnostics['bindToolLookup'] }) {
@@ -251,7 +251,7 @@ function desktopBrowserAvailability({ ainsep, browser, runtime }: { ainsep: Ains
   return { ainsepConnected: ainsep.connected,
     claudeInChromeAvailable: async () => Boolean(browser?.chromeIntegration('claude') && await supportsClaudeBrowser(runtime)),
     codexBrowserAvailable: (chatId: string) => browser?.availableFor(chatId) === true,
-    playwrightAvailable: () => browser?.playwrightAvailable() === true };
+    playwrightAvailable: async () => (await browser?.playwrightAvailable()) === true };
 }
 
 function registerBatchReview(registry: DesktopRegistry, planRevision: ToolPorts['planRevision']) {
