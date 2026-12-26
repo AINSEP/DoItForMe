@@ -19,8 +19,7 @@ export function bindMcpConfirmation({ dialog, window, approve, approveActive, t 
         title, message, detail, type: 'warning',
         buttons: ['Cancel', 'Confirm this request'], defaultId: 0, cancelId: 0, signal,
       });
-      // Electron uses the same response for Cancel, Escape and window dismissal.
-      return response === 1 && !signal.aborted ? true : undefined;
+      return response === 1 && !signal.aborted;
     } finally { busy = false; }
   };
   const reviewInChat: ChatAgUi['approve'] = (request) => request.daemonRunId
