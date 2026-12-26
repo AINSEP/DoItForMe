@@ -18,20 +18,21 @@ test('clicking a plugin sign-in with missing keys explains the refusal beside th
     for (const key of Object.keys(globals)) Reflect.deleteProperty(globalThis, key);
     window.close();
   });
-  const text = (key: string) => key;
+  const missing = 'Save the Gmail OAuth client ID and client secret in Add your API keys > Plugins first, then select Sign in with browser again.';
+  const localized = 'Guarda las dos credenciales de Gmail y vuelve a iniciar sesión.';
+  const text = (key: string) => key === missing ? localized : key;
   type Props = ComponentProps<typeof PackageList>;
   const ui = { useT: () => text, usePluginText: () => text, Glyph: () => null, ToggleSwitch: () => null,
     readBridge: () => undefined } as unknown as Props['ui'];
-  const missing = 'Save the Gmail OAuth client ID and client secret in Add your API keys > Plugins first, then select Sign in with browser again.';
   const bridge = {
     list: async () => [{ id: 'gmail', name: 'Gmail', family: 'agent', enabled: true,
       mcpServers: [{ name: 'gmail', connectCard: { title: 'Gmail sign-in', description: 'Connect your account' } }] }],
-    runConnect: async () => { throw new Error(missing); },
+    runConnect: async () => { throw new Error('[DIFM_HUMAN_REQUIRED] ' + missing + ' Complete it in the app.'); },
   } as unknown as Props['bridge'];
   await act(async () => root.render(<PackageList ui={ui} bridge={bridge} family="agent" downloaded={false} />));
   const button = [...host.querySelectorAll('button')].find((item) => item.textContent === 'Sign in with browser');
   assert.ok(button);
   await act(async () => button.click());
-  assert.equal(button.parentElement?.querySelector('[role="alert"]')?.textContent, missing);
+  assert.equal(button.parentElement?.querySelector('[role="alert"]')?.textContent, localized);
   assert.equal(host.querySelectorAll('[role="alert"]').length, 1);
 });
