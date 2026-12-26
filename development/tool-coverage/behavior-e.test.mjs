@@ -163,13 +163,16 @@ test('Chat creates, renames and trashes only the selected conversation',
   }));
 
 test('The live chat returns its user message, search link and only its granted reference',
-  ['chat.history', 'chat.search', 'chat.references'], () => fixture.turn(async (turn) => {
+  ['chat.history', 'chat.search', 'chat.references', 'chat.saveReferences'], () => fixture.turn(async (turn) => {
     const { act, read } = commands(turn);
     const conversationId = await latestThread();
     const note = await act('note.create', { title: 'Fixture handoff reference', body: 'Bring a sample.' });
     const decoy = await act('note.create', { title: 'Fixture unshared reference', body: 'Not granted.' });
     const reference = 'NOTE:' + note.id;
-    await browser((input) => window.difm.chat.files.saveReferences(input), { conversationId, references: [reference] });
+    await review(act('chat.saveReferences', { conversationId, references: [reference] }), {
+      title: /Change this chat’s references/u, detail: /Fixture handoff reference/u,
+      beforeDecision: () => assert.equal(chatDb('SELECT reference FROM desktop_chat_references WHERE conversation_id=?', [conversationId]), undefined),
+    });
     const history = await read('chat.history', { conversationId });
     const user = history.find((message) => message.role === 'user');
     assert.match(user.content, /^tool-coverage fixture [a-f0-9-]{36}$/u);
@@ -419,6 +422,19 @@ test('Page buttons run like a click, stop at links, and a page exports into Libr
     assert.match(exported.reference, /^LIB:/u);
     assert.match(exported.name, /\.difm-page/u);
     assert.ok(Array.isArray(await read('page.plugin_pages', {})));
+  }));
+
+test('Import a reviewed page bundle as a saved page', ['page.previewImport', 'page.import'],
+  () => fixture.turn(async (turn) => {
+    const { act } = commands(turn);
+    const draft = pageDraft('Fixture imported page', 'Imported briefing');
+    const source = JSON.stringify({ format: 'difm-page', version: 1, draft, collections: {} });
+    const review = await act('page.previewImport', { source });
+    assert.equal(review.title, draft.spec.title);
+    assert.equal(db("SELECT id FROM editable_views WHERE json_extract(draft, '$.spec.title')=?", [review.title]), undefined);
+    const page = await act('page.import', { token: review.token, choices: { collections: {}, references: {} } });
+    assert.equal(storedPage(page.id).saved, 1);
+    assert.deepEqual(storedPage(page.id).draft.spec, draft.spec);
   }));
 
 test('A page whose task list asks for an unknown status is refused instead of saved empty', ['page.create'],

@@ -183,6 +183,7 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'calendar.delete': 'Trash a local event using its eventId and current etag. Read it again if it changed. Requires approval.',
   'calendar.moveTask': 'Change a task due date on the calendar. Supply the task UUID and an ISO date.',
 
+  'chat.saveReferences': 'Request approval for the complete set of Library and note references for this chat. Read chat.references first and retain grants the user wants to keep.',
   'chat.history': 'Load the current conversation transcript. An agent cannot read another conversation by ID here.',
   'chat.usage': 'Totals of tokens and engine-reported cost. Always say when turnsWithoutTokens is above zero, and never present costUsd as a bill.',
   'chat.rename': 'Change one conversation title using its chat ID. Supply a nonblank title.',
@@ -275,6 +276,8 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'page.create': 'Create an unsaved page from a view spec and bindings. Keep its ID and revision for inspection.',
   'page.preview': 'Render an existing page draft in chat. The run needs a preview channel.',
   'view.place': 'Place a live editable view directly in chat. Include spec, bindings and params.',
+  'page.previewImport': 'Validate the JSON text of a page bundle and get the review token and mappings. Keep the token in this chat.',
+  'page.import': 'Import the reviewed page with the token from page.previewImport. Map every collection and provide any required resource references.',
   'view.get': 'Pass { id } or { route } from page.list, without a revision when you need the latest one. Use {} for an active view, and view.inspect for resolved data.',
   'view.inspect': 'Check bound data, sample rows and errors for a specific revision. Use sampleOffset for later rows.',
   'view.samples.load': 'Copy a sample from view.samples.list into an editable draft. Each call creates another copy.',

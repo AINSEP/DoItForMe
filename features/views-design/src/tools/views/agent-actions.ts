@@ -1,5 +1,5 @@
 import { CommandRefusal, defineCommand, jsonOutput, type Caller, type CommandRegistry } from '@difm/commands';
-import { viewAction, viewKey, jsonRecord, type ViewRequest, type ViewTarget } from '@difm/contracts';
+import { importChoices, viewAction, viewKey, jsonRecord, type ViewRequest, type ViewTarget } from '@difm/contracts';
 import { z } from 'zod';
 import { simulation } from '../../core/effects.ts';
 import type { bindPageBundles } from '../../adapters/views/page-bundles.ts';
@@ -61,9 +61,26 @@ function registerExport(registry: CommandRegistry<Caller>, ports: Ports) {
     } }));
 }
 
+function registerImport(registry: CommandRegistry<Caller>, { bundles, catalog }: Ports) {
+  registry.register(command({ id: 'page.previewImport', output: jsonOutput, risk: 'local-reversible',
+    input: z.strictObject({ source: z.string().min(1).max(500_000) }),
+    example: { source: '{"format":"difm-page","version":1,"draft":{"spec":{"title":"Briefing","root":"main","nodes":[{"id":"main","component":"Stack","props":{}}]},"bindings":[],"params":{}},"collections":{}}' },
+    description: 'Review a page bundle before importing it. Pass the JSON text from a .difm-page.json bundle in source. Returns the review token, component summary, compatible collections, and references that need mapping. No page is created. Example: Review this exported briefing page before importing it.',
+    apply: async ({ source }, caller) => {
+      await catalog.ready;
+      return bundles.review(source, caller.scope);
+    } }));
+  registry.register(command({ id: 'page.import', output: jsonOutput, risk: 'local-reversible',
+    input: z.strictObject({ token: z.uuid(), choices: importChoices }),
+    example: { token: '00000000-0000-4000-8000-000000000001', choices: { collections: {}, references: {} } },
+    description: 'Save a page from a bundle reviewed with page.previewImport in this chat. Pass its token and choices with collections (each required key mapped to "new" or a compatible collection ID) and references (source keys mapped to local resource references). Use empty maps when no mappings are needed. Returns the imported page. Example: Import the reviewed briefing page with a new collection.',
+    apply: ({ token, choices }, caller) => bundles.apply(token, choices, caller.scope) }));
+}
+
 export function registerPageAgentCommands(registry: CommandRegistry<Caller>, ports: Ports) {
   registerRunAction(registry, ports);
   registerExport(registry, ports);
+  registerImport(registry, ports);
   registry.register(command({ output: jsonOutput, id: 'page.plugin_pages', input: z.strictObject({}), risk: 'read',
     description: 'List the reviewed plugin pages that the Add page picker offers.\nUse when: the user asks which plugin pages can be added.\nDon\'t use when: searching page templates — use template.search; listing saved pages — use page.list.\nArguments: none.\nReturns: the eligible plugin pages.\nSide effects: none.\nFails when: the plugin catalog cannot load.\nKeywords: plugin pages, add page picker, available panels. Examples: "Which plugin pages can I add?".',
     apply: async () => { await ports.catalog.ready; return ports.catalog.panels(); } }));

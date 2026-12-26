@@ -553,11 +553,8 @@
       "note": "Renderer attachment hydration."
     },
     "ipc difm:chat:save-references": {
-      "reason": "human-decision",
-      "note": "The owner selects references to grant to this conversation.",
-      "assistedBy": [
-        "chat.references"
-      ]
+      "tools": ["chat.references", "chat.saveReferences"],
+      "note": "Chat approval shows the references gaining or losing access."
     },
     "ipc difm:chat:save-selection": {
       "tools": [
@@ -669,11 +666,8 @@
       "note": "The assistant can start sign-in after approval; the owner signs in in the browser."
     },
     "ipc difm:commands:invoke/chat.saveReferences": {
-      "reason": "human-decision",
-      "note": "Grant access only after the owner selects the references.",
-      "assistedBy": [
-        "chat.references"
-      ]
+      "tools": ["chat.references", "chat.saveReferences"],
+      "note": "Chat approval shows the references gaining or losing access."
     },
     "ipc difm:commands:invoke/deck.present": {
       "tools": [
@@ -2466,12 +2460,10 @@
       ]
     },
     "ipc difm:views:request/pageImport": {
-      "reason": "human-decision",
-      "note": "Owner selects a local page file to import."
+      "tools": ["page.import"]
     },
     "ipc difm:views:request/pageImportReview": {
-      "reason": "human-decision",
-      "note": "Human review of an imported page before it is added."
+      "tools": ["page.previewImport"]
     },
     "ipc difm:views:request/patch/putBinding": {
       "tools": [
@@ -4655,12 +4647,10 @@
       ]
     },
     "ipc difm:commands:invoke/view.pageImportReview": {
-      "reason": "human-decision",
-      "note": "Human review of an imported page before it is added."
+      "tools": ["page.previewImport"]
     },
     "ipc difm:commands:invoke/view.pageImport": {
-      "reason": "human-decision",
-      "note": "Owner selects a local page file to import."
+      "tools": ["page.import"]
     },
     "ipc difm:commands:invoke/view.effectDecision": {
       "reason": "human-decision",
