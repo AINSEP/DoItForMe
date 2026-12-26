@@ -8,13 +8,13 @@ import { createAppValues } from './app-values.ts';
 import { userCall, type CommandCaller } from './commands/service.ts';
 
 /** A settings service over one database; each `open` is the app starting again. */
-function settingsStore(context: TestContext) {
+function settingsStore(context: TestContext, approve: (request: unknown) => Promise<boolean> = async () => false) {
   const db = new DatabaseSync(':memory:');
   context.after(() => db.close());
   db.exec('CREATE TABLE app_settings (key TEXT PRIMARY KEY, value TEXT); CREATE TABLE navigation (key TEXT PRIMARY KEY, value TEXT);');
   const seen = { changes: 0 };
   const open = () => {
-    const registry = new CommandRegistry<CommandCaller>({ newId: randomUUID, now: Date.now, log: () => {}, approve: async () => false });
+    const registry = new CommandRegistry<CommandCaller>({ newId: randomUUID, now: Date.now, log: () => {}, approve });
     registerSettings({ registry, values: createAppValues({ db }), changed: () => { seen.changes++; } });
     return registry;
   };
@@ -47,4 +47,31 @@ test('the assistant is offered stop on exit without multiple-agent settings', (c
   const offered = Object.keys(command?.inputSchema.properties ?? {});
   assert.deepEqual(['stopOnExit', 'multipleAgents'].filter((key) => offered.includes(key)), ['stopOnExit']);
   assert.doesNotMatch(command?.description ?? '', /multiple ?agents/iu);
+});
+
+test('full CLI access starts off, and saving one switch leaves the others alone', async (context) => {
+  const { open } = settingsStore(context);
+  const read = () => open().invoke('settings.get', {}, userCall()) as Promise<{ cliAccess?: object }>;
+  assert.equal((await read()).cliAccess, undefined);
+  await open().invoke('settings.set', { cliAccess: { shell: true } }, userCall());
+  await open().invoke('settings.set', { cliAccess: { web: true } }, userCall());
+  assert.deepEqual((await read()).cliAccess, { shell: true, web: true });
+  await open().invoke('settings.set', { cliAccess: { shell: false } }, userCall());
+  assert.deepEqual((await read()).cliAccess, { shell: false, web: true });
+});
+
+test('the assistant cannot change CLI access unless the person approves, and undo never puts it back', async (context) => {
+  const asked: string[] = [];
+  let answer = false;
+  const { open } = settingsStore(context, async (request) => { asked.push(JSON.stringify(request)); return answer; });
+  const registry = open();
+  const read = () => registry.invoke('settings.get', {}, userCall()) as Promise<{ cliAccess?: object }>;
+  await assert.rejects(registry.invoke('settings.set', { cliAccess: { shell: true } }, agent));
+  assert.equal((await read()).cliAccess, undefined);
+  answer = true;
+  await registry.invoke('settings.set', { cliAccess: { shell: true } }, agent);
+  assert.equal(asked.length, 2);
+  assert.match(asked[1] ?? '', /Turn on: Bash\/shell\..*without an approval card/u);
+  await registry.undo(agent).catch(() => {});
+  assert.deepEqual((await read()).cliAccess, { shell: true });
 });

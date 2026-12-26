@@ -105,3 +105,24 @@ test('eval host admission rejects unsupported engines before path setup', async 
   const withoutAinsep = bindDesktopTurnPolicy({ ...base, readPath: () => undefined, evalBrowser: {} });
   await assert.doesNotReject(async () => withoutAinsep.plan({ ...args, input: { agentId: 'antigravity', prompt: 'Open the page.' }, scope }));
 });
+
+test('full CLI access reaches a message the person typed, and no scheduled, messaging, phone or unmarked run', async () => {
+  let saved: { shell: boolean } | undefined = { shell: true };
+  const policy = bindDesktopTurnPolicy({ routing: collectTurnGuidance(), readPath: () => undefined, taskTurnPlan: () => { throw new Error('Not a task runner turn'); }, cliAccess: () => saved });
+  const options = async (scope: DesktopRunScope) => (await policy.plan({ input: { agentId: 'claude', prompt: 'List the files.' }, signals: null, workDir: '/tmp', runId: 'run', scope: policy.snapshotScope({ scope }) })).runOptions;
+  const chat: DesktopRunScope = { externalWritesAllowed: false, toolProfile: 'full', libraryChatId: 'chat' };
+  const typed: DesktopRunScope = { ...chat, typedByPerson: true };
+  assert.equal((await options(typed))?.permissionMode, 'bypass');
+  assert.equal((await options(typed))?.nativeToolAccess, true);
+  const unattended: DesktopRunScope[] = [chat,
+    { ...chat, scheduled: true },
+    { ...chat, channelMessage: {} as DesktopRunScope['channelMessage'] },
+    { ...chat, toolProfile: 'phone', phone: { check: () => {} } as DesktopRunScope['phone'] },
+  ];
+  for (const scope of unattended) {
+    assert.equal((await options(scope))?.permissionMode, 'restricted');
+    assert.equal((await options(scope))?.nativeToolAccess, false);
+  }
+  saved = undefined;
+  assert.equal((await options(typed))?.permissionMode, 'restricted');
+});

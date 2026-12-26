@@ -1,4 +1,5 @@
 export const settingsEs = {
+  'Full CLI access in chat': 'Acceso completo a la CLI en el chat',
   'AI access to recent error details': 'Acceso de la IA a los detalles de errores recientes',
   'Stop the AI from reading recent error details': 'Impedir que la IA lea los detalles de errores recientes',
   'Allow access': 'Permitir el acceso',

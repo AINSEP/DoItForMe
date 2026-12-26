@@ -40,6 +40,7 @@ import { claudeBrowserCommand, describeBrowserControl, exposesTabTool, withdrawA
 import type { DesktopMemory } from './memory-wiring.ts';
 import { inspectNativeWrites, type PostWrite } from './plugins/post-write.ts';
 import { desktopToolsForRun } from '@difm/chat/tools';
+import type { CliAccess } from '@difm/contracts';
 import type { BrowserCompanion } from './browser-tab/wiring.ts';
 import { bindEngineStartup, type ChatStartup } from './composition/bridges/chat-startup.ts';
 import { bindAinsep, type Ainsep } from './ainsep/service.ts';
@@ -309,8 +310,8 @@ function withStartup(host: AssistantHost, startup: ChatStartup): AssistantHost {
     startup.turn(input.agentId, () => host.startTurn(input, options?.scope ? { ...options, scope: { ...options.scope, model: options.model } } : options)) };
 }
 
-function startHost({ routing, registry, bindCommands, runtime, workDir, appVersion, diagnostics, conversations, eventLog, packages, tasks, taskRuns, isPdfShared, memory, bindActivity, agentPluginGuidance, fastApi, skills, browser, endComputerRun, postWrite, autoPlugins, featureGuidance, startup, ainsep, bindFastApiExecutor, evalBrowser, observeToolCatalog }: {
-  routing: TurnGuidance; registry: DesktopRegistry; bindCommands: CommandRunBinding; tasks: TaskService; taskRuns: TaskRunPorts; isPdfShared?: (input: { id: string }) => boolean; memory: DesktopMemory; packages: PluginPackages; runtime: DesktopRuntime; workDir: string; appVersion: string; diagnostics: ChatDiagnostics; conversations: ChatDatabasePorts['conversations']; eventLog: EventLog;
+function startHost({ routing, registry, bindCommands, runtime, workDir, appVersion, diagnostics, conversations, eventLog, packages, tasks, taskRuns, isPdfShared, memory, bindActivity, agentPluginGuidance, fastApi, skills, browser, endComputerRun, postWrite, autoPlugins, featureGuidance, startup, ainsep, bindFastApiExecutor, evalBrowser, observeToolCatalog, cliAccess }: {
+  routing: TurnGuidance; registry: DesktopRegistry; bindCommands: CommandRunBinding; cliAccess?: () => CliAccess | undefined; tasks: TaskService; taskRuns: TaskRunPorts; isPdfShared?: (input: { id: string }) => boolean; memory: DesktopMemory; packages: PluginPackages; runtime: DesktopRuntime; workDir: string; appVersion: string; diagnostics: ChatDiagnostics; conversations: ChatDatabasePorts['conversations']; eventLog: EventLog;
   browser?: BrowserCompanion; endComputerRun?: (runId: string) => void; fastApi?: FastApiKeys; skills?: SkillLearningStore; bindActivity: BindChatActivity; agentPluginGuidance?: AgentPluginGuidance; postWrite?: PostWrite;
   autoPlugins?: DesktopAutoPlugins; featureGuidance?: FeatureGuidance; startup: ChatStartup; ainsep: Ainsep; bindFastApiExecutor?: Awaited<ReturnType<typeof loadFastApiExecutor>>; evalBrowser?: EvalBrowser; observeToolCatalog?: ObserveToolCatalog;
 }) {
@@ -335,7 +336,7 @@ function startHost({ routing, registry, bindCommands, runtime, workDir, appVersi
     conversations: { ...conversations, listToolGaps: async (input, options) =>
       [...gaps.entries, ...await conversations.listToolGaps(input, options)].slice(0, options?.limit ?? 100) },
     mcp: hostMcpPorts(runtime, workDir, Boolean(evalBrowser), requireGeminiTools),
-    turn: bindDesktopTurnPolicy({ routing, readPath: runtime.readPath, taskTurnPlan: taskRuns.plan, toolIds, evalBrowser, memoryDigest: memory.digest, allowExternalWrites: externalWritesAllowed,
+    turn: bindDesktopTurnPolicy({ routing, cliAccess, readPath: runtime.readPath, taskTurnPlan: taskRuns.plan, toolIds, evalBrowser, memoryDigest: memory.digest, allowExternalWrites: externalWritesAllowed,
       browserAvailability: desktopBrowserAvailability({ ainsep, browser, runtime }),
       agentPluginGuidance, skillInventory: () => describeLearnedSkills({ skills }),
       skillInstructions: (selection) => selectedSkillInstructions(packages, selection),
@@ -360,8 +361,8 @@ function startHost({ routing, registry, bindCommands, runtime, workDir, appVersi
     });
 }
 
-export async function createDesktopChat({ routing, registry, bindCommands, userData, appVersion, diagnostics, readyRuntime, conversations, eventLog, packages, tasks, taskRuns, isPdfShared, memory, bindActivity, agentPluginGuidance, fastApi, skills, browser, endComputerRun, postWrite, autoPlugins, featureGuidance, evalBrowser, observeToolCatalog }: {
-  routing: TurnGuidance; registry: DesktopRegistry; bindCommands: CommandRunBinding; userData: string; appVersion: string; diagnostics: ChatDiagnostics; readyRuntime: Promise<DesktopRuntime>; packages: PluginPackages; tasks: TaskService; taskRuns: TaskRunPorts; isPdfShared?: (input: { id: string }) => boolean; memory: DesktopMemory;
+export async function createDesktopChat({ routing, registry, bindCommands, userData, appVersion, diagnostics, readyRuntime, conversations, eventLog, packages, tasks, taskRuns, isPdfShared, memory, bindActivity, agentPluginGuidance, fastApi, skills, browser, endComputerRun, postWrite, autoPlugins, featureGuidance, evalBrowser, observeToolCatalog, cliAccess }: {
+  routing: TurnGuidance; registry: DesktopRegistry; bindCommands: CommandRunBinding; cliAccess?: () => CliAccess | undefined; userData: string; appVersion: string; diagnostics: ChatDiagnostics; readyRuntime: Promise<DesktopRuntime>; packages: PluginPackages; tasks: TaskService; taskRuns: TaskRunPorts; isPdfShared?: (input: { id: string }) => boolean; memory: DesktopMemory;
   conversations: ChatDatabasePorts['conversations']; eventLog: Promise<EventLog>; bindActivity: BindChatActivity; agentPluginGuidance?: AgentPluginGuidance; browser?: BrowserCompanion; endComputerRun?: (runId: string) => void; fastApi?: FastApiKeys; skills?: SkillLearningStore; postWrite?: PostWrite;
   autoPlugins?: DesktopAutoPlugins; featureGuidance?: FeatureGuidance; evalBrowser?: EvalBrowser; observeToolCatalog?: ObserveToolCatalog;
 }) {
@@ -374,7 +375,7 @@ export async function createDesktopChat({ routing, registry, bindCommands, userD
     await packages.ready;
     const ainsep = await bindAinsep({ packages, registry, appVersion, report: (error) => { diagnostics.reporter.record({ operation: 'ainsep.prepare-run', step: 'ainsep.prepare-run', error }); }, disabled: Boolean(evalBrowser && !evalBrowser.ainsep), evalRoot: evalBrowser?.ainsep?.root });
     const bindFastApiExecutor = fastApi && await loadFastApiExecutor(packages.bundledDir);
-    const { host, scopeOf, finishRun, bufferedText, rawReplyText } = await startHost({ routing, registry, bindCommands, runtime, workDir, appVersion, diagnostics, conversations, eventLog: await eventLog, packages, tasks, taskRuns, isPdfShared, memory, bindActivity, agentPluginGuidance, fastApi, skills, browser, endComputerRun, postWrite, autoPlugins, featureGuidance, startup, ainsep, bindFastApiExecutor, evalBrowser, observeToolCatalog });
+    const { host, scopeOf, finishRun, bufferedText, rawReplyText } = await startHost({ routing, cliAccess, registry, bindCommands, runtime, workDir, appVersion, diagnostics, conversations, eventLog: await eventLog, packages, tasks, taskRuns, isPdfShared, memory, bindActivity, agentPluginGuidance, fastApi, skills, browser, endComputerRun, postWrite, autoPlugins, featureGuidance, startup, ainsep, bindFastApiExecutor, evalBrowser, observeToolCatalog });
     return {
       host, workDir, scopeOf, finishRun, bufferedText, rawReplyText, autoPlugins, measureStartup: startup.turn,
       geminiTools, geminiToolsStatus: geminiTools && (() => geminiTools.status(workDir)), evaluation: Boolean(evalBrowser),

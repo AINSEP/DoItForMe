@@ -25,7 +25,7 @@ import { DraftProvenanceContext, insertionHandlers, useSurfaceProvenance } from 
 import type { ChatProgressLine } from './ChatProgress.js';
 import { LIBRARY_PANEL_ID } from '@difm/contracts';
 import { ChatSteps, ChatStepsStatus } from './ChatSteps.js';
-import { ChatBehaviorSettings, type ChatDisplay } from './ChatBehaviorSettings.js';
+import { ChatBehaviorSettings, type ChatCliAccessPort, type ChatDisplay } from './ChatBehaviorSettings.js';
 import { useReplyMark } from './ChatSkillFeedback.js';
 import './chat-agent-picker.css';
 
@@ -295,10 +295,10 @@ function waitingForChat({ header, meeting, session, selection, t, ui }: { ui: Pi
   </div></>;
 }
 
-function AssistantChat<B extends ChatBridge, R>({ ui, useProvenance, useHistory, useLink, useSample, useShown, bridge, inventory, dock, history, sample, agentPluginsMode, chatDisplay, meetingReview, meeting, approvalSlot, stopOnExit, ...audio }: Audio & {
+function AssistantChat<B extends ChatBridge, R>({ ui, useProvenance, useHistory, useLink, useSample, useShown, bridge, inventory, dock, history, sample, agentPluginsMode, chatDisplay, meetingReview, meeting, approvalSlot, stopOnExit, cliAccess, ...audio }: Audio & {
   ui: ChatPanelUi<B, R>; useProvenance: typeof useSurfaceProvenance; useHistory: typeof useHistoryView; useLink: typeof useLinkedChat; useSample: typeof useSampleChat; useShown: typeof useShownChat;
   bridge: B; inventory: Inventory; dock?: DockControls; history: History; sample?: Sample; agentPluginsMode: AgentPluginsMode; chatDisplay?: ChatDisplay; meetingReview?: R;
-  meeting?: MeetingComposer; approvalSlot: HTMLElement | null; stopOnExit?: ChatStopOnExitPort;
+  meeting?: MeetingComposer; approvalSlot: HTMLElement | null; stopOnExit?: ChatStopOnExitPort; cliAccess?: ChatCliAccessPort;
 }) {
   const { t, locale } = ui.useI18n();
   const copy = useRef({ t, locale });
@@ -319,7 +319,7 @@ function AssistantChat<B extends ChatBridge, R>({ ui, useProvenance, useHistory,
   useShown(audio.hidden || session.loading, chatId);
   const transport = useMemo(() => ui.createTransport({ bridge, threadId: chatId ?? '', copy: () => copy.current, onReply: (reply) => listen.current?.(reply), ownWords: provenance.ownWords }), [bridge, chatId, provenance, ui]);
   const header = <ui.AssistantHeader dock={dock} session={session} busy={busy} history={dock ? undefined : view} search={bridge.history?.search}
-    settings={<ChatBehaviorSettings ui={ui} history={history} stopOnExit={stopOnExit} display={chatDisplay} />} />;
+    settings={<ChatBehaviorSettings ui={ui} history={history} stopOnExit={stopOnExit} cliAccess={cliAccess} display={chatDisplay} />} />;
   return <ui.DesktopChatSurfaces transport={transport} approvals={bridge.approvals} conversationId={chatId}>
     <ui.ChatApprovalNotice approvals={bridge.approvals} visibleConversation={visibleConversation(audio.hidden, chatId)} slot={approvalSlot} />
     <DraftProvenanceContext.Provider value={provenance}><div className="difm-chat-conversation" ref={transcript} {...insertionHandlers(provenance)}>
@@ -341,16 +341,16 @@ function AssistantChat<B extends ChatBridge, R>({ ui, useProvenance, useHistory,
   </ui.DesktopChatSurfaces>;
 }
 
-export function ChatPanel<B extends ChatBridge, R>({ ui, bridge, inventory, hidden, dock, history, audio, audioSettings, sample, meetingReview, meeting, approvalSlot, drawerHeader, stopOnExit, chatDisplay, agentPluginsMode = 'auto' }: Audio & {
+export function ChatPanel<B extends ChatBridge, R>({ ui, bridge, inventory, hidden, dock, history, audio, audioSettings, sample, meetingReview, meeting, approvalSlot, drawerHeader, stopOnExit, cliAccess, chatDisplay, agentPluginsMode = 'auto' }: Audio & {
   ui: ChatPanelUi<B, R>; bridge: B | undefined; inventory: Inventory; dock?: DockControls; history: History; sample?: Sample; agentPluginsMode?: AgentPluginsMode; chatDisplay?: ChatDisplay; meetingReview?: R;
-  meeting?: MeetingComposer; approvalSlot: HTMLElement | null; stopOnExit?: ChatStopOnExitPort; drawerHeader?: React.ReactNode;
+  meeting?: MeetingComposer; approvalSlot: HTMLElement | null; stopOnExit?: ChatStopOnExitPort; cliAccess?: ChatCliAccessPort; drawerHeader?: React.ReactNode;
 }) {
   const t = ui.useT();
   return <section id={ui.assistantId} tabIndex={dock ? -1 : undefined} className="difm-chat" onClick={(event) => ui.followAnchor(event, true)}
     onAuxClick={(event) => ui.followAnchor(event, true)} aria-label={t(dock ? 'Assistant' : 'Chat')} hidden={hidden} data-view={dock ? 'dock' : 'page'}>
     {drawerHeader}
     {bridge ? <AssistantChat ui={ui} useProvenance={useSurfaceProvenance} useHistory={useHistoryView} useLink={useLinkedChat} useSample={useSampleChat} useShown={useShownChat} bridge={bridge} inventory={inventory} dock={dock} history={history} sample={sample} hidden={hidden} audio={audio} audioSettings={audioSettings}
-      agentPluginsMode={agentPluginsMode} chatDisplay={chatDisplay} meetingReview={meetingReview} meeting={meeting} approvalSlot={approvalSlot} stopOnExit={stopOnExit} /> : <div className="difm-chat-conversation">
+      agentPluginsMode={agentPluginsMode} chatDisplay={chatDisplay} meetingReview={meetingReview} meeting={meeting} approvalSlot={approvalSlot} stopOnExit={stopOnExit} cliAccess={cliAccess} /> : <div className="difm-chat-conversation">
       {dock && <header className="difm-chat-head"><strong>{t('Assistant')}</strong>
         <ui.IconButton label={t('Close assistant')} icon="close-line" onClick={dock.onClose} /></header>}
       <p className="difm-chat-note">{t('Open Do It For Me in the desktop app to chat.')}</p>

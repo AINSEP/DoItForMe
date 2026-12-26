@@ -1,6 +1,6 @@
 import { backgroundBrowserAccess } from './background-browser.ts';
 import { COMMAND_SURFACE_GUIDANCE } from '@jini-ai/mcp';
-import { claudeChromeRunOptions, type EvalBrowser, type PhoneScope, type RunWorkspaceState } from '@difm/contracts';
+import { claudeChromeRunOptions, type CliAccess, type EvalBrowser, type PhoneScope, type RunWorkspaceState } from '@difm/contracts';
 import { browserRunGuidance, selectBrowserControl, type BrowserAvailability } from './desktop-browser-policy.ts';
 import { chatEngineOptions, openCodeRunOptions, scopedToolsAvailable, usesScopedChatMcp } from '@difm/chat';
 export { desktopToolProfile, backgroundToolProfile, usesScopedChatMcp } from '@difm/chat';
@@ -117,7 +117,7 @@ function interactiveHistoryGuidance(scope: DesktopRunScope | null, scopedMcp: bo
 
 type TurnPolicy = AssistantHostRequired<DesktopRunScope, null, never>['turn'];
 type ChatPlan = Pick<Parameters<TurnPolicy['plan']>[0], 'input' | 'workDir' | 'scope'> & { path?: string };
-type ChatPlanPorts = { routing: TurnGuidance; evalBrowser?: EvalBrowser; toolIds: readonly string[]; pluginGuidance: (scope: DesktopRunScope) => string };
+type ChatPlanPorts = { routing: TurnGuidance; evalBrowser?: EvalBrowser; toolIds: readonly string[]; pluginGuidance: (scope: DesktopRunScope) => string; cliAccess?: () => CliAccess | undefined };
 
 /** What an unattended run needs besides its request: the current time, calendar use and public sources. */
 function backgroundGuidance(scope: DesktopRunScope, routing: TurnGuidance) {
@@ -181,7 +181,10 @@ function chatTurnContext(scope: DesktopRunScope | null, scopedMcp: boolean, rout
     browserRunGuidance(scope, evalBrowser), ...interactivePageGuidance(scope, scopedMcp, routing)].filter(Boolean);
 }
 
-function bindChatPlan({ toolIds, pluginGuidance, skillInventory, evalBrowser, routing }: ChatPlanPorts & { skillInventory: () => string }) {
+/** Full CLI access reaches only a turn the person typed. Read for each turn, so a change applies to the next one. */
+const typedCliAccess = (scope: DesktopRunScope | null | undefined, saved: ChatPlanPorts['cliAccess']) => scope?.typedByPerson ? saved?.() : undefined;
+
+function bindChatPlan({ toolIds, pluginGuidance, skillInventory, evalBrowser, routing, cliAccess }: ChatPlanPorts & { skillInventory: () => string }) {
   const toolNames = createToolNameMap({ toolIds });
   const approvedTools = [...(!evalBrowser ? ['WebSearch'] : []), ...toolIds.map((toolId) => `mcp__jini__${toolNames.wireNameFor({ toolId }) ?? toolId}`), ...['execute_delegated_tool', 'execute_readonly_delegated_tool', 'search_tools', 'describe_tool', 'read_tool_result'].map((name) => `mcp__jini__${name}`)];
   return ({ input, workDir, scope, path }: ChatPlan): TurnPlan => {
@@ -199,7 +202,8 @@ function bindChatPlan({ toolIds, pluginGuidance, skillInventory, evalBrowser, ro
       runOptions: {
         permissionMode: 'restricted' as const, credentialEnv: path ? { PATH: path } : {},
         resumeSessionId: scope?.resumeSessionId,
-        ...chatEngineOptions({ agentId: input.agentId, model: scope?.model, approvedTools, evalBrowser, ...chatBrowserOptions(scope, evalBrowser) }),
+        ...chatEngineOptions({ agentId: input.agentId, model: scope?.model, approvedTools, evalBrowser, ...chatBrowserOptions(scope, evalBrowser),
+          cliAccess: typedCliAccess(scope, cliAccess) }),
         systemPromptOverlay: chatOverlay({ agentId: input.agentId, scope, scopedMcp, guidance, currentContext, memoryGuidance, pluginGuidance, routing, isolated: Boolean(evalBrowser?.ainsep) }),
       },
     };
@@ -308,7 +312,7 @@ function assertEvalEngine(evalBrowser: EvalBrowser | undefined, agentId: string,
   if (evalBrowser?.ainsep && agentId === 'antigravity') throw new Error('AINSEP fixture runs require Claude Code or Codex. Gemini cannot enforce per-run browser isolation.');
 }
 
-export function bindDesktopTurnPolicy({ routing, readPath, taskTurnPlan, toolIds = [renderUiToolId], isPdfShared, pluginGuidance = () => '', skillInventory = () => '', memoryDigest = () => '', allowExternalWrites = () => true, skillInstructions, agentPluginGuidance, evalBrowser, browserAvailability }: {
+export function bindDesktopTurnPolicy({ routing, readPath, taskTurnPlan, toolIds = [renderUiToolId], isPdfShared, pluginGuidance = () => '', skillInventory = () => '', memoryDigest = () => '', allowExternalWrites = () => true, skillInstructions, agentPluginGuidance, evalBrowser, browserAvailability, cliAccess }: {
   routing: TurnGuidance; readPath: () => string | undefined; taskTurnPlan: TaskTurnPlanner; toolIds?: readonly string[]; agentPluginGuidance?: AgentPluginGuidance;
   isPdfShared?: (input: { id: string }) => boolean;
   skillInventory?: () => string;
@@ -317,8 +321,10 @@ export function bindDesktopTurnPolicy({ routing, readPath, taskTurnPlan, toolIds
   evalBrowser?: EvalBrowser;
   browserAvailability?: BrowserAvailability;
   skillInstructions?: SkillInstructions;
+  /** The person's saved Full CLI access switches. */
+  cliAccess?: () => CliAccess | undefined;
 }): TurnPolicy {
-  const chatPlan = bindChatPlan({ toolIds, pluginGuidance, skillInventory, evalBrowser, routing });
+  const chatPlan = bindChatPlan({ toolIds, pluginGuidance, skillInventory, evalBrowser, routing, cliAccess });
   return {
     snapshotScope: ({ scope }) => scope?.task || isTextScope(scope) ? {
       ...scope, externalWritesAllowed: false, browserControl: 'none',
