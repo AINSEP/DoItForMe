@@ -28,7 +28,13 @@ test('the Agent behavior tab changes only the stop-on-exit setting', async (t) =
   }
   await act(async () => root.render(<Settings />));
   await act(async () => host.querySelector<HTMLButtonElement>('button[aria-label="Chat settings"]')!.click());
-  const behavior = [...host.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((tab) => tab.textContent === 'Agent behavior');
+  const tab = (name: string) => [...host.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((item) => item.textContent === name);
+  const permissions = tab('Agent permissions');
+  assert.ok(permissions);
+  await act(async () => permissions.click());
+  assert.equal(host.querySelector<HTMLInputElement>('[role="switch"]')?.disabled, true);
+  assert.match(host.textContent ?? '', /Full CLI access cannot be changed in this app yet\./u);
+  const behavior = tab('Agent behavior');
   assert.ok(behavior);
   await act(async () => behavior.click());
   const switches = [...host.querySelectorAll<HTMLInputElement>('[role="switch"]')];

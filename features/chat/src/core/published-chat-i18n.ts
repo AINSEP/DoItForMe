@@ -26,6 +26,7 @@ export const publishedChatEs = {
   'Display': 'Visualización',
   'Agent permissions': 'Permisos del agente',
   'Full CLI access': 'Acceso completo a la CLI',
+  'Full CLI access cannot be changed in this app yet.': 'El acceso completo a la CLI todavía no se puede cambiar en esta aplicación.',
   'Turn every capability below on or off at once.': 'Activa o desactiva todos los permisos de abajo a la vez.',
   'Message draft': 'Borrador de mensaje',
   'Send a message…': 'Enviar un mensaje…',

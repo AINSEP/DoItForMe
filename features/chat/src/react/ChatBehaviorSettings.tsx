@@ -8,6 +8,7 @@ import '@jini-ai/chat/react/styles/chat-settings.css';
 const permissions: ChatPermissionsPort = {
   enabled: false,
   canEdit: false,
+  unavailableReason: 'Full CLI access cannot be changed in this app yet.',
   capabilities: [],
   onChange() {},
 };
