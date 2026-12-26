@@ -18,6 +18,7 @@ type RunPorts<C extends Caller> = {
   editorScope(runId: string): {
     activeOfficeId?: string;
     liveDocument?: NonNullable<Parameters<OfficeSession<AbortSignal>['open']>[0]['waitForDocument']>;
+    assertCurrent(): void;
     activate(page: ReturnType<typeof officePanel>, id: string): void;
   } | undefined;
   undo(kind: OfficeKind): Command<C>;
@@ -76,17 +77,8 @@ function officeTools<C extends Caller>(ports: RunPorts<C>, kind: OfficeKind, inv
     scopedRecordCommand({ id: `${prefix}.open`, risk: 'local-reversible', input: officeOnly, example: { id: '00000000-0000-4000-8000-000000000000' },
       description: `Open a workspace Office ${kind} in its full-screen editor and mark it active for this chat run.\nUse when: Navigating the user to an active Office ${kind} by ID (from ${prefix}.list) or opening it so live editor commands target it.\nDon't use when: Only reading a saved ${kind === 'Document' ? 'document without navigating — use doc.read with id instead; opening a spreadsheet — use sheet.open instead' : 'spreadsheet — check sheet.list first; opening a document — use doc.open instead'}.\nArguments: Optional id or officeId (UUID from ${prefix}.list; omit to reopen the active Office file in scope).\nReturns: OfficeItem with id, officeId, title, revision, route, and reference.\nSide effects: Navigates the workspace to the editor route, adds the file to recent files, and activates it in editor scope.\nFails when: Throws CommandRefusal with code INPUT outside an active chat, if no Office ID is supplied or active, or if the target is trashed or not a ${kind}; BUSY while undoing; UNAVAILABLE if disabled.\nKeywords: open ${kind.toLowerCase()}, show ${prefix} editor, navigate to ${kind.toLowerCase()}. Examples: "Open my Budget ${kind.toLowerCase()}"; "Switch to that ${kind.toLowerCase()} in the editor".`,
       run: async ({ data, runId, signal }) => { check(runId);
-        const id = officeIdFor(ports, runId, data);
-        const active = ports.editors.officeItem(id);
-        if (active.kind !== kind || active.trashed) throw new CommandRefusal('INPUT', `Choose an active Office ${kind}.`);
-        const item = reply(await ports.editors.officeRequest({ type: 'open', id }) as OfficeItem);
-        const scope = ports.editorScope(runId);
-        await ports.officeSession.open({
-          navigate: () => ports.openOffice(item.route, runId),
-          activate: () => scope?.activate(officePanel(kind), id),
-          waitForDocument: scope?.liveDocument, documentId: kind === 'Document' ? id : undefined, signal,
-        });
-        return item;
+        const item = await openOfficeRecord(ports, { kind, runId, signal, data });
+        return reply(item);
       } }),
     ...officeChanges(ports, kind, prefix, inverses),
     ports.undo(kind),
@@ -94,6 +86,25 @@ function officeTools<C extends Caller>(ports: RunPorts<C>, kind: OfficeKind, inv
 }
 
 const officeOnly = target.omit({ node: true });
+async function openOfficeRecord<C extends Caller>(ports: RunPorts<C>, { kind, runId, signal, data }: {
+  kind: OfficeKind; runId: string; signal: AbortSignal; data: z.output<typeof officeOnly>;
+}) {
+  const id = officeIdFor(ports, runId, data);
+  const active = ports.editors.officeItem(id);
+  if (active.kind !== kind || active.trashed) throw new CommandRefusal('INPUT', `Choose an active Office ${kind}.`);
+  const scope = ports.editorScope(runId);
+  const item = await ports.editors.officeRequest({ type: 'open', id }) as OfficeItem;
+  await ports.officeSession.open({
+    navigate: () => {
+      scope?.assertCurrent();
+      ports.openOffice(officeHref(item), runId);
+    },
+    activate: () => scope?.activate(officePanel(kind), id),
+    waitForDocument: scope?.liveDocument, documentId: kind === 'Document' ? id : undefined, signal,
+  });
+  return item;
+}
+
 function officeIdFor(ports: Pick<RunPorts<Caller>, 'editorScope'>, runId: string, input: z.output<typeof officeOnly>) {
   const id = parseOfficeTarget(input).id ?? ports.editorScope(runId)?.activeOfficeId;
   if (!id) throw new CommandRefusal('INPUT', 'Give the Office file ID from doc.list or sheet.list.');

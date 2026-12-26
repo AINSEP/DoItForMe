@@ -35,8 +35,13 @@ function workspacePosition(workspace?: WorkspaceContext) {
   return workspace && JSON.stringify([workspace.page, workspace.recordId, workspace.section, workspace.viewer?.active?.key]);
 }
 
+// Pending commands must see a change even if two moves happen within one millisecond.
+function nextWorkspaceChange(changedAt = 0) {
+  return Math.max(Date.now(), changedAt + 1);
+}
+
 export function updateRunWorkspace(scope: RunWorkspaceState, workspace?: WorkspaceContext, assistant?: AssistantContext) {
-  if (workspacePosition(scope.workspace) !== workspacePosition(workspace)) scope.workspaceChangedAt = Date.now();
+  if (workspacePosition(scope.workspace) !== workspacePosition(workspace)) scope.workspaceChangedAt = nextWorkspaceChange(scope.workspaceChangedAt);
   scope.workspace = workspace && { ...workspace, timeZone: scope.workspace?.timeZone };
   scope.assistantContext = assistant;
   scope.activeFileIds = activeWorkspaceFiles(workspace).library;
