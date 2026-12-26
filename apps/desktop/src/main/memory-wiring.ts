@@ -6,7 +6,7 @@ import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import { openChatMemory } from './composition/bridges/chat-adapters.ts';
 import { sqliteTransaction } from './sqlite-client.ts';
 import { registerMemoryIpc } from './memory/ipc.ts';
-import { buildMemoryTools, type MemoryProposalPolicy } from '@difm/chat/tools';
+import { buildMemoryTools, waitingMemories, type MemoryProposalPolicy } from '@difm/chat/tools';
 
 export function wireDesktopMemory({ db, now, newId, changed, trash }: {
   db: DatabaseSync; trash: TrashService; now: () => number; newId: () => string; changed: () => void;
@@ -23,6 +23,7 @@ export function wireDesktopMemory({ db, now, newId, changed, trash }: {
     setManualSaveHandler: (next: (id: string) => void) => { onManualSave = next; },
     setProposalPolicy: (next: MemoryProposalPolicy) => { policy = next; },
     tools: (conversationForRun?: (id: string) => string | undefined) => buildMemoryTools({ memory, changed, conversationForRun, policy: () => policy }),
+    waiting: (conversationForRun?: (id: string) => string | undefined) => waitingMemories({ memory, conversationForRun }),
     registerIpc: (ports: { registry: DesktopRegistry; ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void }) =>
       registerMemoryIpc({ ...ports, memory, changed, trash }),
   };

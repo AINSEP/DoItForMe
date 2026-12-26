@@ -192,6 +192,7 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'chat.retryApproval': 'Only for an expired card in the current chat. Pass cardId from chat.pendingApproval as id to request a fresh human review. This never grants approval. Only the person can approve.',
   'chat.reviewActions': 'Ask the user to select up to 12 proposed actions before execution. Give a reason for each action you advise against.',
 
+  'app.search': 'Search every area at once when the user has not said where something is. Open a result by its href; use an area\'s own search for filters or more pages.',
   'memory.search': 'Recall up to six accepted memories by keyword. Use the returned IDs for memory changes.',
   'memory.propose': 'Offer one lasting fact or preference for storage. Set scope to this-chat to avoid the global default.',
   'memory.edit': 'Revise an existing memory using its ID from memory.search. Use memory.propose for new information.',

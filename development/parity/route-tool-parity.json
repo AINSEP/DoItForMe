@@ -566,6 +566,7 @@
     },
     "ipc difm:chat:search": {
       "tools": [
+        "app.search",
         "chat.search"
       ]
     },
@@ -2721,6 +2722,7 @@
         "chat.fork",
         "chat.list",
         "chat.rename",
+        "app.search",
         "chat.search",
         "settings.get",
         "settings.set",
