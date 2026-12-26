@@ -80,5 +80,12 @@ export const dictionaries = {
     meetingEs,
     dashboardEs,
     memoryDiagnosticsEs,
+    {
+      Observability: 'Observabilidad',
+      'Run observability self-test': 'Ejecutar autoprueba de observabilidad',
+      'Observability self-test passed ({id}).': 'La autoprueba de observabilidad se completó correctamente ({id}).',
+      'Observability self-test did not pass ({id}).': 'La autoprueba de observabilidad falló ({id}).',
+      'Observability self-test could not run.': 'No se pudo ejecutar la autoprueba de observabilidad.',
+    },
   ),
 };

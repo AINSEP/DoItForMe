@@ -1,3 +1,4 @@
+import type { ObservabilityReply, ObservabilityRequest } from './observability.ts';
 import type { EventLinkDesktopBridge } from './event-links.ts';
 import type { ApprovalAnswer, PendingApproval } from './chat-approval.ts';
 import type { CalendarBridge } from '@difm/contracts/calendar';
@@ -79,6 +80,7 @@ export interface DifmBridge {
   readonly chat: ChatBridge;
   readonly unload?: UnloadBridge;
   readonly activity?: ActivityBridge;
+  readonly observability?: (request: ObservabilityRequest) => Promise<ObservabilityReply>;
   readonly mcp: ExternalMcpBridge;
   readonly plugins: PluginBridge;
   readonly tasks: TasksBridge;

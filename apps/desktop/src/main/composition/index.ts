@@ -1,3 +1,5 @@
+import { bindObservabilityIpc } from './diagnostics/observability-routes.ts';
+import { assertChatSender } from './transport/sender.ts';
 import { registerLocalAccess } from '../local-access.ts';
 import { APP_DATA_CHANNELS } from '../../contracts/app-data.ts';
 import path from 'node:path';
@@ -32,6 +34,7 @@ import { prepareWorkspace, registerWorkspaceSurfaces } from './workspace.ts';
 import { dispatchIpc } from './transport/dispatch-ipc.ts';
 import { createDiagnostics } from './diagnostics/index.ts';
 import { startSelfLearning } from '../learning/engine.ts';
+import { bindObservabilityTools } from './diagnostics/observability-tools.ts';
 import { bindDiagnosticsCommands } from './diagnostics/commands.ts';
 import type { WebContents } from 'electron';
 
@@ -132,10 +135,15 @@ function bindDownloadReceipts({ db, downloads, diagnostics }: Pick<Parameters<ty
 
 function bindCommands(integrations: Awaited<ReturnType<typeof createDesktopIntegrations>>, diagnostics: Awaited<ReturnType<typeof createDiagnostics>>, ports: ServicePorts) {
   const bound = slices.bindTasks(integrations);
+  diagnostics.bindTraceDatabase?.(integrations.db, integrations.file);
   bindDownloadReceipts({ db: integrations.db, downloads: ports.downloads, diagnostics });
   bindDownloadCommands(bound.commands, ports.downloads);
   registerLocalAccess({ registry: bound.registry, values: integrations.values, host: ports.localAccess, changed: () => ports.publishChange({ channel: APP_DATA_CHANNELS.changed }) });
   bindDiagnosticsCommands({ registry: bound.registry, diagnostics, values: integrations.values });
+  if (diagnostics.localObservability) {
+    if (!ports.browserUrl) bindObservabilityIpc({ ipcMain: ports.ipcMain, assertSender: ({ event }) => assertChatSender({ event, ports: ports.sender }) }, diagnostics);
+    bindObservabilityTools(bound.registry, diagnostics.localObservability, () => integrations.values.read({ key: 'aiErrorDetails' }) !== false);
+  }
   return bound;
 }
 

@@ -1,3 +1,4 @@
+import { observabilityCommandExamples } from '../../apps/desktop/src/main/composition/diagnostics/observability-tools.ts';
 import { customPanel, DIFM_PANELS, libraryRouteAliases, readWorkspaceContext, sectionsFor, taskTypePanels, viewPanels, viewsPanel } from '@difm/contracts';
 /** Desktop adaptation of Tovu's route/tool parity gate. Reads app contracts without starting a profile. */
 import { existsSync, globSync, readFileSync } from 'node:fs';
@@ -108,6 +109,7 @@ function commandIds() {
       if (property.name && ts.isStringLiteralLike(property.name)) commands.add(property.name.text);
     }
   });
+  for (const id of Object.keys(observabilityCommandExamples)) commands.add(id);
   return { commands, hidden };
 }
 

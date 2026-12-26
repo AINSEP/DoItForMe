@@ -39,7 +39,7 @@
     },
     {
       "path": "plugins/agent/difm-calendar",
-      "jini": "@jini-ai/agent-plugins/calendar sqlite-store; being changed on another branch"
+      "jini": "@jini-ai/agent-plugins/calendar sqlite-store; app calendar storage still uses its own adapter"
     },
     {
       "path": "plugins/agent/slack",

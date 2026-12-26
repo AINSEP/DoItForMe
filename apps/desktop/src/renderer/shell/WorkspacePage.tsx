@@ -28,6 +28,8 @@ import { Playground } from '../composition/playground.tsx';
 
 const pages = { activity: Activity, plugins: Plugins, 'agent-plugins': AgentPlugins, skills: Skills, connectors: Connectors, integrations: Integrations, secrets: Secrets, playground: Playground } as const;
 
+const Observability = lazy(() => import('../composition/observability.tsx'));
+
 const CalendarPage = loadCalendarPage ? lazy(loadCalendarPage) : undefined;
 const SchedulesPage = lazy(() => import('../composition/tasks-schedules.tsx'));
 
@@ -86,11 +88,14 @@ export function WorkspacePage({ panel, context, activity, phoneRuns, tasks, pdf,
     {tasks.error && <p role="alert">{t(tasks.error)}</p>}
     <TasksPage chat={chat} phoneRuns={phoneRuns} library={library && pdf ? { library, pdf } : undefined} bridge={tasks.bridge} types={tasks.types} inbox={view.inbox} typeId={view.typeId} />
   </AdminPresentation>;
-  return renderAdminPage(panel, context, activity);
+  return renderAdminPage(panel, context, t, activity);
 }
 
-function renderAdminPage(panel: DifmPanel, context: WorkspaceSettings, activity?: ActivityBridge) {
+function renderAdminPage(panel: DifmPanel, context: WorkspaceSettings, t: ReturnType<typeof useT>, activity?: ActivityBridge) {
   if (panel.id === dashboardPage) return <AdminPresentation><Dashboard calendarExtra={context.slots?.dashboardCalendar} /></AdminPresentation>;
+  if (panel.id === 'observability') return <AdminPresentation>
+    <Suspense fallback={<p role="status">{t('Loading…')}</p>}><Observability /></Suspense>
+  </AdminPresentation>;
   if (panel.id === 'settings') return <AdminPresentation><Settings {...context}
     workspaceExtra={<><TrashSettings bridge={context.trash} />{context.slots?.settingsWorkspace}</>} /></AdminPresentation>;
   const Page = Object.hasOwn(pages, panel.id) ? pages[panel.id as keyof typeof pages] : undefined;

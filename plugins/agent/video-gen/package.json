@@ -3,6 +3,6 @@
   "private": true,
   "main": "server.mjs",
   "dependencies": {
-    "@jini-ai/integrations": "0.7.51"
+    "@jini-ai/integrations": "0.7.54"
   }
 }

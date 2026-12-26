@@ -191,7 +191,7 @@ if (!app.requestSingleInstanceLock()) {
     }
     const userData = app.getPath('userData');
     claimProfile({ userData, mode: 'Desktop' });
-    diagnostics = await createDiagnostics({ userData, version: app.getVersion(), isPackaged: app.isPackaged, env: process.env });
+    diagnostics = await createDiagnostics({ userData, version: app.getVersion(), isPackaged: app.isPackaged, env: process.env, role: 'main' });
     installHostFatalHandlers({ reporter: diagnostics.reporter, exit: ({ code }) => app.exit(code) });
     bindProcessIncidents({ app, diagnostics, userData, version: app.getVersion() });
     const { log } = diagnostics;
