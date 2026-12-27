@@ -58,7 +58,7 @@ test('chat settings turn CLI access on and off, and the behavior tab changes onl
   await act(async () => behavior.click());
   const switches = [...host.querySelectorAll<HTMLInputElement>('[role="switch"]')];
   assert.equal(switches.length, 1);
-  assert.match(switches[0]?.labels?.[0]?.textContent ?? '', /stop AI chat/i);
+  assert.equal(switches[0]?.labels?.[0]?.textContent, 'Stop the AI when I close the chat');
   assert.equal(switches[0]?.checked, false);
   await act(async () => switches[0]!.click());
   assert.deepEqual(seen, [true]);
