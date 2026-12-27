@@ -1,6 +1,5 @@
-import { notificationSeverity, type NotificationTarget } from './notification-route.ts';
-export { notificationChannel, notificationHash, notificationSeverity, notificationsChangedChannel, type NotificationTarget } from './notification-route.ts';
-import type { NotificationEntry, NotificationEvent } from '@difm/notifications';
+import { notificationSeverity, type NotificationEntry, type NotificationEvent, type NotificationTarget } from './notification-route.ts';
+export { notificationChannel, notificationHash, notificationSeverity, notificationsChangedChannel, type DeliveryStatus, type NotificationEntry, type NotificationTarget } from './notification-route.ts';
 import { z } from 'zod';
 type WatchPost = { title: string; url?: string };
 

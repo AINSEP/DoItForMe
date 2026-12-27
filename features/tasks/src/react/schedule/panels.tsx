@@ -124,7 +124,7 @@ export function ChatPins({ ui, chats, busy, pin }: {
 }
 
 const deliveryStatuses = { pending: 'Pending', leased: 'Sending', dispatching: 'Sending',
-  delivered: 'Delivered', denied: 'Unavailable', failed: 'Failed', uncertain: 'Unknown' };
+  delivered: 'Delivered', denied: 'Unavailable', failed: 'Failed', uncertain: 'Unknown', cancelled: 'Cancelled' };
 const runTriggers = { 'catch-up': 'Catch-up', cron: 'Scheduled', manual: 'Run now' };
 const runStatuses = {
   running: 'Running', succeeded: 'Completed', failed: 'Failed', limited: 'Limit reached', interrupted: 'Check result', skipped: 'Skipped',
