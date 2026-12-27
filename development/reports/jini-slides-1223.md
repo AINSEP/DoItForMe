@@ -68,4 +68,13 @@ tests, and `savant-task.yml` (a paid external job, dispatched only by hand).
 
 Node 24. The installed Chromium build differs from the one Playwright expects, so `PLAYWRIGHT_BROWSERS_PATH` pointed
 at a scratch folder mapping the expected name to the installed one. `DIFM_GUARD_BASE` was `main` at `e9958d33`.
-RESULTS
+
+| Workflow step (on the branch head) | Exit | Counts |
+| --- | --- | --- |
+| `pnpm run check:quick` | 0 | |
+| `pnpm run gates` | 0 | |
+| `pnpm run guards:fixtures` | 0 | |
+| `pnpm test` | 0 | 1968 passed, 0 failed, 0 skipped |
+| `xvfb-run -a pnpm run tool-coverage` | 0 | 562 of 562 executable commands covered |
+| Package smoke: unpacked build, asar dependency check, boot | 0 | |
+| `xvfb-run -a pnpm run coverage` (manual workflow) | 0 | lines 46.13% |
