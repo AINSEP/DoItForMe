@@ -9,7 +9,8 @@ import type { SlideDeck } from '@difm/contracts';
 import { openSlideCapture } from '../../../../apps/desktop/src/main/slides/render.ts';
 import { bindSlideAssets } from '../../../../apps/desktop/src/main/slides/assets.ts';
 import { createSlideDocuments } from '../../../../features/documents/src/adapters/slides/html.ts';
-import { createSlideRenderer } from '../../../../features/documents/src/adapters/slides/render.ts';
+// The root package does not depend on the Slides engine, so this resolves it the way the documents feature does.
+import { createSlideRenderer } from '../../../../features/documents/node_modules/@jini-ai/office/dist/slides/pptx.js';
 import { buildFile } from '../../../../evals/lib/fixture-files.mjs';
 import { chromiumPath } from './chromium.mjs';
 

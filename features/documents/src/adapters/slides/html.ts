@@ -1,7 +1,7 @@
-import { libraryRefs, escapeHtml, slideDocument } from '@difm/contracts';
+import { libraryRefs, escapeHtml } from '@difm/contracts';
+import { slideDocument, type SlideAssets, type SlideDocuments } from '@jini-ai/office/slides';
 import { defaultDeckStyle, type ChartData, type SlideContent, type SlideDeck } from '@difm/contracts';
 import type { StyleGuide } from '@difm/contracts';
-import type { SlideAssets } from '../../core/slide-ports.js';
 import { sanitizeSlideHtml, sanitizeStyle } from './static-html.js';
 
 function chartBody({ series, points }: ChartData) {
@@ -37,6 +37,7 @@ async function structuredBody(content: SlideContent, assets: SlideAssets) {
   return `<main class="px-16 py-14"><h1 class="mb-6 font-display text-4xl font-semibold tracking-tight">${title}</h1>${detail}</main>`;
 }
 
+// The builder and its sanitizer stay here: the engine's sanitizer drops table footers, text in SVG links and abbr/kbd.
 export function createSlideDocuments({ assets, compileCss }: { assets: SlideAssets; compileCss: (sources: readonly string[], style: StyleGuide) => Promise<string> }) {
   const imageCache = new Map<string, Promise<string>>();
   const image = (reference: string) => {
@@ -62,5 +63,3 @@ export function createSlideDocuments({ assets, compileCss }: { assets: SlideAsse
     return slideDocument({ css, body, content, style, index, total: deck.slides.length, title: deck.title, images: Object.fromEntries(entries) });
   };
 }
-
-export type SlideDocuments = ReturnType<typeof createSlideDocuments>;

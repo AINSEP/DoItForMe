@@ -1,7 +1,7 @@
 import { readPptx, type PptxBox, type PptxPresentation, type PptxShape, type PptxSurface, type PptxTextStyle } from '@jini-ai/file-processor/read/pptx';
 import { CommandRefusal } from '@difm/commands';
 import { escapeHtml, maxDeckSlides, maxSlideHtml, slideSize, type SlideContent } from '@difm/contracts';
-import type { PresentationReader } from '../../core/slide-ports.js';
+import type { PresentationReader } from '../../core/presentation-ports.js';
 
 type Theme = PptxPresentation['themes'][number];
 type Slide = PptxPresentation['slides'][number];
