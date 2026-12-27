@@ -91,7 +91,7 @@ test('a signed-in Gmail account stays connected across the switch', { skip }, as
   const [source] = store.list();
   assert.ok(source?.managedStdio);
   assert.equal(source.id, id);
-  assert.deepEqual(source.managedStdio.externalRiskTools, ['mail.send_draft', 'mail.delete_draft']);
+  assert.deepEqual(source.managedStdio.externalRiskTools, ['mail.send_draft']);
   assert.equal(await oauth.bearer({ ...source, managedStdio: source.managedStdio }), 'saved-access');
 
   // Saved permissions hold for tools whose arguments did not change; the draft tools ask to be allowed again.

@@ -95,8 +95,7 @@
             "description": "Save the Gmail OAuth client ID and client secret, then sign in to the Gmail account you want to use. Sending requires approval."
           },
           "externalRiskTools": [
-            "mail.send_draft",
-            "mail.delete_draft"
+            "mail.send_draft"
           ]
         }
       },

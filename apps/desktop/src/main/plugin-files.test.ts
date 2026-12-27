@@ -51,9 +51,9 @@ async function gmailServer(t: TestContext, log: string) {
     callTool: (input: unknown) => request('tools/call', input) } };
 }
 
-type Options = { item?: Record<string, unknown>; granted?: string[]; answer?: boolean; onCard?: (file: string) => Promise<void>; channel?: boolean };
+type Options = { item?: Record<string, unknown>; granted?: string[]; answer?: boolean; onCard?: (file: string) => Promise<void>; channel?: boolean; pluginId?: string };
 
-async function fixture(t: TestContext, { item = {}, granted = [], answer = true, onCard, channel = false }: Options = {}) {
+async function fixture(t: TestContext, { item = {}, granted = [], answer = true, onCard, channel = false, pluginId = 'gmail' }: Options = {}) {
   const root = await mkdtemp(path.join(tmpdir(), 'difm-plugin-files-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   const file = path.join(root, 'blob');
@@ -63,7 +63,7 @@ async function fixture(t: TestContext, { item = {}, granted = [], answer = true,
   const row = { name: 'Informe año.pdf', mime: 'application/pdf', size: 12, shared: true, ...item };
   const cards: { where: string; files: unknown }[] = [];
   const review = async (where: string, files: unknown) => { cards.push({ where, files }); await onCard?.(file); return answer; };
-  const source = { id: 'gmail', config: { label: 'Gmail' }, managedStdio: { externalRiskTools: ['mail.send_draft', 'mail.delete_draft'] } };
+  const source = { id: 'gmail', pluginId, config: { label: 'Gmail' }, managedStdio: { externalRiskTools: ['mail.send_draft'] } };
   const connection = { source, tools: gmail.tools, session: gmail.session, status: 'ready', grantFor: () => 'write' };
   const mcp = { catalog: () => connection, lookup: () => connection, list: () => [], credentialRef: () => undefined,
     refreshGrantedRead: async () => {},
@@ -96,6 +96,12 @@ test('the card names the file with its size and the approved bytes reach Gmail o
   assert.equal(others.length, 0);
   assert.match(wire!, /filename\*=UTF-8''Informe%20a%C3%B1o\.pdf/u);
   assert.ok(wire!.includes(Buffer.from('%PDF fixture').toString('base64')));
+});
+
+test('another managed plugin cannot receive Library bytes through fileId', async (t) => {
+  const { attach, posted } = await fixture(t, { pluginId: 'other' });
+  await attach();
+  assert.deepEqual(await posted(), []);
 });
 
 test('a private, oversized or unsupported file is refused before any card', async (t) => {

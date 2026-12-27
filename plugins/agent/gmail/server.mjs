@@ -14,6 +14,7 @@ const libraryFile = (meta) => ({ read: async () => {
 
 // The host starts this process with a token only for a call its grant and approval checks already passed.
 const mailboxTools = (meta) => new Map(createMailboxTools({ accessToken, authorizeWrite: () => true, files: libraryFile(meta) })
+  .filter((tool) => tool.name !== 'mail.delete_draft')
   .map((tool) => [tool.name, tool]));
 
 // Jini ends patterns with `$(?![\\s\\S])`, which means the same as `$` here. Publishing the plain form keeps the

@@ -68,7 +68,7 @@ function assertRefused(result, message) {
 test('every tool the app had is still offered, with attaching and draft management added', async (t) => {
   const { result } = await call(t, undefined, undefined, { method: 'tools/list' });
   assert.deepEqual(result.tools.map(({ name }) => name), ['mail.search', 'mail.list_unread', 'mail.read_thread', 'mail.create_draft',
-    'mail.update_draft', 'mail.send_draft', 'mail.list_drafts', 'mail.read_draft', 'mail.delete_draft', 'mail.attach_file']);
+    'mail.update_draft', 'mail.send_draft', 'mail.list_drafts', 'mail.read_draft', 'mail.attach_file']);
   assert.ok(!JSON.stringify(result.tools).includes('(?!['), 'patterns are published in their plain form');
 });
 
@@ -160,16 +160,8 @@ test('a draft with attachments is not rewritten', async (t) => {
   assert.deepEqual(writes, []);
 });
 
-test('drafts can be listed, read and deleted, and only the draft that was reviewed is deleted', async (t) => {
-  const list = await call(t, 'mail.list_drafts', {});
-  assert.equal(list.result.structuredContent.drafts[0].draftId, 'draft1');
-  const read = await call(t, 'mail.read_draft', { draftId: 'draft1' });
-  assert.equal(read.result.structuredContent.sendReview.body, 'Hello');
-  const args = { draftId: 'draft1', messageId: 'message1', to: 'you@example.com', subject: 'Report' };
-  const wrong = await call(t, 'mail.delete_draft', { ...args, subject: 'Other' });
-  assertRefused(wrong.result, /was not deleted/);
-  assert.deepEqual(wrong.writes, []);
-  const { result, writes } = await call(t, 'mail.delete_draft', args);
-  assert.equal(result.structuredContent?.deleted, true, result.content[0]?.text);
-  assert.deepEqual(writes.map(({ method }) => method), ['DELETE']);
+test('a direct call cannot delete a draft', async (t) => {
+  const { result, writes } = await call(t, 'mail.delete_draft', review);
+  assertRefused(result, /Unknown Gmail tool/);
+  assert.deepEqual(writes, []);
 });

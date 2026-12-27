@@ -15,28 +15,33 @@ type Call = { id: string; tool: string; arguments: Record<string, unknown> };
 
 type Connection = NonNullable<ReturnType<ExternalMcp['catalog']>>;
 
-/** `files` lists Library items. `fileId` names one, for a tool that adds a single file. */
-function chosenIds(input: Call) {
-  const { files, fileId } = input.arguments;
-  return files ?? (fileId === undefined ? undefined : [fileId]);
+function gmailFileIds(connection: Connection, input: Call) {
+  const { fileId } = input.arguments;
+  if (connection.source.pluginId === 'gmail' && input.tool === 'mail.attach_file' && fileId !== undefined) return [fileId];
+  return undefined;
 }
 
-/** Only a bundled plugin that declares a `files` argument is ever handed file bytes. A `fileId` argument counts too. */
-function takesFiles(connection: Connection, name: string) {
-  const tool = connection.tools.find((entry) => entry.name === name);
-  const schema = tool?.inputSchema as { properties?: { files?: unknown; fileId?: unknown } } | undefined;
-  return connection.source.managedStdio && (schema?.properties?.files || schema?.properties?.fileId) ? tool : undefined;
+function chosenIds(connection: Connection, input: Call) {
+  const tool = connection.tools.find((entry) => entry.name === input.tool);
+  if (!connection.source.managedStdio || !tool) return undefined;
+  const schema = tool.inputSchema as { properties?: { files?: unknown; fileId?: unknown } } | undefined;
+  const { files, fileId } = schema?.properties ?? {};
+
+  /** Only a bundled plugin that declares a `files` argument is ever handed file bytes. */
+  const multiple = files ? input.arguments.files : undefined;
+  if (multiple !== undefined) return { tool, ids: multiple };
+
+  const single = fileId ? gmailFileIds(connection, input) : undefined;
+  return single && { tool, ids: single };
 }
 
 export async function chooseFiles({ mcp, files, input, runId }: { mcp: ExternalMcp; files?: PluginFiles; input: Call; runId: string }) {
-  const requested = chosenIds(input);
-  if (requested === undefined) return undefined;
   const connection = mcp.catalog({ id: input.id });
-  const tool = connection && takesFiles(connection, input.tool);
-  if (!connection || !tool) return undefined;
-  const ids = fileIds.safeParse(requested);
+  const chosen = connection && chosenIds(connection, input);
+  if (!connection || !chosen) return undefined;
+  const ids = fileIds.safeParse(chosen.ids);
   if (!ids.success) throw new ToolInputError({ message: `Choose 1 to ${maxMessageAttachments} different Library files. Nothing was sent.` });
-  if (!files || connection.grantFor(tool) !== 'write') throw new ToolInputError({ message: 'Files cannot go with this tool. Nothing was sent.' });
+  if (!files || connection.grantFor(chosen.tool) !== 'write') throw new ToolInputError({ message: 'Files cannot go with this tool. Nothing was sent.' });
   return files({ ids: ids.data, runId });
 }
 
