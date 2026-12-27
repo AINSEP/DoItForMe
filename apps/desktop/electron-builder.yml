@@ -38,6 +38,7 @@ asarUnpack:
   # Standalone Node workers execute from the real unpacked directory and
   # resolve native modules, language data and OCR runtime dependencies there.
   - "**/node_modules/@difm/library-media/dist/adapters/*-worker.js"
+  - "**/node_modules/@difm/library-media/dist/adapters/picture-types.js"
   - "**/node_modules/@difm/library-media/dist/adapters/svg.js"
   - "**/node_modules/@difm/library-media/dist/core/scan/words.js"
   - "**/node_modules/{sharp,detect-libc,semver}/**"
