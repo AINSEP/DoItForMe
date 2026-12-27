@@ -1,14 +1,11 @@
 import { CommandRefusal } from '@difm/commands';
-import { deckAddSlide, deckCreate, deckMoveTo, deckPreview, deckUpdateSlide, libraryRefs } from '@difm/contracts';
-import type { DeckStore, SlideAssets, SlideReferenceKind } from '@jini-ai/office/slides';
-// The slides entry does not export its own error class; the storage entry does.
-import { OfficeError } from '@jini-ai/office/storage';
+import { deckAddSlide, deckCreate, deckMoveTo, deckPreview, deckUpdateSlide } from '@difm/contracts';
+import { OfficeError, type SlideAssets } from '@jini-ai/office/slides';
 import type { CommandCaller as EngineCaller, SlideTool, SlideToolRegistry } from '@jini-ai/office/slides/tools';
 import type { z } from 'zod';
 import { command, type CommandCaller, type DesktopRegistry } from '../command.js';
 
 export type CheckedSlideAssets = SlideAssets & Required<Pick<SlideAssets, 'authorize'>>;
-type Guard = (input: unknown, caller: CommandCaller) => void;
 
 // These codes describe what the caller asked for. The rest are failures of the app.
 const inputCodes = new Set(['not-found', 'invalid-data', 'invalid-range', 'stale-revision', 'missing-capability']);
@@ -42,7 +39,7 @@ export const describedRules: Record<string, readonly (readonly [string, string])
   'deck.update_slide': [[' chartType,', ''], ['with the layout;', 'with the layout, or Library assets are unauthorized;']],
   'deck.duplicate_slide': [['slideId is unavailable;', 'slideId is unavailable or the deck already has 60 slides;']],
   'deck.move_to': [['current slide count)', 'current slide count, 1–60)']],
-  'deck.set_style': [['style fields are invalid,;', 'style fields are invalid, or Library image references in header/footer are unauthorized;']],
+  'deck.set_style': [['style fields are invalid;', 'style fields are invalid, or Library image references in header/footer are unauthorized;']],
   'deck.export': [['the host has no structured renderer;', 'structured export lacks an open chat;']],
   'deck.preview': [['use deck.capture instead.', 'use deck.capture instead (this command is uiOnly).'],
     ["Fails when: CommandRefusal('INPUT')", "Fails when: CommandRefusal('HUMAN_REQUIRED') when called by an agent; CommandRefusal('INPUT')"]],
@@ -52,7 +49,7 @@ function description({ id, description: engine }: SlideTool<z.ZodType>) {
   return (describedRules[id] ?? []).reduce((text, [from, to]) => text.replace(from, to), engine);
 }
 
-export function deckCommand(tool: SlideTool<z.ZodType>, guard?: Guard) {
+export function deckCommand(tool: SlideTool<z.ZodType>) {
   const input = inputs[tool.id] ?? tool.input;
   return command({
     id: tool.id, description: description(tool), input, output: tool.output, risk: tool.risk,
@@ -63,7 +60,6 @@ export function deckCommand(tool: SlideTool<z.ZodType>, guard?: Guard) {
     ...(tool.example !== undefined && { example: tool.example }),
     apply: async (data, caller) => {
       try {
-        guard?.(data, caller);
         return await tool.apply(data, caller as unknown as EngineCaller);
       } catch (error) { throw plainFailure(error); }
     },
@@ -74,24 +70,4 @@ export function engineRegistry(registry: DesktopRegistry, adapt: (tool: SlideToo
   registry.register(deckCommand(tool));
 }): SlideToolRegistry {
   return { register: (tool) => adapt(tool as unknown as SlideTool<z.ZodType>) };
-}
-
-function patchReferences({ html, image, source }: z.infer<typeof deckUpdateSlide>['patch']) {
-  const references: [string, SlideReferenceKind][] = [...libraryRefs(html ?? '')].map((reference) => [reference, 'image']);
-  if (image) references.push([image.reference, 'image']);
-  if (source) references.push([source.reference, 'chart']);
-  return references;
-}
-
-/** A layout change rebuilds the slide, so every reference it names is checked again, even one the slide already had. */
-export function recheckRelaidSlide(store: DeckStore, assets: CheckedSlideAssets): Guard {
-  return (data, caller) => {
-    const { id, slideId, patch } = data as z.infer<typeof deckUpdateSlide>;
-    if (caller.actor === 'user' || !patch.layout) return;
-    const previous = store.get({ id }).slides.find((slide) => slide.id === slideId)?.content.layout;
-    if (!previous || previous === patch.layout) return;
-    for (const [reference, kind] of patchReferences(patch)) {
-      assets.authorize(reference, kind, caller as unknown as EngineCaller);
-    }
-  };
 }

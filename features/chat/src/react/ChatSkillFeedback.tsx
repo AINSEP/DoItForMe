@@ -1,6 +1,6 @@
 import { operationError } from '@difm/contracts';
 import type { useT } from '@jini-ai/ui';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState, type ComponentType } from 'react';
 import type { ChatMessage } from '@jini-ai/chat';
 import type { SkillLearningStatus } from '@difm/contracts';
 import type { HistoryUi } from './PastChats.js';
@@ -24,6 +24,7 @@ const statusIcon: Record<SkillLearningStatus, string> = {
 };
 
 type Run = { runId: string; replyId?: string };
+type LatestRun = Run & { messageId: string };
 type MarkInput = Run & { conversationId: string };
 export type SkillMarkUi = Pick<HistoryUi, 'useT' | 'IconButton'> & {
   openSkills: () => void;
@@ -32,11 +33,11 @@ export type SkillMarkUi = Pick<HistoryUi, 'useT' | 'IconButton'> & {
 };
 
 /** The latest finished reply in the transcript, if the last turn succeeded. */
-function latestRun(messages: readonly ChatMessage[]): Run | undefined {
+function latestRun(messages: readonly ChatMessage[]): LatestRun | undefined {
   const last = messages.at(-1);
   if (last?.role !== 'assistant' || !last.runId || last.runStatus !== 'succeeded') return undefined;
   const user = messages.findLast((message) => message.role === 'user');
-  return { runId: last.runId, replyId: user ? 'reply-' + user.id : undefined };
+  return { runId: last.runId, messageId: last.id, replyId: user ? 'reply-' + user.id : undefined };
 }
 
 function useMark({ ui, run, conversationId }: { ui: SkillMarkUi; run: Run; conversationId: string }) {
@@ -72,7 +73,7 @@ function MarkButton({ ui, run, conversationId, useMarkState }: { ui: SkillMarkUi
     else mark();
   };
   return <>
-    <ui.IconButton className="difm-icon-button difm-skill-mark" label={failure ? t(failure) : t(markLabel(status))}
+    <ui.IconButton className="jini-message-action-btn difm-skill-mark" label={failure ? t(failure) : t(markLabel(status))}
       icon={status ? statusIcon[status] : 'thumb-up-line'} data-status={failure ? 'error' : status ?? 'none'}
       disabled={submitting || !actionable} onClick={click} />
     <span className="difm-visually-hidden" role="status">{status ? t(statusText[status]) : ''}</span>
@@ -80,7 +81,7 @@ function MarkButton({ ui, run, conversationId, useMarkState }: { ui: SkillMarkUi
 }
 
 /**
- * A compact “this reply worked” control for the composer footer. Marking a run successful asks the
+ * A compact “this reply worked” control beside that reply's Copy button. Marking a run successful asks the
  * assistant to look for a reusable skill; the result shows in the icon and its tooltip.
  */
 export function ChatSkillMark({ ui, messages, conversationId, busy }: {
@@ -89,4 +90,21 @@ export function ChatSkillMark({ ui, messages, conversationId, busy }: {
   const run = useMemo(() => latestRun(messages), [messages]);
   if (busy || !ui || !conversationId || !run) return null;
   return <MarkButton useMarkState={useMark} key={run.runId} ui={ui} run={run} conversationId={conversationId} />;
+}
+
+type MarkProps = { messages: readonly ChatMessage[]; conversationId?: string; busy: boolean };
+
+/**
+ * The chat pane's per-message actions: only the reply that can be marked gets the control. The callback
+ * changes only when that reply does, so streaming and typing do not re-render every transcript row.
+ */
+export function useReplyMark({ Mark, messages, conversationId, busy }: MarkProps & { Mark: ComponentType<MarkProps> }) {
+  const shown = useRef(messages);
+  shown.current = messages;
+  const run = busy ? undefined : latestRun(messages);
+  const replyId = run?.messageId;
+  const runId = run?.runId;
+  return useCallback((message: ChatMessage) => message.id === replyId
+    ? <Mark key={runId} messages={shown.current} conversationId={conversationId} busy={false} />
+    : null, [Mark, replyId, runId, conversationId]);
 }

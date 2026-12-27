@@ -11,7 +11,7 @@ import { ViewCanvas } from './view-canvas.tsx';
 import { ViewEditor } from '../views/ViewEditor.tsx';
 import { useView } from '../views/live-data.ts';
 import { invoke } from '../bridge.ts';
-import { ViewTargetRow } from './view-controls.tsx';
+import { useBlockSources, ViewTargetRow } from './view-controls.tsx';
 import { downloadSavedPage } from './views-design.tsx';
 
 const commands: ViewsUi['commands'] = {
@@ -37,7 +37,7 @@ function PageCanvas({ usePageHashHook = usePageHash, ...props }: ComponentProps<
 }
 
 function CanvasEditor(props: ComponentProps<ViewsUi['CanvasEditor']>) {
-  return <Editor {...props} useT={useT} useCanvasEdit={useCanvasEdit} Canvas={ViewCanvas} />;
+  return <Editor {...props} useT={useT} useBlockSources={useBlockSources} useCanvasEdit={useCanvasEdit} Canvas={ViewCanvas} />;
 }
 
 export function ViewsPage({ bridge, saved, pinnedId }: {

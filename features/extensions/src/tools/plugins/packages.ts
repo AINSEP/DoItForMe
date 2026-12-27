@@ -1,4 +1,4 @@
-import { revisionBinding, trashReview, CommandRefusal } from '@difm/commands';
+import { revisionBinding, namedReview, trashReview, CommandRefusal } from '@difm/commands';
 import { z } from 'zod';
 import { maxPackageBytes, packageFile, packageId, packageServer, pluginFamily, pluginImprovement, pluginNotes,
   pluginControlRequest } from '@difm/contracts';
@@ -68,7 +68,7 @@ function registerPackageWrites({ registry, packages, mcp, changed, scoped }: Por
       if (!config) throw new CommandRefusal('INPUT', 'This server configuration is unavailable in Do It For Me.');
       return mcp.connectPlugin({ pluginId: id, server, config, managedStdio });
     } }));
-  registry.register(command({ output: jsonOutput, id: 'plugin.remove', input: packageId, risk: 'destructive',
+  registry.register(command({ output: jsonOutput, id: 'plugin.remove', approvalCopy: { title: 'Remove this plugin?', summary: 'Uninstalls this plugin.', actionVerb: 'Remove plugin' }, input: packageId, risk: 'destructive',
     approvalBinding: revisionBinding('1', 'plugin.remove', packageId, (input) => {
       const record = packages.find(input);
       return record ? JSON.stringify([record.root, record.digest, record.version, record.enabled]) : '';
@@ -102,11 +102,15 @@ function registerPackageWrites({ registry, packages, mcp, changed, scoped }: Por
     } }));
 }
 
+const removeChangeCopy = { title: 'Remove your change to this plugin file?', summary: 'Your version moves to Trash and the plugin’s own file is used again.', actionVerb: 'Remove change' };
+
 function registerOverlayRemoval({ registry, packages }: Ports) {
-  registry.register(command({ output: jsonOutput, id: 'plugin.removeImprovement', input: packageFile, risk: 'local-reversible', background: true,
+  registry.register(command({ output: jsonOutput, id: 'plugin.removeImprovement', approvalCopy: removeChangeCopy, input: packageFile, risk: 'local-reversible', background: true,
     description: 'Move a local override for a plugin file to Trash, restoring the upstream file.\nUse when: Reverting a plugin prompt or file back to its original packaged version by moving the local improvement to Trash.\nDon\'t use when: Replacing the override with new text — use plugin.saveImprovement instead; uninstalling the whole plugin — use plugin.remove instead.\nArguments: id (required pluginId), file (required relative path, 1–512 chars, of the overridden file).\nReturns: Undefined/null on success.\nSide effects: Moves the pluginOverride snapshot to Trash so the plugin falls back to its upstream file. Requires owner confirmation when called by the agent (destructive risk for agent, local-reversible for user).\nFails when: Throws CommandRefusal with code INPUT on invalid arguments, CHANGED if the improvement changed during approval, CommandApprovalError if declined/cancelled, Error if the plugin or local improvement is unavailable or is a versioned skill managed in Skills, BUSY while undoing, or UNAVAILABLE if disabled.\nKeywords: revert plugin override, remove local improvement, reset plugin file. Examples: "Remove my local override for this plugin prompt"; "Revert this plugin file back to default".',
     riskFor: (_, { actor }) => actor === 'agent' ? 'destructive' : 'local-reversible',
-    approvalBinding: revisionBinding('1', 'plugin.removeImprovement', packageFile, packages.improvementRevision), apply: packages.removeImprovement }));
+    approvalBinding: revisionBinding('1', 'plugin.removeImprovement', packageFile, packages.improvementRevision),
+    approval: (input) => namedReview(removeChangeCopy, { kind: 'Plugin', id: input.id, name: packages.get(input).name,
+      rows: [{ label: 'File', value: input.file }] }), apply: packages.removeImprovement }));
 }
 
 // Reads only. A grant widens what the AI may control, so connecting, disconnecting and granting stay with the user.

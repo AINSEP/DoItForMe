@@ -19,9 +19,13 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-ci
+        if: ${{ !cancelled() }}
       - run: pnpm exec playwright-core install chromium
+        if: ${{ !cancelled() }}
       - run: sudo apt-get install -y --no-install-recommends ffmpeg
-      - run: xvfb-run -a pnpm run coverage
+        if: ${{ !cancelled() }}
+      - if: ${{ !cancelled() }}
+        run: xvfb-run -a pnpm run coverage
       # Failing tests still provide useful baseline measurements.
       - uses: actions/upload-artifact@v6
         if: always()

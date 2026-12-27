@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react';
 import type { CanvasCard, SavedChart } from '@difm/contracts';
 import type { CanvasCommands } from './ports.ts';
-import { dragPlace, keyPlace, rowHeight, samePlace, type Place } from '../../core/canvas-grid.ts';
+import { dragPlace, keyPlace, rowHeight, samePlace, type Place } from './canvas-grid.ts';
 
 export type Board = { columns: number; cards: CanvasCard[] };
 

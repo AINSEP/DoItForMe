@@ -51,7 +51,11 @@ test('a reply cut off at the output limit succeeds, says it is incomplete and ru
   assert.equal(state, 'succeeded');
   assert.match(reply.cutOff ?? '', /cut off at its output limit/u);
   assert.equal(reply.content, `Half of it.\n\n${reply.cutOff}`);
-  assert.deepEqual(reply.events, [{ kind: 'status', code: 'output_limit', label: reply.cutOff }]);
+  // How long the run took is saved with the reply, and differs from run to run.
+  const [timing, ...notices] = reply.events;
+  assert.ok(timing?.kind === 'usage' && (timing.durationMs ?? 0) > 0);
+  assert.deepEqual(timing, { kind: 'usage', durationMs: timing.durationMs });
+  assert.deepEqual(notices, [{ kind: 'status', code: 'output_limit', label: reply.cutOff }]);
   assert.deepEqual(commands, []);
 });
 

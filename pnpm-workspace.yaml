@@ -18,6 +18,8 @@ ignoredBuiltDependencies:
 
 overrides:
   '@mcp-ui/client>zod': ^4
+  'htmlparser2>domutils': ^4.1.0
+  'pptxgenjs>image-size': ^2.0.3
 
 minimumReleaseAgeExclude:
   - '@jini-ai/core@0.7.31'

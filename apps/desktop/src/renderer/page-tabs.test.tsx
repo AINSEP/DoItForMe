@@ -79,3 +79,10 @@ test('the Folders context names the Add tab, which the assistant can also choose
   assert.equal(readWorkspaceContext('#/folders?tab=add')?.section, 'add');
   assert.equal(readWorkspaceContext('#/folders')?.section, 'folders');
 });
+
+test('Integrations renders the configured content for the addressed tab', async (context) => {
+  const { host } = await mount(context, '#/integrations?tab=webhooks', ([x]) => <x.Integrations />);
+  const panel = host.querySelector('[role="tabpanel"]');
+  assert.match(panel?.textContent ?? '', /Webhooks are coming soon/u);
+  assert.match(panel?.textContent ?? '', /Send workspace events to another application/u);
+});

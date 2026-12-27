@@ -1,4 +1,4 @@
-import { createStallWatchdog } from '@jini-ai/diagnostics';
+import { createStallWatchdog } from '@jini-ai/observability/support-bundle';
 import { catalogStallWriteFailure } from './catalog.ts';
 
 type Stall = { operation: string; durationMs: number; tool?: string };

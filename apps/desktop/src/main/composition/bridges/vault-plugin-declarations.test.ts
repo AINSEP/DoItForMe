@@ -19,13 +19,14 @@ function fixture(manifest: () => string | undefined, installed = plugin) {
 }
 
 void test('a broken plugin manifest is recorded once, with a fixed cause, until it reads again', async (t) => {
-  t.mock.method(console, 'warn', () => {});
+  const warning = t.mock.method(console, 'warn', () => {});
   let manifest: string | undefined = JSON.stringify({ extensions: { jini: { credentialCards: [{ providerId: 'x' }] } } });
   const { incidents, list } = fixture(() => manifest);
   const broken = { operation: 'vault.read-plugin-credentials', cause: 'Error(DIFM_PLUGIN_CARDS)' };
   await list();
   await list();
   assert.deepEqual(incidents, [broken]);
+  assert.match(String(warning.mock.calls[0]?.arguments.at(-1)), /target must be non-empty text/u);
   manifest = '{}';
   await list();
   manifest = undefined;

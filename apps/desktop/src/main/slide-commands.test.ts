@@ -108,7 +108,7 @@ test('a deck holds sixty slides, however it grows', async (t) => {
   const slides = Array.from({ length: 60 }, () => ({ ...bare, layout: 'title' as const, subtitle: '' }));
   const full = await run('create', { title: 'Full', slides });
   const target = { id: full.id, revision: 1 };
-  const limit = { code: 'INPUT', message: '[INPUT] A deck can have up to 60 slides.' };
+  const limit = { code: 'INPUT', message: '[INPUT] A deck can have at most 60 slides. This change would make 61.' };
   await assert.rejects(run('add_slide', { ...target, slide: slides[0] }), limit);
   await assert.rejects(run('duplicate_slide', { ...target, slideId: full.slides[0].id }), limit);
   await assert.rejects(run('create', { title: 'Over', slides: [...slides, slides[0]] }), { code: 'INPUT' });
@@ -124,7 +124,7 @@ test('exports go to the Library, one slide as PNG, and stop at 64 MB', async (t)
   assert.deepEqual(exported.map(({ name, mime }) => [name, mime]), [['Plan - Slide 2.png', 'image/png']]);
   const big = setup(t, { render: async () => new Uint8Array(64 * 1024 * 1024 + 1) });
   const other = await big.run('create', { title: 'Big', slides: [designed('<p>a</p>')] });
-  await assert.rejects(big.run('export', { id: other.id, format: 'pdf' }), { message: 'The slide export exceeds 64 MB.' });
+  await assert.rejects(big.run('export', { id: other.id, format: 'pdf' }), { code: 'INPUT', message: '[INPUT] The PDF export is 67108865 bytes. The limit is 67108864 bytes.' });
 });
 
 test('PowerPoint import still creates a deck, and nothing deletes a deck for good', async (t) => {
@@ -137,10 +137,33 @@ test('PowerPoint import still creates a deck, and nothing deletes a deck for goo
   assert.equal(registry.describe('deck.delete'), null);
 });
 
+test('a slide chart reads at most 24 rows, header included', async () => {
+  const cells = Array.from({ length: 30 }, (_, row) => [{ row, column: 0, value: `r${row}` }, { row, column: 1, value: row }]).flat();
+  const sheets = { open: async () => ({ worksheets: [{ name: 'S', rows: 30, columns: 2, cells }] }) };
+  const { chart: read } = bindSlideAssets({ library: {}, files: {}, sheets } as unknown as DesktopLibrary);
+  const source = { reference: lib(ids.sheet), worksheet: '' };
+  assert.equal((await read({ ...source, range: 'A1:B24', headers: true })).points.length, 23);
+  assert.equal((await read({ ...source, range: 'A1:B24', headers: false })).points.length, 24);
+  for (const headers of [true, false]) {
+    await assert.rejects(read({ ...source, range: 'A1:B25', headers }), { code: 'invalid-range' });
+  }
+});
+
+test('the source of an HTML slide can be read formatted, without saving it', async (t) => {
+  const { run } = setup(t);
+  const html = '<div><section><p>a</p></section></div>';
+  const deck = await run('create', { title: 'Plan', slides: [designed(html), { ...bare, layout: 'title', subtitle: '' }] });
+  const shown = await run('format_html', { id: deck.id, slideId: deck.slides[0].id });
+  assert.match(shown.html, /\n +<section>/u);
+  assert.equal((await run('get', { id: deck.id })).revision, 1);
+  await assert.rejects(run('format_html', { id: deck.id, slideId: deck.slides[1].id }), { message: '[INPUT] Choose an HTML slide.' });
+  await assert.rejects(run('format_html', { id: randomUUID(), slideId: deck.slides[0].id }), { message: '[INPUT] This deck is unavailable.' });
+});
+
 test('the assistant still hears this app\'s own slide rules', (t) => {
   const { registry } = setup(t);
   assert.match(deckGuidance, /titles-only outline before building/u);
-  assert.match(deckGuidance, /deck\.capture with each slide ID/u);
+  assert.match(deckGuidance, /inspect a capture of every slide/u);
   assert.match(deckGuidance, /Use approved Library images only/u);
   assert.doesNotMatch(deckGuidance, /chartType/u);
   const text = (id: string) => registry.describe(`deck.${id}`)!.description;

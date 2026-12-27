@@ -188,7 +188,7 @@ export default function PdfFile({ ui, usePdfViewHook = usePdfView, usePdfFileHoo
     if (!title) return;
     selectAssistantObject({ kind: 'pdf', id, title, page, fieldId: focusedFieldId ?? undefined });
     return () => clearAssistantObject(id, 'pdf');
-  }, [id, title, page, focusedFieldId]);
+  }, [clearAssistantObject, id, title, page, focusedFieldId, selectAssistantObject]);
   const edits = useFormEditsHook({ bridge, id, invoke: ui.invoke });
   const viewer = useMemo(() => ui.bindPdfViewer({ bridge }), [bridge, ui]);
   if (!file) return <div className="difm-pdf-document">

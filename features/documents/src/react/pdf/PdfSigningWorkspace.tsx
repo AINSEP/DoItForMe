@@ -272,7 +272,7 @@ function WorkspaceDialogs({ ui, workspace, appearances, includesFormEdits }: Dia
   const fieldId = 'fieldId' in popup ? popup.fieldId : undefined;
   const field = fields.find(({ id }) => id === fieldId);
   if (popup.kind === 'adopt') return <AdoptAppearance ui={ui} workspace={workspace} appearances={appearances} field={field} />;
-  if (!field) return <SigningDialog ui={ui} title={t('Signing field')} {...base} close={base.close}><p>{t('This field is no longer available.')}</p><button onClick={base.close}>{t('Close')}</button></SigningDialog>;
+  if (!field) return <SigningDialog ui={ui} title={t('Signing field')} {...base} close={base.close}><p>{t('This field is no longer available.')}</p></SigningDialog>;
   const change = async (change: PdfSigningChange) => {
     const draft = await signing.update(change);
     if (!draft) return;

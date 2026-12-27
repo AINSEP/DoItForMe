@@ -49,6 +49,7 @@ const notes: DifmBridge['notes'] = {
 };
 
 const bridge: DifmBridge = {
+  observability: (input) => ipcRenderer.invoke('difm:observability:request', input),
   notes,
   activity: { list: (input) => ipcRenderer.invoke('difm:activity:list', input) },
   library,

@@ -1,3 +1,4 @@
+import type { ObservabilityFetch } from '@jini-ai/observability/client';
 import type { StickyWindowBridge } from '@difm/contracts';
 /** @file Typed access to the preload bridge. Missing (e.g. opened in a plain browser) is not an error. */
 import { BRIDGE_GLOBAL, type DifmBridge } from '../contracts/bridge.ts';
@@ -11,6 +12,21 @@ import { createCommandPort } from './composition/typed-invoke.ts';
 
 export function readBridge({ win }: { win: Window }): DifmBridge | undefined {
   return (win as Window & Partial<Record<typeof BRIDGE_GLOBAL, DifmBridge>>)[BRIDGE_GLOBAL];
+}
+
+export const observabilityFetch: ObservabilityFetch = async (path, init) => {
+  const route = readBridge({ win: window })?.observability;
+  if (!route) return fetch(path, init);
+  const { status, body } = await route({ path, method: init.method, body: init.body });
+  return new Response(body, { status, headers: { 'content-type': 'application/json' } });
+};
+
+export function browserObservabilityFetch(): typeof fetch {
+  if (!readBridge({ win: window })?.observability) return fetch.bind(window);
+  return (resource, init) => observabilityFetch(String(resource), {
+    method: init?.method ?? 'POST', headers: Object.fromEntries(new Headers(init?.headers)),
+    ...(typeof init?.body === 'string' ? { body: init.body } : {}),
+  });
 }
 
 export const invoke = createCommandPort(async (call) => {

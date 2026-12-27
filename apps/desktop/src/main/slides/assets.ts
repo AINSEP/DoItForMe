@@ -9,12 +9,6 @@ import type { DesktopLibrary } from '../composition/bridges/library-resources.ts
 import { libraryItem } from '../composition/bridges/library-files.ts';
 import { visibleItem } from '@difm/library-media/tools';
 
-/** A chart reads at most 24 rows, so its labels stay readable. */
-function assertChartRows(range: string) {
-  const [first, last] = range.split(':').map((cell) => Number(cell.replace(/^[A-Z]+/u, '')));
-  if (last! - first! + 1 > 24) throw new CommandRefusal('INPUT', 'Choose two adjacent columns and up to 24 rows in ascending order.');
-}
-
 export function bindSlideAssets({ library, files, sheets }: DesktopLibrary): SlideAssets & Required<Pick<SlideAssets, 'authorize'>> {
   const raster = createImageRaster({ format: 'png' });
   const thumbnail = createImageRaster({ width: 1600, height: 900, quality: 89 });
@@ -23,8 +17,8 @@ export function bindSlideAssets({ library, files, sheets }: DesktopLibrary): Sli
       const { worksheets } = await sheets.open({ id: source.reference.slice(4) });
       const sheet = source.worksheet ? worksheets.find(({ name }) => name === source.worksheet) : worksheets[0];
       if (!sheet) throw new Error('The worksheet is unavailable.');
-      assertChartRows(source.range);
-      return pointsFrom(sheet, source);
+      // A chart reads at most 24 rows, header included, so its labels stay readable.
+      return pointsFrom(sheet, source, { maxRows: source.headers ? 23 : 24 });
     },
     image: async (reference: string, variant?: 'thumbnail') => {
       const item = libraryItem({ library, id: reference.slice(4) });

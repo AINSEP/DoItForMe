@@ -114,11 +114,30 @@ function laterSteps(client: SqliteClient) {
   ];
 }
 
+function auditSteps(client: SqliteClient) {
+  return [
+    schemaStep(client, {
+      id: '0008_audit_retention',
+      checksum: '06d97ad77ea96a1b6e30cdab8083a1ac3a375facd92f83792b9e96388bf1f1c2',
+      ddl: `CREATE TABLE IF NOT EXISTS command_operations (
+        id TEXT PRIMARY KEY, command TEXT NOT NULL, actor TEXT NOT NULL, scope TEXT NOT NULL,
+        turn TEXT NOT NULL, risk TEXT NOT NULL, at INTEGER NOT NULL, state TEXT NOT NULL,
+        approval_decision TEXT, retained_from INTEGER
+      ) STRICT;`,
+      missingColumns: [
+        { table: 'command_operations', column: 'approval_decision', ddl: 'ALTER TABLE command_operations ADD COLUMN approval_decision TEXT' },
+        { table: 'command_operations', column: 'retained_from', ddl: 'ALTER TABLE command_operations ADD COLUMN retained_from INTEGER' },
+        { table: 'tool_attempts', column: 'retained_from', ddl: 'ALTER TABLE tool_attempts ADD COLUMN retained_from INTEGER' },
+      ],
+    }),
+  ];
+}
+
 export function migrateAppStorage({ db, file }: { db: DatabaseSync; file: string }) {
   const client = sqliteClient({ db, file });
   // Borrow the host connection. No caller can use these stores until the migration resolves.
   return migrate({ kernel: sqliteKernel({ source: client }), ledgerTable: 'difm_app_storage_migrations',
-    steps: [...earlySteps(client), ...laterSteps(client)] }, { appName: 'Do It For Me', atomicity: 'batch', historyCheck: 'ordered-prefix' });
+    steps: [...earlySteps(client), ...laterSteps(client), ...auditSteps(client)] }, { appName: 'Do It For Me', atomicity: 'batch', historyCheck: 'ordered-prefix' });
 }
 
 /** Startup owns the connection until the migrations succeed. */

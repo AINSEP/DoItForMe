@@ -6,6 +6,7 @@ import { once } from 'node:events';
 import { existsSync } from 'node:fs';
 import { chmod, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
+import { DatabaseSync } from 'node:sqlite';
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -54,6 +55,8 @@ async function startHost(root, port, withCompanion, ranker, hostChromium, telegr
       HOME: home, PATH: [bin, dirname(process.execPath), '/usr/bin', '/bin'].join(delimiter), LANG: 'C.UTF-8', TMPDIR: root,
       XDG_CONFIG_HOME: join(home, '.config'), XDG_CACHE_HOME: join(home, '.cache'), XDG_DATA_HOME: join(home, '.local/share'),
       DIFM_AGENT_PATH: bin, DIFM_USER_DATA_DIR: profile, DIFM_DEV_OPEN: '0', ELECTRON_RUN_AS_NODE: '1',
+      // Keeps the thrown message and stack of a failed turn, which the failure report below prints.
+      DIFM_AI_TRACE: '1',
       DIFM_CHROMIUM_PATH: hostChromium,
       ...(telegramOrigin && { TOOL_COVERAGE_TELEGRAM_ORIGIN: telegramOrigin }),
       DIFM_DEV_PORT: String(port), TOOL_COVERAGE_FIXTURE: root,
@@ -98,15 +101,18 @@ export async function createFixture(directory, label = 'fixture', { withCompanio
   try {
     const chromiumPath = process.env.DIFM_CHROMIUM_PATH || (process.env.DIFM_COVERAGE_CHROMIUM
       ?? (!existsSync(chromium.executablePath()) && existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined));
-    const hostChromium = builtInBrowser ? chromiumPath ?? chromium.executablePath() : process.env.DIFM_CHROMIUM_PATH;
+    const hostChromium = builtInBrowser ? chromiumPath ?? chromium.executablePath() : undefined;
     host = await startHost(root, await loopbackPort(), withCompanion, ranker, hostChromium, telegramOrigin, openCode);
     browser = await chromium.launch({ headless: true, executablePath: chromiumPath,
       env: { HOME: join(root, 'home'), PATH: '/usr/bin:/bin', LANG: 'C.UTF-8' } });
     page = await browser.newPage();
     await page.route('**/*', (route) => new URL(route.request().url()).origin === host.url ? route.continue() : route.abort());
     await page.goto(host.url);
-    await page.getByRole('button', { name: 'Set up later', exact: true }).click({ timeout: 35_000 });
-    return { page, host, root, close, phoneTurn: (send, work) => runPhoneTurn({ host, root, send, work }), scheduleTurn: (work) => runScheduleTurn({ page, host, root, work }), taskTurn: (input, work) => runTaskTurn({ page, host, root, input, work }), turn: (work, context, says) => runTurn({ page, host, root, work, context, says }) };
+    const later = page.getByRole('button', { name: 'Set up later', exact: true });
+    await later.click({ timeout: 35_000 });
+    // The modal closes only after the choice is saved. Until then the page is inert and fill() there is silently lost.
+    await later.waitFor({ state: 'hidden', timeout: 35_000 });
+    return { page, host, root, close, phoneTurn: (send, work) => runPhoneTurn({ host, root, send, work }), scheduleTurn: (work) => runScheduleTurn({ page, host, root, work }), taskTurn: (input, work) => runTaskTurn({ page, host, root, input, work }), turn: (work, context, says, threadId) => runTurn({ page, host, root, work, context, says, threadId }) };
   } catch (error) {
     await captureFailure(page, directory, label + '-setup');
     await close();
@@ -114,12 +120,13 @@ export async function createFixture(directory, label = 'fixture', { withCompanio
   }
 }
 
-async function runTurn({ page, host, root, work, context = {}, says = '' }) {
+async function runTurn({ page, host, root, work, context = {}, says = '', threadId }) {
   const id = randomUUID();
   const dir = join(root, id);
   await mkdir(dir);
-  const finished = page.evaluate(async ({ id, context, says }) => {
-    const threadId = (await window.difm.chat.history.create()).id;
+  // A new chat, unless the test continues one it already has.
+  const finished = page.evaluate(async ({ id, context, says, existing }) => {
+    const threadId = existing ?? (await window.difm.chat.history.create()).id;
     const events = [];
     window.coverageApproval = undefined;
     const response = await window.difm.chat.agUiHttp({ signal: AbortSignal.timeout(65_000), input: {
@@ -161,7 +168,7 @@ async function runTurn({ page, host, root, work, context = {}, says = '' }) {
       const text = new DOMParser().parseFromString(resource.text, 'text/html').body.textContent;
       window.coverageApproval = { exchange, threadId, text };
     }
-  }, { id, context, says });
+  }, { id, context, says, existing: threadId });
   return connectTurn({ dir, root, host, work: (turn) => work({ ...turn, approve: (expected, decision) => approve(page, expected, decision) }), finished });
 }
 
@@ -229,9 +236,19 @@ async function runTaskTurn({ page, host, root, input, work }) {
   return connectTurn({ dir, root, host, work: (turn) => work(turn, claim) });
 }
 
+/** Saved diagnostics keep only ids; the fixture's own trace store holds what was thrown. It is written in the background. */
+async function thrownErrors(profile) {
+  await delay(1000);
+  try {
+    const store = new DatabaseSync(join(profile, 'trace.sqlite'), { readOnly: true });
+    try { return '\n' + JSON.stringify(store.prepare('SELECT operation, message, stack FROM errors ORDER BY occurred_at DESC LIMIT 5').all()); }
+    finally { store.close(); }
+  } catch (error) { return '\nTrace store unreadable: ' + error.message; }
+}
+
 async function connectTurn({ dir, root, host, work, finished }) {
   // Attach a rejection handler now; if the turn fails early, surface its terminal/error instead of waiting for a file.
-  const premature = finished?.then((events) => { throw new Error('Fixture turn ended before the synthetic engine connected: ' + JSON.stringify(events.at(-1)) + host.errors()); });
+  const premature = finished?.then(async (events) => { throw new Error('Fixture turn ended before the synthetic engine connected: ' + JSON.stringify(events.at(-1)) + host.errors() + await thrownErrors(host.profile)); });
   let n = 0;
   let connected = false;
   try {

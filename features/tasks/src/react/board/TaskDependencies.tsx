@@ -1,5 +1,6 @@
 import { PopoverItem } from '@jini-ai/ui';
-import { maxTaskDependencies, type Task, type TaskDependency, type TasksBridge } from '@difm/contracts';
+import { useDismissOnOutsideOrEscape } from '@jini-ai/ui/browser';
+import { maxTaskDependencies, todoTypeId, type Task, type TaskDependency, type TasksBridge } from '@difm/contracts';
 import { useCallback, useId, useMemo, useRef, useState } from 'react';
 import { taskDependencyCopy as copy } from '../../core/tasks-i18n.ts';
 import type { TaskUi } from '../ui.ts';
@@ -7,7 +8,20 @@ import type { TaskUi } from '../ui.ts';
 import { QueuePagination } from './Pagination.tsx';
 
 const pageSize = 20;
-const dependencyLabel = (task: Task) => task.typeId + ' · ' + task.id.slice(0, 8);
+function matchingTitles(tasks: readonly Task[]) {
+  const seen = new Set<string>();
+  const duplicates = new Set<string>();
+  for (const { title } of tasks) {
+    if (seen.has(title)) duplicates.add(title);
+    seen.add(title);
+  }
+  return duplicates;
+}
+
+function dependencyHint(task: Task, duplicate: boolean, t: ReturnType<TaskUi['useT']>) {
+  const type = task.typeId === todoTypeId ? t('To-do') : task.typeId;
+  return duplicate ? type + ' · ' + task.id.slice(0, 8) : type;
+}
 
 type FieldProps = {
   ui: TaskUi;
@@ -45,6 +59,7 @@ function DependencyPicker({ ui, bridge, taskId, value, onPick, id }: Pick<FieldP
     [bridge, excludeIds, offset, query]);
   const { data, error, retry } = useTaskQuery({ bridge, read });
   const matches = data?.slice(0, pageSize);
+  const duplicates = matchingTitles(matches ?? []);
   const focusSearch = useCallback((input: HTMLInputElement | null) => { input?.focus(); }, []);
   return <div id={id} className="difm-task-dependency-picker">
     <input ref={focusSearch} type="search" aria-label={t(copy.search)} placeholder={t(copy.search)} maxLength={120}
@@ -53,7 +68,7 @@ function DependencyPicker({ ui, bridge, taskId, value, onPick, id }: Pick<FieldP
     {error && <><p role="alert">{t(copy.loadError)}</p><button type="button" className="difm-button" onClick={retry}>{t('Retry')}</button></>}
     {matches?.length === 0 && <p role="status">{t(copy.noMatches)}</p>}
     {!!matches?.length && <div className="difm-task-dependency-options">
-      {matches.map((task) => <PopoverItem key={task.id} label={task.title} hint={dependencyLabel(task)} title={task.title + ' · ' + task.id}
+      {matches.map((task) => <PopoverItem key={task.id} label={task.title} hint={dependencyHint(task, duplicates.has(task.title), t)} title={task.title}
         onClick={() => onPick(task)} />)}
     </div>}
     <QueuePagination ui={ui} label={t(copy.pickerPage, { page: String(offset / pageSize + 1) })}
@@ -62,21 +77,29 @@ function DependencyPicker({ ui, bridge, taskId, value, onPick, id }: Pick<FieldP
   </div>;
 }
 
-export function TaskDependencies({ ui, bridge, taskId, value, onChange, disabled }: FieldProps) {
+export function TaskDependencies({ ui, bridge, taskId, value, onChange, disabled, useDismissHook = useDismissOnOutsideOrEscape }: FieldProps & {
+  useDismissHook?: typeof useDismissOnOutsideOrEscape;
+}) {
   const { IconButton, useT } = ui;
   const t = useT();
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
+  const container = useRef<HTMLDivElement>(null);
   const pickerId = useId();
   const labelId = useId();
   const atLimit = value.length >= maxTaskDependencies;
   const showPicker = open && !disabled && !atLimit;
+  const closePicker = () => { setOpen(false); trigger.current?.focus(); };
+  useDismissHook({ onDismiss: closePicker }, { enabled: showPicker, containerRef: container });
   const add = ({ id, title, status }: Task) => {
-    setOpen(false);
-    trigger.current?.focus();
+    closePicker();
     onChange([...value, { id, title, status }]);
   };
-  return <div className="difm-task-dependencies difm-task-wide" role="group" aria-labelledby={labelId}>
+  return <div className="difm-task-dependencies difm-task-wide" role="group" aria-labelledby={labelId} ref={container}
+    onKeyDown={(event) => {
+      // The shared listener dismisses the picker. Escape here should not cancel the enclosing editor.
+      if (showPicker && event.key === 'Escape' && !event.nativeEvent.isComposing) event.preventDefault();
+    }}>
     <div className="difm-task-dependency-row">
       <span id={labelId}>{t(copy.label)}</span>
       <IconButton ref={trigger} label={t(atLimit ? copy.atLimit : copy.add)} icon="add-line" aria-expanded={showPicker}

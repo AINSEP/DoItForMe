@@ -25,6 +25,7 @@ export function wireFiles<C extends Caller>({ db, library, files, readText, rast
 function savedView(saved: Record<string, unknown>): FilesView {
   const { shape } = filesViewInput;
   return {
+    layout: shape.layout.safeParse(saved.layout).data ?? 'auto',
     sort: shape.sort.safeParse(saved.sort).data ?? 'name',
     direction: shape.direction.safeParse(saved.direction).data ?? 'asc',
     sheetHeight: shape.sheetHeight.safeParse(saved.sheetHeight).data ?? viewerSheetSizing.initial,

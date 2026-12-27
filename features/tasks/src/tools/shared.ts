@@ -1,8 +1,8 @@
 import { CommandPreflightRefusal, defineCommand, jsonOutput, type Command, type CommandRegistry } from '@difm/commands';
-import { chatRun, type ChatRunCaller, type WorkspaceContext } from '@difm/contracts';
+import { chatRun, type InteractiveApprovalCaller, type WorkspaceContext } from '@difm/contracts';
 import { z } from 'zod';
 
-export type TaskCommandCaller = ChatRunCaller & { timeZone?: string; chatScope?: { workspace?: WorkspaceContext; openPage?: (page: string) => void } };
+export type TaskCommandCaller = InteractiveApprovalCaller & { timeZone?: string; chatScope?: { workspace?: WorkspaceContext; openPage?: (page: string) => void } };
 export type TaskCommandSink<C extends TaskCommandCaller = TaskCommandCaller> = Pick<CommandRegistry<C>, 'register'>;
 export type TaskCommand<C extends TaskCommandCaller = TaskCommandCaller> = Command<C>;
 export const command = defineCommand<TaskCommandCaller>();

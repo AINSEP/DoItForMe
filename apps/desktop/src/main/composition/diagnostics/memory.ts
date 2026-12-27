@@ -3,10 +3,10 @@ import { basename } from 'node:path';
 import { collectProcessTreePids } from '@jini-ai/core/contracts/runtime/process';
 import type { ProcessUsage } from '@jini-ai/core/contracts/site/platform-process';
 import { groupMemoryMetric, readDesktopMemory, type MemoryUsage } from '@jini-ai/desktop-host/electron/memory-sampler';
-import { createMemoryGrowthDetector } from '@jini-ai/diagnostics';
+import { createMemoryGrowthDetector } from '@jini-ai/observability/support-bundle';
 import { listProcessUsage, sampleProcessPrivateMemory } from '@jini-ai/platform/process';
 import type { ResourceProcess } from '@jini-ai/core/contracts/site/contracts-resources';
-import { type MemoryProcess, type MemoryReading, type MemorySnapshot } from '../../../contracts/diagnostics-memory.ts';
+import { memorySnapshot, type MemoryProcess, type MemoryReading, type MemorySnapshot } from '../../../contracts/diagnostics-memory.ts';
 import type { Diagnostics } from './index.ts';
 
 export type MemoryHostMetrics = () => ReadonlyArray<Parameters<typeof readDesktopMemory>[0]['electronMetrics'][number] & { type: string }>;
@@ -14,6 +14,7 @@ const memoryThreshold = 1_500_000_000;
 const cpuThreshold = 80;
 const fast = 2_000;
 const slow = 10_000;
+const sampledMetrics = memorySnapshot.omit({ pollIntervalMs: true });
 const unknown: MemoryReading = { rssBytes: null, memoryMetric: null, cpuPercent: null, memoryWarning: false, cpuWarning: false };
 type CpuSample = { name: string; ppid: number; cpuSeconds: number; at: number; hot: boolean };
 
@@ -50,10 +51,10 @@ type ReadingPorts = {
 type UsageRunner = NonNullable<NonNullable<Parameters<typeof listProcessUsage>[0]>['run']>;
 
 /** Jini does the bounded OS read and parses it. Capture the exact PID of the inventory probe. */
-function probe(onPid: (pid: number) => void, onFailure: (error: unknown) => void): UsageRunner {
+function probe(onPid: (pid: number) => void, onFailure: (error: NodeJS.ErrnoException) => void): UsageRunner {
   return (command, args, options) => new Promise((resolve) => {
     const child = execFile(command, [...args], { ...options, encoding: 'utf8' }, (error, stdout, stderr) => {
-      if (error) onFailure(error);
+      if (error) onFailure(error as NodeJS.ErrnoException);
       resolve({ ok: !error, stdout, stderr, error, code: error?.code ?? 0 });
     });
     if (child.pid !== undefined) onPid(child.pid);
@@ -62,8 +63,11 @@ function probe(onPid: (pid: number) => void, onFailure: (error: unknown) => void
 
 async function readProcessTree(pid: number, platform: NodeJS.Platform) {
   let sampler: number | undefined;
-  let failure: unknown;
+  let failure: NodeJS.ErrnoException | undefined;
+  // Jini returns an empty list for every failure, so the probe's own error is the only way to tell them apart.
   const usages = await listProcessUsage({ platform, run: probe((id) => { sampler = id; }, (error) => { failure = error; }) });
+  // A machine without the system command is expected and quiet; any other failure is a fault to report.
+  if (failure?.code === 'ENOENT') return;
   if (failure) throw failure;
   if (!usages.some((row) => row.pid === pid)) return [];
   // Drop the probe's edge before walking so neither its PID nor its descendants are attributed to DIFM.
@@ -89,6 +93,7 @@ function processRole(row: ProcessUsage, ownPid: number, appKind: 'main' | 'brows
 
 async function sampleTree({ platform, appKind, electronMetrics, previous }: ReadingPorts & { previous: Map<number, CpuSample> }) {
   const usages = await readProcessTree(process.pid, platform);
+  if (!usages) return;
   if (!usages.length) throw new Error('Process inventory did not contain Do It For Me.');
   const at = performance.now();
   const electron = electronMetrics?.() ?? [];
@@ -149,18 +154,22 @@ export function createMemoryDiagnostics({ report, ...ports }: ReadingPorts & { r
 
   async function sample() {
     try {
-      const { snapshot, current, rows } = await sampleTree({ ...ports, previous });
-      growth.observe(rows);
-      previous = current;
-      unavailable = false;
-      return snapshot;
+      const reading = await sampleTree({ ...ports, previous });
+      if (reading) {
+        // Validate inside the sampler so an invalid native reading uses the same fallback as a failed probe.
+        const result = sampledMetrics.parse(reading.snapshot);
+        growth.observe(reading.rows);
+        previous = reading.current;
+        unavailable = false;
+        return result;
+      }
     } catch (error) {
       if (!unavailable) report({ operation: 'diagnostics.memory.sample', error });
       unavailable = true;
-      previous.clear();
-      growth.reset();
-      return { ...unknown, groups: [] };
     }
+    previous.clear();
+    growth.reset();
+    return { ...unknown, groups: [] };
   }
 
   return async ({ panelOpen }: { panelOpen: boolean }): Promise<MemorySnapshot> => {

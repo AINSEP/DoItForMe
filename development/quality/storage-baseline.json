@@ -1,7 +1,6 @@
 {
   "source": "d5c0ea32",
   "findings": [
-    {"rule":"storage/unledgered-schema","file":"apps/desktop/src/main/commands/service.ts","key":"command_operations","related":[],"value":1},
     {"rule":"storage/unledgered-schema","file":"apps/desktop/src/main/computer-use/wiring.ts","key":"computer_use_settings","related":[],"value":1},
     {"rule":"storage/unledgered-schema","file":"apps/desktop/src/main/plugins/post-write.ts","key":"command_advisories","related":[],"value":1},
     {"rule":"storage/unledgered-schema","file":"features/admin/src/adapters/records/store.ts","key":"record_collections","related":[],"value":1},

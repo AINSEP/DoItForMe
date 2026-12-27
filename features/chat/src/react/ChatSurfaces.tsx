@@ -14,6 +14,7 @@ import { buildA2uiCatalogFromRegistry } from '@jini-ai/ui/a2ui';
 import { ChartDrawReportContext } from '@jini-ai/ui/charts/react';
 import type { z } from 'zod/v3';
 import { secretCardSlot } from './ChatSecretCard.js';
+import type { DeliverTypedAnswer, TypedAnswerDelivery } from '@jini-ai/chat/react/chat-pane';
 import { recordFailureCopy } from './failures.js';
 import { pieChartComponentId, pieChartProps } from '@difm/contracts';
 
@@ -66,9 +67,9 @@ function useApprovalCardFocus(cardId: string | undefined, hash: string) {
   return card;
 }
 
-type ApprovalForm = { form: Form; mode: 'batch' | 'browser' };
+type ApprovalForm = { form: Form; mode: 'batch' | 'browser'; raw?: string };
 
-function ApprovalQuestion({ form, mode, active, redeem, t }: ApprovalForm & {
+function ApprovalQuestion({ form, mode, raw, active, redeem, t }: ApprovalForm & {
   active: boolean; redeem?: McpUiToolCallHandler; t: ReturnType<typeof useT>;
 }) {
   const [error, setError] = useState('');
@@ -96,6 +97,7 @@ function ApprovalQuestion({ form, mode, active, redeem, t }: ApprovalForm & {
       {t(mode === 'batch' ? 'Deny all' : 'Decline')}
     </button>
     {error && <div role="alert">{error}</div>}
+    {raw && <details><summary>{t('View raw')}</summary><pre>{raw}</pre></details>}
   </div>;
 }
 
@@ -117,7 +119,7 @@ function ChoiceCard({ id, redeem, ui, ...props }: ExtEventRenderProps & { id: st
   const sandboxProxyUrl = useMemo(ui.sandboxUrl, [ui]);
   const respond: McpUiToolCallHandler = (call) => {
     const answer = choiceAnswer.shape.answer.safeParse(call.arguments);
-    if (!props.runStreaming || !redeem || !answer.success || answer.data.__exchangeId !== id) {
+    if (!props.runStreaming || !redeem || !answer.success || !('__exchangeId' in answer.data) || answer.data.__exchangeId !== id) {
       throw new Error(t('This choice is no longer available.'));
     }
     return redeem(call);
@@ -162,6 +164,16 @@ export function bindChatSurfaces(ui: ChatSurfaceUi) {
   return { surfaces, extensions };
 }
 export type ChatSurfaceBindings = ReturnType<typeof bindChatSurfaces>;
+
+/** While a question card waits, Jini's pane hands composer text here instead of queueing it behind the run. */
+export function typedAnswerDelivery({ conversationId, record }: {
+  conversationId?: string; record?: (input: ChoiceAnswer) => Promise<{ delivered: boolean }>;
+}): DeliverTypedAnswer | undefined {
+  if (!conversationId || !record) return undefined;
+  const deliver = ({ text }: { text: string }) => record({ conversationId, answer: { __typedAnswer: text } }).then(
+    ({ delivered }): TypedAnswerDelivery => delivered ? 'delivered' : 'not-pending', (): TypedAnswerDelivery => 'failed');
+  return Object.assign(deliver, { toolName: askChoiceToolId });
+}
 
 export function DesktopChatSurfaces({ transport, children, recordDecision, recordChoice, conversationId, useI18n: useCopy, bindings }: {
   useI18n: typeof useI18n; bindings: ChatSurfaceBindings;

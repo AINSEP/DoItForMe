@@ -603,6 +603,38 @@ test('List recipes, preview a Daily task digest, and save only that preview dire
     });
   });
 
+test('Approval applies or dismisses only the named pending schedule proposal',
+  ['schedule.reviewProposal'], () => fixture.turn(async (turn) => {
+    const { get, invoke, approved } = mcp(turn);
+    const config = (name, time) => ({ name, enabled: false, catchUp: false, timezone: 'UTC',
+      timing: { kind: 'daily', time }, delivery: { kind: 'desktop' },
+      job: { kind: 'model-free', handler: 'reminder', input: { text: name } },
+      limits: { timeMs: 30_000, tokens: 0, costMicros: 0 } });
+    const original = await invoke('schedule.create', { input: config('Water the herbs', '06:15') });
+    const save = await invoke('schedule.propose', config('Water the herbs', '08:30'));
+    const dismiss = await invoke('schedule.propose', config('Check the shed', '08:30'));
+    const overview = () => get('schedule.overview');
+    const beforeDecision = async () => {
+      const visible = await fixture.page.evaluate(() => window.difm.schedules.request({ action: 'list' }));
+      assert(visible.proposals.some(({ id }) => id === dismiss.id));
+      assert(!visible.schedules.some(({ name }) => name === 'Check the shed'));
+    };
+    const saved = await approved('schedule.reviewProposal', { id: save.id, action: 'apply' },
+      ['Save proposed schedule', 'Update existing schedule: Water the herbs', 'Daily at 08:30 (UTC)', 'Desktop notification'],
+      async () => {
+        await beforeDecision();
+        assert.equal(JSON.parse(scheduleRow(original.id).input).timing.time, '06:15');
+      });
+    assert.equal(saved.id, original.id);
+    assert.equal(saved.enabled, false);
+    assert.deepEqual(JSON.parse(scheduleRow(saved.id).input).timing, { kind: 'daily', time: '08:30' });
+    assert.deepEqual(await approved('schedule.reviewProposal', { id: dismiss.id, action: 'dismiss' },
+      ['Dismiss schedule proposal', 'Check the shed'], beforeDecision), { id: dismiss.id, dismissed: true });
+    const settled = await overview();
+    assert(!settled.proposals.some(({ id }) => id === save.id || id === dismiss.id));
+    assert(!settled.schedules.some(({ name }) => name === 'Check the shed'));
+  }));
+
 test('A browser-only host refuses to change native desktop background behavior',
   ['schedule.background'], () => fixture.turn(async (turn) => {
     const { get, invoke } = mcp(turn);

@@ -44,14 +44,17 @@ type PlaywrightPorts = {
   onError(error: unknown): void;
 };
 
-async function reviewBrowserAction(proposal: Omit<ApprovalProposal, 'signal'>, { signal, tool }: Pick<CommandCaller, 'signal' | 'tool'>, ask?: AskChatApproval) {
+async function reviewBrowserAction(proposal: Omit<ApprovalProposal, 'signal' | 'refused'>, { signal, tool }: Pick<CommandCaller, 'signal' | 'tool'>, ask?: AskChatApproval) {
   if (!signal || !ask || JSON.stringify(redactData(proposal.details)) !== JSON.stringify(proposal.details)) return false;
   const report = tool?.options?.onApprovalStateChange ?? (() => {});
   report({ pending: true });
-  let decision: 'approved' | 'declined' | 'abandoned' = 'abandoned';
+  let decision: 'approved' | 'declined' | 'expired' | 'abandoned' = 'abandoned';
+  let refusal: 'declined' | 'expired' | 'abandoned' = 'abandoned';
   try {
-    const approved = await ask({ ...proposal, signal }) && !signal.aborted;
-    decision = approved ? 'approved' : 'declined';
+    const approved = await ask({ ...proposal, signal, refused: (reason) => {
+      refusal = reason;
+    } }) && !signal.aborted;
+    decision = approved ? 'approved' : signal.aborted ? 'abandoned' : refusal;
     return approved;
   } finally {
     report({ pending: false, decision });
@@ -176,16 +179,16 @@ function tools({ commands, validateInput, selection, scopeOf, availableFor, regi
 }
 
 function builtInBrowser(bindPlaywrightBrowser: BrowserModule['bindPlaywrightBrowser'], unshareableOrigin: string | undefined, onError: PlaywrightPorts['onError']) {
-  const executable = () => {
+  const executable = async () => {
     const configured = process.env['DIFM_CHROMIUM_PATH'];
-    return (configured ? builtInChromiumPath(configured) : undefined) ?? builtInChromiumPath();
+    return (configured ? await builtInChromiumPath(configured) : undefined) ?? builtInChromiumPath();
   };
-  const browser = bindPlaywrightBrowser({ unshareableOrigin, onError, launch: () => {
-    const executablePath = executable();
+  const browser = bindPlaywrightBrowser({ unshareableOrigin, onError, launch: async () => {
+    const executablePath = await executable();
     if (!executablePath) throw new Error('Do It For Me Chromium is not installed.');
     return launchChromium({ executablePath, headless: true, timeout: 15_000 });
   } });
-  return { browser, available: () => Boolean(executable()) };
+  return { browser, available: async () => Boolean(await executable()) };
 }
 
 // Keep the desktop and its dispatch tests on the same modeled plugin entry point.
@@ -218,7 +221,7 @@ export async function startBrowserCompanion({ userData, platform, packages, dial
   const { commands, validateInput, openSharedBrowser, bindPlaywrightBrowser } = browserModule;
   const reportPlaywright = (error: unknown) => logger.error('[difm] Built-in browser stopped', redactError(error));
   const playwright = evalBrowser ? undefined : builtInBrowser(bindPlaywrightBrowser, unshareableOrigin, reportPlaywright);
-  const playwrightAvailable = () => bundled() && playwright?.available() === true;
+  const playwrightAvailable = async () => bundled() && (await playwright?.available()) === true;
   const sharedEnabled = () => bundled() && modes.store.enabled('browser-tab');
   const share = approveShare({ dialog, window, focus, approveActive });
   const shared = await openSharedBrowser({ userData, enabled: sharedEnabled, unshareableOrigin, platform, fixture: Boolean(evalBrowser),

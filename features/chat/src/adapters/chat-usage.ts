@@ -1,19 +1,18 @@
-import { setImmediate as yieldToHost } from 'node:timers/promises';
-import type { DatabaseSync } from 'node:sqlite';
+import { createHash } from 'node:crypto';
 import { redactSecrets, type ChatUsage, type ChatUsageGroup, type ChatUsageTotals } from '@difm/contracts';
 import { turnUsage } from '@jini-ai/chat';
 import { parseUsageEvent } from '@jini-ai/chat/core/run-events';
 
 type Payload = Record<string, unknown>;
 type UsagePayload = Parameters<typeof parseUsageEvent>[0]['payload'];
-type Run = { runId: string; conversationId: string; engine: string | null; at: number };
+export type UsageRun = { runId: string; conversationId: string; engine: string | null; at: number };
 export type ChatUsageTurn = {
   conversationId: string; engine: string; model?: string; at: number;
   tokens?: { input: number; output: number; cached: number };
   costUsd?: number;
 };
 
-const dayMs = 86_400_000;
+export const dayMs = 86_400_000;
 const maxChats = 20;
 // Codex and Antigravity can report a running total for the whole resumed conversation, or only the
 // last model call. Neither is a count for one turn, so their tokens stay out of every total.
@@ -39,14 +38,26 @@ function turnTokens(engine: string, payloads: Payload[]) {
     output: total.output + next.output, cached: total.cached + next.cached }));
 }
 
-/** Turns in the order they ran. The shared `sessions` map lets a cumulative session cost be charged once. */
-function readTurn(run: Run, events: Payload[], sessions: NonNullable<Parameters<typeof turnUsage>[1]>['sessions']): ChatUsageTurn {
+export type CostReading = { kind: 'usage'; costSessionId: string; costUsd?: number; cumulativeCostUsd?: number };
+
+export function projectUsage(run: UsageRun, events: Payload[]) {
   const engine = run.engine ?? 'unknown';
   const usage = events.filter((payload) => payload['type'] === 'usage');
   const model = events.find((payload) => typeof payload['model'] === 'string')?.['model'] as string | undefined;
-  const cost = turnUsage({ events: usage.map((payload) => parseUsageEvent({ payload: payload as UsagePayload })) }, { sessions, agentId: engine })?.costUsd;
-  return { conversationId: run.conversationId, engine, model, at: run.at,
-    tokens: turnTokens(engine, usage), costUsd: cost };
+  const readings = new Map<string, CostReading[]>();
+  const direct = [];
+  for (const payload of usage) {
+    const event = parseUsageEvent({ payload: payload as UsagePayload });
+    if (event.kind !== 'usage') continue;
+    if (!event.costSessionId) { direct.push(event); continue; }
+    const key = createHash('sha256').update(JSON.stringify([engine, event.costSessionId])).digest('hex');
+    const reading: CostReading = { kind: 'usage', costSessionId: key, costUsd: event.costUsd, cumulativeCostUsd: event.cumulativeCostUsd };
+    const previous = readings.get(key);
+    if (previous) previous.push(reading);
+    else readings.set(key, [reading]);
+  }
+  const costUsd = turnUsage({ events: direct })?.costUsd;
+  return { engine, model: model && redactSecrets({ input: model }), tokens: turnTokens(engine, usage), costUsd, readings };
 }
 
 function addTurn(total: ChatUsageTotals, { tokens, costUsd }: ChatUsageTurn) {
@@ -108,73 +119,12 @@ export function summarizeChatUsage({ turns, now, conversationId, title }: {
   };
 }
 
+// Legacy reader rationale for the migration and the windowing regression fixtures.
+
 // Saving a message bumps the chat's updated_at, so the first test skips old chats without reading their messages.
-const recentChatQuery = `
-  SELECT id FROM ai_chats c WHERE c.updated_at >= ? AND EXISTS (SELECT 1 FROM ai_chat_messages m
-    WHERE m.conversation_id = c.id AND m.run_id IS NOT NULL AND COALESCE(m.ended_at, m.created_at) >= ?)
-`;
-// A run is finished once the desktop saved it, or its reply (a messaging app's, say) left the running state.
-const runQuery = `
-  SELECT runId, agentId AS engine FROM desktop_chat_runs WHERE conversationId = ? AND saved = 1
-  UNION ALL
-  SELECT run_id, agent_id FROM ai_chat_messages
-    WHERE conversation_id = ? AND run_id IS NOT NULL AND COALESCE(run_status, '') NOT IN ('', 'queued', 'running')
-`;
-// Both read one run through the log's (run_id, cursor) primary key.
-const timeQuery = "SELECT MAX(recorded_at) AS at FROM jini_event_log_entries WHERE run_id = ? AND event = 'agent'";
-const eventQuery = `
-  SELECT data FROM jini_event_log_entries
-  WHERE run_id = ? AND event = 'agent' AND json_extract(data, '$.type') IN ('usage', 'status') ORDER BY cursor
-`;
-
-type LoggedRun = Run & { events: Payload[] };
-
-function chatRuns(db: DatabaseSync, conversationIds: string[]) {
-  const query = db.prepare(runQuery);
-  return conversationIds.flatMap((conversationId) => {
-    const engines = new Map<string, string | null>();
-    for (const { runId, engine } of query.all(conversationId, conversationId) as { runId: string; engine: string | null }[]) {
-      engines.set(runId, engines.get(runId) ?? engine);
-    }
-    return [...engines].map(([runId, engine]) => ({ runId, conversationId, engine }));
-  });
-}
-
-/** Oldest first. Gives the main process a turn between slices, so a long history never freezes the app. */
-async function loggedRuns(db: DatabaseSync, conversationIds: string[]) {
-  const time = db.prepare(timeQuery);
-  const events = db.prepare(eventQuery);
-  const logged: LoggedRun[] = [];
-  let start = performance.now();
-  for (const run of chatRuns(db, conversationIds)) {
-    if (performance.now() - start >= 8) {
-      await yieldToHost();
-      start = performance.now();
-    }
-    const { at } = time.get(run.runId) as { at: number | null };
-    if (at === null) continue;
-    logged.push({ ...run, at, events: (events.all(run.runId) as { data: string }[]).map(({ data }) => JSON.parse(data) as Payload) });
-  }
-  return logged.sort((a, b) => a.at - b.at || a.runId.localeCompare(b.runId));
-}
 
 /**
  * Totals from the run event log. Call only after chat history is ready: the log's table is created then.
  * Without a conversationId it reads every run of each chat used in the last 30 days, older runs included,
  * so a session's cumulative cost is not charged whole to its first turn inside the window.
  */
-export function bindChatUsage({ db, liveChat }: { db: DatabaseSync; liveChat: string }, { now = Date.now } = {}) {
-  return async ({ conversationId }: { conversationId?: string }): Promise<ChatUsage> => {
-    const at = now();
-    const since = at - 30 * dayMs;
-    const ids = conversationId ? [conversationId]
-      : (db.prepare(recentChatQuery).all(since, since) as { id: string }[]).map(({ id }) => id);
-    const sessions = new Map();
-    const turns = (await loggedRuns(db, ids)).map((run) => readTurn(run, run.events, sessions));
-    const chat = db.prepare(`SELECT title FROM ai_chats WHERE id = ? AND ${liveChat}`);
-    return summarizeChatUsage({ turns, now: at, conversationId, title: (id) => {
-      const row = chat.get(id) as { title: string | null } | undefined;
-      return row && { title: row.title && redactSecrets({ input: row.title }) };
-    } });
-  };
-}

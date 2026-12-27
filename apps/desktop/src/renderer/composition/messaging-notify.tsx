@@ -8,7 +8,7 @@ import { invoke, readBridge } from '../bridge.ts';
 import { VaultSecretInput } from '@difm/secrets-vault/react';
 import { useFormats } from '../i18n/index.ts';
 import { usePluginText } from '../i18n/plugin-text.ts';
-import { WorkspaceDialog } from '../shared/WorkspaceDialog.tsx';
+import { DialogForm, WorkspaceDialog } from '../shared/WorkspaceDialog.tsx';
 import { Glyph, IconButton } from '../shared/IconButton.tsx';
 import { shortUrl } from '../components/LinkedText.tsx';
 import { PageErrorBoundary } from '../diagnostics/boundaries.tsx';
@@ -23,7 +23,7 @@ function openSetupLink(url: string) {
   });
 }
 
-const messagingUi: MessagingUi = { useT, useFormats, usePluginText, useMessaging, useMessagingList, useMessageDrafts, WorkspaceDialog, VaultSecretInput, openSetupLink };
+const messagingUi: MessagingUi = { useT, useFormats, usePluginText, useMessaging, useMessagingList, useMessageDrafts, WorkspaceDialog, DialogForm, VaultSecretInput, openSetupLink };
 const settingsUi: NotificationSettingsUi = { useT, useDesktopPermission, usePreferences,
   permission: () => invoke('notification.permission', {}),
   openSettings: () => invoke('notification.openSettings', {}),

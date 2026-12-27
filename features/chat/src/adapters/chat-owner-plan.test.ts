@@ -9,9 +9,9 @@ import { createChatApprovalCards } from './chat-approval-cards.ts';
 function setup() {
   const cards = createChatApprovalCards();
   const signal = new AbortController().signal;
-  const turn = (threadId: string) => {
+  const turn = (threadId: string, runId = 'run') => {
     let opened: unknown;
-    const instance = { owner: 'app', threadId, runId: 'run', messageId: 'reply', lifetime: signal, terminal: false,
+    const instance = { owner: 'app', threadId, runId, messageId: 'reply', lifetime: signal, terminal: false,
       approvalOpened: (resource: unknown) => { opened = resource; }, approvalClosed: () => {} };
     const ask = (proposal: ApprovalProposal) => cards.ask({ turn: instance, proposal, record: () => {} });
     return { ask, async resource() {
@@ -60,6 +60,10 @@ test('only a live owner answer grants selected exact inputs, never model claims 
   assert.equal(await turn('owner-chat').ask({ descriptor: { id: tool }, input: a, signal }), true);
   assert.equal(cards.pending(), undefined);
   assert.equal(await turn('owner-chat').ask({ descriptor: { id: tool }, input: b, signal }), false, 'Unchecked target was denied');
+  const nextReply = turn('owner-chat', 'next');
+  const requestedAgain = nextReply.ask({ descriptor: { id: tool }, input: b, signal });
+  answer('owner-chat', exchange((await nextReply.resource()).resource.text), { decision: 'cancel' });
+  assert.equal(await requestedAgain, false, 'The new reply required its own answer');
   const other = turn('other-chat');
   const fresh = other.ask({ descriptor: { id: tool }, input: a, signal });
   answer('other-chat', exchange((await other.resource()).resource.text), { decision: 'cancel' });
@@ -171,4 +175,25 @@ test('chat cards report a decline and an expiry, and stay silent when no card wa
 
   assert.equal(await ask(60_000, 'relay'), false);
   assert.deepEqual(reasons, []);
+});
+
+test('a review checkbox reads in words, with what really runs beside the model\'s label and the exact call under raw', { timeout: 2000 }, async () => {
+  const { turn, signal } = setup();
+  const original = turn('owner-chat');
+  const eventId = '00000000-0000-4000-8000-000000000003';
+  void original.ask({ descriptor: { id: 'chat.reviewActions' }, signal, batch: {
+    actions: [{ tool: 'calendar.update', label: 'Move the handoff', target: { eventId, etag: '1798322799543', start: '2026-12-26T17:00:00-08:00' }, recommended: true },
+      { tool: 'files.trash', target: { id: eventId }, recommended: true }],
+    accepted: () => {},
+  } });
+  const resource = await original.resource();
+  const meta = resource.resource._meta?.[approvalFormMeta] as { raw: string; form: { questions: { allowCustom: boolean; options: { label: string; description?: string }[] }[] } };
+  const question = meta.form.questions[0];
+  assert.deepEqual(question?.options.map(({ label, description }) => [label, description]), [
+    ['Move the handoff', 'Calendar update · Start: 2026-12-26 17:00 -08:00'],
+    ['Files trash · Identified only by an id. See View raw.', undefined],
+  ]);
+  assert.equal(question?.allowCustom, false, 'A typed answer cannot approve anything, so the card offers none');
+  assert.match(meta.raw, new RegExp(eventId, 'u'));
+  assert.match(meta.raw, /calendar\.update/u);
 });

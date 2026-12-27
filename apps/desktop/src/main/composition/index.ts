@@ -1,3 +1,5 @@
+import { bindObservabilityIpc } from './diagnostics/observability-routes.ts';
+import { assertChatSender } from './transport/sender.ts';
 import { registerLocalAccess } from '../local-access.ts';
 import { APP_DATA_CHANNELS } from '../../contracts/app-data.ts';
 import path from 'node:path';
@@ -32,6 +34,7 @@ import { prepareWorkspace, registerWorkspaceSurfaces } from './workspace.ts';
 import { dispatchIpc } from './transport/dispatch-ipc.ts';
 import { createDiagnostics } from './diagnostics/index.ts';
 import { startSelfLearning } from '../learning/engine.ts';
+import { bindObservabilityTools } from './diagnostics/observability-tools.ts';
 import { bindDiagnosticsCommands } from './diagnostics/commands.ts';
 import type { WebContents } from 'electron';
 
@@ -90,10 +93,10 @@ export async function startServices(input: ServicePorts): Promise<CompositionSer
   const learning = connectSkillChanges({ learning: selfLearning, skills, packages, changed: pluginsUpdated, skillLearning: slices.extensions.wireSkillLearning({ ipcMain, assertSender, registry, skills, packages, conversations, runs,
     eventLog: historyReady, chat: () => ready, publishChange, pluginsChanged: pluginsUpdated, sharedFiles: library }) });
   const { chat, detachReaders } = approval.bindChat({ turnSettled: goals.chatSettled, typed: selfLearning.service.typedMessage, canonicalPage: commands.canonicalPage, assistantPage: assistantPage(tasks), credentialRequests, openApproval: (notice) => navigate(chatApprovalHref(notice)),
-    ipcMain, assertSender, ready, registry, conversations, runs, historyReady, testAgentSelfApprove: ports.env['DIFM_TEST_AGENT_SELF_APPROVE'] === '1', report: diagnostics.record, search: chats.search, usage: chats.usage, selection,
+    ipcMain, assertSender, ready, registry, conversations, runs, historyReady, forkChat: conversations.fork, openFork: (id) => navigate('#/chat?conversation=' + id), testAgentSelfApprove: ports.env['DIFM_TEST_AGENT_SELF_APPROVE'] === '1', report: diagnostics.record, search: chats.search, usage: chats.usage, selection,
     fastModelAvailable: fastApi.supports, files: chatFiles, references, trashChat: (id, caller) => { trash.move('chat', [id], caller); },
   }, integrations);
-  slices.admin.mountDashboard({ commands, db, chatDb: chats.db, tasks, notifications, calendar, actionItems: notes.actionItems, pendingChat: () => chat.pendingApprovalSummaries(), report: diagnostics.record });
+  slices.admin.mountDashboard({ commands, db, chatDb: chats.db, tasks, notifications, calendar, actionItems: notes.actionItems, pendingChat: () => chat.pendingApprovalSummaries(), pendingLearning: () => selfLearning.service.feed({ status: 'pending' }), report: diagnostics.record });
   const close = bindShutdown({ ready, db, chats, inventory, mcp, runs, packages, libraryIpc, drainTasks, schedules, notifications,
     messaging, incoming, phone, learning: startSelfLearning({ chat: () => ready, available: inventory.available, selection: selection.read, learning: selfLearning, skills: learning }), browser, audio, stopTracker: tracker.stop, stopGoals: goals.stop, logger, closeBackups },
   { registry, ipcMain, assertSender, trash, values, changed: trashChanged, cleanup, logger, historyReady, report: diagnostics.record, assistantItem: assistantTrashItems(tasks) },
@@ -103,9 +106,13 @@ export async function startServices(input: ServicePorts): Promise<CompositionSer
 }
 
 function publishServices(ports: Pick<ServicePorts, 'bindEvalWorkspace'>, workspace: Parameters<typeof bindEvalWorkspace>[0],
-  services: Pick<CompositionServices, 'stickyDesktop' | 'widgetFrame'>, lifecycle: Parameters<typeof bindServiceLifecycle>): CompositionServices {
+  services: Pick<CompositionServices, 'stickyDesktop' | 'widgetFrame'>, [close, closeAudio, stopChat, recording]: Parameters<typeof bindServiceLifecycle>): CompositionServices {
   ports.bindEvalWorkspace?.(bindEvalWorkspace(workspace));
-  return { chat: workspace.chat, ...services, ...bindServiceLifecycle(...lifecycle) };
+  const closeWindowRuns = () => {
+    workspace.commands.close();
+    return stopChat();
+  };
+  return { chat: workspace.chat, ...services, ...bindServiceLifecycle(close, closeAudio, closeWindowRuns, recording) };
 }
 
 async function startWorkspaceChat(startChat: () => void, routes: Parameters<typeof wireRouteAddresses>[0]) {
@@ -128,10 +135,15 @@ function bindDownloadReceipts({ db, downloads, diagnostics }: Pick<Parameters<ty
 
 function bindCommands(integrations: Awaited<ReturnType<typeof createDesktopIntegrations>>, diagnostics: Awaited<ReturnType<typeof createDiagnostics>>, ports: ServicePorts) {
   const bound = slices.bindTasks(integrations);
+  diagnostics.bindTraceDatabase?.(integrations.db, integrations.file);
   bindDownloadReceipts({ db: integrations.db, downloads: ports.downloads, diagnostics });
   bindDownloadCommands(bound.commands, ports.downloads);
   registerLocalAccess({ registry: bound.registry, values: integrations.values, host: ports.localAccess, changed: () => ports.publishChange({ channel: APP_DATA_CHANNELS.changed }) });
   bindDiagnosticsCommands({ registry: bound.registry, diagnostics, values: integrations.values });
+  if (diagnostics.localObservability) {
+    if (!ports.browserUrl) bindObservabilityIpc({ ipcMain: ports.ipcMain, assertSender: ({ event }) => assertChatSender({ event, ports: ports.sender }) }, diagnostics);
+    bindObservabilityTools(bound.registry, diagnostics.localObservability, () => integrations.values.read({ key: 'aiErrorDetails' }) !== false);
+  }
   return bound;
 }
 

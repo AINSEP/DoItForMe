@@ -97,7 +97,7 @@ const bridgeToolIds = [
   'search_components', 'describe_component', 'execute_delegated_tool', 'execute_readonly_delegated_tool', 'wait_for',
 ];
 
-for (const id of ['claude', 'codex', 'antigravity']) {
+async function checkEngine(id: string) {
   const def = AGENT_DEFS.find((entry) => entry.id === id);
   assert.ok(def?.externalMcpInjection, `${id} must use the Jini MCP bridge`);
   await checkBrowserOrder(id);
@@ -125,4 +125,12 @@ for (const id of ['claude', 'codex', 'antigravity']) {
   assert.equal(concrete, startupToolIds.length, `${id} startup manifest omitted configured tools`);
   assert.ok(total <= limit, `${id} turn-1 MCP schema count ${total} exceeds ${limit}`);
   console.log(`${id}: ${total}/${limit} turn-1 MCP schemas (${base} bridge, ${concrete} DIFM, 0 startup browser schemas)`);
+}
+
+// Every engine is checked, even after one fails.
+for (const id of ['claude', 'codex', 'antigravity']) {
+  await checkEngine(id).catch((error: unknown) => {
+    console.error(error);
+    process.exitCode = 1;
+  });
 }

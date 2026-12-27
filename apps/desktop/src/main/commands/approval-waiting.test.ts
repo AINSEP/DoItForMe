@@ -1,3 +1,4 @@
+import { migrateAppStorage } from '../app-storage-migrations.ts';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
@@ -9,6 +10,7 @@ import { command, createDesktopCommands } from './service.ts';
 
 test('a second command while a card is open runs nothing and is not reported as declined', { timeout: 3000 }, async (t) => {
   const db = new DatabaseSync(':memory:');
+  await migrateAppStorage({ db, file: ':memory:' });
   t.after(() => db.close());
   const cards = createChatApprovalCards();
   let opened = () => {};

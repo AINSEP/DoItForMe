@@ -47,3 +47,18 @@ test('turn skill inventory keeps complete names inside its character and name li
   assert.ok(names?.length && names.length < 30);
   assert.ok(names.every((name) => /a{70}$/u.test(name)));
 });
+
+test('a scheduled or phone run cannot request an imported skill grant', async () => {
+  const commands: Parameters<DesktopRegistry['register']>[0][] = [];
+  const packages = { ready: Promise.resolve() } as PluginPackages;
+  bindSkillImportCommands({ packages, changed: () => assert.fail('The grant changed'), registry: { register: (command) => commands.push(command) } });
+  const freshness = commands.find(({ info }) => info.id === 'skill.enable')?.approvalBinding?.freshness;
+  assert(freshness?.kind === 'revision');
+  const input = JSON.stringify({ source: 'hermes', skill: 'systematic-debugging', grants: ['terminal', 'files'] });
+  for (const actorScope of [{ scheduled: true }, { phone: {} }]) {
+    await assert.rejects(freshness.readRevision({
+      actor: 'agent', origin: 'ai-run', scope: 'fixture', turn: 'turn',
+      chatScope: { ...actorScope, approveInChat: async () => assert.fail('A card was requested') },
+    }, input), /interactive app chat/u);
+  }
+});

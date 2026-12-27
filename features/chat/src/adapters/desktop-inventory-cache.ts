@@ -3,6 +3,8 @@ import type { ChatAppValues } from '@difm/contracts';
 import type { DesktopAgentSummary } from '@difm/contracts';
 import { desktopAgentDef, type ScanAgents } from './desktop-agent-inventory.ts';
 
+import { readAgentSelection } from './desktop-agent-selection.ts';
+
 type Agents = DesktopAgentSummary[];
 
 // Quit waits for a running scan, but a hung agent CLI must not hold it open.
@@ -48,7 +50,7 @@ export function startDesktopInventory({ readLegacy, values, scan, publish, addit
   async function refresh({ rescan }: { rescan: boolean }) {
     let open = true;
     const onDetected = (agents: Agents) => { if (open && !abandoned) update({ agents }); };
-    const agents = await scan({ rescan, onDetected }).finally(() => { open = false; });
+    const agents = await scan({ rescan, onDetected, selectedAgentId: readAgentSelection({ input: readLegacy('agent-selection') })?.agentId }).finally(() => { open = false; });
     scanned = agents;
     // Storage closes after an abandoned scan's quit, so its late result is dropped.
     if (abandoned) return agents;

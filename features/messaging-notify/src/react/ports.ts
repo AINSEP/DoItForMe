@@ -1,4 +1,4 @@
-import type { ComponentPropsWithRef, ComponentType, ReactNode } from 'react';
+import type { ComponentPropsWithRef, ComponentType, ReactNode, FormEventHandler } from 'react';
 import type { useI18n, useT } from '@jini-ai/ui';
 import type { DesktopNotificationPreferences, MessageDraftView, MessagingAction, MessagingChannelView, MessagingSettings, NotificationInbox, NotificationPermission, PluginCatalogs, notificationPreferenceUpdate } from '@difm/contracts';
 import type { z } from 'zod';
@@ -36,6 +36,7 @@ export type MessagingUi = Translation & {
   };
   openSetupLink: (url: string) => void;
   WorkspaceDialog: ComponentType<{ title: string; onClose: () => void; pending: boolean; children: ReactNode }>;
+  DialogForm: ComponentType<{ children: ReactNode; actions: ReactNode; onSubmit: FormEventHandler<HTMLFormElement> }>;
   VaultSecretInput: ComponentType<ComponentPropsWithRef<'input'> & { label: string; toggleLabels: { show: string; hide: string } }>;
 };
 

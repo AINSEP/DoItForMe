@@ -12,7 +12,7 @@ import { approvalFormMeta, approvalLifetimeMs, approvalTool, approvalUriPrefix, 
 import { browserAccessDetail, browserAccessOptions, redactData, type ChatChoice } from '@difm/contracts';
 import type { QuestionForm } from '@jini-ai/chat/core';
 import { approvalWaiting } from './approval-waiting.ts';
-import { approvalKey, chatApprovalGrants } from './chat-approval-grants.js';
+import { approvalKey, chatApprovalGrants, type GrantScope } from './chat-approval-grants.js';
 import type { ChatAgUiTurn as Turn } from './chat-ag-ui-turn.ts';
 type ChatAgUiTurn = Pick<Turn, 'approvalOpened' | 'messageId' | 'approvalClosed' | 'terminal' | 'lifetime' | 'owner' | 'threadId' | 'runId' | 'daemonRunId'>;
 
@@ -73,20 +73,38 @@ function confirmationResource({ exchangeId, expiresAtMs, spec, uri, lang, t, rem
   });
 }
 
+const opaqueIds = /^([0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}(, |$))+$/iu;
+
+/** What one reviewed action will run, in Jini's approval wording. Opaque ids stay under "View raw". */
+function actionRuns({ tool, target }: { tool: string; target: Record<string, unknown> }, lang: string, t: Text) {
+  const spec = toolApprovalConfirmation({ descriptor: { id: tool }, input: target, locale: lang });
+  const rows = spec.details.filter(({ label, value }) => !/etag$/iu.test(label) && !opaqueIds.test(String(value)));
+  const shown = rows.map(({ label, value }) => {
+    // An ISO time reads as date, time and offset.
+    const text = String(value).replace(/^(\d{4}-\d\d-\d\d)T(\d\d:\d\d)(?::00(?:\.0+)?)?(?=Z|[+-])/u, '$1 $2 ');
+    return `${label}: ${text.length > 200 ? text.slice(0, 200) + '…' : text}`;
+  });
+  if (spec.details.length && !rows.length) shown.push(t('Identified only by an id. See View raw.'));
+  return [spec.title.replace(/[?？؟]$/u, ''), ...shown].join(' · ');
+}
+
 function selectionCard({ proposal, spec, exchangeId, uri, lang, t }: {
   proposal: ApprovalProposal; spec: HumanConfirmSpec; exchangeId: string; uri: UIResourceUri; lang: string; t: Text;
 }) {
   const actions = proposal.batch?.actions;
   const baseParams = { [SURFACE_EXCHANGE_ID_PARAM]: exchangeId };
-  const options = actions?.map(({ tool, target, reason, label }, index) => ({
-    value: 'action-' + index,
-    label: reviewData((label ? label + ' — ' : '') + tool + ' ' + JSON.stringify(target) + (reason ? ' — ' + reason : '')),
-  }));
+  const options = actions?.map((action, index) => {
+    const { tool, target, reason, label } = reviewData(action);
+    const runs = actionRuns({ tool, target }, lang, t);
+    // The label and reason are the model's words, so what really runs is always shown beside them.
+    return { value: 'action-' + index, label: [label ?? runs, reason].filter(Boolean).join(' — '), ...(label ? { description: runs } : {}) };
+  });
   const resource = buildFormSurface({
     uri, title: spec.title, description: spec.description, details: spec.details, app, lang,
     preferredFrameSize: ['100%', actions ? '420px' : '390px'], toolName: approvalTool, baseParams,
     fields: options ? [{ kind: 'multi-enum', name: 'selected', label: t('Actions in this chat'),
-      options, value: options.filter((_, index) => actions?.[index]?.recommended).map(({ value }) => value) }]
+      options: options.map(({ value, label, description }) => ({ value, label: description ? `${label} — ${description}` : label })),
+      value: options.filter((_, index) => actions?.[index]?.recommended).map(({ value }) => value) }]
       : [{ kind: 'enum', name: 'browserAccess', label: t('Browser access'), required: true,
         value: proposal.browserAccessChoice?.value, options: browserAccessOptions.map(({ value, label }) => ({ value,
           label: t(label) + ' — ' + t(browserAccessDetail(value, proposal.descriptor.id, proposal.input)) })) }],
@@ -96,13 +114,14 @@ function selectionCard({ proposal, spec, exchangeId, uri, lang, t }: {
   if (!actions || !options) return resource;
   const form: QuestionForm = {
     id: exchangeId, title: spec.title, description: spec.description, submitLabel: t('Approve selected'),
-    questions: [{ id: 'selected', type: 'checkbox', label: t('Actions in this chat'), options,
+    questions: [{ id: 'selected', type: 'checkbox', label: t('Actions in this chat'), options, allowCustom: false,
       defaultValue: options.filter((_, index) => actions[index]?.recommended).map(({ value }) => value) }],
   };
-  return { ...resource, resource: { ...resource.resource, _meta: { ...resource.resource._meta, [approvalFormMeta]: { mode: 'batch', form } } } };
+  const raw = JSON.stringify(reviewData(actions.map(({ tool, target }) => ({ tool, target }))), null, 2);
+  return { ...resource, resource: { ...resource.resource, _meta: { ...resource.resource._meta, [approvalFormMeta]: { mode: 'batch', form, raw } } } };
 }
 
-function selectionHandler(proposal: ApprovalProposal, chat: string, grants: Ports['grants']): Pending['selection'] {
+function selectionHandler(proposal: ApprovalProposal, scope: GrantScope, grants: Ports['grants']): Pending['selection'] {
   const batch = proposal.batch;
   if (batch) return (answer) => {
     const cancel = 'decision' in answer && answer.decision === 'cancel';
@@ -110,7 +129,7 @@ function selectionHandler(proposal: ApprovalProposal, chat: string, grants: Port
     const indices = 'selected' in answer ? [...new Set(answer.selected.map((value) => Number(value.slice(7))))] : [];
     if (indices.some((index) => !batch.actions[index])) return;
     return () => {
-      grants.record(chat, batch.actions.map(({ tool, target }, index) => [approvalKey(tool, target), indices.includes(index), batch.revisions?.[index]]));
+      grants.record(scope, batch.actions.map(({ tool, target }, index) => [approvalKey(tool, target), indices.includes(index), batch.revisions?.[index]]));
       batch.accepted(indices);
     };
   };
@@ -131,7 +150,7 @@ function recordDecision(answer: Awaited<ReturnType<typeof requireHumanConfirm>>,
 function approvalRemember(proposal: ApprovalProposal, turn: ChatAgUiTurn, grants: Ports['grants']) {
   if (!proposal.rememberKey) return proposal.remember;
   return { label: 'Allow for this chat', accepted: () => {
-    grants.record(turn.threadId, [['browser:' + proposal.rememberKey, true]]);
+    grants.record(turn, [['browser:' + proposal.rememberKey, true]]);
   } };
 }
 
@@ -192,12 +211,12 @@ async function requestDecision({ turn, proposal, record }: Ask, ports: Ports) {
   const { timeoutMs = approvalLifetimeMs } = proposal;
   const remember = approvalRemember(proposal, turn, grants);
   if (hasDuplicateTargets(proposal)) return false;
-  const selection = selectionHandler(proposal, turn.threadId, grants);
+  const selection = selectionHandler(proposal, turn, grants);
   const timeout = AbortSignal.timeout(timeoutMs);
   const signal = AbortSignal.any([proposal.signal, turn.lifetime, timeout]);
   const notice = approvalNotice(turn, signal, pending);
   if (!notice) return false;
-  const known = grants.decision(turn.threadId, proposal);
+  const known = grants.decision(turn, proposal);
   // A recorded false is the owner leaving this exact action unchecked.
   if (known !== undefined) return answered(proposal, known);
   const result = await confirmApproval({ turn, proposal, record, notice, signal, selection, remember, timeoutMs }, ports);

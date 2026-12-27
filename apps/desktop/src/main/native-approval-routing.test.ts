@@ -108,6 +108,20 @@ test('external MCP routes scoped and unscoped reviews to chat cards when attache
   nativeFallback();
 });
 
+test('external MCP records Cancel on the system dialog as declined', async () => {
+  const { ports, signal } = fixture();
+  const decisions: unknown[] = [];
+  const confirm = bindMcpConfirmation({
+    window: ports.window, dialog: { showMessageBox: async () => ({ response: 0, checkboxChecked: false }) },
+  })({ label: 'Calendar', confirmation: 'Create an event?' });
+  const onApprovalStateChange = (state: { pending: boolean; decision?: string }) => { decisions.push(state.decision); };
+  assert.deepEqual(
+    await confirm({ context: { signal, onApprovalStateChange }, request: { remoteName: 'create_event', arguments: {} } }),
+    { confirmed: false, result: { cancelled: true, reason: 'declined' } },
+  );
+  assert.deepEqual(decisions, [undefined, 'declined']);
+});
+
 test('action router uses the owning card and refuses when its chat hook is unavailable', async (context) => {
   const db = new DatabaseSync(':memory:');
   context.after(() => db.close());

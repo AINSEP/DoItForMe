@@ -28,13 +28,6 @@
     },
     {
       "rule": "structure/app-main-prepare",
-      "file": "apps/desktop/src/main/commands/service.ts",
-      "key": "prepare",
-      "related": [],
-      "value": 2
-    },
-    {
-      "rule": "structure/app-main-prepare",
       "file": "apps/desktop/src/main/composition/bridges/admin-dashboard.ts",
       "key": "prepare",
       "related": [],

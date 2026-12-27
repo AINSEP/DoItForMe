@@ -1,14 +1,14 @@
 import { useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { RemixIcon as Glyph } from '@jini-ai/ui';
 import type { FileFolder } from '@difm/contracts/files';
-import { fold, folderLabel, matchFolders } from './folder-match.js';
+import { fold, folderLabel, matchFolders, shortPath } from './folder-match.js';
 import { catalogFileActionFailure } from '../../core/catalog.js';
 import './folder-picker.css';
 
 type Translate = (key: string, values?: Record<string, string | number>) => string;
 /** A choice that is not a folder, such as "No folder" or the top level. */
 export type FolderChoice = { id: string; label: string };
-type Option = { id: string; label: string; detail?: string; kind: 'choice' | 'folder' | 'create' };
+type Option = { id: string; label: string; detail?: string; path?: string; kind: 'choice' | 'folder' | 'create' };
 
 type PickerProps = {
   folders: readonly FileFolder[]; exclude?: (folder: FileFolder) => boolean; value: string; onChange: (id: string) => void; label: string; t: Translate;
@@ -22,7 +22,8 @@ function pickerOptions({ choices, create, exclude, known, query, t }: {
   const text = fold(query);
   const extra = choices.filter((choice) => !text || fold(choice.label).includes(text)).map((choice) => ({ ...choice, kind: 'choice' as const }));
   const found = matchFolders(known, query).filter(({ folder }) => !exclude?.(folder)).map(({ folder, path }) => ({
-    id: folder.id, label: folder.name, detail: path === folder.name ? undefined : path, kind: 'folder' as const,
+    id: folder.id, label: folder.name, path, detail: path === folder.name ? undefined : shortPath(path.slice(0, -(folder.name.length + 3)), 1),
+    kind: 'folder' as const,
   }));
   const name = query.trim();
   const add = create ? [{ id: '\u0000create', kind: 'create' as const, label: name ? t('New folder “{name}”', { name }) : t('New folder…') }] : [];
@@ -77,7 +78,9 @@ function useFolderPicker({ folders, value, onChange, t, choices = [], create, ex
   const making = useFolderCreate({ create, onChange, t });
   const { made } = making;
   const known = made && !folders.some((folder) => folder.id === made.id) ? [...folders, made] : folders;
-  const selected = choices.find((choice) => choice.id === value)?.label ?? (value ? folderLabel(known, value) : '');
+  const chosenPath = value ? folderLabel(known, value) : '';
+  const choice = choices.find((entry) => entry.id === value)?.label;
+  const selected = choice ?? shortPath(chosenPath);
   const options = useMemo(() => creating ? [] : pickerOptions({ choices, create, exclude, known, query, t }),
     [choices, create, creating, exclude, known, query, t]);
   const index = Math.min(active, Math.max(0, options.length - 1));
@@ -95,7 +98,7 @@ function useFolderPicker({ folders, value, onChange, t, choices = [], create, ex
   });
   const edit = (text: string) => { setQuery(text); setOpen(true); setActive(0); making.setError(''); };
   return { id, input, open, setOpen, setActive, query, edit, creating, pending: making.pending, error: making.error,
-    selected, options, index, close, choose, keyDown, expanded: open && !creating };
+    selected, selectedPath: choice ? undefined : chosenPath || undefined, options, index, close, choose, keyDown, expanded: open && !creating };
 }
 
 type Picker = ReturnType<typeof useFolderPicker>;
@@ -117,7 +120,7 @@ function PickerInput({ picker, disabled, placeholder, t }: { picker: Picker; dis
     <input ref={picker.input} id={id} role="combobox" {...comboboxAria(picker)}
       autoComplete="off" spellCheck={false} disabled={disabled || pending} maxLength={120}
       placeholder={creating ? t('New folder name') : placeholder ?? t('Search folders')}
-      value={picker.open || creating ? picker.query : picker.selected}
+      value={picker.open || creating ? picker.query : picker.selected} title={picker.open || creating ? undefined : picker.selectedPath}
       onFocus={() => { picker.setOpen(true); picker.setActive(0); }}
       onClick={() => picker.setOpen(true)}
       onBlur={() => { if (!pending) picker.close(); }}
@@ -130,7 +133,7 @@ function PickerList({ picker, value, label, t }: { picker: Picker; value: string
   const { id, options, index, expanded } = picker;
   return <ul id={`${id}-list`} role="listbox" aria-label={label} hidden={!expanded} className="difm-folder-picker-list">
     {options.map((option, at) => <li key={option.id} id={optionId(id, at)} role="option" aria-selected={at === index}
-      data-kind={option.kind} data-current={option.id === value || undefined}
+      data-kind={option.kind} data-current={option.id === value || undefined} title={option.path}
       onMouseDown={(event) => event.preventDefault()} onMouseEnter={() => picker.setActive(at)} onClick={() => picker.choose(option)}>
       <Glyph name={optionIcons[option.kind]} size={16} />
       <span className="difm-folder-picker-name">{option.label}</span>

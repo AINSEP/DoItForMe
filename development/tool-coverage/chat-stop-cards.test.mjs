@@ -4,7 +4,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
-import { captureFailure } from './artifacts.mjs';
+import { captureFailure, publish } from './artifacts.mjs';
 import { createFixture } from './fixture.mjs';
 
 let fixture;
@@ -25,8 +25,54 @@ async function send(text) {
   await input.press('Enter');
 }
 
-test('a stopped long answer is kept as context and only the next message is answered', async () => {
+function observeChat(page) {
+  return page.evaluateHandle(() => {
+    const snapshot = () => {
+      const panel = document.querySelector('section.difm-chat[data-view=page]');
+      const input = panel?.querySelector('textarea.jini-composer-input');
+      const send = panel?.querySelector('.jini-composer-send--send');
+      const engine = panel?.querySelector('.jini-runtime-trigger');
+      return {
+        atMs: Math.round(performance.now()), route: location.hash,
+        conversationId: sessionStorage.getItem('difm-active-chat'),
+        composer: input ? { disabled: input.disabled, readOnly: input.readOnly, draft: input.value } : null,
+        sendDisabled: send?.disabled ?? null,
+        stopVisible: Boolean(panel?.querySelector('.jini-composer-send--stop')?.getClientRects().length),
+        engine: engine ? { label: engine.title, loading: engine.getAttribute('aria-busy') === 'true' } : null,
+        notices: Array.from(panel?.querySelectorAll('.difm-chat-notices, .jini-chat-pane__status, .jini-chat-pane__error') ?? [],
+          (node) => node.innerText),
+        messages: Array.from(panel?.querySelectorAll('[data-message-id]') ?? [], (node) => ({
+          id: node.dataset.messageId, status: node.dataset.runStatus, text: node.innerText,
+        })),
+      };
+    };
+    const submissions = [];
+    const onKeyDown = (event) => {
+      if (event.key === 'Enter' && event.target.matches?.('section.difm-chat[data-view=page] textarea.jini-composer-input')) {
+        submissions.push(snapshot());
+      }
+    };
+    document.addEventListener('keydown', onKeyDown, true);
+    return { read: () => ({ submissions, failure: snapshot() }), close: () => document.removeEventListener('keydown', onKeyDown, true) };
+  });
+}
+
+async function captureChatFailure(observer) {
+  await captureFailure(fixture.page, directory, 'stop-then-send');
+  if (!observer) return;
   try {
+    const state = await observer.evaluate((observer) => observer.read());
+    console.warn('Chat fixture state:', JSON.stringify(state));
+    await publish(join(directory, 'stop-then-send.json'), state);
+  } catch (error) {
+    console.warn('Could not capture chat fixture state:', error.message);
+  }
+}
+
+test('a stopped long answer is kept as context and only the next message is answered', async () => {
+  let observer;
+  try {
+    observer = await observeChat(fixture.page);
     await fixture.page.evaluate(() => { location.hash = '/chat'; });
     await send('tool-coverage long answer about the harbour');
     await chat().getByText('Long answer, part one of many.', { exact: false }).waitFor({ timeout: 20_000 });
@@ -45,8 +91,11 @@ test('a stopped long answer is kept as context and only the next message is answ
     assert.doesNotMatch(prompt, /harbour/u);
     assert.equal(await chat().getByText('Only the new question is answered.').count(), 1);
   } catch (error) {
-    await captureFailure(fixture.page, directory, 'stop-then-send');
+    await captureChatFailure(observer);
     throw error;
+  } finally {
+    await observer?.evaluate((observer) => observer.close()).catch(() => {});
+    await observer?.dispose().catch(() => {});
   }
 });
 

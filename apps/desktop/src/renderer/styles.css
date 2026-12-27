@@ -48,8 +48,12 @@
 /* Neutral buttons in dark mode: white fill, black ink, so they stand out. */
 :root[data-theme='dark'] .difm-button:not(.is-primary, .is-tonal), :root[data-theme='dark'] :where(.jini-office-notes-page, .jini-office-note-editor, .jini-office-office-form) .jini-office-button:not(.is-primary) { background: var(--fg); border-color: var(--fg); color: var(--surface); }
 :root[data-theme='dark'] .difm-button:not(.is-primary, .is-tonal):hover:not(:disabled), :root[data-theme='dark'] :where(.jini-office-notes-page, .jini-office-note-editor, .jini-office-office-form) .jini-office-button:not(.is-primary):hover:not(:disabled) { background: color-mix(in srgb, var(--fg) 86%, transparent); border-color: var(--fg); }
+/* Use the theme accent for the chosen toggle in either mode, including over the neutral hover. */
+:root[data-theme] .difm-button:is([aria-pressed='true'], [aria-selected='true']):not(.is-primary, .is-tonal), :root[data-theme] .difm-button:is([aria-pressed='true'], [aria-selected='true']):not(.is-primary, .is-tonal):hover:not(:disabled) { background: var(--accent-dim); border-color: var(--accent); color: var(--accent-text); }
 .difm-button.is-primary, :where(.jini-office-notes-page, .jini-office-note-editor, .jini-office-office-form) .jini-office-button.is-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .difm-button.is-primary:hover:not(:disabled), :where(.jini-office-notes-page, .jini-office-note-editor, .jini-office-office-form) .jini-office-button.is-primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+/* The plus is a thin glyph; on the filled primary it needs a heavier stroke to be seen. */
+:is(.difm-button, .jini-office-button).is-primary .ri-add-line { -webkit-text-stroke: 0.75px currentcolor; }
 .difm-button.is-tonal { background: var(--accent-dim); border-color: transparent; color: var(--accent-text); }
 .difm-button.is-tonal:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 16%, transparent); }
 .difm-button:disabled, .difm-icon-button:disabled, :where(.jini-office-notes-page, .jini-office-note-editor, .jini-office-office-form) .jini-office-button:disabled, :where(.jini-office-notes-page, .jini-office-note-editor, .jini-office-office-form) .jini-office-icon-button:disabled { opacity: .5; cursor: default; }

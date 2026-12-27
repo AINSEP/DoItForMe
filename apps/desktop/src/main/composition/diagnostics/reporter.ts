@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { createSystemClock } from '@jini-ai/platform/system';
 import { createNoopObservabilityPort, type ObservabilityPort, type ErrorReport } from '@jini-ai/core/contracts/observability';
-import { combineObservabilityPorts } from '@jini-ai/diagnostics/observability';
+import { combineObservabilityPorts } from '@jini-ai/observability';
 import { createErrorReporter, type ErrorReporter } from '@jini-ai/core/errors/reporter';
 import { ToolInputError } from '@jini-ai/core';
 import { CommandRefusal, formatInputIssues } from '@difm/commands';
@@ -101,7 +101,7 @@ export function makeReporter({ ports, version, persist, knownTool }: {
   };
   const build = ports.reporter ?? createErrorReporter;
   const reporter = build({
-    catalog, versions: { app: version, jini: '0.7.17' }, ids: { newId: diagnosticId }, clock: createSystemClock(),
+    catalog, versions: { app: version, jini: '0.7.57' }, ids: { newId: diagnosticId }, clock: createSystemClock(),
     logger: { warn: write, error: write },
     observability: local || egress ? { reportError } : defaultObservability,
   }, { occurrence: {} });

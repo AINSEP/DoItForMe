@@ -27,7 +27,7 @@ function checkImports(dir, manifest) {
   }
 }
 
-for (const { dir, manifest } of features) {
+function checkFeature({ dir, manifest }) {
   const expected = featureManifest(path.basename(dir));
   if (!manifest || ['name', 'kind', 'private', 'type'].some((key) => manifest[key] !== expected[key])) {
     throw new Error(`${dir} is not a private ESM feature package.`);
@@ -50,4 +50,13 @@ for (const { dir, manifest } of features) {
     throw new Error(`${dir} needs a desktop production dependency and an emitted workspace reference.`);
   }
 }
-console.log(`Feature package conformance passed for ${features.length} workspace(s).`);
+// Every package is checked, even after one fails.
+for (const feature of features) {
+  try {
+    checkFeature(feature);
+  } catch (error) {
+    console.error(error.message);
+    process.exitCode = 1;
+  }
+}
+if (!process.exitCode) console.log(`Feature package conformance passed for ${features.length} workspace(s).`);

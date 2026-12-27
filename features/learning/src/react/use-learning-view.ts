@@ -33,13 +33,15 @@ function useFeed({ commands, tab, query, offset, revision }: { commands: Learnin
 }
 
 /** The tab lives in the address, so a click, the assistant, a reload and Back all move the same thing. */
-export function useLearningView({ commands, tab: addressTab, onTabChange }: {
+export function useLearningView({ commands, tab: addressTab, onTabChange, item }: {
   commands: LearningCommands; tab: string; onTabChange: (tab: LearningTab) => void;
+  /** An entry the address asks to open; one that is gone or already decided simply selects nothing. */
+  item?: string | undefined;
 }) {
   const tab = addressTab as LearningTab;
   const [query, setQuery] = useState('');
   const [offset, setOffset] = useState(0);
-  const [selectedId, setSelectedId] = useState<string>();
+  const [selectedId, setSelectedId] = useState(item);
   const [revision, setRevision] = useState(0);
   const [busy, setBusy] = useState(false);
   const [settings, setSettings] = useState<LearningSettingsState>();
@@ -56,6 +58,8 @@ export function useLearningView({ commands, tab: addressTab, onTabChange }: {
   // The address can change without a click here, so reset during render, before the next feed read.
   const [shownTab, setShownTab] = useState(tab);
   if (shownTab !== tab) { setShownTab(tab); startOver(); }
+  const [shownItem, setShownItem] = useState(item);
+  if (shownItem !== item) { setShownItem(item); if (item) setSelectedId(item); }
   const run = async <T,>(work: () => Promise<T>) => {
     setBusy(true); setActionError('');
     try { return await work(); } catch (failure) { setActionError(message(failure)); return undefined; } finally { setBusy(false); refresh(); }

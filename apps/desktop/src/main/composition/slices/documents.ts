@@ -2,10 +2,10 @@ import { createNodePdf, openPdfRaster, readPdfViewerAsset } from '@difm/pdf/node
 import { readFile } from 'node:fs/promises';
 import { CommandRefusal } from '@difm/commands';
 import { startLocalOcr } from '@difm/library-media/adapters';
-import { deckChannels, deckRequest, PDF_CHANNELS, SHEETS_CHANNEL } from '@difm/contracts';
+import { deckChannels, deckRequest, maxDeckExportBytes, PDF_CHANNELS, SHEETS_CHANNEL } from '@difm/contracts';
 import { type DesktopSheets, type DocumentFailure, type PdfPageReader, type PdfSigningService, type Presentations } from '@difm/documents';
 import { compileSlideCss } from '@jini-ai/office/slides/html';
-import { createSlideRenderer } from '@jini-ai/office/slides/pptx';
+import type { OpenSlideCapture, SlideFailure, SlideRenderer } from '@jini-ai/office/slides';
 import { createPdfSigning, createPdfPageReader, createSlideDocuments, readPresentation, openSlideDecks, openSlideMarkups } from '@difm/documents/adapters';
 import { allowChatPdf, buildSheetTools, registerDeckCommands, registerLocalSheetCommands, registerPdfAgentCommands,
   registerPdfCommands, registerSlideReview, sheetRequest, type PdfCommandPorts } from '@difm/documents/tools';
@@ -68,13 +68,25 @@ function bindPresentationFiles({ library, files }: DesktopLibrary): Presentation
   };
 }
 
+/** Loads the PowerPoint writer at the first capture or export, so startup does not pay for it. */
+function lazySlideRenderer(open: OpenSlideCapture, report?: SlideFailure): SlideRenderer {
+  const load = async () => {
+    const { createSlideRenderer } = await import('@jini-ai/office/slides/pptx');
+    return createSlideRenderer({ open, report, maxExportBytes: maxDeckExportBytes });
+  };
+  return {
+    capture: async (html, signal) => (await load()).capture(html, signal),
+    render: async (...args) => (await load()).render(...args),
+  };
+}
+
 export function mountDocumentSurfaces({ db, publishChange, ipcMain, assertSender, library, registry, commands, diagnostics }: IpcPorts &
   Pick<ServicePorts, 'publishChange' | 'diagnostics'> & { db: DatabaseSync; library: DesktopLibrary; commands: DesktopCommands }) {
   const report: DocumentFailure | undefined = diagnostics?.record;
   const store = openSlideDecks({ db, changed: () => publishChange({ channel: deckChannels.changed }) });
   const assets = bindSlideAssets(library);
   const documents = createSlideDocuments({ assets, compileCss: (sources, style) => compileSlideCss(sources, style, report) });
-  const renderer = createSlideRenderer({ open: openSlideCapture, report });
+  const renderer = lazySlideRenderer(openSlideCapture, report);
   registerDeckCommands({ store, assets, documents, registry, renderer, report,
     presentations: { open: bindPresentationFiles(library), read: readPresentation,
       saveImages: async (images, options) => (await saveOfficeExports(library, images, options)).map(({ reference }) => reference) },

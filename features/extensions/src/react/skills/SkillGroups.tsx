@@ -58,12 +58,12 @@ function GroupEditor({ ui, group, inventory, save, close, useMutation }: {
   const toggle = (key: string) => setMembers((keys) => keys.includes(key) ? keys.filter((member) => member !== key) : [...keys, key]);
   const submit = (event: FormEvent) => { event.preventDefault(); run(() => save({ id: group?.id, expectedRevision: group?.revision, name, members })); };
   return <ui.WorkspaceDialog title={t(group ? text.edit : text.add)} onClose={close} pending={busy}>
-    <form onSubmit={submit} className="difm-skill-group-editor">
-      <label>{t(text.name)}<input value={name} maxLength={60} required onChange={(event) => setName(event.target.value)} /></label>
+    <ui.DialogForm onSubmit={submit} actions={
+      <button className="difm-button is-primary" type="submit" disabled={busy || !name.trim() || !members.length || members.length > 12}>{t('Save')}</button>}>
+      <div className="difm-skill-group-editor"><label>{t(text.name)}<input value={name} maxLength={60} required onChange={(event) => setName(event.target.value)} /></label>
       <MemberFields ui={ui} inventory={inventory} selected={members} toggle={toggle} />
-      {error && <p role="alert">{t(error)}</p>}
-      <button className="difm-button is-primary" type="submit" disabled={busy || !name.trim() || !members.length || members.length > 12}>{t('Save')}</button>
-    </form>
+      {error && <p role="alert">{t(error)}</p>}</div>
+    </ui.DialogForm>
   </ui.WorkspaceDialog>;
 }
 
@@ -97,17 +97,21 @@ export function SkillGroups({ ui, actions, useGroups = useSkillGroups }: { ui: E
   const [selection, setSelection] = useState<Selection>();
   const close = () => setSelection(undefined);
   if (!inventory) return error ? <p role="alert">{t(error)}</p> : null;
-  return <section className="difm-skill-groups">
-    <div className="difm-page-actions"><h2>{t(text.groups)}</h2><GroupIcon ui={ui} text={t(text.add)} icon="add-line"
-      onClick={() => setSelection({ type: 'edit' })} /></div>
-    <ul className="difm-package-list">{inventory.groups.map((group) => <li key={group.id} className="difm-skill-row">
-      <strong>{group.name}</strong>
-      <div className="difm-page-actions">
-        <GroupIcon ui={ui} text={t(text.edit)} icon="pencil-line" onClick={() => setSelection({ type: 'edit', group })} />
-        <GroupIcon ui={ui} text={t(text.remove)} icon="delete-bin-line" onClick={() => setSelection({ type: 'delete', group })} />
-      </div>
-    </li>)}</ul>
+  const add = <GroupIcon ui={ui} text={t(text.add)} icon={inventory.groups.length ? 'add-line' : 'folder-add-line'}
+    onClick={() => setSelection({ type: 'edit' })} />;
+  return <>
+    {/* With no groups there is nothing to head: only the way to add one, beside Add a skill. */}
+    {inventory.groups.length ? <section className="difm-skill-groups">
+      <div className="difm-page-actions"><h2>{t(text.groups)}</h2>{add}</div>
+      <ul className="difm-package-list">{inventory.groups.map((group) => <li key={group.id} className="difm-skill-row">
+        <strong>{group.name}</strong>
+        <div className="difm-page-actions">
+          <GroupIcon ui={ui} text={t(text.edit)} icon="pencil-line" onClick={() => setSelection({ type: 'edit', group })} />
+          <GroupIcon ui={ui} text={t(text.remove)} icon="delete-bin-line" onClick={() => setSelection({ type: 'delete', group })} />
+        </div>
+      </li>)}</ul>
+    </section> : add}
     {selection?.type === 'edit' && <GroupEditor useMutation={useGroupMutation} ui={ui} group={selection.group} inventory={inventory} save={actions.save} close={close} />}
     {selection?.type === 'delete' && <GroupDelete useMutation={useGroupMutation} ui={ui} group={selection.group} remove={actions.remove} close={close} />}
-  </section>;
+  </>;
 }

@@ -75,6 +75,24 @@ it('shows a card\'s labelled lines under its text', async (test) => {
     bridge, showAssistant: () => {}, useTHook: () => mark,
   })));
   await React.act(async () => {});
-  assert.match(document.body.querySelector('.difm-confirm-detail')?.textContent ?? '',
-    /Apply for the role\n«Model for this run»: «Engine default»/u);
+  const detail = document.body.querySelector('.difm-confirm-detail');
+  assert.equal(detail?.querySelector('p')?.textContent, 'Apply for the role');
+  assert.deepEqual([detail?.querySelector('dt')?.textContent, detail?.querySelector('dd')?.textContent],
+    ['«Model for this run»', '«Engine default»']);
+});
+
+it('keeps every line of a value inside that value, so it cannot pose as another field', async (test) => {
+  const { CommandPrompts, document, root } = await mount(test);
+  const body = 'Please pay today.\nTo: someone-else@example.com';
+  const bridge = {
+    state: async () => ({ approvals: [{ id: 'approval-1', command: 'sample.send', description: 'Sends it', payload: { to: 'sam@example.com', body } }], navigation: null }),
+    invoke: async () => undefined, answer: async () => {}, navigate: async () => undefined,
+    onChanged: () => () => {},
+  } as CommandBridge;
+  await React.act(async () => root.render(React.createElement(CommandPrompts, { bridge, showAssistant: () => {}, useTHook: () => mark })));
+  await React.act(async () => {});
+  const list = document.body.querySelector('.difm-confirm-detail dl');
+  assert.ok(list, 'The rows are a description list');
+  assert.deepEqual([...list.querySelectorAll('dt')].map((term) => term.textContent), ['To', 'Body']);
+  assert.deepEqual([...list.querySelectorAll('dd')].map((value) => value.textContent), ['sam@example.com', body]);
 });

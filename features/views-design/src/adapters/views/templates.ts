@@ -12,7 +12,7 @@ import { mergeTemplateDraft } from './template-merge.ts';
 
 const expiry = 10 * 60_000;
 type Candidate = Awaited<ReturnType<typeof readTemplate>>;
-type Intent = { contribution: string; digest: string; version: string; until: number };
+type Intent = { contribution: string; digest: string; version: string; until: number; owner?: string; enabled: boolean };
 
 async function readTemplate(catalog: ContributionCatalog, store: ViewStore, id: string) {
   await catalog.ready;
@@ -129,26 +129,33 @@ function installCandidate(store: ViewStore, records: ViewRecords, candidate: Can
 
 export function bindTemplates(catalog: ContributionCatalog, store: ViewStore, records: ViewRecords, report?: ViewFailure) {
   const intents = new Map<string, Intent>();
-  const review = async (id: string): Promise<TemplateReview> => {
+  const review = async (id: string, owner?: string): Promise<TemplateReview> => {
     const candidate = await readTemplate(catalog, store, id);
     for (const [token, { until }] of intents) if (until <= Date.now()) intents.delete(token);
     if (intents.size >= 128) intents.delete(intents.keys().next().value!);
     const token = randomUUID();
     const { entry, record, draft } = candidate;
-    intents.set(token, { contribution: id, digest: record.digest!, version: entry.version, until: Date.now() + expiry });
+    intents.set(token, { contribution: id, digest: record.digest!, version: entry.version, until: Date.now() + expiry, owner, enabled: entry.enabled });
     return { token, entry, preview: draft, blockers: templateBlockers(catalog, candidate), components: [...new Set(draft.spec.nodes.map((node) =>
       node.component === 'Widget' ? String(node.props['widget']) : node.component))] };
   };
-  const apply = async (token: string) => {
+  const readReviewed = async (token: string, owner?: string) => {
+    const intent = intents.get(token);
+    if (!intent || intent.owner !== owner || intent.until <= Date.now()) {
+      throw new CommandRefusal('INPUT', 'Reopen the template review before installing.');
+    }
+    const candidate = await readTemplate(catalog, store, intent.contribution);
+    checkIntent(catalog, candidate, intent);
+    if (owner && candidate.entry.enabled !== intent.enabled) throw new CommandRefusal('CHANGED', 'The template plugin changed. Reopen its review.');
+    return { candidate, intent };
+  };
+  const apply = async (token: string, owner?: string) => {
     const existing = store.byIntent(token);
     if (existing) return existing;
-    const intent = intents.get(token);
-    if (!intent || intent.until <= Date.now()) throw new Error('Reopen the template review before installing.');
-    let candidate = await readTemplate(catalog, store, intent.contribution);
+    let { candidate, intent } = await readReviewed(token, owner);
     const { entry } = candidate;
     if (!entry.enabled && canEnable(candidate)) {
       // Check all other requirements before enabling the reviewed UI-only package.
-      checkIntent(catalog, candidate, intent);
       await catalog.enable(entry.pluginId);
       candidate = await readTemplate(catalog, store, intent.contribution);
     }
@@ -157,7 +164,10 @@ export function bindTemplates(catalog: ContributionCatalog, store: ViewStore, re
     intents.delete(token);
     return page;
   };
-  return { review, install: singleInstall(apply), upgrade: bindUpgrade(catalog, store, records, report) };
+  return { review, reviewed: async (token: string, owner: string) => {
+    const { candidate: { entry }, intent } = await readReviewed(token, owner);
+    return { entry, digest: intent.digest };
+  }, install: singleInstall(apply), upgrade: bindUpgrade(catalog, store, records, report) };
 }
 
 function checkIntent(catalog: ContributionCatalog, candidate: Candidate, intent: Intent) {
@@ -168,13 +178,14 @@ function checkIntent(catalog: ContributionCatalog, candidate: Candidate, intent:
 
 export type TemplateService = ReturnType<typeof bindTemplates>;
 
-function singleInstall(apply: (token: string) => Promise<ReturnType<ViewStore['create']>>) {
+function singleInstall(apply: (token: string, owner?: string) => Promise<ReturnType<ViewStore['create']>>) {
   const pending = new Map<string, ReturnType<typeof apply>>();
-  return (token: string) => {
-    const existing = pending.get(token);
+  return (token: string, owner?: string) => {
+    const key = JSON.stringify([token, owner]);
+    const existing = pending.get(key);
     if (existing) return existing;
-    const result = apply(token).finally(() => { pending.delete(token); });
-    pending.set(token, result);
+    const result = apply(token, owner).finally(() => { pending.delete(key); });
+    pending.set(key, result);
     return result;
   };
 }

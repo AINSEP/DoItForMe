@@ -19,7 +19,7 @@ export type DashboardPorts = {
   calendar: (bounds: DashboardBounds, now: number) => Promise<{ entries: CalendarRow[]; sync: DashboardSummary['calendar']['sync'] }>;
   calendarHref: (date: string, id: string) => string;
   notifications: (limit: number, actor: AdminCaller['actor']) => DashboardSummary['notifications'];
-  approvals: (limit: number) => DashboardSummary['approvals'];
+  approvals: (limit: number, actor: AdminCaller['actor']) => DashboardSummary['approvals'];
 };
 const safeText = (input: string, length: number) => redactSecrets({ input }).slice(0, length);
 
@@ -63,7 +63,7 @@ export function bindDashboardSummary(ports: DashboardPorts, now: () => number) {
     const waiting = [...inbox.slice(0, limit).map((task) => ({ ...taskItem(task, true), at: Date.parse(task.updatedAt) })), ...phone.items]
       .sort((a, b) => (b.at ?? 0) - (a.at ?? 0)).slice(0, limit);
     return {
-      date, timeZone, notifications: notifications(limit, caller.actor), approvals: approvals(limit),
+      date, timeZone, notifications: notifications(limit, caller.actor), approvals: approvals(limit, caller.actor),
       todos: { overdue: takeTasks(overdue, limit), dueToday: takeTasks(dueToday, limit) },
       calendar: { ...take(calendarItems, limit), events: events.length, tasks: calendarTasks.length, sync: calendar.sync },
       schedules: records.runs(at, limit), signing: records.signing(limit),

@@ -1,3 +1,4 @@
+import { migrateAppStorage } from '../app-storage-migrations.ts';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { test, type TestContext } from 'node:test';
@@ -17,8 +18,9 @@ async function answerReview(reviews: ReturnType<typeof createChatApprovalCards>,
   reviews.answer({ conversationId, answer: { __exchangeId: pending.__exchangeId, ...answer } });
 }
 
-function undoFixture(t: TestContext, actor: CommandCaller['actor'] = 'agent', beforeUndo?: () => Promise<void>) {
+async function undoFixture(t: TestContext, actor: CommandCaller['actor'] = 'agent', beforeUndo?: () => Promise<void>) {
   const db = new DatabaseSync(':memory:');
+  await migrateAppStorage({ db, file: ':memory:' });
   t.after(() => db.close());
   const visible = new Set<string>();
   const reviews = createChatApprovalCards();
@@ -68,7 +70,7 @@ function undoFixture(t: TestContext, actor: CommandCaller['actor'] = 'agent', be
 }
 
 test('a checklist grant for one undo cannot approve undoing a different item', async (t) => {
-  const { approve, approveChecklist, create, undo, visible } = undoFixture(t);
+  const { approve, approveChecklist, create, undo, visible } = await undoFixture(t);
   await create('First item', 'first');
   const first = undo();
   await approve({ decision: 'confirm' });
@@ -93,7 +95,7 @@ for (const actor of ['agent', 'user'] as const) {
   test(`an empty undo plan cannot pick up a concurrent create for the ${actor}`, async (t) => {
     const started = deferred();
     const resume = deferred();
-    const { cards, create, undo, visible } = undoFixture(t, actor, () => {
+    const { cards, create, undo, visible } = await undoFixture(t, actor, () => {
       started.resolve();
       return resume.promise;
     });
@@ -113,7 +115,7 @@ for (const actor of ['agent', 'user'] as const) {
 }
 
 test('a checklist grant still approves the exact input of a fixed-target write', async (t) => {
-  const { registry, caller, approve, approveChecklist, pending } = undoFixture(t);
+  const { registry, caller, approve, approveChecklist, pending } = await undoFixture(t);
   const input = z.strictObject({ id: z.string() });
   const tool = 'sample.confirm';
   registry.register(command({
@@ -137,7 +139,7 @@ test('a checklist grant still approves the exact input of a fixed-target write',
 });
 
 test('one undo card names both creations and one answer reverts the whole turn', { timeout: 2_000 }, async (t) => {
-  const { approve, cards, create, pending, undo, visible } = undoFixture(t);
+  const { approve, cards, create, pending, undo, visible } = await undoFixture(t);
   await create('First draft', 'create-both');
   await create('Second draft', 'create-both');
   const invocation = undo();

@@ -92,6 +92,7 @@ async function mountQueue(test: TestContext, { redact }: Pick<SurfaceProps, 'red
     stop: () => run((current) => current.conversation.cancel()),
     texts: () => pane.queuedMessages.map(({ text }) => text),
     attach: () => run((current) => { void current.addAttachments([new dom.window.File(['x'], 'x.txt')]); }),
+    addFolder: (path: string) => run((current) => current.composer.addFolders({ folders: [path] })),
     finishUpload: (name: string) => act(async () => { uploads.shift()!.done([file(name)]); }) };
 }
 
@@ -294,4 +295,36 @@ it('drops the stored slot of a chat that is deleted', async (test) => {
   await act(async () => changed());
   assert.deepEqual(chat.slots(), []);
   await act(async () => other.unmount());
+});
+
+it('a message queued while a reply is running keeps its folders, whichever way it is sent later', async (test) => {
+  const chat = await mountQueue(test);
+  await chat.send('First');
+  await chat.addFolder('Harbor festival/Maps');
+  await chat.send('Second');
+  assert.deepEqual(chat.pane().queuedMessages.map(({ folders }) => folders), [['Harbor festival/Maps']]);
+  await chat.stop();
+  await chat.click('Continue queue');
+  assert.deepEqual(chat.runs[1]?.folders, ['Harbor festival/Maps']);
+});
+
+it('keeps the folders of a queued message over a switch to another conversation', async (test) => {
+  const chat = await mountQueue(test);
+  await chat.send('First');
+  await chat.addFolder('Harbor festival/Maps');
+  await chat.send('Second');
+  await chat.show('other');
+  await chat.show();
+  await chat.click('Send');
+  assert.deepEqual(chat.runs.at(-1)?.folders, ['Harbor festival/Maps']);
+});
+
+// Jini never restores a stored queue's access to files or folders; it says which to add again.
+it('names the folder to add again when a queued message is brought back after a reload', async (test) => {
+  const chat = await mountQueue(test);
+  await chat.send('First');
+  await chat.addFolder('Harbor festival/Maps');
+  await chat.send('Second');
+  await chat.reload();
+  assert.deepEqual(chat.pane().queuedMessages.map(({ needsReattach }) => needsReattach), [['Maps']]);
 });

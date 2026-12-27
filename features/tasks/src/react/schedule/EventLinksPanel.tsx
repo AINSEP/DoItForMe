@@ -30,11 +30,13 @@ function SecretDialog({ ui, secret, close }: { ui: TaskUi; secret: Secret; close
   const { WorkspaceDialog, useT } = ui;
   const t = useT();
   return <WorkspaceDialog title={t(copy.secret)} onClose={close} iconClose>
-    <dl className="difm-event-link-secret">
-      <dt>{t(copy.address)}</dt><dd><code>{secret.link.address}</code></dd>
-    </dl>
-    <code className="difm-event-link-key">{secret.value}</code>
-    <pre className="difm-event-link-example">{t(secret.link.profile === 'github' ? copy.githubExample : copy.standardExample)}</pre>
+    <div className="difm-dialog-body">
+      <dl className="difm-event-link-secret">
+        <dt>{t(copy.address)}</dt><dd><code>{secret.link.address}</code></dd>
+      </dl>
+      <code className="difm-event-link-key">{secret.value}</code>
+      <pre className="difm-event-link-example">{t(secret.link.profile === 'github' ? copy.githubExample : copy.standardExample)}</pre>
+    </div>
   </WorkspaceDialog>;
 }
 

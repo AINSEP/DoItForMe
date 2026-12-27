@@ -95,8 +95,9 @@ export function messagingCommands(ports: Omit<Parameters<typeof bindMessageDraft
   confirm: ReturnType<typeof bindDesktopConfirmation>;
   phoneArtifacts: ReturnType<typeof wirePhoneRuns>['phoneArtifacts']; scopeOf: (input: { runId: string }) => DesktopRunScope | null;
 }) {
-  const send = { ...ports, files: bindMessageFiles(ports), approveSend: ports.confirm({ label: 'external message', confirmation: 'Send this exact message to the paired recipient?' }),
-    approveFileSend: ports.confirm({ label: 'external message', confirmation: 'Send this exact message and these files to the paired recipient?' }) };
+  const phone = (runId: string) => ports.scopeOf({ runId })?.phone;
+  const send = { ...ports, files: bindMessageFiles(ports), approveSend: ports.confirm({ label: 'external message', confirmation: 'Send this exact message to the paired recipient?' }, phone),
+    approveFileSend: ports.confirm({ label: 'external message', confirmation: 'Send this exact message and these files to the paired recipient?' }, phone) };
   return [phoneArtifactCommand({ save: ports.phoneArtifacts.save, runFor: (runId) => ports.scopeOf({ runId })?.phone }), ...bindMessageTools(send), ...bindMessageDraftTools(send)];
 }
 

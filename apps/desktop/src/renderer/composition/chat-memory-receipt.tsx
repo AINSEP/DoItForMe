@@ -32,7 +32,6 @@ function SkillReceipt({ event, busy, failure, undone, onUndo, useTranslate }: Re
   const name = event.targetKey.replace(/^[a-z-]+:/u, '');
   const open = <a href="#/learning">{t('Open Learning')}</a>;
   if (undone || event.status === 'undone') return <p role="status">{t('Skill change undone')}: {name}</p>;
-  if (event.status === 'pending') return <p role="status">{t('Skill change waiting for review')}: {name} · {open}</p>;
   if (event.status !== 'applied') return null;
   return <p>
     <span role="status">{t('Skill updated')}: {name}</span> · {open}
@@ -68,7 +67,6 @@ function MemoryReceipt({ event, busy, failure, undone, onUndo, useTranslate }: R
     return <p role="status">{t('Store credentials in')} <a href="#/secrets">{t('Secrets')}</a>.</p>;
   }
   if (event.action !== 'added') return null;
-  if (event.status === 'pending') return <p role="status">{t('Waiting for review')}</p>;
   if (undone || event.status === 'undone') return <p role="status">{t('Memory save undone')}</p>;
   if (event.status !== 'applied') return null;
   return <p>

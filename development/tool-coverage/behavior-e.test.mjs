@@ -163,13 +163,16 @@ test('Chat creates, renames and trashes only the selected conversation',
   }));
 
 test('The live chat returns its user message, search link and only its granted reference',
-  ['chat.history', 'chat.search', 'chat.references'], () => fixture.turn(async (turn) => {
+  ['chat.history', 'chat.search', 'chat.references', 'chat.saveReferences'], () => fixture.turn(async (turn) => {
     const { act, read } = commands(turn);
     const conversationId = await latestThread();
     const note = await act('note.create', { title: 'Fixture handoff reference', body: 'Bring a sample.' });
     const decoy = await act('note.create', { title: 'Fixture unshared reference', body: 'Not granted.' });
     const reference = 'NOTE:' + note.id;
-    await browser((input) => window.difm.chat.files.saveReferences(input), { conversationId, references: [reference] });
+    await review(act('chat.saveReferences', { conversationId, references: [reference] }), {
+      title: /Change this chat’s references/u, detail: /Fixture handoff reference/u,
+      beforeDecision: () => assert.equal(chatDb('SELECT reference FROM desktop_chat_references WHERE conversation_id=?', [conversationId]), undefined),
+    });
     const history = await read('chat.history', { conversationId });
     const user = history.find((message) => message.role === 'user');
     assert.match(user.content, /^tool-coverage fixture [a-f0-9-]{36}$/u);
@@ -187,6 +190,59 @@ test('The live chat returns its user message, search link and only its granted r
     assert.deepEqual(await read('chat.references'), [{ reference, name: 'Fixture handoff reference', kind: 'note' }]);
     assert.notEqual(decoy.id, note.id);
   }));
+
+test('One app search returns saved items with their links and keeps a waiting memory marked unsaved',
+  ['app.search'], () => fixture.turn(async (turn) => {
+    const { act, read } = commands(turn);
+    const note = await act('note.create', { title: 'Quillwort packing note', body: 'Bring a sample.' });
+    const task = await act('task.create', { title: 'Quillwort delivery' });
+    const draft = await act('memory.propose', { text: 'Quillwort parcels go to the side door.', kind: 'preference' });
+    assert.equal(draft.status, 'pending');
+    const waiting = db('SELECT id FROM memory_entries WHERE text=?', ['Quillwort parcels go to the side door.']);
+    const reply = await read('app.search', { query: 'Quillwort', areas: ['memory', 'waiting-memory', 'notes', 'tasks'] });
+    const hit = (area) => reply.results.filter((result) => result.area === area);
+    assert.deepEqual(hit('notes').map(({ id, href }) => ({ id, href })), [{ id: 'note:' + note.id, href: '#/notes/' + note.id }]);
+    assert.deepEqual(hit('tasks').map(({ id, href }) => ({ id, href })), [{ id: 'task:' + task.id, href: '#/tasks/' + task.id }]);
+    assert.deepEqual(hit('waiting-memory').map(({ id, status }) => ({ id, status })),
+      [{ id: 'memory:' + waiting.id, status: 'waiting-for-review' }]);
+    assert.deepEqual(hit('memory'), []);
+    assert.deepEqual(reply.searched.map(({ area }) => area), ['memory', 'waiting-memory', 'notes', 'tasks']);
+    assert.ok(reply.leftOut.some(({ area, reason }) => area === 'files' && reason === 'Not requested.'));
+    assert.deepEqual(reply.cutOff, []);
+    // Leave no proposal waiting for the tests that count the review queue.
+    await browser((id) => window.difm.memory.mutate({ action: 'decide', id, accept: false }), waiting.id);
+  }));
+
+test('Chat forks at the chosen reply and leaves the original chat as it was',
+  ['chat.fork'], async () => {
+    // A finished reply first. The synthetic engine answers this one by itself, as it does a message typed in the page.
+    const source = await browser(async () => {
+      const threadId = (await window.difm.chat.history.create()).id;
+      const response = await window.difm.chat.agUiHttp({ signal: AbortSignal.timeout(30_000), input: {
+        threadId, runId: crypto.randomUUID(), state: null, tools: [], context: [], forwardedProps: { agentId: 'claude' },
+        messages: [{ id: crypto.randomUUID(), role: 'user', content: 'tool-coverage next question' }],
+      } });
+      await response.text();
+      return threadId;
+    });
+    // The reply that is still running is left out, because it changes while the test reads it.
+    const settled = () => db(`SELECT id, role, content FROM ai_chat_messages WHERE conversation_id=?
+      AND coalesce(run_status, '') NOT IN ('queued', 'running') ORDER BY position`, [source], 'all', 'chats.db');
+    await fixture.turn(async (turn) => {
+      const { act, read } = commands(turn);
+      const before = settled();
+      assert.deepEqual(before.map(({ role }) => role), ['user', 'assistant', 'user']);
+      const reply = (await read('chat.history', { conversationId: source })).find(({ role }) => role === 'assistant');
+      assert.equal(reply.content, 'Only the new question is answered.');
+      const { id } = await act('chat.fork', { conversationId: source, messageId: reply.id });
+      assert.notEqual(id, source);
+      const copied = db('SELECT id, role, content FROM ai_chat_messages WHERE conversation_id=? ORDER BY position', [id], 'all', 'chats.db');
+      const text = (messages) => messages.map(({ role, content }) => ({ role, content }));
+      assert.deepEqual(text(copied), text(before.slice(0, 2)));
+      assert.ok(copied.every((copy) => before.every((message) => message.id !== copy.id)));
+      assert.deepEqual(settled(), before);
+    }, {}, '', source);
+  });
 
 test('Chat usage counts finished replies and agrees between its periods',
   ['chat.usage'], () => fixture.turn(async (turn) => {
@@ -368,6 +424,19 @@ test('Page buttons run like a click, stop at links, and a page exports into Libr
     assert.ok(Array.isArray(await read('page.plugin_pages', {})));
   }));
 
+test('Import a reviewed page bundle as a saved page', ['page.previewImport', 'page.import'],
+  () => fixture.turn(async (turn) => {
+    const { act } = commands(turn);
+    const draft = { ...pageDraft('Fixture imported page', 'Imported briefing'), params: {} };
+    const source = JSON.stringify({ format: 'difm-page', version: 1, draft, collections: {} });
+    const review = await act('page.previewImport', { source });
+    assert.equal(review.title, draft.spec.title);
+    assert.equal(db("SELECT id FROM editable_views WHERE json_extract(draft, '$.spec.title')=?", [review.title]), undefined);
+    const page = await act('page.import', { reviewId: review.reviewId, choices: { collections: {}, references: {} } });
+    assert.equal(storedPage(page.id).saved, 1);
+    assert.deepEqual(storedPage(page.id).draft.spec, draft.spec);
+  }));
+
 test('A page whose task list asks for an unknown status is refused instead of saved empty', ['page.create'],
   () => fixture.turn(async (turn) => {
     const { act } = commands(turn);
@@ -423,7 +492,7 @@ test('Custom pages create, preview, revise, rename, undo, pin, render and trash 
   }));
 
 test('Catalog separates a template review from a plugin page, whose grant is approved in chat',
-  ['template.search', 'template.install', 'page.pluginAccess', 'chat.pendingApproval', 'chat.openPendingApproval', 'chat.retryApproval'],
+  ['template.search', 'template.install', 'template.commit', 'page.pluginAccess', 'chat.pendingApproval', 'chat.openPendingApproval', 'chat.retryApproval'],
   () => fixture.turn(async (turn) => {
     const { act, read } = commands(turn);
     const entries = await read('template.search', { query: 'workspace' });
@@ -463,6 +532,18 @@ test('Catalog separates a template review from a plugin page, whose grant is app
     assert.equal(await act('chat.retryApproval', { id: cardId }), false);
     assert.equal(await read('chat.pendingApproval'), null);
     assert.equal(new URL(fixture.page.url()).hash, route);
+    const budgetReview = await act('template.install', { contribution: 'workspace-starter/budget' });
+    const installation = { reviewId: budgetReview.reviewId };
+    await assert.rejects(review(act('template.commit', installation), {
+      title: /Install reviewed template/u, detail: /Budget Tracker/u, decide: 'cancel', beforeDecision: () => assert.equal(count(), views),
+    }), /declined/u);
+    const installed = await review(act('template.commit', installation), {
+      title: /Install reviewed template/u, detail: /Create collection[\s\S]*Expenses/u, beforeDecision: () => assert.equal(count(), views),
+    });
+    assert.equal(count(), views + 1);
+    assert.equal(installed.title, 'Budget Tracker');
+    assert.equal(installed.route, '#/view-' + installed.id);
+    assert.equal(storedPage(installed.id).pinned, 1);
   }, { workspace: { page: 'dashboard' } }));
 
 test('Published live controls find, highlight, click, fill and scroll only the addressed calendar field',
@@ -572,7 +653,7 @@ test('Plugin reads and controls stop at the missing account grant without connec
   ['plugin.callRead', 'plugin.control'], () => fixture.turn(async (turn) => {
     const { act, read } = commands(turn);
     const id = 'home-assistant';
-    const request = { id, tool: 'list_areas', arguments: {} };
+    const request = { id, tool: 'list_areas' };
     const decoy = pluginRow('page-builder');
     assert.equal(await browser((id) => window.difm.plugins.controlSettings({ type: 'get', id }), id), null);
     await browser((target) => window.difm.actionModes.request({ action: 'permission', mode: 'plugin', target, allowed: true }), id);
@@ -762,7 +843,7 @@ test('A reply of the current chat is checked and marked for skill learning, neve
   }));
 
 test('The skill catalog identifies compatibility and imports only the approved source skill',
-  ['skill.catalog', 'skill.import'], () => fixture.turn(async (turn) => {
+  ['skill.catalog', 'skill.import', 'skill.enable'], () => fixture.turn(async (turn) => {
     const { act, read } = commands(turn);
     const source = 'hermes';
     const skill = 'systematic-debugging';
@@ -785,6 +866,15 @@ test('The skill catalog identifies compatibility and imports only the approved s
     assert.equal(row.importedSkill.source, source);
     assert.deepEqual(row.importedSkill.grants, []);
     assert.ok(!pluginRow('skill-hermes-test-driven-development'));
+    const grants = () => JSON.parse(pluginRow(result.id).payload).importedSkill.grants;
+    const input = { source, skill, grants: ['terminal', 'files'] };
+    const beforeDecision = () => assert.deepEqual(grants(), []);
+    await assert.rejects(review(act('skill.enable', input), {
+      title: /Enable imported skill/u, detail: /Terminal access[\s\S]*File access/u, decide: 'cancel', beforeDecision,
+    }), /declined/u);
+    assert.deepEqual(grants(), []);
+    assert.equal((await review(act('skill.enable', input), { detail: /systematic-debugging/u, beforeDecision })).enabled, true);
+    assert.deepEqual(grants(), input.grants);
   }));
 
 test('An explicitly selected skill reads and writes only the reviewed local file',

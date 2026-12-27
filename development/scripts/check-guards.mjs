@@ -56,16 +56,17 @@ function sizeReport(current, initial) {
   }
 }
 
-// Hook injection updates these two frozen sources. Continue checking their exact bytes.
-const frozenHookInjection = new Map([
-  ['apps/desktop/src/renderer/views/CanvasEditor.tsx', 'a09e18f5500ca88a6f0d2363004bc7c60be016d457ec4ff2e1803a50a1059734'],
+// Reviewed changes to these two frozen sources: hook injection, and the block dialog's settings fields.
+// Continue checking their exact bytes.
+const frozenReviewed = new Map([
+  ['apps/desktop/src/renderer/views/CanvasEditor.tsx', '3188b567778b28ae6f1450515c6129bfe1fd33023777397a8d59610ff7301ef3'],
   ['apps/desktop/src/renderer/views/ViewCanvas.tsx', 'a3e9f6d8807d429c16aefcd6a16c02bb5171a8056b83a24eb481cf96d78177e3'],
 ]);
 
 function frozenChanges(source) {
-  const original = frozenCanvasFiles.filter((file) => !frozenHookInjection.has(file));
+  const original = frozenCanvasFiles.filter((file) => !frozenReviewed.has(file));
   const changed = git(source, ['diff', '--name-only', '-z', adoptionSource, '--', ...original]).split('\0').filter(Boolean);
-  for (const [file, expected] of frozenHookInjection) {
+  for (const [file, expected] of frozenReviewed) {
     const absolute = path.join(source, file);
     if (!existsSync(absolute) || createHash('sha256').update(readFileSync(absolute)).digest('hex') !== expected) changed.push(file);
   }
@@ -152,18 +153,26 @@ async function main(args) {
   show('Allowance raised above trusted base', result.raised);
   show('Findings missing from the working allowance', result.missing);
   show('Stale or unreduced allowance', result.stale);
-  if (hard.length || Object.values(result).some((rows) => rows.length)) return false;
-  if (mode === '--i18n') return true;
-  const structure = checkStructure({ root, base, prepare: preparing });
-  show('Structure guard ratchet', structure);
-  if (structure.length) return false;
-  const errors = checkErrorRatchet({ root, files, base, prepare: preparing });
-  show('Error lint ratchet', errors);
-  if (errors.length) return false;
-  const storage = checkStorageRatchet({ root, files, base, prepare: preparing });
-  show('Storage ratchet', storage);
-  if (storage.length) return false;
-  if (preparing) writeSnapshot(proposed);
+  let failed = hard.length > 0 || Object.values(result).some((rows) => rows.length);
+  if (mode === '--i18n') return !failed;
+  // Validate every ratchet before writing any baseline.
+  const baselineWrites = [];
+  for (const [title, ratchet] of [['Structure guard ratchet', checkStructure],
+    ['Error lint ratchet', checkErrorRatchet], ['Storage ratchet', checkStorageRatchet]]) {
+    let findings;
+    try {
+      findings = ratchet({ root, files, base, prepare: preparing, save: (write) => baselineWrites.push(write) });
+    } catch (error) {
+      findings = [String(error?.stack ?? error)];
+    }
+    show(title, findings);
+    failed ||= findings.length > 0;
+  }
+  if (failed) return false;
+  if (preparing) {
+    for (const write of baselineWrites) write();
+    writeSnapshot(proposed);
+  }
   return true;
 }
 

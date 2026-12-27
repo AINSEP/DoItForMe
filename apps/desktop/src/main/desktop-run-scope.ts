@@ -6,7 +6,7 @@ export type DesktopRunScope = ScopedCommandContext & {
   resumeSessionId?: string;
   /** The model the turn was started with. Tool access for OpenCode depends on it. */
   model?: string;
-  skillGroupFromComposer?: boolean;
+  skillGroupFromComposer?: boolean; typedByPerson?: boolean;
   reportProgress?: (message: string) => void;
   pdfFileIds?: readonly string[];
   surfaces?: readonly SurfaceSnapshot[];

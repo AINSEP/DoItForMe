@@ -62,6 +62,14 @@ function MarkdownDiff({ ui, review }: { review: SkillReview } & { ui: ExtensionU
   </pre>;
 }
 
+function ReviewChange({ ui, review }: { review: SkillReview } & { ui: ExtensionUi }) {
+  const t = ui.useT();
+  return <>
+    <p>{review.before === null ? t('New SKILL.md') : t('Changes to SKILL.md')}</p>
+    <MarkdownDiff ui={ui} review={review} />
+  </>;
+}
+
 export function SkillReviewDialog({ useSkillsQueryHook = useSkillsQuery, ui, useSkillActionHook = useSkillAction, id, bridge, close }: Modal & { id: string } & { ui: ExtensionUi; useSkillActionHook?: typeof useSkillAction } & { useSkillsQueryHook?: typeof useSkillsQuery }) {
   const { useT } = ui;
   const t = useT();
@@ -70,16 +78,17 @@ export function SkillReviewDialog({ useSkillsQueryHook = useSkillsQuery, ui, use
   const { apply, busy, error } = useSkillActionHook({ bridge });
   const review = state?.value;
   return <ui.WorkspaceDialog title={review ? t('Review {name}', { name: review.name }) : t('Review skill proposal')} size="large" onClose={close} pending={busy}>
-    <QueryFeedback ui={ui} error={state?.error} loading={!state} retry={state?.retry} />
-    {review && <>
-      <p>{review.before === null ? t('New SKILL.md') : t('Changes to SKILL.md')}</p>
-      <MarkdownDiff ui={ui} review={review} />
-      <div className="difm-page-actions">
+    <div className="difm-dialog-layout">
+      <div className="difm-dialog-body">
+        <QueryFeedback ui={ui} error={state?.error} loading={!state} retry={state?.retry} />
+        {review && <ReviewChange ui={ui} review={review} />}
+        {error && <p role="alert">{t(error)}</p>}
+      </div>
+      {review && <footer className="difm-dialog-footer">
         <button type="button" className="difm-button" disabled={busy} onClick={() => apply({ action: 'reject', id }, close)}>{t('Reject')}</button>
         <button type="button" className="difm-button is-primary" disabled={busy} onClick={() => apply({ action: 'accept', id }, close)}>{t('Accept')}</button>
-      </div>
-    </>}
-    {error && <p role="alert">{t(error)}</p>}
+      </footer>}
+    </div>
   </ui.WorkspaceDialog>;
 }
 
@@ -157,9 +166,11 @@ export function SkillHistoryDialog({ useSkillsQueryHook = useSkillsQuery, ui, us
   const t = ui.useT();
   const title = state?.value ? t('{name} · Version history', { name: state.value.skill.name }) : t('Version history');
   return <ui.WorkspaceDialog title={title} size="large" onClose={close} pending={action.busy}>
-    <QueryFeedback ui={ui} error={state?.error} loading={!state} retry={state?.retry} />
-    {state?.value && <HistoryContent ui={ui} history={state.value} selected={versionId} choose={choose} action={action}
-      close={close} current={state.current} share={<ShareSkill ui={ui} bridge={bridge} skillKey={skillKey} />} />}
-    {action.error && <p role="alert">{t(action.error)}</p>}
+    <div className="difm-dialog-body">
+      <QueryFeedback ui={ui} error={state?.error} loading={!state} retry={state?.retry} />
+      {state?.value && <HistoryContent ui={ui} history={state.value} selected={versionId} choose={choose} action={action}
+        close={close} current={state.current} share={<ShareSkill ui={ui} bridge={bridge} skillKey={skillKey} />} />}
+      {action.error && <p role="alert">{t(action.error)}</p>}
+    </div>
   </ui.WorkspaceDialog>;
 }

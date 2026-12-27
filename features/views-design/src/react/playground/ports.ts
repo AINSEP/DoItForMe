@@ -30,7 +30,6 @@ export type PlaygroundUi = {
   PageHeading: ComponentType<{ title: string }>;
   EmptyState: ComponentType<{ title: string; action: ReactNode }>;
   NumericChart: ComponentType<Chart & { compact?: boolean }>;
-  DeveloperCanvas: ComponentType;
   TabBar: ComponentType<{ tabs: { id: string; label: string; icon: ReactNode }[]; active: string; group: string; label: string; select: (id: string) => void }>;
   TabPanel: ComponentType<{ group: string; active: string; children: ReactNode }>;
   useSheetFiles(library: ChartLibrary): { files?: LibraryItem[]; query: string; search: (value: string) => void; error: boolean };

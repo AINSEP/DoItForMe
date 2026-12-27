@@ -1,5 +1,5 @@
 import { CommandRefusal } from '@difm/commands';
-import { describeFailure, type ExtensionReporter } from '../core/tool-failure.ts';
+import { describeFailure, reportSignInFailure, type ExtensionReporter } from '../core/tool-failure.ts';
 import { rememberSecret } from '@difm/contracts';
 import { randomBytes } from 'node:crypto';
 import type { McpOAuthVault } from '@difm/mcp-oauth';
@@ -95,7 +95,7 @@ function bearerSupplier({ source, oauth, report }: {
   };
 }
 
-function authorizer(find: (source: McpSource) => { authorize: () => Promise<unknown> } | undefined) {
+function authorizer(find: (source: McpSource) => { authorize: () => Promise<unknown> } | undefined, report: Ports['report']) {
   return async (source: McpSource) => {
     const session = find(source);
     if (!session && !source.pluginId) {
@@ -104,6 +104,7 @@ function authorizer(find: (source: McpSource) => { authorize: () => Promise<unkn
     try { await session?.authorize(); }
     catch (error) {
       if (error instanceof CommandRefusal) throw error;
+      if (source.pluginId) reportSignInFailure(report, 'extensions.oauth.authorize.' + source.pluginId, error);
       throw describeFailure(error, source.pluginId ? 'Sign-in did not complete. Open the connect card to try again.'
         : 'Sign-in did not complete. The server may not offer browser sign-in; try again or attach an API key.');
     }
@@ -129,7 +130,7 @@ export function bindMcpOAuth(ports: Ports): McpConnectionAdapter {
   const signedIn = (source: McpSource) => source.config.transport === 'http' && Boolean(find(source)) &&
     ports.vault.configured({ binding: source.config.url });
   return {
-    authorize: authorizer(find),
+    authorize: authorizer(find, ports.report),
     // An owner-added server sends a token only once its owner has signed in to it.
     bearerFor: (source) => !source.pluginId && !signedIn(source) ? undefined
       : bearerSupplier({ source, oauth: find(source), report: ports.report }),

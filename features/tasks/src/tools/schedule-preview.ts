@@ -1,5 +1,5 @@
 import { CommandRefusal, type ApprovalPreview } from '@difm/commands';
-import { browserAccessOptions, defaultBrowserAccess, redactSecrets, type DesktopSchedule, type DesktopScheduleInput, type ScheduleContext } from '@difm/contracts';
+import { browserAccessOptions, defaultBrowserAccess, redactSecrets, type DesktopScheduleInput, type ScheduleContext } from '@difm/contracts';
 import type { SentDelivery } from '../adapters/schedule/ports.ts';
 
 type Row = { label: string; value: string };
@@ -44,7 +44,7 @@ function destination(delivery: DesktopScheduleInput['delivery'], targets: Target
 }
 
 /** The card for starting or resuming a saved schedule or watch: its name, its job and where results go. */
-export function scheduleCard(ports: ScheduleCardPorts, schedule: DesktopSchedule, confirmLabel: string, extra: Row[] = []): ApprovalPreview {
+export function scheduleCard(ports: ScheduleCardPorts, schedule: DesktopScheduleInput, confirmLabel: string, extra: Row[] = []): ApprovalPreview {
   const targets = schedule.delivery?.kind === 'channel' ? ports.deliveryTargets() : [];
   return { title: confirmLabel, confirmLabel, detail: cardText(schedule.name), rows: [
     jobRow(schedule.job, ports), { label: 'Delivers to', value: destination(schedule.delivery, targets, ports) },
