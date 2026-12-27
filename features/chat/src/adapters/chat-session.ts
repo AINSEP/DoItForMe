@@ -34,7 +34,7 @@ function readId({ value }: { value: unknown }): string {
 
 function readPrompt({ value }: { value: unknown }): string {
   const prompt = typeof value === 'string' ? value.trim() : '';
-  if (!prompt || prompt.length > MAX_CHAT_PROMPT_LENGTH) throw new Error('A chat message must contain 1 to 32,000 characters.');
+  if (!prompt || prompt.length > MAX_CHAT_PROMPT_LENGTH) throw new Error('A chat message must contain 1 to 64,000 characters.');
   return prompt;
 }
 

@@ -12,7 +12,7 @@ import { uniqueFolderName } from '../core/file-folders.js';
 import { type bindContentReader } from '../adapters/files/search.js';
 import { locateFiles, searchFolders } from '../core/file-search.js';
 import { nativeOutput } from './native.js';
-import type { LibraryImport } from '@difm/contracts';
+import { maxLibraryImportFiles, type LibraryImport } from '@difm/contracts';
 import { type FilesService } from '../adapters/files/service.js';
 import { folderPath } from '../core/file-folders.js';
 
@@ -424,8 +424,8 @@ function registerFileDetails<C extends Caller>({ registry, command, service, vie
 function registerFileTransfers<C extends Caller>({ registry, command, service, download, turnScope, ...ports }: FilesCommandPorts<C>) {
   const { importPaths, downloadReceipts, absolutePath, basename } = ports;
   const importInput = z.strictObject({
-    paths: z.array(z.string().max(4096).refine(absolutePath, 'Use an absolute file path.')).min(1).max(20).optional(),
-    receipts: z.array(z.uuid()).min(1).max(20).optional(),
+    paths: z.array(z.string().max(4096).refine(absolutePath, 'Use an absolute file path.')).min(1).max(maxLibraryImportFiles).optional(),
+    receipts: z.array(z.uuid()).min(1).max(maxLibraryImportFiles).optional(),
     folderId: parent.optional(),
   }).refine(({ paths, receipts }) => Boolean(paths) !== Boolean(receipts), 'Give either paths or receipts.');
   const importNames = ({ paths, receipts }: ImportRequest) =>
@@ -451,7 +451,7 @@ function registerFileTransfers<C extends Caller>({ registry, command, service, d
     apply: ({ key }, caller) => download(libraryId(key), caller.actor === 'agent') }));
   registry.register(command({ output: jsonOutput, id: 'files.import', approvalCopy: { title: 'Import these files?', summary: 'Copies them into Library. The originals stay where they are.', actionVerb: 'Import files' }, risk: 'destructive', riskFor: agentDestructive,
     example: { paths: ['/Documents/example.txt'] },
-    description: 'Import one or more local files from disk into the Library by absolute path, or recent downloads by receipt id, optionally filing them into a folder.\nUse when: the user asks to bring specific files from their computer into Library/Folders and provides their paths.\nDon\'t use when: saving generated text/base64 content as a chat artifact (use library.import), importing a single PDF onto the PDFs page (use pdf.import), or opening a native file picker dialog (use library.pick).\nArguments: give either paths or receipts (ids from files.list_downloads), not both. paths is an array of 1–20 absolute file paths; optional folderId (UUID or null) files the imported items into that existing folder.\nReturns: the LibraryImport result plus `keys` (`library:<uuid>` array) and `names` (basenames).\nSide effects: copies the local files into Library, approves their IDs for the current turn, and optionally adds folder placements (requires owner approval for agent calls); does not delete the original files on disk.\nFails when: CommandRefusal(\'INPUT\') if any path is not absolute or folderId is unavailable, CommandApprovalError if declined/cancelled, CommandRefusal(\'CHANGED\') if local files or folder changed before apply, CommandRefusal(\'BUSY\') during undo.\nKeywords: import local file, upload from computer, add file from path. Example requests: "import /Users/me/Desktop/receipt.pdf into my Receipts folder"; "bring these two files from my computer into the app".',
+    description: 'Import one or more local files from disk into the Library by absolute path, or recent downloads by receipt id, optionally filing them into a folder.\nUse when: the user asks to bring specific files from their computer into Library/Folders and provides their paths.\nDon\'t use when: saving generated text/base64 content as a chat artifact (use library.import), importing a single PDF onto the PDFs page (use pdf.import), or opening a native file picker dialog (use library.pick).\nArguments: give either paths or receipts (ids from files.list_downloads), not both. paths takes 1–40 absolute file paths and receipts takes 1–40 receipt IDs; optional folderId (UUID or null) files the imported items into that existing folder.\nReturns: the LibraryImport result plus `keys` (`library:<uuid>` array) and `names` (basenames).\nSide effects: copies the local files into Library, approves their IDs for the current turn, and optionally adds folder placements (requires owner approval for agent calls); does not delete the original files on disk.\nFails when: CommandRefusal(\'INPUT\') if any path is not absolute or folderId is unavailable, CommandApprovalError if declined/cancelled, CommandRefusal(\'CHANGED\') if local files or folder changed before apply, CommandRefusal(\'BUSY\') during undo.\nKeywords: import local file, upload from computer, add file from path. Example requests: "import /Users/me/Desktop/receipt.pdf into my Receipts folder"; "bring these two files from my computer into the app".',
     input: importInput,
     serialize: service.serialize, approvalBinding: revisionBinding('1', 'files.import', importInput, (input) => importRevision(service, downloadReceipts, input)),
     approval: (input) => ({ title: 'Import these files?', confirmLabel: 'Import files', detail: (input.paths ?? importNames(input)).join('\n') }),

@@ -5,6 +5,7 @@ import type { Library } from '@difm/library-media';
 import { libraryItem, type LibraryFileStore } from '@difm/library-media';
 import type { BrowserWindow, dialog as electronDialog } from 'electron';
 import type { LibraryImport } from '../../../contracts/library.ts';
+import { maxLibraryImportFiles } from '@difm/contracts';
 import { CommandRefusal } from '@difm/commands';
 import { downloadFailure, type Downloads } from '../../downloads.ts';
 import type { TaskService } from './tasks-persistence.ts';
@@ -67,7 +68,7 @@ export function bindLibraryFileActions({ library, files, tasks, dialog, getWindo
       const window = getWindow();
       if (!window) return { imported: 0, failed: [] };
       const { filePaths } = await dialog.showOpenDialog(window, { title: 'Import files', properties: ['openFile', 'multiSelections'] });
-      if (filePaths.length > 20) throw new Error('Import up to 20 files at a time.');
+      if (filePaths.length > maxLibraryImportFiles) throw new Error('Import up to 40 files at a time.');
       return drop({ filePaths, taskId });
     },
     export: async ({ id, automatic }: { id: string; automatic?: boolean }) => {
