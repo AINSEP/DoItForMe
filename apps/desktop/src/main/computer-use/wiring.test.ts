@@ -105,7 +105,7 @@ async function host(context: TestContext, options: { db?: DatabaseSync; apps?: t
   const active = async () => (await owner({ type: 'state' })).active as boolean;
   const audit = async () => (await owner({ type: 'audit' }) as { operation: string; app: string; status: string; thumbnail: string | null }[])
     .map(({ operation, app, status, thumbnail }) => [operation, app, status, Boolean(thumbnail)]);
-  return { state, flags, db, owner, run, start, active, audit, computer, registry, authorized, permitted, cards,
+  return { driver, state, flags, db, owner, run, start, active, audit, computer, registry, authorized, permitted, cards,
     banner: () => stopFromBanner() };
 }
 
@@ -347,4 +347,16 @@ test('saved settings and audit rows from earlier versions are still read', async
     { at: 2, operation: 'type', app: 'Writer', status: 'interrupted', captured: false },
     { at: 1, operation: 'click', app: 'Writer', status: 'completed', captured: true },
   ]);
+});
+
+test('filling a website login locks out other operations and ends control', async (context) => {
+  const h = await host(context);
+  await h.start();
+  Object.assign(h.driver, { loginTarget: async () => ({ origin: 'https://site.test', fill: async () => {
+    await assert.rejects(h.run('list_apps'), /private website sign-in is in progress/u);
+    return { status: 'filled' };
+  } }) });
+  const login = await h.computer.loginTarget!({ app: 'editor', window: 'main', passwordElement: 'password' }, 'chat', AbortSignal.timeout(5000));
+  assert.deepEqual(await login!.fill({ password: 'test-only' }, AbortSignal.timeout(5000)), { status: 'filled' });
+  assert.equal(await h.active(), false);
 });

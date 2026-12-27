@@ -214,6 +214,9 @@ importers:
       '@jini-ai/chat':
         specifier: 0.7.57
         version: 0.7.57(f8dfd717b6c5ce5fefe5cda005dc090b)
+      '@jini-ai/computer-use':
+        specifier: 0.7.57
+        version: 0.7.57
       '@jini-ai/core':
         specifier: 0.7.57
         version: 0.7.57
@@ -662,6 +665,9 @@ importers:
       '@jini-ai/agent-runtime':
         specifier: 0.7.57
         version: 0.7.57(kysely@0.29.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3)
+      '@jini-ai/computer-use':
+        specifier: 0.7.57
+        version: 0.7.57
       '@jini-ai/connectors':
         specifier: 0.7.57
         version: 0.7.57(@jini-ai/mcp@0.7.57(@jini-ai/daemon@0.7.57(express@5.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(kysely@0.29.9)(react@19.3.1)(zod@4.6.7))(react@19.3.1)
@@ -1236,6 +1242,9 @@ importers:
       '@jini-ai/chat':
         specifier: 0.7.57
         version: 0.7.57(f8dfd717b6c5ce5fefe5cda005dc090b)
+      '@jini-ai/computer-use':
+        specifier: 0.7.57
+        version: 0.7.57
       '@jini-ai/core':
         specifier: 0.7.57
         version: 0.7.57
@@ -1455,6 +1464,12 @@ importers:
       '@jini-ai/db':
         specifier: 0.7.57
         version: 0.7.57(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+
+  plugins/agent/computer-use:
+    dependencies:
+      '@jini-ai/computer-use':
+        specifier: 0.7.57
+        version: 0.7.57
 
   plugins/agent/difm-calendar:
     dependencies:
@@ -2396,6 +2411,9 @@ packages:
         optional: true
       react-dom:
         optional: true
+
+  '@jini-ai/computer-use@0.7.57':
+    resolution: {integrity: sha512-GLagAPpCsErqGn444DHoIu35lpylQ2dOLurPnei8OWVf03uevQeJmYZMsgGJImwhaw2wLWEoXZfosSQ5ZDDPhw==}
 
   '@jini-ai/connectors@0.7.57':
     resolution: {integrity: sha512-CyFFZrdQ8VKOzmr1PKRAatvJ4DwDcTLyHI8GgOeOgpt46dYxc71DLoD4RVAW18ubXbVemjKLj8RZ9T4EHF4F7g==}
@@ -8783,6 +8801,10 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
       - typescript
+
+  '@jini-ai/computer-use@0.7.57':
+    dependencies:
+      zod: 4.6.7
 
   '@jini-ai/connectors@0.7.57(@jini-ai/mcp@0.7.57(@jini-ai/daemon@0.7.57(express@5.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(kysely@0.29.9)(react@19.3.1)(zod@4.6.7))(react@19.3.1)':
     dependencies:

@@ -1,7 +1,6 @@
 export { bindActionRouter, type ActionRouter } from './action-modes/router.ts';
 export { bindActionModeStore } from './action-modes/store.ts';
 export { bindBrowserSelection } from './browser-tab/selection.ts';
-export { createComputerAudit } from './computer-use/audit.ts';
 export { openComputerMcp, computerMcpPrefix } from './computer-use/mcp.ts';
 export { bindComputerCall, type ComputerControls, type ComputerSession, appSummary } from './computer-use/session.ts';
 export { bindMcpConnection, fingerprintTool } from './external-mcp-connection.ts';
