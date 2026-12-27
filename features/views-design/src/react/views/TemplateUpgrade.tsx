@@ -19,11 +19,12 @@ export function TemplateUpgrade({ t, upgrade, view, onUpdate }: { t: Translate;
     } catch (problem) { report(operationError({ error: problem, fallback: 'Could not check for a template update.' })); }
     finally { setBusy(false); }
   };
+  if (!view.template) return null;
   return <details>
-    <summary>{t('Template ·')} {view.template?.version}</summary>
+    <summary>{t('Template ·')} {view.template.version}</summary>
     <button type="button" className="difm-button" disabled={busy} onClick={() => void run(false)}>{t('Check for template update')}</button>
     {error && <p role="alert">{error}</p>}
-    {version && view.template && <UpgradePreview t={t} preview={version} template={view.template} busy={busy}
+    {version && <UpgradePreview t={t} preview={version} template={view.template} busy={busy}
       apply={(keepEdits) => void run(true, keepEdits)} dismiss={() => setPreview(undefined)} />}
   </details>;
 }
