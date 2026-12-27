@@ -144,11 +144,19 @@ function jiniCommand(jini: Jini, id: string) {
 const versioned = officeTarget.extend({ revision: editorRevision });
 const sheetTarget = versioned.extend({ sheet: sheetName.optional() });
 const span = { start: z.number().int().positive(), count: z.number().int().positive() };
-const numericDeletion = versioned.extend({ sheet: sheetName, ...span });
+const deletionTarget = versioned.extend({ sheet: sheetName });
+const numericDeletion = deletionTarget.extend(span);
+const rowDeletion = deletionTarget.extend({ rows: sheetDeleteRowsPatch.shape.rows });
+const columnDeletion = deletionTarget.extend({ columns: sheetDeleteColumnsPatch.shape.columns });
 const deletions = {
-  'sheet.delete_rows': z.union([versioned.extend(sheetDeleteRowsPatch.omit({ op: true }).shape).extend({ sheet: sheetName }), numericDeletion]),
-  'sheet.delete_columns': z.union([versioned.extend(sheetDeleteColumnsPatch.omit({ op: true }).shape).extend({ sheet: sheetName }), numericDeletion]),
-  'sheet.delete_sheet': versioned.extend({ sheet: sheetName }),
+  'sheet.delete_rows': z.union([rowDeletion, numericDeletion]),
+  'sheet.delete_columns': z.union([columnDeletion, numericDeletion]),
+  'sheet.delete_sheet': deletionTarget,
+};
+const deletionSchemas = {
+  'sheet.delete_rows': rowDeletion.extend(span).partial({ rows: true, start: true, count: true }),
+  'sheet.delete_columns': columnDeletion.extend(span).partial({ columns: true, start: true, count: true }),
+  'sheet.delete_sheet': deletionTarget,
 };
 
 function columnSpan(start: number, end: number, suffix = '') {
@@ -215,7 +223,8 @@ function deletionCommand(ports: Ports, jini: Jini, id: keyof typeof deletions) {
     .replace(', a remaining formula uses only deleted cells', '')
     .replace(/ A chart that plots [^.]+\. Asks for approval first\./u, ' Refuses to move or remove chart data. Asks for approval first.');
   return command({
-    id, description, input, example: examples[id] as z.input<typeof input>, output: jsonOutput, inverse: recordedInverse,
+    id, description, input, inputSchema: z.toJSONSchema(deletionSchemas[id]),
+    example: examples[id] as z.input<typeof input>, output: jsonOutput, inverse: recordedInverse,
     risk: 'local-reversible', agentNeedsPerson: true,
     approvalCopy: { title, summary: 'This removes the selection from the workbook. It can be undone.', actionVerb: 'Delete' },
     approvalBinding: revisionBinding('2', id, input, async (data, caller: ChatRunCaller) => {
