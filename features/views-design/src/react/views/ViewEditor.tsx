@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { componentName, viewCatalog, viewDraft, type ViewComponent } from '@difm/contracts';
 import { checkViewDraft, draftOf, type PersistedView, type ViewDraft } from '@difm/contracts';
 import { PageParameterFields, pageParameterProblem } from './PageParameterFields.tsx';
+import { resolveNodeDisplay } from '../../core/node-display.ts';
 import { BlockFields } from './BlockFields.tsx';
 import { blockProblems, type BlockSources } from './block-schema.ts';
 
@@ -124,8 +125,9 @@ function NodeFields({ draft, index, sources, t, edit }: { draft: ViewDraft; inde
   </fieldset>;
 }
 
-function DraftFields({ source, setSource, sources, t, settingsOnly, useFieldsHook = useFields }: {
-  source: string; setSource(source: string): void; sources: BlockSources; t: Translate; settingsOnly?: boolean | undefined; useFieldsHook?: typeof useFields;
+function DraftFields({ source, setSource, sources, t, settingsOnly, parameterRevision, useFieldsHook = useFields }: {
+  source: string; setSource(source: string): void; sources: BlockSources; t: Translate; settingsOnly?: boolean | undefined; parameterRevision: number;
+  useFieldsHook?: typeof useFields;
 }) {
   const { draft, broken } = useFieldsHook(source);
   if (!draft) return null;
@@ -133,14 +135,14 @@ function DraftFields({ source, setSource, sources, t, settingsOnly, useFieldsHoo
   return <fieldset className="difm-view-fields" disabled={broken}>
     {!settingsOnly && <label>{t('View title')} <input value={draft.spec.title} maxLength={120}
       onChange={(event) => edit({ ...draft, spec: { ...draft.spec, title: event.currentTarget.value } })} /></label>}
-    <PageParameterFields params={draft.params} t={t} change={(params) => edit({ ...draft, params })} />
+    <PageParameterFields key={parameterRevision} params={draft.params} t={t} change={(params) => edit({ ...draft, params })} />
     {!settingsOnly && draft.spec.nodes.map((node, index) => <NodeFields key={node.id} draft={draft} index={index} sources={sources} t={t} edit={edit} />)}
   </fieldset>;
 }
 
-function EditorFields({ ui, add, revision, settingsOnly, ...fields }: {
+function EditorFields({ ui, add, revision, settingsOnly, editJson, ...fields }: {
   ui: ViewEditorUi; add(component: ViewComponent, props: ViewDraft['params']): void;
-  revision: number | undefined; settingsOnly: boolean | undefined;
+  revision: number | undefined; settingsOnly: boolean | undefined; editJson(source: string): void; parameterRevision: number;
   source: string; setSource(source: string): void; sources: BlockSources;
 }) {
   const { t } = ui;
@@ -149,7 +151,7 @@ function EditorFields({ ui, add, revision, settingsOnly, ...fields }: {
     <DraftFields key={revision} {...fields} t={t} settingsOnly={settingsOnly} />
     {!settingsOnly && <details open={!parsedDraft(fields.source) || undefined}><summary>{t('Layout, data and settings as JSON')}</summary>
       <label htmlFor="difm-view-source">{t('View JSON')}</label>
-      <textarea id="difm-view-source" spellCheck={false} rows={18} value={fields.source} onChange={(event) => fields.setSource(event.currentTarget.value)} />
+      <textarea id="difm-view-source" spellCheck={false} rows={18} value={fields.source} onChange={(event) => editJson(event.currentTarget.value)} />
     </details>}
   </>;
 }
@@ -158,8 +160,11 @@ function EditorFields({ ui, add, revision, settingsOnly, ...fields }: {
 function fieldProblem(form: HTMLFormElement, source: string, { widgets }: BlockSources) {
   if (hasUnparsedInput({ element: form })) return 'Finish the field that is not valid JSON.';
   const draft = parsedDraft(source);
-  const problem = draft?.spec.nodes.flatMap((node) => blockProblems({ component: node.component, props: node.props,
-    bindings: draft.bindings.filter((binding) => binding.node === node.id) }, widgets))[0];
+  const problem = draft?.spec.nodes.flatMap((node) => {
+    const bindings = draft.bindings.filter((binding) => binding.node === node.id);
+    const props = node.component === 'Widget' ? node.props : resolveNodeDisplay(node, bindings, {}).props;
+    return blockProblems({ component: node.component, props, bindings }, widgets);
+  })[0];
   return problem && 'Fix the marked fields before saving.';
 }
 
@@ -177,10 +182,18 @@ export function ViewEditor({ view, initial, settingsOnly, onClose, onSave, ui }:
   const { t, WorkspaceDialog, DialogForm } = ui;
   const [original, setOriginal] = useState(view?.revision);
   const [source, setSource] = useState(() => JSON.stringify(initial ?? (view ? draftOf(view) : blank(t)), null, 2));
+  const [parameterRevision, setParameterRevision] = useState(0);
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
   const stale = original !== view?.revision;
   const sources = ui.useBlockSources();
+  const editJson = (next: string) => {
+    setSource(next);
+    if (parsedDraft(next)) {
+      setParameterRevision((revision) => revision + 1);
+      setStatus('');
+    }
+  };
   const add = (component: ViewComponent, props: ViewDraft['params']) => {
     try { setSource(appendComponent(source, component, props)); setStatus(''); }
     catch (error) { setStatus(operationError({ error, fallback: 'Fix the view JSON before adding a component.' })); }
@@ -205,7 +218,8 @@ export function ViewEditor({ view, initial, settingsOnly, onClose, onSave, ui }:
         {stale && view && <p role="status">{t('A newer revision is available.')} <button type="button" className="difm-button" onClick={() => {
           setSource(JSON.stringify(draftOf(view), null, 2)); setOriginal(view.revision); setStatus('');
         }}>{t('Load latest and discard draft')}</button></p>}
-        <EditorFields ui={ui} add={add} source={source} setSource={setSource} sources={sources} revision={original} settingsOnly={settingsOnly} />
+        <EditorFields ui={ui} add={add} source={source} setSource={setSource} sources={sources} revision={original} settingsOnly={settingsOnly}
+          parameterRevision={parameterRevision} editJson={editJson} />
       </fieldset>
       {status && <p role="alert">{t(status)}</p>}
     </DialogForm>

@@ -24,3 +24,17 @@ The installed `@jini-ai/canvas/views` editor has insert, move, remove, configure
 - Tool coverage passed with user-local Xvfb and system Chromium. It covered all 562 executable commands and generated diagnostics locally.
 - The full test command completed all three groups. It passed 1,936 tests and reported 14 browser launch failures because the pinned Chromium download returned HTTP 403. All nine affected tests with a supported browser override passed when rerun with system Chromium.
 - Node 24 and the pinned pnpm frozen install worked locally. The privileged headless-library and FFmpeg install steps failed because the workspace lacks privileged APT access. FFmpeg was already installed. Actions cache and diagnostic upload require a GitHub Actions run.
+
+## Second review follow-up
+
+Merged `origin/main` at `35f59a63`. Main's save contract validates literal binding values, while the editor's preliminary block check was validating the raw props. The preliminary check now uses the same literal values as the renderer and keeps widget configuration validation. Page settings can save a Markdown block with binding-provided text.
+
+Main has no Page settings number field. On the PR branch, that field tracked an empty value by comparing the current number with its previous value. A valid View JSON edit now resets the number field state even if it keeps the previous number.
+
+Jini's capability index and capability table identify `@jini-ai/canvas/settings-form` for the existing controlled fields and validation. Both fixes are in the app's draft handling. Both regression tests failed with the pre-fix editor and passed with the fix.
+
+- The workflow guard, React hook check, gates, guard fixtures, quick checks, and all 10 focused editor tests passed. A disposable browser session saved both edits through the normal dialogs.
+- Node 24, Corepack with pinned pnpm, and the frozen install passed. The privileged headless and FFmpeg install steps were unavailable locally. FFmpeg was already installed, local Xvfb worked, and both pinned Chromium downloads returned HTTP 403. Browser checks used system Chromium where the repository supports it.
+- The full suite reported 1,981 passes and eight failures. The watch-window fixture passed on retry with its system Chromium override, and the WhatsApp and Telegram fixtures passed on isolated retries. Five desktop browser tests require the pinned Playwright browser.
+- GitHub Actions caching and diagnostic artifact upload run on GitHub's runner.
+- The tool-coverage build passed, but its first run timed out while starting the fixture host. The coverage runner passed on retry using the completed build, local Xvfb, and system Chromium. It covered all 562 executable commands and generated diagnostics locally.

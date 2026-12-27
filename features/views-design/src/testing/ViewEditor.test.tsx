@@ -74,6 +74,16 @@ test('page settings edit scalar parameters and preserve structured and legacy va
   assert.deepEqual(editor.revisions, [7]);
 });
 
+test('page settings save a Markdown block whose text comes from a literal binding', async (t) => {
+  const initial = draft('Markdown', {});
+  initial.bindings = [{ node: 'block', slot: 'text', refresh: { mode: 'onOpen' },
+    source: { kind: 'literal', value: 'Report' } }];
+  const editor = await mount(t, initial, undefined, { settingsOnly: true });
+  await editor.type(editor.field('total'), '42');
+  await editor.save();
+  assert.deepEqual(editor.saved, [{ ...initial, params: { total: 42 } }]);
+});
+
 test('a cleared page number stays empty and blocks saving until replaced', async (t) => {
   const initial = draft('Markdown', { text: 'Report' });
   initial.params = { total: 7, other: 9 };
@@ -90,6 +100,24 @@ test('a cleared page number stays empty and blocks saving until replaced', async
   assert.equal(total.value, '4');
   await editor.save();
   assert.deepEqual(editor.saved[0]?.params, { total: 4, other: 12 });
+});
+
+test('valid View JSON clears an empty number even when the JSON keeps its old value', async (t) => {
+  const initial = draft('Markdown', { text: 'Report' });
+  const editor = await mount(t, initial);
+  await editor.type(editor.field('total'), '');
+  await editor.save();
+  assert.equal(editor.saved.length, 0);
+  assert.match(editor.container.textContent ?? '', /Enter a valid number in Page settings\./u);
+
+  const json = editor.container.querySelector<HTMLTextAreaElement>('#difm-view-source')!;
+  await editor.type(json, '{');
+  assert.equal((editor.field('total') as HTMLInputElement).value, '');
+  const next = { ...initial, spec: { ...initial.spec, title: 'Updated report' } };
+  await editor.type(json, JSON.stringify(next));
+  assert.equal((editor.field('total') as HTMLInputElement).value, '7');
+  await editor.save();
+  assert.deepEqual(editor.saved, [next]);
 });
 
 test('multiline page strings stay in View JSON and survive saving other fields', async (t) => {
