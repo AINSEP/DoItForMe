@@ -194,12 +194,12 @@ it('keyboard focus marks Library and dialog controls without outlining their con
   const close = dialog.getByRole('button', { name: 'Close' });
   const outline = (element: typeof open) => element.evaluate(node => getComputedStyle(node).outlineStyle);
 
-  const edge = () => folders.evaluate(node => getComputedStyle(node).borderBlockStartColor);
-  const restingEdge = await edge();
+  const edge = () => folders.evaluate(node => getComputedStyle(node).borderBlockStartWidth);
+  assert.equal(await edge(), '0px');
   await page.keyboard.press('Tab');
   assert.ok(await folders.evaluate(node => node.matches(':focus-visible')));
   assert.equal(await outline(folders), 'none');
-  assert.notEqual(await edge(), restingEdge);
+  assert.equal(await edge(), '2px');
   await page.keyboard.press('Tab');
   assert.ok(await open.evaluate(node => node.matches(':focus-visible')));
   assert.equal(await outline(open), 'solid');
@@ -210,4 +210,10 @@ it('keyboard focus marks Library and dialog controls without outlining their con
   await page.keyboard.press('Tab');
   assert.ok(await close.evaluate(node => node.matches(':focus-visible')));
   assert.equal(await outline(close), 'solid');
+
+  await page.emulateMedia({ forcedColors: 'active' });
+  assert.equal(await edge(), '0px');
+  await folders.focus();
+  assert.equal(await outline(folders), 'none');
+  assert.equal(await edge(), '2px');
 });
