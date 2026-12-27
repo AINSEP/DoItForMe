@@ -1,68 +1,74 @@
 # Calendar events on Jini's store (branch feat/jini-calendar-1223)
 
-**Do not merge yet.** The store needs `@jini-ai/agent-plugins` with `createSqliteCalendarCore` and `importEvents`,
-which is not on npm (0.7.49 has neither). The branch merges once a published version has this store.
+The store is `createSqliteCalendarStore` / `createSqliteCalendarCore` from the published
+`@jini-ai/agent-plugins` 0.7.57, the version main pins. Nothing is laid over the install.
 
-## The store
-- Events live in `agent_plugin_calendar_events` through Jini's store. Workspace id: `difm`.
-- Reads, delete, restore and purge use the synchronous core inside the Trash transaction. Create and edit use the store.
-  Undo of an edit is asynchronous for that reason; undo of a create or delete stays synchronous.
-- All-day events no longer keep a time zone. This is intended.
-- A range that ends part way through a day includes that day's all-day events (Jini's rule).
-- Readable event addresses capture the new table under a second key, so existing databases get them too.
-- `calendar.d.mts` declares the two Jini constructors, which ship without declarations.
-- Deleted: `core/timing.mts` and the old event SQL. No tests were deleted.
-
-## Saved events are carried over
-- Order at start: first ledger, Jini's tables, second ledger (`difm_calendar_carry_migrations`), then the marker.
-  Commands, Trash and links open only afterwards.
-- Without a marker every old row, deleted ones too, is copied with `importEvents`, then the marker is written
-  (`difm_calendar_carry`: finished time, old row count, newest old `updated`, refused count and the refused titles
-  with their reasons). A stop before the marker makes the next start copy again; copied rows are skipped.
-- With a marker nothing is copied. A changed row count or newest `updated` warns on the Calendar page and in
-  `calendar.read` (`carryOver.olderVersionChanged`).
-- Refused events are listed on the page and in `calendar.read` (`carryOver.refused`), also after a restart.
-- If the copy or the marker fails, the Calendar stays closed. The page and the assistant's turn guidance say why.
-- `difm_calendar_events` is never changed, emptied or dropped. `difm_calendar_migrations` keeps its three steps,
+## What happens to saved events
+- Order at start: the app's first ledger, Jini's tables, a second ledger (`difm_calendar_carry_migrations`),
+  then the marker. Commands, Trash and links open only afterwards.
+- Without a marker every old row, deleted ones too, is copied with `importEvents` into
+  `agent_plugin_calendar_events` (workspace `difm`), keeping id, revision, times and Trash state.
+- `difm_calendar_events` is never changed, emptied or dropped, and the first ledger keeps its three steps,
   so the released app still opens the Calendar and lists every old event.
+- With a marker nothing is copied. A change made by an older app version is reported on the Calendar page and
+  in `calendar.read` (`carryOver.olderVersionChanged`).
+- A row Jini refuses is listed with a reason (`carryOver.refused`). A copy or marker failure keeps the Calendar
+  closed and says why.
+- All-day events keep no time zone. A timed event whose saved zone is a UTC offset (`+02:00`) is carried at the
+  same instant without the zone; the old table still has it.
 
-## Limits
-- A time zone cannot be removed by an update (Jini merges). The app offers no way to remove one today either.
-- All-day and back to timed: the event takes the time zone of whoever makes the change, because the all-day event
-  no longer has one. In the editor the zone field then shows the local zone, where today it shows the saved one.
-- A refused event that was already in Trash keeps its Trash entry, which can be neither restored nor purged
-  (`NOT_FOUND`). Other entries are not affected.
-- If a copy stops half-way and an older app version is used before the next start: a row edited or deleted there is
-  listed as refused (the copy keeps the earlier version), and a row purged there stays in the new Calendar.
-  No older-version warning appears, because no marker existed yet.
+## What a user would lose or see differently
+- `calendar.create` and `calendar.update` now refuse a UTC offset as `timeZone` (`INVALID_TIME_ZONE`). Main
+  accepted it. Zone names and offsets written in `start`/`end` work as before.
+- All-day and back to timed: the event takes the zone of whoever makes the change.
+- A range covering part of a day now includes that day's all-day events (Jini's rule).
+- An older app version does not show events made or changed after the switch.
+- A refused event already in Trash keeps an entry that can be neither restored nor purged.
+- If a copy stops half-way and an older app is used before the next start, its edits are listed as refused, its
+  purges are not noticed, and no older-version warning appears.
 
-## Jini gaps (commit e8b77ecd2b, `packages/agent-plugins/calendar/lib/`)
-- `sqlite-store.mjs:125,133`: the two SQLite constructors have no declaration file; `types.d.ts` declares only shapes.
-- `types.d.ts:1`: `SqliteCalendarStoreOptions` lacks `publish` and `report`, which `sqlite-store.mjs:125` accepts.
-- `schemas.mjs:54` and `timing.mjs:75`: an update merges over the saved event, so it cannot remove a time zone.
-  Cleared location and notes are saved as empty strings, which the app leaves out when reading.
+## Jini abilities still not reachable in the app
+None of these is wiring only, so none was added.
 
-## How it was checked
-The packed `@jini-ai/agent-plugins` from e8b77ecd2b was laid over the installed copy. Nothing of it is committed.
+| Ability | Why not |
+| --- | --- |
+| Repeating events (series, one moved or cancelled date) | `calendar.create`/`update` take no recurrence. The store's and sync core's lists return the series row, not its dates. Jini's `calendar_*` tools expand them but have other ids, and their delete shows no app approval card and makes no Trash entry. The page and editor have no series/one-date choice. |
+| Free/busy and find-a-time | Jini has it only for remote calendars. With Google connected the app already has `calendar.free_busy` from its own Google Calendar plugin. Nothing covers the workspace calendar. |
+| plan-my-day, find-a-meeting-time skills | Jini's copies call `calendar_remote_*` tools the app does not serve. The app's Google Calendar plugin already ships skills with these names for its own tools. |
+| Remote calendar server (list, draft, create, update) | Needs its own access token and approval grant; the Google Calendar entry in `development/jini-queued.json` records the gap. |
+| Jini's calendar screen | Swapping it in replaces the app's page and needs a bridge from Jini's tool names to the app's commands. |
+| Publishing an events page, `calendar.event-source` provider | Nothing in the app hosts plugin export templates or reads this provider. |
 
-Run on the branch with `origin/main` at 2f0d0d3c merged in:
+## Needs Jini
+- Accept a UTC offset as an event time zone (`validate.mjs` `timeZone` requires a leading letter).
+- A store or core listing that returns the dates of a repeating event.
+- Free/busy and find-a-time over the workspace calendar, and skills that use it.
+
+## Tests of the carry-over
+`apps/desktop/src/main/fixtures/calendar-before-jini.sql` is a database written by main's own commands and
+Trash (main at e9958d3) with made-up events: edits, all-day events, events in Trash, one restored, one purged,
+an undone edit, an offset zone and readable links. `calendar-carry.test.ts` carries it over, starts twice,
+compares every row, restores and purges the old Trash entries, and checks the old table is unchanged.
+Other cases there use hand-written rows for refused, half-copied and older-version states.
+
+## Checks
+Run with Node 24 and main at e9958d3 merged in. A draft gets no GitHub CI, so each workflow step ran here.
 
 | Check | Result |
 | --- | --- |
-| Jini calendar tests (`node --test calendar/__tests__/*.test.mjs`) | exit 0, 135 passed, 0 failed |
-| `pnpm run gates` | exit 0 |
-| `pnpm run guards`, `guards:fixtures`, `features:check` | exit 0 each |
-| `pnpm test` | exit 0, 1512 passed, 0 failed, 0 skipped |
-| `pnpm run tool-coverage` | exit 0, 527 of 527 executable covered, 0 failures |
+| Frozen install, `jini-host-checks ci-workflow`, React hook check | exit 0 |
+| `pnpm run gates`, `guards:fixtures` | exit 0 |
+| `pnpm run tool-coverage` | exit 0, 562 of 562 executable covered, 0 failures |
+| `pnpm test` | exit 0, 0 failed |
+| `pnpm run coverage` | exit 0 |
+| Linux package, `check-asar-deps`, boot of the packaged app | exit 0 |
 
-Part 2 tests are in `apps/desktop/src/main/calendar-carry.test.ts`; the rolled-back Trash move is covered in
-`calendar-store.test.ts`. The committed going-back test runs the unchanged first ledger and the released query.
+The pinned Chromium build could not be downloaded (network policy), so browser tests ran on the preinstalled,
+slightly older build. The first tool-coverage run had one temp-folder cleanup error (`ENOTEMPTY`) in
+`behavior-h.test.mjs`; the rerun passed.
 
-Browser check of the carry-over at 960 and 760 px, light and dark, on made-up rows in a throwaway profile: month,
-week, day and list; create, edit, drag, delete, restore from Trash; the refused notice closes and reopens; the
-older-version warning shows; no page errors and no sideways scroll. Undo is covered by tests, not by hand.
+Browser check: main's app started a throwaway profile, the fixture's events and Trash entries were added to it,
+then this branch started on the same profile. All ten events carried over with none refused; week, day, list,
+edit, move to Trash and restore of an old Trash entry worked with no page errors.
 
-Going back was also run once with `schema.mts` and `store.mts` taken from `origin/main` against a database the new
-code had carried over and changed: it opened and listed every old event.
-
-Not run: AI evals, scripted journeys, Electron, sign-ins or real calendar accounts.
+Not run: AI evals, scripted journeys, chat with a real engine, macOS/Windows packaging, real accounts.
