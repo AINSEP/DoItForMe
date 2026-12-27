@@ -63,11 +63,15 @@ const maySend = (input: unknown) => JSON.stringify(input) === JSON.stringify(red
 type BrowserConfirmation = Parameters<Confirm>[0];
 
 function browserApprovalCard({ context, request }: BrowserConfirmation, target?: ApprovalTarget): Parameters<AskChatApproval>[0] {
-  return { batchable: false, signal: context.signal, input: request.arguments, danger: target?.action === 'Delete',
+  const details = target
+    ? [{ label: 'Target', value: target.target }]
+    : [{ label: 'Operation', value: request.remoteName.replace(/^browser_/u, '').replaceAll('_', ' ') }];
+  return { batchable: false, signal: context.signal, input: request.arguments,
+    danger: target ? target.action === 'Delete' : request.destructive,
     descriptor: { id: request.toolId, metadata: {
       title: 'Browser action', summary: 'Review the action and its target before it runs.',
       actionVerb: target?.action ?? 'Approve action',
-    } }, details: target ? [{ label: 'Target', value: target.target }] : [], detailsAreComplete: true };
+    } }, details, detailsAreComplete: true };
 }
 
 type Answer = { confirmed: boolean; refusal?: Parameters<ReportApprovalRefusal>[0]; stopped: boolean; changed: boolean };
