@@ -55,6 +55,37 @@ it('puts a fetched image at the top, after a section, or at the end', async () =
   assert.ok((await insert()).includes(`<p>Two</p>${tag}`));
 });
 
+it('keeps formatting, the table and the picture when correcting text in a formatted section', async () => {
+  const image = 'data:image/png;base64,iVBORw0KGgo=';
+  const html = '<h1>Resumen</h1>' +
+    '<p style="text-align: center"><span style="font-family: Georgia; color: #ff0000">Versión anterior</span></p>' +
+    '<table><tbody><tr><td><p>Información</p></td></tr></tbody></table>' +
+    `<img src="${image}" alt="Gráfico">` +
+    '<h1>Notas</h1><p>Sin cambios</p>';
+  const unused = async () => assert.fail('Unexpected port call');
+  const content = { kind: 'Document' as const, html };
+  const baseline = htmlRoot((await patchDocument(content, { op: 'doc.edit', html }, unused)).html);
+  const patched = await patchDocument(content, {
+    op: 'doc.replace_text', find: 'Versión anterior', replace: 'Versión corregida',
+  }, unused);
+  const document = htmlRoot(patched.html);
+  assert.equal(document.querySelector('p span')?.textContent, 'Versión corregida');
+  assert.equal(document.querySelector<HTMLElement>('p')?.style.textAlign, 'center');
+  assert.equal(document.querySelector<HTMLElement>('p span')?.style.fontFamily, 'Georgia');
+  assert.equal(document.querySelector<HTMLElement>('p span')?.style.color, 'rgb(255, 0, 0)');
+  assert.equal(document.querySelector('img')?.getAttribute('src'), image);
+  assert.equal(document.querySelector('img')?.getAttribute('alt'), 'Gráfico');
+  assert.equal(document.querySelector('td')?.textContent, 'Información');
+
+  const replaced = await patchDocument(content, {
+    op: 'doc.replace_section', section: 2, markdown: 'Notas revisadas',
+  }, unused);
+  const sections = htmlRoot(replaced.html);
+  assert.deepEqual(Array.from(sections.children).slice(0, 4).map((block) => block.outerHTML),
+    Array.from(baseline.children).slice(0, 4).map((block) => block.outerHTML));
+  assert.equal(sections.lastElementChild?.textContent, 'Notas revisadas');
+});
+
 it('changing the font keeps the size and colour on one span, which is all the editor can hold', async () => {
   const unused = async () => assert.fail('Unexpected port call');
   const html = '<p><span style="font-family: Arial; font-size: 18pt; color: #ff0000">Big red</span> plain</p>';
