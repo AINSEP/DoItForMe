@@ -3,7 +3,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { SqliteClient } from '@jini-ai/core/contracts/storage';
 import { sqliteHasColumn, sqliteKernel } from '@jini-ai/db/kernel/sqlite';
 import { executeDdl, migrate, sourceChecksum } from '@jini-ai/db/migrate';
-import { migrateNotifications } from '@difm/notifications/sqlite';
+import { migrateNotifications } from './composition/bridges/messaging-resources.ts';
 import { migrateSkillGroups } from './composition/bridges/extensions-adapters.ts';
 import { migrateGoals, migrateTaskEventLinks } from './composition/bridges/goals-storage.ts';
 import { prepareDesktopFilesStorage } from './composition/bridges/library-files-storage.ts';

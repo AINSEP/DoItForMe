@@ -1,4 +1,4 @@
-import type { NotificationChannel } from '@difm/notifications';
+import type { NotificationChannel } from '@jini-ai/infra/notifications';
 import type { ChatFailureReporter, DesktopNotification } from '@difm/contracts';
 
 export type EnqueueNotification = (input: { event: DesktopNotification; channels?: readonly string[] }) => boolean;
