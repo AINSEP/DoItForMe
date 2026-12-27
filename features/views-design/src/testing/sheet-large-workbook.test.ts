@@ -73,3 +73,13 @@ test('a change that cannot fit is refused in plain words', async () => {
   await assert.rejects(patchWorkbook(full, { op: 'sheet.format', sheet: 'Budget', range: 'A1', style: { bold: true } }),
     /^Error: This workbook is too large to save\./u);
 });
+
+test('an owned large append keeps the existing cell array', async () => {
+  const cells = Array.from({ length: 45_000 }, (_, row) => ({ row, column: 0, value: row }));
+  const content: WorkbookContent = { kind: 'Spreadsheet', charts: [],
+    workbook: { format: 'xlsx', worksheets: [{ name: 'Budget', rows: cells.length, columns: 1, cells }] } };
+  const next = await patchWorkbook(content, { op: 'sheet.add_rows', values: [[45_000]] }, undefined, [], true);
+  assert.equal(next.workbook.worksheets[0]!.cells, cells);
+  assert.equal(cells.length, 45_001);
+  assert.deepEqual(cells[45_000], { row: 45_000, column: 0, value: 45_000 });
+});

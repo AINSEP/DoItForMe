@@ -183,7 +183,7 @@ function checkWorkbookSize(workbook: WorkbookContent['workbook']) {
 
 /** A revision parsed for this edit alone needs no second copy of a large workbook. */
 function workbookEditInput(content: WorkbookContent, patch: SheetPatch, owned: boolean) {
-  // Jini replaces cell arrays for these edits, so keep the original arrays for the hidden-data check.
+  // Keep the old worksheet records for the hidden-data check. Jini appends past existing cells and merges in place.
   const inPlace = owned && ['sheet.edit', 'sheet.set_range', 'sheet.add_rows'].includes(patch.op);
   const previous = inPlace ? { ...content, workbook: { ...content.workbook,
     worksheets: content.workbook.worksheets.map((tab) => ({ ...tab })) } } : content;
