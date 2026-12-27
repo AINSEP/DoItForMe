@@ -1,6 +1,6 @@
 import { CommandRefusal, defineCommand, jsonOutput, revisionBinding } from '@difm/commands';
 import { ToolInputError } from '@jini-ai/core';
-import { createDocCommands, OfficeError, readFormatting, type DocPort, type EditorTarget, type LiveDocRequest } from '@jini-ai/office/docs';
+import { createDocCommands, OfficeError, readFormatting, type DocPort, type DocSnapshot, type EditorTarget, type LiveDocRequest } from '@jini-ai/office/docs';
 import { recordedInverse, withCommandUndo, type Caller, type Command } from '@difm/commands';
 import { chatRun, sheetSpan, editorAddress, editorRevision, embeddedPatch, officeHref, officeTarget as target, parseOfficeTarget, rangeInput,
   type AssistantContext, type AssistantObject, type ChatRunCaller, type DocumentContent, type EditorAddress, type EditorDownload, type EditorSnapshot,
@@ -215,6 +215,15 @@ function liveUndoRequest(ports: Ports, scope: EmbeddedRunScope | undefined, sele
   };
 }
 
+function undoSnapshot(snapshot: EditorSnapshot, target: EditorTarget): DocSnapshot {
+  if (snapshot.kind !== 'Document') throw new CommandRefusal('INPUT', 'The editor changed.');
+  return {
+    ...snapshot, target,
+    // The app tracks accepted content by history entry. Jini undo needs only the current revision.
+    get acceptedRevision(): never { throw new Error('The undo host does not expose an accepted revision.'); },
+  };
+}
+
 /** Undo works on saved steps, so an open document's unsaved changes are saved before it, and only if this run made them. */
 async function undoDocument(ports: Ports, input: z.output<typeof versioned>, runId: string, signal: AbortSignal) {
   const scope = ports.scopeForRun(runId);
@@ -222,27 +231,25 @@ async function undoDocument(ports: Ports, input: z.output<typeof versioned>, run
   const validate = () => { address(ports, runId, targetFor(selected), 'Document'); };
   const target = { ref: selected.id, ...(selected.node && { node: selected.node }) } as EditorTarget;
   const unsupported = async () => { throw new Error('This Office host only runs doc.undo.'); };
-  const docs = {
+  const docs: DocPort = {
     open: async () => {
       const { snapshot } = await ports.editors.open(selected);
       validate();
-      if (snapshot.kind !== 'Document') throw new CommandRefusal('INPUT', 'The editor changed.');
-      return { ...snapshot, target };
+      return undoSnapshot(snapshot, target);
     },
-    undo: async ({ expectedRevision }: Parameters<DocPort['undo']>[0]) => {
+    undo: async ({ expectedRevision }) => {
       const { block, snapshot: before } = await ports.editors.open(selected);
       const snapshot = await ports.editors.execute({
         address: selected, revision: expectedRevision, patch: { op: 'undo' }, ai: true, validate,
       });
       if (scope) recordPending(scope, block.key, before, snapshot);
-      return { ...snapshot, target };
+      return undoSnapshot(snapshot, target);
     },
     create: unsupported, read: unsupported, edit: unsupported, accept: unsupported,
     save: unsupported, importFile: unsupported, export: unsupported,
   };
   const commands = createDocCommands({
-    // Undo uses the current revision and pending count. The app stores the accepted content by history entry.
-    docs: docs as unknown as DocPort,
+    docs,
     resolve: () => target,
     live: () => liveUndoRequest(ports, scope, selected),
     ownsDraft: (_, draft) => {
