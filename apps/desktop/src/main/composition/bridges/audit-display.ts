@@ -2,15 +2,22 @@ import type { ActionAudit, ActivityRow, ActivityRunDisplay } from '@difm/contrac
 import type { DesktopRegistry } from '../../commands/service.ts';
 import type { createDesktopIntegrations } from '../integrations.ts';
 import type { openChatHistory } from '../slices/chat.ts';
+import type { ServicePorts } from '../ports.ts';
 
 type Ports = Pick<Awaited<ReturnType<typeof createDesktopIntegrations>>, 'tasks' | 'packages' | 'mcp'>
   & Pick<ReturnType<typeof openChatHistory>, 'conversations' | 'runs'>;
 
-export function displayAuditRows({ registry, tasks, packages, mcp, conversations, runs }: Ports & { registry: DesktopRegistry }) {
+export function displayAuditRows({ registry, tasks, packages, mcp, conversations, runs, diagnostics }: Ports & {
+  registry: DesktopRegistry;
+  diagnostics?: ServicePorts['diagnostics'];
+}) {
   async function runLabels(rows: readonly { runId: string }[]) {
     const ids = new Set(rows.map(({ runId }) => runId));
     const links = [...ids].map((id) => [id, runs.link(id)] as const);
-    const chats = links.some(([, link]) => link) ? await Promise.resolve().then(() => conversations.list({})).catch(() => []) : [];
+    const chats = links.some(([, link]) => link) ? await Promise.resolve().then(() => conversations.list({})).catch((error: unknown) => {
+      diagnostics?.record({ operation: 'activity.readChatTitles', error });
+      return [];
+    }) : [];
     const titles = new Map(chats.map(({ id, title }) => [id, title]));
     return new Map(links.map(([id, link]) => {
       const title = link && titles.get(link.conversationId);

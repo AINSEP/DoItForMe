@@ -66,7 +66,7 @@ export async function prepareWorkspace({ ports, integrations, library, commands,
     invoke: (id, input) => registry.invoke(id, input, userCall()),
     navigate: (input) => registry.invoke('navigation.open', input, userCall()),
   });
-  const auditDisplay = displayAuditRows({ registry, tasks, packages, mcp, conversations, runs });
+  const auditDisplay = displayAuditRows({ registry, tasks, packages, mcp, conversations, runs, diagnostics: ports.diagnostics });
   const activity = slices.admin.wireActivity({ db, registry, ipcMain, assertSender, display: auditDisplay.activity });
   const browser = await integrations.startBrowser();
   if (ports.evalBrowser && (packages.enabled({ id: 'ainsep' }) !== Boolean(ports.evalBrowser.ainsep) ||
