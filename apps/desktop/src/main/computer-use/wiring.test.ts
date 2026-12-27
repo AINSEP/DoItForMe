@@ -360,3 +360,22 @@ test('filling a website login locks out other operations and ends control', asyn
   assert.deepEqual(await login!.fill({ password: 'test-only' }, AbortSignal.timeout(5000)), { status: 'filled' });
   assert.equal(await h.active(), false);
 });
+
+test('an incomplete tree hands over before a screenshot, a focus change or the clipboard', async (context) => {
+  const h = await host(context);
+  h.flags.clipboard = true;
+  h.state.complete = false;
+  for (const operation of ['screenshot', 'focus_app', 'read_clipboard']) {
+    await h.start();
+    await assert.rejects(h.run(operation, target), /snapshot is incomplete.*stopped/u, operation);
+    assert.equal(await h.active(), false);
+  }
+  assert.deepEqual(h.state.sent, []);
+});
+
+test('the title of a protected window is hidden', async (context) => {
+  const h = await host(context);
+  await h.start();
+  h.state.title = 'Password reset';
+  assert.deepEqual(await h.run('list_windows', { app: 'editor' }), { windows: [{ id: 'main', title: 'Protected window' }] });
+});
