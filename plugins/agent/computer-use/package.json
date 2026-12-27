@@ -1,0 +1,9 @@
+{
+  "name": "difm-computer-use-plugin",
+  "private": true,
+  "type": "module",
+  "main": "providers.mjs",
+  "dependencies": {
+    "@jini-ai/computer-use": "0.7.57"
+  }
+}

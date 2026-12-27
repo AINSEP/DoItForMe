@@ -55,6 +55,7 @@
     "@difm/scheduler": "workspace:*",
     "@jini-ai/admin": "0.7.57",
     "@jini-ai/chat": "0.7.57",
+    "@jini-ai/computer-use": "0.7.57",
     "@jini-ai/core": "0.7.57",
     "@jini-ai/observability": "0.7.57",
     "@jini-ai/protocol": "0.7.57",

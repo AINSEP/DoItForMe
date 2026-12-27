@@ -1,5 +1,3 @@
-export * from './computer-use/policy.ts';
-export * from './computer-use/tools.ts';
 export * from './skills/tool-map.ts';
 export type { PublicWeb } from './ports.ts';
 export { pluginsEs } from './plugins-i18n.ts';
