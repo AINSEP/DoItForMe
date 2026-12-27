@@ -1,29 +1,40 @@
 # Document command migration assessment
 
-Compared the checkout with origin/main at `119c48b3` and checked both Jini capability indexes and the published `@jini-ai/office` 0.7.57 implementation.
+Compared the draft with `origin/main` at `18609b75`, checked Jini's capability index and capability table, and exercised the installed `@jini-ai/office` 0.7.59 exports.
 
-- **Read.** Both implementations return plain text, headings and selection. Main also reports checklist state and caps the response at 40,000 characters and 500 headings. Jini returns the entire plain-text document.
-- **Section edits.** Main already delegates text patches to Jini. Both implementations of `doc.replace_section` replace the body with Markdown and remove the old blocks, including tables and images in the replaced body. The command guidance now directs text-only corrections to the existing `doc.replace_text` command and describes the scope of section replacement. The regression test checks Spanish text, font, color, alignment, a table and a picture after a text correction, then checks that replacing an adjacent section leaves those blocks intact.
-- **Image insertion.** Main accepts a guarded public HTTPS URL, supports `afterSection: 0` and provides the toolbar's user-only image read. Jini's registration uses a granted `source`, limits it to 512 characters and requires a positive section number or unique heading text. Keep the current image paths until a compatible binding can preserve these behaviors.
-- **Save, undo and export.** Main tracks suggestion ownership per chat run, requires review for pending suggestions before export and settles only the current run's live draft before undo or export. Jini delegates persisted save and export policy to the host, and its undo goes directly to the persisted revision without settling the live draft. The command paths and approval rules stay as on main.
+| Command | Finding |
+| --- | --- |
+| `doc.read` | Jini's `createDocCommands().read` accepts `formatting: true` and returns per-block formatting and picture descriptions. Its plain-text read omits checklist state and returns more than main's limits of 40,000 characters and 500 headings. `readFormatting` is internal to `@jini-ai/office/docs`, so the existing bounded checklist reader cannot call it directly. |
+| `doc.replace_section` | Main's existing Jini patch binding carries compatible font, color, paragraph alignment and pictures. Jini's command reports discarded content in `formattingLost`. A table omitted from replacement Markdown is removed and reported as `1 table`. The app's current command does not expose that report. The regression rewrites the same Spanish section with its table included in Markdown and checks the text, formatting, table and original picture. |
+| `doc.insert_image` | `registerDocImageCommand` takes a granted `source` of at most 512 characters and rejects `afterSection: 0`. Main accepts a guarded public HTTPS `url` up to 2,048 characters, supports top placement, and serves the user-only toolbar image reader. |
+| `doc.undo` | `createDocCommands().undo` goes directly to the persisted revision. Main settles the active draft first only when the current run owns it. |
+| `doc.save`, `doc.export` | Jini exposes an optional live draft ownership check. Main also tracks persisted suggestion ownership per run, requires review before export, and supports user-only local saves and downloads. The Jini operations delegate persisted policy to the host. |
 
-JINI GAP: expose formatting and media in bounded document reads, preserve unrequested blocks within section edits, and support main's live undo and image-placement contracts.
+Jini check: `@jini-ai/office/docs` exports `createDocCommands`, `registerDocImageCommand` and `patchDocument`. The existing app binding uses `patchDocument` for text edits.
 
-Jini check: `@jini-ai/office/docs` (`createDocCommands`, `registerDocImageCommand`, `readDocument` and `patchDocument`). The migration is deferred while these gaps are open.
+JINI GAP: expose `readFormatting` independently or support a bounded checklist-aware text projection in `createDocCommands().read`. Preserve omitted tables during a section rewrite. Support live-draft settlement in `createDocCommands().undo` and the existing URL and top-placement contract in `registerDocImageCommand`.
+
+The command migration is deferred. The changes update the section guidance and test the preservation the installed patcher already provides. The draft keeps main's access checks, suggestion review, save, revision, undo and export paths.
 
 ## Verification
 
-| PR workflow step | Result |
+The installed-package behavior probe passed. All 32 focused tests passed, covering the same-section rewrite, checklists, response limits, live undo and public image checks. Pre-push Oxlint, tsrs and changed-file guards passed.
+
+| PR workflow step | Cloud result |
 | --- | --- |
-| Checkout and Node setup | Passed with a full checkout and Node 24. |
-| Headless system packages | Failed because the runner has no privileged apt access. Extracted Debian Xvfb in the workspace for tool coverage. |
-| Corepack and pnpm store | Corepack shim setup failed. The pinned pnpm 10.33.2 archive ran and reported its store. |
+| Checkout (all three jobs) | Passed. Full checkout, draft branch and main merged. |
+| Node setup (all three jobs) | Passed using Node 24.22.3. |
+| Required headless system dependencies | Failed. Privileged apt is unavailable. |
+| Corepack pnpm shim | Failed. The runtime directory denies the symlink. |
+| Pinned pnpm version and store | Passed using the published pnpm 10.33.2 archive. |
+| Actions cache | GitHub-hosted step. The draft workflow skipped it. |
 | Frozen workspace install | Passed. |
-| Workflow guard, React hook baseline and guard fixtures | Passed. |
-| Gates | Passed on an isolated retry after the first build collided with the tool coverage build. |
-| Pinned Chromium install, both jobs | Failed with HTTP 403. |
-| FFmpeg install | Failed because sudo is unavailable. The runner already had FFmpeg 7.1.5. |
-| Full test suite | 1,978 passed and 14 failed at browser launch. Nine of those passed when retried with system Chromium. The other five require the pinned executable. |
-| Focused document regression and pre-push check | Passed. |
-| Tool coverage | Passed from the completed web build using system Chromium and workspace Xvfb after a setup timeout on the first attempt. All 562 executable tools were covered. |
-| Tool coverage diagnostics | JSON diagnostics produced locally. Actions artifact upload and cache are GitHub-only steps. |
+| Workflow guard | Passed. |
+| React hook baseline | Passed. |
+| Gates | Passed. |
+| Guard fixtures | Passed. |
+| Playwright Chromium install (both jobs) | Failed twice. Cloud denied the download domain with HTTP 403. |
+| FFmpeg install | Failed because sudo is unavailable. FFmpeg was already installed. |
+| Full test suite | 1,985 passed and 14 failed because Playwright Chromium was missing. Nine passed on retry with system Chromium. The other five launch Playwright's default binary directly. |
+| Tool coverage | The workflow command failed because Xvfb was missing. The retry used the completed Cloud web build, workspace Xvfb and system Chromium. All 563 executable tools were covered, with zero failures. |
+| Upload coverage diagnostics | JSON and screenshots were generated in Cloud. The GitHub-hosted upload was skipped with the draft workflow. |
