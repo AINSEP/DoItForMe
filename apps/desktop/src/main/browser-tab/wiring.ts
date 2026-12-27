@@ -66,16 +66,18 @@ function submissionReview(caller: Pick<CommandCaller, 'signal' | 'tool'>, ask?: 
     ? Promise.resolve(Boolean(!caller.signal?.aborted && JSON.stringify(redactData(form)) === JSON.stringify(form)))
     : reviewBrowserAction({
     descriptor: { id: 'tab.submit', metadata: {
-      title: 'Submit website form?', summary: 'Review the destination and fields before sending them to the website.', actionVerb: 'Submit form',
+      title: 'Website form submission', summary: 'Review the destination and fields before sending them to the website.', actionVerb: 'Submit form',
     } },
-    input: form, details: [{ label: 'Destination', value: form.url }, { label: 'Form button', value: form.label }, ...form.fields.map(({ label, value }) => ({ label, value }))],
+    input: form, detailsAreComplete: true, details: [{ label: 'Destination', value: form.url }, { label: 'Form button', value: form.label }, ...form.fields.map(({ label, value }) => ({ label, value }))],
   }, caller, ask);
 }
+
+const interactiveReviewPaths = new Set(['ainsep', 'playwright', 'claude-in-chrome', 'codex-browser']);
 
 function registerBrowserReview(registry: CommandRegistrar<CommandCaller>, evalBrowser?: EvalBrowser) {
   registry.register(command({
     id: 'action.reviewBrowser',
-    description: 'Ask the owner in chat to approve a high-impact browser action before executing it on a website.\nUse when: using Claude in Chrome, the shared Do It For Me Chrome tab on Codex, or the isolated AINSEP eval fixture and about to submit, post, send, buy, delete, change an account, or download.\nDon\'t use when: submitting a standard form in the shared Chrome tab — use tab.submit instead; using live AINSEP — rely on AINSEP\'s inline confirmation instead; choosing which action mode to use — use action.route instead.\nArguments: url (required HTTP or HTTPS page URL with no embedded username or password) and action (required 1-6000 char description of the intended change, including content, recipient, price, or affected records).\nReturns: object with approved (boolean); stop immediately if approved is false.\nSide effects: displays an in-chat approval card and waits for the owner\'s decision; does NOT perform the browser action itself.\nFails when: url is not a clean HTTP(S) URL or action is empty/over 6000 chars (INPUT); returns { approved: false } without throwing if the caller is not an agent in an eligible browser chat, the input contains redacted secrets, or the owner declines/aborts.\nKeywords: approve browser action, confirm website submit, ask permission. Example requests: "Ask me to approve posting this comment on the webpage"; "Confirm before submitting this web form".',
+    description: 'Request owner approval before a browser action that spends money, deletes, sends, or posts or publishes.\nUse when: about to run a script or click that would do one of those four things and the selected browser tool will not show a card for it.\nDon\'t use when: using AINSEP for a visible target it already reviews inline or using tab.submit to review sending the form fields; choosing which action mode to use — use action.route instead.\nArguments: url (required HTTP or HTTPS page URL with no embedded username or password) and action (required 1-6000 char description of the intended change, including content, recipient, price, or affected records).\nReturns: object with approved (boolean); stop immediately if approved is false.\nSide effects: displays an in-chat approval card and waits for the owner\'s decision; does NOT perform the browser action itself.\nFails when: url is not a clean HTTP(S) URL or action is empty/over 6000 chars (INPUT); returns { approved: false } without throwing if the caller is not an agent in an eligible browser chat, the input contains redacted secrets, or the owner declines/aborts.\nKeywords: approve browser action, confirm website submit, ask permission. Example requests: "Ask me to approve posting this comment on the webpage"; "Confirm before submitting this web form".',
     input: z.strictObject({ url: z.url({ protocol: /^https?$/u }).refine((value) => {
       const url = new URL(value);
       return !url.username && !url.password;
@@ -85,13 +87,13 @@ function registerBrowserReview(registry: CommandRegistrar<CommandCaller>, evalBr
       if (caller.actor !== 'agent' || !caller.chatScope?.browserChat) return { approved: false };
       const { browserControl } = caller.chatScope;
       const eligible = evalBrowser ? new URL(input.url).origin === evalBrowser.ainsep?.origin
-        : browserControl === 'claude-in-chrome' || browserControl === 'codex-browser';
+        : interactiveReviewPaths.has(browserControl ?? '') && !caller.chatScope.browserAccess;
       if (!eligible) return { approved: false };
       const approved = await reviewBrowserAction({
         descriptor: { id: 'action.reviewBrowser', metadata: {
-          title: 'Approve this browser action?', summary: 'Review what will change on the website.', actionVerb: 'Approve',
+          title: 'Browser action', summary: 'Review the destination and what will change.', actionVerb: 'Approve action',
         } },
-        input, details: [{ label: 'Destination', value: input.url }, { label: 'Action', value: input.action }],
+        input, detailsAreComplete: true, details: [{ label: 'Destination', value: input.url }, { label: 'Action', value: input.action }],
       }, caller, caller.chatScope.approveInChat);
       return { approved };
     },

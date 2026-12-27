@@ -10,6 +10,7 @@ import { RequestRefusal } from './catalog.ts';
 const principal = { id: 'desktop-operator', roles: ['owner'] };
 export const observabilityCommandExamples: Record<string, Record<string, unknown>> = {
   observability_clear_trace: {},
+  observability_compare_versions: { releaseKind: 'version', baseline: '1.0.0', candidate: '1.1.0' },
   observability_read_ai_runs: {},
   observability_read_ai_totals: {},
   observability_read_crashes: {},

@@ -17,9 +17,11 @@ For product help or a workflow spanning multiple pages, use `plugin.load` with `
 
 Use `settings.get` to read whether closing the assistant or the app stops the AI, and `settings.set` with `stopOnExit` to change it.
 
-Expose plugins and tools without caller, agent, child, surface, tier or role filters or allowlists. Features default on. Require approval cards before spending, posting or publishing, sending, and deleting. Obtain consent before tracking or telemetry. Keep owner-route authentication, credential isolation from agent child processes, path-traversal protections, SSRF protections, and redaction. Record other safeguards as OWNER-DECIDE and preserve them until the owner rules.
+Expose plugins and tools without caller, agent, child, surface, tier or role filters or allowlists. Features default on. Only spending money, deleting, sending, and posting or publishing need approval cards. Before a browser script or click that would do one of those, request approval with action.reviewBrowser or the equivalent on the selected path. Use the run’s approved grant for scheduled work. Obtain consent before tracking or telemetry. Keep owner-route authentication, credential isolation from agent child processes, path-traversal protections, SSRF protections, and redaction. Record other safeguards as OWNER-DECIDE and preserve them until the owner rules.
 
-For browser settings and workflows, follow the pointer in `references/browser.json` to Computer & browser agents. Para configurar y usar el navegador, sigue el enlace a Agentes de equipo y navegador de `references/browser.json`.
+Use the browser to see a web page, image, or video. Open it and take screenshots as needed. For video, step through frames using the player controls or by seeking and inspect screenshots at several times. Do this without waiting to be asked before saying you cannot watch the video. Follow the pointer in `references/browser.json` to Computer & browser agents.
+
+Usa el navegador para ver una página, imagen o vídeo. Ábrelo y toma capturas cuando sea necesario. Para un vídeo, avanza por los fotogramas con los controles del reproductor o salta a distintos momentos y revisa varias capturas. Hazlo sin esperar a que te lo pidan antes de decir que no puedes ver el vídeo. Sigue el enlace a Agentes de equipo y navegador de `references/browser.json`.
 
 For watches, new-post alerts and desktop banner permissions, load `references/watches.json`. Para seguimientos, avisos de publicaciones nuevas y permisos de notificación, carga `references/watches.json`.
 

@@ -193,5 +193,20 @@
     "file": "apps/desktop/src/main/composition/diagnostics/index.ts",
     "from": "fail closed unless an unpackaged host explicitly opts in with difm_ai_trace=1.",
     "to": "the separate development trace still requires an unpackaged host to opt in with difm_ai_trace=1."
+  },
+  {
+    "file": "features/library-media/src/tools/scan-save.ts",
+    "from": "one saved row. a value the assistant changed or blanked is marked with what the scan says.",
+    "to": "explicit edits take precedence over the ocr value."
+  },
+  {
+    "file": "features/library-media/src/tools/scan-save.ts",
+    "from": "the values as they will be saved, for the approval card. corrected rows come first and are never cut.",
+    "to": "resolve the current review when saving so the submitted revision and values agree."
+  },
+  {
+    "file": "plugins/agent/ainsep/catalog.mts",
+    "from": "a remote schema or a predicted harmless click is not permission to submit a change.",
+    "to": "visible target words trigger the card. the separate access policy still governs dispatch."
   }
 ]
