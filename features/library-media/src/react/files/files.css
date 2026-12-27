@@ -156,7 +156,14 @@
 .difm-folder-label-editor-list .difm-icon-button { flex: none; }
 .difm-folders-confirm p { margin: 0 0 var(--space-2); }
 .difm-folders-confirm > div { display: flex; gap: var(--space-2); flex-wrap: wrap; }
-.difm-folders-workspace :is(button, input, select, [tabindex]):focus-visible {
+/* The scroll region is a keyboard stop for scrolling. Mark its leading edge without ringing the viewport. */
+.difm-folders-scroll { margin-block-start: var(--focus-ring-width); }
+.difm-folders-scroll:focus-visible {
+  margin-block-start: 0;
+  border-block-start: var(--focus-ring-width) solid var(--focus-ring);
+  outline: none;
+}
+.difm-folders-workspace :is(button, input, select, [tabindex]):not(:where(.difm-folders-scroll, dialog, [role="dialog"], [role="alertdialog"])):focus-visible {
   outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: 1px;
 }
 @container difm-folders-main (max-width: 40rem) {
