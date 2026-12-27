@@ -13,7 +13,8 @@ code, kbd, pre, samp { font-family: var(--font-mono); font-feature-settings: nor
 button, input, textarea, select { font: inherit; letter-spacing: inherit; }
 a { color: var(--link); text-decoration: none; }
 :where(a:not([class])):hover { text-decoration: underline; }
-:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+:focus-visible:not(:where(dialog, [role="dialog"], [role="alertdialog"])) { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+:where(dialog, [role="dialog"], [role="alertdialog"]):focus-visible { outline: none; }
 /* The theme's button ink on yellow is white, too faint for selected text, so this takes the dark ink the yellow sticky uses. */
 ::selection { background: var(--accent); color: var(--difm-sticky-yellow-ink); }
 

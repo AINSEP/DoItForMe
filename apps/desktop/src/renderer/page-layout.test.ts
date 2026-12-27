@@ -172,3 +172,38 @@ it('applies one density-aware inline gutter to Slides, including in fullscreen',
     await browser.close();
   }
 });
+
+it('keyboard focus marks Library and dialog controls without outlining their containers', async (t) => {
+  const browser = await chromium.launch({ executablePath: process.env.DIFM_CHROMIUM_PATH || process.env.DIFM_TEST_CHROMIUM || chromium.executablePath() });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.setContent(`
+    <div class="difm-folders-workspace">
+      <div class="difm-folders-scroll" role="region" aria-label="Folders" tabindex="0">
+        <button class="difm-folders-tile-name">Open folder</button>
+      </div>
+      <div role="dialog" aria-label="Folder details" tabindex="-1"><button>Close</button></div>
+    </div>`);
+  await page.addStyleTag({ content: sheets.join('\n') });
+
+  const folders = page.getByRole('region', { name: 'Folders' });
+  const open = page.getByRole('button', { name: 'Open folder' });
+  const dialog = page.getByRole('dialog');
+  const close = dialog.getByRole('button', { name: 'Close' });
+  const outline = (element: typeof open) => element.evaluate(node => getComputedStyle(node).outlineStyle);
+
+  await page.keyboard.press('Tab');
+  assert.ok(await folders.evaluate(node => node.matches(':focus-visible')));
+  assert.equal(await outline(folders), 'none');
+  assert.equal(await folders.evaluate(node => getComputedStyle(node).borderBlockStartWidth), '2px');
+  await page.keyboard.press('Tab');
+  assert.ok(await open.evaluate(node => node.matches(':focus-visible')));
+  assert.equal(await outline(open), 'solid');
+
+  await dialog.focus();
+  assert.ok(await dialog.evaluate(node => node.matches(':focus-visible')));
+  assert.equal(await outline(dialog), 'none');
+  await page.keyboard.press('Tab');
+  assert.ok(await close.evaluate(node => node.matches(':focus-visible')));
+  assert.equal(await outline(close), 'solid');
+});
