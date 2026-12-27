@@ -189,13 +189,13 @@ test('empty native protection maps do not block edits after unprotecting a range
   assert.deepEqual(readRange(edited, 'Budget', 'A1').values, [[1]]);
 });
 
-test('a tab rename refuses external references before Jini can rewrite them', async () => {
+test('a tab rename preserves external references and updates local references', async () => {
   const content: WorkbookContent = { ...initial, workbook: { ...initial.workbook, worksheets: [
-    { name: 'Other', rows: 1, columns: 1, cells: [{ row: 0, column: 0, value: null, formula: '=[Book.xlsx]Budget!A1' }] },
+    { name: 'Other', rows: 1, columns: 1, cells: [{ row: 0, column: 0, value: null, formula: '=[Book.xlsx]Budget!A1+Budget!A1' }] },
     blank('Budget'),
   ] } };
-  await assert.rejects(patch(content, 'sheet.manage_sheet', { action: 'rename', name: 'Forecast' }), /external sheet references/u);
-  assert.equal(content.workbook.worksheets[0]?.cells[0]?.formula, '=[Book.xlsx]Budget!A1');
+  const renamed = await patch(content, 'sheet.manage_sheet', { action: 'rename', name: 'Forecast' });
+  assert.equal(renamed.workbook.worksheets[0]?.cells[0]?.formula, "=[Book.xlsx]Budget!A1+'Forecast'!A1");
 });
 
 test('deletions save the reduced axis and cap the other axis at the editor limit', async () => {

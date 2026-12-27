@@ -71,10 +71,6 @@ function checkTabManagement(content: WorkbookContent, patch: Extract<SheetPatch,
   if (imported.includes(worksheet(content, patch.sheet).name)) {
     throw new Error('Renaming or moving an imported worksheet is unavailable because XLSX export cannot preserve it.');
   }
-  if (patch.action === 'rename' && content.workbook.worksheets.some(({ cells }) =>
-    cells.some(({ formula }) => formula && /\[[^\]]+\][^!]*!/u.test(formula)))) {
-    throw new Error('Renaming a worksheet is unavailable while the workbook contains external sheet references.');
-  }
 }
 
 function checkFormat(content: WorkbookContent, patch: FormatPatch, imported: readonly string[]) {
