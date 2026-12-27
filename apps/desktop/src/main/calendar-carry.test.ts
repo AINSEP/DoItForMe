@@ -203,6 +203,28 @@ it('lists refused events with a reason, copies the good ones and keeps the list 
   assert.equal(oldTable(database.db), before);
 });
 
+it('keeps refused titles out of assistant calendar reads and keeps them on the Calendar page', async (test) => {
+  const database = await oldDatabase(test, [
+    { id: 'trashed', timeZone: '+02:00', deleted: 1 },
+    { id: 'outside', timeZone: '+02:00', start: day.end, end: '2026-05-05T01:00:00Z' },
+    { id: 'visible' },
+  ]);
+  const app = await open(database);
+  const visibleRange = { view: 'day', date: '2026-05-04', bounds: day } as const;
+  const page = await app.invoke('range', visibleRange);
+  assert.deepEqual(page.carryOver?.refused.map(({ title }) => title), ['Made-up outside', 'Made-up trashed']);
+
+  const assistant = { actor: 'agent', origin: 'ai-run' } as const;
+  for (const response of [
+    await app.invoke('read', day, assistant),
+    await app.invoke('refresh', {}, assistant),
+    await app.invoke('range', visibleRange, assistant),
+  ]) {
+    assert.deepEqual(response, { bounds: day, entries: page.entries, canCreate: true, canUpdate: true });
+    assert.deepEqual(response.entries.map(({ title }) => title), ['Made-up visible']);
+  }
+});
+
 it('retries a refused event after the older app repairs it and keeps Jini edits', async (test) => {
   const database = await oldDatabase(test, [{ id: 'offset', timeZone: '+02:00' }, { id: 'good' }]);
   const first = await open(database);

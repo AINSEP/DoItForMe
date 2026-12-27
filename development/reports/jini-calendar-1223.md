@@ -11,10 +11,14 @@ The store is `createSqliteCalendarStore` / `createSqliteCalendarCore` from the p
   and Trash state. One transaction covers Jini's writes and the marker. A failed import or marker write rolls
   back the copy. The next start reads the legacy table again, including edits and purges made since the failure.
 - Each refusal keeps the event ID and a reason. Later starts retry those IDs against the current legacy rows.
-  A successful retry clears its refusal. A refusal remains visible on the Calendar page and in `calendar.read`.
+  A successful retry clears its refusal. The Calendar page still shows refusal titles and reasons, plus the
+  older-app warning. Assistant calls to `calendar.read`, `calendar.refresh`, and `calendar.range` return the
+  normal range response without migration notices. Main's read path had no notices and its event query
+  filtered by both active state and range overlap.
 - Permanent purge through the existing Trash flow deletes the Jini tombstone and the matching legacy row in
-  the Trash transaction. A legacy-only tombstone can also be purged. The purge clears its refusal and removes
-  its legacy row from the comparison baseline. Edits, moves to Trash, restores and carry-over do not write to
+  the Trash transaction. A legacy-only tombstone can also be purged. The purge clears its refusal and
+  removes its legacy row from the comparison baseline. The older app can recover a refused event while
+  its legacy row remains. Edits, moves to Trash, restores and carry-over do not write to
   the legacy table. The released app still opens that table using its original ledger.
 - The older-app warning compares event IDs and checksums of their complete legacy rows. A replacement at the
   same count and maximum revision triggers the warning. Edits to previously carried events stay in the app
@@ -26,7 +30,14 @@ The store is `createSqliteCalendarStore` / `createSqliteCalendarCore` from the p
 
 - The current Jini release refuses UTC offsets as `timeZone` in `calendar.create` and `calendar.update`.
   Zone names and offsets in `start` and `end` still work.
-- All-day events have no saved time zone. Switching back to a timed event uses the caller's time zone.
+- Main saved the zone of each all-day event and reused it when a conversion supplied explicit-offset
+  endpoints and neither the input nor the caller supplied a zone. The published Jini calendar normalizer
+  omits the zone from all-day events on import and write. A direct import with `Europe/Berlin` succeeded
+  and persisted a null zone. When converting an all-day event to a timed event, the branch falls back
+  to the system zone if the input and caller omit the zone.
+  Jini's scheduler stores zones for routines and offers no calendar event storage for this field. The
+  app's legacy table is a carry-over source and can diverge after the copy. It cannot reliably supply
+  the current zone after calendar edits. Preserving the zone requires support in Jini's calendar store.
   A range covering part of a day includes that day's all-day events.
 - Older app versions read the legacy table. They show neither Jini-only events nor Jini edits.
 
@@ -52,6 +63,7 @@ None of these is wiring only, so none was added.
 | Publishing an events page, `calendar.event-source` provider | Nothing in the app hosts plugin export templates or reads this provider. |
 
 ## Needs Jini
+- JINI GAP: Retain an all-day event’s zone on import and write so it can be reused when converting the event to timed.
 - Accept a UTC offset as an event time zone (`validate.mjs` `timeZone` requires a leading letter).
 - A store or core listing that returns the dates of a repeating event.
 - Free/busy and find-a-time over the workspace calendar, and skills that use it.
@@ -61,8 +73,11 @@ None of these is wiring only, so none was added.
 `calendar-carry.test.ts` uses a synthetic fixture created by main's commands and Trash, plus targeted SQLite
 cases. It covers deletion from both stores, rollback during purge, a refused Trash item, retry after a legacy
 edit, rollback on import or marker failure, and older-app replacement with unchanged row count and revision.
+The review regression covers a refused Trash event and a refused event starting at the exclusive end. Both
+titles are visible on the Calendar page, and assistant reads, refreshes and range calls return only the
+active in-range entry.
 
-## Checks
+## Checks before review fixes
 
 Checked after merging `origin/main` at `c81fd35d`. The PR is in draft, so the applicable CI
 commands were attempted locally with Node 24 and the pinned pnpm 10.33.2.
@@ -90,4 +105,30 @@ repository coverage gate checked their evidence together with the completed run.
 rerun was stopped.
 
 All 40 focused Calendar carry-over, store and time tests passed. The pre-push `check:quick` passed.
+The Coverage, Package smoke and savant-task workflows have no pull-request trigger.
+
+## Review verification
+
+The Calendar comparison used `origin/main` at `c81fd35d`. Main advanced to `35f59a63` during the
+checks. The new tip was merged and its Calendar files matched the comparison base.
+
+| PR CI step | Local result |
+| --- | --- |
+| Checkout | Pass. Verified the PR head and both main revisions in a non-shallow checkout. |
+| Setup Node | Pass with Node 24.22.3. |
+| Install headless system dependencies | Failed. The Cloud environment lacks privileged package installation. |
+| Enable pnpm and locate its store | Default Corepack shim setup failed. Local pinned pnpm 10.33.2 and its store worked. |
+| Cache pnpm store | GitHub Actions only. The merged checkout reused the local pnpm store. |
+| Install workspace dependencies | Pass with the frozen lockfile. |
+| Workflow continuation check | Pass. |
+| React hooks | Pass. |
+| Gates | Pass. |
+| Guard fixtures | Pass. |
+| Install pinned Playwright Chromium, both jobs | Failed. The Cloud network returned HTTP 403 for the pinned download. |
+| Run tool coverage | The workflow command could not start because `xvfb-run` was unavailable. The full headless fallback before the second main merge passed with installed Chromium 156 and covered 562 of 562 executable tools. |
+| Upload tool coverage diagnostics | GitHub Actions only. The headless run produced local coverage diagnostics. |
+| Install FFmpeg | Failed because `sudo` was unavailable. The installed FFmpeg 7.1.5 worked. |
+| Run full test suite | The initial run completed 1,979 tests, with 14 browser launch failures because the pinned Chromium was unavailable. On the merged checkout with installed Chromium 156, 2,015 of 2,016 passed. The packaged-app boot fixture missed a simulated crash during the full run. All five boot fixture tests passed in isolation. |
+
+All 27 Calendar carry-over tests passed on the merged checkout. The Calendar tool-coverage suite passed on the merged checkout using installed Chromium 156. Pre-push `check:quick` passed.
 The Coverage, Package smoke and savant-task workflows have no pull-request trigger.

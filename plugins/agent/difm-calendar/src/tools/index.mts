@@ -178,35 +178,35 @@ function todayBounds(timeZone?: string) {
 }
 
 function registerReads({ registry, command, store, local, carried }: Ports, context: CalendarState) {
-  const read = (bounds: Bounds | null) => {
+  const read = (bounds: Bounds | null, caller?: CalendarCaller) => {
     const entries = bounds ? localEntries(local, bounds) : [];
     if (bounds) entries.push(...store.list(bounds).map((event) => ({
       ...eventOf(event), id: 'event:' + event.id, source: 'event' as const,
     })));
     const { refused, olderVersionChanged } = carried;
-    const notice: Record<string, CalendarCarryOver> = refused.length || olderVersionChanged
+    const notice: Record<string, CalendarCarryOver> = caller?.actor === 'user' && (refused.length || olderVersionChanged)
       ? { carryOver: { refused, olderVersionChanged } } : {};
     return { bounds, entries, canCreate: true, canUpdate: true, ...notice };
   };
   const target = (input: z.infer<typeof readCalendar>) => 'start' in input ? input : input.bounds ?? context.range?.bounds ?? null;
   registry.register(command({
     id: 'calendar.read', risk: 'read', input: readCalendar, output: z.json(),
-    description: 'Read local Calendar events, task due dates, and scheduled job occurrences for a date range.\nUse when: checking what is on the user\'s Calendar or getting eventId and etag before calling calendar.update or calendar.delete.\nDon\'t use when: needing only today\'s compact event rows for a DataTable — use calendar.today instead; reading only UI state — use calendar.context instead; updating the published visible range — use calendar.range instead.\nArguments: either direct bounds { start, end, timeZone? } or { bounds?: { start, end, timeZone? } }; start and end are RFC 3339 timestamps with explicit offsets (exclusive end, at most 50 days); omit bounds to use the visible range.\nReturns: object with bounds, entries (local events with eventId/etag/id/source:"event", tasks with taskId/source:"task", and schedules with scheduleId/source:"schedule"), canCreate, canUpdate, and, only when something needs attention, carryOver { refused: saved events that could not be carried over, each with title and reason; olderVersionChanged: true when an older app version changed its own calendar afterwards, and those changes are not shown here } — tell the user about either.\nSide effects: none (read-only); does NOT navigate or modify stored records.\nFails when: timestamps lack offsets, end is not after start, range exceeds 50 days, or timeZone is invalid (INPUT).\nKeywords: check calendar, list events, view schedule. Examples: "What is on my calendar this week?"; "Am I free tomorrow afternoon?".',
-    apply: (input) => read(target(input)),
+    description: 'Read local Calendar events, task due dates, and scheduled job occurrences for a date range.\nUse when: checking what is on the user\'s Calendar or getting eventId and etag before calling calendar.update or calendar.delete.\nDon\'t use when: needing only today\'s compact event rows for a DataTable — use calendar.today instead; reading only UI state — use calendar.context instead; updating the published visible range — use calendar.range instead.\nArguments: either direct bounds { start, end, timeZone? } or { bounds?: { start, end, timeZone? } }; start and end are RFC 3339 timestamps with explicit offsets (exclusive end, at most 50 days); omit bounds to use the visible range.\nReturns: object with bounds, entries (local events with eventId/etag/id/source:"event", tasks with taskId/source:"task", and schedules with scheduleId/source:"schedule"), canCreate, canUpdate.\nSide effects: none (read-only); does NOT navigate or modify stored records.\nFails when: timestamps lack offsets, end is not after start, range exceeds 50 days, or timeZone is invalid (INPUT).\nKeywords: check calendar, list events, view schedule. Examples: "What is on my calendar this week?"; "Am I free tomorrow afternoon?".',
+    apply: (input, caller) => read(target(input), caller),
   }));
   registry.register(command({
     id: 'calendar.refresh', risk: 'read', input: readCalendar, output: z.json(),
     description: 'Reload the latest local Calendar events, task due dates, and scheduled occurrences for a date range.\nUse when: re-fetching fresh Calendar entries and current etags after updates or before editing an event.\nDon\'t use when: updating the published Calendar UI range — use calendar.range instead; reading only today\'s table rows — use calendar.today instead.\nArguments: direct bounds { start, end, timeZone? } or { bounds?: { start, end, timeZone? } } with offset-aware RFC 3339 timestamps (exclusive end, at most 50 days); omit to use the visible range.\nReturns: object with bounds, entries (events with eventId/etag, tasks, and schedules), canCreate, and canUpdate.\nSide effects: none (read-only); does NOT change UI context or stored events.\nFails when: bounds are malformed, end is not after start, span exceeds 50 days, or timeZone is invalid (INPUT).\nKeywords: refresh calendar, reload events, latest schedule. Examples: "Refresh my calendar"; "Reload my events for this week".',
-    apply: (input) => read(target(input)),
+    apply: (input, caller) => read(target(input), caller),
   }));
   registry.register(command({
     id: 'calendar.range', risk: 'read', input: visibleRange.extend({ token: z.string().optional() }), output: z.json(),
     example: { view: 'day', date: '2026-01-01', bounds: { start: '2026-01-01T00:00:00Z', end: '2026-01-02T00:00:00Z' } },
     description: 'Read Calendar entries for a rendered range and publish that range as the active Calendar context.\nUse when: syncing the Calendar UI\'s visible view, anchor date, and bounds while fetching entries for that window.\nDon\'t use when: reading events without altering Calendar UI context — use calendar.read or calendar.refresh instead.\nArguments: view (month, week, day, or list), date (YYYY-MM-DD), bounds ({ start, end, timeZone? } with offset-aware timestamps spanning at most 50 days), and optional token (clears matching pending navigation).\nReturns: object with bounds, entries (events, tasks, schedules), canCreate, and canUpdate.\nSide effects: updates in-memory Calendar context.range and clears matching context.navigation; does NOT modify stored events.\nFails when: view, date, or bounds are invalid or span exceeds 50 days (INPUT).\nKeywords: set calendar range, sync visible range, load calendar window. Examples: "Load the visible week on my calendar"; "Sync the calendar range for March".',
-    apply: ({ token, ...range }) => {
+    apply: ({ token, ...range }, caller) => {
       context.range = range;
       if (token && context.navigation?.token === token) context.navigation = null;
-      return read(range.bounds);
+      return read(range.bounds, caller);
     },
   }));
   registry.register(command({
