@@ -96,17 +96,12 @@ const examples: Record<string, Record<string, unknown>> = {
   'sheet.undo': { revision: 2 },
 };
 
-// Jini has no description of its own for undo, so it would carry no example requests to search by.
-const descriptions: Record<string, string> = {
-  'sheet.undo': 'Undo the latest saved change to a spreadsheet at its current revision.\nUse when: Taking back the most recent edit to a spreadsheet.\nDon\'t use when: Undoing a document change — use doc.undo instead; undoing a slide deck change — use deck.undo instead.\nArguments: Required current revision (from sheet.read_range or the last edit) and optional target (id/officeId/node).\nReturns: Object with id (and officeId or node), new revision, pending, and undoable (whether an earlier change can still be undone).\nSide effects: Restores the previous content as a new revision.\nFails when: Throws CommandRefusal with code INPUT if there is nothing to undo or the revision is stale, BUSY while undoing, or UNAVAILABLE if disabled.\nKeywords: undo spreadsheet edit, revert cells, take back sheet change. Examples: "Undo the last change to this spreadsheet"; "Put those cells back how they were before that edit".',
-};
-
 function jiniCommand(jini: Jini, id: string) {
   const example = examples[id]!;
   const { descriptor } = jini.registration(id);
   const read = descriptor.readOnly === true;
   const inputSchema = schema.parse(descriptor.inputSchema);
-  let description = descriptions[id] ?? descriptor.description!;
+  let description = descriptor.description!;
   if (id === 'sheet.set_range') {
     inputSchema.properties.values = z.toJSONSchema(setRangePatch.shape.values);
     description = description.replace('one or more rows of scalar', '1–500 rows of 1–256 scalar')
