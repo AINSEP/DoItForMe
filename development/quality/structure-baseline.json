@@ -77,13 +77,6 @@
     },
     {
       "rule": "structure/app-main-prepare",
-      "file": "apps/desktop/src/main/computer-use/wiring.ts",
-      "key": "prepare",
-      "related": [],
-      "value": 2
-    },
-    {
-      "rule": "structure/app-main-prepare",
       "file": "apps/desktop/src/main/desktop-database.ts",
       "key": "prepare",
       "related": [],

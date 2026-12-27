@@ -1,9 +1,9 @@
 import type { ActiveChatApproval } from '@difm/contracts';
 import { CommandRefusal } from '@difm/commands';
-import type { ComputerElement, ComputerProviderApp, ComputerSnapshot, ComputerTarget, ComputerUseCapabilities, ComputerUseProvider } from '@difm/contracts';
-import { computerThumbnail, validateComputerImage, type createComputerAudit } from './audit.ts';
-import { requiresComputerHandoff, targetElement } from '../../core/computer-use/policy.ts';
-import { computerTools, type ComputerTool } from '../../core/computer-use/tools.ts';
+import type { ComputerElement, ComputerProviderApp, ComputerSnapshot, ComputerTarget, ComputerUseCapabilities, ComputerUseDriver } from '@difm/contracts';
+import { computerThumbnail, validateComputerImage, waitForLabel, type ComputerAction, type ComputerAuditPort } from '@jini-ai/computer-use';
+import { requiresComputerHandoff, targetElement } from './policy.ts';
+import { computerTools, type ComputerTool } from './tools.ts';
 
 export type ComputerControls = {
   hotkey: string;
@@ -12,7 +12,7 @@ export type ComputerControls = {
 };
 
 export type ComputerSession = {
-  controller: AbortController; provider: ComputerUseProvider; apps: Map<string, ComputerProviderApp>;
+  controller: AbortController; provider: ComputerUseDriver; apps: Map<string, ComputerProviderApp>;
   snapshots: Map<string, ComputerSnapshot>; closeBanner?: () => void;
 };
 
@@ -84,7 +84,7 @@ async function runWindowRead(state: CallState, operation: WindowRead, raw: unkno
   }
   if (operation === 'wait_for') {
     const { label, timeoutMs } = computerTools.wait_for.input.parse(args);
-    const result = await provider.waitFor(target, label, timeoutMs, signal);
+    const result = await waitForLabel({ driver: provider, target, label, timeoutMs, signal });
     signal.throwIfAborted();
     if (requiresComputerHandoff(result)) return handoff('A protected screen was detected.');
     await capture(target);
@@ -115,22 +115,26 @@ async function observeWindow(state: CallState, raw: unknown, target: ComputerTar
 
 type ElementAction = 'click' | 'double_click' | 'type' | 'key' | 'scroll';
 
+function elementAction(operation: ElementAction, args: unknown, id: string): ComputerAction {
+  const target = { kind: 'element' as const, id };
+  switch (operation) {
+    case 'click':
+    case 'double_click': return { kind: operation, target };
+    case 'type': return { kind: 'type', target, text: computerTools.type.input.parse(args).text };
+    case 'key': return { kind: 'key', target, key: computerTools.key.input.parse(args).key };
+    case 'scroll': {
+      const { direction, amount } = computerTools.scroll.input.parse(args);
+      return { kind: 'scroll', target, direction, amount };
+    }
+  }
+}
+
 async function runElementAction(state: CallState, operation: ElementAction, raw: unknown, target: ComputerTarget) {
   const { session: { provider }, signal } = state;
   const args = computerTools[operation].input.parse(raw);
   const element = await guardedElement(state, operation, target, args.element);
   state.dispatched();
-  switch (operation) {
-    case 'click': await provider.click(target, element, signal); break;
-    case 'double_click': await provider.doubleClick(target, element, signal); break;
-    case 'type': await provider.type(target, element, computerTools.type.input.parse(args).text, signal); break;
-    case 'key': await provider.key(target, element, computerTools.key.input.parse(args).key, signal); break;
-    case 'scroll': {
-      const { direction, amount } = computerTools.scroll.input.parse(args);
-      await provider.scroll(target, element, direction, amount, signal);
-      break;
-    }
-  }
+  await provider.act(target, elementAction(operation, args, element), signal);
   return { status: 'performed' };
 }
 
@@ -182,7 +186,7 @@ function requestedAppName(session: ComputerSession | undefined, raw: unknown) {
 
 export function bindComputerCall({ sessionOf, assertEnabled, stop, audit, controls, changed }: {
   sessionOf: () => ComputerSession | undefined; assertEnabled: () => void; stop: (notice: string) => void;
-  audit: ReturnType<typeof createComputerAudit>; controls?: ComputerControls; changed: () => void;
+  audit: ComputerAuditPort; controls?: ComputerControls; changed: () => void;
 }) {
   let busy = false;
   return async (operation: Exclude<ComputerTool, 'capabilities'>, raw: unknown, callerSignal: AbortSignal, ask?: ActiveChatApproval) => {

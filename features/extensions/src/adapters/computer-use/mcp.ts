@@ -3,7 +3,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { z } from 'zod';
-import { computerMcpTools, isComputerTool, type ComputerTool } from '../../core/computer-use/tools.ts';
+import { computerMcpTools, isComputerTool, type ComputerTool } from './tools.ts';
 
 const requestSchema = z.strictObject({ tool: z.string().max(64), arguments: z.unknown() });
 
