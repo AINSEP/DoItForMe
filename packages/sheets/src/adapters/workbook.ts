@@ -7,7 +7,9 @@ export function idFor({ index }: { index: number }) { return `sheet-${index}`; }
 
 export function toGridCell({ formula, value }: SheetCell): ICellData {
   if (formula) return { f: formula, v: value };
-  if (typeof value === 'string') return { v: value, t: CellValueType.FORCE_STRING };
+  // Univer prefixes FORCE_STRING with an apostrophe in the formula bar and cell editor, so plain text is STRING.
+  // Text starting with "=" keeps it: without the marker, opening the editor and pressing Enter makes it a formula.
+  if (typeof value === 'string') return { v: value, t: value.startsWith('=') ? CellValueType.FORCE_STRING : CellValueType.STRING };
   if (typeof value === 'boolean') return { v: value ? 1 : 0, t: CellValueType.BOOLEAN };
   return { v: value };
 }
@@ -61,7 +63,9 @@ function cellStyles(base: Partial<IWorksheetData>) {
 function currentCell(existing: ICellData | undefined, entry: SheetCell) {
   if (!existing) return toGridCell(entry);
   const original = readGridCell({ ...entry, cell: existing });
-  return original.formula === entry.formula && original.value === entry.value ? existing : toGridCell(entry);
+  if (original.formula !== entry.formula || original.value !== entry.value) return toGridCell(entry);
+  // Grids saved earlier force every string, which would still show the apostrophe.
+  return existing.t === CellValueType.FORCE_STRING ? { ...existing, t: toGridCell(entry).t } : existing;
 }
 
 function mergeGridSheet(base: Partial<IWorksheetData> | undefined, id: string, tab: Worksheet) {
