@@ -63,7 +63,7 @@
     },
     {
       "path": "plugins/agent/computer-use",
-      "jini": "@jini-ai/agent-plugins/computer-use; not yet compared"
+      "jini": "@jini-ai/agent-plugins/computer-use; compared 12-26: it approves each input and has no app grants, restricted apps, hand-over rules or audit, so the app keeps its plugin. The Cua driver and installer come from @jini-ai/computer-use/cua"
     }
   ],
   "signals": [
