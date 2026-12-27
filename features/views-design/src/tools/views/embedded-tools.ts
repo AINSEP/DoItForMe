@@ -351,9 +351,14 @@ function rangeReply(ports: Ports, workbook: Extract<EditorSnapshot, { kind: 'Spr
 }
 
 type DocumentReadInput = Target & { formatting?: boolean | undefined; section?: number | undefined };
+type DocumentProjection = ReturnType<Ports['readDocument']>
+  & Partial<Pick<ReturnType<typeof readFormatting>, 'formatting' | 'formattingTruncated'>>;
+type DocumentReadReply = DocumentProjection & ReturnType<typeof replyTarget> & {
+  revision: number; savedRevision: number; pending: number; unsaved?: boolean; message?: string;
+};
 
 function documentProjection(ports: Ports, content: DocumentContent,
-  selection: Parameters<Ports['readDocument']>[1], input: DocumentReadInput) {
+  selection: Parameters<Ports['readDocument']>[1], input: DocumentReadInput): DocumentProjection {
   const text = ports.readDocument(content, selection);
   if (!input.formatting) return text;
   // The formatting entries have their own limit. Whole-document element metadata does not.
@@ -361,7 +366,7 @@ function documentProjection(ports: Ports, content: DocumentContent,
   return { ...text, formatting, formattingTruncated };
 }
 
-export async function readOfficeDocument(ports: Ports, data: DocumentReadInput, runId: string, signal: AbortSignal) {
+export async function readOfficeDocument(ports: Ports, data: DocumentReadInput, runId: string, signal: AbortSignal): Promise<DocumentReadReply> {
   const { selected, snapshot } = await open(ports, data, runId, 'Document');
   const live = liveFor(ports.scopeForRun(runId), selected, snapshot);
   if (live) {
