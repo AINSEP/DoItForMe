@@ -95,11 +95,33 @@ The operation table above measures observed host stalls with the worker in use.
 
 As reference points, direct ExcelJS load on the larger fixture peaked at
 326.3–555.7 ms and the published typed reader at 368.9–545.1 ms. The regression
-test observed a 691.7 ms gap with the pre-fix codec and requires a gap below
-150 ms with the worker.
+test observed a 691.7 ms gap with the pre-fix codec. The initial test budget
+was 150 ms with the worker.
 
 The desktop and web hosts compiled with tsrs and the renderer built with Vite.
 The Linux package dependency check and boot smoke exercised the staged
 application. The packaged XLSX probe exercised the actual worker entry inside
 `app.asar`. The built web host returned worksheet cells and the editable grid
 for a synthetic XLSX uploaded through its browser bridge.
+
+## Merged branch verification
+
+On the merged baseline, the workflow and React hook checks and guard fixtures
+passed. The error guard rejected the XLSX worker's manual error reply. The
+worker now uses the existing worker error channel, which already rejects the
+host promise with the worker error. The full suite passed 1,934 of 1,948 tests.
+The other 14 could not launch the pinned browser after its download returned
+HTTP 403. Tool coverage passed all 185 tests using the installed browser and a
+virtual display.
+
+The timing assertion failed in three of six repetitions, including runs under
+CPU load. The highest gap was 387.4 ms. The same-thread reader measured
+449.6–452.9 ms over three repeated opens and 688.4 ms on a fresh open. The
+timing budget is now 425 ms for the same 180,020-cell fixture.
+
+Five simultaneous opens completed two jobs and refused three with
+`WorkerCapacityError`. In `@jini-ai/sandbox` 0.7.57,
+`dist/node-worker.js:28–30` throws at capacity and line 72 acquires the slot
+before spawning. Lines 84–89 and 109–110 hold the slot through teardown.
+Waiting safely requires admission to track that slot release. The published
+runner and the repository have no existing queue for that lifecycle.

@@ -18,7 +18,6 @@ function runXlsx<Job extends XlsxRequest>(input: Job): Promise<XlsxResult<Job['o
     defaultResourceLimits: { maxOldGenerationSizeMb: 384 },
     decodeResult: ({ message }) => {
       const reply = message as XlsxReply;
-      if (reply?.ok === false && typeof reply.error === 'string') throw new Error(reply.error);
       if (reply?.ok !== true || reply.operation !== input.operation) throw new Error('Invalid spreadsheet worker reply.');
       return reply.result as XlsxResult<Job['operation']>;
     },

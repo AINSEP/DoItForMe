@@ -19,7 +19,7 @@ const operations = {
 type Operation = keyof typeof operations;
 export type XlsxResult<Key extends Operation> = Awaited<ReturnType<typeof operations[Key]>>;
 export type XlsxRequest = { [Key in Operation]: { operation: Key; input: Parameters<typeof operations[Key]>[0] } }[Operation];
-export type XlsxReply = { ok: true; operation: Operation; result: XlsxResult<Operation> } | { ok: false; error: string };
+export type XlsxReply = { ok: true; operation: Operation; result: XlsxResult<Operation> };
 
 async function execute(request: XlsxRequest) {
   switch (request.operation) {
@@ -34,8 +34,4 @@ async function execute(request: XlsxRequest) {
 
 if (!parentPort) throw new Error('The XLSX entry requires a worker thread.');
 const request = workerData as XlsxRequest;
-try {
-  parentPort.postMessage({ ok: true, operation: request.operation, result: await execute(request) } satisfies XlsxReply);
-} catch (error) {
-  parentPort.postMessage({ ok: false, error: error instanceof Error ? error.message : String(error) } satisfies XlsxReply);
-}
+parentPort.postMessage({ ok: true, operation: request.operation, result: await execute(request) } satisfies XlsxReply);
