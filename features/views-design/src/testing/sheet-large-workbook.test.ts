@@ -65,13 +65,18 @@ test('number formats over a large range stay within the grid limit', async () =>
   assert.ok(next.workbook.grid!.length <= 6_000_000, `${next.workbook.grid!.length}`);
 });
 
-test('a change that cannot fit is refused in plain words', async () => {
+test('a large format edit can save its layout without duplicating cell text', async () => {
   const { content } = await styledFile(10, 3);
   const text = 'x'.repeat(30_000);
   const full = { ...content, workbook: { ...content.workbook, worksheets: [{ name: 'Budget', rows: 210, columns: 1,
     cells: Array.from({ length: 210 }, (_, row) => ({ row, column: 0, value: text })) }] } };
-  await assert.rejects(patchWorkbook(full, { op: 'sheet.format', sheet: 'Budget', range: 'A1', style: { bold: true } }),
-    /^Error: This workbook is too large to save\./u);
+  const next = await patchWorkbook(full, { op: 'sheet.format', sheet: 'Budget', range: 'A1', style: { bold: true } });
+  assert.ok(next.workbook.grid!.length <= 6_000_000);
+  assert.deepEqual(next.workbook.worksheets, full.workbook.worksheets);
+  const restored = restoreWorkbook(next.workbook, 'Workbook');
+  assert.equal(restored.sheets!['sheet-0']!.cellData![209]![0]!.v, text);
+  const style = restored.sheets!['sheet-0']!.cellData![0]![0]!.s;
+  assert.equal((typeof style === 'string' ? restored.styles![style] : style)?.bl, 1);
 });
 
 test('an owned large append keeps the existing cell array', async () => {
