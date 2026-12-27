@@ -100,7 +100,14 @@ class ComputerUseHost {
   }
 
   async provider(entry: ProviderEntry) {
-    return entry.create({ env: this.ports.providerModule.driverEnv(this.ports.env, await this.ports.readPath()), command: this.ports.modes.runtimes.driver() });
+    const driver = entry.create({ env: this.ports.providerModule.driverEnv(this.ports.env, await this.ports.readPath()), command: this.ports.modes.runtimes.driver() });
+    // Keep sign-in screens human-only when Jini permits ordinary button clicks.
+    return { ...driver, snapshot: async (...args: Parameters<ComputerUseDriver['snapshot']>) => {
+      const snapshot = await driver.snapshot(...args);
+      return { ...snapshot, elements: snapshot.elements.map((element) =>
+        /\b(?:sign[ -]?in|log[ -]?in)\b/iu.test([element.label, element.description].join(' ').normalize('NFKC'))
+          ? { ...element, protected: true } : element) };
+    } };
   }
 
   async listApps() {

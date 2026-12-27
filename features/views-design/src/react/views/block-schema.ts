@@ -5,7 +5,7 @@ import type { Translate } from '../types.ts';
 
 /** A read tool the person has already granted in Connectors; a view may show what it returns. */
 export type DataTool = { id: string; tool: string; label: string };
-export type BlockSources = { listTools(): Promise<readonly DataTool[]>; widgets: readonly Pick<WidgetEntry, 'qualifiedId' | 'propsSchema'>[] };
+export type BlockSources = { listTools(): Promise<readonly DataTool[]>; widgets: readonly Pick<WidgetEntry, 'qualifiedId' | 'version' | 'propsSchema'>[] };
 type Block = { component: ViewComponent; props: ViewDraft['params']; bindings: ViewBinding[] };
 
 const heading = (key: string) => key.charAt(0).toUpperCase() + key.slice(1).replace(/([A-Z])/g, ' $1').toLowerCase();
@@ -25,7 +25,8 @@ export function blockSchema(component: ViewComponent): JsonSchema {
 
 /** A widget's settings are described by the plugin that draws it. */
 export function widgetSchemaFor({ component, props }: Pick<Block, 'component' | 'props'>, widgets: BlockSources['widgets']): SchemaForNode | undefined {
-  const widget = component === 'Widget' ? widgets.find(({ qualifiedId }) => qualifiedId === props['widget']) : undefined;
+  const widget = component === 'Widget' ? widgets.find(({ qualifiedId, version }) =>
+    qualifiedId === props['widget'] && version === props['version']) : undefined;
   if (!widget) return undefined;
   const config = { title: heading('config'), ...widget.propsSchema } as JsonSchema;
   return ({ path }) => path.length === 1 && path[0] === 'config' ? config : undefined;
