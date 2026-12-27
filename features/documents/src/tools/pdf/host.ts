@@ -23,12 +23,17 @@ const faults: Record<string, string> = {
   'The PDF import did not create a Library item.': 'The PDF import did not create a Library item.',
 };
 
+// Refusals this app words its own way.
+const reworded: Record<string, string> = {
+  'The PDF is larger than the allowed file size.': 'The PDF viewer supports files up to 64 MB.',
+};
+
 function hostError(error: unknown) {
   if (!(error instanceof PdfRefusal)) return error;
   if (error.reason === 'The PDF is unavailable in this session.') return new ToolInputError({ message: unshared });
   if (faults[error.reason]) return new Error(faults[error.reason], { cause: error });
   const bare = error.code === 'HUMAN_REQUIRED' && error.reason === 'A signer response is required.';
-  return new CommandRefusal(error.code, bare ? undefined : error.reason, { cause: error });
+  return new CommandRefusal(error.code, bare ? undefined : reworded[error.reason] ?? error.reason, { cause: error });
 }
 
 async function translated<T>(work: () => T | Promise<T>) {

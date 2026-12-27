@@ -8,6 +8,7 @@ import type { LibraryItem, PdfListEntry, PdfViewState } from '@difm/contracts';
 import { formatPdfSigningDate } from '@jini-ai/office/pdf';
 import type { PdfApi, PdfSignatureAppearance, PdfSigningFieldInput, PdfSigningRect, PdfSigningSuggestion } from '@jini-ai/office/pdf';
 import { createNodePdf } from '@jini-ai/office/pdf/pdfjs-node';
+import { createPdfLibEdits } from '@jini-ai/office/pdf/pdf-lib';
 import { PDFDocument, PDFName, PDFString, rgb, StandardFonts } from 'pdf-lib';
 import { pdfSignedSource, type PdfLibrary } from '@jini-ai/office/pdf/signing';
 import { createViews } from '@jini-ai/office/pdf/tools';
@@ -75,7 +76,8 @@ async function setup(t: TestContext, fieldList: Field[], wrapSignCopy?: (signCop
   const original = supplied ?? await agreementFixture(pages);
   const source = { id, name: 'Agreement.pdf', status: 'local', bytes: original } satisfies PdfLibraryFile;
   const { files, library, visible } = signingLibrary(source);
-  const api = createNodePdf();
+  const noFont = async (): Promise<never> => { throw new Error('Unused.'); };
+  const api = { ...createNodePdf(), inspectStructure: createPdfLibEdits({ loadFont: noFont, loadSignatureFont: noFont }).inspectStructure };
   if (wrapSignCopy) api.signCopy = wrapSignCopy(api.signCopy);
   const signing = createPdfSigning({ db, library, api, changed: () => {}, dateLocale: () => 'en-US' });
   const draft = await signing.update({ id, revision: 0, change: { action: 'add', fields: fieldList.map((field, i) => ({
