@@ -1343,6 +1343,9 @@ importers:
       '@tiptap/suggestion':
         specifier: 3.35.1
         version: 3.35.1(@floating-ui/dom@1.8.0)(@tiptap/core@3.35.1(@tiptap/pm@3.35.1))(@tiptap/pm@3.35.1)
+      '@univerjs/core':
+        specifier: 1.6.2
+        version: 1.6.2(react@19.3.1)(rxjs@7.8.2)
       csv-parse:
         specifier: 7.0.3
         version: 7.0.3

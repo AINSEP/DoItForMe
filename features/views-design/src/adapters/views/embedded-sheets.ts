@@ -100,7 +100,10 @@ function boundedFormat(content: WorkbookContent, patch: FormatPatch, imported: r
   const { style, merge, columnWidth, rowHeight, hideRows, hideColumns } = patch;
   const layout = [style, merge, columnWidth, rowHeight, hideRows, hideColumns].some((value) => value !== undefined);
   const native = layout ? nativeTab(restoreWorkbook(content.workbook, 'Workbook'), tab.name) : undefined;
-  const area = formatArea(patch.range, tab, native?.rowCount ?? Math.min(sheetLimits.rows, Math.max(60, tab.rows + 20)));
+  // A width-only edit touches columns regardless of worksheet height.
+  const onlyWidth = columnWidth !== undefined
+    && [style, merge, rowHeight, hideRows, hideColumns, patch.format, patch.pattern, patch.decimals].every((value) => value === undefined);
+  const area = formatArea(patch.range, tab, onlyWidth ? 1 : native?.rowCount ?? Math.min(sheetLimits.rows, Math.max(60, tab.rows + 20)));
   if (native && (area.row >= native.rowCount! || area.column >= native.columnCount!)) {
     throw new Error('The range is outside the workbook.');
   }

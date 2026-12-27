@@ -2324,6 +2324,9 @@
         "sheet.add_sheet",
         "sheet.add_chart",
         "sheet.format",
+        "sheet.merge_cells",
+        "sheet.style",
+        "sheet.set_column_width",
         "sheet.delete_rows",
         "sheet.delete_columns",
         "sheet.manage_sheet",
@@ -2347,7 +2350,10 @@
     },
     "ipc difm:views:request/editorPatch/sheet.format": {
       "tools": [
-        "sheet.format"
+        "sheet.format",
+        "sheet.merge_cells",
+        "sheet.style",
+        "sheet.set_column_width"
       ]
     },
     "ipc difm:views:request/editorPatch/sheet.manage_sheet": {

@@ -246,3 +246,12 @@ test('layout changes stay inside the current grid and require actual style setti
   for (const change of changes) await assert.rejects(patch(initial, 'sheet.format', change), /outside the workbook/u);
   await assert.rejects(patch(initial, 'sheet.format', { range: 'A1', style: {} }), /font setting/u);
 });
+
+test('a width-only whole-column edit works on a 50,000-row sheet', async () => {
+  const before = await patch(initial, 'sheet.set_range', { range: 'A50000', values: [[1]] });
+  const next = await patch(before, 'sheet.format', { range: 'A:E', columnWidth: 140 });
+  const grid = JSON.parse(next.workbook.grid!);
+  const tab = grid.sheets[grid.sheetOrder[1]];
+  assert.deepEqual(Object.values(tab.columnData).map((column) => (column as { w: number }).w), [140, 140, 140, 140, 140]);
+  assert.deepEqual(readRange(next, 'Budget', 'A50000').values, [[1]]);
+});

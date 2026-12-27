@@ -1,9 +1,10 @@
 import { CommandRefusal, defineCommand, jsonOutput, recordedInverse, revisionBinding, type Command } from '@difm/commands';
-import { chartInput, chatRun, editorAddress, editorRevision, embeddedPatch, officeTarget, sheetDeleteColumnsPatch, sheetDeleteRowsPatch, sheetManageAction, type ChatRunCaller } from '@difm/contracts';
+import { a1Range, chartInput, chatRun, editorAddress, editorRevision, embeddedPatch, officeTarget, sheetDeleteColumnsPatch, sheetDeleteRowsPatch, sheetManageAction, type ChatRunCaller } from '@difm/contracts';
 import type { ToolRegistration, ToolRegistry } from '@jini-ai/core';
 import type { WorkbookPort, WorkbookRef } from '@jini-ai/office/spreadsheets';
 import { registerSpreadsheetTools, sheetName, type SpreadsheetToolHost } from '@jini-ai/office/spreadsheets/tools';
 import { OfficeError } from '@jini-ai/office/storage';
+import { numberToABC } from '@univerjs/core';
 import { z } from 'zod';
 import { activeSheet, address, applyEdit, embeddedEdits, type Ports } from './embedded-tools.ts';
 
@@ -141,11 +142,58 @@ function jiniCommand(jini: Jini, id: string) {
 }
 
 const versioned = officeTarget.extend({ revision: editorRevision });
+const sheetTarget = versioned.extend({ sheet: sheetName.optional() });
+const span = { start: z.number().int().positive(), count: z.number().int().positive() };
+const numericDeletion = versioned.extend({ sheet: sheetName, ...span });
 const deletions = {
-  'sheet.delete_rows': versioned.extend(sheetDeleteRowsPatch.omit({ op: true }).shape).extend({ sheet: sheetName }),
-  'sheet.delete_columns': versioned.extend(sheetDeleteColumnsPatch.omit({ op: true }).shape).extend({ sheet: sheetName }),
+  'sheet.delete_rows': z.union([versioned.extend(sheetDeleteRowsPatch.omit({ op: true }).shape).extend({ sheet: sheetName }), numericDeletion]),
+  'sheet.delete_columns': z.union([versioned.extend(sheetDeleteColumnsPatch.omit({ op: true }).shape).extend({ sheet: sheetName }), numericDeletion]),
   'sheet.delete_sheet': versioned.extend({ sheet: sheetName }),
 };
+
+function columnSpan(start: number, end: number, suffix = '') {
+  if (end > 256) throw new CommandRefusal('INPUT', 'The range is outside the workbook.');
+  return `${numberToABC(start - 1)}${suffix}:${numberToABC(end - 1)}${suffix}`;
+}
+
+function deletionInput(id: keyof typeof deletions, data: z.output<(typeof deletions)[keyof typeof deletions]>) {
+  if (!('start' in data)) return data;
+  const { start, count, ...target } = data;
+  const end = start + count - 1;
+  if (id === 'sheet.delete_columns') return { ...target, columns: columnSpan(start, end) };
+  if (end > 50_000) throw new CommandRefusal('INPUT', 'The range is outside the workbook.');
+  return { ...target, rows: `${start}:${end}` };
+}
+
+function formatAliases(jini: Jini) {
+  const range = sheetTarget.extend({ range: a1Range.optional() });
+  return [
+    command({
+      id: 'sheet.merge_cells', description: 'Merge a rectangle of worksheet cells, preserving the top-left value.',
+      input: range, example: { revision: 1, range: 'A1:B1' }, output: jsonOutput,
+      risk: 'local-reversible', inverse: recordedInverse,
+      apply: (data, caller) => jini.run('sheet.format', { ...data, merge: true }, caller),
+    }),
+    command({
+      id: 'sheet.style', description: 'Set bold, italic or font size on a worksheet range.',
+      input: range.extend({ bold: z.boolean().optional(), italic: z.boolean().optional(), fontSize: z.number().int().min(6).max(72).optional() }),
+      example: { revision: 1, range: 'A1', bold: true }, output: jsonOutput,
+      risk: 'local-reversible', inverse: recordedInverse,
+      apply: ({ bold, italic, fontSize, ...data }, caller) => jini.run('sheet.format', {
+        ...data, style: { bold, italic, fontSize },
+      }, caller),
+    }),
+    command({
+      id: 'sheet.set_column_width', description: 'Resize consecutive worksheet columns. Start is one-based and count is the number of columns.',
+      input: sheetTarget.extend({ ...span, pixels: z.number().int().min(20).max(1000) }),
+      example: { revision: 1, start: 1, count: 5, pixels: 140 }, output: jsonOutput,
+      risk: 'local-reversible', inverse: recordedInverse,
+      apply: ({ start, count, pixels, ...data }, caller) => jini.run('sheet.format', {
+        ...data, range: columnSpan(start, start + count - 1, '1'), columnWidth: pixels,
+      }, caller),
+    }),
+  ];
+}
 
 /** Deletions keep the app's approval card, bound to the workbook revision it was shown for. */
 function deletionCommand(ports: Ports, jini: Jini, id: keyof typeof deletions) {
@@ -160,7 +208,7 @@ function deletionCommand(ports: Ports, jini: Jini, id: keyof typeof deletions) {
   };
   const describe = async (data: z.output<typeof input>, caller: ChatRunCaller) => {
     const { runId, signal } = chatRun(caller);
-    return (await summarizeApproval!(jini.context(data, signal, runId)))!;
+    return (await summarizeApproval!(jini.context(deletionInput(id, data), signal, runId)))!;
   };
   const description = descriptor.description!
     .replace('formulas, charts,', 'formulas,')
@@ -184,7 +232,7 @@ function deletionCommand(ports: Ports, jini: Jini, id: keyof typeof deletions) {
       return { title, confirmLabel: 'Delete', detail,
         rows: [{ label: 'Workbook', value: name }, ...(facts ?? []).map(({ label, value }) => ({ label, value: String(value) }))] };
     },
-    apply: (data, caller) => jini.run(id, data, caller),
+    apply: (data, caller) => jini.run(id, deletionInput(id, data), caller),
   });
 }
 
@@ -200,6 +248,7 @@ export function sheetTools(ports: Ports): Command<ChatRunCaller>[] {
     jiniCommand(jini, 'sheet.set_range'),
     embeddedEdits(ports, 'Spreadsheet')('sheet.add_rows', 'Append one or more rows of values or formulas to an embedded worksheet.\nUse when: Adding new data rows to the end of a worksheet without overwriting existing rows.\nDon\'t use when: Writing to specific cell coordinates — use sheet.set_range instead; creating a new worksheet tab — use sheet.add_sheet instead.\nArguments: Required revision (integer from sheet.read_range) and values (1-500 rows of scalar or {"formula":"=..."} cells), plus optional id/officeId/node (defaults to active sheet), sheet (worksheet name; defaults to active sheet), keyColumns (1-based columns that together identify a row, such as [1,3], so existing or repeated keys are skipped) and preview (true reports without writing). To import extracted rows, preview with keyColumns first, then repeat without preview; retrying with keyColumns adds nothing twice.\nReturns: Object with id (and officeId or node), revision, pending, and undoable, plus newRows, addedRows and skippedRows when keyColumns or preview is given.\nSide effects: Appends rows to the worksheet at the next revision (undoable). Does not format columns or create a new tab.\nFails when: Throws CommandRefusal with code INPUT if there is no active chat, missing spreadsheet, invalid values, or stale revision; BUSY while undoing; UNAVAILABLE if disabled.\nKeywords: append spreadsheet rows, add table entries, insert sheet rows. Examples: "Add three new expense rows to my budget sheet"; "Append this week\'s sales to the bottom of the sheet".'),
     ...['sheet.add_sheet', 'sheet.add_chart', 'sheet.format', 'sheet.manage_sheet'].map((id) => jiniCommand(jini, id)),
+    ...formatAliases(jini),
     ...(Object.keys(deletions) as (keyof typeof deletions)[]).map((id) => deletionCommand(ports, jini, id)),
     jiniCommand(jini, 'sheet.recalc'),
     jiniCommand(jini, 'sheet.undo'),
