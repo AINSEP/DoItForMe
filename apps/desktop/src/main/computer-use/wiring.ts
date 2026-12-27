@@ -12,13 +12,12 @@ import type { LoginFill, LoginTarget } from '../../contracts/logins.ts';
 import { PLUGIN_CHANNELS } from '../../contracts/plugins.ts';
 import {
   pluginIdleMs, openComputerMcp, appSummary, bindComputerCall, type ComputerControls,
-  type ComputerSession,
+  type ComputerSession, mayGrantComputerApp, computerCommandId, computerToolEntries, computerTools, type ComputerTool,
 } from '../composition/bridges/extensions-adapters.ts';
 import { createComputerRunLock } from './run-lock.ts';
 import { command, type CommandCaller, type DesktopRegistry } from '../commands/service.ts';
 import type { ActionModes } from '../action-modes/wiring.ts';
 import type { PluginPackages } from '../composition/bridges/extensions-adapters.ts';
-import { mayGrantComputerApp, computerCommandId, computerToolEntries, computerTools, type ComputerTool } from '@difm/extensions';
 
 type ProviderEntry = ComputerUseProviderOption & {
   capabilities: ComputerUseCapabilities;

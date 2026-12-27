@@ -3,8 +3,8 @@ import type { ActiveChatApproval } from '@difm/contracts';
 import { CommandRefusal } from '@difm/commands';
 import type { ComputerElement, ComputerProviderApp, ComputerSnapshot, ComputerTarget, ComputerUseCapabilities, ComputerUseDriver } from '@difm/contracts';
 import { computerThumbnail, validateComputerImage, type ComputerAction, type ComputerAuditPort } from '@jini-ai/computer-use';
-import { requiresComputerHandoff, targetElement } from '../../core/computer-use/policy.ts';
-import { computerTools, type ComputerTool } from '../../core/computer-use/tools.ts';
+import { requiresComputerHandoff, targetElement } from './policy.ts';
+import { computerTools, type ComputerTool } from './tools.ts';
 
 export type ComputerControls = {
   hotkey: string;

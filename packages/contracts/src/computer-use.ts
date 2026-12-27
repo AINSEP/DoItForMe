@@ -7,6 +7,7 @@ export const computerUseChannels = {
 } as const;
 
 // Desktop data shapes and the driver port are Jini's. Only the app's channels and IPC types are declared here.
+/** Trusted adapters must bind input and captures to the supplied app and window, or refuse. */
 export type {
   ComputerApp, ComputerProviderApp, ComputerWindow, ComputerTarget, ComputerPoint, ComputerElement, ComputerSnapshot,
   ComputerImage, ComputerKey, ComputerDirection, ComputerUseCapabilities, ComputerUseDriver, ComputerUseProviderOption,
