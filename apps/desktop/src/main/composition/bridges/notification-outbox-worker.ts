@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { parentPort, workerData } from 'node:worker_threads';
-import { createNotificationOutbox } from '@difm/notifications/sqlite';
+import { withOwnedKernelTransaction } from '@jini-ai/db/kernel';
+import { createSqlFencedOutbox } from '@jini-ai/infra/events/outbox/sql';
+import { notificationOutboxTable } from '@jini-ai/infra/notifications';
 import { sqliteKernel } from '@jini-ai/db/kernel/sqlite';
 import type { DesktopNotification } from '@difm/contracts';
 import { sqliteClient } from '../../sqlite-client.ts';
@@ -11,7 +13,8 @@ if (!parentPort || typeof workerData !== 'string') throw new Error('Notification
 const port = parentPort;
 const db = new DatabaseSync(workerData, { timeout: 5000 });
 const kernel = sqliteKernel({ source: sqliteClient({ db, file: workerData }) });
-const outbox = createNotificationOutbox<DesktopNotification>({ kernel, newId: randomUUID });
+const outbox = createSqlFencedOutbox<DesktopNotification>({ kernel, table: notificationOutboxTable, createId: randomUUID,
+  runOwnedTransaction: (work) => withOwnedKernelTransaction({ kernel, work }) });
 
 async function reply({ id, ...request }: OutboxRequest): Promise<OutboxResponse> {
   try {

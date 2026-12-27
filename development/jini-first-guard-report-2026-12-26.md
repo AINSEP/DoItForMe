@@ -3,8 +3,8 @@
 ## What changed
 
 - The `gates` job runs `jini-first check --base origin/main` on non-draft pull requests (`@jini-ai/devops` 0.7.57, already installed).
-- `jini-first.guard.json` lists 330 source files under the app-local exceptions as copies. `jini-first.allow.json` and `jini-gaps.json` are empty.
-- All 52 entries in `app-local-allowlist.json` have a `jiniGap`: 28 `switch pending`, 10 `missing in Jini`, 14 `app-only`. The 38 that are not app-only expire on 2027-01-31.
+- `jini-first.guard.json` lists 323 source files under the app-local exceptions as copies. `jini-first.allow.json` and `jini-gaps.json` are empty.
+- All 51 entries in `app-local-allowlist.json` have a `jiniGap`: 27 `switch pending`, 10 `missing in Jini`, 14 `app-only`. The 37 that are not app-only expire on 2027-01-31.
 - `scripts/check-generic-placement.mjs` fails an empty `jiniGap`, a past `expires`, and a missing `expires` outside app-only.
 
 ## What the check catches

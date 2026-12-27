@@ -4,13 +4,14 @@ import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { backup, DatabaseSync } from 'node:sqlite';
+import { withSyncSqliteTransaction } from '@jini-ai/db/kernel/sqlite';
+import { createSqliteNotificationStore } from '@jini-ai/infra/notifications';
 import { connectMcpHttpSession, createFetchMcpHttpExchange, defaultFederationMessages } from '@jini-ai/mcp/federation';
 import { initializeAppStorage } from '../../apps/desktop/src/main/app-storage-migrations.ts';
 import { bindDesktopMcpVault } from '../../apps/desktop/src/main/composition/bridges/vault-mcp.ts';
 import { startNotificationOutbox } from '../../apps/desktop/dist/main/composition/bridges/notification-outbox.js';
 import { sqliteTransaction } from '../../apps/desktop/src/main/sqlite-client.ts';
 import { bindMcpOAuth } from '../../features/extensions/src/adapters/external-mcp-oauth.ts';
-import { createSqliteNotificationStore } from '../../packages/notifications/dist/sqlite.js';
 import { createScheduler, type Schedule } from '../../packages/scheduler/dist/index.js';
 import { createSqliteSchedulerStore, migrateScheduler } from '../../packages/scheduler/dist/sqlite.js';
 
@@ -81,7 +82,7 @@ async function legacyTokens(db: DatabaseSync, userData: string) {
 async function checkOutbox(db: DatabaseSync, file: string) {
   const { outbox, stop } = startNotificationOutbox(file);
   try {
-    const store = createSqliteNotificationStore({ db, outbox, newId: () => 'rolled-back-delivery' });
+    const store = createSqliteNotificationStore({ db, outbox, createId: () => 'rolled-back-delivery', transaction: withSyncSqliteTransaction });
     assert.equal(store.getPreferences()?.quietHours?.start, '01:00');
     const old = store.list({ channel: 'desktop', limit: 12 });
     assert.equal(old.length, 5);

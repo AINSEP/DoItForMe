@@ -23,12 +23,6 @@
     "expires": "2027-01-31"
   },
   {
-    "path": "packages/notifications",
-    "reason": "pre-12-19, queued for Jini (see audit)",
-    "jiniGap": "switch pending: @jini-ai/infra/events/outbox, @jini-ai/infra/events/outbox/sql and @jini-ai/infra/notifications",
-    "expires": "2027-01-31"
-  },
-  {
     "path": "packages/pdf",
     "reason": "pre-12-19, queued for Jini (see audit)",
     "jiniGap": "switch pending: @jini-ai/office/pdf and @jini-ai/file-processor/write/pdf",

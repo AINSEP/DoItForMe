@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import type { DesktopNotification } from '@difm/contracts';
-import type { NotificationChannel, NotificationEntry, NotificationStore } from '@difm/notifications';
-import { createNotificationOutbox, createSqliteNotificationStore, migrateNotifications } from '@difm/notifications/sqlite';
+import { withOwnedKernelTransaction } from '@jini-ai/db/kernel';
+import { withSyncSqliteTransaction } from '@jini-ai/db/kernel/sqlite';
+import { createSqlFencedOutbox } from '@jini-ai/infra/events/outbox/sql';
+import { createSqliteNotificationStore, notificationOutboxTable, type NotificationChannel, type NotificationEntry, type NotificationStore } from '@jini-ai/infra/notifications';
+import { migrateNotifications } from '../adapters/notification-storage.ts';
 
 type Store = Pick<NotificationStore<DesktopNotification>, 'record' | 'list' | 'find' | 'unreadCount' | 'markRead' | 'eventForDelivery'>;
 
@@ -40,8 +43,10 @@ export async function createSqliteNotificationReadFixture(kernelFor: (db: Databa
     await migrateNotifications({ db, kernel });
     let id = 0;
     const newId = () => String(++id);
-    const outbox = createNotificationOutbox<DesktopNotification>({ kernel, newId });
-    return { store: createSqliteNotificationStore<DesktopNotification>({ db, newId, outbox }), close: () => db.close() };
+    const outbox = createSqlFencedOutbox<DesktopNotification>({ kernel, table: notificationOutboxTable, createId: newId,
+      runOwnedTransaction: (work) => withOwnedKernelTransaction({ kernel, work }) });
+    const store = createSqliteNotificationStore<DesktopNotification>({ db, createId: newId, outbox, transaction: withSyncSqliteTransaction });
+    return { store, close: () => db.close() };
   } catch (error) {
     db.close();
     throw error;
