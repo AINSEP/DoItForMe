@@ -60,7 +60,13 @@ function trashStore(core: ReturnType<typeof createSqliteCalendarCore>, refuse: R
     list: (bounds: Bounds) => sync(() => core.list(bounds)),
     remove: (id: string) => { sync(() => core.remove(found(core.get({ id })))); },
     restore: (id: string) => { sync(() => core.restore(found(core.tombstone({ id })))); },
-    purge: (id: string) => { sync(() => core.purge(found(core.tombstone({ id })))); },
+    purge: (id: string, legacyTombstone: boolean) => {
+      sync(() => {
+        const tombstone = core.tombstone({ id });
+        if (!tombstone && legacyTombstone && !core.get({ id })) return;
+        core.purge(found(tombstone));
+      });
+    },
   };
 }
 

@@ -104,10 +104,10 @@ it('carries events saved by the earlier app, keeps them over a second start and 
   const old = db.prepare('SELECT * FROM difm_calendar_events ORDER BY id').all().map((row) => ({ ...row }));
   assert.equal(old.length, 10);
   const linked = db.prepare("SELECT id, slug FROM route_record_slugs WHERE family = 'event' ORDER BY id").all();
-  const expected = old.map((row) => ({
+  const expected = old.filter((row) => row['time_zone'] !== '+02:00').map((row) => ({
     id: row['id'], title: row['title'], start: row['start'], end: row['end'], all_day: row['all_day'],
-    // All-day events keep no zone, and Jini takes no offset as a zone name.
-    time_zone: row['all_day'] || row['time_zone'] === '+02:00' ? null : row['time_zone'],
+    // All-day events keep no zone.
+    time_zone: row['all_day'] ? null : row['time_zone'],
     location: row['location'] || null, notes: row['notes'] || null, etag: row['updated'],
     updated_at: new Date(Number(row['updated'])).toISOString(), deleted: Boolean(row['deleted']),
   }));
@@ -117,16 +117,17 @@ it('carries events saved by the earlier app, keeps them over a second start and 
   });
 
   const first = await open(database);
-  assert.equal('carryOver' in await first.read(), false);
+  const offsetRefusal = { refused: [{ title: 'Offset zone', reason: 'Its time zone is not supported yet.' }], olderVersionChanged: false };
+  assert.deepEqual((await first.read()).carryOver, offsetRefusal);
   assert.deepEqual(carried(), expected);
   const [rows, written] = [newRows(db), marker(db)];
 
   const app = await open(database);
   assert.deepEqual([newRows(db), marker(db)], [rows, written]);
   const data = await app.read();
-  assert.equal('carryOver' in data, false);
+  assert.deepEqual(data.carryOver, offsetRefusal);
   assert.deepEqual(data.entries.map((entry) => entry.title).sort(),
-    old.filter((row) => !row['deleted']).map((row) => row['title']).sort());
+    old.filter((row) => !row['deleted'] && row['time_zone'] !== '+02:00').map((row) => row['title']).sort());
   const links = openRouteSlugStore(db, appSlugSources.filter((source) => source.family === 'event'));
   for (const { id, slug } of linked) assert.equal(links.lookup('event', String(slug))?.id, id);
   assert.equal(oldTable(db), before);
@@ -138,8 +139,9 @@ it('carries events saved by the earlier app, keeps them over a second start and 
   assert.deepEqual(app.trash.purge([allDay]).completed, [allDay]);
   const titles = (await app.read()).entries.map((entry) => entry.title);
   assert.ok(titles.includes('In the Trash'));
-  assert.equal(newRows(db).length, 9);
-  assert.equal(oldTable(db), before);
+  assert.equal(newRows(db).length, 8);
+  assert.deepEqual(db.prepare('SELECT * FROM difm_calendar_events ORDER BY id').all().map((row) => ({ ...row })),
+    old.filter((row) => row['title'] !== 'All-day in the Trash'));
 });
 
 it('undoes an edit exactly, also on an event saved without a time zone, location or notes', async (test) => {
@@ -178,7 +180,7 @@ it('copies timed and all-day events with their ids, revisions and times', async 
   assert.deepEqual([rows['long']!['title'], rows['long']!['location'], rows['long']!['notes']], Object.values(long));
   assert.equal(rows['gone']!['deleted_at'], at);
   assert.equal(oldTable(database.db), before);
-  assert.deepEqual(marker(database.db).map(({ finished_at: _, ...row }) => row), [{ workspace_id: 'difm', old_rows: 6,
+  assert.deepEqual(marker(database.db).map(({ finished_at: _, legacy_snapshot: __, ...row }) => row), [{ workspace_id: 'difm', old_rows: 6,
     newest_updated: String(saved), refused: 0, refused_events: '[]' }]);
 });
 
@@ -188,7 +190,7 @@ it('lists refused events with a reason, copies the good ones and keeps the list 
     { id: 'beyond', updated: 8_000_000_000_000_000 }, { id: 'backwards', end: '2026-05-04T08:00:00Z' }, { id: 'good' },
   ]);
   const refused = [
-    ...['zero', 'negative', 'huge', 'beyond'].map((id) => ({ title: 'Made-up ' + id, reason: 'Its last change date is not valid.' })),
+    ...['beyond', 'huge', 'negative', 'zero'].map((id) => ({ title: 'Made-up ' + id, reason: 'Its last change date is not valid.' })),
     { title: 'Made-up backwards', reason: 'Its start and end do not make a valid time range.' },
   ];
   const before = oldTable(database.db);
@@ -199,6 +201,45 @@ it('lists refused events with a reason, copies the good ones and keeps the list 
     assert.deepEqual(data.entries.map((entry) => entry.id), ['event:good'], run);
   }
   assert.equal(oldTable(database.db), before);
+});
+
+it('retries a refused event after the older app repairs it and keeps Jini edits', async (test) => {
+  const database = await oldDatabase(test, [{ id: 'offset', timeZone: '+02:00' }, { id: 'good' }]);
+  const first = await open(database);
+  assert.deepEqual((await first.read()).carryOver?.refused, [{ title: 'Made-up offset', reason: 'Its time zone is not supported yet.' }]);
+  assert.equal(first.calendar.findEvent('offset'), undefined);
+  await first.invoke('update', { eventId: 'good', etag: String(saved), title: 'Jini edit' });
+  database.db.exec(`UPDATE difm_calendar_events SET time_zone = 'Europe/Berlin', updated = updated + 1 WHERE id = 'offset'`);
+  const next = await open(database);
+  assert.deepEqual((await next.read()).carryOver, { refused: [], olderVersionChanged: true });
+  assert.equal(next.calendar.findEvent('offset')?.timeZone, 'Europe/Berlin');
+  assert.equal(next.calendar.findEvent('good')?.title, 'Jini edit');
+});
+
+it('purges one refused legacy event through Trash and keeps its notice on rollback', async (test) => {
+  const database = await oldDatabase(test, [{ id: 'offset', timeZone: '+02:00' }, { id: 'other', timeZone: '+02:00' }]);
+  const { db } = database;
+  const earlier = createTrashService({ db, retention: () => 'never', changed: () => {} });
+  earlier.register('calendarEvent', {
+    db, changed: () => {}, details: (id) => ({ title: 'Made-up ' + id, kind: 'Calendar event' }),
+    remove: (id) => { db.prepare('UPDATE difm_calendar_events SET deleted = 1 WHERE id = ?').run(id); },
+  });
+  earlier.move('calendarEvent', ['offset', 'other'], { actor: 'user' });
+  const app = await open(database);
+  const id = app.trash.idFor('calendarEvent', 'offset')!;
+  const before = oldTable(db);
+  db.exec("CREATE TRIGGER stop BEFORE UPDATE ON difm_calendar_carry BEGIN SELECT RAISE(ABORT, 'stopped'); END");
+  assert.equal(app.trash.purge([id]).failed.length, 1);
+  assert.equal(oldTable(db), before);
+  assert.equal(app.trash.idFor('calendarEvent', 'offset'), id);
+  assert.equal((await app.read()).carryOver?.refused.length, 2);
+  db.exec('DROP TRIGGER stop');
+  assert.deepEqual(app.trash.purge([id]).completed, [id]);
+  const remaining = { refused: [{ title: 'Made-up other', reason: 'Its time zone is not supported yet.' }], olderVersionChanged: false };
+  assert.deepEqual((await app.read()).carryOver, remaining);
+  assert.equal(app.trash.idFor('calendarEvent', 'offset'), undefined);
+  assert.equal(db.prepare("SELECT 1 FROM difm_calendar_events WHERE id = 'offset'").get(), undefined);
+  assert.deepEqual((await (await open(database)).read()).carryOver, remaining);
 });
 
 for (const [name, rows] of [['a fresh database', undefined], ['an empty older table', []]] as const) {
@@ -230,6 +271,7 @@ it('restores and purges events that were in Trash before the move, after a resta
   assert.deepEqual(app.trash.purge([ids.drop]).completed, [ids.drop]);
   assert.deepEqual((await app.read()).entries.map((entry) => entry.id), ['event:keep']);
   assert.deepEqual(newRows(db).map((row) => row['id']), ['keep']);
+  assert.deepEqual(db.prepare('SELECT id, deleted FROM difm_calendar_events').all().map((row) => [row['id'], row['deleted']]), [['keep', 1]]);
 });
 
 it('edits, deletes, undoes and restores carried events without touching the older table', async (test) => {
@@ -255,20 +297,21 @@ it('edits, deletes, undoes and restores carried events without touching the olde
   assert.equal(oldTable(database.db), before);
 });
 
-it('finishes a copy that stopped half-way on the next start, skipping what is there', async (test) => {
+it('rolls back an interrupted copy and imports the older app’s edits and purges on retry', async (test) => {
   const database = await oldDatabase(test, [{ id: 'a' }, { id: 'b' }, { id: 'c', deleted: 1 }]);
   const { db } = database;
   calendarStore(db, { refuse: (code) => new CalendarRefusal(code), report: assert.fail });
-  db.exec("CREATE TRIGGER stop BEFORE INSERT ON agent_plugin_calendar_events WHEN new.id = 'b' BEGIN SELECT RAISE(ABORT, 'stopped'); END");
+  db.exec("CREATE TRIGGER stop BEFORE INSERT ON agent_plugin_calendar_events WHEN new.id = 'c' BEGIN SELECT RAISE(ABORT, 'stopped'); END");
   const stopped = await start(database);
   await assert.rejects(stopped.mounting, closed);
-  assert.deepEqual(newRows(db).map((row) => row['id']), ['a']);
+  assert.deepEqual([newRows(db), marker(db)], [[], []]);
   await assert.rejects(stopped.read());
-  const first = newRows(db)[0];
-  db.exec('DROP TRIGGER stop');
+  db.exec(`DROP TRIGGER stop;
+    UPDATE difm_calendar_events SET title = 'Older edit', updated = updated + 1 WHERE id = 'a';
+    DELETE FROM difm_calendar_events WHERE id = 'b';`);
   const app = await open(database);
-  assert.deepEqual(newRows(db).map((row) => row['id']), ['a', 'b', 'c']);
-  assert.deepEqual(newRows(db)[0], first);
+  assert.deepEqual(newRows(db).map((row) => row['id']), ['a', 'c']);
+  assert.equal(app.calendar.findEvent('a')?.title, 'Older edit');
   assert.equal('carryOver' in await app.read(), false);
 });
 
@@ -281,7 +324,7 @@ it('keeps the Calendar closed when the marker cannot be written', async (test) =
   let opened = 0;
   const stopped = await start(database, () => { opened++; });
   await assert.rejects(stopped.mounting, closed);
-  assert.deepEqual([opened, marker(db), oldTable(db)], [0, [], before]);
+  assert.deepEqual([opened, marker(db), newRows(db), oldTable(db)], [0, [], [], before]);
   db.exec('DROP TRIGGER stop');
   const app = await open(database);
   assert.deepEqual((await app.read()).entries.map((entry) => entry.id), ['event:a']);
@@ -303,7 +346,8 @@ it('copies nothing on a second start', async (test) => {
   const first = await open(database);
   await first.invoke('update', { eventId: 'a', etag: String(saved), title: 'Changed here' });
   const { trashId } = await first.invoke('delete', { eventId: 'b', etag: String(saved) });
-  first.trash.purge([trashId]);
+  assert.deepEqual(first.trash.purge([trashId]).completed, [trashId]);
+  assert.deepEqual(database.db.prepare('SELECT id FROM difm_calendar_events').all().map((row) => row['id']), ['a']);
   const rows = newRows(database.db);
   const written = marker(database.db);
   const app = await open(database);
@@ -316,6 +360,10 @@ for (const [change, sql] of [
   ['edits an event in place', `UPDATE difm_calendar_events SET title = 'Older edit', updated = ${saved + 1000} WHERE id = 'a'`],
   ['deletes an event', `UPDATE difm_calendar_events SET deleted = 1, updated = ${saved + 1000} WHERE id = 'a'`],
   ['purges an event', "DELETE FROM difm_calendar_events WHERE id = 'a'"],
+  ['replaces an event at the same row count and maximum revision', `
+    DELETE FROM difm_calendar_events WHERE id = 'a';
+    INSERT INTO difm_calendar_events (id, title, start, end, all_day, time_zone, updated)
+    SELECT 'other', title, start, end, all_day, time_zone, updated FROM difm_calendar_events WHERE id = 'b';`],
 ] as const) {
   it(`warns and copies nothing after an older version ${change}`, async (test) => {
     const database = await oldDatabase(test, [{ id: 'a' }, { id: 'b' }]);
@@ -341,7 +389,7 @@ for (const steps of [1, 2]) {
     const app = await open({ db, file });
     assert.equal(app.calendar.findEvent('early')?.title, 'Made-up early');
     const count = (table: string) => db.prepare(`SELECT count(*) AS total FROM ${table}`).get()?.['total'];
-    assert.deepEqual([count('difm_calendar_migrations'), count('difm_calendar_carry_migrations')], [3, 1]);
+    assert.deepEqual([count('difm_calendar_migrations'), count('difm_calendar_carry_migrations')], [3, 2]);
   });
 }
 

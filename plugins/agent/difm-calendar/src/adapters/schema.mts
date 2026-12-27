@@ -56,5 +56,6 @@ export async function migrateCalendarCarry(source: Parameters<typeof sqliteKerne
     workspace_id TEXT PRIMARY KEY, finished_at TEXT NOT NULL, old_rows INTEGER NOT NULL,
     newest_updated TEXT, refused INTEGER NOT NULL, refused_events TEXT NOT NULL
   ) STRICT;`),
+    step('0002_legacy_snapshot', 'ALTER TABLE difm_calendar_carry ADD COLUMN legacy_snapshot TEXT;'),
   ] }, options);
 }

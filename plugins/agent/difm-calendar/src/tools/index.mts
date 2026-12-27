@@ -178,12 +178,14 @@ function todayBounds(timeZone?: string) {
 }
 
 function registerReads({ registry, command, store, local, carried }: Ports, context: CalendarState) {
-  const notice: Record<string, CalendarCarryOver> = carried.refused.length || carried.olderVersionChanged ? { carryOver: carried } : {};
   const read = (bounds: Bounds | null) => {
     const entries = bounds ? localEntries(local, bounds) : [];
     if (bounds) entries.push(...store.list(bounds).map((event) => ({
       ...eventOf(event), id: 'event:' + event.id, source: 'event' as const,
     })));
+    const { refused, olderVersionChanged } = carried;
+    const notice: Record<string, CalendarCarryOver> = refused.length || olderVersionChanged
+      ? { carryOver: { refused, olderVersionChanged } } : {};
     return { bounds, entries, canCreate: true, canUpdate: true, ...notice };
   };
   const target = (input: z.infer<typeof readCalendar>) => 'start' in input ? input : input.bounds ?? context.range?.bounds ?? null;
