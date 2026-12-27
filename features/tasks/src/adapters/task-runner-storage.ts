@@ -16,6 +16,18 @@ export function initializeTaskExecution({ db, workspace, changed, now, newId }: 
   return { runner, guard: bindMutationGuard({ latest: store.latest, db }) };
 }
 
+export function bindTaskRunSummary({ db, find }: {
+  db: DatabaseSync;
+  find: (key: { id: string }) => { id: string; title: string } | undefined;
+}) {
+  const taskForRun = db.prepare('SELECT task_id AS id FROM task_attempts WHERE run_id = ? ORDER BY rowid DESC LIMIT 1');
+  return (runId: string) => {
+    const attempt = taskForRun.get(runId) as { id: string } | undefined;
+    const task = attempt && find(attempt);
+    return task && { id: task.id, title: task.title };
+  };
+}
+
 function repairLegacyInterruptions({ db, workspace, transaction }: {
   db: DatabaseSync; workspace: TaskWorkspace; transaction: RunnerStore['transaction'];
 }) {

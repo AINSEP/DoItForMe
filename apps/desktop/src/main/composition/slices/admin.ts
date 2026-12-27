@@ -1,4 +1,4 @@
-import { activityChannel, backupChannels, backupCreate, redactSecrets, setupChannels, type HealthContribution, type SetupEngine } from '@difm/contracts';
+import { activityChannel, backupChannels, backupCreate, redactSecrets, setupChannels, type ActivityBridge, type ActivityRow, type HealthContribution, type SetupEngine } from '@difm/contracts';
 import { createToolActivity, startTrashPurge, startWorkspaceBackups } from '@difm/admin/adapters';
 import { registerActivityHistory, registerBackupCommands, registerDashboard, registerSetupCommands } from '@difm/admin/tools';
 import type { DatabaseSync } from 'node:sqlite';
@@ -63,13 +63,17 @@ export async function bindAdmin(ports: ServicePorts & { locale?: () => string },
 
 export const wireWorkspaceManagement = bindAdmin;
 
-export function wireActivity({ db, registry, ipcMain, assertSender }: Transport & { db: DatabaseSync }) {
+export function wireActivity({ db, registry, ipcMain, assertSender, display }: Transport & {
+  db: DatabaseSync;
+  display?: (rows: ActivityRow[]) => Promise<ActivityRow[]>;
+}) {
   const activity = createToolActivity(db);
   registerActivityHistory({ registry, now: Date.now, list: activity.list, listForChat: activity.listForChat,
     redactTool: (name) => /^[\w.-]{1,160}$/u.test(name) ? redactSecrets({ input: name }, { redactPii: true }) : '[redacted tool name]' });
-  ipcMain.handle(activityChannel, (event, input: unknown) => {
+  ipcMain.handle(activityChannel, async (event, input: unknown) => {
     assertSender({ event });
-    return registry.invoke('activity.list', input, userCall());
+    const page = await registry.invoke('activity.list', input, userCall()) as Awaited<ReturnType<ActivityBridge['list']>>;
+    return display ? { ...page, rows: await display(page.rows) } : page;
   });
   return activity;
 }

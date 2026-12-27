@@ -44,6 +44,20 @@ export function ActionRunModes({ ui, useActionDataHook = useActionData }: { ui: 
   </section>;
 }
 
+const operations = {
+  'integration.call': 'Call integration tool',
+  'tab.snapshot': 'Read page',
+  'tab.navigate': 'Open page',
+  'tab.click': 'Click page element',
+  'tab.fill': 'Fill field',
+  'tab.submit': 'Submit form',
+  'tab.select': 'Select option',
+  'tab.scroll': 'Scroll page',
+  'tab.wait_for': 'Wait for page element',
+  'tab.extract_table': 'Read table',
+  'tab.screenshot': 'Take page screenshot',
+} as const satisfies Record<string, string>;
+const operationNames: Readonly<Partial<Record<string, string>>> = operations;
 const outcomes = { completed: 'Completed', stopped: 'Stopped', failed: 'Failed', declined: 'Declined' } as const;
 export function ActionModeAudit({ ui, useActionDataHook = useActionData }: { ui: ExtensionUi; useActionDataHook?: typeof useActionData }) {
   const { useI18n } = ui;
@@ -58,9 +72,16 @@ export function ActionModeAudit({ ui, useActionDataHook = useActionData }: { ui:
     {value && (value.entries.length ? <div className="difm-task-table"><table aria-label={t('Action mode audit')}>
       <thead><tr>{(['Time', 'Action mode', 'Target', 'Operation', 'Outcome', 'Run'] as const).map((label) =>
         <th key={label} scope="col">{t(label)}</th>)}</tr></thead>
-      <tbody>{value.entries.map(({ at, mode, target, operation, outcome, runId }, i) =>
-        <tr key={i}><td><time dateTime={new Date(at).toISOString()}>{new Date(at).toLocaleString(locale)}</time></td>
-          <td>{t(modeCopy[mode].title)}</td><td>{target}</td><td>{operation}</td><td>{t(outcomes[outcome])}</td><td><code>{runId}</code></td></tr>)}</tbody>
+      <tbody>{value.entries.map(({ at, mode, target, targetName, operation, operationLabel, outcome, runId, runDisplay }, i) => {
+        const runTitle = runDisplay?.title || t('Run');
+        return <tr key={i}><td><time dateTime={new Date(at).toISOString()}>{new Date(at).toLocaleString(locale)}</time></td>
+          <td>{t(modeCopy[mode].title)}</td>
+          <td title={target}>{targetName || t('Unknown target')}</td>
+          <td title={operation}>{t(operationNames[operation] ?? operationLabel ?? 'Unknown operation')}</td>
+          <td>{t(outcomes[outcome])}</td>
+          <td title={runId}>{runDisplay?.href ? <a href={runDisplay.href}>{runTitle}</a> : runTitle}</td>
+        </tr>;
+      })}</tbody>
     </table></div> : <p>{t('No action modes used yet.')}</p>)}
   </section>;
 }
