@@ -189,13 +189,21 @@ function reconcilePluginSources({ store, remove, id, servers }: {
     if (source.pluginId !== id) continue;
     const next = current.get(source.id);
     if (next && samePluginConfig({ existing: source, next })) continue;
-    remove({ id: source.id });
+    // A changed approval list is the app's own policy. It must not end the saved sign-in.
+    if (next && sameSignIn({ existing: source, next })) store.update({ ...source, managedStdio: next.managedStdio });
+    else remove({ id: source.id });
   }
 }
 
 function samePluginConfig({ existing, next }: { existing: Source; next: Pick<PluginServerRecord, 'config' | 'managedStdio'> }) {
   return JSON.stringify(existing.config) === JSON.stringify(next.config) &&
     JSON.stringify(existing.managedStdio) === JSON.stringify(next.managedStdio);
+}
+
+/** The same program, signing in the same way: only which of its tools need confirmation differs. */
+function sameSignIn({ existing, next }: { existing: Source; next: Pick<PluginServerRecord, 'config' | 'managedStdio'> }) {
+  return Boolean(existing.managedStdio && next.managedStdio) &&
+    samePluginConfig({ existing, next: { config: next.config, managedStdio: { ...next.managedStdio!, externalRiskTools: existing.managedStdio!.externalRiskTools } } });
 }
 
 function bindPluginConnection({ store, pluginEnabled, adapter, find, check, disconnect }: Pick<McpPorts, 'store' | 'pluginEnabled' | 'adapter'> &

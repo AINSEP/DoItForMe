@@ -15,19 +15,26 @@ type Call = { id: string; tool: string; arguments: Record<string, unknown> };
 
 type Connection = NonNullable<ReturnType<ExternalMcp['catalog']>>;
 
-/** Only a bundled plugin that declares a `files` argument is ever handed file bytes. */
+/** `files` lists Library items. `fileId` names one, for a tool that adds a single file. */
+function chosenIds(input: Call) {
+  const { files, fileId } = input.arguments;
+  return files ?? (fileId === undefined ? undefined : [fileId]);
+}
+
+/** Only a bundled plugin that declares a `files` argument is ever handed file bytes. A `fileId` argument counts too. */
 function takesFiles(connection: Connection, name: string) {
   const tool = connection.tools.find((entry) => entry.name === name);
-  const schema = tool?.inputSchema as { properties?: { files?: unknown } } | undefined;
-  return connection.source.managedStdio && schema?.properties?.files ? tool : undefined;
+  const schema = tool?.inputSchema as { properties?: { files?: unknown; fileId?: unknown } } | undefined;
+  return connection.source.managedStdio && (schema?.properties?.files || schema?.properties?.fileId) ? tool : undefined;
 }
 
 export async function chooseFiles({ mcp, files, input, runId }: { mcp: ExternalMcp; files?: PluginFiles; input: Call; runId: string }) {
-  if (input.arguments['files'] === undefined) return undefined;
+  const requested = chosenIds(input);
+  if (requested === undefined) return undefined;
   const connection = mcp.catalog({ id: input.id });
   const tool = connection && takesFiles(connection, input.tool);
   if (!connection || !tool) return undefined;
-  const ids = fileIds.safeParse(input.arguments['files']);
+  const ids = fileIds.safeParse(requested);
   if (!ids.success) throw new ToolInputError({ message: `Choose 1 to ${maxMessageAttachments} different Library files. Nothing was sent.` });
   if (!files || connection.grantFor(tool) !== 'write') throw new ToolInputError({ message: 'Files cannot go with this tool. Nothing was sent.' });
   return files({ ids: ids.data, runId });

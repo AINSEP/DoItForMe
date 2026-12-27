@@ -14,6 +14,7 @@ export function createMemoryMcpStore(): ExternalMcpStore {
       if (sources.has(source.id)) throw new Error('This integration already exists.');
       sources.set(source.id, structuredClone(source));
     },
+    update: (source) => { if (sources.has(source.id)) sources.set(source.id, structuredClone(source)); },
     remove: ({ id }) => { sources.delete(id); catalogs.delete(id); grants.delete(id); },
     catalog: ({ id }) => structuredClone(catalogs.get(id)),
     saveCatalog: ({ id, tools, verifiedAt }) => {
@@ -45,6 +46,11 @@ export function runExternalMcpStoreContractTests(factory: () => { store: Externa
     store.add(second);
     throws(() => store.add(first));
     deepStrictEqual(store.list().map(({ id }) => id), [first.id, second.id]);
+    store.setGrant({ id: first.id, tool: 'kept', grant: 'read', fingerprint: 'kept-v1' });
+    store.update({ ...first, config: { ...first.config, label: 'Fixture A updated' } });
+    deepStrictEqual(store.list()[0]?.config.label, 'Fixture A updated');
+    deepStrictEqual(store.grants(first).get('kept'), { mode: 'read', fingerprint: 'kept-v1' });
+    store.setGrant({ id: first.id, tool: 'kept', grant: null, fingerprint: 'kept-v1' });
     store.setGrant({ id: first.id, tool: 'lookup', grant: 'read', fingerprint: 'read-v1' });
     store.setGrant({ id: second.id, tool: 'lookup', grant: 'write', fingerprint: 'write-v2' });
     deepStrictEqual(store.grants(first).get('lookup'), { mode: 'read', fingerprint: 'read-v1' });

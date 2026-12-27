@@ -12,13 +12,26 @@ import { CommandRegistry } from '@difm/commands';
 import { bindPluginFiles } from './composition/bridges/messaging-files.ts';
 import { buildExternalMcpTools } from './external-mcp-tools.ts';
 
+declare global { var difmSaved: string | undefined; }
+
 function fakeGmail(log: string) {
   const { appendFileSync } = process.getBuiltinModule('node:fs');
   globalThis.fetch = async (input, init) => {
     const url = new URL(input as string);
-    if (init?.method === 'POST') appendFileSync(log, String(init.body) + '\n');
+    if (init?.method === 'PUT') appendFileSync(log, String(init.body) + '\n');
     if (url.pathname.endsWith('/profile')) return Response.json({ emailAddress: 'me@example.com' });
-    return Response.json({ id: 'draft1', message: { id: 'message1', threadId: 'thread1', payload: { mimeType: 'text/plain', headers: [] } } });
+    // A read returns whatever the last write saved, as a draft's review would.
+    if (url.pathname.endsWith('/drafts') && init?.method === 'POST') {
+      const wire = Buffer.from(JSON.parse(String(init.body)).message.raw, 'base64url').toString();
+      globalThis.difmSaved = wire.slice(wire.indexOf('\r\n\r\n') + 4).replace(/\s/g, '');
+    }
+    if (globalThis.difmSaved && init?.method === 'GET') {
+      const headers = [['From', 'me@example.com'], ['To', 'you@example.com'], ['Subject', 'Report']].map(([name, value]) => ({ name, value }));
+      return Response.json({ id: 'draft1', message: { id: 'message1', threadId: 'thread1', payload: { mimeType: 'text/plain', headers,
+        body: { data: Buffer.from(globalThis.difmSaved, 'base64').toString('base64url') } } } });
+    }
+    const raw = Buffer.from('Content-Type: text/plain\r\n\r\nAttached.\r\n').toString('base64url');
+    return Response.json({ id: 'draft1', message: { id: 'message1', threadId: 'thread1', raw, payload: { mimeType: 'text/plain', headers: [] } } });
   };
 }
 
@@ -50,7 +63,7 @@ async function fixture(t: TestContext, { item = {}, granted = [], answer = true,
   const row = { name: 'Informe año.pdf', mime: 'application/pdf', size: 12, shared: true, ...item };
   const cards: { where: string; files: unknown }[] = [];
   const review = async (where: string, files: unknown) => { cards.push({ where, files }); await onCard?.(file); return answer; };
-  const source = { id: 'gmail', config: { label: 'Gmail' }, managedStdio: { externalRiskTools: ['mail.send_draft'] } };
+  const source = { id: 'gmail', config: { label: 'Gmail' }, managedStdio: { externalRiskTools: ['mail.send_draft', 'mail.delete_draft'] } };
   const connection = { source, tools: gmail.tools, session: gmail.session, status: 'ready', grantFor: () => 'write' };
   const mcp = { catalog: () => connection, lookup: () => connection, list: () => [], credentialRef: () => undefined,
     refreshGrantedRead: async () => {},
@@ -64,18 +77,20 @@ async function fixture(t: TestContext, { item = {}, granted = [], answer = true,
   const context = { run: { id: 'run' }, principal: { id: 'desktop-operator' }, signal: new AbortController().signal };
   const caller = { actor: 'agent', origin: 'ai-run', scope: 'chat', turn: 'turn', signal: context.signal,
     chatScope: channel ? { channelMessage: true } : {}, tool: { context, options: {} } };
-  const create = (ids: string[] | undefined) => registry.invoke('integration.call', { id: 'gmail', tool: 'mail.create_draft',
-    arguments: { to: ['you@example.com'], subject: 'Report', body: 'Attached.', ...(ids && { files: ids }) } }, caller as never);
+  const attach = () => registry.invoke('integration.call', { id: 'gmail', tool: 'mail.attach_file',
+    arguments: { draftId: 'draft1', messageId: 'message1', fileId: 'a', fileName: row.name } }, caller as never);
+  const create = (body = 'Attached.') => registry.invoke('integration.call', { id: 'gmail', tool: 'mail.create_draft',
+    arguments: { to: ['you@example.com'], subject: 'Report', body } }, caller as never);
   const posted = async () => (await readFile(log, 'utf8').catch((error: NodeJS.ErrnoException) => {
     if (error.code !== 'ENOENT') throw error;
     return '';
   })).split('\n').filter(Boolean).map((line) => Buffer.from(JSON.parse(line).message.raw, 'base64url').toString());
-  return { cards, create, posted };
+  return { cards, attach, create, posted };
 }
 
-test('the card names each file with its size and the approved bytes reach Gmail once', async (t) => {
-  const { cards, create, posted } = await fixture(t);
-  await create(['a']);
+test('the card names the file with its size and the approved bytes reach Gmail once', async (t) => {
+  const { cards, attach, posted } = await fixture(t);
+  await attach();
   assert.deepEqual(cards, [{ where: 'command', files: ['Informe año.pdf (PDF, 1 KB)'] }]);
   const [wire, ...others] = await posted();
   assert.equal(others.length, 0);
@@ -85,39 +100,47 @@ test('the card names each file with its size and the approved bytes reach Gmail 
 
 test('a private, oversized or unsupported file is refused before any card', async (t) => {
   for (const item of [{ shared: false }, { size: 300_000 }, { name: 'notes.txt', mime: 'text/plain' }, { name: 'a\r\nBcc: eve@example.com.pdf' }]) {
-    const { cards, create, posted } = await fixture(t, { item });
-    await assert.rejects(create(['a']), /Nothing was sent/u);
+    const { cards, attach, posted } = await fixture(t, { item });
+    await assert.rejects(attach(), /Nothing was sent/u);
     assert.deepEqual([cards, await posted()], [[], []]);
   }
 });
 
 test('a private file attached to this chat may go', async (t) => {
-  const { create, posted } = await fixture(t, { item: { shared: false }, granted: ['a'] });
-  await create(['a']);
+  const { attach, posted } = await fixture(t, { item: { shared: false }, granted: ['a'] });
+  await attach();
   assert.equal((await posted()).length, 1);
 });
 
 test('a file that changes after approval never reaches the plugin', async (t) => {
-  const { create, posted } = await fixture(t, { onCard: (file) => writeFile(file, '%PDF different') });
-  await assert.rejects(create(['a']), /changed or was removed after approval/u);
+  const { attach, posted } = await fixture(t, { onCard: (file) => writeFile(file, '%PDF different') });
+  await assert.rejects(attach(), /changed or was removed after approval/u);
   assert.deepEqual(await posted(), []);
 });
 
 test('a declined card sends no file', async (t) => {
-  const { create, posted } = await fixture(t, { answer: false });
-  await assert.rejects(create(['a']));
+  const { attach, posted } = await fixture(t, { answer: false });
+  await assert.rejects(attach());
   assert.deepEqual(await posted(), []);
 });
 
-test('a channel run lists the files on the one card it shows', async (t) => {
-  const { cards, create, posted } = await fixture(t, { channel: true });
-  await create(['a']);
+test('a channel run lists the file on the one card it shows', async (t) => {
+  const { cards, attach, posted } = await fixture(t, { channel: true });
+  await attach();
   assert.deepEqual(cards, [{ where: 'integration', files: ['Informe año.pdf (PDF, 1 KB)'] }]);
   assert.equal((await posted()).length, 1);
 });
 
 test('a call without files keeps the plain card', async (t) => {
   const { cards, create } = await fixture(t);
-  await create(undefined);
+  await create();
   assert.deepEqual(cards, [{ where: 'command', files: undefined }]);
+});
+
+test('the review of a long draft in another script reaches the assistant whole', async (t) => {
+  const { create } = await fixture(t);
+  const body = '報'.repeat(8000);
+  const result = JSON.stringify(await create(body));
+  assert.ok(result.includes(body), 'the whole body to approve is returned');
+  assert.ok(!result.includes('NOTE: truncated'));
 });

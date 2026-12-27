@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { mcpGrantInput, type PhoneScope } from '@difm/contracts';
 import { chatRun, command, jsonOutput, type CommandCaller } from './commands.ts';
 import type { ActionRouter } from '../adapters/action-modes/router.ts';
-import { mcpLimits } from '../core/mcp-limits.ts';
+import { managedResultBytes, mcpLimits } from '../core/mcp-limits.ts';
 import type { ExternalMcp } from '../adapters/external-mcp.ts';
 import { chooseFiles, confirmFiles, fileMetadata, filesPreview, type ChosenFiles, type PluginFiles } from './plugin-files.ts';
 
@@ -123,7 +123,7 @@ function resolveExternalTool(ports: ExternalToolCall) {
   const { mcp, input: { id, tool }, credentialCall, phone, background, chosen, delegated } = ports;
   const { connection, risk, read } = externalTarget(ports);
   const { tools, source, grantFor } = connection;
-  const config = { ...mcpLimits, connectionId: id, label: source.config.label,
+  const config = { ...mcpLimits, ...(source.managedStdio ? { maxResultBytes: managedResultBytes } : {}), connectionId: id, label: source.config.label,
     allowedToolNames: tools.filter((tool) => grantFor(tool)).map(({ name }) => name),
     writeAllowedToolNames: tools.filter((tool) => grantFor(tool) === 'write').map(({ name }) => name),
     readOnlyRemoteNames: new Set(tools.filter((tool) => grantFor(tool) === 'read').map(({ name }) => name)) };

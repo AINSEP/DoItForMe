@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { mcpLimits } from '../core/mcp-limits.ts';
+import { managedResultBytes, mcpLimits } from '../core/mcp-limits.ts';
 import { defaultFederationMessages, McpAuthFailedError, type McpBearerTokenSupplier, type McpSessionPort, type RemoteToolDescriptor } from '@jini-ai/mcp/federation';
 import { createDefaultConnect, IDENTITY_STDIO_LAUNCH_RESOLVER } from '@jini-ai/mcp/federation/stdio';
 import type { McpSource } from './external-mcp-store.ts';
@@ -26,7 +26,7 @@ export function bindMcpConnection({ appVersion, credentials, bearerFor, stdioBea
       } });
       return guard({ session });
     }
-    const stdio = { ...common, connectTimeoutMs: stdioConnectTimeoutMs };
+    const stdio = { ...common, connectTimeoutMs: stdioConnectTimeoutMs, ...(source.managedStdio ? { maxResultBytes: managedResultBytes } : {}) };
     const launch = (env: Record<string, string>) => open({ connection: { launch: { command: config.command, args: config.args, env }, config: stdio } });
     if (source.managedStdio) return bindManagedStdio({ launch: async (env) => guard({ session: await launch(env), token: env['DIFM_MCP_ACCESS_TOKEN'] }), token: () => stdioBearer?.(source) ?? Promise.resolve(undefined) });
     const token = await readMcpToken({ credentials, id, env: true });

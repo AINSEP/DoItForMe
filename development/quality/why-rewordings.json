@@ -193,5 +193,10 @@
     "file": "apps/desktop/src/main/composition/diagnostics/index.ts",
     "from": "fail closed unless an unpackaged host explicitly opts in with difm_ai_trace=1.",
     "to": "the separate development trace still requires an unpackaged host to opt in with difm_ai_trace=1."
+  },
+  {
+    "file": "features/extensions/src/tools/plugin-files.ts",
+    "from": "only a bundled plugin that declares a `files` argument is ever handed file bytes.",
+    "to": "only a bundled plugin that declares a `files` argument is ever handed file bytes. a `fileid` argument counts too."
   }
 ]

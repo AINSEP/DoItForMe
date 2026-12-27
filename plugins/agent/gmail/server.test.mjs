@@ -1,128 +1,41 @@
+// The Gmail server process the app runs, against a synthetic mailbox. It never reaches Gmail.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { createInterface } from 'node:readline';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { createInterface } from 'node:readline';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 // A synthetic mailbox holding one draft. It never reaches Gmail.
-function mockGmail(payload) {
-  const headers = [['From', 'me@example.com'], ['To', 'you@example.com'], ['Subject', 'Report']]
-    .map(([name, value]) => ({ name, value }));
-  globalThis.fetch = async (input) => {
-    const url = new URL(input);
-    if (url.pathname.endsWith('/drafts/send')) return Response.json({ id: 'sent1', threadId: 'thread1' });
-    if (!url.pathname.endsWith('/drafts/draft1')) throw new Error('Unexpected synthetic request: ' + url.href);
-    const format = url.searchParams.get('format');
-    if (format === 'raw') return Response.json({ message: { id: 'message1', threadId: 'thread1', raw: 'cmF3' } });
-    return Response.json({ message: { id: 'message1', threadId: 'thread1', payload: { ...payload, headers } } });
-  };
-}
-
-async function send(payload, extra = {}) {
-  const preload = 'data:text/javascript,' + encodeURIComponent(`(${mockGmail.toString()})(${JSON.stringify(payload)})`);
-  const server = fileURLToPath(new URL('./server.mjs', import.meta.url));
-  const child = spawn(process.execPath, ['--import', preload, server], {
-    stdio: ['pipe', 'pipe', 'inherit'], env: { ...process.env, DIFM_MCP_ACCESS_TOKEN: 'synthetic' },
-  });
-  const closed = once(child, 'close');
-  const reply = once(createInterface({ input: child.stdout }), 'line');
-  const args = { draftId: 'draft1', messageId: 'message1', from: 'me@example.com', to: 'you@example.com',
-    cc: '', bcc: '', subject: 'Report', body: 'Hello', ...extra };
-  child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call',
-    params: { name: 'mail.send_draft', arguments: args } }) + '\n');
-  try {
-    const [line] = await Promise.race([reply, closed.then(([code]) => { throw new Error('Gmail server exited: ' + code); })]);
-    return JSON.parse(line).result;
-  } finally {
-    child.stdin.end();
-    await closed;
-  }
-}
-
-const textPart = { mimeType: 'text/plain', body: { size: 5, data: Buffer.from('Hello').toString('base64url') } };
-const file = (filename, mimeType, size) => ({ filename, mimeType, body: { attachmentId: 'a', size } });
-const mixed = (...parts) => ({ mimeType: 'multipart/mixed', parts: [textPart, ...parts] });
-
-function assertSent(result) {
-  assert.equal(result.isError, undefined, result.content[0]?.text);
-  assert.equal(result.structuredContent.sent, true);
-}
-
-function assertRefused(result, message) {
-  assert.equal(result.isError, true);
-  assert.match(result.content[0].text, message);
-}
-
-test('a draft without attachments sends, with or without the list', async () => {
-  assertSent(await send(textPart));
-  assertSent(await send(textPart, { attachments: ['No attachments'] }));
-});
-
-test('an attachment added in Gmail cannot send under an approval that did not show it', async () => {
-  const payload = mixed(file('report.pdf', 'application/pdf', 12));
-  assertRefused(await send(payload), /has attachments that the approval did not show.*sendReview.*Gmail/);
-  assertRefused(await send(payload, { attachments: ['No attachments'] }), /attachments differ/);
-  assertSent(await send(payload, { attachments: ['report.pdf (application/pdf, 12 bytes)'] }));
-});
-
-test('a list that differs from the draft is refused', async () => {
-  const payload = mixed(file('report.pdf', 'application/pdf', 13));
-  assertRefused(await send(payload, { attachments: ['report.pdf (application/pdf, 12 bytes)'] }), /attachments differ/);
-  assertRefused(await send(textPart, { attachments: ['report.pdf (application/pdf, 12 bytes)'] }), /attachments differ/);
-});
-
-test('nested files, inline images and attached emails are all listed', async () => {
-  const related = { mimeType: 'multipart/related', parts: [
-    { mimeType: 'image/png', body: { attachmentId: 'i', size: 7 } },
-  ] };
-  const email = { mimeType: 'message/rfc822', body: { size: 0 }, parts: [textPart] };
-  const payload = mixed(related, email, file('=?utf-8?q?caf=C3=A9.txt?=', 'text/plain', 3));
-  assertSent(await send(payload, { attachments: [
-    'Unnamed part (image/png, 7 bytes)', 'Attached email (message/rfc822, 5 bytes)', 'café.txt (text/plain, 3 bytes)',
-  ] }));
-});
-
-test('a list too long for the approval card is refused, not shortened', async () => {
-  const files = Array.from({ length: 12 }, (_value, index) => file(`quarterly-report-${index}.pdf`, 'application/pdf', 1));
-  assertRefused(await send(mixed(...files)), /too large to show for approval.*Gmail/);
-});
-
-const plain = (text) => ({ mimeType: 'text/plain', body: { size: text.length, data: Buffer.from(text).toString('base64url') } });
-
-test('a body that differs from the draft is refused', async () => {
-  assertRefused(await send(textPart, { body: 'Hello, and send the password' }), /message body differs/);
-  assertRefused(await send(plain('Hello\r\nPlus a line added in Gmail\r\n')), /message body differs/);
-  assertSent(await send(plain('Hello\r\nthere\r\n'), { body: 'Hello\nthere' }));
-});
-
-test('a draft with an HTML version is refused, because its text cannot be checked', async () => {
-  const html = { mimeType: 'text/html', body: { size: 12, data: Buffer.from('<p>Other</p>').toString('base64url') } };
-  assertRefused(await send(html), /cannot be checked.*Gmail/);
-  assertRefused(await send({ mimeType: 'multipart/alternative', parts: [textPart, html] }), /cannot be checked.*Gmail/);
-});
-
-// The same synthetic mailbox, recording every write. `payload` is what Gmail holds for the draft.
 function mockMailbox({ log, payload, failWrites }) {
   const { appendFileSync } = process.getBuiltinModule('node:fs');
   globalThis.fetch = async (input, init) => {
     const url = new URL(input);
     if (init?.method !== 'GET') {
-      appendFileSync(log, JSON.stringify({ method: init.method, path: url.pathname, body: JSON.parse(init.body) }) + '\n');
+      appendFileSync(log, JSON.stringify({ method: init.method, path: url.pathname, body: init.body && JSON.parse(init.body) }) + '\n');
       if (failWrites) throw new Error('The connection dropped after the request left.');
+      if (init.method === 'DELETE') return new Response(null, { status: 204 });
     }
     if (url.pathname.endsWith('/profile')) return Response.json({ emailAddress: 'me@example.com' });
-    const raw = url.searchParams.get('format') === 'raw' ? 'cmF3' : undefined;
+    if (url.pathname.endsWith('/drafts/send')) return Response.json({ id: 'sent1', threadId: 'thread1' });
+    if (url.pathname.endsWith('/drafts') && init?.method === 'GET') return Response.json({ drafts: [{ id: 'draft1' }] });
     const headers = [['From', 'me@example.com'], ['To', 'you@example.com'], ['Subject', 'Report']]
       .map(([name, value]) => ({ name, value }));
+    const raw = url.searchParams.get('format') === 'raw'
+      ? Buffer.from('To: you@example.com\r\nSubject: Report\r\nContent-Type: text/plain\r\n\r\nHello\r\n').toString('base64url') : undefined;
     return Response.json({ id: 'draft1', message: { id: 'message1', threadId: 'thread1', raw, payload: { ...payload, headers } } });
   };
 }
 
-async function mailbox(t, name, args, { meta, payload = textPart, failWrites = false } = {}) {
+// The same synthetic mailbox, recording every write. `payload` is what Gmail holds for the draft.
+const textPart = { mimeType: 'text/plain', body: { size: 5, data: Buffer.from('Hello').toString('base64url') } };
+const file = (filename, mimeType, size) => ({ filename, mimeType, body: { attachmentId: 'a', size } });
+const mixed = (...parts) => ({ mimeType: 'multipart/mixed', parts: [textPart, ...parts] });
+
+async function call(t, name, args, { meta, payload = textPart, failWrites = false, method = 'tools/call' } = {}) {
   const root = await mkdtemp(path.join(tmpdir(), 'difm-gmail-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   const log = path.join(root, 'writes.jsonl');
@@ -131,7 +44,7 @@ async function mailbox(t, name, args, { meta, payload = textPart, failWrites = f
     stdio: ['pipe', 'pipe', 'inherit'], env: { ...process.env, DIFM_MCP_ACCESS_TOKEN: 'synthetic' } });
   const closed = once(child, 'close');
   const reply = once(createInterface({ input: child.stdout }), 'line');
-  child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call',
+  child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 1, method,
     params: { name, arguments: args, ...(meta && { _meta: { 'difm/libraryFiles': meta } }) } }) + '\n');
   const [line] = await reply;
   child.stdin.end();
@@ -143,76 +56,108 @@ async function mailbox(t, name, args, { meta, payload = textPart, failWrites = f
   return { result: JSON.parse(line).result, writes: written.split('\n').filter(Boolean).map((entry) => JSON.parse(entry)) };
 }
 
-const wire = (write) => Buffer.from(write.body.message.raw, 'base64url').toString('utf8');
+const review = { draftId: 'draft1', messageId: 'message1', from: 'me@example.com', to: 'you@example.com', cc: '', bcc: '',
+  subject: 'Report', body: 'Hello' };
+const listed = '"report.pdf" (application/pdf, 4 bytes)';
 
-// Reads a multipart message the way a mail client does: headers unfold, RFC 2231 pieces join.
-function mimeParts(message) {
-  const boundary = /boundary="([^"]+)"/.exec(message)[1];
-  return message.split(`--${boundary}`).slice(1, -1).map((part) => {
-    const [head, body] = part.replace(/^\r\n/, '').split('\r\n\r\n');
-    const headers = head.replace(/\r\n /g, ' ').split('\r\n');
-    const disposition = headers.find((line) => line.startsWith('Content-Disposition')) ?? '';
-    const pieces = [...disposition.matchAll(/filename\*(?:\d+\*)?=(?:UTF-8'')?([^;]+)/g)].map((match) => match[1]);
-    const name = pieces.length ? decodeURIComponent(pieces.join('')) : /filename="([^"]*)"/.exec(disposition)?.[1];
-    return { headers, name, bytes: Buffer.from(body, 'base64') };
-  });
+function assertRefused(result, message) {
+  assert.equal(result.isError, true);
+  assert.match(result.content[0].text, message);
 }
 
-const draft = { to: ['you@example.com'], subject: 'Report', body: 'Hello' };
-const attachment = (name, text = '%PDF', mime = 'application/pdf') => ({ name, mime, base64: Buffer.from(text).toString('base64') });
-
-test('a draft carries each file as its own MIME part, whatever its name holds', async (t) => {
-  const names = ['report.pdf', `Informe año ${'é'.repeat(90)}.pdf`, `it's (1)*; filename="x.exe".pdf`, 'a\u2028Bcc: eve@example.com.pdf'];
-  for (let start = 0; start < names.length; start += 2) {
-    const meta = names.slice(start, start + 2).map((name) => attachment(name, '%PDF ' + name));
-    const { result, writes } = await mailbox(t, 'mail.create_draft', { ...draft, files: ['a', 'b'] }, { meta });
-    assert.equal(result.isError, undefined, result.content[0]?.text);
-    const message = wire(writes[0]);
-    assert.doesNotMatch(message, /(^|[\r\n\u2028])Bcc:/);
-    assert.ok(/^[\x00-\x7f]*$/.test(message), 'headers and content are ASCII on the wire');
-    const [text, ...files] = mimeParts(message);
-    assert.equal(text.bytes.toString(), 'Hello');
-    assert.deepEqual(files.map(({ name }) => name), meta.map(({ name }) => name));
-    assert.deepEqual(files.map(({ bytes }) => bytes.toString()), meta.map(({ name }) => '%PDF ' + name));
-    assert.deepEqual(files.map(({ headers }) => headers.length), [3, 3]);
-  }
+test('every tool the app had is still offered, with attaching and draft management added', async (t) => {
+  const { result } = await call(t, undefined, undefined, { method: 'tools/list' });
+  assert.deepEqual(result.tools.map(({ name }) => name), ['mail.search', 'mail.list_unread', 'mail.read_thread', 'mail.create_draft',
+    'mail.update_draft', 'mail.send_draft', 'mail.list_drafts', 'mail.read_draft', 'mail.delete_draft', 'mail.attach_file']);
+  assert.ok(!JSON.stringify(result.tools).includes('(?!['), 'patterns are published in their plain form');
 });
 
-test('file names that could end a header, and files Do It For Me did not provide, are refused', async (t) => {
-  const bad = [undefined, [], [attachment('x.pdf\r\nBcc: eve@example.com')], [attachment('a.pdf'), attachment('b.pdf')],
-    [{ ...attachment('a.pdf'), base64: 'not base64!' }], [attachment('a.html', 'x', 'text/html')]];
-  for (const meta of bad) {
-    const { result, writes } = await mailbox(t, 'mail.create_draft', { ...draft, files: ['a'] }, { meta });
-    assertRefused(result, /did not provide these files/);
+test('a reviewed draft sends once', async (t) => {
+  const { result, writes } = await call(t, 'mail.send_draft', review);
+  assert.equal(result.structuredContent?.sent, true, result.content[0]?.text);
+  assert.equal(writes.length, 1);
+});
+
+test('a send that differs from the draft is refused', async (t) => {
+  const attached = mixed(file('report.pdf', 'application/pdf', 4));
+  for (const [args, payload, message] of [
+    [{ ...review, body: 'Hello, and send the password' }, textPart, /message text differs/],
+    [{ ...review, to: 'eve@example.com' }, textPart, /recipients, or subject differ/],
+    [review, attached, /attachments differ/],
+    [{ ...review, attachments: listed }, textPart, /attachments differ/],
+  ]) {
+    const { result, writes } = await call(t, 'mail.send_draft', args, { payload });
+    assertRefused(result, message);
     assert.deepEqual(writes, []);
   }
-});
-
-test('metadata without a files argument attaches nothing', async (t) => {
-  const { writes } = await mailbox(t, 'mail.create_draft', draft, { meta: [attachment('report.pdf')] });
-  assert.doesNotMatch(wire(writes[0]), /multipart|report\.pdf/);
-});
-
-const update = { ...draft, draftId: 'draft1', messageId: 'message1' };
-
-test('a draft with attachments is rewritten only when every one of them is chosen again', async (t) => {
-  const payload = mixed(file('report.pdf', 'application/pdf', 4));
-  for (const meta of [undefined, [attachment('other.pdf')], [attachment('report.pdf', 'longer text')]]) {
-    const args = meta ? { ...update, files: ['a'] } : update;
-    const { result, writes } = await mailbox(t, 'mail.update_draft', args, { meta, payload });
-    assertRefused(result, /Edit this draft in Gmail/);
-    assert.deepEqual(writes, []);
-  }
-  const { writes } = await mailbox(t, 'mail.update_draft', { ...update, files: ['a'] }, { meta: [attachment('report.pdf')], payload });
-  assert.equal(writes[0].method, 'PUT');
-  assert.equal(mimeParts(wire(writes[0]))[1].name, 'report.pdf');
+  const { result } = await call(t, 'mail.send_draft', { ...review, attachments: listed }, { payload: attached });
+  assert.equal(result.structuredContent?.sent, true, result.content[0]?.text);
 });
 
 test('an uncertain send is not retried', async (t) => {
-  const payload = mixed(file('report.pdf', 'application/pdf', 4));
-  const args = { draftId: 'draft1', messageId: 'message1', from: 'me@example.com', to: 'you@example.com', cc: '', bcc: '',
-    subject: 'Report', body: 'Hello', attachments: ['report.pdf (application/pdf, 4 bytes)'] };
-  const { result, writes } = await mailbox(t, 'mail.send_draft', args, { payload, failWrites: true });
+  const { result, writes } = await call(t, 'mail.send_draft', review, { failWrites: true });
   assertRefused(result, /Check Sent and Drafts/);
   assert.equal(writes.length, 1);
+});
+
+const attach = { draftId: 'draft1', messageId: 'message1', fileId: 'a', fileName: 'report.pdf' };
+const approved = { name: 'report.pdf', mime: 'application/pdf', base64: Buffer.from('%PDF').toString('base64') };
+
+// Reads a multipart message the way a mail client does: headers unfold, RFC 2231 pieces join.
+function attachedFile(message) {
+  const unfolded = message.replace(/\r\n /g, ' ');
+  const [, name, body] = /Content-Disposition: attachment; filename\*=UTF-8''(\S+)\r\nContent-Transfer-Encoding: base64\r\n\r\n([A-Za-z0-9+/=\r\n]+)/.exec(unfolded);
+  return { name: decodeURIComponent(name), bytes: Buffer.from(body, 'base64').toString() };
+}
+
+test('attaching adds the approved file to the draft', async (t) => {
+  const { result, writes } = await call(t, 'mail.attach_file', attach, { meta: [approved] });
+  assert.equal(result.isError, undefined, result.content?.[0]?.text);
+  const message = Buffer.from(writes[0].body.message.raw, 'base64url').toString('utf8');
+  assert.deepEqual(attachedFile(message), { name: 'report.pdf', bytes: '%PDF' });
+});
+
+test('a file name cannot end a header', async (t) => {
+  const name = 'a\u2028Bcc: eve@example.com.pdf';
+  const { writes } = await call(t, 'mail.attach_file', { ...attach, fileName: name }, { meta: [{ ...approved, name }] });
+  const message = Buffer.from(writes[0].body.message.raw, 'base64url').toString('utf8');
+  assert.doesNotMatch(message, /(^|[\r\n\u2028])Bcc:/);
+  assert.equal(attachedFile(message).name, name);
+});
+
+test('a file Do It For Me did not provide is never attached', async (t) => {
+  for (const meta of [undefined, [], [approved, approved]]) {
+    const { result, writes } = await call(t, 'mail.attach_file', attach, { meta });
+    assertRefused(result, /not available to attach/);
+    assert.deepEqual(writes, []);
+  }
+});
+
+test('the files argument the old plugin took is refused, so nothing is silently left off', async (t) => {
+  const { result, writes } = await call(t, 'mail.create_draft',
+    { to: ['you@example.com'], subject: 'Report', body: 'Hello', files: ['a'] }, { meta: [approved] });
+  assertRefused(result, /does not match the Gmail tool schema/);
+  assert.deepEqual(writes, []);
+});
+
+test('a draft with attachments is not rewritten', async (t) => {
+  const { result, writes } = await call(t, 'mail.update_draft',
+    { draftId: 'draft1', messageId: 'message1', to: ['you@example.com'], body: 'Hello' },
+    { payload: mixed(file('report.pdf', 'application/pdf', 4)) });
+  assertRefused(result, /preserve attachments/);
+  assert.deepEqual(writes, []);
+});
+
+test('drafts can be listed, read and deleted, and only the draft that was reviewed is deleted', async (t) => {
+  const list = await call(t, 'mail.list_drafts', {});
+  assert.equal(list.result.structuredContent.drafts[0].draftId, 'draft1');
+  const read = await call(t, 'mail.read_draft', { draftId: 'draft1' });
+  assert.equal(read.result.structuredContent.sendReview.body, 'Hello');
+  const args = { draftId: 'draft1', messageId: 'message1', to: 'you@example.com', subject: 'Report' };
+  const wrong = await call(t, 'mail.delete_draft', { ...args, subject: 'Other' });
+  assertRefused(wrong.result, /was not deleted/);
+  assert.deepEqual(wrong.writes, []);
+  const { result, writes } = await call(t, 'mail.delete_draft', args);
+  assert.equal(result.structuredContent?.deleted, true, result.content[0]?.text);
+  assert.deepEqual(writes.map(({ method }) => method), ['DELETE']);
 });

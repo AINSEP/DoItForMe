@@ -62,10 +62,6 @@
       "jini": "JINI GAP: @jini-ai/agent-plugins/email uses a \"uidValidity:uid\" text cursor; the app saves numeric cursors"
     },
     {
-      "path": "plugins/agent/gmail",
-      "jini": "JINI GAP: @jini-ai/agent-plugins/gmail create and update draft take no files and cannot rewrite a draft that has attachments"
-    },
-    {
       "path": "plugins/agent/google-calendar",
       "jini": "JINI GAP: Jini has no Google Calendar server with these calendar.* tool names and the OAuth proxy"
     },
