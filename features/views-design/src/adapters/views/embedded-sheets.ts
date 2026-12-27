@@ -185,9 +185,16 @@ function checkWorkbookSize(workbook: WorkbookContent['workbook']) {
 
 // Merges are written into the grid data by Jini, so no asynchronous engine merge has to be awaited.
 
-// Jini copies the content before every edit, so a large workbook briefly exists twice during an edit.
+/** A revision parsed for this edit alone needs no second copy of a large workbook. */
+function workbookEditInput(content: WorkbookContent, patch: SheetPatch, owned: boolean) {
+  // Jini replaces cell arrays for these edits, so keep the original arrays for the hidden-data check.
+  const inPlace = owned && ['sheet.edit', 'sheet.set_range', 'sheet.add_rows'].includes(patch.op);
+  const previous = inPlace ? { ...content, workbook: { ...content.workbook,
+    worksheets: content.workbook.worksheets.map((tab) => ({ ...tab })) } } : content;
+  return { inPlace, previous };
+}
 
-export async function patchWorkbook(content: WorkbookContent, patch: SheetPatch, calculate = calculateWorkbook, imported: readonly string[] = []) {
+export async function patchWorkbook(content: WorkbookContent, patch: SheetPatch, calculate = calculateWorkbook, imported: readonly string[] = [], owned = false) {
   checkProtection(content, patch);
   if (patch.op === 'sheet.manage_sheet') checkTabManagement(content, patch, imported);
   if (patch.op === 'sheet.format') patch = boundedFormat(content, patch, imported);
@@ -196,17 +203,19 @@ export async function patchWorkbook(content: WorkbookContent, patch: SheetPatch,
   checkEmptyStringWrites(content, patch);
   // Refuses a grid from the screen with too many tabs, over-long names or over-long cell text.
   if (patch.op === 'sheet.capture') captureWorkbook(patch.grid, content.workbook.format);
+  const { inPlace, previous } = workbookEditInput(content, patch, owned);
   const next = await patchJiniWorkbook(content, patch, {
+    inPlace,
     allowBrokenReferences: deletion !== undefined,
     calculate: (workbook) => {
       checkWorkbookSize(workbook);
-      assertNothingNewlyHidden(content.workbook, workbook);
+      assertNothingNewlyHidden(previous.workbook, workbook);
       return calculate(workbook);
     },
   });
-  assertNothingNewlyHidden(content.workbook, next.workbook);
+  assertNothingNewlyHidden(previous.workbook, next.workbook);
   checkWorkbookSize(next.workbook);
-  finalizeGrid(content, next, patch, deletion);
+  finalizeGrid(previous, next, patch, deletion);
   return next;
 }
 

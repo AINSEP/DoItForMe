@@ -217,7 +217,7 @@
   {
     "file": "features/views-design/src/adapters/views/embedded-sheets.ts",
     "from": "changes `next` itself: content parsed for this edit alone needs no second copy of a large workbook.",
-    "to": "jini copies the content before every edit, so a large workbook briefly exists twice during an edit."
+    "to": "a revision parsed for this edit alone needs no second copy of a large workbook."
   },
   {
     "file": "features/library-media/src/tools/scan-save.ts",

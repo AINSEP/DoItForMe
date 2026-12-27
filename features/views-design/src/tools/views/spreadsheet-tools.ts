@@ -117,14 +117,18 @@ function jiniCommand(jini: Jini, id: string) {
     inputSchema.properties.action = z.toJSONSchema(sheetManageAction);
     delete inputSchema.properties.color;
     description = description.replace('Rename, reorder, copy, hide, show or color', 'Rename or reorder')
-      .replace('Renaming a tab, moving it, duplicating it, hiding or showing it, or setting its color.', 'Renaming or moving a tab.');
+      .replace('Renaming a tab, moving it, duplicating it, hiding or showing it, or setting its color.', 'Renaming or moving a tab.')
+      .replace(/action \("rename".*?plus optional/u, 'action ("rename" or "move"), name for rename, position (0 is first) for move, plus optional');
   }
   if (id === 'sheet.format') {
     delete inputSchema.properties.borders;
     delete inputSchema.properties.clearFormatting;
     delete inputSchema.properties.copyFrom;
     delete inputSchema.properties.freeze;
-    description = description.replace('hide or freeze', 'or hide')
+    description = description.replace('border, ', '').replace('hide or freeze', 'or hide')
+      .replace(', adding or removing cell borders', '')
+      .replace(/, borders \(sides: [^)]+\)/u, '')
+      .replace(/, clearFormatting \([^)]+\), copyFrom \([^)]+\)/u, '')
       .replace(', or freezing panes', '')
       .replace(', freeze (rows and columns to keep in view, 0 and 0 to unfreeze)', '')
       .replace(', freeze panes', '')
@@ -161,6 +165,7 @@ function deletionCommand(ports: Ports, jini: Jini, id: keyof typeof deletions) {
   };
   const description = descriptor.description!
     .replace('formulas, charts,', 'formulas,')
+    .replace(', a remaining formula uses only deleted cells', '')
     .replace(/ A chart that plots [^.]+\. Asks for approval first\./u, ' Refuses to move or remove chart data. Asks for approval first.');
   return command({
     id, description, input, example: examples[id] as z.input<typeof input>, output: jsonOutput, inverse: recordedInverse,
@@ -176,7 +181,7 @@ function deletionCommand(ports: Ports, jini: Jini, id: keyof typeof deletions) {
       const name = selected.node ?? ports.editors.officeItem(selected.id).title;
       const { summary, facts } = await describe(data, caller);
       const detail = id === 'sheet.delete_sheet' ? summary
-        : `${id === 'sheet.delete_rows' ? 'Rows below the selection shift up' : 'Columns after the selection shift left'}. If this would move or remove chart data, the edit is refused.`;
+        : `${id === 'sheet.delete_rows' ? 'Rows below the selection shift up' : 'Columns after the selection shift left'}. Formulas that refer only to deleted cells will show #REF!. If this would move or remove chart data, the edit is refused.`;
       return { title, confirmLabel: 'Delete', detail,
         rows: [{ label: 'Workbook', value: name }, ...(facts ?? []).map(({ label, value }) => ({ label, value: String(value) }))] };
     },

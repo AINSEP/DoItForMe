@@ -383,7 +383,8 @@ async function patchSpreadsheet(ports: Sources, block: Block, content: WorkbookC
   if (patch.op === 'sheet.recalc') return recalculateInWorker(content);
   const bytes = needsOriginalLayout(patch) ? await originalWorkbook(ports, block.reference) : undefined;
   const imported = bytes ? await createNodeSheetCodec({}).open({ format: 'xlsx', bytes }) : [];
-  return patchWorkbook(content, patch, undefined, imported.map(({ name }) => name));
+  // The store parses a private copy for this edit and retains the old JSON for undo.
+  return patchWorkbook(content, patch, undefined, imported.map(({ name }) => name), true);
 }
 
 function patchContent(ports: Sources, block: Block, content: EmbeddedContent, patch: ContentPatch, selection?: EditorSelection) {
