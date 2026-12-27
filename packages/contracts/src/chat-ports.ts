@@ -132,6 +132,8 @@ export interface PhoneExecutionPort {
   };
 }
 
+/** Internal continuation for a command already represented in chat by its public call. */
+export const commandDispatchId = 'difm_command_dispatch';
 export const commandToolIds = ['search_tools', 'describe_tool', 'execute_delegated_tool', 'execute_readonly_delegated_tool'] as const;
 
 /** Only streams and events bypass the command catalog. */
