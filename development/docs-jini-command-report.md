@@ -15,3 +15,25 @@ Approval policy is unchanged. The tested document commands keep their existing a
 Jini check: `@jini-ai/office/docs` supplied `readFormatting`, `createDocCommands().undo` and the existing `patchDocument` binding. The current `registerDocImageCommand` and section-edit behavior require the upstream changes described above.
 
 The pull request remains a draft. GitHub CI may fail until the replacement exports and patch behavior are available in a published Jini release.
+
+## Cloud verification
+
+Jini Office and its build prerequisites built successfully. Only Office was packed. Pre-push Oxlint, tsrs and changed-file guards passed. The 32 focused tests passed, covering the Spanish rewrite, image checks and top placement, checklists, live undo and suggestion review. A command-level read probe confirmed both the document response limits and the optional section formatting with picture descriptions.
+
+| PR workflow step | Result |
+| --- | --- |
+| Checkout, all three jobs | Passed locally. Full app checkout from the verified PR base. |
+| Node setup, all three jobs | Passed with Node 24.22.3. |
+| Install headless system dependencies | Failed. The Cloud guest has no privileged apt access. |
+| Enable pinned pnpm and find the store | The Corepack shim failed because the runtime directory denies writing the symlink. The published pnpm 10.33.2 archive ran and reported its store. |
+| Cache dependencies | GitHub-hosted action. Skipped while the PR is a draft. |
+| Frozen workspace install | Passed. The local Jini tarball was applied to the dependency tree afterward. |
+| Run gates | Passed after fixing the portable declaration type and routing the undo refusal through the app's shared error formatter. |
+| Run guard fixtures | Passed. |
+| Install pinned Playwright Chromium, both jobs | Failed in both runs. The Cloud network returned HTTP 403 for the download. |
+| Install FFmpeg | Failed because sudo is unavailable. An existing FFmpeg installation was usable. |
+| Run the full test suite | Failed with 1,986 passes and 15 missing-Chromium failures. Ten passed on retry with the existing system Chromium. Five tests call Playwright's default browser directly and remain unverified. |
+| Run tool coverage | The first attempt failed because Xvfb was absent. The retry with workspace Xvfb and system Chromium is running. |
+| Upload tool coverage diagnostics | GitHub-hosted action. Skipped while the PR is a draft. |
+
+Coverage, package smoke and the manually dispatched task workflow have no PR trigger.
