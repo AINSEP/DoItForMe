@@ -46,10 +46,6 @@
       "jini": "@jini-ai/agent-plugins/slack; 0.7.55 reports the error class of an uncertain send; not yet compared or swapped"
     },
     {
-      "path": "plugins/agent/whatsapp",
-      "jini": "@jini-ai/agent-plugins/whatsapp; 0.7.55 reports the error class of an uncertain send; not yet compared or swapped"
-    },
-    {
       "path": "plugins/agent/signal",
       "jini": "@jini-ai/agent-plugins/signal; 0.7.55 reports the error class of an uncertain send; not yet compared or swapped"
     },

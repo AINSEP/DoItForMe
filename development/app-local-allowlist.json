@@ -265,11 +265,6 @@
     "jiniGap": ""
   },
   {
-    "path": "plugins/agent/whatsapp/rpc.mjs",
-    "reason": "pre-12-19, queued for Jini (see audit)",
-    "jiniGap": ""
-  },
-  {
     "path": "plugins/agent/workspace-starter",
     "reason": "pre-12-19, queued for Jini (see audit)",
     "jiniGap": ""
