@@ -38,13 +38,13 @@ Same three tables and same schema, no data move. `apps/desktop/src/main/pdf-sign
 - The unused signing-store contract helpers in `features/documents/src/testing/persistence.ts`.
 
 ## Results
-Run locally on the merged tree with Node 24 (a draft gets no GitHub CI).
+Run locally with Node 24 on the tree merged with `main` at c81fd35d (a draft gets no GitHub CI).
 
 | CI step | Result |
 |---|---|
 | `pnpm run gates` | exit 0 |
 | `pnpm run guards:fixtures` | exit 0 |
-| `pnpm test` | exit 0: 1,824 of 1,824 (17 + 846 + 961), none skipped |
+| `pnpm test` | exit 0: 1,819 of 1,819 (17 + 835 + 967), none skipped |
 | `pnpm run tool-coverage` | exit 0: 562 of 562 executable commands covered |
 | Package smoke: unpacked build, packaged dependency check, boot | exit 0 |
 | `pnpm run coverage` (manual workflow) | exit 0 |
