@@ -10,3 +10,20 @@ Compared the checkout with origin/main at `119c48b3` and checked both Jini capab
 JINI GAP: expose formatting and media in bounded document reads, preserve unrequested blocks within section edits, and support main's live undo and image-placement contracts.
 
 Jini check: `@jini-ai/office/docs` (`createDocCommands`, `registerDocImageCommand`, `readDocument` and `patchDocument`). The migration is deferred while these gaps are open.
+
+## Verification
+
+| PR workflow step | Result |
+| --- | --- |
+| Checkout and Node setup | Passed with a full checkout and Node 24. |
+| Headless system packages | Failed because the runner has no privileged apt access. Extracted Debian Xvfb in the workspace for tool coverage. |
+| Corepack and pnpm store | Corepack shim setup failed. The pinned pnpm 10.33.2 archive ran and reported its store. |
+| Frozen workspace install | Passed. |
+| Workflow guard, React hook baseline and guard fixtures | Passed. |
+| Gates | Passed on an isolated retry after the first build collided with the tool coverage build. |
+| Pinned Chromium install, both jobs | Failed with HTTP 403. |
+| FFmpeg install | Failed because sudo is unavailable. The runner already had FFmpeg 7.1.5. |
+| Full test suite | 1,978 passed and 14 failed at browser launch. Nine of those passed when retried with system Chromium. The other five require the pinned executable. |
+| Focused document regression and pre-push check | Passed. |
+| Tool coverage | Passed from the completed web build using system Chromium and workspace Xvfb after a setup timeout on the first attempt. All 562 executable tools were covered. |
+| Tool coverage diagnostics | JSON diagnostics produced locally. Actions artifact upload and cache are GitHub-only steps. |
