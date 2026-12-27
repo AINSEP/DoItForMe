@@ -188,7 +188,7 @@ test('Sheet edits bind the saved revision and undo restores the native grid',
     assert.ok(tab.cellData[0][0].s);
     for (const [dimension, lines] of [['rows', '2:2'], ['columns', 'B:B']]) {
       const pending = edit('sheet.delete_' + dimension, { sheet: 'Sheet1', [dimension]: lines });
-      await turn.approve(['Delete ' + dimension + '?', 'Grid edits', 'Sheet1']);
+      await turn.approve(['Delete ' + dimension + '?', 'Grid edits', 'Sheet1', 'If this would move or remove chart data, the edit is refused.']);
       await pending;
       assert.ok(editor(id).content.workbook.worksheets[0].cells.every(({ value }) => value !== 5));
       await edit('sheet.undo', {});

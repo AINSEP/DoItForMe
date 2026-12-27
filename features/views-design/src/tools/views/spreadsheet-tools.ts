@@ -167,7 +167,9 @@ function deletionCommand(ports: Ports, jini: Jini, id: keyof typeof deletions) {
       const { selected } = await locate(data, caller);
       const name = selected.node ?? ports.editors.officeItem(selected.id).title;
       const { summary, facts } = await describe(data, caller);
-      return { title, confirmLabel: 'Delete', detail: summary,
+      const detail = id === 'sheet.delete_sheet' ? summary
+        : `${id === 'sheet.delete_rows' ? 'Rows below the selection shift up' : 'Columns after the selection shift left'}. If this would move or remove chart data, the edit is refused.`;
+      return { title, confirmLabel: 'Delete', detail,
         rows: [{ label: 'Workbook', value: name }, ...(facts ?? []).map(({ label, value }) => ({ label, value: String(value) }))] };
     },
     apply: (data, caller) => jini.run(id, data, caller),

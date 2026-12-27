@@ -152,3 +152,55 @@ test('out-of-bounds writes are refused before recalculation', async (t) => {
 test('freeze is refused while exported workbooks cannot save it', async () => {
   await assert.rejects(patch(initial, 'sheet.format', { range: 'A1', freeze: { rows: 1, columns: 0 } }), /XLSX export/u);
 });
+
+
+test('Jini mutations are refused when the saved grid has sheet or range protection', async () => {
+  const before = await patch(initial, 'sheet.format', { range: 'A1', style: { bold: true } });
+  for (const name of ['SHEET_WORKSHEET_PROTECTION_PLUGIN', 'SHEET_RANGE_PROTECTION_PLUGIN']) {
+    const grid = JSON.parse(before.workbook.grid!);
+    grid.resources = [{ name, data: JSON.stringify({ [grid.sheetOrder[1]]: [{ permissionId: 'locked' }] }) }];
+    const content = { ...before, workbook: { ...before.workbook, grid: JSON.stringify(grid) } };
+    await assert.rejects(patch(content, 'sheet.delete_rows', { rows: '1:1' }), /protected/u);
+    await assert.rejects(patch(content, 'sheet.format', { range: 'A1:B1', merge: true }), /protected/u);
+    await assert.rejects(patch(content, 'sheet.format', { range: 'A1', columnWidth: 100 }), /protected/u);
+    await assert.rejects(patch(content, 'sheet.set_range', { range: 'A1', values: [[1]] }), /protected/u);
+  }
+});
+
+test('a tab rename refuses external references before Jini can rewrite them', async () => {
+  const content: WorkbookContent = { ...initial, workbook: { ...initial.workbook, worksheets: [
+    { name: 'Other', rows: 1, columns: 1, cells: [{ row: 0, column: 0, value: null, formula: '=[Book.xlsx]Budget!A1' }] },
+    blank('Budget'),
+  ] } };
+  await assert.rejects(patch(content, 'sheet.manage_sheet', { action: 'rename', name: 'Forecast' }), /external sheet references/u);
+  assert.equal(content.workbook.worksheets[0]?.cells[0]?.formula, '=[Book.xlsx]Budget!A1');
+});
+
+test('deletions save the reduced axis and cap the other axis at the editor limit', async () => {
+  const before = await patch(initial, 'sheet.set_range', { range: 'IV2', values: [[1]] });
+  const rows = await patch(before, 'sheet.delete_rows', { rows: '1:1' });
+  const columns = await patch(rows, 'sheet.delete_columns', { columns: 'A:B' });
+  for (const [content, width] of [[rows, 256], [columns, 254]] as const) {
+    const grid = JSON.parse(content.workbook.grid!);
+    const { rowCount, columnCount } = grid.sheets[grid.sheetOrder[1]];
+    assert.deepEqual([rowCount, columnCount], [59, width]);
+  }
+  assert.deepEqual(readRange(columns, 'Budget', 'IT1').values, [[1]]);
+});
+
+test('adding a tab leaves an omitted oversized grid unmaterialized', async () => {
+  const cells = Array.from({ length: 250 }, (_, row) => ({ row, column: 0, value: 'x'.repeat(25_000) }));
+  const content: WorkbookContent = { ...initial, workbook: { format: 'xlsx', worksheets: [
+    { name: 'Large', rows: cells.length, columns: 1, cells },
+  ] } };
+  const next = await patchWorkbook(content, { op: 'sheet.add_sheet', name: 'Empty' });
+  assert.equal(next.workbook.grid, undefined);
+  assert.deepEqual(next.workbook.worksheets, [content.workbook.worksheets[0], blank('Empty')]);
+});
+
+test('layout changes stay inside the current grid and require actual style settings', async () => {
+  const changes = [{ range: 'Z1:AA1', merge: true }, { range: 'A61', style: { bold: true } },
+    { range: 'AA1', columnWidth: 100 }, { range: 'A61', rowHeight: 40 }];
+  for (const change of changes) await assert.rejects(patch(initial, 'sheet.format', change), /outside the workbook/u);
+  await assert.rejects(patch(initial, 'sheet.format', { range: 'A1', style: {} }), /font setting/u);
+});

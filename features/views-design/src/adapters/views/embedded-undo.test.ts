@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { it, type TestContext } from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
+import { embeddedCommand } from '@difm/contracts';
 import { bindEmbeddedEditors } from './embedded.ts';
 
 function store(test: TestContext, component: 'Document' | 'Spreadsheet') {
@@ -108,4 +109,15 @@ it('appending to a 10,000-row sheet preserves earlier data and can be undone', a
   const undone = await editors.execute({ address, revision: appended.revision, patch: { op: 'undo' } });
   assert.ok(undone.kind === 'Spreadsheet');
   assert.deepEqual(undone.workbook, before.workbook);
+});
+
+
+it('native editor patches cannot delete a worksheet', async (test) => {
+  const editors = store(test, 'Spreadsheet')();
+  const before = await editors.execute({ address, revision: 1, patch: { op: 'sheet.add_sheet', name: 'Archive' } });
+  const input = { ...address, type: 'editorPatch', revision: before.revision,
+    patch: { op: 'sheet.manage_sheet', action: 'delete', sheet: 'Archive' } } as const;
+  assert.equal(embeddedCommand.safeParse(input).success, false);
+  await assert.rejects(editors.request(input), /approved worksheet deletion/u);
+  assert.deepEqual((await editors.open(address)).snapshot, before);
 });

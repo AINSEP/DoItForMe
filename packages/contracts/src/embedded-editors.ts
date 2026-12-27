@@ -73,7 +73,8 @@ export const editorExportInput = editorAddress.extend({
 
 export const embeddedCommand = z.discriminatedUnion('type', [
   editorAddress.extend({ type: z.literal('editorOpen') }),
-  editorAddress.extend({ type: z.literal('editorPatch'), revision: editorRevision, patch: embeddedPatch }),
+  editorAddress.extend({ type: z.literal('editorPatch'), revision: editorRevision, patch: embeddedPatch.refine((patch) => patch.op !== 'sheet.manage_sheet' || patch.action !== 'delete',
+    { message: 'Use the approved worksheet deletion command.' }) }),
   editorAddress.extend({ type: z.literal('editorSelection'), revision: editorRevision, selection: docSelection.nullable() }),
   editorExportInput.extend({ type: z.literal('editorExport') }),
 ]);

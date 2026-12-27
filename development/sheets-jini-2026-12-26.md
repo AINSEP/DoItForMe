@@ -78,3 +78,29 @@ Compared the branch with `origin/main` at `35f59a63` and checked the Jini export
 - JINI GAP: `patchWorkbook` needs an owned-input or no-clone option to restore the in-place large-append guarantee. The undo regression checks data and dimensions across the large append.
 
 Local checks on Node 24.22.3 with pnpm 10.33.2 passed the workflow guard, React hook check, guard fixtures, quick checks, 23 native spreadsheet tests, five editor undo tests, and direct checks of the advertised tool schemas. The browser download was blocked with HTTP 403. The browser steps use the environment’s installed Chromium for local verification. PR #371 records the complete workflow step results.
+
+## Final review fixes
+
+Compared the draft branch with main at `35f59a63`. Main was already in the branch. Checked Jini's capability index and capability table, then checked the Office 0.7.57 exports and the implementations used by the app.
+
+| Finding | Main and final branch behavior |
+| --- | --- |
+| Protected grids | Main used the native engine for deletion, merge, style and resize. The app now refuses direct Jini mutations when the saved grid carries protection rules or points. The guard is workbook-wide because some edits can rewrite formulas on other tabs. |
+| Approval for deleting tabs | Main's editor-patch schema had no tab deletion operation. The native schema and request handler now reject direct tab deletion. The assistant's revision-bound delete command goes through the approval card. |
+| Deletion approval text | Main refused to move or remove chart data. The row and column cards now describe that refusal. |
+| External sheet references | Main's assistant sheet commands did not rename tabs. Office 0.7.57 can rewrite an unquoted external reference during tab rename, so the app refuses rename in workbooks with external references. |
+| Deleted dimensions | Main's native delete reduced the selected axis. The wrapper saves the reduced dimension, preserves the other dimension and caps both at the editor limits. |
+| Adding an empty tab | Main added to the worksheet list without creating a grid. When the grid was omitted, the app now keeps it omitted. When a grid is present, it reserves an ID without restoring the grid. |
+| Incomplete imported layout | Main's XLSX export only cleared original layout for a complete saved layout. The new Jini format commands refuse unmerge and unhide for an imported tab with an incomplete layout. The existing native editor and its capture workflow are outside this command guard. |
+| Format bounds and empty style | Main bounded native merge, font and resize operations and required a font setting. The app checks those bounds and rejects a blank style before Jini patches the grid. |
+| Imported tabs | Main's export matches original tabs by name and retains their source order. The app refuses Jini rename and move for tabs matched to the original XLSX. |
+
+Jini check: `@jini-ai/office/spreadsheets` `patchWorkbook` and `@jini-ai/office/spreadsheets/tools` `registerSpreadsheetTools`.
+
+- JINI GAP: `patchWorkbook` needs a permission preflight hook for the cells, axes and worksheets it will mutate.
+- JINI GAP: `patchWorkbook` tab rename needs formula reference handling that preserves all external workbook qualifiers and tab names.
+- JINI GAP: `@jini-ai/office/spreadsheets/xlsx` needs original worksheet identity binding and saved tab order on export, and support for explicit merge removals and hidden-state clears on incomplete imported layouts. The upstream index lists `convertSavedGrid`, which Office 0.7.57 does not export.
+- Still open: deletion refuses when a surviving formula refers only to the deleted span. Main wrote `#REF!`. `patchWorkbook` needs an option to keep the edit and emit `#REF!`.
+- Still open: `patchWorkbook` copies the workbook on every edit. An owned-input or no-clone entry point is needed.
+
+The focused native spreadsheet regression run passed 25 tests. The workflow guard, React hook comparison and guard fixtures passed. The pinned pnpm frozen install succeeded. The workflow's apt steps require privileges unavailable here, and downloading the pinned browser returned HTTP 403. The PR records the rest of the workflow results.

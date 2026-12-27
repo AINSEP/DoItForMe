@@ -182,3 +182,30 @@ test('leading zeros imported from a workbook stay text, also when that cell is t
   const typed = await textOnScreen(imported, (native) => { native.getRange(1, 0).setValue('008'); });
   assert.equal(typed.shown[1], '008');
 });
+
+
+test('incomplete imported layouts refuse unmerge and unhide before saving', async () => {
+  const { content } = await importedFile();
+  const grid = JSON.parse(content.workbook.grid!);
+  delete grid.custom.difmLayout;
+  const incomplete = { ...content, workbook: { ...content.workbook, grid: JSON.stringify(grid) } };
+  for (const fields of [{ merge: false }, { hideRows: false }, { hideColumns: false }]) {
+    const patch = { op: 'sheet.format', range: 'A2:B2', ...fields } as const;
+    await assert.rejects(patchWorkbook(incomplete, patch, undefined, ['Budget']), /incomplete imported layout/u);
+    await patchWorkbook(content, patch, undefined, ['Budget']);
+  }
+});
+
+test('imported tabs keep the source name and order needed to replay XLSX formatting', async () => {
+  const { content, bytes } = await importedFile();
+  const imported = ['Budget'];
+  await assert.rejects(patchWorkbook(content, { op: 'sheet.manage_sheet', action: 'rename', name: 'Renamed' },
+    undefined, imported), /imported worksheet/u);
+  await assert.rejects(patchWorkbook(content, { op: 'sheet.manage_sheet', action: 'move', position: 1 },
+    undefined, imported), /imported worksheet/u);
+  const added = await patchWorkbook(content, { op: 'sheet.add_sheet', name: 'Local' });
+  const renamed = await patchWorkbook(added, { op: 'sheet.manage_sheet', action: 'rename', sheet: 'Local', name: 'New' },
+    undefined, imported);
+  assert.deepEqual(renamed.workbook.worksheets.map(({ name }) => name), ['Budget', 'New']);
+  assert.equal((await exported(renamed, bytes)).getCell('A2').font.bold, true);
+});

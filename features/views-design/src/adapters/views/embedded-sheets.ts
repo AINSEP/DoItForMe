@@ -26,38 +26,116 @@ function editorBounds(range: string) {
   return area;
 }
 
-function boundedFormat(content: WorkbookContent, patch: Extract<SheetPatch, { op: 'sheet.format' }>) {
-  if (patch.freeze !== undefined) throw new Error('Freezing panes is unavailable because XLSX export cannot save them.');
-  const tab = worksheet(content, patch.sheet);
-  const columns = /^([a-z]+):([a-z]+)$/iu.exec(patch.range);
-  const rows = /^([1-9][0-9]*):([1-9][0-9]*)$/u.exec(patch.range);
-  // Only expand whole axes when we need to replace Jini's padding with the editor boundary.
-  const width = Math.max(26, tab.columns + 6);
-  const range = columns ? `${columns[1]}1:${columns[2]}${Math.min(sheetLimits.rows, Math.max(60, tab.rows + 20))}`
-    : rows && width > sheetLimits.columns ? `A${rows[1]}:IV${rows[2]}` : patch.range;
-  const shorthand = rows && range === patch.range;
-  const area = editorBounds(shorthand ? `A${rows[1]}:A${rows[2]}` : range);
-  if (area.size * (shorthand ? width : 1) > sheetLimits.cells) throw new Error('Format up to 200,000 cells per edit.');
-  return { ...patch, range };
+type Grid = ReturnType<typeof restoreWorkbook>;
+
+function savedGrid(content: WorkbookContent): Grid {
+  return content.workbook.grid ? JSON.parse(content.workbook.grid) as Grid : {};
 }
 
-function checkDeletion(content: WorkbookContent, patch: Extract<SheetPatch, { op: 'sheet.delete_rows' | 'sheet.delete_columns' }>) {
+function nativeTab(grid: Grid, name: string) {
+  return Object.values(grid.sheets ?? {}).find((tab) => tab.name === name);
+}
+
+// These are the protection resource names written by the native editor.
+const protectionResources = ['SHEET_RANGE_PROTECTION_PLUGIN', 'SHEET_WORKSHEET_PROTECTION_PLUGIN', 'SHEET_WORKSHEET_PROTECTION_POINT_PLUGIN'];
+
+function checkProtection(content: WorkbookContent, patch: SheetPatch) {
+  if (patch.op === 'sheet.capture' || patch.op === 'sheet.add_chart' || patch.op === 'sheet.add_sheet' || patch.op === 'sheet.recalc') return;
+  const grid = content.workbook.grid;
+  if (!grid || (!grid.includes('"resources"') && !grid.includes('\\u'))) return;
+  if (savedGrid(content).resources?.some(({ name, data }) => protectionResources.includes(name)
+    && (typeof data !== 'string' || (data.trim() !== '' && data.trim() !== '{}' && data.trim() !== '[]')))) {
+    throw new Error('Spreadsheet commands cannot edit a workbook with protected sheets or ranges.');
+  }
+}
+
+type FormatPatch = Extract<SheetPatch, { op: 'sheet.format' }>;
+type DeletionPatch = Extract<SheetPatch, { op: 'sheet.delete_rows' | 'sheet.delete_columns' }>;
+
+function removesLayout({ merge, hideRows, hideColumns }: FormatPatch) {
+  return [merge, hideRows, hideColumns].includes(false);
+}
+
+export function needsOriginalLayout(patch: SheetPatch) {
+  return patch.op === 'sheet.manage_sheet' ? patch.action !== 'delete' : patch.op === 'sheet.format' && removesLayout(patch);
+}
+
+function checkTabManagement(content: WorkbookContent, patch: Extract<SheetPatch, { op: 'sheet.manage_sheet' }>, imported: readonly string[]) {
+  if (patch.action === 'delete') return;
+  if (imported.includes(worksheet(content, patch.sheet).name)) {
+    throw new Error('Renaming or moving an imported worksheet is unavailable because XLSX export cannot preserve it.');
+  }
+  if (patch.action === 'rename' && content.workbook.worksheets.some(({ cells }) =>
+    cells.some(({ formula }) => formula && /\[[^\]]+\][^!]*!/u.test(formula)))) {
+    throw new Error('Renaming a worksheet is unavailable while the workbook contains external sheet references.');
+  }
+}
+
+function checkFormat(content: WorkbookContent, patch: FormatPatch, imported: readonly string[]) {
+  if (patch.freeze !== undefined) throw new Error('Freezing panes is unavailable because XLSX export cannot save them.');
+  if (patch.style && Object.values(patch.style).every((value) => value === undefined)) throw new Error('Choose at least one font setting.');
+  if (removesLayout(patch) && imported.includes(worksheet(content, patch.sheet).name)
+    && savedGrid(content).custom?.['difmLayout'] !== true) {
+    throw new Error('Unmerging or unhiding is unavailable because XLSX export cannot save those changes with an incomplete imported layout.');
+  }
+}
+
+function formatArea(range: string, tab: Worksheet, height: number) {
+  const columns = /^([a-z]+):([a-z]+)$/iu.exec(range);
+  const rows = /^([1-9][0-9]*):([1-9][0-9]*)$/u.exec(range);
+  const width = Math.max(26, tab.columns + 6);
+  if (columns) range = `${columns[1]}1:${columns[2]}${height}`;
+  // Replace Jini's whole-row padding when the range reaches the editor boundary.
+  if (rows && width > sheetLimits.columns) range = `A${rows[1]}:IV${rows[2]}`;
+  const shorthand = rows && width <= sheetLimits.columns;
+  const area = editorBounds(shorthand ? `A${rows[1]}:A${rows[2]}` : range);
+  return { range, row: area.end.row, column: shorthand ? width - 1 : area.end.column, size: area.size * (shorthand ? width : 1) };
+}
+
+function boundedFormat(content: WorkbookContent, patch: FormatPatch, imported: readonly string[]) {
+  checkFormat(content, patch, imported);
   const tab = worksheet(content, patch.sheet);
-  const [axis, range, dimension] = patch.op === 'sheet.delete_rows'
-    ? ['row', patch.rows.replace(/\d+/gu, 'A$&'), 'rowCount'] as const
-    : ['column', patch.columns.replace(/[A-Z]+/giu, '$&1'), 'columnCount'] as const;
-  const { start, end } = editorBounds(range);
-  const grid = restoreWorkbook(content.workbook, 'Workbook');
-  const native = Object.values(grid.sheets ?? {}).find(({ name }) => name === tab.name);
-  const limit = native?.[dimension];
-  if (limit === undefined || end[axis] >= limit) throw new Error('The range is outside the workbook.');
-  if (end[axis] - start[axis] + 1 === limit) throw new Error('Keep at least one row and one column.');
+  const { style, merge, columnWidth, rowHeight, hideRows, hideColumns } = patch;
+  const layout = [style, merge, columnWidth, rowHeight, hideRows, hideColumns].some((value) => value !== undefined);
+  const native = layout ? nativeTab(restoreWorkbook(content.workbook, 'Workbook'), tab.name) : undefined;
+  const area = formatArea(patch.range, tab, native?.rowCount ?? Math.min(sheetLimits.rows, Math.max(60, tab.rows + 20)));
+  if (native && (area.row >= native.rowCount! || area.column >= native.columnCount!)) {
+    throw new Error('The range is outside the workbook.');
+  }
+  if (area.size > sheetLimits.cells) throw new Error('Format up to 200,000 cells per edit.');
+  return { ...patch, range: area.range };
+}
+
+function deletionSpan(patch: DeletionPatch) {
+  return patch.op === 'sheet.delete_rows'
+    ? { axis: 'row' as const, ...editorBounds(patch.rows.replace(/\d+/gu, 'A$&')) }
+    : { axis: 'column' as const, ...editorBounds(patch.columns.replace(/[A-Z]+/giu, '$&1')) };
+}
+
+function deletionSize(content: WorkbookContent, tab: Worksheet) {
+  const saved = nativeTab(savedGrid(content), tab.name);
+  const native = nativeTab(restoreWorkbook(content.workbook, 'Workbook'), tab.name)!;
+  return {
+    rowCount: Math.min(sheetLimits.rows, Math.max(tab.rows, saved?.rowCount ?? native.rowCount!)),
+    columnCount: Math.min(sheetLimits.columns, Math.max(tab.columns, saved?.columnCount ?? native.columnCount!)),
+  };
+}
+
+function checkDeletion(content: WorkbookContent, patch: DeletionPatch) {
+  const tab = worksheet(content, patch.sheet);
+  const { axis, start, end } = deletionSpan(patch);
+  const { rowCount, columnCount } = deletionSize(content, tab);
+  const limit = axis === 'row' ? rowCount : columnCount;
+  const count = end[axis] - start[axis] + 1;
+  if (end[axis] >= limit) throw new Error('The range is outside the workbook.');
+  if (count === limit) throw new Error('Keep at least one row and one column.');
   // Charts live outside the native grid, so the engine cannot shift their source references.
   const firstSheet = content.workbook.worksheets[0]?.name;
   if (content.charts.some((chart) => (chart.sheet ?? firstSheet) === tab.name
     && bounds(chart.range).end[axis] >= start[axis])) {
     throw new Error('This deletion would move or remove chart data.');
   }
+  return { name: tab.name, rowCount: axis === 'row' ? rowCount - count : rowCount, columnCount: axis === 'column' ? columnCount - count : columnCount };
 }
 
 function checkAddition(content: WorkbookContent, patch: SheetPatch) {
@@ -103,9 +181,11 @@ function checkWorkbookSize(workbook: WorkbookContent['workbook']) {
 
 // Jini copies the content before every edit, so a large workbook briefly exists twice during an edit.
 
-export async function patchWorkbook(content: WorkbookContent, patch: SheetPatch, calculate = calculateWorkbook) {
-  if (patch.op === 'sheet.format') patch = boundedFormat(content, patch);
-  if (patch.op === 'sheet.delete_rows' || patch.op === 'sheet.delete_columns') checkDeletion(content, patch);
+export async function patchWorkbook(content: WorkbookContent, patch: SheetPatch, calculate = calculateWorkbook, imported: readonly string[] = []) {
+  checkProtection(content, patch);
+  if (patch.op === 'sheet.manage_sheet') checkTabManagement(content, patch, imported);
+  if (patch.op === 'sheet.format') patch = boundedFormat(content, patch, imported);
+  const deletion = patch.op === 'sheet.delete_rows' || patch.op === 'sheet.delete_columns' ? checkDeletion(content, patch) : undefined;
   checkAddition(content, patch);
   checkEmptyStringWrites(content, patch);
   // Refuses a grid from the screen with too many tabs, over-long names or over-long cell text.
@@ -117,27 +197,35 @@ export async function patchWorkbook(content: WorkbookContent, patch: SheetPatch,
   });
   assertNothingNewlyHidden(content.workbook, next.workbook);
   checkWorkbookSize(next.workbook);
-  if (patch.op === 'sheet.add_sheet') {
-    // Allocate the id while the new tab has no grid state or references.
-    const grid = restoreWorkbook(content.workbook, 'Workbook');
-    const id = randomUUID();
-    grid.sheetOrder!.push(id);
-    grid.sheets![id] = { id, name: patch.name };
-    next.workbook.grid = JSON.stringify(grid);
-  }
-  const { grid } = next.workbook;
-  if (grid && grid !== content.workbook.grid) {
-    next.workbook.grid = checkGridSize(patch.op === 'sheet.format' ? boundedGrid(grid) : grid);
-  }
+  finalizeGrid(content, next, patch, deletion);
   return next;
 }
 
-function boundedGrid(grid: string) {
+function finalizeGrid(content: WorkbookContent, next: WorkbookContent, patch: SheetPatch, deletion?: ReturnType<typeof checkDeletion>) {
+  if (patch.op === 'sheet.add_sheet' && content.workbook.grid) {
+    // Keep the old grid sparse and allocate an id before the new tab has references.
+    const before = savedGrid(content);
+    const id = randomUUID();
+    before.sheetOrder!.push(id);
+    before.sheets![id] = { id, name: patch.name };
+    next.workbook.grid = JSON.stringify(before);
+  }
+  const { grid } = next.workbook;
+  if (grid && grid !== content.workbook.grid) {
+    next.workbook.grid = checkGridSize(patch.op === 'sheet.format' || deletion ? boundedGrid(grid, deletion) : grid);
+  }
+}
+
+function boundedGrid(grid: string, deletion?: ReturnType<typeof checkDeletion>) {
   // Jini pads dimensions and repeats styles, which can exceed the editor's limits.
   const formatted = JSON.parse(grid) as ReturnType<typeof restoreWorkbook>;
   for (const tab of Object.values(formatted.sheets ?? {})) {
     if (tab.rowCount !== undefined) tab.rowCount = Math.min(tab.rowCount, sheetLimits.rows);
     if (tab.columnCount !== undefined) tab.columnCount = Math.min(tab.columnCount, sheetLimits.columns);
+  }
+  if (deletion) {
+    const { name, ...dimensions } = deletion;
+    Object.assign(nativeTab(formatted, name)!, dimensions);
   }
   return JSON.stringify(shareStyles(formatted));
 }
