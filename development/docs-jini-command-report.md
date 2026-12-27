@@ -37,4 +37,4 @@ The installed-package behavior probe passed. All 32 focused tests passed, coveri
 | FFmpeg install | Failed because sudo is unavailable. FFmpeg was already installed. |
 | Full test suite | 1,985 passed and 14 failed because Playwright Chromium was missing. Nine passed on retry with system Chromium. The other five launch Playwright's default binary directly. |
 | Tool coverage | The workflow command failed because Xvfb was missing. The retry used the completed Cloud web build, workspace Xvfb and system Chromium. All 563 executable tools were covered, with zero failures. |
-| Upload coverage diagnostics | JSON and screenshots were generated in Cloud. The GitHub-hosted upload was skipped with the draft workflow. |
+| Upload coverage diagnostics | JSON diagnostics were generated in Cloud. The GitHub-hosted upload was skipped with the draft workflow. |
