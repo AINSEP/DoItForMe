@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { channel } from 'node:diagnostics_channel';
 import { before, it } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { JSDOM } from 'jsdom';
 import { chromium } from 'playwright-core';
 
@@ -184,6 +185,7 @@ it('keyboard focus marks Library and dialog controls without outlining their con
       </div>
       <div role="dialog" aria-label="Folder details" tabindex="-1"><button>Close</button></div>
     </div>`);
+  await page.addStyleTag({ path: fileURLToPath(import.meta.resolve('@jini-ai/ui/styles/variables.css')) });
   await page.addStyleTag({ content: sheets.join('\n') });
 
   const folders = page.getByRole('region', { name: 'Folders' });
@@ -192,10 +194,12 @@ it('keyboard focus marks Library and dialog controls without outlining their con
   const close = dialog.getByRole('button', { name: 'Close' });
   const outline = (element: typeof open) => element.evaluate(node => getComputedStyle(node).outlineStyle);
 
+  const edge = () => folders.evaluate(node => getComputedStyle(node).borderBlockStartColor);
+  const restingEdge = await edge();
   await page.keyboard.press('Tab');
   assert.ok(await folders.evaluate(node => node.matches(':focus-visible')));
   assert.equal(await outline(folders), 'none');
-  assert.equal(await folders.evaluate(node => getComputedStyle(node).borderBlockStartWidth), '2px');
+  assert.notEqual(await edge(), restingEdge);
   await page.keyboard.press('Tab');
   assert.ok(await open.evaluate(node => node.matches(':focus-visible')));
   assert.equal(await outline(open), 'solid');
