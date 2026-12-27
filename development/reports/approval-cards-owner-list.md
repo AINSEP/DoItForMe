@@ -5,7 +5,7 @@ Base examined: `origin/main` at `d49b6c787495383f57d9f66cc06ff55767b768b1`. The 
 | Action | Asked before | Asks now | Where |
 | --- | --- | --- | --- |
 | AINSEP click on a visible spend, delete, send, or publish control | Yes | Yes, with the readable target | AINSEP catalog and chat adapter |
-| AINSEP click on an ordinary or unnamed control, typing, keys, scripts, WebMCP, or download | Generally yes | No app-imposed card | AINSEP catalog |
+| AINSEP click on an ordinary or unnamed control, typing, keys, scripts, WebMCP, or download | Generally yes | No app-imposed card. Live companion clients that advertise these calls as destructive can still show a Jini-required card. | AINSEP catalog and Jini federation |
 | AINSEP navigation and page reads | No app-imposed card | No app-imposed card | AINSEP catalog |
 | Newly advertised browser tool | Yes unless listed in a fixed exemption | Only if its target visibly matches the owner’s list | AINSEP catalog |
 | Scheduled browser use | Existing grant | Existing grant | AINSEP access policy and browser-tab host |
@@ -28,6 +28,7 @@ Base examined: `origin/main` at `d49b6c787495383f57d9f66cc06ff55767b768b1`. The 
 ## Follow-up boundaries
 
 - **JINI GAP:** Export the three computer-use approval term lists for browser hosts.
+- The live AINSEP companion marks every advertised write as destructive. Its annotation is independent of the visible target, and the installed Jini host policy cannot override it. Automatic review rejected clearing those annotations because that would bypass the package minimum. The host change alone therefore may leave ordinary-write cards in live AINSEP. [AINSEP tool annotations](https://github.com/AINSEP/ainsep-in-browsers/blob/main/src/protocol/tool-schemas.js)
 - **JINI GAP:** Allow hosts to configure the federation/personal-tool approval minimum for their trust surface. Installed Jini keeps its own gates for some privacy, settings, and instructions operations, destructive annotations, and opaque generic actions. The host policy can add to this minimum.
 - **JINI GAP:** Expose a supported desktop computer-use review port instead of refusing protected clicks that need approval.
 - Automatic review rejected replacing the scoped-plugin first-use/background policy because it may affect grant semantics. It also rejected a broad full-browser-access shortcut in the explicit review command. The patch uses interactive explicit review and keeps the existing scheduled paths.

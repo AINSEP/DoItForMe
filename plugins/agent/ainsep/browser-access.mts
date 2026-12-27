@@ -59,17 +59,11 @@ function targetWords(value: unknown) {
 }
 
 export function browserAccessPolicy(access?: Access) {
-  const snapshots = new Map<unknown, Record<string, unknown>>();
+  const snapshots = new Map<unknown, Map<unknown, Record<string, unknown>>>();
   function approvalTarget(name: string, input: unknown) {
     if (noApproval.test(name)) return;
     const args = object(input);
-    const snapshot = snapshots.get(args['tabId']);
-    const frames = Array.isArray(snapshot?.['frames']) ? snapshot['frames'] : [];
-    const elements = frames.flatMap((frame) => {
-      const nodes = object(frame)['elements'];
-      return Array.isArray(nodes) ? nodes.map(object) : [];
-    });
-    const element = typeof args['ref'] === 'string' ? elements.find((node) => node['ref'] === args['ref']) : undefined;
+    const element = snapshots.get(args['tabId'])?.get(args['ref']);
     const targets = [element?.['accessibleName'], element?.['name'], element?.['label'], element?.['selector'],
       args['accessibleName'], args['label'], args['selector']];
     const target = targets.find((value): value is string => approvalTerms.some(([, terms]) => terms.test(targetWords(value))));
@@ -104,7 +98,19 @@ export function browserAccessPolicy(access?: Access) {
       }
     }
     const tab = args['tabId'];
-    if (name === 'browser_snapshot' && !access) snapshots.set(tab, reply);
+    if (name === 'browser_snapshot' && !access) {
+      // A cursor continues the current snapshot and earlier pages' refs remain usable.
+      const prior = typeof args['cursor'] === 'string' ? snapshots.get(tab) : undefined;
+      const elements = prior ?? new Map<unknown, Record<string, unknown>>();
+      for (const frame of Array.isArray(reply['frames']) ? reply['frames'] : []) {
+        const nodes = object(frame)['elements'];
+        for (const node of Array.isArray(nodes) ? nodes : []) {
+          const element = object(node);
+          if (typeof element['ref'] === 'string') elements.set(element['ref'], element);
+        }
+      }
+      snapshots.set(tab, elements);
+    }
     if (name === 'browser_navigate' || name === 'browser_history' || name === 'browser_release_tab' ||
       (name === 'browser_tab' && args['action'] === 'close')) snapshots.delete(tab);
     if (name === 'browser_snapshot' && opened.has(tab)) opened.set(tab, ordinaryRefs(reply));

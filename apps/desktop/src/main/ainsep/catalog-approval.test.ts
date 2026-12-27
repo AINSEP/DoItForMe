@@ -100,8 +100,8 @@ test('AINSEP asks only for an action with a visible spending, deletion, sending,
     limits: { maxTools: 50, maxResultBytes: 32_000, connectTimeoutMs: 1000, callTimeoutMs: 1000 },
     session: {
       listTools: async () => tools, close: async () => {},
-      callTool: async ({ name }) => ({ content: [], structuredContent: name === 'browser_snapshot' ? {
-        frames: [{ elements: [
+      callTool: async ({ name, arguments: args }) => ({ content: [], structuredContent: name === 'browser_snapshot' ? {
+        frames: [{ elements: args.cursor ? [{ ref: 'page-two', label: 'Next' }] : [
           { ref: 'pay', accessibleName: 'Buy now' }, { ref: 'trash', label: 'Move to Trash' },
           { ref: 'send', name: 'Send message' }, { ref: 'publish', selector: '#publish' },
           { ref: 'next', label: 'Next' }, { ref: 'unnamed' },
@@ -120,6 +120,7 @@ test('AINSEP asks only for an action with a visible spending, deletion, sending,
   };
   for (const [name, args, asks] of cases) {
     assert.equal((await call('browser_snapshot', {})).status, 'completed');
+    assert.equal((await call('browser_snapshot', { cursor: 'page-two' })).status, 'completed');
     const before = cards.length;
     assert.equal((await call(name, args)).status, 'completed', name);
     assert.equal(cards.length - before, Number(asks), JSON.stringify({ name, args }));
