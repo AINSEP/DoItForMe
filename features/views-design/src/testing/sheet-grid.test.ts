@@ -167,6 +167,15 @@ test('Jini mutations are refused when the saved grid has sheet or range protecti
   }
 });
 
+test('empty native protection maps do not block edits after unprotecting a range', async () => {
+  const before = await patch(initial, 'sheet.format', { range: 'A1', style: { bold: true } });
+  const grid = JSON.parse(before.workbook.grid!);
+  grid.resources = [{ name: 'SHEET_RANGE_PROTECTION_PLUGIN', data: JSON.stringify({ [grid.sheetOrder[1]]: [] }) }];
+  const content = { ...before, workbook: { ...before.workbook, grid: JSON.stringify(grid) } };
+  const edited = await patch(content, 'sheet.set_range', { range: 'A1', values: [[1]] });
+  assert.deepEqual(readRange(edited, 'Budget', 'A1').values, [[1]]);
+});
+
 test('a tab rename refuses external references before Jini can rewrite them', async () => {
   const content: WorkbookContent = { ...initial, workbook: { ...initial.workbook, worksheets: [
     { name: 'Other', rows: 1, columns: 1, cells: [{ row: 0, column: 0, value: null, formula: '=[Book.xlsx]Budget!A1' }] },

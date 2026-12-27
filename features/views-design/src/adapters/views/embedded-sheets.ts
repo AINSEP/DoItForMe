@@ -39,12 +39,18 @@ function nativeTab(grid: Grid, name: string) {
 // These are the protection resource names written by the native editor.
 const protectionResources = ['SHEET_RANGE_PROTECTION_PLUGIN', 'SHEET_WORKSHEET_PROTECTION_PLUGIN', 'SHEET_WORKSHEET_PROTECTION_POINT_PLUGIN'];
 
+function hasProtectionRules(value: unknown): boolean {
+  if (Array.isArray(value)) return value.length > 0;
+  if (value && typeof value === 'object') return Object.values(value).some(hasProtectionRules);
+  return value != null;
+}
+
 function checkProtection(content: WorkbookContent, patch: SheetPatch) {
   if (patch.op === 'sheet.capture' || patch.op === 'sheet.add_chart' || patch.op === 'sheet.add_sheet' || patch.op === 'sheet.recalc') return;
   const grid = content.workbook.grid;
   if (!grid || (!grid.includes('"resources"') && !grid.includes('\\u'))) return;
   if (savedGrid(content).resources?.some(({ name, data }) => protectionResources.includes(name)
-    && (typeof data !== 'string' || (data.trim() !== '' && data.trim() !== '{}' && data.trim() !== '[]')))) {
+    && (typeof data !== 'string' || (data.trim() !== '' && hasProtectionRules(JSON.parse(data)))))) {
     throw new Error('Spreadsheet commands cannot edit a workbook with protected sheets or ranges.');
   }
 }
