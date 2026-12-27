@@ -36,8 +36,8 @@ function copyLegacyDeliveries(db: DatabaseSync) {
 
 // Saved profiles recorded these two ids. Jini's inbox step has another checksum and no legacy adoption,
 // so they stay here; a changed id or checksum would stop the database from opening.
-function inboxStep() {
-  return {
+function inboxSteps() {
+  return [{
     id: '0001_inbox',
     checksum: 'b2b345544664b3b1b7f00b17bccf2b16b110cd32660af8939745adb7afd3fa98',
     up: (kernel: Kernel) => executeDdl({ kernel, ddl: `
@@ -57,11 +57,11 @@ function inboxStep() {
         slot INTEGER PRIMARY KEY CHECK (slot = 1),
         value TEXT NOT NULL CHECK (json_valid(value))
       ) STRICT;` }),
-  };
+  }];
 }
 
-function legacyDeliveriesStep(db: DatabaseSync) {
-  return {
+function legacyDeliverySteps(db: DatabaseSync) {
+  return [{
     id: '0004_legacy_deliveries',
     checksum: '73f6f7bd426710c1935008ecf9b4e4b6a6fed556173645c12b1fd75aea2ff363',
     up: async (kernel: Kernel) => {
@@ -71,13 +71,13 @@ function legacyDeliveriesStep(db: DatabaseSync) {
         await executeDdl({ kernel, ddl: 'DROP TABLE notifications_outbox;' });
       }
     },
-  };
+  }];
 }
 
 export async function migrateNotifications({ db, kernel }: { db: DatabaseSync; kernel: Kernel }) {
   const fenced = createNotificationMigrations({ executeDdl, sourceChecksum })
     .filter(({ id }) => id === '0002_fenced_outbox' || id === '0003_fenced_uncertainty');
-  await migrate({ kernel, ledgerTable: 'difm_notifications_migrations', steps: [inboxStep(), ...fenced, legacyDeliveriesStep(db)] },
+  await migrate({ kernel, ledgerTable: 'difm_notifications_migrations', steps: [...inboxSteps(), ...fenced, ...legacyDeliverySteps(db)] },
     { appName: 'Do It For Me', atomicity: 'batch', historyCheck: 'ordered-prefix' });
   // An older build can recreate the table after 0004 is already in the ledger.
   if (hasLegacyOutbox(db)) withSyncSqliteTransaction({ db, work: () => {
