@@ -47,3 +47,19 @@ The browser guide now tells the assistant to open pages, images, and videos, ins
 The draft's target lookup previously recorded only snapshot elements and inspected only the outer call. Current main uses a general confirmation for these writes. The draft now records refs from find matches and associates element metadata with the inspected ref. It checks each batch step and includes the matching targets on a single card. The focused tests cover Delete and Pay after reads, a mixed batch with Pay, Delete and Send, and ordinary clicks and typing. All 18 focused browser tests and the pre-push quick check passed.
 
 The companion can still advertise ordinary writes as destructive, which requires a Jini confirmation. Current main also conflicts with the draft in `desktop-browser-policy.ts`. The current-main ratchets require an integrated base. The React hook ratchet, coverage allowlist and repository guards passed against the draft's existing branch point.
+
+## Main merge and Jini 0.7.59 verification
+
+Integrated main at `2a47d46d`, which includes PR #376 and pins Jini 0.7.59. The browser policy keeps the draft's four approval categories and main's screenshot, video-frame, and unavailable-browser guidance. The published personal-tool classifier still distinguishes ordinary writes and reads from spends, sends, posts, and deletes. The installed computer-use policy continues to supply protected-screen and target checks. The app's computer-use adapters match main. No package compatibility edits were needed.
+
+| Pull request step | Cloud result |
+| --- | --- |
+| Checkout, Node 24, pinned pnpm, frozen workspace install | Passed. The package store was local. GitHub Actions cache restore and save are hosted-only. |
+| Install headless system dependencies | Failed because the Cloud user lacks privileged apt access. |
+| Install pinned Playwright Chromium | Failed because the download domain returned HTTP 403. |
+| Install FFmpeg | The install command failed because sudo is unavailable. FFmpeg was already installed. |
+| Gates and guard fixtures | Passed. |
+| Tool coverage | The exact CI command failed because `xvfb-run` is missing. The documented headless fallback passed with coverage for all 563 executable tools and zero gate failures. |
+| Upload tool coverage diagnostics | Reports were generated locally. GitHub Actions artifact upload runs on a hosted job. |
+| Full test suite | 1,983 passed. All 14 failures were missing Playwright executables. Nine passed on supported system Chromium rechecks. Five desktop layout tests still need the pinned browser. |
+| Focused tests and pre-push quick check | 70 focused tests passed. The pre-push check passed. |
