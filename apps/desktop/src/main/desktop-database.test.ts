@@ -41,9 +41,11 @@ test('recorded queries name the operation and table, never values', async (t) =>
     sqliteTransaction({ db, work: () => { insert.run('private words'); } });
     strictEqual(db.isTransaction, false);
     strictEqual(db.prepare('SELECT body FROM notes WHERE body = ?').get('private words')?.['body'], 'private words');
-    deepStrictEqual(seen.map(({ operation, table }) => ({ operation, table })),
-      [{ operation: 'insert', table: 'notes' }, { operation: 'select', table: 'notes' }]);
-    for (const { shape } of seen) match(shape ?? '', /^[a-f0-9]{16}$/u);
+    const labels = seen.map(({ shape, ...label }) => {
+      match(shape ?? '', /^[a-f0-9]{16}$/u);
+      return label;
+    });
+    deepStrictEqual(labels, [{ operation: 'insert', table: 'notes' }, { operation: 'select', table: 'notes' }]);
     ok(!JSON.stringify(seen).includes('private'));
     const copy = path.join(userData, 'copy.db');
     await sqliteClient({ db, file }).backup(copy);
