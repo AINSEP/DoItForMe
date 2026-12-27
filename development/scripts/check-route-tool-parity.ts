@@ -10,6 +10,7 @@ import { dialogKeys, dialogSources } from './dialog-inventory.ts';
 import { analyzeContracts, walk } from './parity-inventory.ts';
 import { guidePageProblems } from './guide-pages.ts';
 import { legacyAliases } from '../../apps/desktop/src/main/commands/aliases.ts';
+import { jiniSheetCommandIds } from '../../features/views-design/src/tools/views/spreadsheet-tools.ts';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const app = 'apps/desktop/src/';
@@ -109,7 +110,7 @@ function commandIds() {
       if (property.name && ts.isStringLiteralLike(property.name)) commands.add(property.name.text);
     }
   });
-  for (const id of Object.keys(observabilityCommandExamples)) commands.add(id);
+  for (const id of [...Object.keys(observabilityCommandExamples), ...jiniSheetCommandIds]) commands.add(id);
   return { commands, hidden };
 }
 

@@ -81,11 +81,26 @@ const command = defineCommand<ChatRunCaller>();
 const anyInput = z.record(z.string(), z.unknown());
 const schema = z.record(z.string(), z.unknown());
 
-function jiniCommand(jini: Jini, id: string, example?: Record<string, unknown>) {
+const examples: Record<string, Record<string, unknown>> = {
+  'sheet.read_range': { range: 'A1:C10' },
+  'sheet.set_range': { revision: 1, range: 'A1:B1', values: [['Item', 'Cost']] },
+  'sheet.add_sheet': { revision: 1, name: 'Summary' },
+  'sheet.add_chart': { revision: 1, range: 'A1:B4', title: 'Cost by item', style: 'bar' },
+  'sheet.format': { revision: 1, range: 'A1:C1', style: { bold: true } },
+  'sheet.manage_sheet': { revision: 1, action: 'rename', sheet: 'Sheet1', name: 'Budget' },
+  'sheet.delete_rows': { revision: 1, sheet: 'Sheet1', rows: '2:3' },
+  'sheet.delete_columns': { revision: 1, sheet: 'Sheet1', columns: 'B:C' },
+  'sheet.delete_sheet': { revision: 1, sheet: 'Sheet2' },
+  'sheet.recalc': { revision: 1 },
+  'sheet.undo': { revision: 2 },
+};
+
+function jiniCommand(jini: Jini, id: string) {
+  const example = examples[id]!;
   const { descriptor } = jini.registration(id);
   const read = descriptor.readOnly === true;
   return command({ id, description: descriptor.description!, input: anyInput, example, output: jsonOutput,
-    inputSchema: { ...schema.parse(descriptor.inputSchema), ...(example && { examples: [example] }) },
+    inputSchema: { ...schema.parse(descriptor.inputSchema), examples: [example] },
     risk: read ? 'read' : 'local-reversible', ...(!read && id !== 'sheet.undo' && { inverse: recordedInverse }),
     apply: (data, caller) => jini.run(id, data, caller),
   });
@@ -116,7 +131,7 @@ function deletionCommand(ports: Ports, jini: Jini, id: keyof typeof deletions) {
     return (await summarizeApproval!(jini.context(data, signal, runId)))!;
   };
   return command({
-    id, description: descriptor.description!, input, output: jsonOutput, inverse: recordedInverse,
+    id, description: descriptor.description!, input, example: examples[id] as z.input<typeof input>, output: jsonOutput, inverse: recordedInverse,
     risk: 'local-reversible', agentNeedsPerson: true,
     approvalCopy: { title, summary: 'This removes the selection from the workbook. It can be undone.', actionVerb: 'Delete' },
     approvalBinding: revisionBinding('2', id, input, async (data, caller: ChatRunCaller) => {
@@ -135,11 +150,15 @@ function deletionCommand(ports: Ports, jini: Jini, id: keyof typeof deletions) {
   });
 }
 
+/** Jini names these when it registers them, so the parity gate cannot read them from this source. */
+export const jiniSheetCommandIds = ['sheet.read_range', 'sheet.set_range', 'sheet.add_sheet', 'sheet.add_chart', 'sheet.format',
+  'sheet.manage_sheet', 'sheet.delete_rows', 'sheet.delete_columns', 'sheet.delete_sheet', 'sheet.recalc', 'sheet.undo'];
+
 /** The assistant's sheet commands, registered by Jini. Appending stays the app's own command, which can preview. */
 export function sheetTools(ports: Ports): Command<ChatRunCaller>[] {
   const jini = jiniTools(ports);
   return [
-    jiniCommand(jini, 'sheet.read_range', { range: 'A1:C10' }),
+    jiniCommand(jini, 'sheet.read_range'),
     jiniCommand(jini, 'sheet.set_range'),
     embeddedEdits(ports, 'Spreadsheet')('sheet.add_rows', 'Append one or more rows of values or formulas to an embedded worksheet.\nUse when: Adding new data rows to the end of a worksheet without overwriting existing rows.\nDon\'t use when: Writing to specific cell coordinates — use sheet.set_range instead; creating a new worksheet tab — use sheet.add_sheet instead.\nArguments: Required revision (integer from sheet.read_range) and values (1-500 rows of scalar or {"formula":"=..."} cells), plus optional id/officeId/node (defaults to active sheet), sheet (worksheet name; defaults to active sheet), keyColumns (1-based columns that together identify a row, such as [1,3], so existing or repeated keys are skipped) and preview (true reports without writing). To import extracted rows, preview with keyColumns first, then repeat without preview; retrying with keyColumns adds nothing twice.\nReturns: Object with id (and officeId or node), revision, pending, and undoable, plus newRows, addedRows and skippedRows when keyColumns or preview is given.\nSide effects: Appends rows to the worksheet at the next revision (undoable). Does not format columns or create a new tab.\nFails when: Throws CommandRefusal with code INPUT if there is no active chat, missing spreadsheet, invalid values, or stale revision; BUSY while undoing; UNAVAILABLE if disabled.\nKeywords: append spreadsheet rows, add table entries, insert sheet rows. Examples: "Add three new expense rows to my budget sheet"; "Append this week\'s sales to the bottom of the sheet".'),
     ...['sheet.add_sheet', 'sheet.add_chart', 'sheet.format', 'sheet.manage_sheet'].map((id) => jiniCommand(jini, id)),
