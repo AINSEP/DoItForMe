@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "slack",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Receive messages from your Slack account in DMs and selected channels. Do It For Me replies in the originating thread.",
   "keywords": [
     "slack",
@@ -20,6 +20,11 @@
       },
       "channel": {
         "server": "slack",
+        "hostEnv": {
+          "credential": "JINI_SLACK_CREDENTIAL",
+          "approval": "JINI_SLACK_APPROVED_TOOL",
+          "replyContext": true
+        },
         "binding": "https://slack.com",
         "description": "Receive messages from your Slack account in DMs and selected channels. Do It For Me replies in the originating thread.",
         "credentialInstructions": "Paste one-line JSON with appToken, botToken, and channelIds (an array of channel IDs, or [] for DMs only).",

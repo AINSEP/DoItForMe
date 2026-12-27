@@ -158,6 +158,7 @@ for (const [name, manifest] of [
   ['telegram', import.meta.resolve('@jini-ai/agent-plugins/telegram')],
   ['discord', import.meta.resolve('@jini-ai/agent-plugins/discord')],
   ['whatsapp', import.meta.resolve('@jini-ai/agent-plugins/whatsapp')],
+  ['slack', import.meta.resolve('@jini-ai/agent-plugins/slack')],
 ] as const) {
   const from = path.dirname(fileURLToPath(manifest));
   const target = path.join(output, name);

@@ -54,7 +54,6 @@
     {"rule":"errors/catch-reporter-copy","file":"plugins/agent/image-gen/media.mts","key":"readJson:ae89f4e088116ee84dd8","related":[],"value":1},
     {"rule":"errors/catch-reporter-copy","file":"plugins/agent/meetings/src/react/recording-controls.tsx","key":"0630747ba1b2e2a03b7a:783aba656c948db1b181","related":[],"value":1},
     {"rule":"errors/catch-reporter-copy","file":"plugins/agent/meetings/src/react/review-draft.ts","key":"aa85ba8eb5d5aaab4b30:783aba656c948db1b181","related":[],"value":1},
-    {"rule":"errors/catch-reporter-copy","file":"plugins/agent/slack/slack.mjs","key":"inspect:ccd1f9ef6a7663384313","related":[],"value":1},
     {"rule":"errors/catch-reporter-copy","file":"plugins/agent/video-gen/media.mts","key":"checkedFetch:fd21cb1aff1a3bd1e036","related":[],"value":1},
     {"rule":"errors/catch-reporter-copy","file":"plugins/agent/video-gen/media.mts","key":"readJson:ae89f4e088116ee84dd8","related":[],"value":1},
     {"rule":"errors/catch-reporter-copy","file":"plugins/agent/video-gen/server.mts","key":"generate:04c08b36c58837e82a77","related":[],"value":1},
@@ -145,12 +144,6 @@
     {"rule":"errors/catch-uses-error","file":"plugins/agent/signal/signal.mjs","key":"deliver:bae77b547b32eb345e68","related":[],"value":1},
     {"rule":"errors/catch-uses-error","file":"plugins/agent/signal/signal.mjs","key":"inspect:88f06af12ec9d3e9efe3","related":[],"value":1},
     {"rule":"errors/catch-uses-error","file":"plugins/agent/signal/signal.mjs","key":"receive:0808ca57d10ca9973a58","related":[],"value":1},
-    {"rule":"errors/catch-uses-error","file":"plugins/agent/slack/rpc.mjs","key":"serve/input.on:606b3261b5eecf2d5282:15301cc8e7fb413cef26","related":[],"value":1},
-    {"rule":"errors/catch-uses-error","file":"plugins/agent/slack/slack.mjs","key":"configFor:88f06af12ec9d3e9efe3","related":[],"value":1},
-    {"rule":"errors/catch-uses-error","file":"plugins/agent/slack/slack.mjs","key":"deliver:bae77b547b32eb345e68","related":[],"value":1},
-    {"rule":"errors/catch-uses-error","file":"plugins/agent/slack/slack.mjs","key":"inspect:90952a671a768b1e0b6f","related":[],"value":1},
-    {"rule":"errors/catch-uses-error","file":"plugins/agent/slack/slack.mjs","key":"socketInbox/connect/ws.addEventListener:637dbacd4c6d800ffdc9:15301cc8e7fb413cef26","related":[],"value":1},
-    {"rule":"errors/catch-uses-error","file":"plugins/agent/slack/slack.mjs","key":"socketInbox/connect:d6fbadede88947e9207b","related":[],"value":1},
     {"rule":"errors/catch-uses-error","file":"plugins/agent/video-gen/media.mts","key":"checkedFetch:47574e0a30c28bf400df","related":[],"value":1},
     {"rule":"errors/catch-uses-error","file":"plugins/agent/video-gen/media.mts","key":"readJson:86a8f2c66003b0028daf","related":[],"value":1},
     {"rule":"errors/catch-uses-error","file":"plugins/agent/video-gen/rpc.mts","key":"serve/stdin.on:606b3261b5eecf2d5282:15301cc8e7fb413cef26","related":[],"value":1},
@@ -160,7 +153,6 @@
     {"rule":"errors/specific-copy","file":"plugins/agent/home-assistant/rpc.mjs","key":"serve/input.on:606b3261b5eecf2d5282:8dcdf404d4b12107fbb6","related":[],"value":1},
     {"rule":"errors/specific-copy","file":"plugins/agent/openai-voice/rpc.mjs","key":"serve/input.on:606b3261b5eecf2d5282:8dcdf404d4b12107fbb6","related":[],"value":1},
     {"rule":"errors/specific-copy","file":"plugins/agent/signal/rpc.mjs","key":"serve/input.on:606b3261b5eecf2d5282:8dcdf404d4b12107fbb6","related":[],"value":1},
-    {"rule":"errors/specific-copy","file":"plugins/agent/slack/rpc.mjs","key":"serve/input.on:606b3261b5eecf2d5282:8dcdf404d4b12107fbb6","related":[],"value":1},
     {"rule":"errors/specific-copy","file":"plugins/agent/weather/rpc.mjs","key":"serve/input.on:606b3261b5eecf2d5282:8dcdf404d4b12107fbb6","related":[],"value":1}
   ]
 }

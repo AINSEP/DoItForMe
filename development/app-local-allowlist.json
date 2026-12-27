@@ -225,11 +225,6 @@
     "jiniGap": ""
   },
   {
-    "path": "plugins/agent/slack/rpc.mjs",
-    "reason": "pre-12-19, queued for Jini (see audit)",
-    "jiniGap": ""
-  },
-  {
     "path": "plugins/agent/telegram",
     "reason": "pre-12-19, queued for Jini (see audit)",
     "jiniGap": ""
