@@ -116,8 +116,9 @@ test('a channel run lists the files on the one card it shows', async (t) => {
   assert.equal((await posted()).length, 1);
 });
 
-test('a call without files keeps the plain card', async (t) => {
-  const { cards, create } = await fixture(t);
+test('creating a draft without attachments needs no card', async (t) => {
+  const { cards, create, posted } = await fixture(t);
   await create(undefined);
-  assert.deepEqual(cards, [{ where: 'command', files: undefined }]);
+  assert.deepEqual(cards, []);
+  assert.equal((await posted()).length, 1);
 });

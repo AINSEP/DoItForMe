@@ -19,6 +19,7 @@ ignoredBuiltDependencies:
 overrides:
   '@mcp-ui/client>zod': ^4
   'htmlparser2>domutils': ^4.1.0
+  katex: 0.18.10
   'pptxgenjs>image-size': ^2.0.3
 
 minimumReleaseAgeExclude:

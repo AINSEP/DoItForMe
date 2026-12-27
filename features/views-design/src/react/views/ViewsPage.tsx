@@ -1,6 +1,7 @@
 import { operationError } from '@difm/contracts';
 import { useId, useState, type ComponentType, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { viewHash, viewIdFromHash, type PersistedView, type ViewDraft, type ViewSummary, type ViewTarget, type ViewsBridge } from '@difm/contracts';
+import { hasEditablePageParameters } from './PageParameterFields.tsx';
 import { TemplateUpgrade } from './TemplateUpgrade.tsx';
 import { viewSamples } from '../../core/views/samples.ts';
 import type { Translate } from '../types.ts';
@@ -25,7 +26,7 @@ export type ViewsUi = {
   TabPanel: ComponentType<{ group: string; active: string; children: ReactNode }>;
   EmptyState: ComponentType<{ title: string; hint: string }>;
   IconButton: ComponentType<{ className: string; icon: string; label: string; disabled: boolean; onClick: () => void }>;
-  ViewEditor: ComponentType<{ onClose: () => void; onSave: (draft: ViewDraft) => Promise<void> }>;
+  ViewEditor: ComponentType<{ view?: PersistedView; settingsOnly?: boolean; onClose: () => void; onSave: (draft: ViewDraft, revision?: number) => Promise<void> }>;
   CanvasEditor: ComponentType<{ bridge: ViewsBridge; view: PersistedView; close: () => void; save: (draft: ViewDraft, revision: number) => Promise<void> }>;
   ViewCanvas: ComponentType<{ bridge: ViewsBridge; view: PersistedView; visible: boolean }>;
   useView(bridge: ViewsBridge, id: string, includeTrash: boolean): {
@@ -40,16 +41,17 @@ function BackLink({ back, t }: { back?: Section; t: Translate }) {
 }
 
 function ViewWorkspace({ bridge, id, ui, back }: { bridge: ViewsBridge; id: string; ui: ViewsUi; back?: Section }) {
-  const { t, PageHeading, CanvasEditor, ViewCanvas, commands } = ui;
+  const { t, PageHeading, CanvasEditor, ViewCanvas, ViewEditor, commands } = ui;
   const { view, error, setView, retry } = ui.useView(bridge, id, true);
-  const [editing, edit] = useState(() => new URLSearchParams(location.hash.split('?')[1]).has('edit'));
+  const [editor, openEditor] = useState<'canvas' | 'settings' | undefined>(() =>
+    new URLSearchParams(location.hash.split('?')[1]).has('edit') ? 'canvas' : undefined);
   const [status, report] = useState('');
   const [working, setWorking] = useState(false);
   if (error) return <><p role="alert">{t(error)}</p>
     <button type="button" className="difm-button" onClick={retry}>{t('Retry')}</button></>;
   if (!view) return <p role="status">{t('Loading view…')}</p>;
   const target = { id, revision: view.revision };
-  const disabled = editing || working;
+  const disabled = Boolean(editor) || working;
   const pin = async (current: PersistedView) => {
     const updated = await commands.pin({ ...target, pinned: !current.pinned });
     location.hash = viewHash(id, updated.pinned);
@@ -62,11 +64,17 @@ function ViewWorkspace({ bridge, id, ui, back }: { bridge: ViewsBridge; id: stri
     catch (problem) { report(operationError({ error: problem, fallback: 'Could not update the view.' })); }
     finally { setWorking(false); }
   };
+  const close = () => openEditor(undefined);
+  const save = async (draft: ViewDraft, revision = view.revision) => {
+    setView(await commands.edit({ id, revision, draft }));
+    close();
+  };
   if (view.trashed) return <TrashedPage ui={ui} view={view} status={status} working={working}
     restore={() => void change(() => commands.restore(target))} />;
   return <section className="difm-views-page">
     <BackLink back={back} t={t} />
-    <PageHeading title={view.spec.title} actions={<WorkspaceControls t={t} view={view} disabled={disabled} edit={() => edit(true)}
+    <PageHeading title={view.spec.title} actions={<WorkspaceControls ui={ui} view={view} disabled={disabled}
+      edit={() => openEditor('canvas')} settings={() => openEditor('settings')}
       undo={() => void change(() => commands.undo(target))}
       pin={() => void change(() => pin(view))}
       save={() => void change(() => commands.save(target))}
@@ -76,11 +84,10 @@ function ViewWorkspace({ bridge, id, ui, back }: { bridge: ViewsBridge; id: stri
       }} />} />
     {status && <p role="alert">{t(status)}</p>}
     {!view.saved && <p className="difm-views-hint" role="note">{t('This is an unsaved copy. Change it with Edit canvas, then Save to Views to keep it.')}</p>}
-    {view.template && !editing && <TemplateUpgrade t={t} upgrade={commands.upgrade} view={view} onUpdate={setView} />}
-    {editing ? <CanvasEditor bridge={bridge} view={view} close={() => edit(false)} save={async (draft, revision) => {
-      setView(await commands.edit({ id, revision, draft }));
-      edit(false);
-    }} /> : <ViewCanvas bridge={bridge} view={view} visible />}
+    {!editor && <TemplateUpgrade t={t} upgrade={commands.upgrade} view={view} onUpdate={setView} />}
+    {editor === 'settings' && <ViewEditor view={view} settingsOnly onClose={close} onSave={save} />}
+    {editor === 'canvas' ? <CanvasEditor bridge={bridge} view={view} close={close} save={save} />
+      : <ViewCanvas bridge={bridge} view={view} visible />}
   </section>;
 }
 
@@ -94,10 +101,14 @@ function TrashedPage({ view, status, working, restore, ui }: { view: PersistedVi
   </section>;
 }
 
-function WorkspaceControls({ t, view, disabled, edit, undo, pin, save, download }: { t: Translate;
-  view: PersistedView; disabled: boolean; edit: () => void; undo: () => void; pin: () => void; save: () => void; download: () => void;
+function WorkspaceControls({ ui, view, disabled, edit, settings, undo, pin, save, download }: {
+  ui: ViewsUi; view: PersistedView; disabled: boolean; edit: () => void; settings: () => void;
+  undo: () => void; pin: () => void; save: () => void; download: () => void;
 }) {
+  const { t, IconButton } = ui;
   return <div className="difm-view-controls">
+    {hasEditablePageParameters(view.params) && <IconButton className="difm-icon-button" icon="settings-3-line" label={t('Page settings')}
+      disabled={disabled} onClick={settings} />}
     <button type="button" className="difm-button" disabled={disabled} onClick={edit}>{t('Edit canvas')}</button>
     <button type="button" className="difm-button" disabled={disabled || !view.canUndo} onClick={undo}>{t('Undo edit')}</button>
     <button type="button" className="difm-button" disabled={disabled} onClick={pin}>{view.pinned ? t('Unpin') : t('Pin to Custom')}</button>

@@ -174,16 +174,19 @@ test('Computer control settings are readable and the app list is refused without
     await assert.rejects(get('computer.available_apps'), /DIFM_UNAVAILABLE/u);
   }));
 
-test('A driver change requires approval and cannot silently replace the selection',
+test('A driver change needs no card and works only when computer use is enabled',
   ['computer.set_provider'], () => run(async ({ get, invoke }) => {
     const state = await get('computer.state');
     const other = state.providers.find(({ id }) => id !== state.provider) ?? state.providers[0];
     assert.ok(other);
     const change = () => invoke('computer.set_provider', { provider: other.id });
     if (state.enabled) {
-      await assert.rejects(approval(change, { title: 'Change computer-control driver', decision: 'cancel', detail: other.label }), /approval|declined/iu);
-    } else await assert.rejects(change(), /DIFM_UNAVAILABLE/u);
-    assert.equal((await get('computer.state')).provider, state.provider);
+      assert.deepEqual(await change(), { provider: other.id });
+      assert.equal((await get('computer.state')).provider, other.id);
+    } else {
+      await assert.rejects(change(), /DIFM_UNAVAILABLE/u);
+      assert.equal((await get('computer.state')).provider, state.provider);
+    }
   }));
 
 test('Browser reports installed bridge metadata and the companion refuses a live tab inventory',

@@ -974,7 +974,7 @@ test('A shared plugin ZIP in Library is previewed by name without installing it'
   });
 });
 
-test('Save scanned values only after the owner approves the values on the card', ['file.saveExtraction'],
+test('Save scanned values with corrections without an approval card', ['file.saveExtraction'],
   async () => {
     const id = await browser(async (bytes) => {
       const file = new File([new Uint8Array(bytes)], 'Coverage receipt.pdf', { type: 'application/pdf' });
@@ -991,10 +991,8 @@ test('Save scanned values only after the owner approves the values on the card',
         fields: [{ name: 'Order number', type: 'number', labels: ['Order'] }],
       } });
       const save = { ...target, reviewId, name: 'Coverage order' };
-      await assert.rejects(review(act('file.saveExtraction', save), { detail: /4827/u, decide: 'cancel' }), /DIFM_APPROVAL/u);
       assert.equal((await read('file.ocrState', target)).sheetId ?? null, null);
-      await review(act('file.saveExtraction', { ...save, corrections: [{ row: 1, column: 'Order number', value: '4828' }] }),
-        { title: /Coverage order/u, detail: /Order number: 4828 \(scan says 4827\)/u });
+      await act('file.saveExtraction', { ...save, corrections: [{ row: 1, column: 'Order number', value: '4828' }] });
       assert.equal((await read('file.ocrState', target)).sheetId, reviewId);
     });
   });

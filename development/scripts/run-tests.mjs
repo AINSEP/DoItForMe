@@ -25,4 +25,9 @@ run('.', native, []);
 // Several of these launch Chromium, so keep fewer files running at once.
 run('.', root.filter(file => !native.includes(file)), ['--conditions=@difm/source', ...rendererFlags, '--test-concurrency=2']);
 // Desktop tests rely on their working directory.
-run(desktop, tests.filter(file => file.startsWith(desktop + '/')), rendererFlags);
+const desktopTests = tests.filter(file => file.startsWith(desktop + '/'));
+const whatsappFixture = desktop + '/src/main/composition/bridges/channel-whatsapp.test.ts';
+run(desktop, desktopTests.filter(file => file !== whatsappFixture), rendererFlags);
+// The WhatsApp fixture cold-starts a plugin child for each scoped call. Run it
+// after the parallel desktop tests so they do not compete with its MCP handshake.
+run(desktop, desktopTests.filter(file => file === whatsappFixture), rendererFlags);

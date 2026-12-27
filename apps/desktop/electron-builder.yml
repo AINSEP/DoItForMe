@@ -44,6 +44,7 @@ asarUnpack:
   - "**/node_modules/@img/**"
   - "**/node_modules/{tesseract.js,tesseract.js-core,bmp-js,idb-keyval,is-url,node-fetch,opencollective-postinstall,regenerator-runtime,wasm-feature-detect,zlibjs,whatwg-url,tr46,webidl-conversions}/**"
   - "**/node_modules/@tesseract.js-data/eng/**"
+afterSign: scripts/sign-local-mac.cjs
 mac:
   category: public.app-category.productivity
   target:
