@@ -1,10 +1,11 @@
+import { LearningError } from '@difm/learning';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { createMemory, createSqliteMemoryStorage, migrateMemory } from '@difm/memory';
 import { openChatMemory } from '../composition/bridges/chat-adapters.ts';
 import { sqliteTransaction } from '../sqlite-client.ts';
-import { learningDdl, createLearningService, createLearningStore, createReviewer, LearningError } from '@difm/learning/adapters';
+import { learningDdl, createLearningService, createLearningStore, createReviewer } from '@difm/learning/adapters';
 import { groundedInTypedMessage } from '@difm/learning';
 import { typedTurnMessage } from '../composition/slices/learning.ts';
 

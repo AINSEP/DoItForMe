@@ -28,6 +28,7 @@ const folderSortColumn = z.enum(['name', 'count', 'labels', 'kind', 'modified'])
 /** Older file tabs close when more files are opened. */
 export const maxOpenFiles = 30;
 export const filesViewInput = z.strictObject({
+  layout: z.enum(['auto', 'list', 'grid']).optional(),
   sort: folderSortColumn.optional(), direction: z.enum(['asc', 'desc']).optional(),
   inspector: z.enum([...fileDetailsTabs, 'hidden']).optional().describe('Expand the non-PDF Viewer bottom sheet to Details, Labels (tags), or Actions, or collapse it with hidden.'),
   sheetHeight: z.number().int().min(viewerSheetSizing.min).max(viewerSheetSizing.max).optional()

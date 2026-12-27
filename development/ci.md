@@ -2,6 +2,8 @@
 
 GitHub Actions runs **CI** on ready (non-draft) pull requests and on pushes to `main`. A draft PR's jobs are skipped, and CI starts when the PR is marked ready. A newer push to a PR branch cancels that branch's older run. Runs on `main` are never cancelled. The guard and tool-coverage checks use the PR base SHA or the push's previous SHA as the trusted guard base.
 
+Every check runs even after another one fails, and the job still ends red. In a workflow, put `if: ${{ !cancelled() }}` on each check step and `fail-fast: false` on a matrix. In a package script, list checks with `scripts/run-all.mjs` instead of `&&`, and use `--no-bail` for a recursive run. Publish, deploy and release steps get none of this: they run only when everything passed.
+
 | Required check | What runs | Where to start on failure |
 | --- | --- | --- |
 | `gates` | `pnpm run gates`, then `pnpm run guards:fixtures` | Open the failed step in the run log. Fix the reported regression or fixture failure. If the guard base is not an ancestor, integrate that base. Do not recapture a baseline or raise a ceiling. |

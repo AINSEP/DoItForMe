@@ -1,15 +1,14 @@
-import type { ComponentPropsWithRef, ComponentType, ReactNode } from 'react';
+import type { ComponentPropsWithRef, ComponentType, ReactNode, FormEventHandler } from 'react';
 import type { useI18n, useT } from '@jini-ai/ui';
 import type { DesktopNotificationPreferences, MessageDraftView, MessagingAction, MessagingChannelView, MessagingSettings, NotificationInbox, NotificationPermission, PluginCatalogs, notificationPreferenceUpdate } from '@difm/contracts';
 import type { z } from 'zod';
 type Subscription = { onChanged: (input: { listener: () => void }) => () => void };
 export type NotificationReads = Subscription & { inbox: () => Promise<NotificationInbox> };
 export type PreferenceReads = Subscription & { preferences: () => Promise<DesktopNotificationPreferences> };
-export type InboxActions = { acknowledge: (token: string) => Promise<unknown>; errorText: ErrorText };
+export type InboxActions = { acknowledge: (token: string) => Promise<unknown> };
 export type BellAction = { action: 'read'; id?: string } | { action: 'retry'; id: string };
 
 type Translation = { useT: typeof useT };
-type ErrorText = (error: unknown) => string;
 
 export type MessageDraftControls = {
   list: () => Promise<{ drafts: MessageDraftView[] }>;
@@ -37,13 +36,13 @@ export type MessagingUi = Translation & {
   };
   openSetupLink: (url: string) => void;
   WorkspaceDialog: ComponentType<{ title: string; onClose: () => void; pending: boolean; children: ReactNode }>;
+  DialogForm: ComponentType<{ children: ReactNode; actions: ReactNode; onSubmit: FormEventHandler<HTMLFormElement> }>;
   VaultSecretInput: ComponentType<ComponentPropsWithRef<'input'> & { label: string; toggleLabels: { show: string; hide: string } }>;
 };
 
 export type NotificationSettingsUi = Translation & {
-  useDesktopPermission: (ui: Pick<NotificationSettingsUi, 'permission' | 'errorText'>) => { state: NotificationPermission | undefined; error: string };
-  usePreferences: (reads: PreferenceReads | undefined, errorText: ErrorText) => { initial: DesktopNotificationPreferences | undefined; error: string; retry: () => void };
-  errorText: ErrorText;
+  useDesktopPermission: (ui: Pick<NotificationSettingsUi, 'permission'>) => { state: NotificationPermission | undefined; error: string };
+  usePreferences: (reads: PreferenceReads | undefined) => { initial: DesktopNotificationPreferences | undefined; error: string; retry: () => void };
   permission: () => Promise<NotificationPermission>;
   openSettings: () => Promise<{ opened: boolean }>;
   save: (preferences: z.input<typeof notificationPreferenceUpdate>) => Promise<unknown>;

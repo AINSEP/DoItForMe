@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { readWorkspaceContext, type ChatScopeReader } from '@difm/contracts';
 import { ToolInputError } from '@jini-ai/core';
 import { type DesktopRunScope, updateRunWorkspace } from '../../desktop-agent-turn-policy.ts';
@@ -29,7 +30,7 @@ export function bindChatPages({ scopeOf, library, views }: { scopeOf: ScopeOf; l
       return undefined;
     }
   };
-  return { ...views, scopeForRun, chatForRun,
+  return { ...views, scopeForRun, chatForRun, newId: randomUUID,
     activeViewForRun: (runId: string) => scopeForRun(runId)?.activeViewId,
     allowedImage: (runId: string, reference: string) => visible(runId, reference)?.kind === 'image',
     allowedSource: (runId: string, reference: string) => reference.startsWith('DOC:')

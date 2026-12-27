@@ -5,6 +5,7 @@ type EditorAddress = z.infer<typeof editorAddress>;
 const open: OfficeSession<AbortSignal>['open'] = async ({
   navigate, activate, waitForDocument, documentId, signal,
 }) => {
+  signal.throwIfAborted();
   navigate();
   if (waitForDocument && documentId) {
     const snapshot = await waitForDocument({ type: 'read', address: { id: documentId }, waitForEditor: true }, signal);

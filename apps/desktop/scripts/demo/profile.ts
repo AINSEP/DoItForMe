@@ -1,3 +1,4 @@
+import { desktopTaskPluginId } from '@difm/tasks';
 import { sqliteKernel } from '@jini-ai/db/kernel/sqlite';
 import { migrateSkillGroups } from '../../src/main/composition/bridges/extensions-adapters.ts';
 import { migrateTaskEventLinks } from '../../src/main/composition/bridges/goals-storage.ts';
@@ -17,7 +18,7 @@ import { createScheduler } from '@difm/scheduler';
 import { createSqliteSchedulerStore, migrateScheduler } from '@difm/scheduler/sqlite';
 import type { DatabaseSync } from 'node:sqlite';
 import {
-  actionItemsSchemaV1, migrateActionItemKinds, createActionReview, desktopTaskPluginId, desktopTaskState,
+  actionItemsSchemaV1, migrateActionItemKinds, createActionReview, desktopTaskState,
   todoDefinition, createTaskService,
 } from '../../src/main/composition/bridges/tasks-persistence.ts';
 import { createAppValues } from '../../src/main/app-values.ts';

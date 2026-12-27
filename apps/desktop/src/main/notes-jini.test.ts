@@ -80,7 +80,7 @@ test('missing and stale records keep their texts, and pinning without a desktop 
 
 async function withUndo(t: TestContext, approve?: (proposal: Approval) => Promise<boolean>) {
   const opened = await host(t, approve && { approve });
-  registerActivityHistory({ registry: opened.registry, list: async () => ({ rows: [] }), listForChat: async () => ({ rows: [] }), redactTool: (value) => value });
+  registerActivityHistory({ now: () => 0, registry: opened.registry, list: async () => ({ rows: [] }), listForChat: async () => ({ rows: [] }), redactTool: (value) => value });
   const undo = (turn: string) => opened.run<{ undone: string[]; skipped: unknown[] }>('undo.apply', {},
     { ...agentTurn(`undo-${turn}`), historyAccess: () => true });
   return { ...opened, undo };

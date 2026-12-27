@@ -1,4 +1,6 @@
 export const agentPluginsEs = {
+  'Save the Google Calendar client ID and client secret in Add your API keys > Plugins first, then select Sign in with browser again.': 'Primero guarda el ID y el secreto de cliente de Google Calendar en Añadir claves API > Plugins. Después vuelve a seleccionar Iniciar sesión en el navegador.',
+  'Save the Gmail OAuth client ID and client secret in Add your API keys > Plugins first, then select Sign in with browser again.': 'Primero guarda el ID y el secreto de cliente de Gmail en Añadir claves API > Plugins. Después vuelve a seleccionar Iniciar sesión en el navegador.',
   'Sign in with browser': 'Iniciar sesión en el navegador',
   'Computer use audit log': 'Registro de control del equipo',
   'Audit log': 'Registro de auditoría',

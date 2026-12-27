@@ -97,3 +97,18 @@ test('completed sign-in installs issuer, client, token endpoint and resource thr
   assert.ok(installed, 'the completed sign-in did not use the V2 installer');
   await session.close();
 });
+
+test('a failed credential read records the plugin and the redacted reason', async (t) => {
+  const warning = t.mock.method(console, 'warn', () => {});
+  const incidents: { operation: string; error: unknown }[] = [];
+  const oauth = bindBundledStdioOAuth({ ...ports({}, []), report: (incident) => incidents.push(incident),
+    resolveClientField: async () => { throw new Error('Credential read failed, password=made-up-value'); } });
+  t.after(() => oauth.close());
+  await assert.rejects(oauth.authorize(source as never), /Sign-in did not complete/u);
+  assert.equal(incidents[0]?.operation, 'extensions.stdio.authorize.gmail');
+  const error = incidents[0]?.error;
+  assert.ok(error instanceof Error);
+  assert.match(error.message, /Credential read failed/u);
+  assert.doesNotMatch(error.message, /made-up-value/u);
+  assert.doesNotMatch(String(warning.mock.calls[0]?.arguments.at(-1)), /made-up-value/u);
+});

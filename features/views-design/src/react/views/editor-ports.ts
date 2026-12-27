@@ -1,5 +1,5 @@
 import type { ComponentType, HTMLAttributes, ReactNode } from 'react';
-import type { EditorImageSource } from '@difm/editor';
+import type { EditorImageSource } from '@jini-ai/office/docs/tiptap';
 import type { AssistantObject, EditorAddress, EditorDownload, EditorSelection, EditorSnapshot,
   EmbeddedPatch, ImageUrlResult, LiveDocumentOperation, LiveDocumentSnapshot, editorExportInput } from '@difm/contracts';
 import type { z } from 'zod';

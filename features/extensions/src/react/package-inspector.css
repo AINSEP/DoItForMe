@@ -123,6 +123,10 @@
 }
 .difm-plugin-layer-actions:empty { display: none; }
 .difm-plugin-control-form, .difm-plugin-control-grants { display: grid; gap: var(--space-3); min-width: 0; }
+.difm-package-single-file .jini-agent-plugin-source-browser { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+.difm-package-single-file .jini-agent-plugin-source-files { display: none; }
+.difm-package-single-file [data-preview-modal-stage-fullscreen] { top: var(--space-2-5); }
+
 .difm-plugin-control-settings :is(p, h3) { margin: 0; overflow-wrap: anywhere; }
 .difm-plugin-control-settings > p:first-child { padding-inline-end: 2.5rem; }
 .difm-plugin-control-buttons { display: flex; flex-wrap: wrap; gap: var(--space-2); }

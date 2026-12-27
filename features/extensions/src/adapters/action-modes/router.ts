@@ -61,16 +61,17 @@ function createConsent(ports: ConsentPorts) {
     signal.throwIfAborted();
     const report = caller.tool?.options?.onApprovalStateChange ?? (() => {});
     pending.add(key);
-    let accepted = false;
+    let decision: 'approved' | 'declined' | 'abandoned' = 'abandoned';
     try {
       report({ pending: true });
-      accepted = await confirm() && !signal.aborted && store.enabled(mode);
+      const accepted = await confirm() && !signal.aborted && store.enabled(mode);
+      decision = accepted ? 'approved' : 'declined';
       if (!accepted) throw new Error('The action mode permission was declined.');
       store.permit(mode, target, true);
       changed();
     } finally {
       pending.delete(key);
-      report({ pending: false, decision: accepted ? 'approved' : 'declined' });
+      report({ pending: false, decision });
     }
   };
 }

@@ -10,6 +10,7 @@ import type { LibraryItem, PdfListEntry } from '@difm/contracts';
 import { ToolInputError } from '@jini-ai/core';
 import { formatPdfSigningDate } from '@jini-ai/office/pdf';
 import { createNodePdf } from '@jini-ai/office/pdf/pdfjs-node';
+import { createPdfLibEdits } from '@jini-ai/office/pdf/pdf-lib';
 import { createPdfLibrary, pdfMime } from '@jini-ai/office/pdf/signing';
 import { PDFDocument } from 'pdf-lib';
 import { createPdfSigning } from '../../adapters/pdf-signing.js';
@@ -59,7 +60,8 @@ async function setup(t: TestContext, approve: (card: Approval) => Promise<boolea
   t.after(async () => { db.close(); await rm(folder, { recursive: true, force: true }); });
   db.exec('CREATE TABLE library_items (id TEXT PRIMARY KEY) STRICT');
   const memory = memoryLibrary();
-  const api = createNodePdf();
+  const noFont = async (): Promise<never> => { throw new Error('Unused.'); };
+  const api = { ...createNodePdf(), inspectStructure: createPdfLibEdits({ loadFont: noFont, loadSignatureFont: noFont }).inspectStructure };
   const signing = createPdfSigning({ db, library: memory.library, api, changed: () => {} });
   const cards: Approval[] = [];
   const registry = new CommandRegistry<CommandCaller>({ newId: randomUUID, now: Date.now, log: () => {},
@@ -77,7 +79,7 @@ async function setup(t: TestContext, approve: (card: Approval) => Promise<boolea
   const bytes = new Uint8Array(await doc.save());
   const file = path.join(folder, 'Outside.pdf');
   await writeFile(file, bytes);
-  return { db, registry, signing, cards, bytes, file, ...memory };
+  return { db, api, registry, signing, cards, bytes, file, ...memory };
 }
 
 test('an assistant path import asks first; the person\'s own import has no card', async (t) => {
@@ -125,7 +127,7 @@ test('export and signing edits stay for the screen only', async (t) => {
   for (const [command, input] of [['pdf.export', { id }], ['pdf.signingEdit', { id, revision: 0, change: { action: 'signer', signer: null } }]] as const) {
     await assert.rejects(s.registry.invoke(command, input, agent()), { code: 'HUMAN_REQUIRED' });
   }
-  assert.equal(s.registry.describe('pdf.export')!.risk, 'local-reversible');
+  assert.equal(s.registry.describe('pdf.export')!.risk, 'external');
   assert.equal(s.registry.describe('pdf.export')!.humanStep?.reason, 'human-decision');
   assert.equal(s.registry.describe('pdf.signingEdit')!.humanStep?.reason, 'human-signature');
 });
@@ -140,6 +142,23 @@ test('files over 64 MB are refused and files over 16 MB are listed without readi
   await assert.rejects(s.registry.invoke('pdf.readLocal', { id: huge.id }, owner),
     { code: 'INPUT', message: '[INPUT] The PDF viewer supports files up to 64 MB.' });
   assert.ok(large);
+});
+
+test('listing counts pages without full inspection and lets the thread run between files', async (t) => {
+  const s = await setup(t);
+  s.put({ bytes: s.bytes, name: 'One.pdf' });
+  s.put({ bytes: s.bytes, name: 'Two.pdf' });
+  const order: string[] = [];
+  const structure = s.api.inspectStructure;
+  s.api.inspect = async () => { throw new Error('The list must not load the text engine.'); };
+  s.api.inspectStructure = async (input) => {
+    order.push('count');
+    if (order.length === 1) setTimeout(() => order.push('other work'), 0);
+    return structure(input);
+  };
+  const listed = await s.registry.invoke('pdf.list', {}, owner) as PdfListEntry[];
+  assert.deepEqual(listed.map(({ pages }) => pages), [1, 1]);
+  assert.deepEqual(order, ['count', 'other work', 'count']);
 });
 
 test('a signature image larger than 900 by 300 is refused', async (t) => {

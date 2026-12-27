@@ -1,3 +1,4 @@
+import { operationError } from '@difm/contracts';
 import type { PackageActions } from './ui-actions.ts';
 import type { ExtensionUi } from './ui.ts';
 import { PluginRuntimeUsage } from './action-modes/RuntimeControls.tsx';
@@ -6,7 +7,6 @@ import type { InstalledPackage, PluginFamily } from '@difm/contracts';
 import { packageSetupText } from './package-setup.ts';
 import { PackageInspector } from './PackageInspector.tsx';
 import { packageIcon } from './package-icon.ts';
-import { packageError } from './PackageInstall.tsx';
 import { ComputerUseSettings } from './agent-plugins/ComputerUseSettings.tsx';
 import { PluginConnectCard } from './agent-plugins/PluginConnectCard.tsx';
 
@@ -25,7 +25,7 @@ export function useInstalledPackages({ bridge }: { bridge: PackageActions | unde
       void bridge.list().then((rows) => {
         if (current && id === generation) setPackages(rows);
       }).catch((error: unknown) => {
-        if (current && id === generation) setError(packageError({ error }));
+        if (current && id === generation) setError(operationError({ error, fallback: 'The package operation could not finish.' }));
       });
     };
     read();
@@ -34,13 +34,13 @@ export function useInstalledPackages({ bridge }: { bridge: PackageActions | unde
     return () => { current = false; unsubscribe?.(); window.removeEventListener('focus', read); };
   }, [bridge, attempt]);
   const retry = () => { setError(''); setAttempt((value) => value + 1); };
-  const run = (operation: () => Promise<void>) => {
+  const run = (operation: () => Promise<void>, onError: (message: string) => void = setError) => {
     if (!bridge || pending.current) return;
     pending.current = true;
     setBusy(true);
     setError('');
     void operation().then(() => bridge.list()).then(setPackages)
-      .catch((error: unknown) => setError(packageError({ error }))).finally(() => {
+      .catch((error: unknown) => onError(operationError({ error, fallback: 'The package operation could not finish.' }))).finally(() => {
         pending.current = false;
         setBusy(false);
       });
@@ -61,11 +61,11 @@ function inlineServer(plugin: InstalledPackage): McpServer | undefined {
   return only && !rest.length && only.config && !only.connectCard ? only : undefined;
 }
 
-function connectServer({ bridge, plugin, name, run }: RowPorts & { name: string }) {
+function connectServer({ bridge, plugin, name, run, onError }: RowPorts & { name: string; onError?: (message: string) => void }) {
   run(async () => {
     await bridge.runConnect({ id: plugin.id, server: name });
     location.hash = '/connectors?tab=external-mcp';
-  });
+  }, onError);
 }
 
 function PluginMcpServers({ ui, plugin, bridge, run, busy }: RowPorts & { ui: ExtensionUi }) {
@@ -85,9 +85,13 @@ function PluginServer({ ui, server, plugin, busy, run, bridge }: RowPorts & { se
   const t = useT();
   const pluginText = usePluginText(plugin.i18n);
   const { name, config, connectCard } = server;
-  const connect = () => connectServer({ plugin, bridge, busy, run, name });
+  const [error, setError] = useState('');
+  const connect = () => {
+    setError('');
+    connectServer({ plugin, bridge, busy, run, name, onError: connectCard ? setError : undefined });
+  };
   if (connectCard) return <PluginConnectCard ui={ui} title={pluginText(connectCard.title)} description={pluginText(connectCard.description)} id={`${plugin.id}-${name}-connect`} enabled={plugin.enabled}
-    busy={busy} connect={connect} />;
+    busy={busy} error={error} connect={connect} />;
   return <div className="difm-plugin-server">
     <span>{name}{config && <code>{config.transport === 'stdio' ? JSON.stringify([config.command, ...config.args]) : config.url}</code>}</span>
     {config ? <button type="button" className="difm-button" disabled={busy || !plugin.enabled} onClick={connect}>

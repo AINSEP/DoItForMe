@@ -5,7 +5,7 @@ import type { ApprovalPreview } from '@difm/commands';
 import { z } from 'zod';
 import { createWatch, feedSource, feedWatchJobInput, listWatches, pauseWatch, updateWatch, watchId } from '@difm/contracts';
 import type { DesktopSchedule, DesktopScheduleInput, FeedWatchSchedule } from '@difm/contracts';
-import { FeedUnavailable } from '../adapters/schedule/feed-source.ts';
+import { FeedUnavailable } from '../core/feed-unavailable.ts';
 import type { createDesktopSchedules } from '../adapters/schedule/service.ts';
 import { cardText, scheduleCard } from './schedule-preview.ts';
 
@@ -64,13 +64,18 @@ function registerWatchReads(registry: DesktopRegistry, schedules: Schedules, all
     } }));
 }
 
+const changeNames: Readonly<Record<string, string>> = {
+  url: 'Page', fallbackUrls: 'Backup pages', everyMinutes: 'Minutes between checks', keywords: 'Keywords',
+  top: 'Posts per alert', name: 'Name', severity: 'Alert level',
+};
+
 function registerWatchUpdate(registry: DesktopRegistry, schedules: Schedules,
   get: (id: string) => FeedWatchSchedule, revision: (input: { id: string }) => string) {
   registry.register(command({ output: jsonOutput, id: 'watch.update', input: updateWatch, risk: 'external', approvalBinding: revisionBinding('1', 'watch.update', updateWatch, revision),
     description: 'Edit an existing recurring feed watch\'s URL, cadence, keywords, name, or alert severity.\nUse when: Modifying an existing watch from watch.list (supply only the fields to change; pass empty keywords or fallbackUrls arrays to clear them).\nDon\'t use when: Pausing or resuming a watch — use watch.pause instead; creating a new watch — use watch.create instead; deleting a watch — use watch.delete instead.\nArguments: Required id (watch UUID from watch.list), plus any optional fields to change: url, fallbackUrls (up to 3), everyMinutes (5, 10, 15, 20, 30, 60, 120, 180, 240, 360, 720, or 1440), keywords (up to 12 strings), top (1-10), name (1-120 chars), and severity ("normal" or "urgent").\nReturns: Updated FeedWatchSchedule record.\nSide effects: Prompts for owner confirmation, saves the updated watch, and starts a new baseline if url changed (returning to a prior URL preserves seen items). Does not run the watch immediately.\nFails when: Throws CommandRefusal with code INPUT if id is not an existing watch or fields are invalid; CHANGED if the watch changed during approval; CommandApprovalError if declined or cancelled; BUSY while undoing; UNAVAILABLE if disabled.\nKeywords: edit feed watch, change alert frequency, update watch keywords. Examples: "Change my tech news watch to check every hour"; "Add the keyword AI to my blog watch".',
     approvalCopy: { title: 'Edit watch', summary: 'Update this watch’s source, timing, or alerts.', actionVerb: 'Save changes' },
     approval: ({ id, ...changes }) => scheduleCard(schedules, get(id), 'Save changes', [{ label: 'Changes',
-      value: cardText(Object.entries(changes).map(([name, value]) => `${name}: ${String(value)}`).join('\n')) }]),
+      value: cardText(Object.entries(changes).map(([name, value]) => `${changeNames[name] ?? name}: ${String(value)}`).join('\n')) }]),
     apply: ({ id, ...changes }) => {
       const current = get(id);
       const { name, severity, ...edits } = changes;
@@ -143,7 +148,7 @@ export function registerWatchCommands(registry: DesktopRegistry, schedules: Sche
     approvalCopy: { title: 'Resume watch', summary: 'Resume checking this source for new posts.', actionVerb: 'Resume' },
     approval: ({ id }) => scheduleCard(schedules, get(id), 'Resume'),
     apply: ({ id, paused }) => schedules.pause({ id: get(id).id, paused }) }));
-  registry.register(command({ output: jsonOutput, id: 'watch.delete', input: watchId, risk: 'destructive', approvalBinding: revisionBinding('1', 'watch.delete', watchId, revision),
+  registry.register(command({ output: jsonOutput, id: 'watch.delete', approvalCopy: { title: 'Delete this watch?', summary: 'Stops this watch and removes it.', actionVerb: 'Delete' }, input: watchId, risk: 'destructive', approvalBinding: revisionBinding('1', 'watch.delete', watchId, revision),
     description: 'Move a saved feed watch and its run history to Trash after confirmation.\nUse when: Removing a watch from watch.list that the user no longer wants active.\nDon\'t use when: Temporarily muting a watch — use watch.pause instead; deleting a non-watch schedule — use schedule.delete instead.\nArguments: Required id (watch UUID from watch.list).\nReturns: Undefined/null on success.\nSide effects: Prompts for owner confirmation (destructive risk) and moves the watch and its run history to Trash. Does not permanently purge Trash.\nFails when: Throws CommandRefusal with code INPUT if the watch id is unavailable or invalid; CHANGED if the watch changed during approval; CommandApprovalError if declined or cancelled; BUSY while undoing; UNAVAILABLE if disabled.\nKeywords: delete watch, remove feed alert, stop watching site. Examples: "Delete my Hacker News watch"; "Remove that RSS alert from my watches".',
     approval: ({ id }) => previewTrash(get(id).name),
     apply: ({ id }, caller) => { schedules.moveToTrash(get(id).id, caller); } }));

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { command, jsonOutput, type DesktopRegistry } from '../command.js';
 import type { VisibleDocument } from '../../core/library-ports.js';
 import type { DesktopSheets } from '../../core/sheets-service.js';
+import { workspaceFileGrants } from '../pdf/access.js';
 
 const sheetMime = { csv: 'text/csv', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' };
 const id = z.uuid();
@@ -31,10 +32,12 @@ export function registerLocalSheetCommands({ sheets, registry, visible }: {
   registry.register(command({ output: jsonOutput, id: 'sheet.setRange', description: 'Apply cell value or formula edits to a spreadsheet and save a new Library copy.\nUse when: updating one or more cells in a shared or attached spreadsheet.\nDon\'t use when: browsing local spreadsheets in the UI — use sheet.listLocal instead; or opening a workbook interactively — use sheet.openLocal instead.\nArguments: id (UUID of a chat-shared or attached spreadsheet) and edits (array up to sheetLimits.cells of {sheet (1-31 chars), row (0-based), column (0-based), value (string|number|boolean|null), formula? (starting with "=")}).\nReturns: Result from sheets.save referencing the newly saved Library spreadsheet copy.\nSide effects: Saves a new edited spreadsheet copy in the Library; does not overwrite the original file in place.\nFails when: Spreadsheet is not shared/visible in the current chat or input/bounds fail validation (INPUT), or undo is running (BUSY).\nKeywords: edit spreadsheet, update cells, write Excel formula.\nExamples: "Update cell B2 to 450 in this spreadsheet"; "Add a SUM formula in row 10 of the Budget sheet."',
     input: save.omit({ type: true }), risk: 'bulk', apply: (data, caller) => {
       if (caller.actor === 'user') return sheets.save(data);
+      const chatId = caller.chatScope?.libraryChatId ?? caller.scope;
+      const approved = workspaceFileGrants(caller.chatScope);
       const authorize = () => {
         caller.signal?.throwIfAborted();
-        visible({ reference: 'LIB:' + data.id, chatId: caller.scope });
+        visible({ reference: 'LIB:' + data.id, chatId, approved });
       };
-      return sheets.save({ ...data, authorize, chatId: caller.scope });
+      return sheets.save({ ...data, authorize, chatId });
     } }));
 }

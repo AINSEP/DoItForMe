@@ -1,4 +1,4 @@
-import { describeFailure } from './failures.ts';
+import { describeFailure } from '../core/tool-failure.ts';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { assertMcpCatalogBudget, redactData, redactSecrets, rememberSecret } from '@difm/contracts';
 import type { Logger } from '@jini-ai/core/primitives';

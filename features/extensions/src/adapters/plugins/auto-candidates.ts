@@ -1,4 +1,4 @@
-import { type ExtensionReporter } from '../failures.ts';
+import { type ExtensionReporter } from '../../core/tool-failure.ts';
 import path from 'node:path';
 import type { AgentPluginSearchCandidate, ResolveAgentPluginRefsResult } from '@jini-ai/agent-plugins/lifecycle';
 import { catalogSkills, manifest } from './search-metadata.ts';

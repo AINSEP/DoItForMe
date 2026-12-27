@@ -1,6 +1,6 @@
+import { operationError } from '@difm/contracts';
 import { useId, useState, type ComponentType, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { viewHash, viewIdFromHash, type PersistedView, type ViewDraft, type ViewSummary, type ViewTarget, type ViewsBridge } from '@difm/contracts';
-import { describeError } from '../../core/errors.ts';
 import { TemplateUpgrade } from './TemplateUpgrade.tsx';
 import { viewSamples } from '../../core/views/samples.ts';
 import type { Translate } from '../types.ts';
@@ -29,7 +29,7 @@ export type ViewsUi = {
   CanvasEditor: ComponentType<{ bridge: ViewsBridge; view: PersistedView; close: () => void; save: (draft: ViewDraft, revision: number) => Promise<void> }>;
   ViewCanvas: ComponentType<{ bridge: ViewsBridge; view: PersistedView; visible: boolean }>;
   useView(bridge: ViewsBridge, id: string, includeTrash: boolean): {
-    view?: PersistedView; error: string; setView: Dispatch<SetStateAction<PersistedView | undefined>>;
+    view?: PersistedView; error: string; retry: () => void; setView: Dispatch<SetStateAction<PersistedView | undefined>>;
   };
 };
 
@@ -41,11 +41,12 @@ function BackLink({ back, t }: { back?: Section; t: Translate }) {
 
 function ViewWorkspace({ bridge, id, ui, back }: { bridge: ViewsBridge; id: string; ui: ViewsUi; back?: Section }) {
   const { t, PageHeading, CanvasEditor, ViewCanvas, commands } = ui;
-  const { view, error, setView } = ui.useView(bridge, id, true);
+  const { view, error, setView, retry } = ui.useView(bridge, id, true);
   const [editing, edit] = useState(() => new URLSearchParams(location.hash.split('?')[1]).has('edit'));
   const [status, report] = useState('');
   const [working, setWorking] = useState(false);
-  if (error) return <p role="alert">{t(error)}</p>;
+  if (error) return <><p role="alert">{t(error)}</p>
+    <button type="button" className="difm-button" onClick={retry}>{t('Retry')}</button></>;
   if (!view) return <p role="status">{t('Loading view…')}</p>;
   const target = { id, revision: view.revision };
   const disabled = editing || working;
@@ -58,7 +59,7 @@ function ViewWorkspace({ bridge, id, ui, back }: { bridge: ViewsBridge; id: stri
     setWorking(true);
     report('');
     try { setView(await perform()); }
-    catch (problem) { report(describeError(problem, 'Could not update the view.')); }
+    catch (problem) { report(operationError({ error: problem, fallback: 'Could not update the view.' })); }
     finally { setWorking(false); }
   };
   if (view.trashed) return <TrashedPage ui={ui} view={view} status={status} working={working}
@@ -71,7 +72,7 @@ function ViewWorkspace({ bridge, id, ui, back }: { bridge: ViewsBridge; id: stri
       save={() => void change(() => commands.save(target))}
       download={() => {
         report('');
-        void commands.download(target).catch((problem) => report(describeError(problem, 'Could not export the page.')));
+        void commands.download(target).catch((problem) => report(operationError({ error: problem, fallback: 'Could not export the page.' })));
       }} />} />
     {status && <p role="alert">{t(status)}</p>}
     {!view.saved && <p className="difm-views-hint" role="note">{t('This is an unsaved copy. Change it with Edit canvas, then Save to Views to keep it.')}</p>}
@@ -133,7 +134,9 @@ function NewView({ ui }: { ui: ViewsUi }) {
   </div>;
 }
 
-function SavedViews({ views, error, ui }: { views: ViewSummary[]; error: string; ui: ViewsUi }) {
+type SavedList = { views: ViewSummary[]; error: string; retry?: () => void };
+
+function SavedViews({ views, error, retry, ui }: SavedList & { ui: ViewsUi }) {
   const { t, IconButton, EmptyState, Glyph, commands } = ui;
   const [trashed, setTrashed] = useState<PersistedView>();
   const [status, report] = useState('');
@@ -142,11 +145,12 @@ function SavedViews({ views, error, ui }: { views: ViewSummary[]; error: string;
     setBusy(true);
     report('');
     try { setTrashed(await perform()); }
-    catch (problem) { report(describeError(problem, 'Could not update the view.')); }
+    catch (problem) { report(operationError({ error: problem, fallback: 'Could not update the view.' })); }
     finally { setBusy(false); }
   };
   return <div className="difm-views-saved">
     {(error || status) && <p role="alert">{t(error || status)}</p>}
+    {error && <button type="button" className="difm-button" onClick={retry}>{t('Retry')}</button>}
     {views.length ? <ul className="difm-view-list">{views.map(({ id, title, pinned, revision }) => <li key={id}>
       <a href={viewHash(id, pinned)}>{title}</a>{pinned && <span className="difm-view-badge">{t('Pinned')}</span>}
       <IconButton className="difm-button is-ghost" icon="delete-bin-line" label={t('Move to Trash')} disabled={busy}
@@ -170,7 +174,7 @@ function ViewSamples({ ui }: { ui: ViewsUi }) {
     setLoading(sample);
     report('');
     try { location.hash = draftHash((await commands.loadSample(sample)).id); }
-    catch (problem) { report(describeError(problem, 'Could not copy this sample.')); }
+    catch (problem) { report(operationError({ error: problem, fallback: 'Could not copy this sample.' })); }
     finally { setLoading(''); }
   };
   return <div className="difm-views-samples">
@@ -184,7 +188,7 @@ function ViewSamples({ ui }: { ui: ViewsUi }) {
   </div>;
 }
 
-function ViewsHome({ bridge, saved, ui, hash }: { bridge: ViewsBridge; saved: { views: ViewSummary[]; error: string }; ui: ViewsUi; hash: string }) {
+function ViewsHome({ bridge, saved, ui, hash }: { bridge: ViewsBridge; saved: SavedList; ui: ViewsUi; hash: string }) {
   const { t, PageHeading, TabBar, TabPanel, Glyph } = ui;
   const group = useId();
   const query = new URLSearchParams(hash.split('?')[1]);
@@ -210,7 +214,7 @@ function ViewsHome({ bridge, saved, ui, hash }: { bridge: ViewsBridge; saved: { 
 
 /** Pinned pages render bare; the Views page itself has New | Saved | Samples tabs. */
 export function ViewsPage({ bridge, saved, pinnedId, hash, ui }: {
-  bridge?: ViewsBridge; saved: { views: ViewSummary[]; error: string }; pinnedId?: string; hash: string; ui: ViewsUi;
+  bridge?: ViewsBridge; saved: SavedList; pinnedId?: string; hash: string; ui: ViewsUi;
 }) {
   if (!bridge) return <p role="status">{ui.t('Views are unavailable.')}</p>;
   return pinnedId ? <ViewWorkspace ui={ui} key={pinnedId} bridge={bridge} id={pinnedId} />

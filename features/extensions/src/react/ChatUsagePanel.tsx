@@ -1,13 +1,18 @@
 import { useEffect, useState } from 'react';
 import type { useT } from '@jini-ai/ui';
-import type { ChatUsage, ChatUsageGroup, ChatUsageTotals } from '@difm/contracts';
+import type { ChatUsage, ChatUsageByEngine, ChatUsageGroup, ChatUsageTotals } from '@difm/contracts';
 import { fastApiId, fastApiLabel } from '@difm/contracts';
 import { reportSettingsFailure } from './failures.js';
 
 export type ChatUsageUi = { useT: typeof useT; readUsage: () => Promise<ChatUsage> };
 
 const engineNames: Record<string, string> = { claude: 'Claude Code', codex: 'Codex CLI', antigravity: 'Antigravity', [fastApiId]: fastApiLabel };
-const periods = [['today', 'Usage today'], ['sevenDays', 'Usage in the last 7 days'], ['thirtyDays', 'Usage in the last 30 days']] as const;
+const periods = [['today', 'Today'], ['sevenDays', 'Usage in the last 7 days'], ['thirtyDays', 'Usage in the last 30 days']] as const;
+
+// English only: the translator shows an untranslated key as its English copy.
+const copy = { periods: 'By period', period: 'Period', chat: 'Chat', replies: 'Replies', input: 'Tokens in', output: 'Tokens out',
+  cached: 'Cached', cost: 'Cost', note: 'Cost is the engine’s estimate, not a bill.', reported: 'Replies that reported a cost: {count}',
+  none: 'No chat usage yet.' } as const;
 
 function useUsage(readUsage: ChatUsageUi['readUsage']) {
   const [state, setState] = useState<{ usage?: ChatUsage; failed?: boolean }>({});
@@ -24,28 +29,83 @@ function useUsage(readUsage: ChatUsageUi['readUsage']) {
   return { ...state, retry: () => setAttempt((value) => value + 1) };
 }
 
-function Totals({ label, totals, ui }: { label: string; totals: ChatUsageTotals; ui: ChatUsageUi }) {
-  const t = ui.useT();
-  const format = (value: number, options?: Intl.NumberFormatOptions) => new Intl.NumberFormat(document.documentElement.lang || undefined, options).format(value);
-  const { turns, turnsWithoutTokens, costUsd, costTurns } = totals;
-  return <div>
-    <strong>{label}</strong>
-    <span>{t('Replies: {count}', { count: format(turns) })}</span>
-    <span>{t('Tokens: {input} in, {output} out, {cached} cached', { input: format(totals.inputTokens),
-      output: format(totals.outputTokens), cached: format(totals.cachedTokens) })}</span>
-    {turnsWithoutTokens > 0 && <span>{t('Replies with no token count, not included: {count}', { count: format(turnsWithoutTokens) })}</span>}
-    {costUsd !== undefined && <span>{t('Engine cost estimate, not a bill: {cost} (replies that reported one: {count})',
-      { cost: format(costUsd, { style: 'currency', currency: 'USD', maximumFractionDigits: 4 }), count: format(costTurns) })}</span>}
-  </div>;
+type Translate = ReturnType<ChatUsageUi['useT']>;
+
+function numbers() {
+  const locale = document.documentElement.lang || undefined;
+  return {
+    exact: new Intl.NumberFormat(locale),
+    short: new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }),
+    /** To the cent; an amount under a cent keeps four places so it does not read as nothing. */
+    money: (value: number) => new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD',
+      maximumFractionDigits: value > 0 && value < 0.01 ? 4 : 2 }).format(value),
+  };
 }
 
-function Group({ label, group, ui }: { label: string; group: ChatUsageGroup; ui: ChatUsageUi }) {
-  return <li>
-    <Totals label={label} totals={group} ui={ui} />
-    <ul>{group.engines.map((row) => <li key={`${row.engine} ${row.model ?? ''}`}>
-      <Totals label={[engineNames[row.engine] ?? row.engine, row.model].filter(Boolean).join(' · ')} totals={row} ui={ui} />
-    </li>)}</ul>
-  </li>;
+/** A short figure that keeps the exact one a hover away. */
+function Count({ value }: { value: number }) {
+  const { short, exact } = numbers();
+  return <td title={exact.format(value)}>{short.format(value)}</td>;
+}
+
+function Row({ name, engine, totals, sub, ui }: { name: string; engine?: string; totals: ChatUsageTotals; sub?: boolean; ui: ChatUsageUi }) {
+  const t = ui.useT();
+  const { exact, money } = numbers();
+  const { turns, turnsWithoutTokens, costUsd, costTurns } = totals;
+  return <tr className={sub ? 'difm-usage-engine' : 'difm-usage-group'}>
+    <th scope="row">{name}
+      {engine && <small>{engine}</small>}
+      {turnsWithoutTokens > 0 && <small>{t('Replies with no token count, not included: {count}', { count: exact.format(turnsWithoutTokens) })}</small>}
+    </th>
+    <Count value={turns} /><Count value={totals.inputTokens} /><Count value={totals.outputTokens} /><Count value={totals.cachedTokens} />
+    <td title={costUsd === undefined ? undefined : t(copy.reported, { count: exact.format(costTurns) })}>
+      {costUsd === undefined ? '—' : money(costUsd)}</td>
+  </tr>;
+}
+
+function engineName({ engine, model }: ChatUsageByEngine) {
+  return [engineNames[engine] ?? engine, model].filter(Boolean).join(' · ');
+}
+
+/** One engine's row would repeat the group's numbers, so only its name is added to the group. */
+function GroupRows({ name, group, ui }: { name: string; group: ChatUsageGroup; ui: ChatUsageUi }) {
+  const only = group.engines.length === 1 ? group.engines[0] : undefined;
+  return <tbody>
+    <Row name={name} engine={only && engineName(only)} totals={group} ui={ui} />
+    {!only && group.engines.map((engine) => <Row key={`${engine.engine} ${engine.model ?? ''}`} sub name={engineName(engine)} totals={engine} ui={ui} />)}
+  </tbody>;
+}
+
+function UsageTable({ caption, heading, rows, ui }: {
+  caption: string; heading: string; rows: readonly { key: string; name: string; group: ChatUsageGroup }[]; ui: ChatUsageUi;
+}) {
+  const t = ui.useT();
+  return <div className="difm-usage-scroll"><table>
+    <caption>{caption}</caption>
+    <thead><tr><th scope="col">{heading}</th>
+      {[copy.replies, copy.input, copy.output, copy.cached, copy.cost].map((label) => <th key={label} scope="col">{t(label)}</th>)}
+    </tr></thead>
+    {rows.map(({ key, name, group }) => <GroupRows key={key} name={name} group={group} ui={ui} />)}
+  </table></div>;
+}
+
+function periodRows(usage: ChatUsage, t: Translate) {
+  return periods.map(([key, label]) => ({ key, name: t(label), group: usage[key] }));
+}
+
+function chatRows(usage: ChatUsage, t: Translate) {
+  return usage.chats.map((chat) => ({ key: chat.conversationId, name: chat.title || t('Untitled chat'), group: chat }));
+}
+
+function UsageTables({ usage, ui }: { usage: ChatUsage; ui: ChatUsageUi }) {
+  const t = ui.useT();
+  return <>
+    {!usage.chats.length && !usage.thirtyDays.turns && <p role="status">{t(copy.none)}</p>}
+    <UsageTable ui={ui} caption={t(copy.periods)} heading={t(copy.period)} rows={periodRows(usage, t)} />
+    {usage.chats.length > 0 && <UsageTable ui={ui} caption={t('By chat, last 30 days')} heading={t(copy.chat)} rows={chatRows(usage, t)} />}
+    {usage.omittedChats > 0 && <p>{t('Older chats not listed: {count}', { count: String(usage.omittedChats) })}</p>}
+    <p>{t(copy.note)} {t('Permanently deleted chats are not counted. Codex and Antigravity do not report tokens for each reply.')}</p>
+  </>;
 }
 
 function UsageBody({ ui, useLoad = useUsage }: { ui: ChatUsageUi; useLoad?: typeof useUsage }) {
@@ -56,15 +116,7 @@ function UsageBody({ ui, useLoad = useUsage }: { ui: ChatUsageUi; useLoad?: type
     <button className="difm-button" type="button" onClick={retry}>{t('Retry')}</button>
   </>;
   if (!usage) return <p role="status">{t('Reading chat usage…')}</p>;
-  return <>
-    <ul>{periods.map(([key, label]) => <Group key={key} label={t(label)} group={usage[key]} ui={ui} />)}</ul>
-    {usage.chats.length > 0 && <>
-      <h3>{t('By chat, last 30 days')}</h3>
-      <ul>{usage.chats.map((chat) => <Group key={chat.conversationId} label={chat.title || t('Untitled chat')} group={chat} ui={ui} />)}</ul>
-    </>}
-    {usage.omittedChats > 0 && <p>{t('Older chats not listed: {count}', { count: String(usage.omittedChats) })}</p>}
-    <p>{t('Permanently deleted chats are not counted. Codex and Antigravity do not report tokens for each reply.')}</p>
-  </>;
+  return <UsageTables usage={usage} ui={ui} />;
 }
 
 /** Closed until asked for, so settings stay quiet; reopening reads the totals again. */

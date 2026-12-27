@@ -85,7 +85,7 @@ async function undoFixture(t: TestContext) {
   const registry = new CommandRegistry<Caller>({ newId: randomUUID, now: Date.now, log: () => {},
     approve: async ({ preview }) => { cards.push(preview?.detail ?? ''); return true; } });
   registerSkillGroupCommands({ registry, packages: { skillGroups: groups, ready: Promise.resolve() } });
-  registerActivityHistory({ registry, list: () => assert.fail('Unexpected history read.'),
+  registerActivityHistory({ now: () => 0, registry, list: () => assert.fail('Unexpected history read.'),
     listForChat: async () => ({ rows: [] }), redactTool: (id) => id });
   const caller = { actor: 'agent', origin: 'ai-run', scope: 'skills', turn: 'create-and-edit', historyAccess: () => true } as const;
   const save = async (name: string, expected?: { id: string; revision: number }) =>

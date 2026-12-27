@@ -6,7 +6,8 @@ import { loginDelete, loginFill, loginLookup, loginManage, loginRedact, loginSav
 import { defineCommand, jsonOutput, type Caller, type CommandRegistry } from '@difm/commands';
 import { exportLogins, planLoginImport } from './login-csv.ts';
 import { createLoginApprovals } from './login-approvals.ts';
-import { credentialPrincipalId, secretCardApp, type SecretCards } from '../adapters/secret-cards.ts';
+import { type SecretCards } from '../adapters/secret-cards.ts';
+import { credentialPrincipalId, secretCardApp } from '../core/secret-card-fields.ts';
 import type { DesktopSecrets } from '../adapters/secrets.ts';
 import { loginSites } from '../core/login-sites.ts';
 
@@ -23,6 +24,7 @@ export type LoginCommandCaller = Caller & {
 };
 type LoginDisplay = { site: string; username: string };
 type Ports = {
+  newId: () => string;
   vault: Vault; cards: SecretCards; target: VaultLoginDestination;
   auditLoginTarget(input: LoginDisplay & { needsApproval: boolean }): void;
   publicLoginText(input: string): string;
@@ -73,10 +75,10 @@ async function approveLogin(display: { site: string; username: string }, submit:
 async function approveInChat(ask: NonNullable<NonNullable<LoginCommandCaller['chatScope']>['approveInChat']>, signal: AbortSignal,
   display: { site: string; username: string }, submit: boolean, report: ToolExecutionOptions['onApprovalStateChange']) {
   let remember = false;
-  let approved = false;
+  let decision: 'approved' | 'declined' | 'abandoned' = 'abandoned';
   try {
     report?.({ pending: true });
-    approved = await ask({
+    const approved = await ask({
       signal,
       descriptor: { id: 'logins.fill', metadata: { title: 'Allow saved sign-in?', actionVerb: 'Allow once',
         summary: submit ? 'Allow the assistant to fill and submit this sign-in form with the saved login.'
@@ -84,8 +86,9 @@ async function approveInChat(ask: NonNullable<NonNullable<LoginCommandCaller['ch
       details: [{ label: 'Website', value: display.site }, { label: 'Username or email', value: display.username }],
       remember: { label: 'Allow for this site', accepted: () => { remember = true; } },
     });
+    decision = approved ? 'approved' : 'declined';
     return approved ? (remember ? 'always' : 'once') : 'deny';
-  } finally { report?.({ pending: false, decision: approved ? 'approved' : 'declined' }); }
+  } finally { report?.({ pending: false, decision }); }
 }
 
 function supportsLoginTarget(input: LoginFill, caller: LoginCommandCaller) {
@@ -196,7 +199,7 @@ async function redactTarget(input: { id: string } | z.infer<typeof loginDelete>,
 /** The assistant's side of the Passwords tab's "move to Trash", always behind an approval card. */
 function registerLoginDelete<C extends LoginCommandCaller>(registry: Pick<CommandRegistry<C>, 'register'>, { vault, changed, publicLoginText }: Ports) {
   const command = defineCommand<C>();
-  registry.register(command({ output: jsonOutput, id: 'logins.delete', input: loginDelete, risk: 'destructive',
+  registry.register(command({ output: jsonOutput, id: 'logins.delete', approvalCopy: { title: 'Delete this website login?', summary: 'Removes this saved login.', actionVerb: 'Delete' }, input: loginDelete, risk: 'destructive',
     approvalBinding: revisionBinding('1', 'logins.delete', loginDelete, async (input) => {
       const { id, revision } = await redactTarget(input, vault);
       return JSON.stringify([id, revision]);
@@ -220,7 +223,7 @@ function registerLoginDelete<C extends LoginCommandCaller>(registry: Pick<Comman
 export function bindLoginCommands<C extends LoginCommandCaller>(registry: Pick<CommandRegistry<C>, 'register'>, ports: Ports) {
   const { vault, cards, changed, publicLoginText } = ports;
   const command = defineCommand<C>();
-  const approvals = createLoginApprovals(changed);
+  const approvals = createLoginApprovals({ changed, newId: ports.newId });
   const apply = bindLoginManagement(ports, approvals);
   registry.register(command({ output: jsonOutput, id: 'logins.manage', input: loginManage, risk: 'secret', uiOnly: true,
     description: 'Manage saved website logins (list, write, reveal, delete, CSV preview/import/export, revoke site approval, pending approvals, decide) from the Passwords tab.\nUse when: Called by the desktop Passwords UI to manage stored website credentials.\nDon\'t use when: Acting as the chat assistant — this command is UI-only and secret; use logins.list, logins.save, logins.fill, or logins.set_redact_in_chat instead.\nArguments: Discriminated union by action ("list", "write", "reveal", "delete", "preview", "import", "export", "revoke", "pending", "decide") with the corresponding payload fields.\nReturns: Action-specific result (for example { rows, allowed } for list, { id } for write, { password } for reveal, { imported, skipped } for import, { csv } for export).\nSide effects: Mutates stored logins, site permissions, or pending login approvals depending on action; read-only for list, preview, export, pending, and reveal.\nFails when: Throws CommandRefusal with code HUMAN_REQUIRED if called by the agent, INPUT if action payload is invalid or expectedRevision does not match on reveal, BUSY while undoing, or UNAVAILABLE if disabled.\nKeywords: manage passwords, website logins tab, import csv passwords, reveal password. Examples: "Import my passwords CSV in the Passwords tab"; "Revoke auto-login permission for a site".', apply }));

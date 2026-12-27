@@ -12,6 +12,8 @@ import { IconButton } from '../shared/IconButton.tsx';
 import { EmptyState, PageHeading } from '../shared/PageLayout.tsx';
 import { useFormats } from '../i18n/index.ts';
 import { agentControl } from '../page-publication.ts';
+import { sectionsFor } from '@difm/contracts';
+import { usePageTab } from '../hooks/use-page-tab.ts';
 
 function useChatTitles(history?: ConversationBridge) {
   const [chats, setChats] = useState<readonly ChatConversation[]>([]);
@@ -29,7 +31,8 @@ const readMemorySummary = () => invoke('memory.summary', {});
 const ui: MemoryUi = {
   useT, useFormats, useChatTitles, IconButton, EmptyState, PageHeading,
   kindControl: (label) => agentControl('memory-kind', label),
-  useMemoryView: ({ bridge }) => useMemoryView({ bridge, readSummary: readMemorySummary, runMutation: bindMemoryMutation(bridge) }),
+  useMemoryView: ({ bridge }) => useMemoryView({ bridge, readSummary: readMemorySummary, runMutation: bindMemoryMutation(bridge),
+    ...usePageTab({ route: 'memory', ids: sectionsFor('memory'), fallback: 'saved' }) }),
 };
 const Memory = lazy(loadMemoryPage);
 

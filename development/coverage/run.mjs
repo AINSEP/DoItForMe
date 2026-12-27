@@ -37,6 +37,8 @@ for (const file of tests.filter(file => file.startsWith(tools))) measure('.', [f
 
 await new Report({
   tempDirectory, reportsDirectory: output, reporter: ['lcovonly', 'json-summary', 'text-summary'],
+  // Merge one process report at a time to avoid retaining every test process's counters.
+  mergeAsync: true,
   // Include untouched sources in the denominator and apply exclusions after source-map remapping.
   all: true, extension: ['.js', '.jsx', '.ts', '.tsx', '.mjs', '.mts', '.cjs', '.cts'],
   exclude: ['**/dist/**', '**/*.d.ts', '**/*.test.*', regressions],

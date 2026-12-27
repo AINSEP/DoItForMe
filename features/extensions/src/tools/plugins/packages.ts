@@ -1,4 +1,4 @@
-import { revisionBinding, trashReview, CommandRefusal } from '@difm/commands';
+import { revisionBinding, namedReview, trashReview, CommandRefusal } from '@difm/commands';
 import { z } from 'zod';
 import { maxPackageBytes, packageFile, packageId, packageServer, pluginFamily, pluginImprovement, pluginNotes,
   pluginControlRequest } from '@difm/contracts';
@@ -49,7 +49,7 @@ function registerNotesWrite({ registry, packages }: Pick<Ports, 'registry' | 'pa
     riskFor: (input, { actor }) => actor === 'agent' && !input.content.trim() && packages.enabled(input) && packages.notes(input)
       ? 'destructive' : 'local-reversible',
     approvalBinding: revisionBinding('1', 'plugin.saveNotes', pluginNotes, (input) => JSON.stringify([revision(input), packages.notes(input)])),
-    approval: ({ id }) => trashReview('plugin notes', `Notes of ${id}`),
+    approval: (input) => trashReview('plugin notes', `Notes of ${packages.get(input).name}`),
     description: 'Replace a plugin’s local notes with new content (or, after owner approval in chat, move existing notes to Trash if content is blank).\nUse when: Updating or clearing personal notes stored for an enabled plugin after reading existing notes via plugin.readNotes.\nDon\'t use when: Reading existing notes without changing them — use plugin.readNotes instead; overriding a plugin’s prompt file — use plugin.saveImprovement instead.\nArguments: id (required pluginId from plugin.list), content (required string up to 16,000 chars; whitespace-only moves existing notes to Trash after owner approval in chat).\nReturns: Undefined/null on success.\nSide effects: Overwrites the plugin_notes entry in SQLite (or moves it to Trash if blank). Does not alter plugin package files or tasks.\nFails when: Throws CommandRefusal with code INPUT on invalid arguments or if called by the agent for an unavailable/disabled plugin, Error if the plugin does not exist, BUSY while undoing, or UNAVAILABLE if disabled.\nKeywords: save plugin notes, edit plugin memo, update package notes. Examples: "Update my notes for the travel plugin"; "Clear the saved notes on this plugin".', apply: (input, caller) => {
       if (caller.actor === 'agent' && !packages.enabled(input)) throw new CommandRefusal('INPUT', 'This plugin is unavailable or disabled.');
       packages.saveNotes(input, caller);
@@ -68,13 +68,13 @@ function registerPackageWrites({ registry, packages, mcp, changed, scoped }: Por
       if (!config) throw new CommandRefusal('INPUT', 'This server configuration is unavailable in Do It For Me.');
       return mcp.connectPlugin({ pluginId: id, server, config, managedStdio });
     } }));
-  registry.register(command({ output: jsonOutput, id: 'plugin.remove', input: packageId, risk: 'destructive',
+  registry.register(command({ output: jsonOutput, id: 'plugin.remove', approvalCopy: { title: 'Remove this plugin?', summary: 'Uninstalls this plugin.', actionVerb: 'Remove plugin' }, input: packageId, risk: 'destructive',
     approvalBinding: revisionBinding('1', 'plugin.remove', packageId, (input) => {
       const record = packages.find(input);
       return record ? JSON.stringify([record.root, record.digest, record.version, record.enabled]) : '';
     }),
-    approval: ({ id }) => ({ title: 'Remove plugin?', confirmLabel: 'Remove plugin',
-      detail: `${id}\n\nIts package files are deleted and cannot be restored. To use it again, install it again. Tasks, notes and local changes are kept.` }),
+    approval: (input) => ({ title: 'Remove plugin?', confirmLabel: 'Remove plugin',
+      detail: `${packages.find(input)?.name ?? 'This plugin'}\n\nIts package files are deleted and cannot be restored. To use it again, install it again. Tasks, notes and local changes are kept.` }),
     description: 'Uninstall a non-bundled plugin and remove its package files and MCP registrations.\nUse when: The user asks to uninstall or remove a user-installed plugin package while keeping its tasks, notes, and local improvements.\nDon\'t use when: Disabling a bundled plugin — toggle it off instead; deleting a plugin’s local task data and saved answers — use plugin.trashData instead; removing a single file override — use plugin.removeImprovement instead.\nArguments: id (required pluginId from plugin.list or plugin.searchLocal).\nReturns: Undefined/null on success.\nSide effects: Disconnects and reconciles the plugin’s MCP servers, invalidates scoped controls, deletes the install record and package directory, and notifies listeners. Keeps tasks, notes, and local improvements. Requires owner confirmation in chat (destructive risk).\nFails when: Throws CommandRefusal with code INPUT on invalid id, CHANGED if the plugin changed during approval, CommandApprovalError if declined/cancelled, Error if the plugin is unavailable, bundled, or another package operation is in progress, BUSY while undoing, or UNAVAILABLE if disabled.\nKeywords: uninstall plugin, remove package, delete add-on. Examples: "Uninstall the custom plugin I added"; "Remove this third-party plugin package".',
     apply: async (input) => {
       try {
@@ -87,7 +87,7 @@ function registerPackageWrites({ registry, packages, mcp, changed, scoped }: Por
     } }));
   registry.register(command({ output: jsonOutput, id: 'plugin.trashData', input: packageId, risk: 'local-reversible', approvalBinding: revisionBinding('1', 'plugin.trashData', packageId, revision),
     riskFor: (_, { actor }) => actor === 'agent' ? 'destructive' : 'local-reversible',
-    approval: ({ id }) => trashReview('plugin data', `Tasks and saved answers of ${id}`),
+    approval: (input) => trashReview('plugin data', `Tasks and saved answers of ${packages.get(input).name}`),
     description: 'Move a plugin’s local task data and saved answers to Trash.\nUse when: The user explicitly asks to clear or delete a plugin’s stored task records and saved answers.\nDon\'t use when: Uninstalling the plugin package itself — use plugin.remove instead; clearing only plugin notes — use plugin.saveNotes with empty content instead; removing a prompt override — use plugin.removeImprovement instead.\nArguments: id (required pluginId from plugin.list or plugin.searchLocal).\nReturns: Undefined/null on success.\nSide effects: Moves the plugin’s local task data to Trash and notifies listeners. Does not uninstall the plugin or delete package files. Requires owner confirmation when called by the agent (destructive risk for agent, local-reversible for user).\nFails when: Throws CommandRefusal with code INPUT on invalid id, CHANGED if plugin revision changed during approval, CommandApprovalError if declined/cancelled, Error if the plugin is unavailable or another package operation is in progress, BUSY while undoing, or UNAVAILABLE if disabled.\nKeywords: clear plugin data, trash plugin tasks, wipe plugin answers. Examples: "Move this plugin’s saved task data to Trash"; "Clear the stored answers for this plugin".',
     apply: async (input, caller) => { await packages.trashData(input, caller); changed(); } }));
   registerNotesWrite({ registry, packages }, revision);
@@ -102,11 +102,15 @@ function registerPackageWrites({ registry, packages, mcp, changed, scoped }: Por
     } }));
 }
 
+const removeChangeCopy = { title: 'Remove your change to this plugin file?', summary: 'Your version moves to Trash and the plugin’s own file is used again.', actionVerb: 'Remove change' };
+
 function registerOverlayRemoval({ registry, packages }: Ports) {
-  registry.register(command({ output: jsonOutput, id: 'plugin.removeImprovement', input: packageFile, risk: 'local-reversible', background: true,
+  registry.register(command({ output: jsonOutput, id: 'plugin.removeImprovement', approvalCopy: removeChangeCopy, input: packageFile, risk: 'local-reversible', background: true,
     description: 'Move a local override for a plugin file to Trash, restoring the upstream file.\nUse when: Reverting a plugin prompt or file back to its original packaged version by moving the local improvement to Trash.\nDon\'t use when: Replacing the override with new text — use plugin.saveImprovement instead; uninstalling the whole plugin — use plugin.remove instead.\nArguments: id (required pluginId), file (required relative path, 1–512 chars, of the overridden file).\nReturns: Undefined/null on success.\nSide effects: Moves the pluginOverride snapshot to Trash so the plugin falls back to its upstream file. Requires owner confirmation when called by the agent (destructive risk for agent, local-reversible for user).\nFails when: Throws CommandRefusal with code INPUT on invalid arguments, CHANGED if the improvement changed during approval, CommandApprovalError if declined/cancelled, Error if the plugin or local improvement is unavailable or is a versioned skill managed in Skills, BUSY while undoing, or UNAVAILABLE if disabled.\nKeywords: revert plugin override, remove local improvement, reset plugin file. Examples: "Remove my local override for this plugin prompt"; "Revert this plugin file back to default".',
     riskFor: (_, { actor }) => actor === 'agent' ? 'destructive' : 'local-reversible',
-    approvalBinding: revisionBinding('1', 'plugin.removeImprovement', packageFile, packages.improvementRevision), apply: packages.removeImprovement }));
+    approvalBinding: revisionBinding('1', 'plugin.removeImprovement', packageFile, packages.improvementRevision),
+    approval: (input) => namedReview(removeChangeCopy, { kind: 'Plugin', id: input.id, name: packages.get(input).name,
+      rows: [{ label: 'File', value: input.file }] }), apply: packages.removeImprovement }));
 }
 
 // Reads only. A grant widens what the AI may control, so connecting, disconnecting and granting stay with the user.

@@ -59,7 +59,7 @@ export function renderFileWorkspace(bridge: DifmBridge | undefined, session: Ret
 }
 
 function renderViewsPage({ panel, bridge, saved }: { panel: DifmPanel; bridge: DifmBridge['views']; saved: ReturnType<typeof useSavedViews> }) {
-  if (panel.id === customPanelId && bridge) return <AdminPresentation><CustomPage bridge={bridge} pages={saved.views} error={saved.error} /></AdminPresentation>;
+  if (panel.id === customPanelId && bridge) return <AdminPresentation><CustomPage bridge={bridge} pages={saved.views} error={saved.error} retry={saved.retry} /></AdminPresentation>;
   if (bridge && pluginPageRoute.safeParse(panel.id).success) {
     const page = panel.render.pluginPage;
     if (page?.trust === 'stub') return <AdminPresentation><PagePlaceholder content={panel.render} description={page.description} /></AdminPresentation>;

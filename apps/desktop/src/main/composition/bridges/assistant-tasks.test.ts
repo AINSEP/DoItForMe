@@ -18,7 +18,10 @@ test('the assistant sees the open page without text from an event link', () => {
   const href = '#/tasks?task=' + eventId;
   const items = [{ id: eventId, title: 'Zebra outside', kind: 'task', href }];
   const surface = { route: href, visibleEntities: [task, own, note], selection: task };
+  // Learned text can quote a page or an email, so it is left out of the page the assistant sees too.
+  const learned = [{ id: 'l', title: 'Zebra learned', kind: 'learned-memory', href: '#/learning?item=l' }];
   const page = { ...surface, previousWorkspace: surface, dashboard: {
+    approvals: { count: 1, items: learned },
     notifications: { count: 1, items: [{ id: 'n', title: 'A task needs you', detail: 'Zebra outside', kind: 'notification', href }] },
     todos: { overdue: { count: 1, items }, dueToday: { count: 1, items } }, calendar: { count: 1, items }, inbox: { count: 1, items },
   } } as unknown as PageContextSnapshot;

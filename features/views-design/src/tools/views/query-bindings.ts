@@ -1,7 +1,7 @@
 import { CommandRefusal } from '@difm/commands';
 import { collectionQuery, componentSlots, taskRecord, viewArguments, viewTaskQuery, type ViewBinding, type ViewDraft } from '@difm/contracts';
 import { z } from 'zod';
-import { bindingPath, checkCollectionSource } from '../../adapters/views/resolve.ts';
+import { bindingPath, checkCollectionSource } from '../../core/views/binding-source.ts';
 import type { ViewRecords } from '../../core/ports.ts';
 import { selectViewData } from '../../core/views/arguments.ts';
 

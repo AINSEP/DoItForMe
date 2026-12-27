@@ -80,6 +80,7 @@ function noteRemoval<C extends Caller>({ service, reviewTrash, isSticky }: Ports
   };
   return command({
     id: 'note.remove',
+    approvalCopy: { title: 'Delete this note?', summary: 'Removes this note from your notes.', actionVerb: 'Delete' },
     description: 'Move a local note at its current revision to Trash after owner approval.\nUse when: Deleting a regular local note after reading its id and current revision with note.get or note.search.\nDon\'t use when: Deleting a sticky note — prefer stickies.delete instead; trashing an Office Doc — use doc.trash instead.\nArguments: id (UUID from note.list/note.get) and revision (positive integer matching current revision).\nReturns: null.\nSide effects: Moves the note to Trash after owner confirmation (destructive risk). Restore with trash.restore.\nFails when: Throws CommandRefusal with code INPUT if UUID is invalid or revision no longer matches the note, CHANGED if modified during approval, CommandApprovalError if declined or cancelled, BUSY while undoing, or UNAVAILABLE if disabled.\nKeywords: delete note, trash note, remove markdown note. Examples: "Delete my old draft note"; "Move that scratchpad note to Trash".',
     input: noteVersion, output: z.null(), risk: 'destructive',
     approvalBinding: revisionBinding('1', 'note.remove', noteVersion, (input) => String(currentNote(input).revision)),

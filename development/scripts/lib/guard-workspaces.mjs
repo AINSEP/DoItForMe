@@ -97,7 +97,7 @@ export function resolver(root, workspaces) {
     const workspace = named.get(packageName(specifier));
     if (workspace) {
       const entry = publicEntry(workspace, exportKey(workspace, specifier));
-      const candidates = specifier === '@difm/editor/style.css' ? ['./src/editor.css'] : sourceCandidates(entry);
+      const candidates = sourceCandidates(entry);
       const candidate = candidates.map((file) => localFile(path.resolve(root, workspace.dir, file))).find(Boolean);
       return { to: candidate ? toRepo(candidate) : undefined, workspace, entry, unresolved: !candidate };
     }

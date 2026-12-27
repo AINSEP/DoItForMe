@@ -1,6 +1,6 @@
 import type { AdminUi } from './ports.ts';
 import { useEffect, useId, useState, type FormEvent } from 'react';
-import { activityApprovals, activityOutcomes, activityRisks, activitySources, type ActivityBridge, type ActivityQuery, type ActivityRow } from '@difm/contracts';
+import { activityApprovals, activityOutcomes, activityRisks, activitySources, sectionsFor, type ActivityBridge, type ActivityQuery, type ActivityRow } from '@difm/contracts';
 import { ActivityTable, principalName } from './ActivityTable.tsx';
 import './activity.css';
 
@@ -119,15 +119,16 @@ function ActivityList({ ui, bridge, view, useActivityState = useActivity }: { br
 }
 
 export function Activity({ ui, activity: bridge, audit }: { activity?: ActivityBridge; audit?: import('react').ReactNode } & { ui: AdminUi }) {
-  const { useT, PageHeading, EmptyState, TabBar, TabPanel } = ui;
+  const { useT, PageHeading, EmptyState, TabBar, TabPanel, usePageTab } = ui;
   const t = useT();
-  const [view, setView] = useState<ActivityQuery['view']>('attempts');
+  const { tab, onTabChange } = usePageTab({ route: 'activity', ids: sectionsFor('activity'), fallback: 'attempts' });
+  const view = tab as ActivityQuery['view'];
   const group = useId();
   return <div className="difm-activity">
     <PageHeading title={t('Activity')} description={t('Review assistant tool attempts and browser or native tool use.')} />
     {bridge ? <>
       <TabBar tabs={[{ id: 'attempts', label: t('Attempts') }, { id: 'gaps', label: t('Tool gaps') }]} active={view}
-        select={(id) => setView(id === 'gaps' ? 'gaps' : 'attempts')} group={group} label={t('Activity view')} />
+        select={onTabChange} group={group} label={t('Activity view')} />
       <TabPanel group={group} active={view}>
         {view === 'attempts' && audit}
         <ActivityList ui={ui} key={view} bridge={bridge} view={view} />

@@ -1,7 +1,7 @@
-import { useCallback, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useCallback, useRef, useState, type RefObject } from 'react';
 import { chartData, type CanvasCard, type ChartNotes, type SavedChart } from '@difm/contracts';
 import type { CanvasCommands, PlaygroundUi } from './ports.ts';
-import { boardRows, freePlace, rowHeight, type Place } from '../../core/canvas-grid.ts';
+import { boardRows, freePlace, rowHeight, type Place } from './canvas-grid.ts';
 import { useCanvasCards, useCardDrag, useHistoryKeys, useToast, type HistoryDirection, type Toast } from './canvas-hooks.ts';
 import { ChartNotesDialog } from './ChartNotesDialog.tsx';
 
@@ -98,16 +98,17 @@ function savedNotes(card: CanvasCard, charts?: SavedChart[]): ChartNotes {
     : { name: chartData(card.spec).title };
 }
 
-export function CanvasBoard({ ui, canvas, children, useCanvasCardsHook = useCanvasCards, useCardActionsHook = useCardActions }: {
-  ui: PlaygroundUi; canvas: CanvasCommands; children?: ReactNode;
+export function CanvasBoard({ ui, canvas, useCanvasCardsHook = useCanvasCards, useCardActionsHook = useCardActions }: {
+  ui: PlaygroundUi; canvas: CanvasCommands;
   useCanvasCardsHook?: typeof useCanvasCards; useCardActionsHook?: typeof useCardActions;
 }) {
   const { t, EmptyState, IconButton } = ui;
-  const { board, failed, place } = useCanvasCardsHook(canvas);
+  const { board, failed, place, retry } = useCanvasCardsHook(canvas);
   const { actions, travel, toasts, saving, saveNotes, closeSave } = useCardActionsHook(ui, canvas, board?.cards ?? [], place);
   const { charts } = ui.useSavedCharts();
   const ref = useRef<HTMLDivElement>(null);
-  if (!board) return failed ? <p role="alert">{t('Could not load the canvas.')}</p> : <p role="status">{t('Loading the canvas…')}</p>;
+  if (!board) return failed ? <><p role="alert">{t('Could not load the canvas.')}</p>
+    <button type="button" className="difm-button" onClick={retry}>{t('Retry')}</button></> : <p role="status">{t('Loading the canvas…')}</p>;
   const { columns, cards } = board;
   return <div className="difm-playground-canvas">
     <div className="difm-canvas-history">
@@ -121,6 +122,5 @@ export function CanvasBoard({ ui, canvas, children, useCanvasCardsHook = useCanv
     {saving && <ChartNotesDialog ui={ui} title={saving.savedId ? t('Update saved chart') : t('Save chart')}
       initial={savedNotes(saving, charts)} submitLabel={t('Save')} submit={saveNotes} close={closeSave} />}
     <CanvasToast ui={ui} toast={toasts.toast} hide={toasts.hide} />
-    {children}
   </div>;
 }

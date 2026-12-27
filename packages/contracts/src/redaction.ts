@@ -58,18 +58,34 @@ export function redactUserText({ text }: { text: string }, { secretField = false
   return { text: redacted, secretRedacted: count > 0, count };
 }
 
-function redactField([key, value]: [string, unknown], options: Options): [string, unknown] {
-  const safeKey = redactSecrets({ input: key }, options);
-  const secret = value != null && (credentialField.test(key) || /(?:Password|Token|ApiKey|Secret|Credential|PrivateKey)$/.test(key));
-  return [safeKey, secret && options.policy !== 'exact-only' ? marker : redactData(value, options)];
+type Redact = (text: string) => string;
+
+// Records repeat their field names and most short values. Each string costs a full rule pass, so one
+// disclosure redacts each distinct short string once. Nothing is kept between calls: saved secrets change.
+function remembering(options: Options): Redact {
+  const seen = new Map<string, string>();
+  return (text) => {
+    if (text.length > 80) return redactSecrets({ input: text }, options);
+    let safe = seen.get(text);
+    if (safe === undefined) seen.set(text, safe = redactSecrets({ input: text }, options));
+    return safe;
+  };
+}
+
+function redactValue(value: unknown, options: Options, redact: Redact): unknown {
+  if (typeof value === 'string') return redact(value);
+  if (Array.isArray(value)) return value.map((item: unknown) => redactValue(item, options, redact));
+  if (!value || typeof value !== 'object' || Object.getPrototypeOf(value) !== Object.prototype) return value;
+  return Object.fromEntries(Object.entries(value).map(([key, item]) => {
+    const safeKey = redact(key);
+    const secret = item != null && (credentialField.test(key) || /(?:Password|Token|ApiKey|Secret|Credential|PrivateKey)$/.test(key));
+    return [safeKey, secret && options.policy !== 'exact-only' ? marker : redactValue(item, options, redact)];
+  }));
 }
 
 /** Use on JSON data at disclosure boundaries, where credential fields must be safe even for arbitrary values. */
 export function redactData<T>(value: T, options: Options = {}): T {
-  if (typeof value === 'string') return redactSecrets({ input: value }, options) as T;
-  if (Array.isArray(value)) return value.map((item: unknown) => redactData(item, options)) as T;
-  if (!value || typeof value !== 'object' || Object.getPrototypeOf(value) !== Object.prototype) return value;
-  return Object.fromEntries(Object.entries(value).map((entry) => redactField(entry, options))) as T;
+  return redactValue(value, options, remembering(options)) as T;
 }
 
 export function redactError(error: unknown): string {

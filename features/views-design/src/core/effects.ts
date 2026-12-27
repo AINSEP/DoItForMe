@@ -11,3 +11,5 @@ export interface PageEffectRepository {
   finish(id: string): void;
   expire(now: number): void;
 }
+
+export const simulation = 'effect.simulate';

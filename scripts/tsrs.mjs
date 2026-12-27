@@ -27,14 +27,16 @@ export function typecheck(config, { cwd = process.cwd(), stdio = 'inherit' } = {
 
 async function main(configs) {
   if (!configs.length) throw new Error('Name at least one tsconfig to check.');
+  let failed = false;
+  // Every config is checked, even after one fails.
   for (const config of configs) {
     const failure = await typecheck(config);
     if (failure) {
       console.error(`tsrs ${config}: ${failure}`);
-      return 1;
+      failed = true;
     }
   }
-  return 0;
+  return failed ? 1 : 0;
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) process.exitCode = await main(process.argv.slice(2));

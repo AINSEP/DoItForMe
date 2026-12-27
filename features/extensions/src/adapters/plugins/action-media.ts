@@ -1,4 +1,5 @@
-import { describeFailure, isAbortFailure, reportExtensionFailure } from '../failures.ts';
+import { isAbortFailure, reportExtensionFailure } from '../failures.ts';
+import { describeFailure } from '../../core/tool-failure.ts';
 import { randomUUID } from 'node:crypto';
 import { copyFile, lstat, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';

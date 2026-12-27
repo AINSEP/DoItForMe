@@ -1,6 +1,6 @@
 import { isInteractiveChat } from '../../commands/mcp.ts';
 import { randomUUID } from 'node:crypto';
-import { createLibraryPreviews, readLibraryText, wordDocumentFormat } from '@difm/library-media/adapters';
+import { createLibraryPicture, createLibraryPreviews, readLibraryText, wordDocumentFormat } from '@difm/library-media/adapters';
 import { buildLibraryTools, libraryRendererCommands, mediaTools } from '@difm/library-media/tools';
 import type { DesktopLibrary } from '../bridges/library-resources.ts';
 import type { DesktopRunScope } from '../../desktop-agent-turn-policy.ts';
@@ -12,6 +12,9 @@ import { moveToTrashReview } from '../../trash/ipc.ts';
 import type { TrashService } from '../bridges/admin-storage.ts';
 import type { CommandCaller } from '../../commands/service.ts';
 import type { protocol as electronProtocol } from 'electron';
+
+/** The same longest side as pdf.page_image, so a Library picture and a PDF page look alike to the assistant. */
+const pictureLongEdge = 1600;
 
 export { startDesktopLibrary } from '../bridges/library-resources.ts';
 export { registerTranscriptionCommands } from '../bridges/library-transcription.ts';
@@ -53,6 +56,7 @@ export function libraryCommands({ library, tasks, packages, scopeOf, stickies }:
     canReadStickies: (runId) => isInteractiveChat(scopeOf({ runId })),
     readText: (input) => readLibraryText({ ...input, ...library }),
     supportsWord: (item) => Boolean(library.readWord && wordDocumentFormat(item)),
+    readPicture: createLibraryPicture({ files: library.files, images: library.images, longEdge: pictureLongEdge }),
   }),
     ...mediaTools({ ...library, scopeOf: (input) => {
       const scope = scopeOf(input);

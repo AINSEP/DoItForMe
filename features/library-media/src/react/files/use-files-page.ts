@@ -4,7 +4,7 @@ import type { FilesSnapshot, FilesView } from '@difm/contracts/files';
 import type { FilesActions } from './use-files.js';
 import { errorText } from './use-files.js';
 
-const defaults: FilesView = { sort: 'name', direction: 'asc', inspector: 'hidden', sheetHeight: viewerSheetSizing.initial, panel: 'hidden', openFiles: [] };
+const defaults: FilesView = { layout: 'auto', sort: 'name', direction: 'asc', inspector: 'hidden', sheetHeight: viewerSheetSizing.initial, panel: 'hidden', openFiles: [] };
 
 export function useFilesView(files: FilesActions) {
   const [preferences, setPreferences] = useState(defaults);

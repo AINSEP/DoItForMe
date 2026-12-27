@@ -126,6 +126,12 @@ export const DIFM_PANELS: readonly DifmPanel[] = [
     nav: { label: 'Activity', group: GROUP_SYSTEM, order: 30, icon: '<path d="M2 9h3l2-5 3 10 2-5h4"/>' },
   },
   {
+    id: 'observability',
+    description: 'Inspect local errors, traces, and resource use.',
+    render: { title: 'Observability', toolbarIcon: 'pulse-line', summary: 'Local errors, traces, and resource use.' },
+    nav: { label: 'Observability', group: GROUP_SYSTEM, order: 35, icon: '<path d="M2 13h14M4 11V8m3 3V5m3 6V7m3 4V3"/>' },
+  },
+  {
     id: 'trash',
     description: 'Restore deleted records or permanently delete them.',
     render: { title: 'Trash', toolbarIcon: 'delete-bin-line', summary: 'Review deleted items.' },

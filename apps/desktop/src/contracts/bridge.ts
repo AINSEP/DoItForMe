@@ -1,3 +1,4 @@
+import type { ObservabilityReply, ObservabilityRequest } from './observability.ts';
 import type { EventLinkDesktopBridge } from './event-links.ts';
 import type { ApprovalAnswer, PendingApproval } from './chat-approval.ts';
 import type { CalendarBridge } from '@difm/contracts/calendar';
@@ -66,11 +67,20 @@ export interface ChatBridge extends ChatTransportPort {
   openPublicLink?: (input: { url: string }) => Promise<void>;
 }
 
+/** The renderer's answer after it held its window to save: one way, so it is sent even while the page leaves. */
+export const UNLOAD_SETTLED_CHANNEL = 'difm:window:unload-settled';
+
+export interface UnloadBridge {
+  readonly settled: (input: { saved: boolean }) => void;
+}
+
 /** What the renderer may ask main for. */
 export interface DifmBridge {
   readonly getAppVersion: () => Promise<string>;
   readonly chat: ChatBridge;
+  readonly unload?: UnloadBridge;
   readonly activity?: ActivityBridge;
+  readonly observability?: (request: ObservabilityRequest) => Promise<ObservabilityReply>;
   readonly mcp: ExternalMcpBridge;
   readonly plugins: PluginBridge;
   readonly tasks: TasksBridge;

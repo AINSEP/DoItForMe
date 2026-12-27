@@ -7,3 +7,15 @@ export const pluginCatalogs = z.record(
 ).refine((catalogs) => Object.keys(catalogs).length <= 24);
 
 export type PluginCatalogs = z.infer<typeof pluginCatalogs>;
+
+/** A plugin's own text in the person's language, then its English; undefined when it has none. */
+export function pluginMessage(catalogs: PluginCatalogs | undefined, locale: string, key: string) {
+  if (!catalogs) return;
+  const [language] = locale.split('-');
+  const priority = [locale, language, 'en'];
+  for (const tag of priority) {
+    const match = Object.keys(catalogs).find((candidate) => candidate.toLowerCase() === tag?.toLowerCase());
+    const catalog = match && catalogs[match];
+    if (catalog && Object.hasOwn(catalog, key)) return catalog[key];
+  }
+}

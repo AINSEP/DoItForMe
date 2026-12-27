@@ -1,4 +1,5 @@
 import { createNodePdf, openPdfRaster, readPdfViewerAsset } from '@jini-ai/office/pdf/pdfjs-node';
+import { createPdfLibEdits } from '@jini-ai/office/pdf/pdf-lib';
 import { readFile } from 'node:fs/promises';
 import { CommandRefusal } from '@difm/commands';
 import { startLocalOcr } from '@difm/library-media/adapters';
@@ -24,10 +25,13 @@ import { mountPdfCommands } from '../transport/pdf.ts';
 import type { ServicePorts } from '../ports.ts';
 
 type IpcPorts = Pick<ServicePorts, 'ipcMain'> & { assertSender: AssertSender; registry: DesktopRegistry };
-type PdfServices = { api: ReturnType<typeof createNodePdf>; library: DesktopLibrary['pdf']; signing: PdfSigningService; pageReader: PdfPageReader; sheetHeight: PdfCommandPorts['sheetHeight'] };
+// Reading a document's structure draws no text, so it loads no font.
+const noFont = async (): Promise<never> => { throw new Error('Counting PDF pages loads no font.'); };
+
+type PdfServices = { api: PdfCommandPorts['api']; library: DesktopLibrary['pdf']; signing: PdfSigningService; pageReader: PdfPageReader; sheetHeight: PdfCommandPorts['sheetHeight'] };
 
 export function wirePdf({ db, library, publishChange, systemLocale }: { db: DatabaseSync; library: DesktopLibrary['pdf'] } & Pick<ServicePorts, 'publishChange' | 'systemLocale'>): PdfServices {
-  const api = createNodePdf();
+  const api = { ...createNodePdf(), inspectStructure: createPdfLibEdits({ loadFont: noFont, loadSignatureFont: noFont }).inspectStructure };
   const key = 'pdfViewerSheetHeight';
   const read = db.prepare('SELECT value FROM app_settings WHERE key = ?');
   const write = db.prepare('INSERT INTO app_settings VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value');
@@ -35,7 +39,7 @@ export function wirePdf({ db, library, publishChange, systemLocale }: { db: Data
     read: () => { const row = read.get(key); return row && Number(row.value); },
     write: (height: number) => { write.run(key, String(height)); },
   };
-  const pageReader = createPdfPageReader({ openRaster: openPdfRaster, startOcr: startLocalOcr });
+  const pageReader = createPdfPageReader({ openRaster: openPdfRaster, startOcr: startLocalOcr, limits: { maxPages: 8 } });
   return { api, library, sheetHeight, pageReader, signing: createPdfSigning({ db, library, api, dateLocale: systemLocale, changed: () => publishChange({ channel: PDF_CHANNELS.changed }) }) };
 }
 

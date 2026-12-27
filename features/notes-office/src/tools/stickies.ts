@@ -57,6 +57,7 @@ function stickyWindowCommands<C extends Caller>(stickies: Stickies) {
   }),
   command({ output: z.null(),
     id: 'stickies.delete',
+    approvalCopy: { title: 'Delete this sticky note?', summary: 'Removes this sticky note from the board.', actionVerb: 'Delete' },
     description: 'Move a sticky note to Trash after owner approval.\nUse when: Deleting a sticky note found via stickies.list (preferred over note.remove for stickies).\nDon\'t use when: Converting a sticky into a To-do — use stickies.to_todo instead; only closing its floating window — use stickies.unpin instead.\nArguments: id (required sticky UUID from stickies.list).\nReturns: null.\nSide effects: Moves the sticky note to Trash after owner approval (destructive risk). Restore with trash.restore.\nFails when: Throws CommandRefusal with code INPUT on invalid UUID, CHANGED if sticky revision changed during approval, CommandApprovalError if declined or cancelled, Error ("This sticky is unavailable.") if id is missing, BUSY while undoing, or UNAVAILABLE if disabled.\nKeywords: delete sticky, trash sticky note, remove post-it. Examples: "Delete my old keys sticky note"; "Move that pink sticky to Trash".',
     input: stickyId, risk: 'destructive', apply: ({ id }, caller) => {
       stickies.remove(id, caller);

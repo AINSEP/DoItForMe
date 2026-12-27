@@ -2,7 +2,7 @@ import type { TurnGuidance } from './composition/turn-guidance.ts';
 import { startupGaps } from './commands/startup-gaps.ts';
 import { randomUUID } from 'node:crypto';
 import { approvalPlan, askChoiceToolId, choiceAnswer, redactData, type EvalBrowser } from '@difm/contracts';
-import { bindChatExecutor, desktopCredentials, hostRunPorts, hostMcpPorts } from './composition/bridges/chat-adapters.ts';
+import { bindChatExecutor, createCliApprovals, desktopCredentials, hostRunPorts, hostMcpPorts } from './composition/bridges/chat-adapters.ts';
 import type { OperationDispatcher } from './composition/diagnostics/dispatcher.ts';
 import { desktopStartupToolIds, openCodeRunOptions } from '@difm/chat';
 import { embeddedGuidance } from '@difm/notes-office/tools';
@@ -35,11 +35,12 @@ import type { BindChatActivity, CommandActivitySink } from './chat-activity-port
 import { bindTaskPlanRevision } from '@difm/tasks/tools';
 import { browserTurnGrant, pluginDiscoveryGrant } from './composition/bridges/turn-grants.ts';
 import type { createDesktopAgentRuntime } from './desktop-agent-runtime.ts';
-import { bindDesktopTurnPolicy, usesScopedChatMcp, type DesktopRunScope } from './desktop-agent-turn-policy.ts';
+import { bindDesktopTurnPolicy, isRestrictedRun, usesScopedChatMcp, type DesktopRunScope } from './desktop-agent-turn-policy.ts';
 import { claudeBrowserCommand, describeBrowserControl, exposesTabTool, withdrawAinsep, supportsClaudeBrowser } from './desktop-browser-policy.ts';
 import type { DesktopMemory } from './memory-wiring.ts';
 import { inspectNativeWrites, type PostWrite } from './plugins/post-write.ts';
 import { desktopToolsForRun } from '@difm/chat/tools';
+import type { ActiveChatApproval, CliAccess } from '@difm/contracts';
 import type { BrowserCompanion } from './browser-tab/wiring.ts';
 import { bindEngineStartup, type ChatStartup } from './composition/bridges/chat-startup.ts';
 import { bindAinsep, type Ainsep } from './ainsep/service.ts';
@@ -48,7 +49,7 @@ import { canAskDesktopChoice, createDesktopAskChoice } from './desktop-ask-choic
 
 type AgentPluginGuidance = Parameters<typeof bindDesktopTurnPolicy>[0]['agentPluginGuidance'];
 
-type ChatDiagnostics = { traceEvents: (log: EventLog) => EventLog; bindToolLookup: (lookup: (id: string) => boolean) => void; reporter: ErrorReporter; dispatch: OperationDispatcher };
+type ChatDiagnostics = { startupSpanSink?: Parameters<typeof hostRunPorts>[0]['startupSpanSink']; traceEvents: (log: EventLog) => EventLog; bindToolLookup: (lookup: (id: string) => boolean) => void; reporter: ErrorReporter; dispatch: OperationDispatcher };
 
 type DesktopRuntime = Awaited<ReturnType<typeof createDesktopAgentRuntime>>;
 
@@ -98,7 +99,7 @@ type ToolPorts = {
 
 /** In-process fixture hook. No renderer endpoint or tool exposes this inventory. */
 type ToolAvailability = { name: string; available: boolean };
-export type ObserveToolCatalog = (inventory: { unavailable: ReturnType<typeof startupGaps>['unavailable']; commands: ToolAvailability[]; mcp: ToolAvailability[]; invalidExamples: string[]; ranking?: Awaited<ReturnType<ReturnType<typeof bindCommandSurface>['inspectRanking']>>; conformance?: Awaited<ReturnType<ReturnType<typeof bindCommandSurface>['inspect']>> }) => void;
+export type ObserveToolCatalog = (inventory: { unavailable: ReturnType<typeof startupGaps>['unavailable']; commands: ToolAvailability[]; mcp: ToolAvailability[]; invalidExamples: string[]; unwordedApprovals: string[]; ranking?: Awaited<ReturnType<ReturnType<typeof bindCommandSurface>['inspectRanking']>>; conformance?: Awaited<ReturnType<ReturnType<typeof bindCommandSurface>['inspect']>> }) => void;
 
 function bindDesktopCommandMount(ports: ToolPorts & { audit: CommandActivitySink; reporter: ErrorReporter }, scopeOf: ScopeOf) {
   if (!ports.evalBrowser) registerBrowserStatus(ports.registry);
@@ -143,6 +144,7 @@ function bindScopedCatalog(ports: ToolPorts, toolsInScope: (scope: DesktopRunSco
       invalidExamples: ports.registry.list().filter(({ id, example, uiOnly }) =>
         !uiOnly && (example === undefined || ports.registry.inputIssues(id, example))).map(({ id }) => id),
       commands: listCommandAvailability(ports.registry, scope),
+      unwordedApprovals: ports.registry.unworded(),
       mcp: registry.list({}).map((tool) => ({ name: tool.id, available: visible(tool) })),
     });
     return rankDesktopCommands(() => registry.list({}).filter(visible), () => ({}));
@@ -192,15 +194,15 @@ async function prepareBrowser(ports: BrowserPorts, input: PrepareBrowserInput, n
   const prepared = command && await ports.browser?.scheduledChrome({ command, runId, appVersion: ports.appVersion,
     access: scope.browserAccess, signal });
   if (prepared) return prepared;
-  scope.browserControl = ports.browser?.playwrightAvailable() ? 'playwright' : 'none';
+  scope.browserControl = await ports.browser?.playwrightAvailable() ? 'playwright' : 'none';
 }
 
 function bindDesktopTools(ports: ToolPorts & BrowserPorts & { audit: CommandActivitySink; gapToolId: string; reporter: ErrorReporter; bindToolLookup: ChatDiagnostics['bindToolLookup'] }) {
   let lookupScope: ScopeOf = () => null;
   const { surface, registrations: items } = bindDesktopCommandMount(ports, (input) => lookupScope(input));
   const choice = createDesktopAskChoice((input) => lookupScope(input));
-  ports.registry.register(command({ id: 'chat.answerChoice', description: 'Deliver the operator\'s answer or dismissal to a pending in-chat choice card.\nUse when: Called by the desktop UI when the user submits or cancels an assistant_ask_choice card so the waiting choice tool receives the selected option(s), custom answer, or dismissal.\nDon\'t use when: Asking the user a question — use assistant_ask_choice instead; recording an approval decision for a command or action card — use commands.answer or action.reviewBrowser instead.\nArguments: conversationId (string of 1-80 word characters or hyphens identifying the chat), and answer with __exchangeId (required card UUID), optional __dismissed (literal true for cancel), optional choice (string, max 500 chars), optional selections (up to 20 strings, max 500 chars each), and optional customAnswer (max 4000 chars).\nReturns: Object with delivered (true) when the answer reaches the pending choice exchange.\nSide effects: Delivers the answer to the waiting choice-card exchange and resumes its tool result; does not modify workspace data itself. Custom answer text is redacted for secrets before delivery.\nFails when: Throws CommandRefusal with code HUMAN_REQUIRED if called by the agent (uiOnly), INPUT on invalid arguments, Error "This choice is no longer available." if the exchange is unknown, expired, or closed, BUSY while undoing, or UNAVAILABLE if disabled.\nKeywords: answer choice card, submit clarification answer, dismiss question card. Examples: "Pick the second option on that question card"; "Submit my typed answer to the assistant\'s card".',
-    input: choiceAnswer, output: z.object({ delivered: z.literal(true) }), risk: 'local-reversible', uiOnly: true, apply: choice.answer }));
+  ports.registry.register(command({ id: 'chat.answerChoice', description: 'Deliver the operator\'s answer or dismissal to a pending in-chat choice card.\nUse when: Called by the desktop UI when the user submits or cancels an assistant_ask_choice card so the waiting choice tool receives the selected option(s), custom answer, or dismissal.\nDon\'t use when: Asking the user a question — use assistant_ask_choice instead; recording an approval decision for a command or action card — use commands.answer or action.reviewBrowser instead.\nArguments: conversationId (string of 1-80 word characters or hyphens identifying the chat), and answer with __exchangeId (required card UUID), optional __dismissed (literal true for cancel), optional choice (string, max 500 chars), optional selections (up to 20 strings, max 500 chars each), and optional customAnswer (max 4000 chars). For words the user typed in the message box instead, answer is only __typedAnswer (max 4000 chars).\nReturns: Object with delivered (true) when the answer reaches the pending choice exchange; false when typed words found no waiting card.\nSide effects: Delivers the answer to the waiting choice-card exchange and resumes its tool result; does not modify workspace data itself. Custom answer text is redacted for secrets before delivery.\nFails when: Throws CommandRefusal with code HUMAN_REQUIRED if called by the agent (uiOnly), INPUT on invalid arguments, Error "This choice is no longer available." if the exchange is unknown, expired, or closed, BUSY while undoing, or UNAVAILABLE if disabled.\nKeywords: answer choice card, submit clarification answer, dismiss question card. Examples: "Pick the second option on that question card"; "Submit my typed answer to the assistant\'s card".',
+    input: choiceAnswer, output: z.object({ delivered: z.boolean() }), risk: 'local-reversible', uiOnly: true, apply: choice.answer }));
   const registrations = ports.audit.wrap([...items, choice.registration]);
   const gaps = startupGaps(surface.surface), notices = runNoticeStore();
   const toolIds = [...registrations.map(({ descriptor }) => descriptor.id), ...surface.surface.tools.map(({ name }) => name), ports.gapToolId];
@@ -250,7 +252,7 @@ function desktopBrowserAvailability({ ainsep, browser, runtime }: { ainsep: Ains
   return { ainsepConnected: ainsep.connected,
     claudeInChromeAvailable: async () => Boolean(browser?.chromeIntegration('claude') && await supportsClaudeBrowser(runtime)),
     codexBrowserAvailable: (chatId: string) => browser?.availableFor(chatId) === true,
-    playwrightAvailable: () => browser?.playwrightAvailable() === true };
+    playwrightAvailable: async () => (await browser?.playwrightAvailable()) === true };
 }
 
 function registerBatchReview(registry: DesktopRegistry, planRevision: ToolPorts['planRevision']) {
@@ -308,8 +310,8 @@ function withStartup(host: AssistantHost, startup: ChatStartup): AssistantHost {
     startup.turn(input.agentId, () => host.startTurn(input, options?.scope ? { ...options, scope: { ...options.scope, model: options.model } } : options)) };
 }
 
-function startHost({ routing, registry, bindCommands, runtime, workDir, appVersion, diagnostics, conversations, eventLog, packages, tasks, taskRuns, isPdfShared, memory, bindActivity, agentPluginGuidance, fastApi, skills, browser, endComputerRun, postWrite, autoPlugins, featureGuidance, startup, ainsep, bindFastApiExecutor, evalBrowser, observeToolCatalog }: {
-  routing: TurnGuidance; registry: DesktopRegistry; bindCommands: CommandRunBinding; tasks: TaskService; taskRuns: TaskRunPorts; isPdfShared?: (input: { id: string }) => boolean; memory: DesktopMemory; packages: PluginPackages; runtime: DesktopRuntime; workDir: string; appVersion: string; diagnostics: ChatDiagnostics; conversations: ChatDatabasePorts['conversations']; eventLog: EventLog;
+function startHost({ routing, registry, bindCommands, runtime, workDir, appVersion, diagnostics, conversations, eventLog, packages, tasks, taskRuns, isPdfShared, memory, bindActivity, agentPluginGuidance, fastApi, skills, browser, endComputerRun, postWrite, autoPlugins, featureGuidance, startup, ainsep, bindFastApiExecutor, evalBrowser, observeToolCatalog, cliAccess, approveActive }: {
+  routing: TurnGuidance; registry: DesktopRegistry; bindCommands: CommandRunBinding; cliAccess?: () => CliAccess | undefined; approveActive?: ActiveChatApproval; tasks: TaskService; taskRuns: TaskRunPorts; isPdfShared?: (input: { id: string }) => boolean; memory: DesktopMemory; packages: PluginPackages; runtime: DesktopRuntime; workDir: string; appVersion: string; diagnostics: ChatDiagnostics; conversations: ChatDatabasePorts['conversations']; eventLog: EventLog;
   browser?: BrowserCompanion; endComputerRun?: (runId: string) => void; fastApi?: FastApiKeys; skills?: SkillLearningStore; bindActivity: BindChatActivity; agentPluginGuidance?: AgentPluginGuidance; postWrite?: PostWrite;
   autoPlugins?: DesktopAutoPlugins; featureGuidance?: FeatureGuidance; startup: ChatStartup; ainsep: Ainsep; bindFastApiExecutor?: Awaited<ReturnType<typeof loadFastApiExecutor>>; evalBrowser?: EvalBrowser; observeToolCatalog?: ObserveToolCatalog;
 }) {
@@ -328,13 +330,13 @@ function startHost({ routing, registry, bindCommands, runtime, workDir, appVersi
     app: bindAssistantBridge(surfaceAudit(audit, stdioRoutes), { describe: startup.bridgeDescribe, run: diagnostics.dispatch,
       readContext: readBridgeContext(scopeOf), readRun: (input) => lifecycle?.get(input) }),
     identity: { principal: { id: 'desktop-operator', roles: ['owner'] }, contextRef: 'desktop-chat', auditWorkspaceId: 'difm' },
-    run: hostRunPorts({ runtime, workDir, eventLog: diagnostics.traceEvents(activityLog.log), isolateBrowser: Boolean(evalBrowser), usesScopedChatMcp, requireGeminiTools, reporter: diagnostics.reporter }),
+    run: hostRunPorts({ runtime, workDir, eventLog: diagnostics.traceEvents(activityLog.log), isolateBrowser: Boolean(evalBrowser), usesScopedChatMcp, requireGeminiTools, reporter: diagnostics.reporter, startupSpanSink: diagnostics.startupSpanSink }),
     tools, credentials: desktopCredentials(),
     // Startup state belongs to this host. Persisting it as usage would keep resolved gaps after a restart.
     conversations: { ...conversations, listToolGaps: async (input, options) =>
       [...gaps.entries, ...await conversations.listToolGaps(input, options)].slice(0, options?.limit ?? 100) },
     mcp: hostMcpPorts(runtime, workDir, Boolean(evalBrowser), requireGeminiTools),
-    turn: bindDesktopTurnPolicy({ routing, readPath: runtime.readPath, taskTurnPlan: taskRuns.plan, toolIds, evalBrowser, memoryDigest: memory.digest, allowExternalWrites: externalWritesAllowed,
+    turn: bindDesktopTurnPolicy({ routing, cliAccess, readPath: runtime.readPath, readLoginEnv: runtime.readLoginEnv, taskTurnPlan: taskRuns.plan, toolIds, evalBrowser, memoryDigest: memory.digest, allowExternalWrites: externalWritesAllowed,
       browserAvailability: desktopBrowserAvailability({ ainsep, browser, runtime }),
       agentPluginGuidance, skillInventory: () => describeLearnedSkills({ skills }),
       skillInstructions: (selection) => selectedSkillInstructions(packages, selection),
@@ -347,7 +349,7 @@ function startHost({ routing, registry, bindCommands, runtime, workDir, appVersi
       startFailureMessage: 'The selected agent could not start. Check its CLI installation and login.',
     },
     shutdown: { deadline: () => ({ signal: AbortSignal.timeout(10_000), dispose: () => {} }) },
-  }, { makeAgentExecutor: bindChatExecutor({ commandTools, startupToolIds, startup, usesScopedChatMcp, runMcp,
+  }, { makeAgentExecutor: bindChatExecutor({ commandTools, startupToolIds, startup, usesScopedChatMcp, runMcp, approvals: approveActive && !evalBrowser ? createCliApprovals({ ask: approveActive, restricted: (runId) => isRestrictedRun(scopeOf({ runId }), cliAccess) }) : undefined,
     onRunSettled: bindRunEnd(browser, endComputerRun), runNotice: takeRunNotice,
     openFast: fastApi && bindFastApiExecutor && (({ lifecycle, bridge }) => bindFastApiExecutor({ keys: fastApi, lifecycle, bridge, catalog: fastTools, executeCommand, report: ({ operation, error }) => { diagnostics.reporter.record({ operation, step: operation, error }); } })),
     observeNative: postWrite && ((observed, runs) => inspectNativeWrites(observed, postWrite, runs, report)),
@@ -359,8 +361,8 @@ function startHost({ routing, registry, bindCommands, runtime, workDir, appVersi
     });
 }
 
-export async function createDesktopChat({ routing, registry, bindCommands, userData, appVersion, diagnostics, readyRuntime, conversations, eventLog, packages, tasks, taskRuns, isPdfShared, memory, bindActivity, agentPluginGuidance, fastApi, skills, browser, endComputerRun, postWrite, autoPlugins, featureGuidance, evalBrowser, observeToolCatalog }: {
-  routing: TurnGuidance; registry: DesktopRegistry; bindCommands: CommandRunBinding; userData: string; appVersion: string; diagnostics: ChatDiagnostics; readyRuntime: Promise<DesktopRuntime>; packages: PluginPackages; tasks: TaskService; taskRuns: TaskRunPorts; isPdfShared?: (input: { id: string }) => boolean; memory: DesktopMemory;
+export async function createDesktopChat({ routing, registry, bindCommands, userData, appVersion, diagnostics, readyRuntime, conversations, eventLog, packages, tasks, taskRuns, isPdfShared, memory, bindActivity, agentPluginGuidance, fastApi, skills, browser, endComputerRun, postWrite, autoPlugins, featureGuidance, evalBrowser, observeToolCatalog, cliAccess, approveActive }: {
+  routing: TurnGuidance; registry: DesktopRegistry; bindCommands: CommandRunBinding; cliAccess?: () => CliAccess | undefined; approveActive?: ActiveChatApproval; userData: string; appVersion: string; diagnostics: ChatDiagnostics; readyRuntime: Promise<DesktopRuntime>; packages: PluginPackages; tasks: TaskService; taskRuns: TaskRunPorts; isPdfShared?: (input: { id: string }) => boolean; memory: DesktopMemory;
   conversations: ChatDatabasePorts['conversations']; eventLog: Promise<EventLog>; bindActivity: BindChatActivity; agentPluginGuidance?: AgentPluginGuidance; browser?: BrowserCompanion; endComputerRun?: (runId: string) => void; fastApi?: FastApiKeys; skills?: SkillLearningStore; postWrite?: PostWrite;
   autoPlugins?: DesktopAutoPlugins; featureGuidance?: FeatureGuidance; evalBrowser?: EvalBrowser; observeToolCatalog?: ObserveToolCatalog;
 }) {
@@ -373,7 +375,7 @@ export async function createDesktopChat({ routing, registry, bindCommands, userD
     await packages.ready;
     const ainsep = await bindAinsep({ packages, registry, appVersion, report: (error) => { diagnostics.reporter.record({ operation: 'ainsep.prepare-run', step: 'ainsep.prepare-run', error }); }, disabled: Boolean(evalBrowser && !evalBrowser.ainsep), evalRoot: evalBrowser?.ainsep?.root });
     const bindFastApiExecutor = fastApi && await loadFastApiExecutor(packages.bundledDir);
-    const { host, scopeOf, finishRun, bufferedText, rawReplyText } = await startHost({ routing, registry, bindCommands, runtime, workDir, appVersion, diagnostics, conversations, eventLog: await eventLog, packages, tasks, taskRuns, isPdfShared, memory, bindActivity, agentPluginGuidance, fastApi, skills, browser, endComputerRun, postWrite, autoPlugins, featureGuidance, startup, ainsep, bindFastApiExecutor, evalBrowser, observeToolCatalog });
+    const { host, scopeOf, finishRun, bufferedText, rawReplyText } = await startHost({ routing, cliAccess, approveActive, registry, bindCommands, runtime, workDir, appVersion, diagnostics, conversations, eventLog: await eventLog, packages, tasks, taskRuns, isPdfShared, memory, bindActivity, agentPluginGuidance, fastApi, skills, browser, endComputerRun, postWrite, autoPlugins, featureGuidance, startup, ainsep, bindFastApiExecutor, evalBrowser, observeToolCatalog });
     return {
       host, workDir, scopeOf, finishRun, bufferedText, rawReplyText, autoPlugins, measureStartup: startup.turn,
       geminiTools, geminiToolsStatus: geminiTools && (() => geminiTools.status(workDir)), evaluation: Boolean(evalBrowser),

@@ -6,12 +6,12 @@ import { usePageHash } from '../shared/page-hash.ts';
 import { Glyph, IconButton } from '../shared/IconButton.tsx';
 import { TabBar, TabPanel } from '../components/SectionTabs.tsx';
 import { EmptyState, PageHeading } from '../shared/PageLayout.tsx';
-import { CanvasEditor } from '../views/CanvasEditor.tsx';
-import { ViewCanvas } from '../views/ViewCanvas.tsx';
+import { CanvasEditor as Editor, useCanvasEdit } from '../views/CanvasEditor.tsx';
+import { ViewCanvas } from './view-canvas.tsx';
 import { ViewEditor } from '../views/ViewEditor.tsx';
 import { useView } from '../views/live-data.ts';
 import { invoke } from '../bridge.ts';
-import { ViewTargetRow } from './view-controls.tsx';
+import { useBlockSources, ViewTargetRow } from './view-controls.tsx';
 import { downloadSavedPage } from './views-design.tsx';
 
 const commands: ViewsUi['commands'] = {
@@ -34,6 +34,10 @@ function PageCanvas({ usePageHashHook = usePageHash, ...props }: ComponentProps<
   const hash = usePageHashHook();
   const row = new URLSearchParams(hash.split('?')[1]).get('row') ?? undefined;
   return <ViewTargetRow.Provider value={row}><ViewCanvas {...props} /></ViewTargetRow.Provider>;
+}
+
+function CanvasEditor(props: ComponentProps<ViewsUi['CanvasEditor']>) {
+  return <Editor {...props} useT={useT} useBlockSources={useBlockSources} useCanvasEdit={useCanvasEdit} Canvas={ViewCanvas} />;
 }
 
 export function ViewsPage({ bridge, saved, pinnedId }: {

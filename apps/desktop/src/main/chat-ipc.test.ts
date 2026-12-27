@@ -193,8 +193,18 @@ for (const [name, mark, expected] of [['a request without the typed mark', {}, [
     await handlers.get(CHAT_CHANNELS.start)!({ sender, senderFrame: frame }, request({ forwardedProps: { ...runInput.forwardedProps, ...mark } }));
     await tick();
     assert.deepEqual(calls.typed, expected);
+    // Full CLI access reads this mark, so only the composer's message carries it.
+    assert.equal((calls.started[0] as { options: { scope: { typedByPerson?: boolean } } }).options.scope.typedByPerson, expected.length > 0);
   });
 }
+
+it('saves the folders added to a message with it, so they still show on the sent message', async () => {
+  const { handlers, frame, sender, calls } = setup();
+  await handlers.get(CHAT_CHANNELS.start)!({ sender, senderFrame: frame },
+    request({ forwardedProps: { ...runInput.forwardedProps, folders: ['Harbor festival/Maps'] } }));
+  await tick();
+  assert.deepEqual((calls.saved[0] as ChatMessage).folders, ['Harbor festival/Maps']);
+});
 
 it('Desktop chat IPC forwards AG-UI text once and persists the reply', async () => {
   const { handlers, frame, sender, emit, calls, eventOrder, subscriptionClosed, terminalDelivered } = setup();
@@ -408,4 +418,23 @@ it('an AG-UI approval reports an explicit deny and an unanswered retry window se
   t.mock.timers.tick(300_000);
   assert.equal(await unanswered.result, false);
   assert.deepEqual(reasons, ['expired']);
+});
+
+it('streams the command once and omits the internal dispatch receipt', async () => {
+  const { handlers, frame, sender, emit, pushed, terminalDelivered } = setup();
+  await handlers.get(CHAT_CHANNELS.start)!({ sender, senderFrame: frame }, startInput);
+  await tick();
+  emit({ kind: 'agent', payload: { type: 'tool_use', id: 'visible', name: 'task.list', input: {} } } as RunProtocolEvent);
+  emit({ kind: 'agent', payload: { type: 'tool_use', id: 'internal', name: 'difm_command_dispatch',
+    input: { token: '[masked]', toolId: 'task.list' }, toolOrigin: 'bridge' } } as RunProtocolEvent);
+  emit({ kind: 'agent', payload: { type: 'tool_result', toolUseId: 'internal', content: 'Internal failure', isError: true } } as RunProtocolEvent);
+  emit({ kind: 'agent', payload: { type: 'tool_result', toolUseId: 'visible', content: 'Unavailable', isError: true } } as RunProtocolEvent);
+  emit(endEvent({}));
+  await terminalDelivered;
+
+  const events = pushed.map(({ message }) => message.event);
+  assert.deepEqual(events.flatMap((event) => event.type === EventType.TOOL_CALL_START ? [event.toolCallName] : []), ['task.list']);
+  assert.deepEqual(events.flatMap((event) => event.type === EventType.TOOL_CALL_RESULT
+    ? [{ id: event.toolCallId, isError: 'isError' in event && event.isError }] : []), [{ id: 'visible', isError: true }]);
+  assert.doesNotMatch(JSON.stringify(events), /difm_command_dispatch|\[masked\]|Internal failure/);
 });

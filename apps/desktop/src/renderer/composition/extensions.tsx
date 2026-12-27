@@ -1,5 +1,6 @@
 import { createElement, type ReactElement } from 'react';
 import { useI18n, useT } from '@jini-ai/ui';
+import { Markdown } from '@jini-ai/chat/react';
 import { ConfirmDialog, Switch } from '@jini-ai/ui-kit/react';
 import { useZipDrop } from '@jini-ai/admin/shell/components/InstallTabCard/use-zip-drop.hooks';
 import * as views from '@difm/extensions/react';
@@ -13,7 +14,7 @@ import { InlinePageTabs } from '../pages/InlinePageTabs.tsx';
 import { ChannelSetupHelp } from './messaging-notify.tsx';
 import { Glyph } from '../shared/IconButton.tsx';
 import { EmptyState, PageHeading } from '../shared/PageLayout.tsx';
-import { DialogX, WorkspaceDialog, WorkspaceConfirmation } from '../shared/WorkspaceDialog.tsx';
+import { DialogForm, DialogX, WorkspaceDialog, WorkspaceConfirmation } from '../shared/WorkspaceDialog.tsx';
 
 import { skillGroupActions } from './skill-groups.ts';
 
@@ -22,8 +23,8 @@ const ui: views.ExtensionUi = {
   readBridge: () => bindExtensionActions(readBridge({ win: window })),
   ainsepStatus: () => invoke('browser.ainsep_status', {}),
   usePageTab, useFormats, useI18n, usePluginText, useT, useZipDrop,
-  ChannelSetupHelp, DialogX, EmptyState, Glyph, InlinePageTabs, PageHeading, TabBar, TabPanel,
-  ConfirmDialog, VaultSecretInput, WorkspaceConfirmation, WorkspaceDialog,
+  ChannelSetupHelp, DialogX, EmptyState, Glyph, InlinePageTabs, Markdown, PageHeading, TabBar, TabPanel,
+  ConfirmDialog, VaultSecretInput, DialogForm, WorkspaceConfirmation, WorkspaceDialog,
   ToggleSwitch: ({ label, checked, disabled, onChange }) => <span title={label}>
     <Switch label="" checked={checked} disabled={disabled} agentHandle={false} attrs={{ 'aria-label': label }}
       onCheckedChange={({ checked }) => onChange(checked)} />
@@ -75,7 +76,7 @@ import { useAgentPicker } from './chat.tsx';
 import type { ComponentProps } from 'react';
 
 const agentSettingsUi: Omit<views.AgentSettingsUi, 'usePicker' | 'openKeys'> = {
-  useT, Glyph, mark: agentControl,
+  useT, Glyph, mark: agentControl, usePageTab,
   readEngines: (engineId) => invoke('workspace.setup.engines', { engineId }),
   readGemini: () => invoke('agent.geminiToolsStatus', {}),
   setupGemini: () => invoke('agent.setupGeminiTools', {}),

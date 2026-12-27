@@ -18,7 +18,7 @@ describe('DIFM nav model', () => {
       { label: 'Files', items: ['Folders', 'Media', 'Library'] },
       { label: 'Studio', items: ['Playground'] },
       { label: 'Add-ons', items: ['Plugins', 'Agent Plugins', 'Skills', 'Connectors', 'Integrations'] },
-      { label: 'Administration', items: ['Settings', 'Secrets', 'Activity', 'Trash'] },
+      { label: 'Administration', items: ['Settings', 'Secrets', 'Activity', 'Observability', 'Trash'] },
     ]);
   });
 
@@ -27,7 +27,7 @@ describe('DIFM nav model', () => {
     assert.deepEqual(hrefs, [
       '/dashboard', '/chat', '/tasks', '/tasks?panel=stickies', '/action-items', '/calendar', '/schedules', '/memory', '/learning',
       '/pdfs', '/office-docs', '/office-sheets', '/slides', '/folders', '/library-media', '/library',
-      '/playground', '/plugins', '/agent-plugins', '/skills', '/connectors', '/integrations', '/settings', '/secrets', '/activity', '/trash',
+      '/playground', '/plugins', '/agent-plugins', '/skills', '/connectors', '/integrations', '/settings', '/secrets', '/activity', '/observability', '/trash',
     ]);
   });
 

@@ -17,6 +17,7 @@ export type AgentSettingsUi = {
   readGemini: () => Promise<GeminiToolStatus>;
   setupGemini: () => Promise<GeminiToolStatus>;
   openKeys?: () => Promise<unknown>;
+  usePageTab: (input: { route: string; ids: readonly string[]; fallback: string }) => { tab: string; onTabChange: (id: string) => void };
   readUsage: ChatUsageUi['readUsage'];
   mark: (id: `settings-cli-help-${'claude' | 'codex' | 'antigravity'}` | 'settings-execution-local' | 'settings-execution-byok', label: string) => Record<string, string>;
   Glyph: React.ComponentType<{ name: string }>;
@@ -84,12 +85,14 @@ function useGeminiTools(revision: number, { readGemini, setupGemini }: AgentSett
 }
 
 type GeminiTools = ReturnType<typeof useGeminiTools>;
+// One line each: what to do next, in the app's own words. Errors and other programs' settings are never shown.
 const geminiDetails = {
   conflict: 'Disable other Antigravity MCP servers and hooks to connect Gemini tools.',
   permissions: 'Set Antigravity to Request Review and remove automatic command grants.',
-  unreadable: 'Could not read Antigravity tool settings.',
+  unreadable: 'Open Antigravity’s settings and repair or reset them, then select Rescan PATH.',
   'setup-required': 'One-time setup for the Antigravity CLI.',
 } as const;
+const setupFailed = 'Check that Antigravity can save its settings, then select Set up again.';
 const geminiLabels = {
   ready: 'Connected', 'setup-required': 'Setup required', conflict: 'Not connected', permissions: 'Not connected', unreadable: 'Not connected',
 } as const;
@@ -100,13 +103,20 @@ function geminiLabel({ busy, failed, status }: GeminiTools) {
   return failed ? 'Not connected' : 'Checking…';
 }
 
+function geminiDetail({ failed, status }: GeminiTools) {
+  if (failed) return setupFailed;
+  return status && status.state !== 'ready' ? geminiDetails[status.state] : undefined;
+}
+
 function GeminiStatus({ tools, ui }: { tools: GeminiTools; ui: AgentSettingsUi }) {
   const t = ui.useT();
   const state = tools.status?.state;
-  const detail = tools.failed ? 'Gemini tools were not connected.' : state && state !== 'ready' ? geminiDetails[state] : undefined;
+  const detail = geminiDetail(tools);
+  const others = tools.status?.others;
   return <div className="difm-cli-tools" role="status">
     <div><strong>{t('Gemini app tools')}</strong><span className="difm-cli-badge" data-status={state === 'ready' ? 'ok' : 'unknown'}>{t(geminiLabel(tools))}</span></div>
     {detail && <p>{t(detail)}</p>}
+    {others && !tools.failed && <ul className="difm-cli-others">{others.map((name) => <li key={name}>{name}</li>)}</ul>}
   </div>;
 }
 
@@ -160,7 +170,7 @@ function CliCard(props: CliCardProps) {
   const status = cliStatus(props);
   const installed = status !== 'checking' && isInstalled(props);
   const executable = detected?.version || probe?.launchPath || engine.command;
-  return <article className="difm-card difm-cli-card">
+  return <article className="difm-card difm-cli-card" data-selected={selected || undefined}>
     <div className="difm-cli-identity">
       <span className="difm-cli-logo"><AgentIcon id={engine.id} size={22} /></span>
       <div><h3>{engine.name}</h3><div className="difm-cli-badges">
@@ -168,7 +178,7 @@ function CliCard(props: CliCardProps) {
         {detected?.supportsTools === false && <span className="difm-cli-badge">{t('No tools')}</span>}
       </div></div>
     </div>
-    <code className="difm-cli-executable">{executable}</code>
+    <code className="difm-cli-executable" title={executable}>{executable}</code>
     {tools && <GeminiStatus ui={ui} tools={tools} />}
     <CliAction {...{ engine, status, installed, selected, choose, tools, ui }} />
   </article>;
@@ -229,16 +239,18 @@ function ApiEngineSettings({ inventory, ui }: { inventory: Inventory; ui: AgentS
   </section>;
 }
 
-const modes = [{ id: 'local', label: 'Local CLI' }, { id: 'byok', label: 'BYOK' }] as const;
+// Each side of the switch is a Settings section, so a link, the assistant, a reload and Back agree.
+const modes = [{ id: 'local', label: 'Local CLI', section: 'execution' }, { id: 'byok', label: 'BYOK', section: 'execution-byok' }] as const;
 
 export function AgentSettings(props: AgentSettingsProps) {
   const { ui } = props;
   const t = ui.useT();
-  const [mode, setMode] = useState<typeof modes[number]['id']>('local');
+  const { tab, onTabChange } = ui.usePageTab({ route: 'settings', ids: modes.map(({ section }) => section), fallback: modes[0].section });
+  const mode = tab === 'execution-byok' ? 'byok' : 'local';
   return <div className="difm-settings-stack">
     <div className="jini-seg-control difm-execution-modes" role="group" aria-label={t('Execution mode')}>
-      {modes.map(({ id, label }) => <button key={id} type="button" className={`jini-seg-btn${mode === id ? ' active' : ''}`}
-        aria-pressed={mode === id} {...ui.mark(`settings-execution-${id}`, t(label))} onClick={() => setMode(id)}>{t(label)}</button>)}
+      {modes.map(({ id, label, section }) => <button key={id} type="button" className={`jini-seg-btn${mode === id ? ' active' : ''}`}
+        aria-pressed={mode === id} {...ui.mark(`settings-execution-${id}`, t(label))} onClick={() => { if (mode !== id) onTabChange(section); }}>{t(label)}</button>)}
     </div>
     {mode === 'byok' ? <ApiEngineSettings inventory={props.inventory} ui={ui} />
       : ui.usePicker ? <CliInventory {...props} usePicker={ui.usePicker} />

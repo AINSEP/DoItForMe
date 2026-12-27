@@ -42,8 +42,37 @@ test('the native dialog keeps its own deadline and still cancels with the parent
   assert.notEqual(dialog, context.signal, 'the native dialog must still expire on its own');
   context.abort();
   assert.equal(dialog.aborted, true);
-  assert.deepEqual(await result, { confirmed: false, result: { cancelled: true } });
+  assert.deepEqual(await result, { confirmed: false, result: { cancelled: true, reason: 'stopped' } });
   assert.deepEqual(decisions, ['abandoned']);
+});
+
+/** Runs one review and returns what the assistant is told with what the run records. */
+async function reviewed(ports: Parameters<typeof bindExternalConfirmation>[0], context = new AbortController()) {
+  let decision: string | undefined;
+  const result = await bindExternalConfirmation(ports)({ label: 'remote', confirmation: 'Allow this request?' })({
+    context: { signal: context.signal, onApprovalStateChange: (state) => { if (!state.pending) decision = state.decision; } }, request });
+  return { result, decision };
+}
+const cancelled = (reason: string) => ({ confirmed: false, result: { cancelled: true, reason } });
+const noDialog = async () => { throw new Error('Unexpected native dialog'); };
+
+for (const why of ['declined', 'expired'] as const) {
+  test('a chat card that was ' + why + ' says so and records it', async () => {
+    const answer = await reviewed({ reviewInWindow: noDialog,
+      approve: ({ proposal }) => { proposal.refused?.(why); return Promise.resolve(false); } });
+    assert.deepEqual(answer, { result: cancelled(why), decision: why });
+  });
+}
+
+test('a run stopped while its chat card waits is not a decline', async () => {
+  const run = new AbortController();
+  const answer = await reviewed({ reviewInWindow: noDialog, approve: async () => { run.abort(); return false; } }, run);
+  assert.deepEqual(answer, { result: cancelled('stopped'), decision: 'abandoned' });
+});
+
+test('the native dialog tells a Cancel click from a dialog that was never shown', async () => {
+  assert.deepEqual(await reviewed({ reviewInWindow: async () => false }), { result: cancelled('declined'), decision: 'declined' });
+  assert.deepEqual(await reviewed({ reviewInWindow: async () => undefined }), { result: cancelled('not-shown'), decision: 'abandoned' });
 });
 
 test('the card shows every argument outside Details, in full, and a server title cannot pose as Action', async () => {

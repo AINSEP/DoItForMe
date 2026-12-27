@@ -3,7 +3,8 @@ import { describeError } from '../../core/errors.ts';
 
 import { a1Range, type EditorAddress } from '@difm/contracts';
 import { useEffect, useRef, useState } from 'react';
-import { MenuAction, ToolMenu } from '@difm/editor';
+import { MenuAction, ToolMenu } from '@jini-ai/canvas/document-editor';
+import '@jini-ai/canvas/document-editor/style.css';
 import type { SheetDocument, Worksheet } from '@difm/sheets';
 import type { EditorSnapshot, SheetChart } from '@difm/contracts';
 import { SheetNotices, useSheetLimit, type SheetLimit } from './sheet-limit.tsx';

@@ -10,12 +10,16 @@ const [root, ...args] = process.argv.slice(2);
 const send = (frame) => console.log(JSON.stringify(frame));
 const model = 'claude-tool-coverage-fixture';
 
-async function connect() {
+async function launchServers() {
   const offset = args.indexOf('--mcp-config');
   assert.notEqual(offset, -1);
   const raw = args[offset + 1];
-  const config = JSON.parse(raw.startsWith('{') ? raw : await readFile(raw, 'utf8'));
-  const server = Object.values(config.mcpServers).find(({ type }) => type === 'http');
+  return JSON.parse(raw.startsWith('{') ? raw : await readFile(raw, 'utf8')).mcpServers;
+}
+
+/** `set` holds the servers of a `mcp_set_servers` request; a one-shot run names them at launch instead. */
+async function connect(set) {
+  const server = Object.values(set ?? await launchServers()).find(({ type }) => type === 'http');
   const url = new URL(server.url);
   assert.equal(url.hostname, '127.0.0.1');
   const headers = { ...server.headers, 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' };
@@ -55,10 +59,22 @@ async function chatTurn(kind, prompt) {
   succeed(sessionId, 'Only the new question is answered.');
 }
 
+/** A turn that can show approval cards (Full CLI access) is a live session: the app first installs
+ *  its permission hook and then its tool servers, and waits for the CLI to accept both. */
+function answerControl({ request_id, request }) {
+  send({ type: 'control_response', response: { subtype: 'success', request_id,
+    response: request.subtype === 'mcp_set_servers' ? { added: Object.keys(request.servers), removed: [], errors: {} } : {} } });
+  return request.servers;
+}
+
 async function run() {
+  let servers;
   for await (const line of createInterface({ input: process.stdin })) {
     const frame = JSON.parse(line);
+    if (frame.type === 'control_request') servers = answerControl(frame) ?? servers;
     if (frame.type !== 'user') continue;
+    // The live session shows a reply only after the CLI echoes the owner's message back.
+    if (args.includes('--replay-user-messages')) send({ ...frame, isReplay: true });
     const prompt = [frame.message.content].flat().map((part) => part.text ?? part).join('\n');
     // The newest request comes last; anything before it is quoted history.
     const typed = [...prompt.matchAll(/tool-coverage (fixture|long answer|next question)/gu)].at(-1)?.[1];
@@ -69,7 +85,7 @@ async function run() {
     const sessionId = randomUUID();
     send({ type: 'system', subtype: 'init', session_id: sessionId });
     try {
-      const rpc = await connect();
+      const rpc = await connect(servers);
       const names = [];
       let cursor;
       const seen = new Set();
@@ -101,6 +117,8 @@ async function run() {
 if (import.meta.main) {
   if (args.includes('--version')) console.log('2.1.200 (Claude Code)');
   else if (args[0] === 'auth') console.log('{"loggedIn":true}');
+  // The flags a live session needs. Without them a typed turn cannot show approval cards and is refused.
+  else if (args.includes('--help')) console.log('--name <name>\n--replay-user-messages');
   else if (args.includes('--no-session-persistence')) {
     send({ type: 'control_response', response: { subtype: 'success', response: { models: [{ value: model }] } } });
   } else await run();

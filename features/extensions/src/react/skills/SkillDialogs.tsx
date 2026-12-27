@@ -62,6 +62,14 @@ function MarkdownDiff({ ui, review }: { review: SkillReview } & { ui: ExtensionU
   </pre>;
 }
 
+function ReviewChange({ ui, review }: { review: SkillReview } & { ui: ExtensionUi }) {
+  const t = ui.useT();
+  return <>
+    <p>{review.before === null ? t('New SKILL.md') : t('Changes to SKILL.md')}</p>
+    <MarkdownDiff ui={ui} review={review} />
+  </>;
+}
+
 export function SkillReviewDialog({ useSkillsQueryHook = useSkillsQuery, ui, useSkillActionHook = useSkillAction, id, bridge, close }: Modal & { id: string } & { ui: ExtensionUi; useSkillActionHook?: typeof useSkillAction } & { useSkillsQueryHook?: typeof useSkillsQuery }) {
   const { useT } = ui;
   const t = useT();
@@ -70,24 +78,25 @@ export function SkillReviewDialog({ useSkillsQueryHook = useSkillsQuery, ui, use
   const { apply, busy, error } = useSkillActionHook({ bridge });
   const review = state?.value;
   return <ui.WorkspaceDialog title={review ? t('Review {name}', { name: review.name }) : t('Review skill proposal')} size="large" onClose={close} pending={busy}>
-    <QueryFeedback ui={ui} error={state?.error} loading={!state} retry={state?.retry} />
-    {review && <>
-      <p>{review.before === null ? t('New SKILL.md') : t('Changes to SKILL.md')}</p>
-      <MarkdownDiff ui={ui} review={review} />
-      <div className="difm-page-actions">
+    <div className="difm-dialog-layout">
+      <div className="difm-dialog-body">
+        <QueryFeedback ui={ui} error={state?.error} loading={!state} retry={state?.retry} />
+        {review && <ReviewChange ui={ui} review={review} />}
+        {error && <p role="alert">{t(error)}</p>}
+      </div>
+      {review && <footer className="difm-dialog-footer">
         <button type="button" className="difm-button" disabled={busy} onClick={() => apply({ action: 'reject', id }, close)}>{t('Reject')}</button>
         <button type="button" className="difm-button is-primary" disabled={busy} onClick={() => apply({ action: 'accept', id }, close)}>{t('Accept')}</button>
-      </div>
-    </>}
-    {error && <p role="alert">{t(error)}</p>}
+      </footer>}
+    </div>
   </ui.WorkspaceDialog>;
 }
 
 function VersionFields({ ui, history, selected, choose, busy }: {
   history: SkillHistory; selected: string; choose: (id: string) => void; busy: boolean;
 } & { ui: ExtensionUi }) {
-  const { useT } = ui;
-  const t = useT();
+  const { useI18n } = ui;
+  const { t, locale } = useI18n();
   const { skill, versions } = history;
   return <label>{t('Version')}<select value={selected || skill.versionId} disabled={busy} onChange={(event) => choose(event.target.value)}>
     {versions.map(({ id, version, createdAt, restoredFrom }) => <option key={id} value={id}>
@@ -95,7 +104,7 @@ function VersionFields({ ui, history, selected, choose, busy }: {
         t('Version {version}', { version }),
         id === skill.versionId && t('Current'),
         restoredFrom && t('Rolled back from version {version}', { version: restoredFrom }),
-        new Date(createdAt).toLocaleString(),
+        new Date(createdAt).toLocaleString(locale),
       ].filter(Boolean).join(' · ')}
     </option>)}
   </select></label>;
@@ -124,8 +133,8 @@ function HistoryContent({ ui, history, selected, choose, action, close, current,
   history: SkillHistory; selected: string; choose: (id: string) => void; action: ReturnType<typeof useSkillAction>;
   close: () => void; current: boolean; share: ReactNode;
 } & { ui: ExtensionUi }) {
-  const { useT } = ui;
-  const t = useT();
+  const { useI18n } = ui;
+  const { t, locale } = useI18n();
   const { skill } = history;
   const { busy, apply } = action;
   const { key, archived, useCount, lastUsedAt, versionId: expectedVersionId } = skill;
@@ -133,7 +142,7 @@ function HistoryContent({ ui, history, selected, choose, action, close, current,
   const usage = `${useCount} ${t(useCount === 1 ? 'use' : 'uses')}`;
   return <>
     <p>{archived ? t('Archived') : t('Active')} · {usage}
-      {lastUsedAt && t(' · Last used {v1}', { v1: new Date(lastUsedAt).toLocaleString() })}</p>
+      {lastUsedAt && t(' · Last used {v1}', { v1: new Date(lastUsedAt).toLocaleString(locale) })}</p>
     <VersionFields ui={ui} history={history} selected={selected} choose={choose} busy={busy} />
     {current ? <pre className="difm-skill-diff" aria-label={t('SKILL.md')} tabIndex={0}>{history.content}</pre>
       : <p role="status">{t('Loading version…')}</p>}
@@ -157,9 +166,11 @@ export function SkillHistoryDialog({ useSkillsQueryHook = useSkillsQuery, ui, us
   const t = ui.useT();
   const title = state?.value ? t('{name} · Version history', { name: state.value.skill.name }) : t('Version history');
   return <ui.WorkspaceDialog title={title} size="large" onClose={close} pending={action.busy}>
-    <QueryFeedback ui={ui} error={state?.error} loading={!state} retry={state?.retry} />
-    {state?.value && <HistoryContent ui={ui} history={state.value} selected={versionId} choose={choose} action={action}
-      close={close} current={state.current} share={<ShareSkill ui={ui} bridge={bridge} skillKey={skillKey} />} />}
-    {action.error && <p role="alert">{t(action.error)}</p>}
+    <div className="difm-dialog-body">
+      <QueryFeedback ui={ui} error={state?.error} loading={!state} retry={state?.retry} />
+      {state?.value && <HistoryContent ui={ui} history={state.value} selected={versionId} choose={choose} action={action}
+        close={close} current={state.current} share={<ShareSkill ui={ui} bridge={bridge} skillKey={skillKey} />} />}
+      {action.error && <p role="alert">{t(action.error)}</p>}
+    </div>
   </ui.WorkspaceDialog>;
 }

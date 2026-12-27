@@ -127,6 +127,85 @@ try {
     assert.deepEqual({ requested, immediate, reloaded: await order() },
       { requested: 0, immediate: initial, reloaded: initial });
   });
+
+  // A short window: the menu is taller than its box, so the current page's entry can be out of sight.
+  await page.setViewportSize({ width: 1440, height: 420 });
+  const box = sidebar.locator('.difm-sidebar-scroll');
+  const current = box.locator('a[aria-current="page"]');
+  const state = () => box.evaluate((node) => {
+    const link = node.querySelector('a[aria-current="page"]');
+    const outer = node.getBoundingClientRect();
+    const inner = link.getBoundingClientRect();
+    return { top: node.scrollTop, page: document.scrollingElement.scrollTop, focused: document.activeElement?.tagName,
+      shown: link.getClientRects().length > 0 && inner.top >= outer.top - 1 && inner.bottom <= outer.bottom + 1 };
+  });
+  const open = async (href) => {
+    await page.evaluate((hash) => { location.hash = hash; }, href);
+    await box.locator(`a[href="${href}"][aria-current="page"]`).waitFor({ state: 'attached' });
+    await settle();
+    await settle();
+  };
+  const scrollTo = async (top) => {
+    await box.evaluate((node, value) => { node.scrollTop = value; }, top);
+    await settle();
+  };
+  const links = () => box.locator('a.cms-item[href]').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('href')));
+  const followsThePage = async () => {
+    const all = await links();
+    const [first, last] = [all[0], all.at(-1)];
+    await open(first);
+    await scrollTo(0);
+    await page.evaluate(() => document.activeElement?.blur());
+    await open(last);
+    const after = await state();
+    assert.deepEqual({ shown: after.shown, page: after.page, focused: after.focused }, { shown: true, page: 0, focused: 'BODY' });
+    assert.ok(after.top > 0, 'The list moved');
+    await open(first);
+    assert.equal((await state()).shown, true);
+    // An entry already in view leaves the list where it is.
+    await scrollTo(0);
+    await open(all[1]);
+    assert.equal((await state()).top, 0);
+  };
+  await check('the wide sidebar brings the current page into view', followsThePage);
+  await check('the collapsed sidebar brings the current page into view', async () => {
+    await sidebar.getByRole('button', { name: 'Collapse sidebar' }).click();
+    try { await followsThePage(); }
+    finally { await sidebar.getByRole('button', { name: 'Expand sidebar' }).click(); }
+  });
+  await check('a page inside a closed section neither opens it nor moves the list', async () => {
+    const all = await links();
+    const last = all.at(-1);
+    const section = await box.locator(`a[href="${last}"]`).evaluate((node) => node.closest('[data-handle^="group:"]').getAttribute('data-handle'));
+    const toggle = sidebar.locator(`[data-handle="${section}"] > [data-part="header"] button[aria-expanded]`);
+    await open(all[0]);
+    await toggle.click();
+    await scrollTo(0);
+    // A closed section has no current row to wait for, so wait for the page itself.
+    await page.evaluate((hash) => { location.hash = hash; }, last);
+    await page.locator(`.difm-page-content[data-agent-page="${last.slice(2)}"]`).waitFor({ state: 'attached' });
+    await settle();
+    await settle();
+    assert.deepEqual({ top: await box.evaluate((node) => node.scrollTop), expanded: await toggle.getAttribute('aria-expanded'),
+      hidden: await current.isHidden() }, { top: 0, expanded: 'false', hidden: true });
+    await toggle.click();
+  });
+  await check('a page change during a section drag leaves the list alone', async () => {
+    const all = await links();
+    await open(all[0]);
+    await scrollTo(0);
+    const origin = await point('work');
+    await move(origin);
+    await page.mouse.down();
+    await page.mouse.move(origin.x, origin.y + 12, { steps: 6 });
+    await sidebar.locator('[data-part="root"][data-dragging="group"]').waitFor();
+    const before = (await state()).top;
+    await open(all.at(-1));
+    const during = (await state()).top;
+    await page.keyboard.press('Escape');
+    await finish();
+    assert.equal(during, before);
+  });
 } finally {
   await browser.close();
 }

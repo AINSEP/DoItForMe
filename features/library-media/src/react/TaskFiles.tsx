@@ -1,4 +1,4 @@
-import { useI18n, useT } from '@jini-ai/ui';
+import { RemixIcon, useI18n, useT } from '@jini-ai/ui';
 import { useCallback, useState } from 'react';
 import type { LibraryItem, LibraryLink } from '@difm/contracts';
 import type { LibraryBridge, LibraryViewActions } from './library-state.js';
@@ -58,7 +58,8 @@ export function TaskFiles({ taskId, library, actions, openFile, importMessage, u
   const pick = () => action.run({ work: async () => importMessage(await actions.run({ type: 'pick', taskId }), t, locale) });
   return <section className="difm-library-task">
     <div className="difm-library-controls"><h3>{t('Linked files')}</h3>
-      <button className="difm-button" disabled={action.busy} onClick={() => void pick()}>{t('Import and attach')}</button>
+      <button type="button" className="difm-icon-button" disabled={action.busy} title={t('Import and attach')} aria-label={t('Import and attach')}
+        onClick={() => void pick()}><RemixIcon name="attachment-2" size={16} /></button>
     </div>
     {action.status && <p role="status">{t(action.status)}</p>}
     {action.error && <p role="alert">{t(action.error)}</p>}

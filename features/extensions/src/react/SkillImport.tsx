@@ -8,8 +8,6 @@ import './packages.css';
 
 const source = 'hermes';
 
-const errorText = (error: unknown) => operationError({ error, fallback: 'The skill request failed.' });
-
 function SkillGrant({ ui, item, busy, error, cancel, submit }: {
   item: SkillCatalogEntry; busy: boolean; error: string; cancel: () => void; submit: () => void;
 } & { ui: ExtensionUi }) {
@@ -64,7 +62,7 @@ function useSourceCatalog(bridge: PackageActions | undefined) {
   useEffect(() => {
     let current = true;
     bridge?.runSkillCatalog?.({ source }).then((catalog) => { if (current) setItems(catalog); },
-      (reason) => { if (current) setError(errorText(reason)); });
+      (reason) => { if (current) setError(operationError({ error: reason, fallback: 'The skill request failed.' })); });
     return () => { current = false; };
   }, [bridge, revision]);
   useEffect(() => bridge?.onChanged?.({ listener: () => refresh((current) => current + 1) }), [bridge]);
@@ -97,7 +95,7 @@ function useSkillImport({ ui }: { ui: ExtensionUi }) {
       setNotice(t(enabledAfterAction(item, result) ? '{name} is enabled. Start a chat request with /skill {name}.'
         : '{name} was imported. Review its access to enable it.', { name: item.name }));
       reload();
-    } catch (reason) { setError(errorText(reason)); }
+    } catch (reason) { setError(operationError({ error: reason, fallback: 'The skill request failed.' })); }
     finally { setBusy(false); }
   };
   const choose = (item?: string) => { setError(''); setPending(item); };

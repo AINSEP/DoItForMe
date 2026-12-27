@@ -1,7 +1,7 @@
+import { operationError } from '@difm/contracts';
 import { viewHash } from '@difm/contracts';
 import type { ComponentType } from 'react';
 import type { Translate } from '../types.ts';
-import { describeError } from '../../core/errors.ts';
 import type { useView } from './live-data.ts';
 import { useEffect, useRef, useState } from 'react';
 import { type PersistedView, type ViewsBridge } from '@difm/contracts';
@@ -41,7 +41,7 @@ function ChatViewControls({ ui, view }: { ui: ChatViewUi; view: PersistedView })
     try {
       if (type === 'pin') await ui.pin({ ...target, pinned: true });
       else await ui[type](target);
-    } catch (error) { report(describeError(error, 'Could not update this view.')); }
+    } catch (error) { report(operationError({ error, fallback: 'Could not update this view.' })); }
     finally { setWorking(false); }
   };
   return <>
@@ -60,13 +60,14 @@ export function ChatView({ viewId, title, preview = false, bridge, ui }: {
   viewId: string; title: string; preview?: boolean; bridge?: ViewsBridge; ui: ChatViewUi;
 }) {
   const { t, ViewCanvas } = ui;
-  const { view, error } = ui.useView(bridge, viewId);
+  const { view, error, retry } = ui.useView(bridge, viewId);
   const { element, visible } = ui.useVisible();
   return <section className="difm-data-view difm-chat-view" ref={element}>
     <h3>{view?.spec.title ?? title}</h3>
     {view && bridge ? <>
       <ViewCanvas view={view} bridge={bridge} visible={visible} context="chat" preview={preview} />
       <ChatViewControls view={view} ui={ui} />
-    </> : <p role="status">{error ? t(error) : (bridge ? t('Opening view…') : t('Views are unavailable.'))}</p>}
+    </> : <><p role="status">{error ? t(error) : (bridge ? t('Opening view…') : t('Views are unavailable.'))}</p>
+      {error && <button type="button" className="difm-button" onClick={retry}>{t('Retry')}</button>}</>}
   </section>;
 }

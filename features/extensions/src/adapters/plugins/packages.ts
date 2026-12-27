@@ -1,4 +1,4 @@
-import type { ExtensionReporter } from '../failures.ts';
+import type { ExtensionReporter } from '../../core/tool-failure.ts';
 import { randomUUID } from 'node:crypto';
 import type { GroupTrash } from '../skills/group-storage.ts';
 import type { TrashService } from '../ports.ts';
@@ -16,7 +16,7 @@ import { bindRegularPackages } from './regular-packages.ts';
 import { bindPluginLayers, type createPluginLayers } from './layers.ts';
 import { bindPackageInstall } from './package-install.ts';
 import { readPackageFile } from './package-file.ts';
-import { installedSkillKey } from './learned-skill-files.ts';
+import { installedSkillKey } from '../../core/learned-skills.ts';
 import type { SkillLearningStore } from './skill-learning-store.ts';
 import type { PluginRecord, PluginRegistry } from './registry.ts';
 import type { PluginTaskData } from '../plugin-task-port.ts';

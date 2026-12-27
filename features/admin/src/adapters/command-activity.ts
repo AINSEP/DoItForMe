@@ -236,10 +236,20 @@ function initialApproval({ agentNeedsPerson, risk }: CommandInfo) {
   return agentNeedsPerson || ['external', 'destructive', 'secret', 'bulk'].includes(risk) ? 'required' : 'not-required';
 }
 
+const activityRisks: Record<CommandInfo['risk'], ActivityRow['risk']> = {
+  read: 'read', 'local-reversible': 'write', bulk: 'write', external: 'write', destructive: 'destructive', secret: 'credential',
+};
+
+function activityRisk({ id, risk }: CommandInfo, viewOnly?: ReadonlySet<string>) {
+  return viewOnly?.has(id) ? 'read' : activityRisks[risk];
+}
+
 /** Observe the authenticated Jini request before its validation and policy gates run. */
-export function bindCommandActivity<C extends Caller>({ activity, registry, agentForRun, resolveCommandId, report }: {
+export function bindCommandActivity<C extends Caller>({ activity, registry, agentForRun, resolveCommandId, report, viewOnly }: {
   activity: ToolActivity; registry: Pick<CommandRegistry<C>, 'describe'>; agentForRun: (runId: string) => string;
   resolveCommandId: (id: string) => string; report?: AdminFailure;
+  /** Commands the host declares as only moving the view, so their rows are not listed as changes. */
+  viewOnly?: ReadonlySet<string>;
 }) {
   const safeObservation = bindObservation(report);
   const descriptors = new Map<string, ToolDescriptor>([[gapListDescriptor.id, gapListDescriptor]]);
@@ -253,9 +263,7 @@ export function bindCommandActivity<C extends Caller>({ activity, registry, agen
     const started = performance.now();
     const command = call.command === undefined ? undefined : registry.describe(call.command);
     const current: CurrentCommand = { tool: call.id, read: command?.risk === 'read' };
-    const risk = command && ({
-      read: 'read', 'local-reversible': 'write', bulk: 'write', external: 'write', destructive: 'destructive', secret: 'credential',
-    }[command.risk] as ActivityRow['risk']);
+    const risk = command && activityRisk(command, viewOnly);
     safeObservation(() => {
       current.id = activity.begin({ runId, principal: principalId, agent: agentForRun(runId),
         tool: call.tool, source: call.source, input: call.input, descriptor: call.command === undefined ? descriptors.get(call.id) : undefined });

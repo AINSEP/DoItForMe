@@ -1,13 +1,14 @@
 import type { CalendarPagePorts, CalendarUi } from '../../../../../apps/desktop/src/renderer/composition/calendar-ui.ts';
 import type FullCalendar from '@fullcalendar/react';
 import type { EventChangeArg } from '@fullcalendar/core';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { readCalendarHash } from '../core/schemas.mts';
 import type { CalendarEntry } from '@difm/contracts/calendar';
 import { CalendarEditor, MoveTaskDialog, type EventDraft } from './editor.tsx';
 import { CalendarGrid } from './grid.tsx';
 import { CalendarSidePanel } from './side-panel.tsx';
 import { useCalendarState } from './state.ts';
+import { noViewHistory, recordView, stepBack, type ShownView } from './view-history.ts';
 import './calendar.css';
 
 type CalendarState = ReturnType<typeof useCalendarState>;
@@ -77,6 +78,14 @@ function useCalendarEditing(ports: CalendarPagePorts, { data, save, saving, clea
   return { calendar, openDraft, edit, shift, create, editor, dialog };
 }
 
+/** Held above the grid, which is drawn afresh when a link opens another date. */
+function useViewHistory() {
+  const [history, setHistory] = useState(noViewHistory);
+  const record = useCallback((shown: ShownView) => setHistory((now) => recordView(now, shown)), []);
+  const back = useCallback(() => setHistory(stepBack), []);
+  return { previous: history.past.at(-1), record, back };
+}
+
 function eventSelection(ui: CalendarUi, entry?: CalendarEntry) {
   if (!entry) return {};
   const title = entry.title.slice(0, 240);
@@ -95,6 +104,7 @@ export default function CalendarPage(ports: CalendarPagePorts) {
     ...raw, entries: raw.entries.filter((entry) => visibility?.[entry.source]),
   }), [raw, visibility]);
   const editing = useCalendarEditing(ports, state);
+  const viewHistory = useViewHistory();
   const hash = ui.usePageHash();
   const linked = readCalendarHash(hash);
   const linkedId = linked?.id;
@@ -107,7 +117,7 @@ export default function CalendarPage(ports: CalendarPagePorts) {
   return <section className="difm-calendar" aria-labelledby="calendar-title" {...ui.pageTab(context?.tab ?? 'events')} {...eventSelection(ui, entry)}>
     <CalendarHeader ui={ui} state={state} create={editing.create} />
     <div className="difm-calendar-layout">
-      {context && <CalendarGrid ui={ui} key={linked?.date ?? 'calendar'} linkedDate={linked?.date} calendar={editing.calendar} bridge={bridge} context={context} data={data} saving={saving}
+      {context && <CalendarGrid ui={ui} key={linked?.date ?? 'calendar'} linkedDate={linked?.date} viewHistory={viewHistory} calendar={editing.calendar} bridge={bridge} context={context} data={data} saving={saving}
         reportError={reportError} runRead={runRead} createDraft={editing.openDraft} select={select} shift={editing.shift} />}
       <CalendarSidePanel ui={ui} editor={editing.editor} data={data} tab={editing.editor ? 'events' : context?.tab ?? 'events'} entry={entry} select={select} edit={editing.edit}
         tabTo={(tab) => { void bridge.request({ action: 'tab', input: { tab } }).catch(reportError); }}

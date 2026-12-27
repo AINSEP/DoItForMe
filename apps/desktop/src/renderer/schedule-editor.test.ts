@@ -18,7 +18,6 @@ const ui = {
   PageHeading: ({ actions }) => actions,
   EmptyState: () => null,
   IconButton: ({ label, onClick }) => React.createElement('button', { onClick }, label),
-  taskError: ({ error }) => String(error),
   requestSchedule: <T>(bridge: SchedulesBridge, input: Parameters<SchedulesBridge['request']>[0]) => bridge.request<T>(input),
   DialogForm: ({ children, actions, onSubmit }) => React.createElement('form', { onSubmit }, children, actions),
   Disclosure: ({ children }) => children,

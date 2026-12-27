@@ -13,7 +13,7 @@ function fixture({ sendResult = { status: 'sent', messageId: '1' }, onApprove } 
   const db = new DatabaseSync(':memory:');
   db.exec(table);
   const log = { cards: [], texts: [] };
-  const state = { peer: 'p', confirmed: true };
+  const state = { peer: 'p', approval: { confirmed: true } };
   const drafts = createMessageDrafts({ db });
   const commands = bindMessageDraftTools({
     messaging: {
@@ -24,7 +24,11 @@ function fixture({ sendResult = { status: 'sent', messageId: '1' }, onApprove } 
       receipt: () => ({ state: 'unavailable' }),
     },
     files: { item: () => undefined, granted: () => [], read: async () => undefined },
-    approveSend: async ({ request }) => { log.cards.push(request.arguments); onApprove?.(drafts); return { confirmed: state.confirmed }; },
+    approveSend: async ({ request }) => {
+      log.cards.push(request.arguments);
+      onApprove?.(drafts);
+      return state.approval;
+    },
     approveFileSend: async () => ({ confirmed: true }),
     externalWritesAllowed: () => true,
   });
@@ -61,7 +65,7 @@ test('the card names the draft revision and that revision is sent only once', as
 
 test('a declined card, an edit during review or a new recipient sends nothing', async () => {
   const declined = fixture();
-  declined.state.confirmed = false;
+  declined.state.approval = { confirmed: false, result: { reason: 'declined' } };
   const first = await declined.create();
   assert.equal((await declined.run('send', { id: first.id, revision: 1 })).status, 'declined');
   assert.equal((await declined.run('get', { id: first.id })).state, 'draft');
@@ -78,6 +82,15 @@ test('a declined card, an edit during review or a new recipient sends nothing', 
   moved.state.peer = 'other';
   await assert.rejects(moved.run('send', { id: third.id, revision: 1 }), /recipient changed/u);
   assert.deepEqual([declined.log.texts, edited.log.texts, moved.log.texts], [[], [], []]);
+});
+
+test('a review that ends without a decision leaves the draft unsent', async () => {
+  const { state, log, run, create } = fixture();
+  state.approval = { confirmed: false };
+  const { id } = await create();
+  assert.equal((await run('send', { id, revision: 1 })).status, 'not_sent');
+  assert.equal((await run('get', { id })).state, 'draft');
+  assert.deepEqual(log.texts, []);
 });
 
 test('an unconfirmed send stays unknown and cannot be sent or brought back', async () => {

@@ -1,43 +1,26 @@
 import type { FilesUi } from './ui.js';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { useLayoutEffect, useRef, type DragEvent, type ReactNode } from 'react';
+import { useCallback, useRef, type DragEvent, type ReactNode } from 'react';
 import { RemixIcon as Glyph } from '@jini-ai/ui';
 import type { FilesView } from '@difm/contracts/files';
-import { acceptFolderDrop, startFolderDrag } from './folder-drag.js';
+import type { LibraryBridge } from '../library-state.js';
+import { BrowserTile, VirtualTiles } from './FilesGrid.js';
+import { RowActions, rowDragProps } from './row-parts.js';
+import { useReveal, useRovingFocus } from './roving-focus.js';
 import { kindIcon, rowKind, type Row } from './files-model.js';
-import { CardActionButtons, cardFile, type CardRequest } from './CardActions.js';
+import type { CardRequest } from './CardActions.js';
 
-export function VirtualRows<T extends { id: string }>({ useVirtualizerHook = useVirtualizer, rows, label, children, reveal, rowHeight = 40 }: {
+export function VirtualRows<T extends { id: string }>({ useVirtualizerHook = useVirtualizer, useRovingFocusHook = useRovingFocus, useRevealHook = useReveal, rows, label, children, reveal, rowHeight = 40 }: {
   rows: readonly T[]; label: string; children: (row: T) => ReactNode; reveal?: string; rowHeight?: number;
-} & { useVirtualizerHook?: typeof useVirtualizer }) {
+} & { useVirtualizerHook?: typeof useVirtualizer; useRovingFocusHook?: typeof useRovingFocus; useRevealHook?: typeof useReveal }) {
   const scroll = useRef<HTMLDivElement>(null);
-  const focus = useRef<number | undefined>(undefined);
   const getItemKey = (index: number) => rows[index]!.id;
   const virtual = useVirtualizerHook({ count: rows.length, estimateSize: () => rowHeight, getScrollElement: () => scroll.current, getItemKey, overscan: 6 });
   const visible = virtual.getVirtualItems();
-  useLayoutEffect(() => {
-    const index = focus.current;
-    if (index === undefined) return;
-    const row = scroll.current?.querySelector<HTMLElement>(`[data-row-index="${index}"] [data-virtual-focus]`);
-    if (row) { row.focus({ preventScroll: true }); focus.current = undefined; }
-  }, [visible]);
-  useLayoutEffect(() => {
-    if (!reveal) return;
-    const index = rows.findIndex((row) => row.id === reveal || row.id.endsWith('/' + reveal));
-    if (index >= 0) virtual.scrollToIndex(index, { align: 'auto' });
-  }, [reveal, rows, virtual]);
-  return <div ref={scroll} className="difm-folders-scroll" aria-label={label} role="region" tabIndex={0} onKeyDown={(event) => {
-    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
-    const row = (event.target as HTMLElement).closest<HTMLElement>('[data-row-index]');
-    if (!row || !rows.length) return;
-    event.preventDefault();
-    const current = Number(row.dataset.rowIndex);
-    const index = event.key === 'Home' ? 0 : event.key === 'End' ? rows.length - 1
-      : Math.max(0, Math.min(rows.length - 1, current + (event.key === 'ArrowDown' ? 1 : -1)));
-    const button = scroll.current?.querySelector<HTMLElement>(`[data-row-index="${index}"] [data-virtual-focus]`);
-    if (button) button.focus();
-    else { focus.current = index; virtual.scrollToIndex(index, { align: 'auto' }); }
-  }}>
+  const scrollTo = useCallback((index: number) => virtual.scrollToIndex(index, { align: 'auto' }), [virtual]);
+  const onKeyDown = useRovingFocusHook({ scroll, visible, count: rows.length, across: 1, scrollTo });
+  useRevealHook(rows, reveal, scrollTo);
+  return <div ref={scroll} className="difm-folders-scroll" aria-label={label} role="region" tabIndex={0} onKeyDown={onKeyDown}>
     <div role="list" style={{ height: virtual.getTotalSize(), position: 'relative' }}>
       {visible.map((item) => <div role="listitem" aria-posinset={item.index + 1} aria-setsize={rows.length}
         className="difm-folders-virtual-row" data-row-index={item.index} data-index={item.index} key={item.key} ref={virtual.measureElement}
@@ -46,10 +29,10 @@ export function VirtualRows<T extends { id: string }>({ useVirtualizerHook = use
   </div>;
 }
 
-export function FilesBrowser({ ui, rows, label, preferences, folderOnly, sort, open, manage, request, drop, where, reveal, renameFor }: {
+export function FilesBrowser({ ui, rows, label, preferences, folderOnly, sort, open, manage, request, drop, where, reveal, renameFor, layout, library }: {
   rows: readonly Row[]; label: string; preferences: FilesView; folderOnly: boolean; sort: (value: FilesView['sort']) => void;
   open: (row: Row) => void; manage: (row: Row) => void; request?: (request: CardRequest) => void; drop: (event: DragEvent, id: string) => void;
-  where?: (row: Row) => string; reveal?: string; renameFor?: (row: Row) => ReactNode;
+  where?: (row: Row) => string; reveal?: string; renameFor?: (row: Row) => ReactNode; layout?: 'list' | 'grid'; library?: LibraryBridge;
 } & { ui: FilesUi }) {
   const { useFormats } = ui;
   const { t, locale } = useFormats();
@@ -59,17 +42,18 @@ export function FilesBrowser({ ui, rows, label, preferences, folderOnly, sort, o
     return <button type="button" aria-pressed={active} title={active ? t(preferences.direction === 'asc' ? 'Ascending' : 'Descending') : undefined}
       onClick={() => sort(column)}>{t(name)}{active && <Glyph name={preferences.direction === 'asc' ? 'arrow-up-s-line' : 'arrow-down-s-line'} size={14} />}</button>;
   };
+  const grid = layout === 'grid';
+  const shared = (row: Row) => ({ ui, row, location: where?.(row), reveal, open, manage, request, drop, rename: renameFor?.(row) });
   return <>
-    <div className="difm-folders-columns">
+    <div className={grid ? 'difm-folders-columns difm-folders-sorts' : 'difm-folders-columns'}>
       {heading('Name', 'name')}
       {folderOnly ? heading('Items', 'count') : heading('Kind', 'kind')}
       {heading('Labels', 'labels')}
       {heading('Updated', 'modified')}
-      <span />
+      {!grid && <span />}
     </div>
-    <VirtualRows rows={rows} label={label} reveal={reveal} rowHeight={34}>{(row) => <BrowserRow ui={ui}
-      row={row} location={where?.(row)} reveal={reveal} open={open} manage={manage} request={request} drop={drop}
-      date={date} folderOnly={folderOnly} rename={renameFor?.(row)} />}</VirtualRows>
+    {grid ? <VirtualTiles key="grid" rows={rows} label={label} reveal={reveal}>{(row) => <BrowserTile {...shared(row)} library={library} />}</VirtualTiles>
+      : <VirtualRows key="list" rows={rows} label={label} reveal={reveal} rowHeight={34}>{(row) => <BrowserRow {...shared(row)} date={date} folderOnly={folderOnly} />}</VirtualRows>}
   </>;
 }
 
@@ -91,22 +75,16 @@ function BrowserRow({ ui, row, location, reveal, open, manage, request, drop, da
   row: Row; location?: string; reveal?: string; open: (row: Row) => void; manage: (row: Row) => void; request?: (request: CardRequest) => void;
   drop: (event: DragEvent, id: string) => void; date: Intl.DateTimeFormat; folderOnly: boolean; rename?: ReactNode;
 } & { ui: FilesUi }) {
-  const { IconButton, useFormats } = ui;
+  const { useFormats } = ui;
   const { t, number } = useFormats();
   const folder = row.type === 'folder' ? row.folder : undefined;
   const kind = rowKind(row);
-  return <div className="difm-folders-row" data-revealed={row.id.endsWith('/' + reveal) || undefined} draggable={!rename}
-    onDragStart={(event) => startFolderDrag(event, row)}
-    onDragOver={folder ? (event) => acceptFolderDrop(event) : undefined}
-    onDrop={folder ? (event) => drop(event, folder.id) : undefined}>
+  return <div className="difm-folders-row" data-revealed={row.id.endsWith('/' + reveal) || undefined} {...rowDragProps({ row, rename, drop })}>
     {rename ?? <RowName row={row} location={location} open={open} kind={kind} />}
     <span className="difm-folders-kind">{kindText(folder, kind, folderOnly, t, number)}</span>
     <RowLabels ui={ui} tags={row.tags} />
     <span className="difm-folders-date">{row.modified ? date.format(row.modified) : '—'}</span>
-    <span className="difm-folders-actions">
-      {row.type === 'item' && request && <CardActionButtons file={cardFile(row.entry)} IconButton={IconButton} t={t} request={request} />}
-      <IconButton icon="more-line" label={t('Actions for {name}', { name: row.name })} onClick={() => manage(row)} />
-    </span>
+    <RowActions ui={ui} row={row} manage={manage} request={request} />
   </div>;
 }
 

@@ -18,10 +18,16 @@ export type ApprovalCommandSpec<Actor> = {
 };
 
 export function validateApprovalBinding<Actor>(id: string, binding?: ApprovalBinding<Actor>): ApprovalBinding<Actor> {
-  if (binding && typeof binding.definitionVersion === 'string' && binding.definitionVersion.trim() && validFreshness(binding.freshness)) {
-    return binding;
-  }
-  throw new Error(`Command ${id} requires an approval binding with a definition version and a revision reader or a non-empty stateless reason.`);
+  if (validBinding(binding)) return binding;
+  throw new Error(bindingRequirement(id));
+}
+
+function validBinding<Actor>(binding?: ApprovalBinding<Actor>): binding is ApprovalBinding<Actor> {
+  return Boolean(binding && typeof binding.definitionVersion === 'string' && binding.definitionVersion.trim() && validFreshness(binding.freshness));
+}
+
+function bindingRequirement(id: string) {
+  return `Command ${id} requires an approval binding with a definition version and a revision reader or a non-empty stateless reason.`;
 }
 
 function validFreshness<Actor>(freshness: ApprovalBinding<Actor>['freshness'] | undefined) {
@@ -32,12 +38,7 @@ function validFreshness<Actor>(freshness: ApprovalBinding<Actor>['freshness'] | 
 export function checkApprovalCoverage<Actor>(specs: readonly ApprovalCommandSpec<Actor>[]) {
   return specs.flatMap(({ id, gated, approvalBinding }) => {
     if (!gated && !approvalBinding) return [];
-    try {
-      validateApprovalBinding(id, approvalBinding);
-      return [];
-    } catch (error) {
-      return [{ id, message: (error as Error).message }];
-    }
+    return validBinding(approvalBinding) ? [] : [{ id, message: bindingRequirement(id) }];
   });
 }
 

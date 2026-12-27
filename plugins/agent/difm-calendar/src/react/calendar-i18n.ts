@@ -1,6 +1,8 @@
 export const calendarEs = {
   Calendar: 'Calendario',
   'Calendar sidebar': 'Panel del calendario',
+  Back: 'Atrás',
+  'Back to {view}': 'Volver a {view}',
   'Previous period': 'Periodo anterior',
   'Next period': 'Periodo siguiente',
   Today: 'Hoy',

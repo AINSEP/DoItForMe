@@ -19,4 +19,3 @@ export type EnginePorts = {
   timeoutMs?: number;
   windowWaitMs?: number;
 };
-export class GoalRefusal extends Error {}

@@ -1,8 +1,9 @@
 /** Jini's PDF commands on this app's command registry, with this app's access rules, limits and error types. */
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { CommandRefusal, StaleInverseError } from '@difm/commands';
+import { CommandRefusal, revisionBinding, StaleInverseError, type ApprovalCopy } from '@difm/commands';
 import { ToolInputError } from '@jini-ai/core';
 import type { PdfFindMatch } from '@jini-ai/office/pdf';
+import type { createPdfLibEdits } from '@jini-ai/office/pdf/pdf-lib';
 import {
   CommandRefusal as PdfRefusal, StaleInverseError as PdfStaleInverse, type PdfLibrary, type PdfSigningService,
 } from '@jini-ai/office/pdf/signing';
@@ -59,10 +60,17 @@ const counting = new AsyncLocalStorage<true>();
 const counts = new Set(['pdf.list', 'pdf.open', 'pdf.import']);
 const chatRunOnly = new Set(['pdf.inspect', 'pdf.fill', 'pdf.merge', 'pdf.split', 'pdf.extract']);
 
-/** Jini's page counter has no size limit, so the files it asks for while listing are withheld above ours. */
-function countedLibrary(library: PdfLibrary): PdfLibrary {
-  return { ...library,
-    read: async (input) => counting.getStore() && (library.entry(input)?.size ?? 0) > maxCountedPdfBytes ? undefined : library.read(input) };
+/** The list needs only a page count: full inspection also loads the text engine and would freeze the app. */
+function countingApi(api: PdfHostApi): JiniPorts['api'] {
+  return { ...api,
+    inspect: async (input) => {
+      if (!counting.getStore()) return api.inspect(input);
+      // A read can resolve without leaving the thread, so each file gets its own turn.
+      await new Promise<void>((resolve) => { setTimeout(resolve, 0); });
+      const result = await api.inspectStructure(input);
+      return result.kind === 'ok' ? { kind: 'ok', value: { ...result.value, scanned: null, hasTextLayer: null } } : result;
+    },
+  };
 }
 
 async function apply(definition: PdfCommandDefinition, input: unknown, caller: CommandCaller) {
@@ -80,11 +88,27 @@ function hostBinding({ approvalBinding }: PdfCommandDefinition) {
     readRevision: (caller: CommandCaller, json: string) => translated(() => freshness.readRevision(caller as never, json)) } };
 }
 
-function hostCommand(definition: PdfCommandDefinition) {
+/** What the approval card says for the commands this app asks about. */
+const approvalWords: Record<string, ApprovalCopy> = {
+  'pdf.apply_saved_signature': { title: 'Apply your saved signature?', summary: 'Puts your signature and initials on the open fields. No signed copy is saved yet.', actionVerb: 'Apply' },
+  'pdf.fill_and_sign': { title: 'Fill and sign this PDF?', summary: 'Fills the fields, signs and saves a separate signed copy. The original stays unchanged.', actionVerb: 'Fill and sign' },
+  'pdf.finish_signing': { title: 'Save the signed PDF?', summary: 'Saves a new signed copy. The original stays unchanged.', actionVerb: 'Save signed copy' },
+};
+
+/** Export writes a file outside the app, so it keeps this app's higher risk level and is bound to the file as listed. */
+function exportRisk(definition: PdfCommandDefinition, library: Pick<PdfLibrary, 'entry'>) {
+  if (definition.id !== 'pdf.export') return;
+  return { risk: 'external' as const, approvalBinding: revisionBinding('1', 'pdf.export', definition.input,
+    (input) => JSON.stringify(library.entry(input as { id: string }) ?? null)) };
+}
+
+function hostCommand(definition: PdfCommandDefinition, library: Pick<PdfLibrary, 'entry'>) {
   const { approval, inverse } = definition;
   return command({
     ...definition,
     approvalBinding: hostBinding(definition),
+    ...exportRisk(definition, library),
+    ...(approvalWords[definition.id] && { approvalCopy: approvalWords[definition.id] }),
     ...(approval && { approval: (input: unknown, caller: CommandCaller) => translated(() => approval(input as never, caller as never)) }),
     ...(inverse && { inverse: (input: unknown, caller: CommandCaller) => {
       const record = inverse(input as never, caller as never);
@@ -97,25 +121,28 @@ function hostCommand(definition: PdfCommandDefinition) {
   } as unknown as Parameters<typeof command>[0]);
 }
 
-function hostRegistry(registry: DesktopRegistry): PdfToolRegistry {
-  return { register: (definition) => registry.register(hostCommand(definition as unknown as PdfCommandDefinition)) };
+function hostRegistry(registry: DesktopRegistry, library: Pick<PdfLibrary, 'entry'>): PdfToolRegistry {
+  return { register: (definition) => registry.register(hostCommand(definition as unknown as PdfCommandDefinition, library)) };
 }
 
-export type PdfCommandPorts = Omit<JiniPorts, 'registry' | 'library' | 'canAccess' | 'signing'> & {
-  registry: DesktopRegistry; library: PdfLibrary; signing: PdfSigningService;
+/** Jini's PDF api plus its structure-only reader, which the page counts use. */
+export type PdfHostApi = JiniPorts['api'] & Pick<ReturnType<typeof createPdfLibEdits>, 'inspectStructure'>;
+
+export type PdfCommandPorts = Omit<JiniPorts, 'registry' | 'library' | 'canAccess' | 'signing' | 'api' | 'maxPageCountBytes'> & {
+  api: PdfHostApi; registry: DesktopRegistry; library: PdfLibrary; signing: PdfSigningService;
   /** The whole Library, for chat-linked drafts and attachments. */
   visible?: VisibleDocument;
 };
 
-export function registerPdfCommands({ registry, library, visible, ...ports }: PdfCommandPorts) {
+export function registerPdfCommands({ registry, library, visible, api, ...ports }: PdfCommandPorts) {
   const canAccess = (id: string, caller: CommandCaller) => caller.actor === 'user'
     || allowChatPdf({ scope: caller.chatScope, id, isShared: library.isShared, visible });
-  registerJiniCommands({ ...ports, library: countedLibrary(library), registry: hostRegistry(registry),
+  registerJiniCommands({ ...ports, library, api: countingApi(api), maxPageCountBytes: maxCountedPdfBytes, registry: hostRegistry(registry, library),
     canAccess: canAccess as JiniPorts['canAccess'] });
 }
 
 export function registerPdfAgentCommands({ registry, library, allowed, api }: {
   registry: DesktopRegistry; api: JiniPorts['api']; library: PdfLibrary; allowed: (id: string, caller: CommandCaller) => boolean;
 }) {
-  registerJiniAgentCommands({ api, library, registry: hostRegistry(registry), allowed: allowed as never });
+  registerJiniAgentCommands({ api, library, registry: hostRegistry(registry, library), allowed: allowed as never });
 }

@@ -1,8 +1,9 @@
+import { LearningError } from '../core/learning-error.js';
 import type { LearningEvent } from '@difm/contracts/learning';
 import type { MemoryKindName } from '../core/policy.js';
 import type { LearningStore } from './store.js';
 
-export class LearningError extends Error {}
+
 
 export type Draft = { text: string; kind: MemoryKindName; conversationId?: string };
 /** The slice of the Memory service learning needs. Writes go through it so its write policy always applies. */

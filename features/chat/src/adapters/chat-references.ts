@@ -55,7 +55,7 @@ export function createChatReferences({ db, library, notes, liveChat, sqliteTrans
     return selected;
   };
   return {
-    get, updateGrants,
+    get, describe, updateGrants,
     add: addReference({ get, updateGrants: (input) => updateGrants(chatReferenceGrant.parse(input)) }),
   };
 }

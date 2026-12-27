@@ -2,11 +2,10 @@ import { createHash, randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { simulationInput, type EffectReceipt, type SimulationInput } from '@difm/contracts';
 import type { ViewTarget } from '@difm/contracts';
-import type { EffectRecord, PageEffectRepository } from '../../core/effects.ts';
+import { simulation, type EffectRecord, type PageEffectRepository } from '../../core/effects.ts';
 import { viewFailureCopy } from '../../core/errors.ts';
 import type { ViewFailure } from '../../core/ports.ts';
 
-export const simulation = 'effect.simulate';
 export type EffectOrigin = ({ kind: 'view'; node: string; slot: 'action' | 'onChange' } & ViewTarget) |
   { kind: 'plugin'; contribution: string; mount: string };
 

@@ -71,5 +71,5 @@ export function nextTryTurn({ messages, acted, t }: { messages: Messages; acted:
   if (!user) return undefined;
   const steps = toolSteps(messages.slice(at + 1), t);
   const text = acted || steps.any ? carryOnText({ request: user.content, ...steps, t }) : user.content;
-  return { text, attachments: user.attachments, secretRedaction: user.secretRedaction };
+  return { text, attachments: user.attachments, folders: user.folders, secretRedaction: user.secretRedaction };
 }

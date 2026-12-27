@@ -1,4 +1,5 @@
 import { chatIdleEventName } from '@difm/contracts';
+import type { ChatMessage } from '@jini-ai/chat';
 import { EventType } from '@ag-ui/core';
 import {
   ChatSession, renderTurnHistory, type ChatStart, type ChatAgUiApprovals, type ChatFiles, sessionFromEvent,
@@ -68,6 +69,11 @@ type ChatTurnPorts = Pick<ChatPorts, 'conversations' | 'runs' | 'files' | 'refer
 const typedByPerson = (input: ChatStart, owner: string) => owner === 'app' && input.typed === true;
 const commandByPerson = (input: ChatStart, owner: string) => owner === 'app' && input.ownCommand === true;
 
+/** The person's message as it is kept: its files and folders show on it again after a reload. */
+function userMessage(id: string, { prompt, secretRedaction, folders }: ChatStart, attachments?: ChatMessage['attachments']) {
+  return { id, role: 'user' as const, content: prompt, attachments, secretRedaction, ...(folders?.length && { folders }) };
+}
+
 async function prepareConversationTurn({ input, conversations, files, references, typed, byPerson }: ChatTurnPorts & { input: ChatStart; byPerson: boolean }) {
   const conversationId = input.conversationId ?? (await conversations.create({})).id;
   const messageId = input.messageId ?? randomUUID();
@@ -75,8 +81,7 @@ async function prepareConversationTurn({ input, conversations, files, references
   const approved = referenceContext({ references: references?.get({ conversationId }) ?? [] });
   const prepared = await prepareChatAttachments({ input, conversationId, files, approved: approved.files });
   try {
-    await conversations.saveMessage({ conversationId, message: { id: messageId, role: 'user', content: input.prompt,
-      attachments: prepared?.files, secretRedaction: input.secretRedaction } });
+    await conversations.saveMessage({ conversationId, message: userMessage(messageId, input, prepared?.files) });
     if (byPerson) typed?.(messageId);
     const referenceText = attachmentContext(prepared);
     const surfaces = existingSurfaceContext({ history });
@@ -128,7 +133,7 @@ function chatTurnOptions({ input, conversationId, prepared, surfaces, priorAttac
   return { conversationId, ...(model === undefined ? {} : { model }), ...(reasoning === undefined ? {} : { reasoning }),
     attachments: prepared?.attachments, scope: { externalWritesAllowed: false, browserChat, approveInChat: ask, chooseInChat: choose, assistantContext: input.assistantContext, activeOfficeId: input.activeOfficeId, workspace: input.workspace, selectWorkspaceSection, openPage: (page: string) => turn.openPage(canonicalPage?.(page) ?? page), reportCommand, resumeSessionId, ...(turn.owner === 'app' && { liveDocument: turn.liveDocument.request, saveLiveDocument: turn.liveDocument.save, renderDeck: turn.liveDocument.renderDeck, pageControl: assistantPageControl(turn, assistantPage), reloadPage: () => turn.reloadPage() }), ...(input.activeViewId ? { activeViewId: input.activeViewId } : {}), libraryChatId: conversationId, pdfFileIds, attachedFileIds, approvedFileIds, activeFileIds: activeFiles.library, surfaces, documentRefs: [...approved.documentRefs, ...documentReferences({ prompt: input.prompt }),
       ...libraryReferences({ prompt: input.prompt }), ...selected.map(({ reference }) => reference), ...approved.files], memoryQuery: input.prompt,
-      skillGroupFromComposer: commandByPerson(input, turn.owner), toolProfile: desktopToolProfile({ id: input.agentId, model }), ...(agentPlugins ? { agentPlugins } : {}) } };
+      skillGroupFromComposer: commandByPerson(input, turn.owner), typedByPerson: typedByPerson(input, turn.owner), toolProfile: desktopToolProfile({ id: input.agentId, model }), ...(agentPlugins ? { agentPlugins } : {}) } };
 }
 
 async function saveReply({ link, reply, runs, conversations, sessionId }: Pick<ChatTurnPorts, 'conversations' | 'runs'> & {

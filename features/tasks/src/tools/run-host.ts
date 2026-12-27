@@ -1,6 +1,6 @@
 import { ToolInputError, type ToolRegistration } from '@jini-ai/core';
 import { claudeChromeRunOptions, type ChatFailureReporter, type ChatScopeReader, type TaskInvocationScope, type TaskRunCancel } from '@difm/contracts';
-import { taskSystemPrompt } from '../adapters/task-runner-context.ts';
+import { taskSystemPrompt } from '../core/task-runner-context.ts';
 import type { TaskRunner } from '../adapters/task-runner-storage.ts';
 
 type ScopeOf = ChatScopeReader<TaskInvocationScope>;

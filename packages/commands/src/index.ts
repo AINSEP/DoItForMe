@@ -9,6 +9,7 @@ export { CommandPreflightRefusal, CommandRefusal, type CommandCallerLabels, type
 import { projectUndoRevisions, StaleInverseError } from './inverse-revisions.js';
 export { revisionedInverses, StaleInverseError } from './inverse-revisions.js';
 import { minimalExample } from './examples.js';
+import { sharedSignal } from './shared-run.js';
 export { jsonResult, jsonOutput, withCommandUndo, recordedInverse, trashingInverse } from './output.js';
 
 export type Risk = 'read' | 'local-reversible' | 'bulk' | 'external' | 'destructive' | 'secret';
@@ -169,12 +170,19 @@ function approvalMetadata<C extends Caller, I extends z.ZodType, O extends z.Zod
   return spec.agentNeedsPerson === true ? { agentNeedsPerson: true as const } : {};
 }
 
+// Every catalog listing reads every example; generating one builds and validates candidate inputs.
+function once<T>(make: () => T) {
+  let made: { value: T } | undefined;
+  return () => (made ??= { value: make() }).value;
+}
+
 /** The typed input, result and inverse stay together when commands enter the heterogeneous registry. */
 export function defineCommand<C extends Caller>() {
   return <I extends z.ZodType, O extends z.ZodType>(spec: CommandSpec<C, I, O>): Command<C> => {
     const inputSchema = spec.inputSchema ?? z.toJSONSchema(spec.input, { io: 'input' });
     const inputIssues = (raw: unknown) => spec.input.safeParse(raw).error;
     const mayPrompt = commandMayPrompt(spec);
+    const generated = once(() => minimalExample(inputSchema, (raw) => !inputIssues(raw)));
     if (spec.example !== undefined && inputIssues(spec.example)) throw new Error(`Invalid example for ${spec.id}.`);
     return {
       info: {
@@ -184,10 +192,10 @@ export function defineCommand<C extends Caller>() {
         ...approvalMetadata(spec),
         ...(spec.approvalCopy ? { approvalCopy: spec.approvalCopy } : {}),
         ...(spec.humanStep ? { humanStep: spec.humanStep } : {}),
-        get example() { return spec.uiOnly ? undefined : spec.example ?? minimalExample(inputSchema, (raw) => !inputIssues(raw)); },
+        get example() { return spec.uiOnly ? undefined : spec.example ?? generated(); },
         outputSchema: spec.outputSchema ?? z.toJSONSchema(spec.output),
       },
-      inputIssues, approvalBinding: spec.approvalBinding, mayPrompt,
+      inputIssues, approvalBinding: spec.approvalBinding, mayPrompt, previews: Boolean(spec.approval || spec.plan),
       requiresRendererApproval: spec.requiresRendererApproval, oncePerAgentTurn: spec.oncePerAgentTurn, handlesApproval: spec.handlesApproval,
       prepare: (raw, caller) => prepareCommand(spec, raw, caller),
     };
@@ -203,6 +211,8 @@ export type Command<C extends Caller> = {
   approvalBinding?: ApprovalBinding<C>;
   mayPrompt?: boolean;
   requiresRendererApproval?: true;
+  /** The command words its own review from the input, so its card can name what it will change. */
+  previews?: boolean;
   inputIssues?: (raw: unknown) => z.ZodError | undefined;
   prepare: (input: unknown, caller: C) => {
     risk: Risk;
@@ -226,10 +236,22 @@ export type Operation = {
   /** Decision for the registry review, when one was requested. */
   approvalDecision?: 'approved' | 'declined' | 'expired' | 'cancelled';
 };
-export type ApprovalPreview = { title: string; detail: string; confirmLabel: string; rows?: { label: string; value: string }[]; browserAccess?: BrowserAccess; revision?: string };
+export type ApprovalPreview = { title: string; detail: string; confirmLabel: string; rows?: { label: string; value: string; translateValue?: boolean; quiet?: boolean }[]; browserAccess?: BrowserAccess; revision?: string };
+const unreadable = 'This item could not be found or read.';
+
+/** For input that is only an ID: the record's name comes first, and the ID stays as a small extra row. */
+export function namedReview({ title, actionVerb }: ApprovalCopy, { kind, name, id, rows = [] }: {
+  kind: string; name: string | undefined; id: string; rows?: NonNullable<ApprovalPreview['rows']>;
+}): ApprovalPreview {
+  return { title, confirmLabel: actionVerb, detail: '',
+    rows: [{ label: kind, value: name || unreadable, ...(!name && { translateValue: true }) }, ...rows, { label: 'ID', value: id, quiet: true }] };
+}
+
 export type Approval = {
   id: string; command: string; description: string; payload: unknown;
   preview?: ApprovalPreview;
+  /** The command's own words, used where its preview gives no more specific title or button label. */
+  copy?: ApprovalCopy;
   risk?: Risk;
   batchable?: false;
   chooseBrowserAccess?: (value: BrowserAccess) => void;
@@ -241,6 +263,8 @@ export type Approval = {
 function delegatesApproval<C extends Caller>({ handlesApproval }: Command<C>, caller: C) {
   return handlesApproval === true || handlesApproval?.(caller);
 }
+
+type TurnCall = { result: Promise<unknown>; shared: ReturnType<typeof sharedSignal>; started: boolean };
 
 type ResultObserver<C> = (input: { id: string; input: unknown; caller: C; output: unknown }) => unknown;
 
@@ -310,6 +334,8 @@ function approvalGated<C extends Caller>(command: Command<C>) {
   return command.mayPrompt || info.agentNeedsPerson || ['external', 'destructive'].includes(info.risk);
 }
 
+const ownWords = ({ approvalCopy }: CommandInfo): Pick<Approval, 'copy'> => approvalCopy ? { copy: approvalCopy } : {};
+
 function checklistReview<C>(binding: ApprovalBinding<C>, quoted: boolean): Pick<Approval, 'batchable'> {
   return quoted || (binding.freshness.kind === 'revision' && binding.target !== 'input') ? { batchable: false } : {};
 }
@@ -335,9 +361,15 @@ async function freezeInitialApproval<C>(binding: ApprovalBinding<C>, invocation:
   }
 }
 
+/** A stale review may be retried. So may a run every caller left before its effect began. */
+function mayRunAgain({ shared, started }: TurnCall, error: unknown) {
+  if (error instanceof CommandRefusal && error.code === CHANGED) return true;
+  return shared.signal.aborted && !started;
+}
+
 export class CommandRegistry<C extends Caller> {
   readonly #commands = new Map<string, Command<C>>();
-  readonly #turnCalls = new Map<string, Promise<unknown>>();
+  readonly #turnCalls = new Map<string, TurnCall>();
   readonly #history: Applied[] = [];
   readonly #options: { newId: () => string; now: () => number; log: (entry: Operation) => void;
     approve: (proposal: Approval, caller: C) => Promise<boolean>; decorate?: (command: Command<C>) => Command<C>; run?: RunCommandOperation };
@@ -377,28 +409,53 @@ export class CommandRegistry<C extends Caller> {
     return command?.available?.() === false ? null : command?.info ?? null;
   }
 
-  inputIssues(id: string, raw: unknown) { return this.#commands.get(id)?.inputIssues?.(raw); }
-
-  async invoke(id: string, raw: unknown, caller: C) {
-    const work = () => this.#invoke(id, { raw, caller });
-    const command = this.#commands.get(id);
-    const operation = command ? id : 'commands.invoke';
-    const labels = { actor: caller.actor, origin: caller.origin, ...(caller.turn ? { turn: caller.turn } : {}) };
-    const run = () => this.#options.run ? this.#options.run(operation, work, labels) : work();
-    if (!command?.oncePerAgentTurn || caller.actor !== 'agent' || raw === undefined) return run();
-    const key = JSON.stringify([id, caller.scope, caller.turn, canonical(raw)]);
-    const existing = this.#turnCalls.get(key);
-    if (existing) return existing;
-    const result = run();
-    if (this.#turnCalls.size >= 500) this.#turnCalls.delete(this.#turnCalls.keys().next().value!);
-    this.#turnCalls.set(key, result);
-    void result.catch((error: unknown) => {
-      if (error instanceof CommandRefusal && error.code === CHANGED && this.#turnCalls.get(key) === result) this.#turnCalls.delete(key);
-    });
-    return result;
+  /** Commands that can ask a person but have no words of their own, so their card would not say what it approves. */
+  unworded() {
+    return [...this.#commands.values()].filter((command) => approvalGated(command) && !command.info.approvalCopy && !command.previews)
+      .map(({ info }) => info.id);
   }
 
-  async #invoke(id: string, { raw, caller }: { raw: unknown; caller: C }) {
+  inputIssues(id: string, raw: unknown) { return this.#commands.get(id)?.inputIssues?.(raw); }
+
+  async invoke(id: string, raw: unknown, caller: C): Promise<unknown> {
+    const command = this.#commands.get(id);
+    if (!command?.oncePerAgentTurn || caller.actor !== 'agent' || raw === undefined) return this.#run(id, raw, caller);
+    return this.#invokeOncePerTurn(id, raw, caller);
+  }
+
+  #run(id: string, raw: unknown, caller: C, onApply?: () => void) {
+    const work = () => this.#invoke(id, { raw, caller, onApply });
+    const operation = this.#commands.has(id) ? id : 'commands.invoke';
+    const labels = { actor: caller.actor, origin: caller.origin, ...(caller.turn ? { turn: caller.turn } : {}) };
+    return this.#options.run ? this.#options.run(operation, work, labels, caller.signal) : work();
+  }
+
+  #invokeOncePerTurn(id: string, raw: unknown, caller: C): Promise<unknown> {
+    const key = JSON.stringify([id, caller.scope, caller.turn, canonical(raw)]);
+    const existing = this.#turnCalls.get(key);
+    if (existing) {
+      // Everyone who waited has left, so its cancellation is not this caller's answer.
+      if (existing.shared.signal.aborted) return existing.result.catch((error: unknown) => {
+        // Work that had begun may have had its effect, so it is never repeated within the turn.
+        if (!mayRunAgain(existing, error)) throw error;
+        return this.#invokeOncePerTurn(id, raw, caller);
+      });
+      existing.shared.join(caller.signal);
+      return existing.result;
+    }
+    const shared = sharedSignal();
+    shared.join(caller.signal);
+    const call = { shared, started: false } as TurnCall;
+    call.result = this.#run(id, raw, caller.signal ? { ...caller, signal: shared.signal } : caller, () => { call.started = true; });
+    if (this.#turnCalls.size >= 500) this.#turnCalls.delete(this.#turnCalls.keys().next().value!);
+    this.#turnCalls.set(key, call);
+    void call.result.catch((error: unknown) => {
+      if (this.#turnCalls.get(key) === call && mayRunAgain(call, error)) this.#turnCalls.delete(key);
+    });
+    return call.result;
+  }
+
+  async #invoke(id: string, { raw, caller, onApply }: { raw: unknown; caller: C; onApply?: (() => void) | undefined }) {
     const command = this.#commands.get(id);
     if (!command || command.available?.() === false) throw new CommandRefusal('UNAVAILABLE');
     const entry = this.#operation({ command: id, caller, risk: command.info.risk });
@@ -408,6 +465,7 @@ export class CommandRegistry<C extends Caller> {
       const apply = async () => {
         const reviewedTargets = await revalidate?.();
         caller.signal?.throwIfAborted();
+        onApply?.();
         return id === 'undo.apply' ? prepared.apply() : this.#apply(prepared, reviewedTargets);
       };
       const { output, inverse } = await (prepared.serialize ? prepared.serialize(apply) : apply());
@@ -486,7 +544,7 @@ export class CommandRegistry<C extends Caller> {
 
   #recordApproval(entry: Operation, { accepted, refusal, signal }: { accepted: boolean; refusal?: 'declined' | 'expired'; signal?: AbortSignal }) {
     const aborted = signal?.aborted;
-    entry.approvalDecision = accepted ? 'approved' : aborted ? 'cancelled' : refusal ?? 'declined';
+    entry.approvalDecision = accepted ? 'approved' : aborted ? 'cancelled' : refusal ?? 'cancelled';
     // Persist consent before any side effect, even if the command never finishes.
     this.#options.log({ ...entry });
     if (!accepted || aborted) throw new CommandApprovalError(aborted ? 'cancelled' : refusal ?? 'not-approved');
@@ -510,8 +568,10 @@ export class CommandRegistry<C extends Caller> {
     let browserAccess: BrowserAccess | undefined;
     let refusal: 'declined' | 'expired' | undefined;
     const accepted = await this.#options.approve({
-      id: this.#options.newId(), command: info.id, description: quoted?.description ?? info.description,
-      payload: review, preview, risk,
+      id: this.#options.newId(), command: info.id,
+      // A person reads this. `info.description` is the usage guide written for the assistant.
+      description: quoted?.description ?? info.approvalCopy?.summary ?? 'Review the details before allowing this action.',
+      payload: review, preview, risk, ...ownWords(info),
       // Checklist grants only identify the input, so they cannot represent state-bound consent.
       ...checklistReview(initial, Boolean(quote)),
       refused: (reason) => { refusal = reason; },

@@ -20,6 +20,7 @@ import './styles.css';
 import './diagnostics/recovery.css';
 import { ShellErrorBoundary } from './diagnostics/boundaries.tsx';
 import { rendererRecovery } from './diagnostics/port.ts';
+import { recordWorkspacePage } from './composition/observability-transport.ts';
 import { difmHarness } from './harness.ts';
 
 const sticky = readStickyWindow();
@@ -55,6 +56,7 @@ if (!root) throw new Error('Missing #root element.');
 const model = createNavModel({ panels: DIFM_PANELS.filter(({ id }) => id !== 'calendar' || loadCalendarPage), defaultPanelId: HOME_PANEL_ID });
 
 const bridge = readBridge({ win: window });
+if (!sticky && bridge) recordWorkspacePage();
 
 // Caught render errors go to the app boundary as fixed metadata, not React's raw console dump.
 createRoot(root, { onCaughtError: () => {} }).render(

@@ -3,8 +3,33 @@ import { phoneQueueHash, phoneRunHash, phoneRunRequest, redactData, redactSecret
 import { revisionBinding, CommandRefusal } from '@difm/commands';
 import { command, jsonOutput, type ChatCommandRegistrar } from './command.js';
 
-export function registerPhoneRunCommands({ registry, store, incoming, navigate }: {
-  registry: ChatCommandRegistrar;
+/**
+ * One line per argument, each value in full: the person is judging them. Redacted as one JSON text first, so a
+ * secret is still recognised by its name; text that is not a JSON object is shown whole.
+ */
+function argumentRows(args: string) {
+  const safe = redactSecrets({ input: args });
+  let parsed: unknown;
+  try { parsed = JSON.parse(safe); }
+  catch (error) { if (!(error instanceof SyntaxError)) throw error; }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return [{ label: 'Arguments', value: safe }];
+  return Object.entries(parsed).map(([label, value]) => ({ label, value: typeof value === 'string' && value ? value : JSON.stringify(value, null, 2) }));
+}
+
+type Described = (id: string) => { approvalCopy?: { title?: string } } | null;
+
+function reviewCard(title: string, runTitle: string, review: PhoneReview, describe: Described | undefined) {
+  // Commands of this app are named as their own cards are; other tools keep their name.
+  const action = describe?.(review.tool)?.approvalCopy?.title ?? review.tool;
+  return { title, detail: redactSecrets({ input: runTitle }), confirmLabel: title, rows: [
+    { label: 'Connection', value: review.server }, { label: 'Action', value: action }, ...argumentRows(review.args),
+  ] };
+}
+
+export function registerPhoneRunCommands({ registry, store, incoming, navigate, now }: {
+  /** `describe` lets a card name this app's own commands as their cards do. */
+  registry: ChatCommandRegistrar & { describe?: Described };
+  now: () => number;
   store: PhoneRunQueryPort;
   incoming: { stopRun(id: string): boolean; reviews: {
     isPending(review: PhoneReview): boolean;
@@ -36,18 +61,18 @@ export function registerPhoneRunCommands({ registry, store, incoming, navigate }
   const target = ({ id, approvalId }: { id: string; approvalId: string }) => {
     const run = store.detail(id);
     const review = run.reviews.find((entry) => entry.id === approvalId);
-    if (!review || run.status !== 'running' || review.state !== 'pending' || review.expiresAt <= Date.now() || !incoming.reviews.isPending(review)) {
+    if (!review || run.status !== 'running' || review.state !== 'pending' || review.expiresAt <= now() || !incoming.reviews.isPending(review)) {
       throw new CommandRefusal('UNAVAILABLE');
     }
     return { run, review };
   };
-  registry.register(command({ output: jsonOutput, id: 'phone.decide', description: 'Approve or reject a specific pending review request on an active paired phone run.\nUse when: Acting on a pending review from phone.detail so the running phone request can proceed or deny the proposed tool action.\nDon\'t use when: Stopping the entire phone run — use phone.stop instead; inspecting pending reviews without deciding — use phone.detail instead.\nArguments: id (required paired phone run ID from phone.list), approvalId (required pending review ID from phone.detail), decision (required: "approve" or "reject"/"deny" per schema).\nReturns: Boolean indicating whether the pending review decision was recorded.\nSide effects: Resolves the pending phone review with the chosen decision. Requires owner confirmation in chat (external risk for agent with revision-bound preview; local-reversible for user).\nFails when: Throws CommandRefusal with code UNAVAILABLE if the run is not running or the review is missing, expired, or no longer pending (or if disabled); INPUT on invalid fields; CHANGED if the review changed during approval; CommandApprovalError if declined/cancelled; BUSY while undoing.\nKeywords: approve phone action, deny phone review, decide phone approval. Examples: "Approve the pending action on my phone run"; "Reject that review request from my phone".',
+  registry.register(command({ output: jsonOutput, id: 'phone.decide', approvalCopy: { title: 'Answer this phone request?', summary: 'Approves or denies an action that a message from your phone asked for.', actionVerb: 'Confirm' }, description: 'Approve or reject a specific pending review request on an active paired phone run.\nUse when: Acting on a pending review from phone.detail so the running phone request can proceed or deny the proposed tool action.\nDon\'t use when: Stopping the entire phone run — use phone.stop instead; inspecting pending reviews without deciding — use phone.detail instead.\nArguments: id (required paired phone run ID from phone.list), approvalId (required pending review ID from phone.detail), decision (required: "approve" or "reject"/"deny" per schema).\nReturns: Boolean indicating whether the pending review decision was recorded.\nSide effects: Resolves the pending phone review with the chosen decision. Requires owner confirmation in chat (external risk for agent with revision-bound preview; local-reversible for user).\nFails when: Throws CommandRefusal with code UNAVAILABLE if the run is not running or the review is missing, expired, or no longer pending (or if disabled); INPUT on invalid fields; CHANGED if the review changed during approval; CommandApprovalError if declined/cancelled; BUSY while undoing.\nKeywords: approve phone action, deny phone review, decide phone approval. Examples: "Approve the pending action on my phone run"; "Reject that review request from my phone".',
     input: decide.omit({ action: true }), risk: 'external', riskFor: (_, { actor }) => actor === 'user' ? 'local-reversible' : 'external',
     approvalBinding: revisionBinding('1', 'phone.decide', decide.omit({ action: true }), (input) => JSON.stringify(target(input).review)),
     approval: (input) => {
       const { run, review } = target(input);
       const title = input.decision === 'approve' ? 'Approve phone action' : 'Deny phone action';
-      return { title, detail: redactSecrets({ input: [run.title, review.server + ' · ' + review.tool, review.args].join('\n\n') }), confirmLabel: title };
+      return reviewCard(title, run.title, review, registry.describe);
     },
     apply: (request) => incoming.reviews.decide({ id: request.approvalId, runId: request.id, decision: request.decision }) }));
 }

@@ -23,6 +23,7 @@ export function openChatHistory({ userData, packages, report }: Parameters<typeo
   const historyReady = chats.eventLog.then(async (eventLog) => {
     if (chats.migrationError) throw chats.migrationError;
     await runs.recover({ eventLog });
+    await chats.backfillUsage().catch((error: unknown) => report?.({ operation: 'chat.usage.backfill', error }));
     return eventLog;
   });
   return { chats, conversations, runs, historyReady };

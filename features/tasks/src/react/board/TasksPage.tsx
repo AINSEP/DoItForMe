@@ -38,7 +38,7 @@ function useTasksView({ ui, bridge, inbox: inboxPage, typeId }: Props & { ui: Ta
   const list = useTaskQuery({ bridge, read });
   useEffect(() => {
     if (list.data?.length === 0 && offset > 0) replacePageHash(taskHash({ ...location, offset: undefined }));
-  }, [list.data, offset, location]);
+  }, [list.data, offset, location, replacePageHash]);
   return { navigation, change, creating, setCreating, selected, selectedType, status, layout, panel, list, offset, location, inbox };
 }
 

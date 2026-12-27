@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { type ChatVaultKeys as FastApiKeys } from '../bridges/vault-chat.ts';
 import { PLUGIN_CHANNELS } from '../../../contracts/plugins.ts';
 import { createAgentSelectionStore } from '../../desktop-agent-selection.ts';
@@ -37,7 +38,7 @@ type Integrations = Awaited<ReturnType<typeof createDesktopIntegrations>>;
 /** Both hosts install these wire aliases over the same typed command registry. */
 export function bindVaultLogins({ registry, ipcMain, assertSender, secrets, cards, changed, target, unshareableOrigin }: Transport &
   Pick<Integrations, 'secrets' | 'cards'> & { changed(): void; target: VaultLoginDestination; unshareableOrigin?: string }) {
-  const close = bindLoginCommands(registry, { vault: secrets.logins, cards, changed, target, unshareableOrigin,
+  const close = bindLoginCommands(registry, { newId: randomUUID, vault: secrets.logins, cards, changed, target, unshareableOrigin,
     auditLoginTarget, redactData, publicLoginText: (input) => redactSecrets({ input }, { policy: 'exact-only' }) });
   ipcMain.handle(loginChannel, async (event, raw: unknown) => {
     assertSender({ event });

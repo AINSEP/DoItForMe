@@ -361,7 +361,7 @@
         "examples.show",
         "examples.list"
       ],
-      "note": "Includes locale, theme, interface font, tab wrapping, chat history, and sidebar sections and links. Set sidebarCollapsed for the normal rail, sidebarFilesPinned to pin or collapse navigation on file pages, and folderTreeWidth for the saved splitter width. stopOnExit sets the Agent behavior switch for stopping the AI when the person closes the assistant or app window. The page heading lightbulb saves examplesShown; examples.show does the same per page and examples.list reads the examples."
+      "note": "Includes locale, theme, interface font, tab wrapping, chat history, and sidebar sections and links. Set sidebarCollapsed for the normal rail, sidebarFilesPinned to pin or collapse navigation on file pages, and folderTreeWidth for the saved splitter width. stopOnExit sets the Agent behavior switch for stopping the AI when the person closes the assistant or app window. The chat display switches save chatDoneLine, chatThinking and chatToolCalls. The page heading lightbulb saves examplesShown; examples.show does the same per page and examples.list reads the examples."
     },
     "ipc difm:audio:changed": {
       "reason": "transport",
@@ -553,11 +553,8 @@
       "note": "Renderer attachment hydration."
     },
     "ipc difm:chat:save-references": {
-      "reason": "human-decision",
-      "note": "The owner selects references to grant to this conversation.",
-      "assistedBy": [
-        "chat.references"
-      ]
+      "tools": ["chat.references", "chat.saveReferences"],
+      "note": "Chat approval shows the references gaining or losing access."
     },
     "ipc difm:chat:save-selection": {
       "tools": [
@@ -566,6 +563,7 @@
     },
     "ipc difm:chat:search": {
       "tools": [
+        "app.search",
         "chat.search"
       ]
     },
@@ -668,11 +666,8 @@
       "note": "The assistant can start sign-in after approval; the owner signs in in the browser."
     },
     "ipc difm:commands:invoke/chat.saveReferences": {
-      "reason": "human-decision",
-      "note": "Grant access only after the owner selects the references.",
-      "assistedBy": [
-        "chat.references"
-      ]
+      "tools": ["chat.references", "chat.saveReferences"],
+      "note": "Chat approval shows the references gaining or losing access."
     },
     "ipc difm:commands:invoke/deck.present": {
       "tools": [
@@ -1192,8 +1187,9 @@
       "note": "Local media playback."
     },
     "ipc difm:library:request/preview": {
-      "reason": "transport",
-      "note": "Local media preview."
+      "tools": [
+        "library.look"
+      ]
     },
     "ipc difm:library:request/share": {
       "reason": "human-decision",
@@ -1834,8 +1830,8 @@
       "note": "Changes require owner approval."
     },
     "ipc difm:schedules:request/confirm": {
-      "reason": "human-decision",
-      "note": "Human approval for a proposed schedule."
+      "tools": ["schedule.reviewProposal"],
+      "note": "Save the reviewed proposal. The assistant requests owner approval in chat."
     },
     "ipc difm:schedules:request/context": {
       "tools": [
@@ -1848,8 +1844,8 @@
       ]
     },
     "ipc difm:schedules:request/dismiss": {
-      "reason": "human-decision",
-      "note": "Human decision on proposed schedule."
+      "tools": ["schedule.reviewProposal"],
+      "note": "Discard the pending proposal. The assistant requests owner approval in chat."
     },
     "ipc difm:schedules:request/history": {
       "tools": [
@@ -1983,14 +1979,14 @@
       "note": "Refreshes the versioned skill inventory after changes."
     },
     "ipc difm:skills:enable": {
-      "reason": "human-decision",
-      "note": "Owner grants an imported skill's capabilities."
+      "tools": ["skill.enable"],
+      "note": "The owner can grant imported skill access on the Skills page or approve it in app chat."
     },
     "ipc difm:skills:import": {
       "tools": [
         "skill.import"
       ],
-      "note": "Assistant imports require approval. Capability grants stay owner-only."
+      "note": "Assistant imports require approval. The owner reviews capability grants separately."
     },
     "ipc difm:skills:request/accept": {
       "tools": [
@@ -2464,12 +2460,10 @@
       ]
     },
     "ipc difm:views:request/pageImport": {
-      "reason": "human-decision",
-      "note": "Owner selects a local page file to import."
+      "tools": ["page.import"]
     },
     "ipc difm:views:request/pageImportReview": {
-      "reason": "human-decision",
-      "note": "Human review of an imported page before it is added."
+      "tools": ["page.previewImport"]
     },
     "ipc difm:views:request/patch/putBinding": {
       "tools": [
@@ -2590,13 +2584,11 @@
       ]
     },
     "ipc difm:views:request/templateInstall": {
-      "tools": [
-        "template.install"
-      ]
+      "tools": ["template.commit"],
+      "note": "Chat installation requires the owner to approve the reviewed template."
     },
     "ipc difm:views:request/templateReview": {
-      "reason": "human-decision",
-      "note": "Human review of a template before it is added."
+      "tools": ["template.install"]
     },
     "ipc difm:views:request/templateSearch": {
       "tools": [
@@ -2663,6 +2655,41 @@
         "plugin.enable"
       ]
     },
+    "route /observability": {
+      "tools": [
+        "navigation.open",
+        "observability_clear_trace",
+        "observability_read_ai_runs",
+        "observability_read_ai_totals",
+        "observability_read_crashes",
+        "observability_read_error",
+        "observability_read_error_groups",
+        "observability_read_error_occurrences",
+        "observability_read_examples",
+        "observability_read_export_status",
+        "observability_read_freezes",
+        "observability_read_job_totals",
+        "observability_read_jobs",
+        "observability_read_launches",
+        "observability_read_losses",
+        "observability_read_page_paint_totals",
+        "observability_read_page_paints",
+        "observability_read_process_memory",
+        "observability_read_resource_samples",
+        "observability_read_resource_series",
+        "observability_read_slowest",
+        "observability_read_startup_steps",
+        "observability_read_timings",
+        "observability_read_trace_spans",
+        "observability_read_warnings",
+        "observability_run_self_test"
+      ],
+      "note": "Opens local observability and supports the same trace reads, self-test, and confirmed clear through chat."
+    },
+    "ipc difm:observability:request": {
+      "reason": "transport",
+      "note": "Trusted desktop renderer transport for the observability page and local browser measurements."
+    },
     "route /activity": {
       "note": "Read redacted activity and preview the current chat's undo target.",
       "tools": [
@@ -2717,8 +2744,10 @@
         "assistant.close",
         "navigation.open",
         "chat.create",
+        "chat.fork",
         "chat.list",
         "chat.rename",
+        "app.search",
         "chat.search",
         "settings.get",
         "settings.set",
@@ -2775,6 +2804,8 @@
         "navigation.list",
         "navigation.open",
         "template.search",
+        "template.install",
+        "template.commit",
         "page.pluginAccess"
       ],
       "note": "Custom includes saved pages and enabled plugin task pages. Task pages keep their existing tasks-:type routes."
@@ -2880,18 +2911,6 @@
         "workspace_select_section"
       ]
     },
-    "route /integrations?tab=mcp-server": {
-      "note": "Switches tabs on the workspace page already open for this chat turn.",
-      "tools": [
-        "workspace_select_section"
-      ]
-    },
-    "route /integrations?tab=webhooks": {
-      "note": "Switches tabs on the workspace page already open for this chat turn.",
-      "tools": [
-        "workspace_select_section"
-      ]
-    },
     "ipc difm:commands:invoke/memory.summary": {
       "tools": ["memory.summary"]
     },
@@ -2959,6 +2978,72 @@
         "learning.settings.set"
       ]
     },
+    "route /activity?tab=attempts": {
+      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
+    "route /activity?tab=gaps": {
+      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
+    "route /folders?tab=folders": {
+      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
+    "route /memory?tab=candidates": {
+      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
+    "route /memory?tab=saved": {
+      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
+    "route /office-docs?tab=all": {
+      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
+    "route /office-docs?tab=recent": {
+      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
+    "route /office-docs?tab=trash": {
+      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
+    "route /office-sheets?tab=all": {
+      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
+    "route /office-sheets?tab=recent": {
+      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
+    "route /office-sheets?tab=trash": {
+      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
     "route /learning?tab=feed": {
       "note": "Switches tabs on the workspace page already open for this chat turn.",
       "tools": [
@@ -2966,6 +3051,12 @@
       ]
     },
     "route /learning?tab=needs-review": {
+      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
+    "route /learning?tab=tidy-up": {
       "note": "Switches tabs on the workspace page already open for this chat turn.",
       "tools": [
         "workspace_select_section"
@@ -3306,6 +3397,7 @@
         "schedule.recipes",
         "schedule.previewRecipe",
         "schedule.createFromRecipe",
+        "schedule.reviewProposal",
         "eventLink.overview",
         "eventLink.create",
         "eventLink.change",
@@ -3414,6 +3506,12 @@
         "plugin.load"
       ],
       "note": "Read the browser selected for the turn and why, check AINSEP and read its installation guide, check the DIFM Chrome extension share, change the Claude Code Chrome preference, and manage permissions."
+    },
+    "route /settings?tab=execution-byok": {
+      "note": "Shows the BYOK side of the AI agent tab already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
     },
     "route /settings?tab=execution": {
       "note": "Inspect local CLI installation and sign-in, rescan PATH, select a chat engine, and request the same one-time approval as the first Gemini chat. Use published page controls for mode selection or CLI help and ui.open_keys to open private key entry.",
@@ -3534,10 +3632,8 @@
       ]
     },
     "route /skills?tab=import": {
-      "note": "Switches tabs on the workspace page already open for this chat turn.",
-      "tools": [
-        "workspace_select_section"
-      ]
+      "tools": ["workspace_select_section", "skill.catalog", "skill.import", "skill.enable"],
+      "note": "An imported skill's permissions require an owner decision."
     },
     "route /skills?tab=skills": {
       "note": "Switches tabs on the workspace page already open for this chat turn.",
@@ -3558,6 +3654,7 @@
       "note": "Open with a deck slug or UUID. UUIDs and renamed slug aliases replace the URL with the current slug. After deck.open, deck.get, deck.save and deck.export default to the opened deck in the same run.",
       "tools": [
         "deck.get",
+        "deck.format_html",
         "deck.open",
         "deck.save",
         "deck.export",
@@ -4031,7 +4128,7 @@
       "tools": [
         "files.view"
       ],
-      "note": "For non-PDF files, inspector selects and expands Details, Labels (tags) or Actions, or collapses with hidden. sheetHeight resizes the same bottom sheet. openFiles lists the open file tabs; leaving a key out closes its tab."
+      "note": "layout switches Folders between list rows and grid thumbnails, or auto. For non-PDF files, inspector selects and expands Details, Labels (tags) or Actions, or collapses with hidden. sheetHeight resizes the same bottom sheet. openFiles lists the open file tabs; leaving a key out closes its tab."
     },
     "ipc difm:files:request/back": {
       "tools": [
@@ -4512,6 +4609,12 @@
         "deck.undo"
       ]
     },
+    "ipc difm:commands:invoke/chat.fork": {
+      "tools": [
+        "chat.fork"
+      ],
+      "note": "Splits the saved transcript through the selected message."
+    },
     "ipc difm:commands:invoke/chat.usage": {
       "tools": [
         "chat.usage"
@@ -4566,12 +4669,10 @@
       ]
     },
     "ipc difm:commands:invoke/view.pageImportReview": {
-      "reason": "human-decision",
-      "note": "Human review of an imported page before it is added."
+      "tools": ["page.previewImport"]
     },
     "ipc difm:commands:invoke/view.pageImport": {
-      "reason": "human-decision",
-      "note": "Owner selects a local page file to import."
+      "tools": ["page.import"]
     },
     "ipc difm:commands:invoke/view.effectDecision": {
       "reason": "human-decision",
@@ -4618,6 +4719,10 @@
       "tools": [
         "logins.set_redact_in_chat"
       ]
+    },
+    "ipc difm:window:unload-settled": {
+      "reason": "transport",
+      "note": "The page's answer after it held a close or reload to save; no action of its own."
     },
     "ipc difm:commands:invoke/work.setBrowserAccess": {
       "tools": [

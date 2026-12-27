@@ -1,4 +1,3 @@
-import ExcelJS from 'exceljs';
 import type { CellValue, Worksheet as ExcelSheet } from 'exceljs';
 import { fromBufferPromise, type Entry, type ZipFile } from 'yauzl';
 import { checkSheetSize, sheetLimits } from '../limits.js';
@@ -62,9 +61,17 @@ function readSheet({ sheet }: { sheet: ExcelSheet }) {
   return { name: sheet.name, rows, columns, cells };
 }
 
+// CSV and workspace startup share the codec; only XLSX operations need ExcelJS.
+async function newWorkbook() {
+  const { default: exceljs } = await import('exceljs');
+  return new exceljs.Workbook();
+}
+
+type Workbook = Awaited<ReturnType<typeof newWorkbook>>;
+
 async function workbookFrom({ bytes }: { bytes: Uint8Array }) {
   await checkArchive({ bytes });
-  const workbook = new ExcelJS.Workbook();
+  const workbook = await newWorkbook();
   await workbook.xlsx.load(new Uint8Array(bytes).buffer);
   if (!workbook.worksheets.length || workbook.worksheets.length > sheetLimits.sheets) {
     throw new Error(`Open a workbook with 1 to ${sheetLimits.sheets} worksheets.`);
@@ -72,7 +79,7 @@ async function workbookFrom({ bytes }: { bytes: Uint8Array }) {
   return workbook;
 }
 
-function readSheets({ workbook }: { workbook: ExcelJS.Workbook }) {
+function readSheets({ workbook }: { workbook: Workbook }) {
   const sheets = workbook.worksheets.map((sheet) => readSheet({ sheet }));
   if (sheets.reduce((total, { rows, columns }) => total + rows * columns, 0) > sheetLimits.cells) {
     throw new Error('The workbook exceeds the total cell limit.');
@@ -96,7 +103,7 @@ function formulaForCopy({ value, formula }: { value: CellValue; formula: string 
   return { formula };
 }
 
-function clearFormulaCaches({ workbook }: { workbook: ExcelJS.Workbook }) {
+function clearFormulaCaches({ workbook }: { workbook: Workbook }) {
   for (const sheet of workbook.worksheets) {
     // Resolve shared formulas before an edit can replace their master cell.
     const formulas: Array<{ row: number; col: number; value: ReturnType<typeof formulaForCopy> }> = [];
@@ -108,7 +115,7 @@ function clearFormulaCaches({ workbook }: { workbook: ExcelJS.Workbook }) {
   workbook.calcProperties.fullCalcOnLoad = true;
 }
 
-function applyEdits({ workbook, edits }: { workbook: ExcelJS.Workbook; edits: SheetEdit[] }) {
+function applyEdits({ workbook, edits }: { workbook: Workbook; edits: SheetEdit[] }) {
   for (const { sheet, row, column, value, formula } of edits) {
     const target = workbook.getWorksheet(sheet);
     if (!target) throw new Error('The edited worksheet no longer exists.');
@@ -128,7 +135,7 @@ export async function saveXlsx({ bytes, edits }: { bytes: Uint8Array; edits: She
 }
 
 export async function exportXlsx(sheets: ReturnType<typeof readSheets>, original?: Uint8Array, grid?: string) {
-  const workbook = original ? await workbookFrom({ bytes: original }) : new ExcelJS.Workbook();
+  const workbook = original ? await workbookFrom({ bytes: original }) : await newWorkbook();
   const names = new Set(sheets.map(({ name }) => name));
   for (const existing of workbook.worksheets) if (!names.has(existing.name)) workbook.removeWorksheet(existing.id);
   const layout = readLayout(grid);
@@ -139,7 +146,7 @@ export async function exportXlsx(sheets: ReturnType<typeof readSheets>, original
   return bytes;
 }
 
-function putWorksheet(workbook: ExcelJS.Workbook, sheet: ReturnType<typeof readSheet>, layout: Layout) {
+function putWorksheet(workbook: Workbook, sheet: ReturnType<typeof readSheet>, layout: Layout) {
   const target = workbook.getWorksheet(sheet.name) ?? workbook.addWorksheet(sheet.name);
   const origins = liftLayout(target, layout);
   const next = new Map(sheet.cells.map((cell) => [cell.row * sheetLimits.columns + cell.column, cell]));
@@ -179,7 +186,7 @@ export async function writeSheetRows({ columns, rows }: {
   columns: string[]; rows: (SheetValue | Date)[][];
 }) {
   validateSheetRows(columns, rows);
-  const workbook = new ExcelJS.Workbook();
+  const workbook = await newWorkbook();
   const sheet = workbook.addWorksheet('Extracted data');
   sheet.addRow(columns);
   for (const values of rows) {

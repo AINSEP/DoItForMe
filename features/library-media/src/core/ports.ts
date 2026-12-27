@@ -36,6 +36,8 @@ export interface LibraryFileStore {
   stageFile: (input: { name: string; filePath: string; limit?: number }) => Promise<StagedLibraryBlob>;
 }
 
+/** A picture ready for the assistant to see, or the plain reason there is none. */
+export type LibraryPicture = { refusal: string } | { mime: string; bytes: Uint8Array; width: number; height: number };
 export type ReadWord = (input: { bytes: Uint8Array; format: string }) => Promise<string>;
 export type ScanRaster = { bytes: Uint8Array; width: number; height: number };
 export type ScanSource = {

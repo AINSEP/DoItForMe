@@ -1,6 +1,7 @@
 import type { LearningEvent } from '@difm/contracts/learning';
 import { keptSkill, planCuration } from '../core/curator.js';
-import { eventOf, LearningError, recordEvent, type LearningContext, type LearningSkills, type UndoPlan } from './context.js';
+import { eventOf, recordEvent, type LearningContext, type LearningSkills, type UndoPlan } from './context.js';
+import { LearningError } from '../core/learning-error.js';
 import { isLearnedText } from './skill-changes.js';
 
 /** Skill names: what was archived now, and what waits for the person. */

@@ -71,7 +71,7 @@ function useMarkupPort(ui: DocumentsUi, { deck, slideId, stage, onDone }: {
         return { ok: true };
       } catch (problem) { return { ok: false, message: t(slideError(problem, 'Could not save the markup.')) }; }
     },
-  }), [deck, onDone, slideId, stage, t]);
+  }), [composeForAssistant, deck, invoke, onDone, slideId, stage, t]);
 }
 
 /** The owner marks up one slide; the image and note go to the assistant for a revision. */
@@ -94,7 +94,6 @@ function SlideMarkupDialog({ ui, useMarkupPortHook = useMarkupPort, bridge, deck
       </AnnotationCanvas>
     </div>
     <div className="difm-slide-markup-dock" ref={setDock} />
-    <div className="difm-slide-actions"><button type="button" className="difm-button" onClick={onClose}>{t('Close')}</button></div>
   </SlideModal>;
 }
 

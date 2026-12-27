@@ -1,3 +1,6 @@
+import { trackNodeRequest } from '@jini-ai/http-kit/observability';
+import { observabilityPath } from '../contracts/observability.ts';
+import { bindObservabilityHttp } from './observability-http.ts';
 import { RequestRefusal } from '../main/composition/diagnostics/catalog.ts';
 import { mcpUiSandboxDocument, mcpUiSandboxPolicy } from '../main/mcp-ui-sandbox.ts';
 import { encode } from '@msgpack/msgpack';
@@ -70,7 +73,7 @@ function serveMcpUiSandbox(res: ServerResponse, origin: string) {
   res.end(mcpUiSandboxDocument(origin));
 }
 
-async function serve({ req, res, ...ports }: Request & Ports) {
+async function serve({ req, res, ...ports }: Request & Ports & { observability: ReturnType<typeof bindObservabilityHttp> }) {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   if (ports.access.sandbox({ req })) return serveMcpUiSandbox(res, ports.access.sandboxOrigin);
@@ -83,6 +86,7 @@ async function serve({ req, res, ...ports }: Request & Ports) {
   if (res.destroyed) return;
   if (!ready) throw new RequestRefusal('STARTING');
   if (req.url === webBridge.connection) return confirmConnection({ req, res, access: ports.access });
+  if (isObservabilityRoute(req.url)) return ports.observability({ req, res });
   if (isChatRoute(req.url)) return handleChat({ req, res, ...ports });
   if (req.url?.startsWith(webBridge.rpc + '/')) return handleRpc({ req, res, ...ports });
   return serveRenderer({ req, res, access: ports.access, renderer: ports.renderer, widgetFrame: ports.widgetFrame });
@@ -125,7 +129,13 @@ function upgrade({ req, socket, head, access, clients }: Pick<Ports, 'access' | 
 function reqPath(url: string | undefined) { return url?.split('?')[0]; }
 function isDocument(route: string | undefined) { return route === '/' || route === '/index.html'; }
 
+function isObservabilityRoute(url: string | undefined) {
+  const path = reqPath(url);
+  return path === observabilityPath || path?.startsWith(observabilityPath + '/');
+}
+
 function requestOperation(url: string | undefined) {
+  if (isObservabilityRoute(url)) return 'http.observability';
   if (url === webBridge.connection) return 'http.bridge.connect';
   if (url?.startsWith(webBridge.rpc + '/')) return 'http.bridge.rpc';
   if (url === agUiPath) return 'http.chat.open';
@@ -151,10 +161,16 @@ function sendFailure({ res, error, operation }: { res: ServerResponse; error: un
 }
 
 export function createHttpServer(ports: Ports, { makeServer = createServer } = {}) {
-  const { dispatch } = ports.diagnostics;
+  const { dispatch, localObservability } = ports.diagnostics;
+  const observability = bindObservabilityHttp(ports.diagnostics, ports.access);
   const server = makeServer({ requestTimeout: 180_000 }, (req, res) => {
     const operation = requestOperation(req.url);
-    void dispatch(operation, () => serve({ req, res, ...ports })).catch((error: unknown) => sendFailure({ res, error, operation }));
+    const work = () => dispatch(operation, () => serve({ req, res, ...ports, observability }))
+      .catch((error: unknown) => sendFailure({ res, error, operation }));
+    const tracked = localObservability && !isObservabilityRoute(req.url) && trackNodeRequest({
+      incoming: req, out: res, observability: localObservability.recorder.observability,
+    }, { fallbackRoute: () => operation });
+    void (tracked ? tracked.run(work) : work());
   });
   server.on('upgrade', (req, socket, head) => {
     const protocol = req.headers['sec-websocket-protocol'];

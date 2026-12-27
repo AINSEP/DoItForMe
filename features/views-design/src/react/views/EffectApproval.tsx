@@ -1,7 +1,7 @@
+import { operationError } from '@difm/contracts';
 import type { Translate } from '../types.ts';
 import { useState } from 'react';
 import type { EffectReceipt } from '@difm/contracts';
-import { describeError } from '../../core/errors.ts';
 import type { PageDialog as Dialog } from '../types.ts';
 
 function ReceiptOutcome({ t, status }: Pick<EffectReceipt, 'status'> & { t: Translate }) {
@@ -11,7 +11,7 @@ function ReceiptOutcome({ t, status }: Pick<EffectReceipt, 'status'> & { t: Tran
   return <p>{t('This is a simulated provider. Approving submits the exact payload below once.')}</p>;
 }
 
-export function EffectApproval({ t, PageDialog, initial, decideEffect, finish }: { t: Translate; PageDialog: Dialog;
+export function EffectApproval({ t, locale, PageDialog, initial, decideEffect, finish }: { t: Translate; locale: string; PageDialog: Dialog;
   initial: EffectReceipt; decideEffect: (input: { id: string; digest: string; approve: boolean }) => Promise<EffectReceipt>; finish: (receipt: EffectReceipt) => void;
 }) {
   const [receipt, setReceipt] = useState(initial);
@@ -23,7 +23,7 @@ export function EffectApproval({ t, PageDialog, initial, decideEffect, finish }:
     try {
       const result = await decideEffect({ id: receipt.id, digest: receipt.digest, approve });
       setReceipt(result);
-    } catch (problem) { report(describeError(problem, 'Could not record your decision.')); }
+    } catch (problem) { report(operationError({ error: problem, fallback: 'Could not record your decision.' })); }
     finally { setBusy(false); }
   };
   const pending = receipt.status === 'pending';
@@ -36,7 +36,7 @@ export function EffectApproval({ t, PageDialog, initial, decideEffect, finish }:
       <dt>{t('Page')}</dt><dd>{receipt.origin}</dd>
       <dt>{t('Receipt ID')}</dt><dd>{receipt.id}</dd>
       <dt>{t('Payload digest')}</dt><dd><code>{receipt.digest}</code></dd>
-      <dt>{t('Approval expires')}</dt><dd>{new Date(receipt.expires).toLocaleTimeString()}</dd>
+      <dt>{t('Approval expires')}</dt><dd>{new Date(receipt.expires).toLocaleTimeString(locale)}</dd>
     </dl>
     <h3>{t('Exact payload')}</h3>
     <pre>{JSON.stringify(receipt.payload, null, 2)}</pre>

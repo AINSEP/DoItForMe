@@ -40,11 +40,6 @@
     "to": "the shared powerpoint writer absorbs the interop difference between node esm and the explicit ts loader."
   },
   {
-    "file": "packages/editor/src/simple-controls.tsx",
-    "from": "preserve the read failure if cancelling an already-failed stream also rejects.",
-    "to": "the app reads the image and keeps the first failure, so this file has no stream left to cancel."
-  },
-  {
     "file": "features/admin/src/adapters/canvas-history.ts",
     "from": "declared by name: the inferred type would expand a @jini-ai/core type that package does not export.",
     "to": "inference is safe because jini now exports the command history identity used by a step."
@@ -120,6 +115,16 @@
     "to": "the open trash confirmation for a card; lives above virtual rows so scrolling never closes it."
   },
   {
+    "file": "apps/desktop/src/main/composition/bridges/notes-word.ts",
+    "from": "electron spawns its utilityprocess entry here. the browser adapter substitutes its node ipc worker.",
+    "to": "jini reads the body in its own worker, with the same parser and character limit for .doc and .docx."
+  },
+  {
+    "file": "features/views-design/src/adapters/views/embedded-exports.ts",
+    "from": "keep the original entity bytes in downloaded html titles.",
+    "to": "jini's print writer keeps the original entity bytes in downloaded html titles."
+  },
+  {
     "file": "features/library-media/src/core/catalog.ts",
     "from": "failure copy for a caught file action: the error's own message when it has one, otherwise the catalog line.",
     "to": "failure copy for a caught file action: the error's own message when it is plain, otherwise the catalog line."
@@ -133,5 +138,60 @@
     "file": "features/library-media/src/react/files/FilesPage.tsx",
     "from": "rows are virtual, so a half-typed name and a running save are held here.",
     "to": "rows are virtual, so a half-typed name and a running save are held outside them."
+  },
+  {
+    "file": "apps/desktop/src/main/composition/diagnostics/dispatcher.ts",
+    "from": "no settle hook is installed, so runoperation cannot return a cancellation result here.",
+    "to": "no settle hook is installed, so only the caller's aborted signal leads here. answer as for any stopped action: a refusal, with no incident and no error id. the operation's own tracker has already ended as cancelled."
+  },
+  {
+    "file": "features/notes-office/src/react/QuickNotePanel.tsx",
+    "from": "jini sends the typed tags as they are, so a tag the assistant added while they were being typed would be lost. whatever appeared on the note since the first keystroke is added back before saving.",
+    "to": "jini sends typed tags merged with those the note gained meanwhile, so a tag the assistant added while they were typed stays."
+  },
+  {
+    "file": "features/notes-office/src/react/QuickNotePanel.tsx",
+    "from": "typing that carried on during the save is measured from what was saved.",
+    "to": "jini measures typing that carries on during a save from what was saved."
+  },
+  {
+    "file": "features/notes-office/src/react/QuickNotePanel.tsx",
+    "from": "closing drops what was typed, so what the note held back then says nothing about the next edit.",
+    "to": "jini drops what was typed on closing, so it says nothing about the next edit."
+  },
+  {
+    "file": "features/views-design/src/adapters/views/embedded-documents.ts",
+    "from": "jini's import writes header and footer lines as paragraphs, which its editor would move into the body.",
+    "to": "jini's import writes header and footer lines as paragraphs, and its editor now keeps them in their region."
+  },
+  {
+    "file": "features/views-design/src/adapters/views/embedded-exports.ts",
+    "from": "jini's word and pdf writers drop a whole `section` or `nav`, text and all, so columns and contents are unwrapped.",
+    "to": "jini's word and pdf writers keep the text of a `section` or `nav`, so columns and contents are passed through."
+  },
+  {
+    "file": "features/chat/src/react/ChatSkillFeedback.tsx",
+    "from": "a compact “this reply worked” control for the composer footer. marking a run successful asks the assistant to look for a reusable skill; the result shows in the icon and its tooltip.",
+    "to": "a compact “this reply worked” control beside that reply's copy button. marking a run successful asks the assistant to look for a reusable skill; the result shows in the icon and its tooltip."
+  },
+  {
+    "file": "features/extensions/src/adapters/playwright.ts",
+    "from": "playwright-core loads on first use, not at startup. require keeps builtinchromiumpath synchronous.",
+    "to": "playwright-core loads on first browser launch, not at startup or while choosing the browser for a turn."
+  },
+  {
+    "file": "features/views-design/src/adapters/views/embedded-exports.ts",
+    "from": "jini's pdf writer converts these names to ones it has no font for, but draws each with the same face as its stand-in.",
+    "to": "jini's pdf writer resolves font names with spaces itself, including courier new and times new roman."
+  },
+  {
+    "file": "features/views-design/src/adapters/views/embedded-exports.ts",
+    "from": "writes each font name without quotes: jini's word writer takes the escaped quote itself as the font name.",
+    "to": "forward quoted font names intact so jini's word writer can resolve them."
+  },
+  {
+    "file": "apps/desktop/src/main/composition/diagnostics/index.ts",
+    "from": "fail closed unless an unpackaged host explicitly opts in with difm_ai_trace=1.",
+    "to": "the separate development trace still requires an unpackaged host to opt in with difm_ai_trace=1."
   }
 ]

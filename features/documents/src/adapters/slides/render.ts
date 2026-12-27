@@ -1,5 +1,5 @@
 // The shared PowerPoint writer absorbs the interop difference between Node ESM and the explicit TS loader.
-import { createSlideRenderer as createOfficeRenderer } from '@jini-ai/office/slides/pptx';
+import type { createSlideRenderer as createOfficeRenderer } from '@jini-ai/office/slides/pptx';
 import { PDFDocument } from 'pdf-lib';
 import { maxDeckExportBytes, slideSize, type SlideDeck } from '@difm/contracts';
 import type { DocumentFailure } from '../../core/library-ports.js';
@@ -34,11 +34,12 @@ async function* printPages(deck: SlideDeck, documents: SlideDocuments, page: Sli
 type OfficeDeck = Parameters<ReturnType<typeof createOfficeRenderer>['render']>[0];
 
 /** The shared writer turns slide text into PowerPoint text boxes over a picture of everything else. */
-function makePptx({ deck, documents, page, signal, report }: {
+async function makePptx({ deck, documents, page, signal, report }: {
   deck: SlideDeck; documents: SlideDocuments; page: SlideCapture; signal?: AbortSignal; report?: DocumentFailure;
 }) {
+  const { createSlideRenderer } = await import('@jini-ai/office/slides/pptx');
   // The caller opened this page and closes it, so the writer must not.
-  const writer = createOfficeRenderer({ open: async () => ({ ...page, close: async () => {} }), report });
+  const writer = createSlideRenderer({ open: async () => ({ ...page, close: async () => {} }), report });
   return writer.render(deck as unknown as OfficeDeck, (_deck, index) => documents(deck, index), 'pptx', 0, signal);
 }
 

@@ -1,7 +1,7 @@
 import { CommandRefusal } from '@difm/commands';
 import type { SkillGroup, SkillGroupInventory, SkillGroupSave } from '@difm/contracts';
 import { skillGroupText as text } from '../../core/skills-i18n.ts';
-import { installedSkillKey, isLearnedSkill } from '../plugins/learned-skill-files.ts';
+import { installedSkillKey, isLearnedSkill } from '../../core/learned-skills.ts';
 import type { SkillLearningStore } from '../plugins/skill-learning-store.ts';
 import type { PluginRecord } from '../plugins/registry.ts';
 

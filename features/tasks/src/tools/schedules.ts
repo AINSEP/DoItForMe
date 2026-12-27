@@ -1,3 +1,4 @@
+import { registerScheduleProposalReview } from './schedule-proposal-review.ts';
 import { registerRecipeCatalog } from './recipes.ts';
 import { retryCard, scheduleCard } from './schedule-preview.ts';
 import { agentDestructive, revisionBinding, CommandRefusal, trashReview } from '@difm/commands';
@@ -182,5 +183,6 @@ export function registerScheduleCatalog(schedules: Schedules, ports: Ports) {
   registerScheduleCreate(ports.registry, schedules);
   registerScheduleUpdate(ports.registry, schedules);
   registerScheduleChanges(ports.registry, schedules);
+  registerScheduleProposalReview(ports.registry, schedules);
   registerRecipeCatalog(ports.registry, schedules);
 }

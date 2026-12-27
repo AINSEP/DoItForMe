@@ -3,7 +3,6 @@ import { readWordText } from '@jini-ai/file-processor/read/docx';
 import yauzl from 'yauzl';
 
 import { maxDocumentText } from '../core/document-port.js';
-import type { WordProcess } from '../core/word-process.js';
 
 const unreadableLegacyWord = 'Could not read this .doc file. It may be damaged. Open it in Word, save it as .docx, then import that file.';
 
@@ -32,33 +31,20 @@ export async function validateDocx({ bytes }: { bytes: Buffer }) {
   }
 }
 
-export function bindWordReader({ process, worker }: { process: WordProcess; worker: string }) {
-  return async ({ bytes, format }: { bytes: Buffer; format: string }) => {
-    if (format === 'doc') return readLegacyWord(bytes);
-    await validateDocx({ bytes });
-    return runWordProcess({ process, bytes, worker });
-  };
+const unreadableWord = 'Could not read this Word file. Try saving a shorter copy as UTF-8 text.';
+
+/** Jini reads the body in its own worker, with the same parser and character limit for .doc and .docx. */
+async function readModernWord(bytes: Buffer) {
+  const limits = { maxOutputBytes: maxDocumentText * 3 };
+  const text = await readWordText({ bytes, format: 'docx', docxText: 'word-extractor', limits }).catch((cause: unknown) => {
+    throw new Error(unreadableWord, { cause });
+  });
+  if (text.length > maxDocumentText) throw new Error('Document too long.');
+  return text;
 }
 
-function runWordProcess({ bytes, process, worker }: { bytes: Buffer; process: WordProcess; worker: string }) {
-  return new Promise<string>((resolve, reject) => {
-    const child = process.fork(worker, [], {
-      env: {}, stdio: 'ignore', execArgv: ['--max-old-space-size=96'], serviceName: 'Do It For Me Word reader',
-    });
-    const timeout = setTimeout(() => {
-      reject(new Error('Word extraction took too long. Try importing a shorter copy.'));
-      child.kill();
-    }, 12_000);
-    child.once('spawn', () => child.postMessage(bytes));
-    child.once('message', ({ text, error }: { text?: string; error?: string }) => {
-      clearTimeout(timeout);
-      if (text === undefined) reject(new Error(error ?? 'Could not read the Word document.'));
-      else resolve(text);
-      child.kill();
-    });
-    child.once('exit', () => {
-      clearTimeout(timeout);
-      reject(new Error('Could not read the Word document within the available resources.'));
-    });
-  });
+export async function readWord({ bytes, format }: { bytes: Buffer; format: string }) {
+  if (format === 'doc') return readLegacyWord(bytes);
+  await validateDocx({ bytes });
+  return readModernWord(bytes);
 }

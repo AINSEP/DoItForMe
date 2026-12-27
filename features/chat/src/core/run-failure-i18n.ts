@@ -4,6 +4,8 @@ export const failureCopy = {
   nativeApprovalWithTools: 'The selected agent needs your approval to use these built-in tools',
   unsupported: 'The selected agent cannot use built-in tools with the current permissions.',
   limit: 'The selected agent reached its usage limit.',
+  limitReset: 'It was set to reset at {time}.',
+  limitResetOnDay: 'It was set to reset on {time}.',
   unavailable: 'The selected agent service is temporarily unavailable.',
   start: 'The assistant could not start. You can retry your message.',
   generic: 'The assistant could not finish the reply. You can retry your message.',

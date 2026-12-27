@@ -53,3 +53,26 @@ void test('skill status looks up only a completed reply from the requested live 
   }
   if (process.env.DIFM_BENCH_SKILL_STATUS) await benchmarkStatus({ t, conversations, reference, samples });
 });
+
+void test('splitting chat history copies only the prefix under new message IDs', async (t) => {
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  const { conversations } = openChatDatabase({
+    userData: '', db, client: sqliteClient({ db, file: ':memory:' }), sqliteTransaction,
+    upgrades: () => [], isBrowserTool: () => false, liveChat: '1', initializeTrash,
+  });
+  const conversationId = 'source';
+  await conversations.ensure({ id: conversationId });
+  await conversations.saveMessage({ conversationId, message: { id: 'question', role: 'user', content: 'Where is the garden?' } });
+  await conversations.saveMessage({ conversationId, message: { id: 'reply', role: 'assistant', content: 'Near the orchard.', runId: 'run', runStatus: 'succeeded' } });
+  await conversations.saveMessage({ conversationId, message: { id: 'next', role: 'user', content: 'Is it open?' } });
+  const original = await conversations.loadMessages({ conversationId });
+  assert.equal(await conversations.fork({ conversationId, messageId: 'missing' }), null);
+  assert.equal((await conversations.list({})).length, 1);
+  const split = await conversations.fork({ conversationId, messageId: 'reply' });
+  assert.ok(split);
+  const prefix = await conversations.loadMessages({ conversationId: split.id });
+  assert.deepEqual(prefix.map(({ content }) => content), original.slice(0, 2).map(({ content }) => content));
+  assert.ok(prefix.every(({ id, runId }) => !runId && !original.some((message) => message.id === id)));
+  assert.deepEqual(await conversations.loadMessages({ conversationId }), original);
+});

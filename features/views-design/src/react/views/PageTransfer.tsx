@@ -1,8 +1,8 @@
+import { operationError } from '@difm/contracts';
 import type { Translate } from '../types.ts';
 import { useState, type FormEvent } from 'react';
 import type { ImportReview } from '@difm/contracts';
 import type { ImportChoices, PersistedView } from '@difm/contracts';
-import { describeError } from '../../core/errors.ts';
 import type { PageDialog as Dialog } from '../types.ts';
 import { viewHash } from '@difm/contracts';
 
@@ -47,7 +47,7 @@ function BundleInput({ t, source, setSource, inspect, report, busy }: { t: Trans
       const file = event.currentTarget.files?.[0];
       if (!file) return;
       if (file.size > 500_000) { report('Choose a JSON bundle under 500 KB.'); return; }
-      void file.text().then((content) => { setSource(content); report(''); }).catch((error: unknown) => report(describeError(error, 'Could not read the file.')));
+      void file.text().then((content) => { setSource(content); report(''); }).catch((error: unknown) => report(operationError({ error, fallback: 'Could not read the file.' })));
     }} /></label>
     <label>{t('Page JSON')} <textarea required value={source} onChange={(event) => setSource(event.target.value)} maxLength={500_000} rows={10} spellCheck={false} /></label>
     <button type="submit" className="difm-button" disabled={busy}>{t('Review dependencies')}</button>
@@ -63,7 +63,7 @@ export function ImportPage({ t, PageDialog, reviewImport, applyImport, close }: 
     setBusy(true);
     report('');
     try { await work(); }
-    catch (problem) { report(describeError(problem, 'Could not import the page.')); }
+    catch (problem) { report(operationError({ error: problem, fallback: 'Could not import the page.' })); }
     finally { setBusy(false); }
   };
   return <PageDialog title={t('Import page JSON')} close={close}>

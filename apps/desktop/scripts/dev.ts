@@ -23,10 +23,10 @@ async function startRenderer({ port, standalone }: { port: number; standalone: b
   catch (error) { await server.close(); throw error; }
 }
 
-function buildMain() {
+function buildMain(fresh = false) {
   const pnpm = process.env['npm_execpath'];
   if (!pnpm) throw new Error('Start DIFM through pnpm.');
-  return launchChild({ command: process.execPath, args: [pnpm, 'run', 'build:main'], cwd: appRoot, env: process.env });
+  return launchChild({ command: process.execPath, args: [pnpm, 'run', 'build:dev'], cwd: appRoot, env: { ...process.env, DIFM_DESKTOP_FRESH: fresh ? process.env['DIFM_DESKTOP_FRESH'] : undefined } });
 }
 
 async function runElectron({ url, close }: { url: string; close: () => Promise<void> }) {
@@ -34,7 +34,7 @@ async function runElectron({ url, close }: { url: string; close: () => Promise<v
     const command = devElectronPath(appRoot);
     return await watchDesktopMain({ appRoot,
       launch: () => launchChild({ command, args: ['.'], cwd: appRoot, env: { ...process.env, DIFM_RENDERER_URL: url } }),
-      build: buildMain,
+      build: () => buildMain(),
     });
   } finally {
     await close();
@@ -63,7 +63,7 @@ async function main({ port, env }: { port: number; env: NodeJS.ProcessEnv }) {
 }
 
 async function startDesktop() {
-  const build = buildMain();
+  const build = buildMain(true);
   let stopped = false;
   const stop = () => { stopped = true; build.stop(); };
   const offStop = onDevStop(stop);

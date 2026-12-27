@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto';
 import { SURFACE_DISMISSED_PARAM, SURFACE_EXCHANGE_ID_PARAM, SURFACE_TYPED_ANSWER_PARAM } from '@jini-ai/core';
-import { approvalText } from '@jini-ai/core/contracts/site/approval-i18n';
 import type { HumanConfirmSpec } from '@jini-ai/core/contracts/site/human-confirm';
 import { createTimeoutScheduler } from '@jini-ai/daemon/scheduler';
 import { createSurfaceExchangeStore } from '@jini-ai/daemon/surface-exchanges';
@@ -12,7 +11,8 @@ import { buildConfirmationSurface, buildFormSurface, buildOutcomeSurface, toolAp
 import { approvalFormMeta, approvalLifetimeMs, approvalTool, approvalUriPrefix, type ApprovalAnswer, type ApprovalNotice, type ApprovalProposal } from '@difm/contracts';
 import { browserAccessDetail, browserAccessOptions, redactData, type ChatChoice } from '@difm/contracts';
 import type { QuestionForm } from '@jini-ai/chat/core';
-import { approvalKey, chatApprovalGrants } from './chat-approval-grants.js';
+import { approvalWaiting } from './approval-waiting.ts';
+import { approvalKey, chatApprovalGrants, type GrantScope } from './chat-approval-grants.js';
 import type { ChatAgUiTurn as Turn } from './chat-ag-ui-turn.ts';
 type ChatAgUiTurn = Pick<Turn, 'approvalOpened' | 'messageId' | 'approvalClosed' | 'terminal' | 'lifetime' | 'owner' | 'threadId' | 'runId' | 'daemonRunId'>;
 
@@ -37,17 +37,14 @@ function reviewData<T>(value: T): T {
 
 // The signing plan's rows already list every value by its printed label. The shared list of arguments
 // left out would show a form's internal field names, which stay under View raw.
-function signingSpec({ spec, input, rows, locale, t }: { spec: HumanConfirmSpec; input: unknown; rows: number; locale: string; t: Text }) {
-  const leftOut = approvalText({ locale, key: 'Not shown above' });
-  const details = spec.details.filter(({ label }, index) => index < rows || label !== leftOut);
-  return { ...spec, details, detailDisclosure: { label: t('View raw'), details: [
-    { label: t('Input'), value: JSON.stringify(input, null, 2), format: 'code' as const },
-  ] } };
+function signingDisclosure({ input, t }: { input: unknown; t: Text }) {
+  return { label: t('View raw'), details: [{ label: t('Input'), value: JSON.stringify(input, null, 2), format: 'code' as const }] };
 }
 
 function cardSpec(proposal: ApprovalProposal, locale: string, t: Text) {
   const { descriptor, input, details } = reviewData({ descriptor: proposal.descriptor, input: proposal.input, details: proposal.details });
   const metadata = descriptor.metadata;
+  const signing = descriptor.id === 'pdf.fill_and_sign';
   const spec = toolApprovalConfirmation({
     descriptor: { ...descriptor, metadata: metadata && { ...metadata, title: metadata.title && t(metadata.title),
       summary: metadata.summary && t(metadata.summary), actionVerb: metadata.actionVerb && t(metadata.actionVerb) } },
@@ -56,9 +53,9 @@ function cardSpec(proposal: ApprovalProposal, locale: string, t: Text) {
       ...row, label: t(row.label), value: translateValue && typeof row.value === 'string' ? t(row.value) : row.value,
     })),
     locale, danger: proposal.danger,
-  });
+  }, { detailsAreComplete: signing });
   const disclosure = spec.detailDisclosure;
-  if (descriptor.id === 'pdf.fill_and_sign') return signingSpec({ spec, input, rows: details?.length ?? 0, locale, t });
+  if (signing) return { ...spec, detailDisclosure: signingDisclosure({ input, t }) };
   return { ...spec, detailDisclosure: disclosure && { ...disclosure, label: t(disclosure.label) } };
 }
 
@@ -76,20 +73,38 @@ function confirmationResource({ exchangeId, expiresAtMs, spec, uri, lang, t, rem
   });
 }
 
+const opaqueIds = /^([0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}(, |$))+$/iu;
+
+/** What one reviewed action will run, in Jini's approval wording. Opaque ids stay under "View raw". */
+function actionRuns({ tool, target }: { tool: string; target: Record<string, unknown> }, lang: string, t: Text) {
+  const spec = toolApprovalConfirmation({ descriptor: { id: tool }, input: target, locale: lang });
+  const rows = spec.details.filter(({ label, value }) => !/etag$/iu.test(label) && !opaqueIds.test(String(value)));
+  const shown = rows.map(({ label, value }) => {
+    // An ISO time reads as date, time and offset.
+    const text = String(value).replace(/^(\d{4}-\d\d-\d\d)T(\d\d:\d\d)(?::00(?:\.0+)?)?(?=Z|[+-])/u, '$1 $2 ');
+    return `${label}: ${text.length > 200 ? text.slice(0, 200) + '…' : text}`;
+  });
+  if (spec.details.length && !rows.length) shown.push(t('Identified only by an id. See View raw.'));
+  return [spec.title.replace(/[?？؟]$/u, ''), ...shown].join(' · ');
+}
+
 function selectionCard({ proposal, spec, exchangeId, uri, lang, t }: {
   proposal: ApprovalProposal; spec: HumanConfirmSpec; exchangeId: string; uri: UIResourceUri; lang: string; t: Text;
 }) {
   const actions = proposal.batch?.actions;
   const baseParams = { [SURFACE_EXCHANGE_ID_PARAM]: exchangeId };
-  const options = actions?.map(({ tool, target, reason, label }, index) => ({
-    value: 'action-' + index,
-    label: reviewData((label ? label + ' — ' : '') + tool + ' ' + JSON.stringify(target) + (reason ? ' — ' + reason : '')),
-  }));
+  const options = actions?.map((action, index) => {
+    const { tool, target, reason, label } = reviewData(action);
+    const runs = actionRuns({ tool, target }, lang, t);
+    // The label and reason are the model's words, so what really runs is always shown beside them.
+    return { value: 'action-' + index, label: [label ?? runs, reason].filter(Boolean).join(' — '), ...(label ? { description: runs } : {}) };
+  });
   const resource = buildFormSurface({
     uri, title: spec.title, description: spec.description, details: spec.details, app, lang,
     preferredFrameSize: ['100%', actions ? '420px' : '390px'], toolName: approvalTool, baseParams,
     fields: options ? [{ kind: 'multi-enum', name: 'selected', label: t('Actions in this chat'),
-      options, value: options.filter((_, index) => actions?.[index]?.recommended).map(({ value }) => value) }]
+      options: options.map(({ value, label, description }) => ({ value, label: description ? `${label} — ${description}` : label })),
+      value: options.filter((_, index) => actions?.[index]?.recommended).map(({ value }) => value) }]
       : [{ kind: 'enum', name: 'browserAccess', label: t('Browser access'), required: true,
         value: proposal.browserAccessChoice?.value, options: browserAccessOptions.map(({ value, label }) => ({ value,
           label: t(label) + ' — ' + t(browserAccessDetail(value, proposal.descriptor.id, proposal.input)) })) }],
@@ -99,13 +114,14 @@ function selectionCard({ proposal, spec, exchangeId, uri, lang, t }: {
   if (!actions || !options) return resource;
   const form: QuestionForm = {
     id: exchangeId, title: spec.title, description: spec.description, submitLabel: t('Approve selected'),
-    questions: [{ id: 'selected', type: 'checkbox', label: t('Actions in this chat'), options,
+    questions: [{ id: 'selected', type: 'checkbox', label: t('Actions in this chat'), options, allowCustom: false,
       defaultValue: options.filter((_, index) => actions[index]?.recommended).map(({ value }) => value) }],
   };
-  return { ...resource, resource: { ...resource.resource, _meta: { ...resource.resource._meta, [approvalFormMeta]: { mode: 'batch', form } } } };
+  const raw = JSON.stringify(reviewData(actions.map(({ tool, target }) => ({ tool, target }))), null, 2);
+  return { ...resource, resource: { ...resource.resource, _meta: { ...resource.resource._meta, [approvalFormMeta]: { mode: 'batch', form, raw } } } };
 }
 
-function selectionHandler(proposal: ApprovalProposal, chat: string, grants: Ports['grants']): Pending['selection'] {
+function selectionHandler(proposal: ApprovalProposal, scope: GrantScope, grants: Ports['grants']): Pending['selection'] {
   const batch = proposal.batch;
   if (batch) return (answer) => {
     const cancel = 'decision' in answer && answer.decision === 'cancel';
@@ -113,7 +129,7 @@ function selectionHandler(proposal: ApprovalProposal, chat: string, grants: Port
     const indices = 'selected' in answer ? [...new Set(answer.selected.map((value) => Number(value.slice(7))))] : [];
     if (indices.some((index) => !batch.actions[index])) return;
     return () => {
-      grants.record(chat, batch.actions.map(({ tool, target }, index) => [approvalKey(tool, target), indices.includes(index), batch.revisions?.[index]]));
+      grants.record(scope, batch.actions.map(({ tool, target }, index) => [approvalKey(tool, target), indices.includes(index), batch.revisions?.[index]]));
       batch.accepted(indices);
     };
   };
@@ -134,7 +150,7 @@ function recordDecision(answer: Awaited<ReturnType<typeof requireHumanConfirm>>,
 function approvalRemember(proposal: ApprovalProposal, turn: ChatAgUiTurn, grants: Ports['grants']) {
   if (!proposal.rememberKey) return proposal.remember;
   return { label: 'Allow for this chat', accepted: () => {
-    grants.record(turn.threadId, [['browser:' + proposal.rememberKey, true]]);
+    grants.record(turn, [['browser:' + proposal.rememberKey, true]]);
   } };
 }
 
@@ -195,12 +211,12 @@ async function requestDecision({ turn, proposal, record }: Ask, ports: Ports) {
   const { timeoutMs = approvalLifetimeMs } = proposal;
   const remember = approvalRemember(proposal, turn, grants);
   if (hasDuplicateTargets(proposal)) return false;
-  const selection = selectionHandler(proposal, turn.threadId, grants);
+  const selection = selectionHandler(proposal, turn, grants);
   const timeout = AbortSignal.timeout(timeoutMs);
   const signal = AbortSignal.any([proposal.signal, turn.lifetime, timeout]);
-  const notice = choiceNotice(turn, signal, pending);
+  const notice = approvalNotice(turn, signal, pending);
   if (!notice) return false;
-  const known = grants.decision(turn.threadId, proposal);
+  const known = grants.decision(turn, proposal);
   // A recorded false is the owner leaving this exact action unchecked.
   if (known !== undefined) return answered(proposal, known);
   const result = await confirmApproval({ turn, proposal, record, notice, signal, selection, remember, timeoutMs }, ports);
@@ -234,7 +250,7 @@ async function confirmApproval({ turn, proposal, record, notice, signal, selecti
       },
     }, { emitSurface: async ({ payload }) => {
       signal.throwIfAborted();
-      if (awaiting(pending, turn.threadId)) throw new Error(t('Another approval is waiting in chat.'));
+      if (awaiting(pending, turn.threadId)) throw approvalWaiting();
       // A restart keeps the card's place in history but cannot revive the held-open call.
       record(notice.cardId, outcome(unavailable));
       pending.set(exchangeId, { ...notice, runId: () => turn.daemonRunId ?? turn.runId, signal, canRemember: Boolean(remember), title: spec.title, selection });
@@ -311,6 +327,11 @@ function awaiting(pending: Ports['pending'], conversationId: string) {
 function choiceNotice(turn: ChatAgUiTurn, signal: AbortSignal, pending: Ports['pending']) {
   if (signal.aborted || turn.terminal || turn.owner !== 'app' || !turn.messageId || awaiting(pending, turn.threadId)) return;
   return { conversationId: turn.threadId, messageId: turn.messageId, cardId: randomUUID() };
+}
+
+function approvalNotice(turn: ChatAgUiTurn, signal: AbortSignal, pending: Ports['pending']) {
+  if (!signal.aborted && awaiting(pending, turn.threadId)) throw approvalWaiting();
+  return choiceNotice(turn, signal, pending);
 }
 
 function submittedChoice(answer: Awaited<ReturnType<typeof askChoice>>, options: boolean, signal: AbortSignal) {

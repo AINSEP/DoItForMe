@@ -1,7 +1,7 @@
 import { officeHref } from '../../contracts/office.ts';
 import { useEffect, useMemo, useState } from 'react';
 import { noteId, type NoteLink, type NotesOperations } from '@difm/contracts';
-import type { EditorImageSource } from '@difm/editor';
+import type { EditorImageSource } from '@jini-ai/office/docs/tiptap';
 import { sourceReference, type SourceRef } from '../../contracts/notes.ts';
 import type { LibraryBridge } from '../../contracts/library.ts';
 import { readBridge, readLegacyNoteImage } from '../bridge.ts';

@@ -61,7 +61,7 @@ async function startWebHost({ appRoot, origin, port, userData, version, env, dia
   appRoot: string; origin: URL; port: number; userData: string; version: string; env: NodeJS.ProcessEnv; diagnostics: Diagnostics; startupPhase?: (phase: string) => void;
 }) {
   // Refuse anonymous upgrades until the profile has supplied its effective mode.
-  const local = createLocalAccess({ origin, initialMode: 'locked' });
+  const local = createLocalAccess({ origin, initialMode: 'locked', outsidePageLoads: env['DIFM_DEV_OUTSIDE_PAGE'] === '1' });
   const { access } = local;
   const url = origin.href;
   const ipc = createIpcAdapter({ url });
@@ -89,7 +89,7 @@ async function startWebHost({ appRoot, origin, port, userData, version, env, dia
     services = await startServices({
       backupConditions,
       localAccess: bindLocalAccess(local, clients, ipc),
-      ...browser, diagnostics, startupPhase, ipcMain: ipc.ipcMain, sender: ipc.sender, commandNavigationTarget: ipc.sender.ownContents, word: createWordProcess({}),
+      ...browser, diagnostics, startupPhase, ipcMain: ipc.ipcMain, sender: ipc.sender, commandNavigationTarget: ipc.sender.ownContents, word: createWordProcess(),
       userData, browserUrl: url, appVersion: version, bundledDir: path.join(appRoot, 'dist', 'agent-plugins'), browserWidgets: true,
       unshareableOrigin: origin.origin, ...overrides,
       env: runtimeEnvironment({ env }), runtimeEnv: runtimeEnvironment({ env: process.env }), platform: process.platform, fetch, logger: console, focus: () => {},
@@ -145,13 +145,14 @@ export async function runBrowserHost({ env, appRoot, ...overrides }: HostOverrid
   const origin = new URL(url);
   const { productName, version } = JSON.parse(readFileSync(path.join(appRoot, 'package.json'), 'utf8')) as { productName: string; version: string };
   const userData = resolveWebUserData({ appName: productName, env, platform: process.platform });
+  const diagnosticEnv = { ...env };
   delete process.env[masterKeyEnv];
   delete process.env['DIFM_AG_UI_EXTERNAL_TOKEN'];
   let diagnostics: Diagnostics | undefined;
   let uninstallFatal: (() => void) | undefined;
   try {
     const lease = claimProfile({ mode: 'Browser', userData });
-    diagnostics = await createDiagnostics({ userData, version, ports: overrides.diagnosticPorts, isPackaged: false, env });
+    diagnostics = await createDiagnostics({ userData, version, ports: overrides.diagnosticPorts, isPackaged: false, env: diagnosticEnv, role: 'site-server' });
     uninstallFatal = installHostFatalHandlers({ reporter: diagnostics.reporter });
     await recoverWorkspaceRestore(userData, diagnostics.record);
     startupPhase?.('profileReady');

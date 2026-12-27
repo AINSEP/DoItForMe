@@ -3,10 +3,11 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { EmbeddedContent, EditorSnapshot } from '@difm/contracts';
 import type { ViewFailure } from '../../core/ports.ts';
 
-type State = { content: EmbeddedContent; revision: number; pending: number; sourceRevision: number | null };
+/** `text` is the stored form of `content`, kept so an edit never serializes the old content again. */
+type State = { content: EmbeddedContent; text: string; revision: number; pending: number; sourceRevision: number | null };
 type Row = { content: string; revision: number; pending: number; source_revision: number | null };
 type Log = { seq: number; revision: number; label: string; before: string; before_pending: number };
-export type Commit = { key: string; state: State; next: EmbeddedContent; pending: number; label: string;
+export type Commit = { key: string; state: State; next: EmbeddedContent; nextText?: string; pending: number; label: string;
   sync?: () => number | null; undo?: Log; log?: boolean; reset?: boolean };
 
 function toSnapshot(title: string, state: State, entry?: Log): EditorSnapshot {
@@ -44,30 +45,32 @@ export function bindEditorStore(db: DatabaseSync, changed: () => void, report?: 
   };
   const get = (key: string): State | undefined => {
     const row = select.get(key) as Row | undefined;
-    if (row) return { content: JSON.parse(row.content) as EmbeddedContent, revision: row.revision, pending: row.pending, sourceRevision: row.source_revision };
+    if (row) return { content: JSON.parse(row.content) as EmbeddedContent, text: row.content, revision: row.revision, pending: row.pending, sourceRevision: row.source_revision };
   };
   const open = (key: string, content: EmbeddedContent, sourceRevision: number | null) => {
     insert.run(key, JSON.stringify(content), sourceRevision);
     return get(key)!;
   };
   const commit = (input: Commit, beforeNotify?: (saved: State) => void) => {
-    try { transaction(db, () => write(input)); }
+    let saved: State;
+    try { transaction(db, () => { saved = write(input); }); }
     catch (error) { report?.({ operation: 'views.editor.persist', error }); throw error; }
-    const saved = get(input.key)!;
-    beforeNotify?.(saved);
+    beforeNotify?.(saved!);
     changed();
-    return saved;
+    return saved!;
   };
-  const write = (input: Commit) => {
-    const { key, state, next, pending, label, sync, log: record = true } = input;
-    const content = JSON.stringify(next);
-    if (Buffer.byteLength(content) > 16 * 1024 * 1024) throw new Error('The embedded editor exceeds its storage limit.');
-    const result = update.run(content, pending, state.sourceRevision, key, state.revision);
+  // Returns what was written: reading it back would parse the whole workbook again.
+  const write = (input: Commit): State => {
+    const { key, state, next, nextText: text = JSON.stringify(next), pending, label, sync, log: record = true } = input;
+    if (Buffer.byteLength(text) > 16 * 1024 * 1024) throw new Error('The embedded editor exceeds its storage limit.');
+    const result = update.run(text, pending, state.sourceRevision, key, state.revision);
     if (!result.changes) throw new Error('The editor changed. Reload its current revision and retry.');
-    if (sync) db.prepare('UPDATE embedded_editors SET source_revision = ? WHERE key = ?').run(sync(), key);
+    const sourceRevision = sync ? sync() : state.sourceRevision;
+    if (sync) db.prepare('UPDATE embedded_editors SET source_revision = ? WHERE key = ?').run(sourceRevision, key);
     if (input.reset) reset.run(key);
     else if (input.undo) undo.run(input.undo.seq);
-    else if (record) log.run(key, state.revision + 1, label, JSON.stringify(state.content), state.pending);
+    else if (record) log.run(key, state.revision + 1, label, state.text, state.pending);
+    return { content: next, text, revision: state.revision + 1, pending, sourceRevision };
   };
   return { get, open, latest, acceptedContent, snapshot: (key: string, title: string, state: State) => toSnapshot(title, state, latest(key)), commit,
     pendingEdits: (key: string, count: number) => pending.all(key, count).map(({ label }) => String(label)).reverse(),

@@ -5,7 +5,7 @@ import { eventOf, type LearningContext, type LearningSkills } from './context.js
 import { applyProposal, backfill } from './proposals.js';
 import { isLearnedText, recordSkillProposal, settleSkillReview, type SkillProposed } from './skill-changes.js';
 
-export { LearningError, type LearningMemory, type LearningSkills } from './context.js';
+export { type LearningMemory, type LearningSkills } from './context.js';
 export type { SkillProposed } from './skill-changes.js';
 export type { CuratorResult } from './curator.js';
 export type { ProposalResult } from './proposals.js';

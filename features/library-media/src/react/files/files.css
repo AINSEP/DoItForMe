@@ -176,6 +176,41 @@
 }
 .difm-folders-actions { display: inline-flex; align-items: center; justify-content: end; gap: 2px; }
 
+.difm-folders-view-switch { display: inline-flex; flex: none; gap: 2px; margin-inline-start: auto; }
+.difm-folders-columns.difm-folders-sorts { display: flex; flex-wrap: wrap; column-gap: var(--space-4); }
+.difm-folders-columns.difm-folders-sorts > button:nth-child(n) { display: flex; }
+/* The single row is pinned to the line's height, or a tall picture would stretch it. */
+.difm-folders-tile-line { display: grid; grid-template-rows: minmax(0, 1fr); gap: var(--space-2); position: absolute; top: 0; left: 0; width: 100%; box-sizing: border-box; padding-block-start: var(--space-2); }
+.difm-folders-tile-line > [role='listitem'] { min-width: 0; min-height: 0; }
+.difm-folders-tile {
+  position: relative; display: flex; flex-direction: column; gap: var(--space-1); height: 100%; box-sizing: border-box; padding: var(--space-1);
+  border-radius: var(--r-sm); color: var(--fg); font-size: var(--text-sm);
+}
+.difm-folders-tile:is(:hover, :focus-within) { background: var(--hover-bg); }
+.difm-folders-tile[data-revealed='true'] { background: var(--selected-bg); }
+.difm-folders-tile-art { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); flex: 1; min-height: 0; width: 100%; padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; }
+.difm-folders-tile-picture {
+  display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; min-width: 0; min-height: 0; overflow: hidden;
+  border-radius: var(--r-sm); background: color-mix(in srgb, currentColor 6%, transparent); color: var(--muted);
+}
+.difm-folders-tile-picture img { width: 100%; height: 100%; object-fit: contain; }
+.difm-folders-tile-name {
+  display: grid; justify-items: center; flex: none; min-width: 0; padding: 0; border: 0; border-radius: var(--r-sm); background: transparent;
+  color: var(--fg); cursor: pointer; font: inherit; font-weight: var(--weight-medium); text-align: center;
+}
+.difm-folders-tile-name > * { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.difm-folders-tile-name:hover span { text-decoration: underline; text-underline-offset: 3px; }
+.difm-folders-tile-name small { color: var(--muted); font-weight: 400; }
+/* The row menu sits on the picture, on its own surface so it reads over any image in either theme. It waits for
+   hover or keyboard focus so it does not cover the pictures, and stays on touch screens. */
+.difm-folders-tile .difm-folders-actions {
+  position: absolute; inset-block-start: var(--space-2); inset-inline-end: var(--space-2); gap: 0; opacity: 0;
+  background: var(--surface); border-radius: var(--r-sm); box-shadow: var(--shadow-md);
+}
+.difm-folders-tile:is(:hover, :focus-within) .difm-folders-actions { opacity: 1; }
+@media (hover: none) { .difm-folders-tile .difm-folders-actions { opacity: 1; } }
+.difm-folders-tile .difm-icon-button { border-radius: var(--r-sm); }
+
 /* In a narrow page column the open file's name was squeezed to one letter. Folders and Add show their icons only
    (their names stay readable to screen readers), and the file tabs ask for less before the tools wrap. */
 @container difm-content (width < 34rem) {

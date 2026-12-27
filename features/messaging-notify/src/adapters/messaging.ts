@@ -116,6 +116,12 @@ function bindChannelSettings({ channels, signal, changed }: { channels: ChannelR
       const status = messaging.status();
       return { id: view.id, name: view.name, connected: Boolean(status.account), paired: status.paired, pollingProblem: receiver.problem() };
     }),
+    /** What a card calls a channel: its name and the account it is signed in to. */
+    label: (id: string) => {
+      const channel = channels.find(({ view }) => view.id === id);
+      if (!channel) return 'This channel';
+      return [channel.view.name, channel.messaging.status().account?.label].filter(Boolean).join(' · ');
+    },
     disconnectRevision: (id: string) => {
       const channel = channels.find(({ view }) => view.id === id);
       const status = channel?.messaging.status();
@@ -172,6 +178,7 @@ export function startDesktopMessaging<Audio extends NoteAudio>(ports: Ports<Audi
       return { connected: Boolean(channel?.messaging.status().account), last4: channel?.last4() ?? null };
     },
     notifications: channels.map(({ notifications }) => notifications),
+    channelName: (id: string) => channels.find(({ view }) => view.id === id)?.view.name,
     deliveryTargets: () => channels.flatMap(({ enabled, messaging, view }) => {
       const peer = enabled() && messaging.pairing();
       return peer ? [{ id: view.id, pairingId: peer.id, label: view.name }] : [];

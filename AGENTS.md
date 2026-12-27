@@ -3,6 +3,8 @@
 ## Shared bugs, lessons and to-dos
 Search the private lessons tracker (agents on the owner’s machine have its path) before debugging. Record new bugs, workarounds, gotchas, agent mistakes and to-dos there. Check pending DIFM items and record the fix reference when closing work.
 
+When you fix a bug, save it in the tracker in the same session, before you call it done: `root_cause` (why it happened, not the symptom), `fix` (what changed, with the commit or PR) and `verified_how`. Add `five_whys` when the cause was not obvious, the bug came back, or other apps could have it. If the bug has no row yet, add one. Test failures that are not product defects are not bug rows.
+
 Desktop task manager driven by chat (Electron + React), built on the published `@jini-ai/*` packages.
 pnpm workspaces are declared in `pnpm-workspace.yaml`. Use Node 24 or newer and the pnpm version pinned in `package.json`.
 
