@@ -179,7 +179,7 @@ function formatAliases(jini: Jini) {
   const width = sheetTarget.extend({ ...span, pixels: z.number().int().min(20).max(1000) });
   return [
     command({
-      id: 'sheet.merge_cells', description: 'Merge a rectangle of worksheet cells, preserving the top-left value.',
+      id: 'sheet.merge_cells', description: 'Merge a rectangle of worksheet cells, preserving the top-left value.\nExamples: "Merge the selected spreadsheet cells".',
       input: range, inputSchema: z.toJSONSchema(range),
       usageNotes: 'Read the current revision with sheet.read_range. Omit the range to use the active selection.',
       example: { revision: 1, range: 'A1:B1' }, output: jsonOutput,
@@ -187,7 +187,7 @@ function formatAliases(jini: Jini) {
       apply: (data, caller) => jini.run('sheet.format', { ...data, merge: true }, caller),
     }),
     command({
-      id: 'sheet.style', description: 'Set bold, italic or font size on a worksheet range.',
+      id: 'sheet.style', description: 'Set bold, italic or font size on a worksheet range.\nExamples: "Make cell A1 bold".',
       input: style, inputSchema: z.toJSONSchema(style),
       usageNotes: 'Read the current revision with sheet.read_range and supply at least one font setting.',
       example: { revision: 1, range: 'A1', bold: true }, output: jsonOutput,
@@ -197,7 +197,7 @@ function formatAliases(jini: Jini) {
       }, caller),
     }),
     command({
-      id: 'sheet.set_column_width', description: 'Resize consecutive worksheet columns. Start is one-based and count is the number of columns.',
+      id: 'sheet.set_column_width', description: 'Resize consecutive worksheet columns. Start is one-based and count is the number of columns.\nExamples: "Set column B to 120 pixels wide".',
       input: width, inputSchema: z.toJSONSchema(width),
       usageNotes: 'Read the current revision with sheet.read_range. Column A is 1 and width must be 20–1,000 pixels.',
       example: { revision: 1, start: 1, count: 5, pixels: 140 }, output: jsonOutput,
