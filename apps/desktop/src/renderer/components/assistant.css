@@ -45,6 +45,8 @@
    scroll area (sticky) instead of being pinned over the composer: it can never cover the composer, Cancel or a reply. */
 .difm-chat .jini-chat-pane__body .jini-message-list__jump { position: sticky; inset-inline: auto; bottom: var(--space-2); z-index: 2; }
 .difm-chat .jini-chat-pane .jini-message-list__jump-btn { width: 34px; height: 34px; margin-inline-end: var(--space-1); box-shadow: var(--shadow-md); }
+/* A queued message ends with its Send now and Remove buttons: there the jump button takes a row of its own. */
+.difm-chat .jini-message-user--queued ~ .jini-message-list__jump { height: 34px; flex: none; }
 .difm-chat .jini-chat-pane .jini-composer { padding: 0; background: var(--surface-2); border: 1px solid var(--difm-chat-border-strong); border-radius: var(--r-lg); }
 .difm-chat .jini-chat-pane .jini-composer:focus-within { border-color: var(--faint); }
 .difm-chat .jini-chat-pane .jini-composer-input { min-height: 106px; padding: var(--space-5) var(--space-3-5) var(--space-2-5); background: transparent; }
@@ -147,3 +149,19 @@
   .difm-chat-history-backdrop { display: block; position: absolute; inset: 0; z-index: 5; padding: 0; border: 0; background: var(--overlay-scrim); cursor: pointer; }
   .difm-chat-history { position: absolute; inset-block: 0; inset-inline-end: 0; z-index: 6; flex: none; inline-size: min(320px, 92%); border-inline-start: 1px solid var(--border-strong); box-shadow: var(--shadow-lg); }
 }
+
+/* Question and approval cards: Jini's reference.css lays them out; this gives them DIFM's surface and buttons. */
+.difm-chat .question-form, .difm-chat [data-approval-inline] { min-width: 0; padding: var(--space-3-5); background: var(--surface-2); border: 1px solid var(--difm-chat-border-strong); border-radius: var(--r-lg); overflow-wrap: anywhere; }
+.difm-chat [data-approval-inline] { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
+.difm-chat [data-approval-inline] > .question-form { align-self: stretch; padding: 0; background: none; border: 0; }
+.difm-chat [data-approval-inline] details { align-self: stretch; min-width: 0; color: var(--muted); font-size: var(--text-sm); }
+.difm-chat [data-approval-inline] pre { max-block-size: 12rem; overflow: auto; white-space: pre-wrap; font-family: var(--font-mono); }
+.difm-chat .jini-question-form-icon { display: none; }
+.difm-chat .jini-question-form-desc, .difm-chat .jini-qf-hint, .difm-chat .jini-qf-chip-desc { color: var(--muted); font-size: var(--text-sm); }
+.difm-chat .jini-qf-chip-copy { display: flex; flex-direction: column; min-width: 0; }
+.difm-chat .question-form button.primary { min-height: var(--control-size); padding: 0 var(--space-3); background: var(--accent); color: var(--accent-ink); border: 1px solid var(--accent); border-radius: var(--r-sm); font-size: var(--text-sm); font-weight: var(--weight-medium); cursor: pointer; }
+.difm-chat .question-form button.primary:disabled { opacity: 0.5; cursor: default; }
+.difm-chat .question-form .qf-input, .difm-chat .question-form .qf-select, .difm-chat .question-form .qf-textarea { padding: var(--space-1) var(--space-2); background: var(--surface); color: var(--fg); border: 1px solid var(--difm-chat-border-strong); border-radius: var(--r-sm); }
+.difm-chat .jini-qf-custom { display: flex; flex-direction: column; gap: var(--space-1); margin-block-start: var(--space-2); }
+/* The card's own buttons say what to do. */
+.difm-chat [data-approval-inline] .jini-qf-hint { display: none; }

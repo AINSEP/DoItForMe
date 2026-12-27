@@ -29,6 +29,7 @@ function ChatSkillMark(props: Omit<Parameters<typeof SkillMark>[0], 'bridge'>) {
 const ui: ChatPanelUi<ChatBridge, MeetingReviewDraft> = {
   useT, useI18n, IconButton, assistantId, usePageHash, useAgentPicker, useSessionChats, useChatAudio,
   forkChat: (input) => invoke('chat.fork', input),
+  answerChoice: (input) => invoke('chat.answerChoice', input),
   readContext: currentAssistantContext, followAnchor: followExternalAnchor,
   openPage: (id) => { location.hash = `/${id}`; }, useNarrow: () => useNarrowWindow({ below: DRAWER_BELOW }),
   useMeetingReview: useMeetingReviewDraft, useAttachmentAccess: useBoundAttachmentAccess, useAgentPluginExclusions: useBoundPluginExclusions,

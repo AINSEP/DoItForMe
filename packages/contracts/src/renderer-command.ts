@@ -80,7 +80,7 @@ type RendererCommands = {
   'navigation.back': [Record<string, never>, unknown];
   'navigation.forward': [Record<string, never>, unknown];
   'chat.saveReferences': Operation<ChatFilesBridge['saveReferences']>;
-  'chat.answerChoice': [ChoiceAnswer, { delivered: true }];
+  'chat.answerChoice': [ChoiceAnswer, { delivered: boolean }];
   'chat.fork': [{ conversationId: string; messageId: string }, { id: string }];
   'chat.usage': [{ conversationId?: string }, ChatUsage];
   'doc.import_files': [{ mode: 'create'; sources: string[] } | { mode: 'append'; sources: string[]; target: { id: string; node?: string; revision: number } }, unknown];

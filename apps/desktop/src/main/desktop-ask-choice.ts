@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { SURFACE_EXCHANGE_ID_PARAM, ToolInputError, type SurfaceEmitter, type ToolRegistration } from '@jini-ai/core';
+import { SURFACE_EXCHANGE_ID_PARAM, SURFACE_TYPED_ANSWER_PARAM, ToolInputError, type SurfaceEmitter, type ToolRegistration } from '@jini-ai/core';
 import type { SurfaceField } from '@jini-ai/core/contracts/cards';
 import type { UIResourceUri } from '@jini-ai/protocol/mcp-ui';
 import { createTimeoutScheduler } from '@jini-ai/daemon/scheduler';
@@ -56,6 +56,23 @@ async function runChoice({ tool, principalId, input, signal, emitSurface }: {
   return mergeCustomAnswer({ result, split: call.split, note: copy.withPicksNote });
 }
 
+function deliverAnswer(exchanges: ReturnType<typeof createSurfaceExchangeStore>, input: ChoiceAnswer) {
+  const { conversationId: principalId, answer } = choiceAnswer.parse(input);
+  const deliver = (exchangeId: string, params: Record<string, unknown>) =>
+    exchanges.deliver({ exchangeId, principalId, params }, { toolId: askChoiceToolId, channel: 'mcp-ui' });
+  if ('__typedAnswer' in answer) {
+    // Nothing waiting is an ordinary outcome: the pane then sends the words as a normal message.
+    const waiting = exchanges.findTypedAnswerTarget({ principalId, toolId: askChoiceToolId });
+    if (waiting === undefined) return { delivered: false };
+    return { delivered: deliver(waiting, { [SURFACE_TYPED_ANSWER_PARAM]: redactSecrets({ input: answer.__typedAnswer }) }).ok };
+  }
+  const { __exchangeId: exchangeId, customAnswer, ...params } = answer;
+  const delivered = deliver(exchangeId,
+    { ...params, ...(customAnswer !== undefined && { customAnswer: redactSecrets({ input: customAnswer }) }) });
+  if (!delivered.ok) throw unavailable();
+  return { delivered: true };
+}
+
 export function createDesktopAskChoice(scopeOf: (input: { runId: string }) => ChoiceScope | null) {
   // Use Jini's default five-minute idle timeout and five-and-a-half-minute lifetime.
   const exchanges = createSurfaceExchangeStore({ clock: createSystemClock(), scheduler: createTimeoutScheduler({}),
@@ -90,12 +107,5 @@ export function createDesktopAskChoice(scopeOf: (input: { runId: string }) => Ch
       } finally { active.delete(principalId); }
     },
   };
-  return { registration, answer: (input: ChoiceAnswer) => {
-    const { conversationId, answer: { __exchangeId: exchangeId, customAnswer, ...params } } = choiceAnswer.parse(input);
-    const delivered = exchanges.deliver({ exchangeId, principalId: conversationId,
-      params: { ...params, ...(customAnswer !== undefined && { customAnswer: redactSecrets({ input: customAnswer }) }) },
-    }, { toolId: askChoiceToolId, channel: 'mcp-ui' });
-    if (!delivered.ok) throw unavailable();
-    return { delivered: true as const };
-  } };
+  return { registration, answer: (input: ChoiceAnswer) => deliverAnswer(exchanges, input) };
 }
