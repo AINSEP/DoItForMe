@@ -2,7 +2,7 @@ import { createImageRaster } from '../composition/bridges/library-io.ts';
 import { sheetFormat } from '@difm/sheets';
 import { CommandRefusal } from '@difm/commands';
 import type { FileGrantScope } from '@difm/contracts';
-import { pointsFrom, type ChartSource, type SlideAssets, type SlideReferenceKind } from '@jini-ai/office/slides';
+import { OfficeError, pointsFrom, type ChartSource, type SlideAssets, type SlideReferenceKind } from '@jini-ai/office/slides';
 import type { CommandCaller } from '@jini-ai/office/slides/tools';
 import { workspaceFileGrants } from '../workspace-files.ts';
 import type { DesktopLibrary } from '../composition/bridges/library-resources.ts';
@@ -18,7 +18,16 @@ export function bindSlideAssets({ library, files, sheets }: DesktopLibrary): Sli
       const sheet = source.worksheet ? worksheets.find(({ name }) => name === source.worksheet) : worksheets[0];
       if (!sheet) throw new Error('The worksheet is unavailable.');
       // A chart reads at most 24 rows, header included, so its labels stay readable.
-      return pointsFrom(sheet, source, { maxRows: source.headers ? 23 : 24 });
+      try {
+        return pointsFrom(sheet, source, { maxRows: source.headers ? 23 : 24 });
+      } catch (error) {
+        if (error instanceof OfficeError && error.code === 'invalid-range') {
+          const row = /^The value on row (\d+), column \d+ must be a number\. Found /u.exec(error.message)?.[1];
+          // Existing decks can render for callers who cannot read their source worksheet.
+          if (row) throw new OfficeError('invalid-range', `The value on row ${row} must be a number.`);
+        }
+        throw error;
+      }
     },
     image: async (reference: string, variant?: 'thumbnail') => {
       const item = libraryItem({ library, id: reference.slice(4) });

@@ -78,3 +78,33 @@ at a scratch folder mapping the expected name to the installed one. `DIFM_GUARD_
 | `xvfb-run -a pnpm run tool-coverage` | 0 | 562 of 562 executable commands covered |
 | Package smoke: unpacked build, asar dependency check, boot | 0 | |
 | `xvfb-run -a pnpm run coverage` (manual workflow) | 0 | lines 46.13% |
+
+## PR #323 review follow-up
+
+After merging `origin/main` at `0a63846a`, the Library chart adapter keeps Jini's
+spreadsheet parser and replaces its nonnumeric-cell error with the row-only
+message from `main`. The regression test creates a mixed deck as a user, then
+captures its chart as an assistant without access to the source spreadsheet. It
+checks the exact refusal and verifies that the raw error is absent from the
+cause.
+
+JINI GAP: Expose a supported per-operation timeout for browser slide capture that closes the capture on expiry.
+
+Jini 0.7.57 accepts `timeoutMs` for Electron capture, whose default is 30 seconds.
+Its browser adapter and shared renderer have no equivalent option. The review's
+deadline fix and its test are pending a supported Jini API for both modes.
+
+### Pull request workflow replay
+
+| Step | Result |
+| --- | --- |
+| Checkout, Node 24 and frozen workspace install | Pass locally |
+| Enable pinned pnpm | Corepack download failed. Pinned pnpm 10.33.2 ran from the registry archive. |
+| Install headless system dependencies | Failed. The workspace lacks privileged apt access. The checks used local Xvfb and installed libraries. |
+| Workflow guard, React hooks, gates and guard fixtures | Pass |
+| Install pinned Chromium in tool coverage and test jobs | Failed in both jobs with HTTP 403. Browser checks ran with installed Chromium 156. |
+| Tool coverage | Pass, 562 of 562 executable commands covered |
+| Install FFmpeg | Failed because the workspace lacks sudo. Installed FFmpeg 7.1.5 was available. |
+| Full test suite | Pass, 1,969 tests |
+| GitHub Actions cache and diagnostic upload | GitHub-hosted steps. Diagnostic JSON was generated and verified locally. |
+| Pre-push `pnpm run check:quick` | Pass |

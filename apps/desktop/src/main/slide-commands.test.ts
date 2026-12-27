@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { CommandRegistry } from '@difm/commands';
-import { openSlideDecks, openSlideMarkups } from '@difm/documents/adapters';
+import { createSlideDocuments, openSlideDecks, openSlideMarkups } from '@difm/documents/adapters';
 import { deckGuidance, registerDeckCommands, registerSlideReview } from '@difm/documents/tools';
 import type { SlideRenderer } from '@jini-ai/office/slides';
 import type { CommandCaller } from './commands/service.ts';
@@ -25,20 +25,21 @@ function agent(chatScope: object | undefined = { libraryChatId: 'chat', approved
   return { actor: 'agent', origin: 'ai-run', scope: 'chat', turn: randomUUID(), chatScope } as CommandCaller;
 }
 
-function setup(t: { after(done: () => void): void }, renderer: Partial<SlideRenderer> = {}) {
+function setup(t: { after(done: () => void): void }, renderer: Partial<SlideRenderer> = {}, sheets?: DesktopLibrary['sheets']) {
   const db = new DatabaseSync(':memory:');
   t.after(() => db.close());
   const registry = new CommandRegistry<CommandCaller>({ newId: randomUUID, now: Date.now, log: () => {}, approve: async () => false });
-  const library = { library: { get: ({ id }: { id: string }) => items.get(id), links: () => [] }, files: {}, sheets: {} };
+  const library = { library: { get: ({ id }: { id: string }) => items.get(id), links: () => [] }, files: {}, sheets: sheets ?? {} };
   const store = openSlideDecks({ db, changed: () => {} });
   const exported: { name: string; mime: string }[] = [];
   const presentation = { title: 'Imported', omitted: 1,
     slides: [{ layout: 'html' as const, title: 'One', html: `<img src="${lib(ids.shared)}">`, notes: '', section: '', footnote: '', chrome: false }] };
-  const documents = async () => '<p>slide</p>';
+  const assets = bindSlideAssets(library as unknown as DesktopLibrary);
+  const documents = sheets ? createSlideDocuments({ assets, compileCss: async () => '' }) : async () => '<p>slide</p>';
   const unused = (): never => assert.fail('not used');
   const engine = { capture: async () => 'iVBORw0KGgo=', render: async () => new Uint8Array([1]), ...renderer };
   registerDeckCommands({ registry, store, documents, renderer: engine, navigate: () => {}, setWorkspace: () => {},
-    assets: bindSlideAssets(library as unknown as DesktopLibrary),
+    assets,
     exportFile: async (file) => {
       exported.push(file);
       return { libraryId: randomUUID(), name: file.name, reference: lib(randomUUID()), path: '#/library/x' };
@@ -147,6 +148,20 @@ test('a slide chart reads at most 24 rows, header included', async () => {
   for (const headers of [true, false]) {
     await assert.rejects(read({ ...source, range: 'A1:B25', headers }), { code: 'invalid-range' });
   }
+});
+
+test('capturing a saved chart reports the row without exposing an unshared cell', async (t) => {
+  const cells = [{ row: 1, column: 1, value: 'private cell "text"\nsecond line' }];
+  const sheets = { open: async () => ({ worksheets: [{ name: 'S', rows: 3, columns: 2, cells }] }) };
+  const { run } = setup(t, {}, sheets as unknown as DesktopLibrary['sheets']);
+  const deck = await run('create', { title: 'Plan', slides: [designed('<p>Intro</p>'), chart] }, user);
+  await assert.rejects(run('capture', { id: deck.id, revision: deck.revision, slideId: deck.slides[1].id }),
+    (error: Error & { code?: string }) => {
+      assert.equal(error.code, 'INPUT');
+      assert.equal(error.message, '[INPUT] The value on row 2 must be a number.');
+      assert.equal(error.cause, undefined);
+      return true;
+    });
 });
 
 test('the source of an HTML slide can be read formatted, without saving it', async (t) => {
