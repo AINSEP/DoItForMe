@@ -2,7 +2,7 @@ import { CommandRefusal, defineCommand, jsonOutput, revisionBinding } from '@dif
 import { ToolInputError } from '@jini-ai/core';
 import { createDocCommands, OfficeError, readFormatting, type DocPort, type DocSnapshot, type EditorTarget, type LiveDocRequest } from '@jini-ai/office/docs';
 import { recordedInverse, withCommandUndo, type Caller, type Command } from '@difm/commands';
-import { chatRun, sheetSpan, editorAddress, editorRevision, embeddedPatch, officeHref, officeTarget as target, parseOfficeTarget, rangeInput,
+import { chatRun, sheetSpan, editorAddress, editorRevision, embeddedPatch, officeHref, operationError, officeTarget as target, parseOfficeTarget, rangeInput,
   type AssistantContext, type AssistantObject, type ChatRunCaller, type DocumentContent, type EditorAddress, type EditorDownload, type EditorSnapshot,
   type EmbeddedPatch, type ImageUrlResult, type LibraryItem, type OfficeSession } from '@difm/contracts';
 import { z } from 'zod';
@@ -262,7 +262,7 @@ async function undoDocument(ports: Ports, input: z.output<typeof versioned>, run
     const result = await commands.undo(input, signal);
     return { ...result, ...suggestionStatus(result.pending) };
   } catch (error) {
-    if (error instanceof OfficeError) throw new ToolInputError({ message: error.message });
+    if (error instanceof OfficeError) throw new ToolInputError({ message: operationError({ error, fallback: 'Could not undo the document edit. Read its current revision and retry.' }) });
     throw error;
   }
 }
