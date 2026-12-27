@@ -43,6 +43,10 @@ async function call({ name, arguments: input = {}, _meta: meta } = {}) {
   for (const [key, value] of Object.entries(input)) {
     if (!Object.hasOwn(properties, key) || !valid(value, properties[key])) throw new CallError('An argument does not match the Gmail tool schema.');
   }
+  // OWNER-DECIDE: Jini can send a formatted draft once its note is approved. The app has never sent one from chat.
+  if (name === 'mail.send_draft' && input.htmlVersion) {
+    throw new CallError('This draft has an HTML version. Review and send it from Gmail.');
+  }
   return tool.handler({ args: input, ctx: { fetchImpl: globalThis.fetch } });
 }
 

@@ -94,6 +94,18 @@ test('a send that differs from the draft is refused', async (t) => {
   assert.equal(result.structuredContent?.sent, true, result.content[0]?.text);
 });
 
+test('a draft with an HTML version is still sent from Gmail only', async (t) => {
+  const html = { mimeType: 'text/html', body: { size: 12, data: Buffer.from('<p>Hello</p>').toString('base64url') } };
+  const payload = { mimeType: 'multipart/alternative', parts: [textPart, html] };
+  const { result: read } = await call(t, 'mail.read_draft', { draftId: 'draft1' }, { payload });
+  const { htmlVersion } = read.structuredContent.sendReview;
+  const { result, writes } = await call(t, 'mail.send_draft', { ...review, htmlVersion }, { payload });
+  assertRefused(result, /send it from Gmail/);
+  assert.deepEqual(writes, []);
+  const unshown = await call(t, 'mail.send_draft', review, { payload });
+  assertRefused(unshown.result, /HTML note differs/);
+});
+
 test('an uncertain send is not retried', async (t) => {
   const { result, writes } = await call(t, 'mail.send_draft', review, { failWrites: true });
   assertRefused(result, /Check Sent and Drafts/);
