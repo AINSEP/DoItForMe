@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "discord",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Receive messages from your Discord account in DMs and selected channels. Do It For Me replies to the originating message.",
   "keywords": [
     "discord",
@@ -20,6 +20,12 @@
       },
       "channel": {
         "server": "discord",
+        "hostEnv": {
+          "credential": "JINI_DISCORD_CREDENTIAL",
+          "approval": "JINI_DISCORD_APPROVED_TOOL",
+          "replyContext": true,
+          "textLimit": 1800
+        },
         "binding": "https://discord.com",
         "description": "Receive messages from your Discord account in DMs and selected channels. Do It For Me replies to the originating message.",
         "credentialInstructions": "Paste one-line JSON with botToken and channelIds (an array of channel IDs, or [] for DMs only).",
