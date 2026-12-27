@@ -36,7 +36,7 @@ function harness(linkedChat: string) {
     registry,
     signing: { summary: () => ({ fields: 0, pending: 0 }) } as unknown as PdfSigningService,
     library: pdfs,
-    api: { inspect: async () => ({ kind: 'ok', value: { pageCount: 1 } }) } as unknown as PdfApi,
+    api: { inspectStructure: async () => ({ kind: 'ok', value: { pageCount: 1 } }) } as unknown as PdfApi,
     importPdfs: async () => [], exportPdf: async () => false, loadAsset: async () => new Uint8Array(),
     readPdf: async () => ({ name: item.name, bytes }), invokeAsUser: async () => undefined,
     navigate: (page) => { routes.push(page); }, changed: () => {},

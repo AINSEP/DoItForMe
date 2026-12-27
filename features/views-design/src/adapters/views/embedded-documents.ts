@@ -1,10 +1,14 @@
 import { createRequire } from 'node:module';
 import { ToolInputError } from '@jini-ai/core';
-import { marked } from 'marked';
-import mammoth from 'mammoth';
-import sanitizeHtml from 'sanitize-html';
-import Turndown from 'turndown';
+import { readDocxHtml, readWordText } from '@jini-ai/file-processor/read/docx';
+import { docxExporter } from '@jini-ai/file-processor/write/docx';
+import { cleanDocument as cleanHtml, fromMarkdown as markdownHtml, OfficeError, patchDocument as patchWithJini, toMarkdown } from '@jini-ai/office/docs';
+import { bindDocx } from '@jini-ai/office/docs/docx';
 import type { DocumentContent, EditorSelection, EmbeddedPatch } from '@difm/contracts';
+
+export { toMarkdown };
+export const word: ReturnType<typeof bindDocx> = bindDocx({ readDocxHtml, readWordText, docxExporter });
+export const docxMime = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
 const require = createRequire(import.meta.url);
 
@@ -14,90 +18,27 @@ export function createDom() {
   return new JSDOM('<!doctype html>');
 }
 
-const raster = /^data:image\/(?:png|jpe?g|gif|webp);base64,[a-z0-9+/=]+$/iu;
-const libraryImage = /^library-image:[a-f0-9-]{36}$/u;
-const legalStyle = {
-  'font-family': [/^[\p{L}\d ,'"-]{1,100}$/u],
-  'font-size': [/^\d{1,2}(?:\.\d+)?(?:px|pt)$/u],
-  'text-align': [/^(?:left|right|center|justify)$/u],
-  color: [/^#[0-9a-f]{3,8}$/iu, /^rgba?\([0-9 .,]+\)$/u, /^[a-z]{3,20}$/iu],
-  'background-color': [/^#[0-9a-f]{3,8}$/iu, /^rgba?\([0-9 .,]+\)$/u],
-  'line-height': [/^(1|1\.15|1\.5|2)$/u],
-  'margin-inline-start': [/^(24|48|72|96|120|144|168|192)px$/u],
-};
-
 export function cleanDocument(html: string) {
   if (html.length > 4_000_000) throw new Error('The document exceeds the supported size.');
-  return sanitizeHtml(html, {
-    allowedTags: ['p', 'div', 'span', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'strong', 'b', 'em', 'i', 's', 'strike', 'del', 'u',
-      'code', 'pre', 'blockquote', 'sub', 'sup', 'mark', 'section', 'nav', 'ul', 'ol', 'li', 'br', 'hr', 'a', 'img', 'table', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td'],
-    allowedAttributes: { '*': ['style'], a: ['href'],
-      p: ['data-paragraph-style'], span: ['data-library-image', 'aria-label', 'data-document-comment', 'title'],
-      div: ['data-page-break', 'data-page-size', 'data-page-margin', 'data-orientation', 'data-page-region', 'hidden', 'aria-label'],
-      section: ['data-columns'], nav: ['data-document-contents'], sup: ['data-footnote', 'title'],
-      ol: ['start'], ul: ['data-type'], li: ['data-type', 'data-checked'], img: ['src', 'alt', 'width', 'height'],
-      td: ['colspan', 'rowspan', 'colwidth'], th: ['colspan', 'rowspan', 'colwidth'] },
-    allowedStyles: { '*': legalStyle },
-    allowedSchemes: ['https', 'http', 'mailto'],
-    allowedSchemesByTag: { img: ['data'] },
-    allowProtocolRelative: false,
-    exclusiveFilter: ({ tag, attribs }) => tag === 'img' && !raster.test(attribs['src'] ?? ''),
-  });
+  return cleanHtml(html);
 }
 
 export function fromMarkdown(markdown: string) {
-  return cleanDocument(marked.parse(markdown, { async: false, gfm: true }));
-}
-
-export function toMarkdown(html: string) {
-  const converter = new Turndown({ headingStyle: 'atx', bulletListMarker: '-' });
-  converter.keep(['table', 'u', 'span', 's', 'sub', 'sup', 'mark', 'section']);
-  converter.remove((node) => node.nodeName === 'DIV' && node.hasAttribute('data-page-size'));
-  return converter.turndown(html);
-}
-
-type WordNode = { type: string; children?: WordNode[]; font?: string; fontSize?: number; styleName?: string };
-type RunStyle = { font?: string; size?: string };
-
-function styleRuns(root: WordNode, styleMap: string[], styles: Map<string, RunStyle>) {
-  const indexes = new Map([...styles.keys()].map((key, index) => [key, index + 3]));
-  const walk = (node: WordNode) => {
-    node.children?.forEach(walk);
-    if (node.type !== 'run' || (!node.font && !node.fontSize)) return;
-    const key = JSON.stringify([node.font, node.fontSize]);
-    const id = `difm-import-run-${styleMap.length}`;
-    if (!styles.has(key)) {
-      indexes.set(key, styleMap.length);
-      styles.set(key, { font: node.font, size: node.fontSize ? `${node.fontSize}pt` : undefined });
-      styleMap.push(`r[style-name='${id}'] => span.${id}`);
-    }
-    node.styleName = `difm-import-run-${indexes.get(key)}`;
-  };
-  walk(root);
-  return root;
+  return cleanDocument(markdownHtml(markdown));
 }
 
 export async function importDocx(bytes: Buffer, validateDocx: (input: { bytes: Buffer }) => Promise<void>) {
   await validateDocx({ bytes });
-  const styles = new Map<string, RunStyle>();
-  const styleMap = ['u => u', "p[style-name='Title'] => h1:fresh", "p[style-name='Subtitle'] => h2:fresh"];
-  const { value } = await mammoth.convertToHtml({ buffer: bytes }, {
-    externalFileAccess: false, includeEmbeddedStyleMap: false, styleMap, transformDocument: (root: WordNode) => styleRuns(root, styleMap, styles),
-  });
-  const root = htmlRoot(value);
-  [...styles.values()].forEach(({ font, size }, index) => {
-    for (const element of root.querySelectorAll<HTMLElement>(`.difm-import-run-${index + 3}`)) {
-      if (font) element.style.fontFamily = font;
-      if (size) element.style.fontSize = size;
-    }
-  });
-  return cleanDocument(root.innerHTML);
+  const imported = await word.importWord({ name: 'Import.docx', mimeType: docxMime, bytes });
+  return cleanDocument('html' in imported ? imported.html : '');
 }
+
+// Jini's import writes header and footer lines as paragraphs, and its editor now keeps them in their region.
 
 type DocumentPatch = Extract<EmbeddedPatch, { op: `doc.${string}` }>;
 const headingSelector = 'h1,h2,h3,h4,h5,h6';
 
-function htmlRoot(html: string) {
+export function htmlRoot(html: string) {
   const dom = createDom();
   dom.window.document.body.innerHTML = html;
   return dom.window.document.body;
@@ -116,18 +57,33 @@ function sectionBlocks(root: HTMLElement, index: number) {
   return children.slice(from, end === -1 ? undefined : end);
 }
 
+const taskItem = 'li[data-checked]';
+const listTags = 'ul,ol';
+
+/** A block's text. A tick lives only in an attribute, so subtrees holding checklist items are written line by line. */
+function blockText(block: Element): string {
+  if (!block.matches(taskItem) && !block.querySelector(taskItem)) return block.textContent ?? '';
+  if (block.matches('li')) return itemText(block);
+  return Array.from(block.children, blockText).filter(Boolean).join('\n');
+}
+
+/** The item's own words, then its lists indented under it. Only checklist items get a box. */
+function itemText(item: Element) {
+  const own = item.cloneNode(true) as Element;
+  for (const list of own.querySelectorAll(listTags)) list.remove();
+  const tick = item.matches(taskItem) ? `- [${item.getAttribute('data-checked') === 'true' ? 'x' : ' '}] ` : '';
+  const nested = Array.from(item.querySelectorAll(listTags))
+    .filter((list) => list.parentElement?.closest('li') === item)
+    .map((list) => blockText(list).replace(/^/gmu, '  '));
+  return [tick + (own.textContent ?? ''), ...nested].join('\n');
+}
+
 export function readDocument({ html }: DocumentContent, selection?: EditorSelection) {
   const root = htmlRoot(html);
-  const text = Array.from(root.children).map((block) => block.textContent).join('\n\n') || root.textContent || '';
+  const text = Array.from(root.children, blockText).join('\n\n') || root.textContent || '';
   const sections = Array.from(root.children).filter((block) => block.matches(headingSelector))
     .map((block, i) => ({ section: i + 1, heading: block.textContent?.slice(0, 220), level: Number(block.tagName[1]) }));
   return { text: text.slice(0, 40_000), truncated: text.length > 40_000, sections: sections.slice(0, 500), selection: selection?.text };
-}
-
-function fragment(root: HTMLElement, markdown: string) {
-  const template = root.ownerDocument.createElement('template');
-  template.innerHTML = fromMarkdown(markdown);
-  return template.content;
 }
 
 function place(root: HTMLElement, content: Node, afterSection: number | undefined) {
@@ -143,162 +99,65 @@ function insertImage(root: HTMLElement, patch: Extract<DocumentPatch, { op: 'doc
   place(root, image, patch.afterSection);
 }
 
-function insert(root: HTMLElement, patch: Extract<DocumentPatch, { op: 'doc.insert' | 'doc.replace_section' }>) {
-  const content = fragment(root, patch.markdown);
-  if (!content.childNodes.length) throw new ToolInputError({ message: 'Supply document text.' });
-  if (patch.op === 'doc.insert') return place(root, content, patch.afterSection);
-  const [heading, ...blocks] = sectionBlocks(root, patch.section);
-  if (content.firstElementChild?.matches(headingSelector)) heading!.replaceWith(content);
-  else heading!.after(content);
-  for (const block of blocks) block.remove();
-}
+type TextPatch = Exclude<DocumentPatch, { op: 'doc.edit' | 'doc.import' | 'doc.insert_image' }>;
 
-function locateText(block: Element, expected: string) {
-  const content = block.textContent ?? '';
-  const start = content.indexOf(expected);
-  if (start < 0) return [];
-  const end = start + expected.length;
-  if (content.includes(expected, start + 1)) throw new ToolInputError({ message: 'The selection matches more than one location.' });
-  return textRange(block, start, end);
-}
-
-function textRange(block: Element, start: number, end: number) {
-  const walker = block.ownerDocument.createTreeWalker(block, 4);
-  const range = block.ownerDocument.createRange();
-  let length = 0;
-  let started = false;
-  for (let text = walker.nextNode(); text; text = walker.nextNode()) {
-    const next = length + (text.textContent?.length ?? 0);
-    if (!started && start < next) { range.setStart(text, start - length); started = true; }
-    if (started && end <= next) { range.setEnd(text, end - length); return [range]; }
-    length = next;
-  }
-  return [];
-}
-
-function rewrite(root: HTMLElement, expected: string, markdown: string, selection?: EditorSelection) {
+// Jini also refuses these, but its wording does not tell the assistant what to do next.
+function requireSelection(expected: string, selection?: EditorSelection) {
   if (selection?.text !== expected) throw new ToolInputError({ message: selection?.text
     ? 'expected must be the exact selection text from doc.read.'
     : 'No text is selected in the editor. doc.rewrite_selection only rewrites the user’s own selection; ask the user to select the text first.' });
-  const matches = Array.from(root.querySelectorAll('p,h1,h2,h3,h4,h5,h6,pre')).flatMap((block) => locateText(block, expected));
-  if (matches.length !== 1) throw new ToolInputError({ message: 'Select text that occurs once in a single paragraph or heading.' });
-  const content = fragment(root, markdown);
-  const elements = Array.from(content.children);
-  if (elements.length !== 1 || !elements[0]?.matches('p')) throw new ToolInputError({ message: 'Use a single Markdown paragraph for the selection.' });
-  const range = matches[0]!;
-  range.deleteContents();
-  const inline = root.ownerDocument.createDocumentFragment();
-  inline.append(...elements[0]!.childNodes);
-  range.insertNode(inline);
 }
+
+// Jini's patcher carries the next four rules now; they stay here because callers and tests rely on them.
 
 // Literal find and replace inside each text block, like the editor's own Find; a match may span bold or italic runs.
-const textBlocks = 'p,h1,h2,h3,h4,h5,h6,pre,li,td,th';
 
-function blockMatches(block: Element, find: string) {
-  const content = block.textContent ?? '';
-  const starts: number[] = [];
-  for (let at = content.indexOf(find); at >= 0; at = content.indexOf(find, at + find.length)) starts.push(at);
-  return starts;
+// Replace from the end so earlier offsets in the same block stay valid.
+
+// A match that spans a bold or italic run leaves that run empty.
+
+// One span carries every typeface style: the editor's typeface mark cannot nest, so an inner span drops the outer styles.
+
+/** Jini writes its refusals for the person asking, and names the value it refused. */
+function asInputError(error: unknown) {
+  return error instanceof OfficeError ? new ToolInputError({ message: error.message }) : error;
 }
 
-function chooseMatches<T>(found: T[], occurrence: 'all' | number) {
-  if (!found.length) throw new ToolInputError({ message: 'The text was not found. Copy it exactly from doc.read, including spaces.' });
-  if (occurrence === 'all') return found;
-  const match = found[occurrence - 1];
-  if (!match) throw new ToolInputError({ message: `The text occurs ${found.length} time(s); choose an occurrence from 1 to ${found.length}, or "all".` });
-  return [match];
+/** Jini's refusals are about the request (a missing section, a style documents do not allow), so they are input errors. */
+function applyTextPatch(content: DocumentContent, patch: TextPatch, selection?: EditorSelection) {
+  if (patch.op === 'doc.rewrite_selection') requireSelection(patch.expected, selection);
+  try { return patchWithJini(content, patch, selection).html; }
+  catch (error) { throw asInputError(error); }
 }
 
-function dropEmptyMarks(block: Element) {
-  for (const mark of block.querySelectorAll('strong,b,em,i,u,s,span,code')) {
-    if (!mark.textContent && !mark.querySelector('img,br')) mark.remove();
-  }
+const inlineRun = 'strong,b,em,i,u,s,mark,span:not([data-library-image],[data-document-comment])';
+
+function sameRun(run: Element, next: ChildNode | null): next is Element {
+  return next?.nodeType === 1 && run.matches(inlineRun) && run.cloneNode(false).isEqualNode(next.cloneNode(false));
 }
 
-function replaceText(root: HTMLElement, { find, replace, occurrence = 'all' }: Extract<DocumentPatch, { op: 'doc.replace_text' }>) {
-  const blocks = Array.from(root.querySelectorAll(textBlocks)).filter((block) => !block.querySelector(textBlocks));
-  const found = blocks.flatMap((block) => blockMatches(block, find).map((start) => ({ block, start })));
-  // Replace from the end so earlier offsets in the same block stay valid.
-  for (const { block, start } of chooseMatches(found, occurrence).reverse()) {
-    const [range] = textRange(block, start, start + find.length);
-    range?.deleteContents();
-    if (range && replace) range.insertNode(root.ownerDocument.createTextNode(replace));
-    // A match that spans a bold or italic run leaves that run empty.
-    dropEmptyMarks(block);
-  }
-}
-
-function markText(root: HTMLElement, block: Element, tag: string, enabled: boolean | undefined, style?: string) {
-  const equivalent = ({ strong: 'strong,b', em: 'em,i', span: 'span[style*="font-family"]' } as Record<string, string>)[tag] ?? tag;
-  if (enabled === false) {
-    for (const mark of block.querySelectorAll(equivalent)) mark.replaceWith(...mark.childNodes);
-  } else if (enabled) {
-    for (const node of unmarkedText(block, equivalent)) {
-      const mark = root.ownerDocument.createElement(tag);
-      if (style) mark.setAttribute('style', style);
-      node.replaceWith(mark);
-      mark.append(node);
+// Jini's HTML reader splits text at &, < and >, so formatting wraps each piece on its own. Join them again,
+// or a note saved as Markdown gets "**R****&****D**".
+function joinRuns(element: Element) {
+  for (let child = element.firstElementChild; child; child = child.nextElementSibling) {
+    while (sameRun(child, child.nextSibling)) {
+      const next = child.nextSibling as Element;
+      child.append(...next.childNodes);
+      next.remove();
     }
+    joinRuns(child);
   }
-}
-
-function unmarkedText(block: Element, selector: string) {
-  const walker = block.ownerDocument.createTreeWalker(block, 4);
-  const text: Text[] = [];
-  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-    if (node.textContent?.trim() && !node.parentElement?.closest(selector)) text.push(node as Text);
-  }
-  return text;
-}
-
-function alignBlock(block: Element, align: string) {
-  const paragraph = 'p,h1,h2,h3,h4,h5,h6';
-  const children = Array.from(block.querySelectorAll<HTMLElement>(paragraph));
-  if (block.matches(paragraph)) children.unshift(block as HTMLElement);
-  for (const child of children) child.style.textAlign = align;
-}
-
-function format(root: HTMLElement, patch: Extract<DocumentPatch, { op: 'doc.format' }>) {
-  const blocks = patch.section ? sectionBlocks(root, patch.section) : Array.from(root.children);
-  for (const block of blocks) {
-    markText(root, block, 'strong', patch.bold);
-    markText(root, block, 'em', patch.italic);
-    markText(root, block, 'u', patch.underline);
-    if (patch.font) {
-      for (const span of block.querySelectorAll<HTMLElement>('span[style]')) span.style.removeProperty('font-family');
-      markText(root, block, 'span', true, `font-family: ${patch.font}`);
-    }
-    if (patch.align) alignBlock(block, patch.align);
-  }
+  return element;
 }
 
 export async function patchDocument(content: DocumentContent, patch: DocumentPatch, validateDocx: (input: { bytes: Buffer }) => Promise<void>, selection?: EditorSelection): Promise<DocumentContent> {
   if (patch.op === 'doc.edit') return { ...content, html: cleanDocument(patch.html) };
   if (patch.op === 'doc.import') return { ...content, html: await importDocx(Buffer.from(patch.bytes, 'base64'), validateDocx) };
-  const root = htmlRoot(content.html);
-  switch (patch.op) {
-    case 'doc.insert':
-    case 'doc.replace_section': insert(root, patch); break;
-    case 'doc.insert_image': insertImage(root, patch); break;
-    case 'doc.rewrite_selection': rewrite(root, patch.expected, patch.markdown, selection); break;
-    case 'doc.replace_text': replaceText(root, patch); break;
-    case 'doc.format': format(root, patch); break;
+  if (patch.op === 'doc.insert_image') {
+    const root = htmlRoot(content.html);
+    insertImage(root, patch);
+    return { ...content, html: cleanDocument(root.innerHTML) };
   }
-  return { ...content, html: cleanDocument(root.innerHTML) };
-}
-
-export async function resolveDocumentImages(html: string, load: (id: string) => Promise<string | undefined>) {
-  const root = htmlRoot(html);
-  for (const node of root.querySelectorAll('span[data-library-image]')) {
-    const reference = node.getAttribute('data-library-image') ?? '';
-    const alt = node.getAttribute('aria-label') ?? '';
-    const src = libraryImage.test(reference) && await load(reference.slice('library-image:'.length));
-    if (!src || !raster.test(src)) { node.replaceWith(alt); continue; }
-    const image = root.ownerDocument.createElement('img');
-    image.src = src;
-    image.alt = alt;
-    node.replaceWith(image);
-  }
-  return root.innerHTML;
+  const html = applyTextPatch(content, patch, selection);
+  return { ...content, html: cleanDocument(patch.op === 'doc.format' ? joinRuns(htmlRoot(html)).innerHTML : html) };
 }

@@ -1,4 +1,5 @@
 import { CommandRefusal } from '@difm/commands';
+import { imageReply } from '@difm/contracts';
 import type { PdfApi, PdfResult } from '@difm/pdf';
 import { z } from 'zod';
 import { jsonOutput, command } from '../command.js';
@@ -72,10 +73,6 @@ export function registerPdfArrangeCommands({ registry, api, library, requireAcce
   if (pageReader) registerPageImage({ registry, requireAccess, pageReader, source });
 }
 
-const imageReply = z.strictObject({ content: z.array(z.discriminatedUnion('type', [
-  z.strictObject({ type: z.literal('image'), mimeType: z.string(), data: z.string(), title: z.string() }),
-  z.strictObject({ type: z.literal('text'), text: z.string() }),
-])) });
 const userReply = z.strictObject({ dataUrl: z.string(), width: z.number(), height: z.number() });
 
 function registerPageImage({ registry, requireAccess, pageReader, source }: Pick<Ports, 'registry' | 'requireAccess'> & {

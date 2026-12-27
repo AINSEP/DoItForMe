@@ -2,6 +2,8 @@ export const trashEs = {
   'Select all items': 'Seleccionar todos los elementos',
   'Trash items': 'Elementos de la papelera',
   'Deleted at': 'Fecha de eliminación',
+  'Moved to Trash': 'Movido a la papelera',
+  'Slides': 'Diapositivas',
   'Deleted by': 'Eliminado por',
   'Days left': 'Días restantes',
   'Select {title}': 'Seleccionar {title}',

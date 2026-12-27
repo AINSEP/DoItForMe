@@ -121,7 +121,7 @@ export function TaskRunControls({ ui, detail, type, chat }: { detail: TaskDetail
   } });
   const { attempt, review, receipts } = detail.execution ?? {};
   const showAttempt = attempt && (attempt.state !== 'ready' || detail.task.status === 'ready-to-submit');
-  return <div className="difm-task-section">
+  return <div className="difm-task-section difm-task-run">
     {showAttempt && <p role="status">{t(attemptLabels[attempt.state])} · {t(attempt.engine === 'codex' ? 'Codex' : 'Claude')}</p>}
     {error && <p role="alert">{t(error)}</p>}
     {review && <ReviewButtons ui={ui} key={review.approvalId} {...{ detail, type, review, busy, dispatch }} />}

@@ -8,10 +8,11 @@ export function RuntimeControls({ ui, useActionDataHook = useActionData, id }: {
   const t = useT();
   const bridge = ui.readBridge()?.actionModes;
   const read = useCallback((port: NonNullable<typeof bridge>) => port.run({ action: 'runtime', id }), [id]);
-  const { value, setValue, failed } = useActionDataHook(bridge, read);
+  const { value, setValue, failed, retry } = useActionDataHook(bridge, read);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
-  if (!bridge || !value) return failed ? <p role="alert">{t('Could not load runtime details.')}</p> : null;
+  if (!bridge || !value) return failed ? <><p role="alert">{t('Could not load runtime details.')}</p>
+    <button type="button" className="difm-button" onClick={retry}>{t('Retry')}</button></> : null;
   const task = (action: 'install' | 'remove') => {
     setBusy(true);
     setError(false);

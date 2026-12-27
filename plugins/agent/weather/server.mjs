@@ -11,12 +11,12 @@ class ProviderHttpError extends Error {
   }
 }
 
-function describeFailure(provider, error) {
+function providerFailure(provider, error) {
   if (error instanceof ProviderHttpError) {
-    return `${provider} returned HTTP ${error.status}. Please try again later.`;
+    return new Error(`${provider} returned HTTP ${error.status}. Please try again later.`, { cause: error });
   }
-  if (error?.name === 'TimeoutError') return `${provider} timed out. Please try again later.`;
-  return `${provider} did not return usable data. Please try again later.`;
+  if (error?.name === 'TimeoutError') return new Error(`${provider} timed out. Please try again later.`, { cause: error });
+  return new Error(`${provider} did not return usable data. Please try again later.`, { cause: error });
 }
 
 async function fromProvider(name, signal, request) {
@@ -24,7 +24,7 @@ async function fromProvider(name, signal, request) {
     return await request();
   } catch (error) {
     signal.throwIfAborted();
-    throw new Error(describeFailure(name, error), { cause: error });
+    throw providerFailure(name, error);
   }
 }
 

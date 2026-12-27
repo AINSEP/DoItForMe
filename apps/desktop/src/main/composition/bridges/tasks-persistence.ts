@@ -18,5 +18,7 @@ export function createActionReview({ trash, ...ports }: Omit<Parameters<typeof c
   } });
 }
 
-export { actionItemsSchemaV1, migrateActionItemKinds, desktopTaskPluginId, desktopTaskState, todoDefinition, createReviewedAction,
-  bindWeeklyTasks, weeklyInput, bindTrackerImport, taskSystemPrompt, buildTaskPrompt, type TaskRunner, type ScheduledEngine } from '@difm/tasks/adapters';
+export { actionItemsSchemaV1, migrateActionItemKinds, desktopTaskState, todoDefinition, createReviewedAction,
+  bindWeeklyTasks, bindTrackerImport, type TaskRunner, type ScheduledEngine } from '@difm/tasks/adapters';
+
+export { desktopTaskPluginId, taskSystemPrompt, buildTaskPrompt, weeklyInput } from '@difm/tasks';

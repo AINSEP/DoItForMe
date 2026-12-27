@@ -19,14 +19,18 @@ export type WebhookRequest = { method: 'GET'; query: string } | { method: 'POST'
 export type WebhookResponse = { status: 200 | 400 | 403 | 413 | 503; body?: string };
 export type WebhookResult = WebhookResponse & { messages?: WebhookMessage[]; receipts?: WebhookReceipt[] };
 
+export type SendContent = { peer: Peer; text: string } | { peer: Peer; attachment: ChannelAttachment };
+
 export interface ChannelAdapter {
+  /** Records that the host admitted exactly this receiver and content; a channel that asks for it sends once per grant. */
+  admit?(input: SendContent): object;
   inspect(input: { credential: string; signal: AbortSignal }): Promise<Account>;
   poll?(input: { credential: string; cursor?: number; signal: AbortSignal }): Promise<readonly Incoming[]>;
   stopPolling?(): void;
   webhook?(input: { credential: string; request: WebhookRequest; signal: AbortSignal }): Promise<WebhookResult>;
-  attach?(input: { credential: string; peer: Peer; attachment: ChannelAttachment; signal: AbortSignal }): Promise<Delivery>;
+  attach?(input: { credential: string; peer: Peer; attachment: ChannelAttachment; grant?: object; signal: AbortSignal }): Promise<Delivery>;
   send(input: {
-    credential: string; peer: Peer; text: string; requestReply: boolean; context?: string; signal: AbortSignal;
+    credential: string; peer: Peer; text: string; requestReply: boolean; context?: string; grant?: object; signal: AbortSignal;
   }): Promise<Delivery>;
 }
 

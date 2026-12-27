@@ -1,7 +1,8 @@
+import { operationError } from '@difm/contracts';
 import { useState, type FormEvent } from 'react';
 import type { ChartNotes } from '@difm/contracts';
 import type { PlaygroundUi } from './ports.ts';
-import { describeError, viewFailureCopy } from '../../core/errors.ts';
+import { viewFailureCopy } from '../../core/errors.ts';
 
 const text = (data: FormData, name: string) => String(data.get(name) ?? '').trim();
 
@@ -22,7 +23,7 @@ export function ChartNotesDialog({ ui, title, initial, submitLabel, submit, clos
     try {
       await submit({ name: text(data, 'name'), description: text(data, 'description') || undefined, notes: text(data, 'notes') || undefined });
       close();
-    } catch (error) { setFailed(describeError(error, viewFailureCopy.chartSave)); setBusy(false); }
+    } catch (error) { setFailed(operationError({ error, fallback: viewFailureCopy.chartSave })); setBusy(false); }
   }
   return <WorkspaceDialog title={title} size="small" onClose={close}>
     <DialogForm onSubmit={(event) => void save(event)} actions={<>

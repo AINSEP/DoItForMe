@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
@@ -86,6 +86,72 @@ function oldTable(db: DatabaseSync) {
 const marker = (db: DatabaseSync) => db.prepare('SELECT * FROM difm_calendar_carry').all().map((row) => ({ ...row }));
 const closed = (error: unknown) => error instanceof Error && error.name === 'CalendarCarryError'
   && /could not be carried over\. Nothing was lost\./u.test(error.message);
+
+/** A database holding what the earlier app's own commands saved: edits, all-day events and Trash. */
+function earlierDatabase(test: TestContext) {
+  const folder = mkdtempSync(path.join(tmpdir(), 'difm-carry-'));
+  const file = path.join(folder, 'app.db');
+  const db = new DatabaseSync(file);
+  test.after(() => { db.close(); rmSync(folder, { recursive: true, force: true }); });
+  db.exec(readFileSync(path.join(import.meta.dirname, 'fixtures/calendar-before-jini.sql'), 'utf8'));
+  return { db, file };
+}
+
+it('carries events saved by the earlier app, keeps them over a second start and keeps its Trash and links', async (test) => {
+  const database = earlierDatabase(test);
+  const { db } = database;
+  const before = oldTable(db);
+  const old = db.prepare('SELECT * FROM difm_calendar_events ORDER BY id').all().map((row) => ({ ...row }));
+  assert.equal(old.length, 10);
+  const linked = db.prepare("SELECT id, slug FROM route_record_slugs WHERE family = 'event' ORDER BY id").all();
+  const expected = old.map((row) => ({
+    id: row['id'], title: row['title'], start: row['start'], end: row['end'], all_day: row['all_day'],
+    // All-day events keep no zone, and Jini takes no offset as a zone name.
+    time_zone: row['all_day'] || row['time_zone'] === '+02:00' ? null : row['time_zone'],
+    location: row['location'] || null, notes: row['notes'] || null, etag: row['updated'],
+    updated_at: new Date(Number(row['updated'])).toISOString(), deleted: Boolean(row['deleted']),
+  }));
+  const carried = () => newRows(db).map(({ workspace_id: _, recurrence, exceptions, created_at: __, deleted_at, ...row }) => {
+    assert.deepEqual([recurrence, exceptions], [null, null]);
+    return { ...row, deleted: deleted_at !== null };
+  });
+
+  const first = await open(database);
+  assert.equal('carryOver' in await first.read(), false);
+  assert.deepEqual(carried(), expected);
+  const [rows, written] = [newRows(db), marker(db)];
+
+  const app = await open(database);
+  assert.deepEqual([newRows(db), marker(db)], [rows, written]);
+  const data = await app.read();
+  assert.equal('carryOver' in data, false);
+  assert.deepEqual(data.entries.map((entry) => entry.title).sort(),
+    old.filter((row) => !row['deleted']).map((row) => row['title']).sort());
+  const links = openRouteSlugStore(db, appSlugSources.filter((source) => source.family === 'event'));
+  for (const { id, slug } of linked) assert.equal(links.lookup('event', String(slug))?.id, id);
+  assert.equal(oldTable(db), before);
+
+  // The Trash entries the earlier app made still work.
+  const trashed = (title: string) => app.trash.idFor('calendarEvent', String(old.find((row) => row['title'] === title)!['id']))!;
+  const [timed, allDay] = [trashed('In the Trash'), trashed('All-day in the Trash')];
+  assert.deepEqual(app.trash.restore([timed]).completed, [timed]);
+  assert.deepEqual(app.trash.purge([allDay]).completed, [allDay]);
+  const titles = (await app.read()).entries.map((entry) => entry.title);
+  assert.ok(titles.includes('In the Trash'));
+  assert.equal(newRows(db).length, 9);
+  assert.equal(oldTable(db), before);
+});
+
+it('undoes an edit exactly, also on an event saved without a time zone, location or notes', async (test) => {
+  const database = await oldDatabase(test, [{ id: 'bare', timeZone: null }]);
+  const app = await open(database);
+  const before = app.calendar.findEvent('bare')!;
+  await app.invoke('update', { eventId: 'bare', etag: before.etag, location: 'Room 4', notes: 'N' }, { turn: 'edit' });
+  await app.registry.undo({ ...userCall(), turn: 'undo' });
+  const { etag: _, ...undone } = app.calendar.findEvent('bare')!;
+  const { etag: __, ...original } = before;
+  assert.deepEqual(undone, original);
+});
 
 it('copies timed and all-day events with their ids, revisions and times', async (test) => {
   const long = { title: 'é'.repeat(160), location: '場'.repeat(1024), notes: '📝'.repeat(4096) };

@@ -6,6 +6,6 @@ Bundled plugins can declare read-only chat tools or host-service methods. The ho
 
 ## Speech-to-text providers
 
-A bundled agent plugin can contribute `extensions.difm.speechToText` with `server`, `tool`, `origin`, `credentialTarget`, and `maxBytes`. Declare the server as a local stdio entry in `mcp.json` and the target as an API-key credential card. The tool is reserved for the host.
+A bundled agent plugin can contribute `extensions.difm.speechToText` with `adapter`, `origin`, `credentialTarget`, and `maxBytes`. Declare the target as an API-key credential card. `adapter` names a transcription provider the host takes from `@jini-ai/voice`; `deepgram` is the one wired today.
 
-After a per-file approval, the desktop host passes the selected Library blob's absolute `file` path and its `name`, `mime`, and byte `size` to the provider. The process receives only the scoped API key in `DIFM_PLUGIN_API_KEY`. The provider returns MCP structured content `{ segments: [{ startMs, endMs, text }] }` with integer offsets in milliseconds. Use an empty array for silence and a safe tool error for failures. The host validates and saves segments as WebVTT. Keep provider endpoints, format requirements, and API behavior in the plugin.
+After a per-file approval, the desktop host reads the selected Library blob and gives its bytes, MIME type and the scoped API key to the provider. The provider returns `{ segments: [{ startMs, endMs, text }] }` with integer offsets in milliseconds, and an empty array for silence. The host validates and saves segments as WebVTT.

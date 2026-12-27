@@ -1,4 +1,5 @@
 import { assertMcpCatalogBudget, assertMcpCatalogBytes, uniqueMcpCatalogTools } from '@difm/contracts';
+import type { AskChatApproval } from '@difm/contracts';
 import { confirmThroughChat } from './service.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -106,3 +107,29 @@ test('browser discovery reports a catalog beyond its serialized budget', async (
     code: 'MCP_CATALOG_BUDGET', message: 'MCP catalog exceeds 10485760 serialized bytes.',
   });
 });
+
+/** One browser click that needs a card, with what the assistant is told and what the run records. */
+async function reviewedClick(answer: (input: { proposal: Parameters<AskChatApproval>[0]; run: AbortController; browser: (id: string) => void }) => boolean) {
+  const run = new AbortController();
+  let browser = 'first';
+  let decision: string | undefined;
+  const confirm = confirmThroughChat(async (proposal) => answer({ proposal, run, browser: (id) => { browser = id; } }),
+    () => browser, () => true);
+  const result = await confirm({ context: { signal: run.signal,
+    onApprovalStateChange: (state: { pending: boolean; decision?: string }) => { if (!state.pending) decision = state.decision; } },
+    request: { remoteName: 'browser_click', arguments: { tabId: 7 } } } as never);
+  return { result, decision };
+}
+
+const clickCases: { name: string; answer: Parameters<typeof reviewedClick>[0]; reason: string; decision: string }[] = [
+  { name: 'declined', answer: ({ proposal }) => { proposal.refused?.('declined'); return false; }, reason: 'declined', decision: 'declined' },
+  { name: 'expired', answer: ({ proposal }) => { proposal.refused?.('expired'); return false; }, reason: 'expired', decision: 'expired' },
+  { name: 'approved after the run stopped', answer: ({ run }) => { run.abort(); return true; }, reason: 'stopped', decision: 'abandoned' },
+  { name: 'left unanswered when the run stopped', answer: ({ run }) => { run.abort(); return false; }, reason: 'stopped', decision: 'abandoned' },
+  { name: 'approved after the browser changed', answer: ({ browser }) => { browser('second'); return true; }, reason: 'browser-changed', decision: 'abandoned' },
+];
+for (const { name, answer, reason, decision } of clickCases) {
+  test('an AINSEP action ' + name + ' does not run and says why', async () => {
+    assert.deepEqual(await reviewedClick(answer), { result: { confirmed: false, result: { cancelled: true, reason } }, decision });
+  });
+}

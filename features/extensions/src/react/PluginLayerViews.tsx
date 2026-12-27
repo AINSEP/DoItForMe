@@ -1,30 +1,40 @@
+import { operationError } from '@difm/contracts';
 import type { PackageActions } from './ui-actions.ts';
 import type { ExtensionUi } from './ui.ts';
 import { useEffect, useState } from 'react';
 import type { InstalledPackage, PluginLayers, PluginOverlay } from '@difm/contracts';
-import { packageError } from './PackageInstall.tsx';
 
 type Ports = { bridge: PackageActions; plugin: InstalledPackage };
 type Change = (input: { operation: () => Promise<void> }) => void;
 
 export function usePluginLayers({ bridge, plugin }: Ports) {
   const [layers, setLayers] = useState<PluginLayers>();
+  const [noteDraft, setNoteDraft] = useState<string>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const load = () => bridge.runLayers({ id: plugin.id });
   useEffect(() => {
     let active = true;
     void load().then((value) => { if (active) setLayers(value); }).catch((error: unknown) => {
-      if (active) setError(packageError({ error }));
+      if (active) setError(operationError({ error, fallback: 'The package operation could not finish.' }));
     });
     return () => { active = false; };
   }, [bridge, plugin.id, plugin.version]);
   const change: Change = ({ operation }) => {
     setBusy(true);
     setError('');
-    void operation().then(load).then(setLayers).catch((error: unknown) => setError(packageError({ error }))).finally(() => setBusy(false));
+    void operation().then(load).then(setLayers).catch((error: unknown) => setError(operationError({ error, fallback: 'The package operation could not finish.' }))).finally(() => setBusy(false));
   };
-  return { layers, busy, error, change };
+  const saveNote = () => {
+    if (noteDraft === undefined) return;
+    change({ operation: async () => {
+      await bridge.runSaveNotes({ id: plugin.id, content: noteDraft });
+      setNoteDraft((current) => current === noteDraft ? undefined : current);
+    } });
+  };
+  const note = { value: noteDraft ?? layers?.notes ?? '', dirty: noteDraft !== undefined && noteDraft !== layers?.notes,
+    edit: setNoteDraft, save: saveNote };
+  return { layers, busy, error, change, note };
 }
 
 function LayerStatus({ ui, error, layers }: Pick<ReturnType<typeof usePluginLayers>, 'error' | 'layers'> & { ui: ExtensionUi }) {
@@ -58,7 +68,7 @@ function OverlayEditor({ ui, bridge, plugin, file, overlay, change, busy }: Port
     if (overlay?.upstream === null) return;
     let active = true;
     void bridge.runFile({ id: plugin.id, file }).then((value) => { if (active) setUpstream(value); })
-      .catch((error: unknown) => { if (active) setError(packageError({ error })); });
+      .catch((error: unknown) => { if (active) setError(operationError({ error, fallback: 'The package operation could not finish.' })); });
     return () => { active = false; };
   }, [bridge, file, overlay?.upstream, plugin.id]);
   const value = content ?? overlay?.content ?? upstream ?? '';
@@ -119,18 +129,15 @@ export function PluginImprovements({ ui, bridge, plugin, layers, error, change, 
   </div>;
 }
 
-export function PluginNotes({ ui, bridge, plugin, layers, error, change, busy }: LayerProps & { ui: ExtensionUi }) {
+export function PluginNotes({ ui, layers, error, busy, note }: LayerProps & { ui: ExtensionUi }) {
   const { useT } = ui;
   const t = useT();
-  const [content, setContent] = useState<string>();
-  const value = content ?? layers?.notes ?? '';
   return <div className="difm-plugin-layer">
     <LayerStatus ui={ui} error={error} layers={layers} />
     {layers && <>
-      <label>{t('Plugin notes')}<textarea rows={12} maxLength={16000} value={value} onChange={(event) => setContent(event.target.value)} /></label>
+      <label>{t('Plugin notes')}<textarea rows={12} maxLength={16000} value={note.value} onChange={(event) => note.edit(event.target.value)} /></label>
       <div className="difm-page-actions difm-plugin-layer-actions">
-        <button type="button" className="difm-button is-primary" disabled={busy || value === layers.notes}
-          onClick={() => change({ operation: async () => { await bridge.runSaveNotes({ id: plugin.id, content: value }); setContent(undefined); } })}>{t('Save notes')}</button>
+        <button type="button" className="difm-button is-primary" disabled={busy || !note.dirty} onClick={note.save}>{t('Save notes')}</button>
       </div>
     </>}
   </div>;
@@ -147,7 +154,7 @@ export function PluginData({ ui, bridge, plugin, layers, error, change, busy, on
   const pending = busy || removing;
   const remove = () => {
     setRemoving(true);
-    void bridge.runRemove({ id: plugin.id }).then(onRemoved).catch((error: unknown) => setRemoveError(packageError({ error })))
+    void bridge.runRemove({ id: plugin.id }).then(onRemoved).catch((error: unknown) => setRemoveError(operationError({ error, fallback: 'The package operation could not finish.' })))
       .finally(() => setRemoving(false));
   };
   return <div className="difm-plugin-layer">

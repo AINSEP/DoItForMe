@@ -3,6 +3,7 @@ import type { FileEntry } from '@difm/contracts/files';
 import { splitFileName } from '../../core/file-name.js';
 import { catalogFileActionFailure } from '../../core/catalog.js';
 import type { FilesActions } from './use-files.js';
+import type { RenameHold, RenameDraft } from './held-renames.js';
 import './card-actions.css';
 
 type Translate = (key: string, values?: Record<string, string | number>) => string;
@@ -57,7 +58,7 @@ function useDialogWork({ close, t }: { close: () => void; t: Translate }) {
     setPending(true);
     setError('');
     try { await work(); close(); }
-    catch (cause) { setError(catalogFileActionFailure(cause, t('The action could not be completed.'))); }
+    catch (cause) { setError(t(catalogFileActionFailure(cause, 'The action could not be completed.'))); }
     finally { setPending(false); }
   };
   return { pending, error, run };
@@ -88,64 +89,43 @@ function TrashDialog({ file, actions, Dialog, close, t, useDialogWorkHook = useD
   </Dialog>;
 }
 
-/** A rename in progress. A list that unmounts its rows holds this above them, one for each file. */
-export type RenameDraft = { name?: string; invalid?: boolean; pending?: boolean; error?: string };
-export type RenameHold = { draft: RenameDraft; change: (next: RenameDraft) => void };
-
-function useOwnRename(): RenameHold {
-  const [draft, setDraft] = useState<RenameDraft>({});
-  return { draft, change: (next) => setDraft((old) => ({ ...old, ...next })) };
-}
-
-export function useHeldRenames() {
-  const [drafts, setDrafts] = useState<Record<string, RenameDraft>>({});
-  const hold = (key: string): RenameHold => ({
-    draft: drafts[key] ?? {},
-    change: (next) => setDrafts((all) => ({ ...all, [key]: { ...all[key], ...next } })),
-  });
-  // A new rename starts from the stored name. A save that is still running keeps its own.
-  const reset = () => setDrafts((all) => Object.fromEntries(Object.entries(all).filter(([, draft]) => draft.pending)));
-  return { hold, reset };
-}
-
-async function saveRename({ change, work, close, t }: { change: RenameHold['change']; work: () => Promise<void>; close: () => void; t: Translate }) {
+async function saveRename({ hold: { change, drop }, work, close }: { hold: RenameHold; work: () => Promise<void>; close: () => void }) {
   change({ pending: true, error: '' });
-  try { await work(); close(); }
-  catch (cause) { change({ error: catalogFileActionFailure(cause, t('The action could not be completed.')) }); }
-  finally { change({ pending: false }); }
+  try { await work(); drop(); close(); }
+  catch (cause) { change({ pending: false, error: catalogFileActionFailure(cause, 'The action could not be completed.') }); }
 }
 
 /** What the form shows for a draft: the stored name until something is typed. */
 function shownRename({ name, invalid, pending = false, error }: RenameDraft, stored: string, t: Translate) {
-  return { name: name ?? stored, pending, invalid: invalid || undefined, error: invalid ? t('A name is required.') : error };
+  return { name: name ?? stored, pending, invalid: invalid || undefined, error: invalid ? t('A name is required.') : error && t(error) };
 }
 
-export function InlineCardRename({ file, rename, close, t, IconButton, hold, useOwnRenameHook = useOwnRename }: {
-  file: CardFile; rename: CardFileActions['rename']; close: () => void; t: Translate; IconButton: IconButtonPort;
-  hold?: RenameHold; useOwnRenameHook?: typeof useOwnRename;
+export function InlineCardRename({ file, rename, close, t, IconButton, hold }: {
+  file: CardFile; rename: CardFileActions['rename']; close: () => void; t: Translate; IconButton: IconButtonPort; hold: RenameHold;
 }) {
   const parts = file.keepExtension ? splitFileName(file.name) : { base: file.name, extension: '' };
-  const own = useOwnRenameHook();
-  const { draft, change } = hold ?? own;
+  const { draft, change } = hold;
   const { name, pending, invalid, error } = shownRename(draft, parts.base, t);
   const hint = useId();
+  // A new rename starts from the stored name. Typed text stays until it is saved or cancelled, also while another item is open.
+  const cancel = () => { hold.drop(); close(); };
   const save = () => {
     const next = name.trim();
     if (!next) { change({ invalid: true }); return; }
-    if (next + parts.extension === file.name || next === file.name) { close(); return; }
-    if (!pending) void saveRename({ change, work: () => rename(file, next), close, t });
+    if (next + parts.extension === file.name || next === file.name) { cancel(); return; }
+    if (!pending) void saveRename({ hold, work: () => rename(file, next), close });
   };
   return <form className="difm-card-details-name" noValidate onSubmit={(event) => { event.preventDefault(); save(); }}
     onKeyDown={(event) => {
       event.stopPropagation();
-      if (event.key === 'Escape' && !pending) close();
+      if (event.key === 'Escape' && !pending) cancel();
     }}>
     <input data-virtual-focus value={name} maxLength={200} autoFocus aria-label={t('Name')} aria-invalid={invalid}
       aria-describedby={error ? hint : undefined} readOnly={pending}
       onChange={(event) => change({ name: event.target.value, ...(event.target.value.trim() ? { invalid: false } : {}) })} />
     {parts.extension && <span className="difm-card-details-extension" title={t('The extension stays the same')}>{parts.extension}</span>}
     <IconButton icon="check-line" label={t('Save')} disabled={pending} onClick={save} />
-    <IconButton icon="close-line" label={t('Cancel')} disabled={pending} onClick={close} />
+    <IconButton icon="close-line" label={t('Cancel')} disabled={pending} onClick={cancel} />
     {error && <p id={hint} role="alert" className="difm-card-details-error">{error}</p>}
   </form>;
 }

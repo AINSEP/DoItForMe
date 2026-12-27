@@ -8,7 +8,8 @@ import type { ViewRecords } from '../../core/ports.ts';
 import { publicViewLink, viewAction } from '@difm/contracts';
 import { viewRequest, type ViewRequest } from '@difm/contracts';
 import type { PluginRuntimeRequest } from '@difm/contracts';
-import { simulation, type bindPageEffects } from '../../adapters/views/effects.ts';
+import { type bindPageEffects } from '../../adapters/views/effects.ts';
+import { simulation } from '../../core/effects.ts';
 import type { bindPluginPageRuntime } from '../../adapters/views/plugin-page-runtime.ts';
 import { defineCommand, jsonOutput, type Caller, type CommandRegistry } from '@difm/commands';
 import { viewKey } from '@difm/contracts';
@@ -22,7 +23,8 @@ import type { bindViewResolution } from '../../adapters/views/resolve.ts';
 import type { ContributionCatalog } from '../../adapters/views/contribution-catalog.ts';
 import type { TemplateService } from '../../adapters/views/templates.ts';
 import type { bindWidgets } from '../../adapters/views/widgets.ts';
-import { updateLiteralSlot, type ViewStore } from '../../adapters/views/store.ts';
+import { type ViewStore } from '../../adapters/views/store.ts';
+import { updateLiteralSlot } from '../../core/views/literal-slot.ts';
 
 const command = defineCommand<Caller>();
 

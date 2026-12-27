@@ -1,4 +1,3 @@
-/// <reference path="./jini-calendar.d.mts" />
 import type { DatabaseSync } from 'node:sqlite';
 import { createSqliteCalendarCore, createSqliteCalendarStore } from '@jini-ai/agent-plugins/calendar/lib/sqlite-store.mjs';
 import type { CalendarEvent, CalendarEventInput, CalendarEventPatch } from '@jini-ai/agent-plugins/calendar/lib/types.d.ts';

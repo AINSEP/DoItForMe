@@ -21,8 +21,9 @@
 .difm-viewer-sheet-summary > strong { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; }
 .difm-viewer-sheet-body:not([hidden]) { display: flex; flex: 1; flex-direction: column; min-height: 0; }
 .difm-viewer-sheet-summary > .jini-ui-tab-bar { flex: 1; min-width: 0; overflow-x: auto; flex-wrap: nowrap; margin: 0; border: 0; }
-.difm-viewer-sheet-body > .jini-ui-tab-bar { overflow-x: auto; flex: none; flex-wrap: nowrap; margin: 0; }
-.difm-viewer-sheet-body > .jini-ui-tab-bar > * { white-space: nowrap; }
+/* The open sheet is narrow beside the document, so its tabs take a second line and none is cut off. */
+.difm-viewer-sheet-body > .jini-ui-tab-bar { flex: none; flex-wrap: wrap; gap: 0 var(--space-0-5, 2px); margin: 0; }
+.difm-viewer-sheet-body > .jini-ui-tab-bar > * { padding-inline: var(--space-2); white-space: nowrap; }
 .difm-viewer-sheet-tab { flex: 1; min-height: 0; overflow: auto; padding: var(--space-3); }
 
 .difm-viewer-sheet-layout[data-overlay='true'] {

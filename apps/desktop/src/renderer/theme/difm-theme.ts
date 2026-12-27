@@ -13,11 +13,11 @@ export const difmAdminTheme: AdminTheme = {
   name: 'difm',
   fonts: { body: 'var(--font-sans)', heading: 'var(--font-sans)', mono: 'var(--font-mono)' },
   light: {
-    primary: '#ffc629', primaryInk: '#0e0e11', bg: '#ffffff', surface: '#f6f6f8', text: '#0e0e11',
+    primary: '#ffc629', primaryInk: '#ffffff', bg: '#ffffff', surface: '#f6f6f8', text: '#0e0e11',
     muted: '#5b5b66', border: '#e3e3e8', danger: '#b3261e', success: '#1b6b4e', warning: '#8a5a00',
   },
   dark: {
-    primary: '#ffc629', primaryInk: '#0e0e11', bg: '#0a0a0c', surface: '#18181c', text: '#ededf0',
+    primary: '#ffc629', primaryInk: '#ffffff', bg: '#0a0a0c', surface: '#18181c', text: '#ededf0',
     muted: '#9b9ba5', border: '#212126', danger: '#f4857e', success: '#8fd8b8', warning: '#e8bf68',
   },
   radius: '12px',

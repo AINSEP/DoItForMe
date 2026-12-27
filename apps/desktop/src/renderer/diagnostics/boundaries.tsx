@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { KitErrorBoundary, useT } from '@jini-ai/ui';
+import { isStaleChunkError } from '@jini-ai/core/stale-chunk';
 import { type RenderCrash, screenId, renderRecoveryEvent } from '../../contracts/diagnostics.ts';
 import { IconButton } from '../shared/IconButton.tsx';
 
@@ -22,6 +23,15 @@ export function screenForRoute(route: string): Screen {
   if (route.startsWith('tasks-')) return 'tasks';
   if (route.startsWith('view-') || route.startsWith('plugin-')) return 'views';
   return 'workspace';
+}
+
+/** Only the kind of fault leaves the screen. A failed screen file also reads as a TypeError, so test it first. */
+function crashCause(error: unknown): NonNullable<RenderCrash['cause']> {
+  if (isStaleChunkError(error)) return 'ScreenFileNotLoaded';
+  if (error instanceof TypeError) return 'TypeError';
+  if (error instanceof RangeError) return 'RangeError';
+  if (error instanceof ReferenceError) return 'ReferenceError';
+  return error instanceof SyntaxError ? 'SyntaxError' : 'other';
 }
 
 function catalogClipboardRecovery(error: unknown, t: ReturnType<typeof useT>) {
@@ -57,9 +67,10 @@ function RecoveryView({ screen, id, reload, notRecorded, useT: useTranslate = us
   </section>;
 }
 
-type FailedRecoveryProps = Pick<RecoveryProps, 'screen' | 'port' | 'hidden'> & { recover: () => void };
+type FailedRecoveryProps = Pick<RecoveryProps, 'screen' | 'port' | 'hidden'> &
+  { recover: () => void; cause: RefObject<RenderCrash['cause']> };
 
-function FailedRecovery({ screen, port, hidden, recover }: FailedRecoveryProps) {
+function FailedRecovery({ screen, port, hidden, recover, cause }: FailedRecoveryProps) {
   const [id] = useState(newErrorId);
   const [report, setReport] = useState<'bridge' | 'unknown'>();
   const recorded = useRef(false);
@@ -68,12 +79,12 @@ function FailedRecovery({ screen, port, hidden, recover }: FailedRecoveryProps) 
     if (recorded.current) return;
     recorded.current = true;
     try {
-      void port.track({ id, screen, code: 'RENDER_CRASH' }).catch(reportUnavailable);
+      void port.track({ id, screen, code: 'RENDER_CRASH', cause: cause.current }).catch(reportUnavailable);
     } catch (error) {
       // Track accepts only the closed event payload. Even a synchronously broken port leaves the UI usable.
       reportUnavailable(error);
     }
-  }, [id, port, screen]);
+  }, [id, port, screen, cause]);
   useEffect(() => {
     if (screen === 'shell') return;
     window.addEventListener(renderRecoveryEvent, recover);
@@ -91,6 +102,8 @@ function FailedRecovery({ screen, port, hidden, recover }: FailedRecoveryProps) 
 
 function RecoveryBoundary({ resetKey, children, ...screen }: RecoveryProps) {
   const retried = useRef<{ key: unknown } | undefined>(undefined);
+  // The kit hands the error only to this observer, which runs before the recovery view's effects.
+  const cause = useRef<RenderCrash['cause']>(undefined);
   const recover = (reset: () => void) => {
     // A rejected lazy module can stay cached. If remounting fails too, retry in a fresh renderer.
     if (screen.screen === 'shell' || (retried.current && Object.is(retried.current.key, resetKey))) {
@@ -100,8 +113,8 @@ function RecoveryBoundary({ resetKey, children, ...screen }: RecoveryProps) {
     retried.current = { key: resetKey };
     reset();
   };
-  return <KitErrorBoundary resetKey={resetKey} fallback={(_reference, reset) => (
-    <FailedRecovery {...screen} recover={() => recover(reset)} />
+  return <KitErrorBoundary resetKey={resetKey} onError={(error) => { cause.current = crashCause(error); }} fallback={(_reference, reset) => (
+    <FailedRecovery {...screen} cause={cause} recover={() => recover(reset)} />
   )}>{children}</KitErrorBoundary>;
 }
 

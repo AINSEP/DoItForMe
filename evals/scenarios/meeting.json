@@ -14,7 +14,8 @@
       ],
       "budget": { "claude": 180, "codex": 450 },
       "checks": [
-        { "type": "sql", "query": "SELECT DISTINCT command FROM command_operations WHERE at >= :since_ms AND state = 'applied' AND actor = 'agent' AND command IN ('recording.start', 'recording.status', 'recording.stop', 'recording.discard')", "min": 4, "max": 4 },
+        { "type": "sql", "query": "SELECT DISTINCT command FROM command_operations WHERE at >= :since_ms AND state = 'applied' AND actor = 'agent' AND command IN ('recording.start', 'recording.stop', 'recording.discard')", "min": 3, "max": 3 },
+        { "type": "sql", "query": "SELECT DISTINCT tool FROM tool_attempts WHERE at >= :since_iso AND source = 'command' AND outcome = 'completed' AND tool = 'recording.status'", "min": 1, "max": 1 },
         { "type": "sql", "query": "SELECT l.id FROM library_items l JOIN trash_items t ON t.record_id = l.id AND t.collection = 'library' WHERE l.source = 'meeting-recording' AND l.shared = 0 AND l.mime LIKE 'audio/%' AND l.size > 0 AND l.created >= :since_iso", "min": 1, "max": 1 },
         { "type": "sql", "query": "SELECT id FROM library_items WHERE source = 'transcription' AND created >= :since_iso", "max": 0 },
         { "type": "approvals", "min": 2, "max": 2 }

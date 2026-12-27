@@ -1,4 +1,3 @@
-/// <reference path="./jini-calendar.d.mts" />
 import type { DatabaseSync } from 'node:sqlite';
 import type { CalendarImportEvent, CalendarImportResult } from '@jini-ai/agent-plugins/calendar/lib/types.d.ts';
 import type { CalendarCarryOver } from '@difm/contracts/calendar';
@@ -30,7 +29,7 @@ function imported(row: OldRow): CalendarImportEvent | undefined {
   const updatedAt = new Date(at).toISOString();
   return {
     id: row.id, etag: row.updated, updatedAt, title: row.title, start: row.start, end: row.end, allDay: Boolean(row.all_day),
-    ...(row.time_zone ? { timeZone: row.time_zone } : {}), ...(row.location ? { location: row.location } : {}),
+    ...(row.time_zone && !row.all_day ? { timeZone: row.time_zone } : {}), ...(row.location ? { location: row.location } : {}),
     ...(row.notes ? { notes: row.notes } : {}), ...(row.deleted ? { deletedAt: updatedAt } : {}),
   };
 }
@@ -39,6 +38,18 @@ function imported(row: OldRow): CalendarImportEvent | undefined {
 function oldState(db: DatabaseSync) {
   return db.prepare('SELECT count(*) AS total, CAST(max(updated) AS TEXT) AS newest FROM difm_calendar_events')
     .get() as { total: number; newest: string | null };
+}
+
+/**
+ * A timed event is saved as an instant, so a zone name Jini does not accept (the old app took offsets such as
+ * +02:00) is left behind rather than the whole event. The older table keeps it.
+ */
+async function importAll(importEvents: Ports['importEvents'], events: readonly CalendarImportEvent[]) {
+  const pass = async (batch: readonly CalendarImportEvent[]) => (await importEvents({ events: batch }))
+    .reasons.map(({ index, code }) => ({ event: batch[index]!, code }));
+  const first = await pass(events);
+  const unzoned = first.filter(({ code }) => code === 'INVALID_TIME_ZONE').map(({ event: { timeZone: _, ...event } }) => event);
+  return [...first.filter(({ code }) => code !== 'INVALID_TIME_ZONE'), ...await pass(unzoned)];
 }
 
 async function copy({ db, importEvents }: Ports): Promise<Refused[]> {
@@ -53,8 +64,9 @@ async function copy({ db, importEvents }: Ports): Promise<Refused[]> {
     if (event) events.push(event);
     else refused.push({ title: row.title, reason: 'Its last change date is not valid.' });
   }
-  const result = await importEvents({ events });
-  for (const { index, code } of result.reasons) refused.push({ title: events[index]!.title, reason: reasons[code] ?? badDetails });
+  for (const { event, code } of await importAll(importEvents, events)) {
+    refused.push({ title: event.title, reason: reasons[code] ?? badDetails });
+  }
   db.prepare(`INSERT INTO difm_calendar_carry (workspace_id, finished_at, old_rows, newest_updated, refused, refused_events)
     VALUES (?, ?, ?, ?, ?, ?)`).run(workspaceId, new Date().toISOString(), state.total, state.newest,
     refused.length, JSON.stringify(refused));

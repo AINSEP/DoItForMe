@@ -4,7 +4,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { z } from 'zod';
 import { defaultBrowserAccess, inboxStatuses, todoTypeId, type BrowserAccess, type Task, type TaskDetail, type TaskQuery, type TaskStep, type TaskType, type taskCreateInput,
   type taskUpdateInput } from '@difm/contracts';
-import { dependenciesOnly } from './dependency-edits.ts';
+import { dependenciesOnly } from '../../core/dependency-edits.ts';
 import type { TaskStatusChanged } from './dependency-activity.ts';
 import type { createTaskDependencies } from './dependencies.ts';
 import type { Actor } from './activity.ts';

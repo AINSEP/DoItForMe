@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { EventType, type RunAgentInput } from '@ag-ui/core';
 import { confirmationInterrupt, createAgUiResumeRegistry } from '@jini-ai/chat/server/ag-ui/resume';
 import { approvalEventName, approvalLifetimeMs, type ChatApproval } from '@difm/contracts';
+import { approvalWaiting } from './approval-waiting.ts';
 import type { ChatAgUiTurn as Turn } from './chat-ag-ui-turn.ts';
 type ChatAgUiTurn = Pick<Turn, 'emit' | 'follow' | 'closeMessage' | 'beginSegment' | 'segmentId' | 'owner' | 'threadId' | 'runId' | 'terminal' | 'lifetime'>;
 
@@ -31,7 +32,7 @@ export function createChatAgUiApprovals() {
     const { turn, title, message, detail } = action;
     const signal = AbortSignal.any([action.signal, turn.lifetime]);
     if (signal.aborted || turn.terminal) return Promise.resolve(false);
-    return new Promise<boolean>((resolve) => {
+    return new Promise<boolean>((resolve, reject) => {
       const interruptId = randomUUID();
       const expiresAtMs = Date.now() + approvalLifetimeMs;
       const retryId = randomUUID();
@@ -59,7 +60,7 @@ export function createChatAgUiApprovals() {
         }
       };
       if (!registry.park({ ...address, interruptId, expiresAtMs, state: { turn, finish, expire, refused: action.refused } })) {
-        finish(false);
+        reject(approvalWaiting());
         return;
       }
       signal.addEventListener('abort', abort, { once: true });

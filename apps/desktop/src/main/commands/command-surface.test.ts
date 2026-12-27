@@ -24,7 +24,7 @@ function harness(run?: ReturnType<typeof createDispatcher>, toolProfile: NonNull
       return approved;
     },
   });
-  registerActivityHistory({ registry, list: () => assert.fail('Unexpected renderer history read.'),
+  registerActivityHistory({ now: () => 0, registry, list: () => assert.fail('Unexpected renderer history read.'),
     listForChat: async () => ({ rows: [] }), redactTool: (id) => id });
   registry.register(command({
     id: 'sample.batch', description: 'Return a mixed batch.', risk: 'read',

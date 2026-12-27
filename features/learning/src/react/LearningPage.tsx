@@ -3,6 +3,7 @@ import type { LearningTab, LearningView } from './use-learning-view.js';
 import { LearningRows } from './LearningRows.js';
 import { LearningDetail } from './LearningDetail.js';
 import { CuratorRows } from './CuratorRows.js';
+import type { Unfold } from './UnfoldRow.js';
 import { tidyUpText } from '../core/learning-i18n.js';
 import './learning.css';
 
@@ -40,10 +41,15 @@ function Pager({ ui, view }: { ui: LearningUi; view: LearningView }) {
 
 function HistoryRows({ ui, view }: { ui: LearningUi; view: LearningView }) {
   const t = ui.useT();
+  const unfold: Unfold = {
+    openId: view.selectedId,
+    toggle: (id) => view.select(id === view.selectedId ? undefined : id),
+    detail: (event, close) => <LearningDetail ui={ui} event={event} view={view} onClose={close} />,
+  };
   if (!view.page) return <p role="status">{t('Loading…')}</p>;
-  if (view.tab === 'tidy-up') return <CuratorRows ui={ui} view={view} events={view.page.events} />;
+  if (view.tab === 'tidy-up') return <CuratorRows ui={ui} view={view} events={view.page.events} unfold={unfold} />;
   const emptyTitle = view.query ? 'Nothing matches' : view.tab === 'needs-review' ? 'Nothing needs your review' : 'Nothing learned yet';
-  return <LearningRows ui={ui} events={view.page.events} selectedId={view.selectedId} onSelect={view.select} emptyTitle={t(emptyTitle)} />;
+  return <LearningRows ui={ui} events={view.page.events} unfold={unfold} emptyTitle={t(emptyTitle)} />;
 }
 
 export default function LearningPage({ ui }: { ui: LearningUi }) {
@@ -58,10 +64,7 @@ export default function LearningPage({ ui }: { ui: LearningUi }) {
     {view.tab === 'needs-review' && <p className="difm-learning-meta">{t('Memory suggestions and skill changes that need your decision.')}
       {' '}<button type="button" className="difm-link" onClick={() => ui.openPage('memory')}>{t('Open Memory')}</button>
       {' · '}<button type="button" className="difm-link" onClick={() => ui.openPage('skills')}>{t('Open Skills')}</button></p>}
-    <div className="difm-learning-body">
-      <HistoryRows ui={ui} view={view} />
-      {view.selected && <LearningDetail key={view.selected.id} ui={ui} event={view.selected} view={view} onClose={() => view.select(undefined)} />}
-    </div>
+    <HistoryRows ui={ui} view={view} />
     <Pager ui={ui} view={view} />
     <Settings ui={ui} view={view} />
   </div>;

@@ -17,7 +17,7 @@ test('a failed read of the added connectors shows as a failure with Retry, and R
   const { Connectors } = await import('../react/Connectors.js');
   let reads = 0;
   const mcp = {
-    list: async () => { reads += 1; if (reads === 1) throw new Error('store unavailable'); return []; },
+    list: async () => { reads += 1; if (reads === 1) throw Object.assign(new Error('Store unavailable: Authorization: Bearer fixture-value-12345'), { code: 'DIFM_STORE' }); return []; },
     runSearch: async () => ({ listings: [], nextCursor: null, problems: [] }),
   };
   const ui = {
@@ -36,7 +36,8 @@ test('a failed read of the added connectors shows as a failure with Retry, and R
   await settle();
   const alert = container.querySelector('[role="alert"]');
   assert.match(alert?.textContent ?? '', /Could not load installed connectors/u);
-  assert.doesNotMatch(container.textContent ?? '', /No connectors added yet/u);
+  assert.match(alert?.textContent ?? '', /\[DIFM_STORE\] Store unavailable/u);
+  assert.doesNotMatch(container.textContent ?? '', /fixture-value-12345|No connectors added yet/u);
   const retry = [...alert!.querySelectorAll('button')].find((button) => button.textContent === 'Retry');
   assert.ok(retry);
   await act(async () => retry.click());

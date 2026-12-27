@@ -8,11 +8,13 @@ import {
   fileItemKey, filesHash, fileTags, filesViewInput,
   folderColors, folderName, openFileInput, itemKeyInput, itemPlacementInput, labelInput, searchInput, backInput, getFileInput, type FileEntry, type FileFolder, type FilesView,
 } from '@difm/contracts/files';
-import { uniqueFolderName } from '../adapters/files/folders.js';
-import { type bindContentReader, locateFiles, searchFolders } from '../adapters/files/search.js';
+import { uniqueFolderName } from '../core/file-folders.js';
+import { type bindContentReader } from '../adapters/files/search.js';
+import { locateFiles, searchFolders } from '../core/file-search.js';
 import { nativeOutput } from './native.js';
 import type { LibraryImport } from '@difm/contracts';
-import { folderPath, type FilesService } from '../adapters/files/service.js';
+import { type FilesService } from '../adapters/files/service.js';
+import { folderPath } from '../core/file-folders.js';
 
 const emptyInput = z.strictObject({});
 const id = z.uuid();
@@ -74,17 +76,29 @@ function compact(entry: FileEntry, folders: readonly FileFolder[]) {
 
 const listInput = z.strictObject({
   folderId: parent.optional().describe('Folder to list; null or omitted lists the top level.'),
-  path: z.string().trim().max(400).optional(), query: z.string().trim().max(240).optional(),
+  path: z.string().trim().max(400).optional().describe('Full folder path such as "Work/Receipts", or a folder name that only one folder has.'), query: z.string().trim().max(240).optional(),
   everywhere: z.boolean().optional().describe('Search all folders. Defaults to true when query is set and no folder is named.'),
   sort: z.enum(['name', 'added']).optional().describe('Use added for most recently filed first. The default is name.'),
   offset: z.number().int().min(0).max(100_000).optional(),
 });
 
+/** A full path always wins; a plain name works only while exactly one folder has it. */
+function findFolder(folders: readonly FileFolder[], value: string) {
+  const wanted = value.replace(/^\/+|\/+$/gu, '').toLowerCase();
+  const exact = folders.find((folder) => folderPath(folders, folder.id).toLowerCase() === wanted);
+  if (exact) return exact;
+  const named = folders.filter((folder) => folder.name.toLowerCase() === wanted);
+  if (named.length > 1) {
+    const paths = named.map((folder) => folderPath(folders, folder.id)).sort();
+    throw new CommandRefusal('INPUT', `Several folders have this name. Use a full path: ${paths.join(', ')}.`);
+  }
+  return named[0];
+}
+
 function resolveFolder(service: FilesService, input: { folderId?: string | null; path?: string }) {
   if (input.folderId) return service.folders.folder(input.folderId).id;
   if (!input.path) return null;
-  const folders = service.folders.list();
-  const found = folders.find((folder) => folderPath(folders, folder.id).toLowerCase() === input.path!.replace(/^\/+|\/+$/gu, '').toLowerCase());
+  const found = findFolder(service.folders.list(), input.path);
   if (!found) throw new CommandRefusal('INPUT', 'This folder is unavailable.');
   return found.id;
 }
@@ -92,8 +106,9 @@ function resolveFolder(service: FilesService, input: { folderId?: string | null;
 function listFiles(service: FilesService, input: z.output<typeof listInput>) {
   const { folders, items } = service.snapshot();
   const folderId = resolveFolder(service, input);
-  const everywhere = input.everywhere ?? false;
   const query = input.query?.toLowerCase();
+  // A search with no folder named has no narrower place to look, so it covers the whole catalog.
+  const everywhere = input.everywhere ?? Boolean(query && folderId === null);
   const inScope = (entry: FileEntry) => everywhere || (folderId !== null && entry.folderId === folderId);
   const matching = items.filter((entry) => inScope(entry) && (!query || entry.name.toLowerCase().includes(query)))
     .sort((a, b) => (input.sort === 'added' ? (b.placed ?? -1) - (a.placed ?? -1) : 0) || a.name.localeCompare(b.name));
@@ -145,7 +160,7 @@ function registerItemCommands<C extends Caller>({ registry, command, service, pr
   registry.register(command({ output: jsonOutput, id: 'files.snapshot', risk: 'read', uiOnly: true, description: 'Read the full Folders workspace snapshot of all folders and source items for the UI.\nUse when: the renderer needs every folder and item placement in one call.\nDon\'t use when: browsing or searching from chat — use files.list, files.search or files.locate instead (this command is uiOnly).\nArguments: takes an empty object `{}`.\nReturns: `{ folders, items }` with Folder counts and every FileEntry placement.\nSide effects: none (read-only).\nFails when: CommandRefusal(\'HUMAN_REQUIRED\') when called by an agent; CommandRefusal(\'INPUT\') on unexpected fields.\nKeywords: files snapshot, all folders, workspace files list. Example requests: "load all my folders and files"; "refresh the folders view".',
     input: emptyInput, apply: () => service.snapshot() }));
   registry.register(command({ output: jsonOutput, id: 'files.list', risk: 'read',
-    description: 'List folders and filed items at the Folders root, inside a specific folder, or across the whole catalog.\nUse when: browsing a folder by folderId or full path, listing recently added items (sort: "added"), or enumerating all items including loose items with everywhere: true.\nDon\'t use when: searching by partial folder name without full path or searching inside file text — use files.search or files.locate instead.\nArguments: optional folderId (UUID or null for root), exact slash path, substring query, everywhere boolean, sort ("name" default or "added"), and offset (page size 100).\nReturns: `{ folder, folders, items, total, nextOffset, unfiled }`; each item has key, name, kind, labels, folderId, folder, and optional size/modified/addedAt.\nSide effects: none (read-only).\nFails when: CommandRefusal(\'INPUT\') if folderId or path does not match an available folder or input validation fails.\nKeywords: list files, browse folder, recently added files. Example requests: "what files are in my Work/Receipts folder?"; "show my most recently filed items".',
+    description: 'List folders and filed items at the Folders root, inside a specific folder, or across the whole catalog.\nUse when: browsing a folder by folderId, full path or unique folder name, listing recently added items (sort: "added"), or enumerating all items including loose items with everywhere: true.\nDon\'t use when: searching by part of a folder name or searching inside file text — use files.search or files.locate instead.\nArguments: optional folderId (UUID or null for root), path (exact slash path, or the whole name of a folder when only one folder has it; a full path match wins), substring query, everywhere boolean, sort ("name" default or "added"), and offset (page size 100).\nReturns: `{ folder, folders, items, total, nextOffset, unfiled }`; each item has key, name, kind, labels, folderId, folder, and optional size/modified/addedAt.\nSide effects: none (read-only).\nFails when: CommandRefusal(\'INPUT\') if folderId or path does not match an available folder, a plain name matches several folders (the message lists their full paths), or input validation fails.\nKeywords: list files, browse folder, recently added files. Example requests: "what files are in my Work/Receipts folder?"; "show my most recently filed items".',
     input: listInput, apply: (input) => listFiles(service, input) }));
   registry.register(command({ output: jsonOutput, id: 'files.move', serialize: service.serialize, risk: 'local-reversible',
     description: 'Move one or more item references into a destination folder, or remove a placement.\nUse when: filing loose items or moving items from one folder to another (creating path folders if path is supplied).\nDon\'t use when: moving a folder itself (use files.folder.move), adding an extra folder reference while keeping all others (use files.item.add), or sorting many items into multiple folders in one approval (use files.organize).\nArguments: keys (1–500 item keys), plus folderId (UUID or null) or slash-separated path; optional fromFolderId (UUID to replace only that folder\'s reference, null to file loose items, or omit to replace all placements).\nReturns: `{ moved, folder }` with the count moved and destination folder path or null.\nSide effects: updates folder placements (and creates missing folders when path is passed); does not delete underlying items.\nFails when: CommandRefusal(\'INPUT\') if neither folderId nor path is supplied, any key/folder is invalid, or path has invalid segments; CommandRefusal(\'BUSY\') during undo.\nKeywords: move file, file into folder, change folder placement. Example requests: "move this invoice into Work/Receipts"; "file these loose PDFs into Taxes".',
@@ -403,7 +418,7 @@ function registerFileDetails<C extends Caller>({ registry, command, service, vie
     apply: async ({ target, label }) => ({ target, labels: await service.label(target, label, false) }) }));
   registry.register(command({ output: jsonOutput, id: 'files.view', risk: 'local-reversible', input: filesViewInput,
     localRiskFor: (input) => (Object.keys(input).length ? 'local-reversible' : 'read'),
-    description: 'Read or update Folders view settings, the open file tabs and the non-PDF Viewer bottom sheet.\nUse when: checking or changing the Folders sort column/direction, Library/Media picker panel, listing or closing open file tabs, or expanding/collapsing/resizing the non-PDF Viewer bottom sheet.\nDon\'t use when: opening or switching to a file (use files.open), or reading or changing the PDF viewer state, zoom, page or PDF bottom sheet — use pdf.view_state and pdf.set_view instead.\nArguments: all optional (omit all to read current state): sort ("name"|"count"|"labels"|"kind"|"modified"), direction ("asc"|"desc"), inspector ("details"|"tags"|"actions"|"hidden"), sheetHeight (percentage), panel ("library"|"media"|"hidden"), openFiles (item keys of the open file tabs in order; read the current list first, then send it without a key to close that tab).\nReturns: the full FilesView state `{ sort, direction, inspector, sheetHeight, panel, openFiles }`.\nSide effects: updates UI view preferences when fields are passed; read-only when called with `{}`. Does not modify files.\nFails when: CommandRefusal(\'INPUT\') if any field value is out of range or invalid; CommandRefusal(\'BUSY\') during undo when writing.\nKeywords: sort folders, open details panel, resize viewer sheet, close file tab, list open files. Example requests: "sort my folders by date modified"; "show the Labels panel in the file viewer"; "close the budget tab".', apply: view }));
+    description: 'Read or update Folders view settings, the open file tabs and the non-PDF Viewer bottom sheet.\nUse when: checking or changing the Folders list/grid view, sort column/direction, Library/Media picker panel, listing or closing open file tabs, or expanding/collapsing/resizing the non-PDF Viewer bottom sheet.\nDon\'t use when: opening or switching to a file (use files.open), or reading or changing the PDF viewer state, zoom, page or PDF bottom sheet — use pdf.view_state and pdf.set_view instead.\nArguments: all optional (omit all to read current state): layout ("list" rows, "grid" thumbnails, or "auto": grid for a folder that is mostly images), sort ("name"|"count"|"labels"|"kind"|"modified"), direction ("asc"|"desc"), inspector ("details"|"tags"|"actions"|"hidden"), sheetHeight (percentage), panel ("library"|"media"|"hidden"), openFiles (item keys of the open file tabs in order; read the current list first, then send it without a key to close that tab).\nReturns: the full FilesView state `{ layout, sort, direction, inspector, sheetHeight, panel, openFiles }`.\nSide effects: updates UI view preferences when fields are passed; read-only when called with `{}`. Does not modify files.\nFails when: CommandRefusal(\'INPUT\') if any field value is out of range or invalid; CommandRefusal(\'BUSY\') during undo when writing.\nKeywords: sort folders, open details panel, resize viewer sheet, close file tab, list open files. Example requests: "show my pictures as thumbnails"; "switch Folders to list view"; "sort my folders by date modified"; "show the Labels panel in the file viewer"; "close the budget tab".', apply: view }));
 }
 
 function registerFileTransfers<C extends Caller>({ registry, command, service, download, turnScope, ...ports }: FilesCommandPorts<C>) {
@@ -429,12 +444,12 @@ function registerFileTransfers<C extends Caller>({ registry, command, service, d
       confirmLabel: shared ? 'Share file' : 'Stop sharing', detail: service.find(key).name,
     }),
     apply: ({ key, shared }) => service.share({ id: libraryId(key), shared }) }));
-  registry.register(command({ output: jsonOutput, id: 'files.download', risk: 'external', input: itemKeyInput, oncePerAgentTurn: true,
+  registry.register(command({ output: jsonOutput, id: 'files.download', approvalCopy: { title: 'Download this file?', summary: 'Saves a copy to your Downloads folder.', actionVerb: 'Download' }, risk: 'external', input: itemKeyInput, oncePerAgentTurn: true,
     description: 'Download the original Library file to disk after owner approval.\nUse when: the user wants to save a copy of a Library item to their Downloads folder (or a chosen destination from the renderer).\nDon\'t use when: exporting a filled/edited PDF copy from the PDF viewer (use pdf.export) or duplicating a file inside Folders (use files.duplicate).\nArguments: key is the `<type>:<uuid>` item key of a Library-backed item.\nReturns: boolean indicating whether the download completed.\nSide effects: writes the file to the user\'s Downloads folder (external risk, requires owner approval, deduplicated once per agent turn); does not alter the Library copy.\nFails when: CommandRefusal(\'INPUT\') if key has no libraryId ("This action requires a Library file."), CommandApprovalError if declined/cancelled, CommandRefusal(\'CHANGED\') if the file changed before apply, CommandRefusal(\'BUSY\') during undo.\nKeywords: download file, save to computer, export original file. Example requests: "download this invoice to my computer"; "save a copy of this photo to Downloads".',
     approvalBinding: revisionBinding('1', 'files.download', itemKeyInput, ({ key }) => [itemTarget(service, key)], 'input'),
     approval: ({ key }) => ({ title: 'Download file?', confirmLabel: 'Download', detail: service.find(key).name }),
     apply: ({ key }, caller) => download(libraryId(key), caller.actor === 'agent') }));
-  registry.register(command({ output: jsonOutput, id: 'files.import', risk: 'destructive', riskFor: agentDestructive,
+  registry.register(command({ output: jsonOutput, id: 'files.import', approvalCopy: { title: 'Import these files?', summary: 'Copies them into Library. The originals stay where they are.', actionVerb: 'Import files' }, risk: 'destructive', riskFor: agentDestructive,
     example: { paths: ['/Documents/example.txt'] },
     description: 'Import one or more local files from disk into the Library by absolute path, or recent downloads by receipt id, optionally filing them into a folder.\nUse when: the user asks to bring specific files from their computer into Library/Folders and provides their paths.\nDon\'t use when: saving generated text/base64 content as a chat artifact (use library.import), importing a single PDF onto the PDFs page (use pdf.import), or opening a native file picker dialog (use library.pick).\nArguments: give either paths or receipts (ids from files.list_downloads), not both. paths is an array of 1–20 absolute file paths; optional folderId (UUID or null) files the imported items into that existing folder.\nReturns: the LibraryImport result plus `keys` (`library:<uuid>` array) and `names` (basenames).\nSide effects: copies the local files into Library, approves their IDs for the current turn, and optionally adds folder placements (requires owner approval for agent calls); does not delete the original files on disk.\nFails when: CommandRefusal(\'INPUT\') if any path is not absolute or folderId is unavailable, CommandApprovalError if declined/cancelled, CommandRefusal(\'CHANGED\') if local files or folder changed before apply, CommandRefusal(\'BUSY\') during undo.\nKeywords: import local file, upload from computer, add file from path. Example requests: "import /Users/me/Desktop/receipt.pdf into my Receipts folder"; "bring these two files from my computer into the app".',
     input: importInput,

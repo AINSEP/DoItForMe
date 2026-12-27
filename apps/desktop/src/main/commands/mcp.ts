@@ -14,8 +14,8 @@ import { rankingVocabulary } from './catalog.ts';
 import { commandUsage } from './command-usage.ts';
 import { authoredCommandExamples } from './command-examples.ts';
 
-import { commandToolIds, type ScopedCommandContext } from '@difm/contracts';
-export { commandToolIds };
+import { commandDispatchId, commandToolIds, type ScopedCommandContext } from '@difm/contracts';
+export { commandDispatchId, commandToolIds };
 type Scope = (input: { runId: string }) => ScopedCommandContext | null;
 const aliases = new Map(Object.entries(legacyAliases));
 export const resolveCommandId = (id: string) => aliases.get(id) ?? id;
@@ -88,7 +88,7 @@ const desktopKeywords = { get_page_context: 'current workspace route tab visible
   'integration.signIn': 'sign in login authorize OAuth connect account MCP server connector sign-in required',
   'activity.list': 'activity audit history what did you change recent changes today last hour tool attempts',
   'undo.target': 'undo that last change can revert roll back previous turn inverse preview',
-  'settings.set': 'switch application interface language English Spanish locale theme dark light sidebar collapse expand pin unpin icon rail navigation folder tree resize width wider narrower tab wrapping chat history switch app light theme dark mode system appearance',
+  'settings.set': 'switch application interface language English Spanish locale theme dark light sidebar collapse expand pin unpin icon rail navigation folder tree resize width wider narrower tab wrapping chat history switch app light theme dark mode system appearance full cli access terminal shell commands file editing chat permissions',
   'navigation.open': 'open go to show switch navigate workspace destination page screen section Tasks Notes Files Calendar Settings Learning Scheduled Jobs stickies board sticky notes',
   'task.open': 'open show view task detail All Tasks list board Needs you inbox waiting task type page filter status',
   'stickies.create': 'add new quick sticky note jot down remember post-it yellow memo board',
@@ -139,6 +139,7 @@ const desktopKeywords = { get_page_context: 'current workspace route tab visible
   'pdf.add_fields': 'add place several recurring signature initials date fields on every page',
   'pdf.find_text': 'PDF layout bounds position coordinates find text OCR scanned underscore blank signature rule line anchors',
   'pdf.page_image': 'look see view picture image screenshot PDF page scan read visually',
+  'library.look': 'look see view picture image photo screenshot drawing saved Library file what is in it visually',
   'pdf.rotate_pages': 'rotate turn PDF pages sideways upside down clockwise',
   'pdf.reorder_pages': 'reorder move rearrange sort PDF pages order front back swap',
   'pdf.signing_state': 'read review signing draft fields PDF IDs revision signer names completion AcroForm widgets',
@@ -191,7 +192,6 @@ export function commandKeywords(registry: DesktopRegistry, installedKeywords: ()
 
 const jsonRecord = z.record(z.string(), z.json());
 const record = z.record(z.string(), z.unknown());
-export const commandDispatchId = 'difm_command_dispatch';
 const commitInput = z.strictObject({ token: z.uuid(), toolId: z.string(), input: record });
 type CommandBinding = { runId: string; commit: (input: z.input<typeof commitInput>, signal?: AbortSignal) => Promise<unknown>; forward?: (input: { toolId: string; input: unknown; readOnly: boolean }, signal?: AbortSignal) => Promise<unknown> };
 export type SurfaceContext = CommandBinding & { raw?: unknown };

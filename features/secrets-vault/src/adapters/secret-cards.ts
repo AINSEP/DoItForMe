@@ -1,3 +1,4 @@
+import { credentialPrincipalId, secretCardApp } from '../core/secret-card-fields.ts';
 import { randomUUID } from 'node:crypto';
 import { SURFACE_DISMISSED_PARAM, type ToolExecutionContext, type ToolExecutionOptions } from '@jini-ai/core';
 import type { SurfaceCardSecretRun } from '@jini-ai/core/contracts/cards';
@@ -12,11 +13,6 @@ import { closedCardMessage, createLateCards, type CardRequest } from './secret-c
 import { guardedCardOutcomes, memoryCardOutcomes, type CardOutcome, type CardOutcomes } from './secret-card-outcomes.ts';
 
 export const credentialSaveId = 'credential_save';
-export const credentialPrincipalId = 'desktop-operator';
-
-const app = { appName: 'DoItForMe', appVersion: '1' };
-export const tokenField = { kind: 'string', name: 'token', label: 'API key', secret: true, required: true } as const;
-export const secretCardApp = app;
 
 function recordCardDecision(status: SurfaceCardSecretRun<string>['status'], report: ToolExecutionOptions['onApprovalStateChange']) {
   if (!report) return;
@@ -55,7 +51,7 @@ function bindCard({ request, surfaceExchanges, report, settled, saveFailed }: {
       settled(run.status);
       return run.status === 'saved' ? { credentialId: run.saved } : { status };
     },
-    outcome: () => ({ app, title: form.title, state: status === 'failed' ? 'failure' : 'success',
+    outcome: () => ({ app: secretCardApp, title: form.title, state: status === 'failed' ? 'failure' : 'success',
       message: status === 'saved' ? 'Credential saved.' : status === 'failed' ? 'Could not save the credential.'
         : status === 'expired' ? expiredMessage : 'Credential request closed.' }),
   }, { uriHost: 'difm' });

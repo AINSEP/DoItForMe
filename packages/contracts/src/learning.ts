@@ -62,3 +62,5 @@ export type LearningSettings = z.output<typeof learningSettingsValue>;
 export const defaultLearningSettings: LearningSettings = { autoApply: true, paused: false, dailyCap: 20, reviewModel: null, reviewReasoning: null };
 
 export type LearningSettingsState = LearningSettings & { reviewsToday: number; effectiveModel: string | null };
+
+export const learningItemHref = (id: string) => `#/learning?item=${encodeURIComponent(id)}`;

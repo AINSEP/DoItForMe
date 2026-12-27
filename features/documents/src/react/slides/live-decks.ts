@@ -1,9 +1,10 @@
+import { operationError } from '@difm/contracts';
 import type { DocumentsUi } from '../ports.js';
 import { useCallback, useEffect, useState } from 'react';
 import type { DecksBridge, DeckSummary, SlideDeck } from '@difm/contracts';
 
 export function slideError(error: unknown, fallback: string) {
-  return error instanceof Error ? error.message.replace(/^Error invoking remote method '[^']+': Error: /u, '') : fallback;
+  return operationError({ error, fallback });
 }
 
 type ReadResult<T> = { value?: T; error: string };
@@ -40,7 +41,7 @@ function isDeckAddress(deck: SlideDeck | undefined, address: string) {
 export function useDeck(ui: DocumentsUi, bridge: DecksBridge | undefined, id: string, type: 'get' | 'open' = 'get') {
   const { invoke } = ui;
   const read = useCallback((port: DecksBridge) =>
-    type === 'open' ? invoke('deck.open', { id }) : port.request({ type: 'get', id }), [id, type]);
+    type === 'open' ? invoke('deck.open', { id }) : port.request({ type: 'get', id }), [id, invoke, type]);
   const { value, error } = useDeckRead<SlideDeck>(bridge, read, 'Could not load this deck.');
   const [written, setWritten] = useState<SlideDeck>();
   const deck = written?.id === id && (value?.id !== id || written.revision > value.revision) ? written : value;

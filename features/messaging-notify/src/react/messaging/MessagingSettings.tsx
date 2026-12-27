@@ -1,9 +1,10 @@
+import { operationError } from '@difm/contracts';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { MessagingAction, MessagingChannelView, MessagingSettings as Status } from '@difm/contracts';
 import type { MessagingControls, MessagingUi } from '../ports.ts';
 import { ChannelSetupHelp } from './ChannelSetupHelp.tsx';
 import { MessageDrafts } from './MessageDrafts.tsx';
-import { messagingError, unavailable } from './messaging-error.ts';
+import { unavailable } from './messaging-error.ts';
 import './messaging.css';
 
 type Change = Exclude<MessagingAction, { action: 'status' }>;
@@ -19,7 +20,7 @@ export function useMessaging({ bridge, id }: { bridge: MessagingControls; id: st
       const current = revision.current;
       void bridge.status(id).then((value) => {
         if (active && current === revision.current) setStatus(value);
-      }).catch((error: unknown) => { if (active && current === revision.current) setError(messagingError(error)); });
+      }).catch((error: unknown) => { if (active && current === revision.current) setError(operationError({ error, fallback: unavailable })); });
     };
     refresh();
     const timer = window.setInterval(refresh, 2_000);
@@ -30,7 +31,7 @@ export function useMessaging({ bridge, id }: { bridge: MessagingControls; id: st
     setBusy(true);
     setError('');
     try { setStatus(await bridge.configure(id, input)); }
-    catch (error) { setError(messagingError(error)); }
+    catch (error) { setError(operationError({ error, fallback: unavailable })); }
     finally { revision.current += 1; setBusy(false); }
   };
   return { status, error, busy, run };
@@ -52,19 +53,18 @@ function CredentialDialog({ ui, channel, busy, error, run, close }: ConnectPorts
     input.value = '';
     void run({ action: 'connect', credential });
   };
-  const { WorkspaceDialog, VaultSecretInput } = ui;
+  const { DialogForm, WorkspaceDialog, VaultSecretInput } = ui;
   return <WorkspaceDialog title={t('{channel} API keys', { channel: pluginText(channel.name) })} onClose={close} pending={busy}>
-    <form className="difm-messaging-settings" onSubmit={submit}>
+    <DialogForm onSubmit={submit} actions={<>
+      <button className="difm-button" type="button" disabled={busy} onClick={close}>{t('Cancel')}</button>
+      <button className="difm-button is-primary" type="submit" disabled={busy}>{busy ? t('Connecting…') : t('Save and connect {accountLabel}', { accountLabel: channel.accountLabel })}</button>
+    </>}><div className="difm-messaging-settings">
       <p>{pluginText(channel.credentialInstructions)}</p>
       {channel.setupHelp && <ChannelSetupHelp {...channel.setupHelp} open={ui.openSetupLink} label={pluginText(channel.setupHelp.label)} />}
       <label htmlFor={`difm-${channel.id}-credential`}>{pluginText(channel.credentialLabel)}</label>
       <VaultSecretInput id={`difm-${channel.id}-credential`} ref={field} label={pluginText(channel.credentialLabel)} autoComplete="off" toggleLabels={{ show: t('Show secret value'), hide: t('Hide secret value') }} required maxLength={4096} disabled={busy} />
       {error && <p role="alert">{pluginText(error)}</p>}
-      <div className="difm-page-actions">
-        <button className="difm-button is-primary" type="submit" disabled={busy}>{busy ? t('Connecting…') : t('Save and connect {accountLabel}', { accountLabel: channel.accountLabel })}</button>
-        <button className="difm-button" type="button" disabled={busy} onClick={close}>{t('Cancel')}</button>
-      </div>
-    </form>
+    </div></DialogForm>
   </WorkspaceDialog>;
 }
 
@@ -137,7 +137,7 @@ export function useMessagingList(bridge: MessagingControls | undefined) {
   useEffect(() => {
     let active = true;
     void bridge?.list().then((value) => { if (active) setChannels(value); })
-      .catch((error: unknown) => { if (active) setError(messagingError(error)); });
+      .catch((error: unknown) => { if (active) setError(operationError({ error, fallback: unavailable })); });
     return () => { active = false; };
   }, [bridge, attempt]);
   const retry = () => { setError(''); setAttempt((value) => value + 1); };

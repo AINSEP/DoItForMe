@@ -34,6 +34,11 @@ const referenceInput = referenceScope.partial().extend({
     offset: z.number().int().min(0).optional(),
     limit: z.number().int().min(1).max(200).optional(),
   });
+// The labels of the Reference data form.
+function factRows({ key, value, source }: { key: string; value: string; source: string }) {
+  return Object.entries({ Fact: key, Text: value, Source: source }).map(([label, text]) => ({ label, value: redactSecrets({ input: text }) }));
+}
+
 function registerReferences<C extends TaskCommandCaller>({ registry, tasks }: Pick<Ports<C>, 'registry' | 'tasks'>) {
   const command = defineCommand<C>();
   const typeAccess = (typeId: string | undefined, caller: C) => {
@@ -50,8 +55,7 @@ function registerReferences<C extends TaskCommandCaller>({ registry, tasks }: Pi
     approvalBinding: revisionBinding('1', 'task.saveReference', referenceWriteInput, (input) => input.kind === 'fact'
       ? JSON.stringify(tasks.references.facts().find(({ key }) => key === input.key) ?? null)
       : ''),
-    approval: (input) => ({ title: 'Save profile fact', detail: redactSecrets({ input: input.kind === 'fact'
-      ? [input.key, input.value, 'Source: ' + input.source].join('\n') : '' }), confirmLabel: 'Save fact' }),
+    approval: (input) => ({ title: 'Save profile fact', detail: '', rows: input.kind === 'fact' ? factRows(input) : [], confirmLabel: 'Save fact' }),
     apply: (input, caller) => {
       if (input.kind === 'answer' && input.typeId) {
         typeAccess(input.typeId, caller);
@@ -77,7 +81,7 @@ function registerTrackerCommands<C extends TaskCommandCaller>({ registry, tracke
       const { token: previewId, ...rows } = preview;
       return { ...redactData(rows), previewId };
     } }));
-  registry.register(command({ id: 'task.confirmTracker', description: 'Import previously staged tracker rows after owner confirmation.\nUse when: the user is ready to commit the exact rows staged by a fresh task.previewTracker call in this conversation.\nDon\'t use when: parsing or previewing raw CSV/Markdown first (use task.previewTracker).\nArguments: `previewId` (from task.previewTracker in agent chat) or `token` (for user callers).\nReturns: the tracker import confirmation result from tracker.confirm.\nSide effects: creates/imports the staged task rows (external risk with approval in chat, bulk risk for user callers); clears/consumes the staged preview.\nFails when: CommandRefusal(\'INPUT\') if previewId/token is missing, expired, or from another scope; CommandApprovalError if declined/cancelled; CommandRefusal(\'CHANGED\') if the staged review revision changed; CommandRefusal(\'BUSY\') during undo.\nKeywords: confirm tracker import, import staged tasks, commit csv rows. Example requests: "go ahead and import those previewed tracker rows"; "confirm the CSV task import".',
+  registry.register(command({ id: 'task.confirmTracker', approvalCopy: { title: 'Import these rows as tasks?', summary: 'Creates the listed rows as tasks in this workspace.', actionVerb: 'Import' }, description: 'Import previously staged tracker rows after owner confirmation.\nUse when: the user is ready to commit the exact rows staged by a fresh task.previewTracker call in this conversation.\nDon\'t use when: parsing or previewing raw CSV/Markdown first (use task.previewTracker).\nArguments: `previewId` (from task.previewTracker in agent chat) or `token` (for user callers).\nReturns: the tracker import confirmation result from tracker.confirm.\nSide effects: creates/imports the staged task rows (external risk with approval in chat, bulk risk for user callers); clears/consumes the staged preview.\nFails when: CommandRefusal(\'INPUT\') if previewId/token is missing, expired, or from another scope; CommandApprovalError if declined/cancelled; CommandRefusal(\'CHANGED\') if the staged review revision changed; CommandRefusal(\'BUSY\') during undo.\nKeywords: confirm tracker import, import staged tasks, commit csv rows. Example requests: "go ahead and import those previewed tracker rows"; "confirm the CSV task import".',
     input: trackerConfirmInput, output: jsonOutput, risk: 'external',
     riskFor: (_, caller) => caller.actor === 'user' ? 'bulk' : 'external',
     approvalBinding: revisionBinding('1', 'task.confirmTracker', trackerConfirmInput, (input, caller) => tracker.review(staged(input, caller)).revision),

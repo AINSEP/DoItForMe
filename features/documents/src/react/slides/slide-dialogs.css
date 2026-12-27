@@ -30,5 +30,4 @@
 .difm-slide-markup-dock { display: flex; justify-content: center; min-height: 72px; margin-block: var(--space-3); }
 /* Jini's dock floats over the bottom of its host; here it sits in the dialog, under the screen, in normal flow. */
 .difm-slide-markup-dock > * { position: relative !important; inset: auto !important; transform: none !important; }
-.difm-slide-modal.difm-slide-tool-dialog.is-markup > .difm-slide-actions { justify-content: flex-end; }
 .difm-slide-style-form > [role='alert'] { margin: 0; color: var(--danger); }

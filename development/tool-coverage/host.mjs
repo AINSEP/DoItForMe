@@ -28,9 +28,9 @@ async function telegramBundle(origin) {
     return fetch(${JSON.stringify(target.origin)} + request.pathname, init);
   };
 `;
-  const adapter = 'createTelegramAdapter({ fetch,';
-  if (!source.includes(adapter)) throw new Error('Telegram fixture lost its fetch port');
-  await writeFile(server, transport + source.replace(adapter, 'createTelegramAdapter({ fetch: fixtureFetch,'));
+  const port = 'fetch: globalThis.fetch,';
+  if (!source.includes(port)) throw new Error('Telegram fixture lost its fetch port');
+  await writeFile(server, transport + source.replace(port, 'fetch: fixtureFetch,'));
   return { bundledDir: bundle };
 }
 

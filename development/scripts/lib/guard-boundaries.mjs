@@ -71,7 +71,14 @@ function bundledCatalogEdges(edge, resolve, root) {
   })];
 }
 
+// Servers the desktop builds around Jini modules: the manifest names the bundled file, the source is the desktop's.
+const hostServers = new Map([
+  [`${pluginRoot}web-search/mcp.json\0./server.mjs`, `${appRoot}/src/plugin-hosts/web-search.mjs`],
+]);
+
 function expandEdge(edge, resolve, knownFiles, root) {
+  const host = hostServers.get(`${edge.from}\0${edge.specifier}`);
+  if (host) return [{ ...edge, kind: 'plugin-loader', to: host, unresolved: !knownFiles.has(host) }];
   if (edge.specifier !== null) return [{ ...edge, ...resolve(edge.from, edge.specifier) }];
   if (edge.kind === 'resolution' && `${edge.from}\0${edge.expression}` === upstreamResolver) return bundledCatalogEdges(edge, resolve, root);
   const optional = optionalLoaders.get(`${edge.from}\0${edge.expression}`);

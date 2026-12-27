@@ -1,8 +1,8 @@
 import { lazy, useMemo, type ComponentProps, type ReactNode } from 'react';
+import { Backlinks as Links, NoteEditor as Editor, TaskArtifactDraft as Draft, type NotesUi } from '@jini-ai/office/notes/react';
 import { useI18n, useT } from '@jini-ai/ui';
-import { type NoteLink, type NotesMutation, type NotesOperations, type OfficeCatalogPort, type OfficeCommand, type OfficeDocumentsSlot, type OfficeReply, type OfficeKind } from '@difm/contracts';
-import { Backlinks as Links, NoteEditor as Editor, loadNotesPage, loadOfficePage, loadOfficeFile, loadTaskArtifactDraft,
-  type EditorProps, type NotesUi, type OfficeUi } from '@difm/notes-office/react';
+import { noteDraft, type NoteLink, type NotesMutation, type NotesOperations, type OfficeCatalogPort, type OfficeCommand, type OfficeDocumentsSlot, type OfficeReply, type OfficeKind } from '@difm/contracts';
+import { NoteTextEditor, loadNotesPage, loadOfficePage, loadOfficeFile, type OfficeUi } from '@difm/notes-office/react';
 import type { LibraryBridge } from '../../contracts/library.ts';
 import type { ViewsBridge } from '../../contracts/views.ts';
 import { pageEntity, pageTab } from '../shared/page-context-marks.ts';
@@ -14,12 +14,16 @@ import { Glyph, IconButton } from '../shared/IconButton.tsx';
 import { PageHeading, EmptyState } from '../shared/PageLayout.tsx';
 import { WorkspaceConfirmation } from '../shared/WorkspaceDialog.tsx';
 import { copySource, linkHref, notesError, useImageSource, useNotesRead, useRecordId } from '../shared/notes.ts';
+import { usePageTab } from '../hooks/use-page-tab.ts';
 import { useOfficeDrop, FileDropHint, ImportButton } from './office-drop.ts';
 import { useOfficeList, useOpenOffice } from './office-query.ts';
+import { guardClose, keepLeftBody, onLeaveSave } from '../shared/note-saves.ts';
 
 const returnTo = (href: string) => { location.hash = href; };
 
 function mutateNote(input: NotesMutation) {
+  // Said in the app's words; the store would refuse it with its own.
+  if ('tags' in input && !noteDraft.shape.tags.safeParse(input.tags).success) throw new Error('Use up to 30 tags, each no longer than 48 characters.');
   switch (input.operation) {
     case 'create': {
       const { operation: _operation, ...draft } = input;
@@ -37,20 +41,20 @@ async function runOffice<T extends OfficeCommand>(command: T): Promise<OfficeRep
   return await invoke('view.office', { type: 'office', command }) as OfficeReply<T>;
 }
 
-const notesUi: NotesUi = {
+const notesUi = {
   useT, useI18n, useNotesRead, useImageSource, useRecordId, notesError, copySource, linkHref,
   mutateNote, editTaskDraft: (input) => invoke('task.editDraft', input),
   pageEntity, navigate: returnTo, Glyph, IconButton, PageHeading, EmptyState, PageDialog, WorkspaceConfirmation,
-};
+  RichTextEditor: NoteTextEditor, guardClose, onLeaveSave,
+} satisfies NotesUi;
 
 const officeUi = (library?: LibraryBridge): OfficeUi => ({
-  ...notesUi, runOffice, agentControl, pageTab, describeError, useOpenOffice, FileDropHint, ImportButton,
+  ...notesUi, runOffice, agentControl, pageTab, usePageTab, describeError, useOpenOffice, FileDropHint, ImportButton,
   useOfficeList: (input) => useOfficeList(input, library),
   useOfficeDrop: (input) => useOfficeDrop({ ...input, library }),
 });
 
 const Notes = lazy(loadNotesPage);
-const Draft = lazy(loadTaskArtifactDraft);
 const List = lazy(loadOfficePage);
 const OfficeFile = lazy(loadOfficeFile);
 
@@ -58,8 +62,8 @@ export function NotesPage({ bridge }: { bridge?: NotesOperations }) {
   return <Notes bridge={bridge} ui={notesUi} />;
 }
 
-export function NoteEditor(props: Omit<EditorProps, 'ui'>) {
-  return <Editor {...props} ui={notesUi} />;
+export function NoteEditor(props: Omit<ComponentProps<typeof Editor>, 'ui' | 'onLeave'>) {
+  return <Editor {...props} ui={notesUi} onLeave={(saving, { draft }) => keepLeftBody(saving, draft.body)} />;
 }
 
 export function openSavedNote({ id }: { id: string }) {

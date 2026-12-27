@@ -26,7 +26,7 @@ type Ports<Audio extends NoteAudio> = {
   listChannels: () => readonly Channel[];
   channelEnabled: (id: string) => boolean;
   openVault: (input: { id: string; binding: string }) => ChannelVault & { close: () => void; last4: () => string | null };
-  openPlugin: (input: Pick<PluginChannel, 'server' | 'continuous' | 'attachments'> & { id: string; enabled: () => boolean; useWebhook: boolean }) =>
+  openPlugin: (input: Pick<PluginChannel, 'server' | 'continuous' | 'attachments' | 'hostEnv'> & { id: string; enabled: () => boolean; useWebhook: boolean }) =>
     ChannelAdapter & { loadAudio: (input: { mediaId: string; credential: string; signal: AbortSignal }) => Promise<Audio> };
   taskApprovals: ApprovalsPort;
   phone: Phone;
@@ -68,12 +68,12 @@ function openChannel<Audio extends NoteAudio>({ db, openVault, openPlugin, taskA
   channel: Channel; signal: AbortSignal;
 }) {
   const { id, name, config } = channel;
-  const { server, binding, legacyAccounts, webhook, continuous, attachments, phoneTasks, replyResults, allowPairedSenderAcrossChats, ...labels } = config;
+  const { server, binding, legacyAccounts, webhook, continuous, attachments, phoneTasks, replyResults, allowPairedSenderAcrossChats, hostEnv, ...labels } = config;
   const vault = openVault({ id, binding });
   const enabled = () => channelEnabled(id);
   const now = Date.now;
   const events = createMessagingEvents({ db, channel: id });
-  const adapter = openPlugin({ id, server, enabled, useWebhook: Boolean(webhook), continuous, attachments });
+  const adapter = openPlugin({ id, server, enabled, useWebhook: Boolean(webhook), continuous, attachments, hostEnv });
   const voice = bindMessagingVoice({ audio, loadAudio: adapter.loadAudio, enabled, report,
     receive: (input) => receive({ ...input, channel: name }) });
   const messaging: Messaging = createMessaging({
@@ -116,6 +116,12 @@ function bindChannelSettings({ channels, signal, changed }: { channels: ChannelR
       const status = messaging.status();
       return { id: view.id, name: view.name, connected: Boolean(status.account), paired: status.paired, pollingProblem: receiver.problem() };
     }),
+    /** What a card calls a channel: its name and the account it is signed in to. */
+    label: (id: string) => {
+      const channel = channels.find(({ view }) => view.id === id);
+      if (!channel) return 'This channel';
+      return [channel.view.name, channel.messaging.status().account?.label].filter(Boolean).join(' · ');
+    },
     disconnectRevision: (id: string) => {
       const channel = channels.find(({ view }) => view.id === id);
       const status = channel?.messaging.status();
@@ -172,6 +178,7 @@ export function startDesktopMessaging<Audio extends NoteAudio>(ports: Ports<Audi
       return { connected: Boolean(channel?.messaging.status().account), last4: channel?.last4() ?? null };
     },
     notifications: channels.map(({ notifications }) => notifications),
+    channelName: (id: string) => channels.find(({ view }) => view.id === id)?.view.name,
     deliveryTargets: () => channels.flatMap(({ enabled, messaging, view }) => {
       const peer = enabled() && messaging.pairing();
       return peer ? [{ id: view.id, pairingId: peer.id, label: view.name }] : [];

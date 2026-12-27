@@ -1,6 +1,7 @@
-import { browserAccessInput, browserAccessDetail, browserAccessOptions, type BrowserAccess } from '@difm/contracts';
+import { approvalTitle, browserAccessInput, browserAccessDetail, browserAccessOptions, type BrowserAccess } from '@difm/contracts';
 import { MeetingApproval, isMeetingApproval } from '../composition/meeting.tsx';
 import { useT } from '@jini-ai/ui';
+import { reportRendererFailure } from '@difm/chat/react';
 import { LoginApprovalPrompt } from '../composition/vault-ui.tsx';
 import { WorkspaceConfirmation } from '../shared/WorkspaceDialog.tsx';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
@@ -61,6 +62,8 @@ export function CommandPrompts({ bridge, logins, showAssistant, useTHook = useT 
   </>;
 }
 
+const proposalUnavailable = 'This proposal is no longer available.';
+
 function CommandApproval({ proposal, invokeCommand = invoke, useTHook = useT }: {
   proposal: CommandUiState['approvals'][number]; invokeCommand?: typeof invoke; useTHook?: typeof useT;
 }) {
@@ -73,7 +76,10 @@ function CommandApproval({ proposal, invokeCommand = invoke, useTHook = useT }: 
     setBusy(true);
     setError('');
     try { await invokeCommand('commands.answer', { id: proposal.id, approved, ...(approved && browserAccess ? { browserAccess } : {}) }); }
-    catch { setError(t('This proposal is no longer available.')); }
+    catch (error) {
+      reportRendererFailure(error, 'Answer an approval');
+      setError(t(proposalUnavailable));
+    }
     finally { setBusy(false); }
   };
   return isMeetingApproval(proposal.command)
@@ -89,14 +95,12 @@ function DefaultApproval({ proposal, error, pending, answer, browserAccess, setB
   browserAccess?: BrowserAccess; setBrowserAccess(value: BrowserAccess): void; useTHook?: typeof useT;
 }) {
   const t = useTHook();
-  const preview = proposal.preview;
-  const title = t(preview?.title ?? 'Approve command');
-  const confirm = t(preview?.confirmLabel ?? 'Approve');
+  const { title, confirm } = cardWords(proposal);
   const decline = t('Decline');
   const body = <>
     <p>{t(proposal.description)}</p>
-    {!preview && <p>{proposal.command}</p>}
-    <ApprovalDetails proposal={proposal} />
+    {!proposal.preview && !proposal.copy && <p>{proposal.command}</p>}
+    <ApprovalDetails proposal={proposal} t={t} />
     {browserAccess && <label>{t('Browser access')}
       <select value={browserAccess} disabled={pending} onChange={(event) => setBrowserAccess(browserAccessInput.parse(event.currentTarget.value))}>
         {browserAccessOptions.map(({ value, label }) => <option key={value} value={value}>{t(label)}</option>)}
@@ -105,11 +109,55 @@ function DefaultApproval({ proposal, error, pending, answer, browserAccess, setB
     </label>}
     {error && <p role="alert">{error}</p>}
   </>;
-  return <WorkspaceConfirmation title={title} pending={pending} cancelLabel={decline} confirmLabel={confirm}
+  return <WorkspaceConfirmation title={t(title)} pending={pending} cancelLabel={decline} confirmLabel={t(confirm)}
     onCancel={() => { void answer(false); }} onConfirm={() => answer(true)} body={body} />;
 }
 
-function ApprovalDetails({ proposal }: { proposal: CommandUiState['approvals'][number] }) {
-  const detail = proposal.preview?.detail ?? JSON.stringify(proposal.payload, null, 2);
-  return detail ? <pre className="difm-confirm-detail">{detail}</pre> : null;
+function cardWords(proposal: CommandUiState['approvals'][number]) {
+  const { preview, copy } = proposal;
+  return { title: approvalTitle(proposal) ?? 'Approve command', confirm: preview?.confirmLabel ?? copy?.actionVerb ?? 'Approve' };
+}
+
+type Line = { label: string; value: string; quiet?: boolean };
+
+/** `dependencyIds` reads as "Dependency ids". The value stays exactly what will be sent. */
+function payloadLine([key, value]: [string, unknown]): Line {
+  const words = key.replace(/([a-z\d])([A-Z])/gu, '$1 $2').replace(/[_-]+/gu, ' ').toLowerCase();
+  return { label: words.charAt(0).toUpperCase() + words.slice(1),
+    value: lineValue(value) };
+}
+
+const plain = (value: unknown) => ['string', 'number', 'boolean'].includes(typeof value);
+
+/** Lists of plain values read one per line; anything nested keeps its structure. */
+function lineValue(value: unknown) {
+  if (typeof value === 'string') return value;
+  if (Array.isArray(value) && value.length && value.every(plain)) return value.join(', ');
+  return JSON.stringify(value, null, 2);
+}
+
+/** A card with no preview still shows everything that will run, one field per line. */
+function payloadLines(payload: unknown): Line[] {
+  if (payload && typeof payload === 'object' && !Array.isArray(payload)) return Object.entries(payload).map(payloadLine);
+  return payload === undefined ? [] : [{ label: '', value: JSON.stringify(payload, null, 2) }];
+}
+
+function approvalLines(preview: CommandUiState['approvals'][number]['preview'], payload: unknown, t: ReturnType<typeof useT>): Line[] {
+  if (!preview) return payloadLines(payload);
+  return (preview.rows ?? []).map(({ label, value, translateValue, quiet }) => ({ label: t(label), value: translateValue ? t(value) : value, quiet }));
+}
+
+/** A description list, so a line break inside a value stays in its own cell and cannot pose as another field. */
+function ApprovalDetails({ proposal, t }: { proposal: CommandUiState['approvals'][number]; t: ReturnType<typeof useT> }) {
+  const detail = proposal.preview?.detail;
+  const lines = approvalLines(proposal.preview, proposal.payload, t);
+  if (!detail && !lines.length) return null;
+  return <div className="difm-confirm-detail">
+    {detail && <p className="difm-confirm-text">{detail}</p>}
+    {lines.length > 0 && <dl className="difm-confirm-rows">
+      {lines.map(({ label, value, quiet }, index) => <div key={index} className={quiet ? 'difm-confirm-row is-quiet' : 'difm-confirm-row'}>
+        {label && <dt>{label}</dt>}<dd>{value}</dd>
+      </div>)}
+    </dl>}
+  </div>;
 }

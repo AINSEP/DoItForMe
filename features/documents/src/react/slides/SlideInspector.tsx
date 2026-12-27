@@ -1,8 +1,9 @@
 import type { DocumentsUi } from '../ports.js';
-import { useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import type { WorkbookPickerPorts } from '../ports.js';
 import { blankSlide, maxSlideHtml, slideLayout, type ChartSource, type SlideContent } from '@difm/contracts';
 import { AssetPicker } from './AssetPicker.js';
+import { applySlideHtmlInput, formatSlideHtml } from '../../core/slide-html-display.js';
 import { layoutLabels } from './slide-design.js';
 
 type Update = (slide: SlideContent) => void;
@@ -68,6 +69,30 @@ function AssetFields({ ui, bridge, content, update }: {
   </>;
 }
 
+const slideHtmlDisplay = (source: string) => formatSlideHtml(source).replace(/\r\n?/gu, '\n');
+
+function SlideHtmlField({ ui, source, change }: { ui: DocumentsUi; source: string; change: (html: string) => void }) {
+  const { IconButton, useT } = ui;
+  const t = useT();
+  const id = useId();
+  const [display, setDisplay] = useState<{ source: string; text: string }>();
+  const text = useMemo(() => display?.source === source ? display.text : slideHtmlDisplay(source), [source, display]);
+  const update = (typed: string) => {
+    const html = applySlideHtmlInput({ source, shown: text, typed });
+    if (html.length > maxSlideHtml) return;
+    setDisplay({ source: html, text: typed });
+    if (html !== source) change(html);
+  };
+  return <div className="difm-slide-html-field">
+    <div className="difm-slide-html-heading">
+      <label htmlFor={id}>{t('Slide HTML')}</label>
+      <IconButton icon="code-s-slash-line" label={t('Format source display')} onClick={() => setDisplay({ source, text: slideHtmlDisplay(source) })} />
+    </div>
+    <textarea id={id} className="difm-slide-code" value={text} maxLength={maxSlideHtml} rows={12}
+      spellCheck={false} onChange={(event) => update(event.currentTarget.value)} />
+  </div>;
+}
+
 function LayoutFields({ ui, content, bridge, update }: { content: SlideContent; bridge: PickerBridge; update: Update } & { ui: DocumentsUi }) {
   const { useT } = ui;
   const t = useT();
@@ -85,8 +110,7 @@ function LayoutFields({ ui, content, bridge, update }: { content: SlideContent; 
     case 'image':
     case 'chart': return <AssetFields ui={ui} key={content.layout} bridge={bridge} content={content} update={update} />;
     case 'html': return <>
-      <label>{t('Slide HTML')}<textarea className="difm-slide-code" value={content.html} maxLength={maxSlideHtml} rows={12} spellCheck={false}
-        onChange={(event) => update({ ...content, html: event.currentTarget.value })} /></label>
+      <SlideHtmlField ui={ui} source={content.html} change={(html) => update({ ...content, html })} />
       <label>{t('Section')}<input value={content.section} maxLength={120}
         onChange={(event) => update({ ...content, section: event.currentTarget.value })} /></label>
       <label>{t('Source line')}<input value={content.footnote} maxLength={360}

@@ -11,14 +11,15 @@ type Ports<C extends HistoryCaller> = {
   registry: Pick<CommandRegistry<C>, 'register' | 'undoTarget' | 'prepareUndo' | 'undoTrashes'>;
   list: (query: ActivityQuery, filters: Filters) => ReturnType<ActivityBridge['list']>;
   listForChat: (query: ActivityQuery, filters: Filters) => Promise<{ rows: ChatRow[]; next?: number }>;
+  now: () => number;
   redactTool: (name: string) => string;
 };
 
 const hour = 3_600_000;
 
-function sinceFor(period: z.output<typeof activityListInput>['period'], timeZone?: string) {
+function sinceFor(period: z.output<typeof activityListInput>['period'], clock: () => number, timeZone?: string) {
   if (!period) return undefined;
-  const now = Date.now();
+  const now = clock();
   if (period === 'last-hour') return new Date(now - hour).toISOString();
   const format = new Intl.DateTimeFormat('en', { dateStyle: 'short', timeZone });
   const today = format.format(now);
@@ -33,14 +34,14 @@ function sinceFor(period: z.output<typeof activityListInput>['period'], timeZone
   return new Date(start).toISOString();
 }
 
-export function registerActivityHistory<C extends HistoryCaller>({ registry, list, listForChat, redactTool }: Ports<C>) {
+export function registerActivityHistory<C extends HistoryCaller>({ registry, list, listForChat, now, redactTool }: Ports<C>) {
   const command = defineCommand<C>();
   registry.register(command({
     id: 'activity.list', risk: 'read', input: activityListInput, output: z.json(),
     description: 'List up to 50 recent assistant tool attempts or tool gaps with timestamps, tool names, sources, risks, approval states, and outcomes.\nUse when: Auditing what the assistant recently did or changed (use changesOnly: true with period: "today" or "last-hour"), or paginating older rows with before.\nDon\'t use when: Previewing the latest mutating turn to undo — use undo.target instead; checking who deleted a specific Trash item — use trash.audit instead.\nArguments: Optional view ("attempts" default, or "gaps"), period ("today" or "last-hour"), changesOnly (boolean), tool (max 120 chars), principal (max 120 chars), source ("command", "native", "browser"), risk ("read", "write", "destructive", "credential", "unclassified"), approval, outcome, and before (cursor integer from previous next).\nReturns: Object with rows (array of { cursor, at, tool, source, risk, approval, outcome } for agent callers; full ActivityRow for user callers) and optional next cursor. Does not include record titles or tool arguments.\nSide effects: None (read-only).\nFails when: Throws CommandRefusal with code INPUT if called outside an interactive chat without historyAccess or on invalid filter fields, or UNAVAILABLE if disabled.\nKeywords: activity log, recent actions, what changed today, tool audit history. Examples: "What changes did you make today?"; "Show my recent assistant activity in the last hour".',
     example: { changesOnly: true, period: 'today' },
     apply: async ({ period, changesOnly, ...query }, caller) => {
-      const filters = { since: sinceFor(period, caller.timeZone), changesOnly };
+      const filters = { since: sinceFor(period, now, caller.timeZone), changesOnly };
       if (caller.actor === 'user') return list(query, filters);
       if (!caller.historyAccess) throw new CommandRefusal('INPUT', 'Activity is available in an interactive chat.');
       const page = await listForChat(query, filters);

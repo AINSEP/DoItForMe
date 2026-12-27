@@ -35,8 +35,10 @@ function eventLabel(event: CalendarEvent, caller: CalendarCaller) {
   return `${event.title}, ${start} (${timeZone})`;
 }
 
-/** An edit merges over the saved event, so cleared text must be sent as empty to undo it. */
-const restoredFields = (event: CalendarEvent) => ({ ...fieldsOf(event), location: event.location ?? '', notes: event.notes ?? '' });
+/** An edit merges over the saved event, so undo removes what the saved event did not have. */
+const restoredFields = (event: CalendarEvent) => ({
+  ...fieldsOf(event), timeZone: event.timeZone ?? null, location: event.location ?? null, notes: event.notes ?? null,
+});
 
 function registerWrites({ registry, command, store, trash, changed, stale, refuse }: Ports) {
   const forTarget = ({ eventId, etag }: z.infer<typeof eventTarget>) => {

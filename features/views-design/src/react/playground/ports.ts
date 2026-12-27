@@ -30,11 +30,10 @@ export type PlaygroundUi = {
   PageHeading: ComponentType<{ title: string }>;
   EmptyState: ComponentType<{ title: string; action: ReactNode }>;
   NumericChart: ComponentType<Chart & { compact?: boolean }>;
-  DeveloperCanvas: ComponentType;
   TabBar: ComponentType<{ tabs: { id: string; label: string; icon: ReactNode }[]; active: string; group: string; label: string; select: (id: string) => void }>;
   TabPanel: ComponentType<{ group: string; active: string; children: ReactNode }>;
   useSheetFiles(library: ChartLibrary): { files?: LibraryItem[]; query: string; search: (value: string) => void; error: boolean };
-  useWorksheetNames(sheets: SheetsBridge, id: string): { names?: string[]; error: boolean };
+  useWorksheetNames(sheets: SheetsBridge, id: string): { names?: string[]; error: boolean; retry: () => void };
   useSavedCharts(): { charts?: SavedChart[]; notice: boolean; refresh: () => void };
   useChartEditor(bridge: ChartSources, add: (chart: Chart) => Promise<unknown>, onAdded: () => void): {
     source: 'paste' | 'sheet' | 'collection' | 'chat'; select: (value: 'paste' | 'sheet' | 'collection' | 'chat') => void;

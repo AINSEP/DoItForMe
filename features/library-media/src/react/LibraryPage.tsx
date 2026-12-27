@@ -8,6 +8,7 @@ import type { LibraryBridge, LibraryViewActions } from './library-state.js';
 import { MediaThumbnail } from './MediaPreview.js';
 import { formatSize, useLibraryAction, useLibraryQuery } from './library-state.js';
 import { CardActionButtons, CardDialog, InlineCardRename, type CardFileActions, type CardRequest, type FileDialogPort, type IconButtonPort } from './files/CardActions.js';
+import { useHeldRenames } from './files/held-renames.js';
 import './library.css';
 
 const pageSize = 24;
@@ -60,12 +61,17 @@ function DocumentList({ items, onOpen, libraryEntity, card, useI18nHook = useI18
   </table>;
 }
 
+function fileIcon(mime: string) {
+  if (mime === 'application/pdf') return 'file-pdf-2-line';
+  return mime.startsWith('audio/') ? 'music-2-line' : 'file-text-line';
+}
+
 function FileTile({ item, library, onOpen, editing, useI18nHook = useI18n }: { item: LibraryItem; library: LibraryBridge; onOpen: (id: string) => void; editing?: boolean } & { useI18nHook?: typeof useI18n }) {
   const { locale } = useI18nHook();
   const media = item.kind === 'image' || item.kind === 'video';
   return <button type="button" className="difm-card difm-library-tile" aria-label={editing ? item.name : undefined} onClick={() => onOpen(item.id)}>
     {media ? <MediaThumbnail item={item} library={library} /> : <div className="difm-library-thumbnail difm-library-file-icon">
-      <Glyph name={item.mime === 'application/pdf' ? 'file-pdf-2-line' : 'file-text-line'} />
+      <Glyph name={fileIcon(item.mime)} />
     </div>}
     {!editing && <span className="difm-library-filename" title={item.name}>{item.name}</span>}
     <small>{item.tags.length ? item.tags.join(' · ') : formatSize(item, locale)}</small>
@@ -185,7 +191,9 @@ function ImportHint({ Hint, label, over, busy }: { Hint: LibraryPagePorts['FileD
 }
 
 /** Library cards use an inline rename form and show a status line after a file moves to Trash. */
-function useLibraryCards(cards: LibraryPagePorts['cards'], action: ReturnType<typeof useLibraryAction>, t: ReturnType<typeof useI18n>['t']) {
+function useLibraryCards(cards: LibraryPagePorts['cards'], action: ReturnType<typeof useLibraryAction>, t: ReturnType<typeof useI18n>['t'],
+  useRenamesHook = useHeldRenames) {
+  const renames = useRenamesHook();
   const [request, setRequest] = useState<CardRequest>();
   if (!cards) return { card: undefined, dialog: null };
   const cardActions: CardFileActions = {
@@ -200,7 +208,7 @@ function useLibraryCards(cards: LibraryPagePorts['cards'], action: ReturnType<ty
     request?.opener?.focus();
   };
   const renameFor = (item: LibraryItem) => request?.mode === 'edit' && request.file.key === libraryCard(item).key
-    ? <InlineCardRename file={request.file} rename={cardActions.rename} close={close} t={t} IconButton={cards.IconButton} /> : null;
+    ? <InlineCardRename file={request.file} hold={renames(request.file.key)} rename={cardActions.rename} close={close} t={t} IconButton={cards.IconButton} /> : null;
   const dialog = <CardDialog request={request} actions={cardActions} Dialog={cards.Dialog} t={t} close={close} />;
   return { card: { IconButton: cards.IconButton, request: setRequest, renameFor }, dialog };
 }

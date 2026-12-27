@@ -65,15 +65,18 @@ function bundlePackage({ from, to }: { from: string; to: string }) {
   const { main } = JSON.parse(readFileSync(manifest, 'utf8')) as { main?: string };
   if (!main || !/^[\w-]+\.mjs$/u.test(main)) throw new Error('Declare the plugin bundle entry in package.json.');
   const jsEntry = path.join(from, main);
-  const entry = existsSync(jsEntry) ? jsEntry : jsEntry.replace(/\.mjs$/u, '.mts');
-  const { metafile } = buildSync({ absWorkingDir: desktop, entryPoints: [entry], outfile: path.join(to, main),
+  bundleEntry({ entry: existsSync(jsEntry) ? jsEntry : jsEntry.replace(/\.mjs$/u, '.mts'), outfile: path.join(to, main) });
+}
+
+function bundleEntry({ entry, outfile }: { entry: string; outfile: string }) {
+  const { metafile } = buildSync({ absWorkingDir: desktop, entryPoints: [entry], outfile,
     bundle: true, platform: 'node', target: 'node22', format: 'esm', metafile: true,
     // Jini's media barrel exposes an optional native SQLite driver. The video server uses no SQLite store.
     external: ['better-sqlite3'],
     banner: { js: "import { createRequire as bundleRequire } from 'node:module'; const require = bundleRequire(import.meta.url);" },
   });
   const notices = dependencyNotices(Object.keys(metafile!.inputs));
-  if (notices) writeFileSync(path.join(to, 'THIRD-PARTY-NOTICES.txt'), notices + '\n');
+  if (notices) writeFileSync(path.join(path.dirname(outfile), 'THIRD-PARTY-NOTICES.txt'), notices + '\n');
 }
 
 // Plugins written in TypeScript ship as checked ES modules beside their manifest.
@@ -149,6 +152,20 @@ const higgsfieldTarget = path.join(output, 'higgsfield');
 cpSync(higgsfield, higgsfieldTarget, { recursive: true,
   filter: (file) => file !== path.join(higgsfield, 'skills/higgsfield-media') });
 checkScripts(higgsfieldTarget);
+
+// These plugins run Jini's published code. Our folder keeps only the manifest and the guidance.
+for (const [name, manifest] of [['telegram', import.meta.resolve('@jini-ai/agent-plugins/telegram')]] as const) {
+  const from = path.dirname(fileURLToPath(manifest));
+  const target = path.join(output, name);
+  cpSync(from, target, { recursive: true,
+    filter: (file) => file !== path.join(from, 'plugin.json') && file !== path.join(from, 'skills') });
+  checkScripts(target);
+}
+
+// Jini publishes these as host tools; the server that offers each one to the assistant is the desktop's own.
+for (const name of ['web-search']) {
+  bundleEntry({ entry: path.join(desktop, 'src', 'plugin-hosts', `${name}.mjs`), outfile: path.join(output, name, 'server.mjs') });
+}
 
 const engineAdapters = path.join(output, 'engine-adapters');
 mkdirSync(engineAdapters);

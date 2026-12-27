@@ -2,7 +2,8 @@ import { ToolInputError } from '@jini-ai/core';
 import { StaleInverseError } from '@difm/commands';
 import type { LibraryItem, Note, OfficeItem, OfficeKind } from '@difm/contracts';
 import { bindEditorStore, type EditorStore } from './embedded-store.ts';
-import { exportWorkbook, patchWorkbook } from './embedded-sheets.ts';
+import { exportWorkbook, patchOwnedWorkbook } from './embedded-sheets.ts';
+import { recalculateInWorker } from './workbook-recalculation.ts';
 import { cleanDocument, fromMarkdown, importDocx, patchDocument, toMarkdown } from './embedded-documents.ts';
 import { exportDocument } from './embedded-exports.ts';
 import type { ViewFailure } from '../../core/ports.ts';
@@ -137,9 +138,12 @@ function boundBlock(store: Ports['store'], office: OfficeCatalog, address: Edito
   return { ...resource, title: node.props['title'] || node.label ? block.title : resource.title };
 }
 
+// An imported file keeps its file name as its title. Other dots, as in "v1.2 plan", belong to the name.
+const importedExtensions = /(?<=.)(?:\.(?:docx?|xlsx?|pdf|csv|md|markdown|html?|txt|rtf|odt|ods))+$/iu;
+
 function downloads(ports: Sources) {
   return async (block: Block, content: EmbeddedContent, format: 'csv' | 'xlsx' | 'docx' | 'pdf' | 'md' | 'html', sheet?: string): Promise<EditorDownload> => {
-    const name = `${block.title.replaceAll(/[\\/:*?"<>|]/gu, '-')}.${format}`;
+    const name = `${block.title.replace(importedExtensions, '').replaceAll(/[\\/:*?"<>|]/gu, '-')}.${format}`;
     if (content.kind === 'Document' && (format === 'docx' || format === 'pdf' || format === 'md' || format === 'html')) {
       return { name, ...await exportDocument(content.html, block.title, format, (id) => readExportImage(ports, id)) };
     }
@@ -355,10 +359,11 @@ function undoEdit(engine: EditorStore, block: Block, state: State, revision?: nu
 async function applyContentEdit(ports: Sources, state: State, patch: Exclude<EmbeddedPatch, { op: 'accept' | 'undo' }>, ai: boolean, selection?: EditorSelection) {
   if (!ai && state.pending) throw new ToolInputError({ message: 'Accept or undo the suggestions before editing.' });
   const next = await patchContent(ports, state.content, patch, selection);
-  if (JSON.stringify(state.content) === JSON.stringify(next) && patch.op !== 'sheet.recalc') return;
+  const nextText = JSON.stringify(next);
+  if (state.text === nextText && patch.op !== 'sheet.recalc') return;
   const review = patch.op === 'doc.edit' && patch.review;
   const pending = (ai || review) && state.content.kind === 'Document' ? state.pending + 1 : 0;
-  return { next, pending };
+  return { next, nextText, pending };
 }
 
 type ContentPatch = Exclude<EmbeddedPatch, { op: 'accept' | 'undo' }>;
@@ -368,7 +373,8 @@ function isSheetPatch(patch: ContentPatch): patch is SpreadsheetPatch { return p
 
 function patchContent(ports: Sources, content: EmbeddedContent, patch: ContentPatch, selection?: EditorSelection) {
   if (isSheetPatch(patch)) {
-    if (content.kind === 'Spreadsheet') return patchWorkbook(content, patch, ports.officeDocuments.emptyWorksheet);
+    if (content.kind === 'Spreadsheet') return patch.op === 'sheet.recalc'
+      ? recalculateInWorker(content) : patchOwnedWorkbook(content, patch, ports.officeDocuments.emptyWorksheet);
   } else if (content.kind === 'Document') return patchDocument(content, patch, ports.files.validateDocx, selection);
   throw new Error('This command is for a different editor.');
 }

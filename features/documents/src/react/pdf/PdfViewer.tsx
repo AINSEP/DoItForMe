@@ -200,6 +200,7 @@ function pageScrollHandler(stage: React.RefObject<HTMLDivElement | null>, ignore
 
 function useContinuousPages(doc: Document, view: PdfView, focus?: PdfSigningRect) {
   const count = doc.pageCount;
+  const { observePage } = view;
   const { page, pageNavigation, zoom } = view.state;
   const stage = useRef<HTMLDivElement>(null);
   const pages = useRef<(HTMLDivElement | null)[]>([]);
@@ -223,9 +224,9 @@ function useContinuousPages(doc: Document, view: PdfView, focus?: PdfSigningRect
     const lastPage = reported.current?.navigation === pageNavigation ? reported.current.page : page;
     if (report && next.current !== lastPage) {
       reported.current = { page: next.current, navigation: pageNavigation };
-      view.observePage(next.current, pageNavigation);
+      observePage(next.current, pageNavigation);
     }
-  }, [count, page, pageNavigation, view.observePage]);
+  }, [count, observePage, page, pageNavigation]);
 
   useLayoutEffect(() => {
     const element = stage.current;

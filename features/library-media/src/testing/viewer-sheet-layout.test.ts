@@ -68,3 +68,18 @@ test('opening the PDF tools overlay preserves the whole document viewport', asyn
   assert.ok(overlay.width < opened.width);
   assert.ok(overlay.y + overlay.height < opened.y + opened.height, 'the horizontal scrollbar stays clear');
 });
+
+test('no tab is cut off in a narrow open sheet', async (t) => {
+  const browser = await chromium.launch({ executablePath: process.env.DIFM_CHROMIUM_PATH || process.env.DIFM_TEST_CHROMIUM || chromium.executablePath() });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  const tabs = ['Fields', 'Signers', 'Sign', 'Details', 'Labels', 'Actions'].map((label) => `<button style="padding: 12px">${label}</button>`).join('');
+  await page.setContent(`<div class="difm-viewer-sheet-body" style="width: 260px"><div class="jini-ui-tab-bar" style="display: flex">${tabs}</div></div>`);
+  await page.addStyleTag({ path: fileURLToPath(import.meta.resolve('@jini-ai/ui/styles/variables.css')) });
+  await page.addStyleTag({ path: fileURLToPath(new URL('../react/files/viewer-sheet.css', import.meta.url)) });
+  const bar = await page.locator('.jini-ui-tab-bar').boundingBox();
+  for (const tab of await page.locator('button').all()) {
+    const box = await tab.boundingBox();
+    assert.ok(bar && box && box.x + box.width <= bar.x + bar.width);
+  }
+});

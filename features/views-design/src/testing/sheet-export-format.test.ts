@@ -110,3 +110,75 @@ test('a file too richly styled for the grid limit still has its merges checked',
   const kept = await exported(content, bytes);
   assert.equal(kept.getCell('A1').fill.fgColor.argb, 'FF00FF00');
 });
+
+// Text that a spreadsheet would read as a number, boolean or formula, after one ordinary word.
+const texts = ['Category', '007', '1e5', 'true', '=A1'];
+// Text starting with "=" keeps its marker: without it the cell editor commits the text as a formula.
+const onTheBar = ['Category', '007', '1e5', 'true', "'=A1"];
+
+function textContent(grid?: string): WorkbookContent {
+  const cells = texts.map((value, row) => ({ row, column: 0, value }));
+  return { kind: 'Spreadsheet', charts: [],
+    workbook: { format: 'xlsx', grid, worksheets: [{ name: 'Budget', rows: texts.length, columns: 1, cells }] } };
+}
+
+/** What the formula bar and cell editor put in front of the person, and the grid saved afterwards. */
+function textOnScreen(source: WorkbookContent, work: (sheet: NativeWorksheet) => void = () => {}) {
+  return withSheetEngine(async (_univer, api) => {
+    const book = api.createWorkbook(restoreWorkbook(source.workbook, 'Workbook'));
+    const sheet = book.getSheetByName('Budget')!;
+    work(sheet);
+    const core = sheet.getSheet();
+    const shown = texts.map((_text, row) => core.getCellDocumentModelWithFormula(core.getCellRaw(row, 0)!, row, 0)!
+      .documentModel!.getBody()!.dataStream.replace(/\r\n$/u, ''));
+    return { shown, grid: sheetGrid.parse(JSON.stringify(book.save())) };
+  });
+}
+
+async function exportedColumns(source: WorkbookContent) {
+  const xlsx = await exportWorkbook(source, 'xlsx');
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.load(Buffer.from(xlsx.bytes as Uint8Array));
+  const sheet = workbook.getWorksheet('Budget');
+  const csv = await exportWorkbook(source, 'csv');
+  return { xlsx: texts.map((_text, row) => sheet.getCell(row + 1, 1).value),
+    csv: new TextDecoder().decode(csv.bytes as Uint8Array).trim().split('\n').map((line) => line.split(',')[0]) };
+}
+
+async function assertStaysText(source: WorkbookContent) {
+  const opened = await textOnScreen(source, (sheet) => { sheet.getRange(0, 1).setValue(5); });
+  assert.deepEqual(opened.shown, onTheBar);
+  const saved = await patchWorkbook(source, { op: 'sheet.capture', grid: opened.grid }, blank);
+  assert.deepEqual(saved.workbook.worksheets[0]!.cells.filter(({ column }) => column === 0)
+    .map(({ value, formula }) => [value, formula]), texts.map((text) => [text, undefined]));
+  assert.deepEqual((await textOnScreen(saved)).shown, onTheBar);
+  const out = await exportedColumns(saved);
+  assert.deepEqual(out.xlsx, texts);
+  // CSV keeps its guard against a spreadsheet program reading exported text as a formula.
+  assert.deepEqual(out.csv, ['Category', '007', '1e5', 'true', "'=A1"]);
+}
+
+test('plain text shows without a marker and stays text through edit, save, re-open and export', async () => {
+  await assertStaysText(textContent());
+});
+
+test('a grid saved with forced text shows plain text without a marker and keeps it text', async () => {
+  const saved = JSON.parse((await textOnScreen(textContent())).grid) as { sheets: Record<string, { cellData: Record<string, Record<string, { t: number }>> }> };
+  for (const row of texts.keys()) saved.sheets['sheet-0']!.cellData[row]![0]!.t = 4;
+  await assertStaysText(textContent(JSON.stringify(saved)));
+});
+
+test('leading zeros imported from a workbook stay text, also when that cell is typed over in a text format', async () => {
+  const workbook = new ExcelJS.Workbook();
+  const sheet = workbook.addWorksheet('Budget');
+  sheet.addRows(texts.map((text) => [text]));
+  sheet.getCell('A2').numFmt = '@';
+  const bytes = new Uint8Array(await workbook.xlsx.writeBuffer());
+  const codec = createNodeSheetCodec({});
+  const worksheets = await codec.open({ bytes, format: 'xlsx' });
+  const grid = await codec.grid({ bytes, format: 'xlsx', worksheets });
+  const imported: WorkbookContent = { kind: 'Spreadsheet', charts: [], workbook: { format: 'xlsx', worksheets, grid } };
+  await assertStaysText(imported);
+  const typed = await textOnScreen(imported, (native) => { native.getRange(1, 0).setValue('008'); });
+  assert.equal(typed.shown[1], '008');
+});

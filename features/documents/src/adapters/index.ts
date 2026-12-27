@@ -5,4 +5,4 @@ export { openSlideMarkups } from './slides/markups.js';
 export { createSlideRenderer } from './slides/render.js';
 export { readPresentation } from './slides/pptx-import.js';
 export { compileSlideCss } from './slides/tailwind.ts';
-export { createPdfPageReader } from './pdf/page-reader.js';
+export { createPdfPageReader, pageImageLongEdge } from './pdf/page-reader.js';

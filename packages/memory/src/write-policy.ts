@@ -1,5 +1,5 @@
 import { redactSecrets } from '@jini-ai/core';
-import { scanTextForSecrets } from '@jini-ai/diagnostics/redaction/secrets-only';
+import { scanTextForSecrets } from '@jini-ai/observability/redaction/secrets-only';
 import { isValidUpsertInput } from '@jini-ai/memory';
 import { memoryKinds, memoryTextLimit, type MemoryDraft } from './model.js';
 

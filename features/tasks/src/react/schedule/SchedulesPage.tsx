@@ -1,3 +1,4 @@
+import { operationError } from '@difm/contracts';
 import type { EventLinksUiBridge } from '../../core/event-links/settings.ts';
 import { EventLinksPanel } from './EventLinksPanel.tsx';
 import { HeaderActionsMenu, type HeaderMenuAction } from '@jini-ai/ui';
@@ -21,7 +22,6 @@ const tabs = sectionsFor('schedules');
 type Request = Parameters<SchedulesBridge['request']>[0];
 
 function useSchedulePage({ ui, bridge, offset }: { bridge: SchedulesBridge; offset: number } & { ui: TaskUi }) {
-  const { taskError } = ui;
   const [overview, setOverview] = useState<ScheduleOverview>();
   const [context, setContext] = useState(emptyContext);
   const [revision, setRevision] = useState(0);
@@ -32,19 +32,19 @@ function useSchedulePage({ ui, bridge, offset }: { bridge: SchedulesBridge; offs
     let current = true;
     void bridge.request<ScheduleOverview>({ action: 'list', offset, limit: schedulePageSize })
       .then((value) => { if (current) setOverview(value); })
-      .catch((error: unknown) => { if (current) setError(taskError({ error })); });
+      .catch((error: unknown) => { if (current) setError(operationError({ error, fallback: 'The task operation could not finish.' })); });
     return () => { current = false; };
   }, [bridge, offset, revision]);
   useEffect(() => {
     let current = true;
     void bridge.request<ScheduleContext>({ action: 'context' }).then((value) => { if (current) setContext(value); })
-      .catch((error: unknown) => { if (current) setError(taskError({ error })); });
+      .catch((error: unknown) => { if (current) setError(operationError({ error, fallback: 'The task operation could not finish.' })); });
     return () => { current = false; };
   }, [bridge, revision]);
   const run = <T,>({ request, done }: { request: Request; done?: (result: T) => void }) => {
     setBusy(true);
     setError('');
-    void ui.requestSchedule<T>(bridge, request).then(done).catch((error: unknown) => setError(taskError({ error }))).finally(() => setBusy(false));
+    void ui.requestSchedule<T>(bridge, request).then(done).catch((error: unknown) => setError(operationError({ error, fallback: 'The task operation could not finish.' }))).finally(() => setBusy(false));
   };
   const retry = () => { setError(''); setRevision((previous) => previous + 1); };
   return { overview, context, error, busy, run, revision, retry };
@@ -194,7 +194,7 @@ function ScheduleHistoryPanel({ ui, useScheduleHistoryHook = useScheduleHistory,
   const { IconButton, useFormats } = ui;
   const { t, number } = useFormats();
   const [cursors, setCursors] = useState<number[]>([]);
-  const { page, error, next } = useScheduleHistoryHook({ ui, bridge, id: filter?.id, revision, before: cursors.at(-1) });
+  const { page, error, next } = useScheduleHistoryHook({ bridge, id: filter?.id, revision, before: cursors.at(-1) });
   return <div className="difm-schedule-section">
     {filter && <div className="difm-schedule-filter-heading">
       <strong className="difm-schedule-ellipsis" title={filter.name}>{filter.name}</strong>

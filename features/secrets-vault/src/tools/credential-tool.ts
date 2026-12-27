@@ -5,7 +5,8 @@ import { z } from 'zod';
 import { pluginId } from '@difm/contracts';
 import type { KeyDeclaration } from '../core/api-key-declarations.ts';
 import type { bindApiKeys } from '../adapters/api-keys.ts';
-import { secretCardApp, tokenField, type SecretCards } from '../adapters/secret-cards.ts';
+import { type SecretCards } from '../adapters/secret-cards.ts';
+import { secretCardApp, tokenField } from '../core/secret-card-fields.ts';
 
 const identifier = z.string().regex(/^[\w.-]{1,120}$/u);
 const labelText = z.string().trim().min(1).max(120);

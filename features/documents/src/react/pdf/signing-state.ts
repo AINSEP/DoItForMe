@@ -1,4 +1,5 @@
 import type { DocumentsUi } from '../ports.js';
+import { operationError } from '@difm/contracts';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PdfSignatureAppearance, PdfSigningField, PdfValue } from '@difm/pdf';
 import type { PdfBridge } from '@difm/contracts';
@@ -8,8 +9,7 @@ import type { PdfSigningChange, PdfSigningDraft } from '@difm/contracts';
 type SigningState = Awaited<ReturnType<PdfBridge['signing']['state']>>;
 
 export function signingError(error: unknown) {
-  if (error instanceof Error) return error.message.replace(/^Error invoking remote method '[^']+': Error: /u, '');
-  return 'The PDF signing operation failed.';
+  return operationError({ error, fallback: 'The PDF signing operation failed.' });
 }
 
 function useSigningOperation() {

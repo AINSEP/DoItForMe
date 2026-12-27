@@ -11,6 +11,7 @@ const ui = {
   useT: () => (key: string) => key,
   useFormats: () => ({ t: (key: string) => key, date: () => 'today', number: String }),
   Disclosure: children, TabPanel: children, TabBar: none, IconButton: none, Glyph: none, PageHeading: none, EmptyState: none,
+  usePageTab: () => ({ tab: 'attempts', onTabChange: () => undefined }),
 } as unknown as AdminUi;
 
 const row = { cursor: 1, at: '2026-01-01T00:00:00Z', runId: 'run', principal: 'desktop-operator', agent: '', tool: 'library.search',

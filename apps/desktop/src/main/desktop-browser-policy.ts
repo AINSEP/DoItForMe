@@ -5,7 +5,7 @@ export type BrowserAvailability = {
   ainsepConnected(): Promise<boolean>;
   claudeInChromeAvailable(): Promise<boolean>;
   codexBrowserAvailable(chatId: string): boolean;
-  playwrightAvailable(): boolean;
+  playwrightAvailable(): boolean | Promise<boolean>;
 };
 
 export async function claudeBrowserCommand({ bindings, hostEnv, readPath }: {
@@ -33,7 +33,7 @@ export async function selectBrowserControl(engine: string, chatId?: string, avai
     codexBrowserAvailable: !ainsepConnected && engine === 'codex' && Boolean(chatId && availability.codexBrowserAvailable(chatId)),
   };
   const selected = resolveBrowserControl({ ...signals, playwrightAvailable: false });
-  return selected === 'none' ? resolveBrowserControl({ ...signals, playwrightAvailable: availability.playwrightAvailable() }) : selected;
+  return selected === 'none' ? resolveBrowserControl({ ...signals, playwrightAvailable: await availability.playwrightAvailable() }) : selected;
 }
 
 const handoff = 'Never request, expose, guess or enter passwords, payment details or codes in chat, browser tool arguments, files or logs. Never retry credentials, declined actions or human-only steps through another mode or against another origin.';

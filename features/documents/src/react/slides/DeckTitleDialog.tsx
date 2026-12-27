@@ -15,6 +15,19 @@ export function DeckTitleDialog({ ui, ...props }: Omit<TitleProps, 'title'>) {
   </SlideModal>;
 }
 
+/** In the toolbar the two actions are icons, so the form fits the line the title was on. */
+function TitleActions({ ui, inline, busy, empty, onClose }: { ui: DocumentsUi; inline: boolean; busy: boolean; empty: boolean; onClose: () => void }) {
+  const { useT, Glyph } = ui;
+  const t = useT();
+  const shape = (label: string, name: string, className: string) => inline
+    ? { className: 'difm-icon-button', 'aria-label': label, title: label, children: <Glyph name={name} size={16} /> }
+    : { className, children: label };
+  return <div className="difm-slide-actions">
+    <button type="submit" disabled={busy || empty} {...shape(inline ? t('Save title') : t('Create deck'), 'check-line', 'difm-button is-primary')} />
+    <button type="button" disabled={busy} onClick={onClose} {...shape(t('Cancel'), 'close-line', 'difm-button')} />
+  </div>;
+}
+
 export function DeckTitleForm({ ui, title, onSave, onClose }: TitleProps) {
   const { useT } = ui;
   const t = useT();
@@ -41,9 +54,6 @@ export function DeckTitleForm({ ui, title, onSave, onClose }: TitleProps) {
       <input aria-label={t('Deck title')} placeholder={t('Deck title')} autoFocus required maxLength={120} value={value} disabled={busy}
         onChange={(event) => setValue(event.currentTarget.value)} />
       {error && <p role="alert">{t(error)}</p>}
-      <div className="difm-slide-actions">
-        <button type="submit" className="difm-button is-primary" disabled={busy || !value.trim()}>{title === undefined ? t('Create deck') : t('Save title')}</button>
-        <button type="button" className="difm-button" disabled={busy} onClick={onClose}>{t('Cancel')}</button>
-      </div>
+      <TitleActions ui={ui} inline={title !== undefined} busy={busy} empty={!value.trim()} onClose={onClose} />
   </form>;
 }

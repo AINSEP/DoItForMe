@@ -57,18 +57,8 @@ function GoalActions({ ui, goal, refresh }: { ui: TaskUi; goal: GoalView; refres
   </span>;
 }
 
-export function GoalStatus({ ui, bridge, taskId }: { ui: TaskUi; bridge: TasksBridge; taskId: string }) {
+function GoalRow({ ui, goal, refresh }: { ui: TaskUi; goal: GoalView; refresh: () => void }) {
   const t = ui.useT();
-  const read = useCallback(async () => {
-    try { return await ui.invoke('goal.get', { subject: { kind: 'task', taskId } }); } catch (error) { if (error instanceof Error && /no goal/iu.test(error.message)) return null; throw error; }
-  }, [ui, taskId]);
-  const { data: goal, refresh } = ui.useTaskQuery({ bridge, read });
-  const [setting, setSetting] = useState(false);
-  if (goal === undefined) return null;
-  if (setting) return <GoalForm ui={ui} taskId={taskId} onDone={() => { setSetting(false); refresh(); }} />;
-  if (!goal || goal.state === 'cancelled') {
-    return <div className="difm-goal-row"><ui.IconButton className="difm-button" label={t('Set a goal')} icon="flag-line" onClick={() => setSetting(true)} /></div>;
-  }
   const why = goal.stopReason ? blockedLabels[goal.stopReason] : undefined;
   return <div className="difm-goal-row" data-state={goal.state} title={goal.objective}>
     <ui.Glyph name="flag-line" />
@@ -77,4 +67,23 @@ export function GoalStatus({ ui, bridge, taskId }: { ui: TaskUi; bridge: TasksBr
     <span className="difm-goal-tries">{t('{used} of {max} tries', { used: goal.attemptsUsed, max: goal.maxAttempts })}</span>
     <GoalActions ui={ui} goal={goal} refresh={refresh} />
   </div>;
+}
+
+/**
+ * A task's goal in two places: the flag that sets one belongs with the page's other icon actions,
+ * while the form and a live goal's progress need a full row under the title.
+ */
+export function useGoalSlots({ ui, bridge, taskId }: { ui: TaskUi; bridge: TasksBridge; taskId: string }) {
+  const t = ui.useT();
+  const read = useCallback(async () => {
+    try { return await ui.invoke('goal.get', { subject: { kind: 'task', taskId } }); } catch (error) { if (error instanceof Error && /no goal/iu.test(error.message)) return null; throw error; }
+  }, [ui, taskId]);
+  const { data: goal, refresh } = ui.useTaskQuery({ bridge, read });
+  const [setting, setSetting] = useState(false);
+  if (goal === undefined) return { action: null, panel: null };
+  if (setting) return { action: null, panel: <GoalForm ui={ui} taskId={taskId} onDone={() => { setSetting(false); refresh(); }} /> };
+  if (!goal || goal.state === 'cancelled') {
+    return { action: <ui.IconButton className="difm-icon-button" label={t('Set a goal')} icon="flag-line" onClick={() => setSetting(true)} />, panel: null };
+  }
+  return { action: null, panel: <GoalRow ui={ui} goal={goal} refresh={refresh} /> };
 }

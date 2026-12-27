@@ -1,10 +1,14 @@
 import { libraryFileHref, viewerRoute } from '@difm/contracts/files';
 import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
-import { MenuAction, ToolMenu, WordProcessor, type WordProcessorHandle } from '@difm/editor';
-import '@difm/editor/style.css';
+import { MenuAction, ToolMenu } from '@jini-ai/canvas/document-editor';
+import '@jini-ai/canvas/document-editor/style.css';
+import { WordProcessor, type WordProcessorHandle } from '@jini-ai/office/docs/tiptap';
+import '@jini-ai/office/docs/styles.css';
 import type { EditorAddress, EditorSelection, EditorSnapshot, EmbeddedPatch } from '@difm/contracts';
 import { describeError } from '../../core/errors.ts';
 import type { EditorUi } from './editor-ports.ts';
+import { useDocumentImages, useUploadLimit } from './editor-image.ts';
+import { useMountRevision } from './live-revision.ts';
 import './embedded-editors.css';
 
 type Props = EditorAddress & { ui: EditorUi; title: string; readOnly: boolean; fullScreen?: boolean; extra?: ReactNode };
@@ -17,7 +21,11 @@ function useEditorState({ ui, id, node }: Props) {
   const [incoming, setIncoming] = useState<EditorSnapshot>();
   const [dirty, setDirty] = useState(false);
   const unsaved = useRef(false);
-  const [error, report] = useState('');
+  // Only a failed load offers a retry; a failed save or action keeps its message alone.
+  const [{ error, loadFailed }, setFailure] = useState({ error: '', loadFailed: false });
+  const report = (message: string) => setFailure({ error: message, loadFailed: false });
+  const [attempt, setAttempt] = useState(0);
+  const retry = () => { report(''); setAttempt((count) => count + 1); };
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
   const revision = useRef(0);
@@ -45,16 +53,16 @@ function useEditorState({ ui, id, node }: Props) {
     let active = true;
     const refresh = () => void open({ id, node }).then((next) => {
       if (active) { show(next); report(''); }
-    }, (problem: unknown) => { if (active) report(describeError(problem, 'Could not open the editor.')); });
+    }, (problem: unknown) => { if (active) setFailure({ error: describeError(problem, 'Could not open the editor.'), loadFailed: true }); });
     refresh();
     const stop = onChanged(refresh);
     const stopNotes = onNotesChanged(refresh);
     return () => { active = false; stop(); stopNotes?.(); };
-  }, [open, onChanged, onNotesChanged, id, node]);
+  }, [open, onChanged, onNotesChanged, id, node, attempt]);
   useEffect(() => {
     if (!busy && !dirty && incoming) reload();
   }, [busy, dirty, incoming]);
-  return { snapshot, incoming, dirty, unsaved, markDirty, error, report, busy, setBusy, status, setStatus, working, revision, setSnapshot, setIncoming, reload };
+  return { snapshot, incoming, dirty, unsaved, markDirty, error, loadFailed, retry, report, busy, setBusy, status, setStatus, working, revision, setSnapshot, setIncoming, reload };
 }
 
 function useEditor({ ui, id, node, ...props }: Props) {
@@ -123,12 +131,12 @@ function DocumentActions({ snapshot, editor, draft, section, ui }: { ui: EditorU
       onClick={() => void editor.patch({ op: 'doc.edit', html: draft.current, review })} />
     <ToolMenu label={t('Document files')} icon={<Glyph name="file-settings-line" size={16} />}>
       {exportDisabled ? <span>{t('Save or review your changes to use file actions.')}</span> : <>
-        <MenuAction name="Import DOCX" run={() => file.current?.click()} />
-        <MenuAction name="Export DOCX" run={() => void editor.exportFile('docx')} />
-        <MenuAction name="Export PDF" run={() => void editor.exportFile('pdf')} />
-        <MenuAction name="Export Markdown" run={() => void editor.exportFile('md')} />
-        <MenuAction name="Export HTML" run={() => void editor.exportFile('html')} />
-        <MenuAction name="Print preview" run={() => printDocument(section.current)} />
+        <MenuAction name={t('Import DOCX')} run={() => file.current?.click()} />
+        <MenuAction name={t('Export DOCX')} run={() => void editor.exportFile('docx')} />
+        <MenuAction name={t('Export PDF')} run={() => void editor.exportFile('pdf')} />
+        <MenuAction name={t('Export Markdown')} run={() => void editor.exportFile('md')} />
+        <MenuAction name={t('Export HTML')} run={() => void editor.exportFile('html')} />
+        <MenuAction name={t('Print preview')} run={() => printDocument(section.current)} />
       </>}
     </ToolMenu>
     <input ref={file} type="file" hidden accept=".docx" aria-label={t('Choose DOCX')} onChange={(event) => {
@@ -170,27 +178,32 @@ function openLibraryFileLink(event: React.MouseEvent<HTMLDivElement>) {
   location.hash = href;
 }
 
-function EmbeddedDocument({ editor, snapshot, readOnly, draft, address, ui }: { ui: EditorUi; editor: Controls; snapshot: DocumentSnapshot; readOnly: boolean; draft: React.RefObject<string>; address: EditorAddress }) {
-  const { t, EditorGlyph } = ui;
-  const imageSource = ui.useImageSource();
+type DocumentProps = { ui: EditorUi; editor: Controls; snapshot: DocumentSnapshot; readOnly: boolean; draft: React.RefObject<string>; address: EditorAddress };
+
+/** Lets the assistant read, change and save the text that is open, including what has not been saved yet. */
+function useLiveDocument({ ui, editor, snapshot, readOnly, address }: DocumentProps) {
   const live = useRef<WordProcessorHandle>(null);
+  const base = useMountRevision();
   useEffect(() => {
     if (readOnly) return;
     const available = () => !editor.working.current && !editor.incoming;
+    const read = () => {
+      const word = live.current?.read();
+      return word && { ...word, revision: base + word.revision };
+    };
     return ui.registerLiveDocument(address, {
       apply: (operation) => {
-        const word = live.current;
-        if (!word || !available()
-          || (operation.type === 'update' && !word.update(operation.revision, operation.html))) return;
-        const { html, revision, selection } = word.read();
+        if (!available() || (operation.type === 'update' && !live.current?.update(operation.revision - base, operation.html))) return;
+        const word = read();
+        if (!word) return;
+        const { html, revision, selection } = word;
         return { html, revision, storedRevision: editor.revision.current, dirty: editor.unsaved.current,
           selection: selection ? { ...selection, text: selection.text.slice(0, 40_000) } : undefined };
       },
       save: async ({ revision, storedRevision }) => {
         const changed = () => new Error('The document changed. Read the current revision and retry saving.');
-        if (!live.current || !available() || storedRevision !== editor.revision.current) throw changed();
-        const word = live.current.read();
-        if ((revision ?? word.revision) !== word.revision) throw changed();
+        const word = available() && storedRevision === editor.revision.current ? read() : undefined;
+        if (!word || (revision ?? word.revision) !== word.revision) throw changed();
         if (!editor.unsaved.current && !snapshot.pending) return storedRevision;
         const next = await editor.patch(snapshot.pending ? { op: 'accept' } : { op: 'doc.edit', html: word.html });
         if (!next) throw changed();
@@ -198,6 +211,17 @@ function EmbeddedDocument({ editor, snapshot, readOnly, draft, address, ui }: { 
       },
     });
   }, [address.id, address.node, readOnly, snapshot.revision, snapshot.pending, editor.incoming]);
+  return live;
+}
+
+function EmbeddedDocument({ useImages = useDocumentImages, useLimit = useUploadLimit, useLive = useLiveDocument, ...props }: DocumentProps & {
+  useImages?: typeof useDocumentImages; useLimit?: typeof useUploadLimit; useLive?: typeof useLiveDocument;
+}) {
+  const { editor, snapshot, readOnly, draft, address, ui } = props;
+  const { t, EditorGlyph } = ui;
+  const imageSource = useImages(ui);
+  const upload = useLimit();
+  const live = useLive(props);
   const activate = (selection?: EditorSelection | null) => {
     if (readOnly) return;
     if (selection === undefined) {
@@ -208,9 +232,9 @@ function EmbeddedDocument({ editor, snapshot, readOnly, draft, address, ui }: { 
     editor.selection(selection);
   };
   return <div className="difm-embedded-document" data-suggested={snapshot.pending > 0} onFocusCapture={() => activate()}
-    onClick={openLibraryFileLink}>
+    onClick={openLibraryFileLink} onChangeCapture={upload.check}>
+    {upload.issue && <p role="alert">{t(upload.issue)}</p>}
     <WordProcessor translate={t} handle={live} allowLocalLink={isLibraryFileLink} html={snapshot.html} label={snapshot.title + t(' content')} imageSource={imageSource} Glyph={EditorGlyph}
-      imageLink={{ read: ui.readImageUrl }}
       readOnly={readOnly || snapshot.pending > 0 || editor.busy}
       onSelection={activate} onChange={(html) => {
         draft.current = html;
@@ -226,7 +250,7 @@ function HistoryActions({ snapshot, editor, ui }: { ui: EditorUi; snapshot: Edit
   return <div className="difm-editor-history" aria-label={t('Editor history')}>
     {snapshot.pending > 0 && <><span role="status">{snapshot.pending} {snapshot.pending === 1 ? t('suggestion') : t('suggestions')}</span>
       <button type="button" disabled={blocked} onClick={() => void editor.patch({ op: 'accept' })}>{t('Accept suggestions')}</button></>}
-    {snapshot.canUndo && <IconButton label={undo} icon="arrow-go-back-line" disabled={blocked} onClick={() => void editor.patch({ op: 'undo' })} />}
+    {snapshot.canUndo && <IconButton label={t(undo)} icon="arrow-go-back-line" disabled={blocked} onClick={() => void editor.patch({ op: 'undo' })} />}
     {editor.dirty && <span role="status">{t('Unsaved changes')}</span>}
   </div>;
 }
@@ -293,10 +317,11 @@ function EditorDropStatus({ drop, ui }: { ui: EditorUi; drop: ReturnType<EditorU
   </>;
 }
 
-function EditorNotices({ editor: { incoming, dirty, reload, error, status }, quiet, t }: { editor: Controls; quiet?: boolean; t: EditorUi['t'] }) {
+function EditorNotices({ editor: { incoming, dirty, reload, error, loadFailed, retry, status }, quiet, t }: { editor: Controls; quiet?: boolean; t: EditorUi['t'] }) {
   return <>
     {incoming && dirty && <div role="status">{t('A newer revision is available.')} <button type="button" onClick={reload}>{t('Load latest and discard unsaved changes')}</button></div>}
     {error && <p role="alert">{t(error)}</p>}
+    {loadFailed && <button type="button" className="difm-button" onClick={retry}>{t('Retry')}</button>}
     {status && !quiet && <p role="status">{status}</p>}
   </>;
 }

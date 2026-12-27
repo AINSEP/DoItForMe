@@ -20,7 +20,7 @@ type InventoryPorts = Pick<AgentRuntimePorts, 'resolveLaunch'> & {
   providers?: () => Promise<string[]>;
   probeModels: (input: { def: RuntimeAgentDef }, options?: { force: boolean }) => Promise<ModelProbe>;
 };
-export type ScanAgents = (input: { rescan: boolean; onDetected?: (agents: DesktopAgentSummary[]) => void }) => Promise<DesktopAgentSummary[]>;
+export type ScanAgents = (input: { rescan: boolean; selectedAgentId?: string | undefined; onDetected?: (agents: DesktopAgentSummary[]) => void }) => Promise<DesktopAgentSummary[]>;
 
 function pickerRank({ id }: { id: string }) {
   const rank = mainAgents.indexOf(id);
@@ -143,16 +143,19 @@ async function readModels(ports: InventoryPorts, def: RuntimeAgentDef, force: bo
 }
 
 export function bindAgentScan(ports: InventoryPorts): ScanAgents {
-  return async ({ rescan, onDetected }) => {
+  return async ({ rescan, onDetected, selectedAgentId }) => {
     const detected = await detectDesktopAgents({ ports });
     const agents = detected.map(({ row, def }) => pickerAgent({ row, def }));
     onDetected?.(agents.slice());
-    await Promise.all(detected.map(async ({ row, def }, index) => {
+    const probeAgent = async ({ row, def }: typeof detected[number], index: number) => {
       const probe = await readModels(ports, def, rescan);
       const providers = row.id === 'opencode' ? await ports.providers?.() : undefined;
       agents[index] = pickerAgent({ row, def, probe, providers });
       onDetected?.(agents.slice());
-    }));
+    };
+    const preferred = detected.findIndex(({ row }) => row.id === selectedAgentId);
+    const first = preferred < 0 ? undefined : probeAgent(detected[preferred]!, preferred);
+    await Promise.all([first, ...detected.map((entry, index) => index === preferred ? undefined : probeAgent(entry, index))]);
     return agents;
   };
 }
@@ -162,7 +165,7 @@ export async function scanSetupEngines({ env, engineId, state }: Pick<NonNullabl
 }): Promise<SetupEngine[]> {
   const defs = desktopDefs.filter(({ id }) => !engineId || engineId === id);
   if (!defs.length) return [];
-  const detected = await detectAgents({ agentIds: defs.map(({ id }) => id) }, { env, state, authOnly: {} });
+  const detected = await detectAgents({ agentIds: defs.map(({ id }) => id) }, { env, state, authOnly: {}, preferredAgentIds: engineId ? [engineId] : undefined });
   const byId = new Map(detected.map((agent) => [agent.id, agent]));
   return defs.map(({ id, name, bin: command }) => {
     const agent = byId.get(id);

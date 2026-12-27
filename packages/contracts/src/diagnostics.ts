@@ -6,14 +6,16 @@ export const screenId = z.enum([
   'library', 'media', 'pdfs', 'sheets', 'slides', 'views', 'settings', 'activity',
   'notifications', 'messaging', 'schedules', 'memory', 'secrets', 'plugins', 'skills', 'connectors', 'integrations',
 ]);
-export const renderCrash = z.strictObject({ id: issueId, screen: screenId, code: z.literal('RENDER_CRASH') });
-export type RenderCrash = z.infer<typeof renderCrash>;
 // Only fixed reporter steps and known failure classes can reach the local incident history.
 export const incidentStep = z.enum(['Run tool', 'Run nested tool', 'Run MCP tool', 'Apply batch item',
   'Check command contract', 'Describe command contract', 'Dispatch tool request', 'Settle tool request']);
 export const incidentCause = z.enum(['TypeError', 'RangeError', 'ReferenceError', 'SyntaxError', 'TimeoutError',
   'ToolExecutionFailure', 'Error(ENOENT)', 'Error(EACCES)', 'Error(ENOSPC)', 'Error(ECONNREFUSED)', 'Error(ETIMEDOUT)', 'Error(ERR_SQLITE_ERROR)',
-  'Error(DIFM_PLUGIN_FILE)', 'Error(DIFM_PLUGIN_CARDS)']);
+  'Error(DIFM_PLUGIN_FILE)', 'Error(DIFM_PLUGIN_CARDS)', 'ScreenFileNotLoaded', 'other']);
+// A crashed screen says only which kind of fault it was. Messages and stacks can hold the person's own words.
+export const renderCrashCause = incidentCause.extract(['TypeError', 'RangeError', 'ReferenceError', 'SyntaxError', 'ScreenFileNotLoaded', 'other']);
+export const renderCrash = z.strictObject({ id: issueId, screen: screenId, code: z.literal('RENDER_CRASH'), cause: renderCrashCause.optional() });
+export type RenderCrash = z.infer<typeof renderCrash>;
 // Electron's process-exit details as fixed labels. `clean-exit` is a normal end and never an incident.
 export const processExitReason = z.enum(['abnormal-exit', 'killed', 'crashed', 'oom', 'launch-failed', 'integrity-failure', 'memory-eviction', 'unknown']);
 export const childProcessType = z.enum(['utility', 'zygote', 'sandbox-helper', 'gpu', 'pepper-plugin', 'pepper-plugin-broker', 'unknown']);

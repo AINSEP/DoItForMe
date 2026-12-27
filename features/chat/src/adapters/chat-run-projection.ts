@@ -6,7 +6,9 @@ import { secretCard } from '@difm/contracts';
 import { describeFailureCause } from './chat-failure-causes.ts';
 import type { RunEndPayload, RunProtocolEvent } from '@jini-ai/protocol';
 import { classifyAgentServiceFailure } from '@jini-ai/agent-runtime';
-import { terminalReasonNotice } from '@jini-ai/chat/core/run-events';
+import { terminalReasonNotice, translateRunAgentPayload } from '@jini-ai/chat/core/run-events';
+import { mergeAdjacentTextEvents } from '@jini-ai/chat/core';
+import { limitNotice } from '../core/limit-notice.js';
 import { failureCopy, nativeToolApprovalText } from '../core/run-failure-i18n.js';
 import type { ChatReplyEvent, ChatSurfaceEvent } from '@difm/contracts';
 import { credentialCardDirective } from '@difm/contracts';
@@ -17,7 +19,7 @@ export type Reply = { content: string; events: ChatReplyEvent[]; status: Status;
 type Event = Pick<Extract<RunProtocolEvent, { kind: 'agent' }>, 'kind' | 'payload'>
   | Pick<Extract<RunProtocolEvent, { kind: 'error' }>, 'kind' | 'payload'>;
 type StatusNotice = Extract<ChatReplyEvent, { kind: 'status' }>;
-type Publish = (event: { kind: 'text'; text: string } | StatusNotice | ChatSurfaceEvent) => void;
+type Publish = (event: { kind: 'text'; text: string } | ChatReplyEvent) => void;
 
 const textAuthStarts = ['not logged in', 'please run /login', 'authentication required'];
 const authError = /\b(?:not logged in|please run \/login|unauthorized|authentication (?:failed|required|error)|(?:invalid|missing) api key|incorrect api key|(?:status(?: code)?[ :]+|http\s+)401)\b/i;
@@ -67,6 +69,11 @@ function forcedFailure({ forced, status, error, text, eventCount }: {
   return forced && status === 'succeeded' && (Boolean(error) || (!text.trim() && eventCount === 0));
 }
 
+/** Usage and thinking are not an answer: a run that only thought or reported its cost has said nothing. */
+function answerCount(events: ChatReplyEvent[]) {
+  return events.filter((event) => event.kind !== 'usage' && event.kind !== 'thinking').length;
+}
+
 const codeNotices: ReadonlyMap<string, string> = new Map([
   ['EXPIRED', failureCopy.expired],
   ['NATIVE_TOOL_POLICY_UNSUPPORTED', failureCopy.unsupported],
@@ -106,6 +113,28 @@ function terminalFailure({ agentId, auth, notice }: { agentId: string; auth: boo
   return { kind: 'status', code: 'run_terminal', label };
 }
 
+const asksForSignIn = (code: string | undefined, message: string) => authCodes.has(code ?? '') || authError.test(message);
+
+/** What a reply's error events said. The first one that names a notice keeps it. */
+function failureNotes() {
+  let [error, needsSignIn] = ['', false];
+  let failureMessage: string | undefined;
+  let resetsAtMs: number | undefined;
+  const record = (payload: Extract<Event, { kind: 'error' }>['payload']) => {
+    error ||= payload.message;
+    // Only the error event carries the reset time, and it need not be the first one that set the notice.
+    resetsAtMs = payload.resetsAtMs ?? resetsAtMs;
+    const code = payload.error?.code ?? payload.failure?.code;
+    failureMessage ??= describeChatRunFailure({ code, details: payload.error?.details, message: payload.message });
+    needsSignIn ||= asksForSignIn(code, payload.message);
+  };
+  const notice = (fallback?: string) => {
+    const chosen = failureMessage ?? fallback;
+    return chosen === failureCopy.limit ? limitNotice(resetsAtMs) : chosen;
+  };
+  return { record, notice, error: () => error, explicitSignIn: () => needsSignIn && !failureMessage };
+}
+
 function persistentSurface(event: ChatSurfaceEvent) {
   const body = event.data as { updateDataModel?: { path?: string } } | null;
   return event.name !== 'a2ui' || body?.updateDataModel?.path !== viewRevisionPath;
@@ -124,6 +153,12 @@ function limited(reply: Reply, { reason, push }: { reason?: string; push?: Publi
   return { ...reply, content: reply.content + text, events: [...reply.events, notice], ...(reason === 'output_limit' && { cutOff: label }) };
 }
 
+/** Thinking streams in small pieces. Save each stretch as one event, so secret masking sees a key split between two. */
+function joinThinking(reply: Reply): Reply {
+  // Joining only rebuilds text and thinking events, so every event is still a reply event.
+  return { ...reply, events: mergeAdjacentTextEvents({ events: reply.events }) as ChatReplyEvent[] };
+}
+
 function couldBeCredentialDirective(text: string) {
   const start = text.trimStart();
   return credentialCardDirective.startsWith(start) || start.startsWith(credentialCardDirective);
@@ -136,11 +171,16 @@ function credentialReply({ held, events, status }: { held: string; events: ChatR
   return { content: '', events, status: status ?? 'failed', ...(status === 'succeeded' ? { credentialRequest } : {}) };
 }
 
+function projectDisplay(payload: Extract<Event, { kind: 'agent' }>['payload']) {
+  if (payload.type !== 'usage' && payload.type !== 'thinking_delta') return;
+  const event = translateRunAgentPayload({ payload });
+  return event?.kind === 'usage' || event?.kind === 'thinking' ? event : undefined;
+}
+
 export function createChatRunProjection({ agentId, push, allowCredentialDirective }: { agentId: string; push?: Publish; allowCredentialDirective?: boolean }) {
-  let [content, held, error] = ['', '', ''];
-  let needsSignIn = false;
-  let failureMessage: string | undefined;
+  let [content, held] = ['', ''];
   let endReason: string | undefined;
+  const failures = failureNotes();
   const events: ChatReplyEvent[] = [];
   const choiceCalls = new Map<string, boolean>();
   const text = ({ delta }: { delta: string }) => {
@@ -158,33 +198,33 @@ export function createChatRunProjection({ agentId, push, allowCredentialDirectiv
     content += delta;
     push?.({ kind: 'text', text: delta });
   };
-  const recordError = (payload: Extract<Event, { kind: 'error' }>['payload']) => {
-    error ||= payload.message;
-    const code = payload.error?.code ?? payload.failure?.code;
-    failureMessage ??= describeChatRunFailure({ code, details: payload.error?.details, message: payload.message });
-    needsSignIn ||= authCodes.has(code ?? '') || authError.test(payload.message);
-  };
   const accept = ({ kind, payload }: Event) => {
-    if (kind === 'error') recordError(payload);
+    if (kind === 'error') failures.record(payload);
     else if (payload.type === 'text_delta') text({ delta: payload.delta });
     else {
-      const surface = projectSurface({ payload, choiceCalls });
-      if (!surface) return;
-      if (persistentSurface(surface)) events.push(surface);
-      push?.(surface);
+      const event = projectDisplay(payload) ?? projectSurface({ payload, choiceCalls });
+      if (!event) return;
+      if (event.kind !== 'ext' || persistentSurface(event)) events.push(event);
+      // The live transport already forwards engine display events as they arrive.
+      if (event.kind === 'ext') push?.(event);
     }
   };
   const finish = ({ status, forced = false, notice }: { status?: Status; forced?: boolean; notice?: string }): Reply => {
     const card = allowCredentialDirective && credentialReply({ held, events, status });
-    if (!card && forcedFailure({ forced, status, error: notice ?? error, text: content + held, eventCount: events.length })) status = 'failed';
-    const auth = signInRequired({ status, explicit: needsSignIn && !failureMessage, text: held });
+    if (!card && forcedFailure({ forced, status, error: notice ?? failures.error(), text: content + held, eventCount: answerCount(events) })) status = 'failed';
+    const auth = signInRequired({ status, explicit: failures.explicitSignIn(), text: held });
     // Keep directives private even on failure, while still recording the terminal reason.
-    if (status === 'failed') events.push(terminalFailure({ agentId, auth, notice: failureMessage ?? notice }));
-    if (card) return card;
-    return limited(finalText({ content, held, auth, push, status, events }), { reason: endReason, push });
+    if (status === 'failed') events.push(terminalFailure({ agentId, auth, notice: failures.notice(notice) }));
+    return joinThinking(card || limited(finalText({ content, held, auth, push, status, events }), { reason: endReason, push }));
   };
   const noteEnd = ({ reason }: Pick<RunEndPayload, 'reason'>) => { endReason = reason; };
-  return { accept, noteEnd, awaitingChoice: () => [...choiceCalls.values()].includes(true), finish };
+  const noteDuration = (durationMs: number) => {
+    if (!(durationMs > 0) || events.some((event) => event.kind === 'usage' && event.durationMs !== undefined)) return;
+    const event = { kind: 'usage', durationMs } as const;
+    events.push(event);
+    push?.(event);
+  };
+  return { accept, noteEnd, noteDuration, awaitingChoice: () => [...choiceCalls.values()].includes(true), finish };
 }
 
 function finalText({ content, held, auth, push, status, events }: {

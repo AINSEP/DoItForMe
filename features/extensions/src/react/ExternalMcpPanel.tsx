@@ -7,6 +7,7 @@ import '@jini-ai/admin/shell/components/InstallTabCard/install-tab-card.css';
 import { mcpSourceInput, type McpSourceInput, type McpSourceView } from '@difm/contracts';
 import type { SecretSummary } from '@difm/contracts';
 import { parseMcpArguments } from './mcp-arguments.ts';
+import { McpTools } from './McpTools.tsx';
 
 type Operation = () => Promise<void>;
 type Run = (operation: Operation) => void;
@@ -67,7 +68,7 @@ function McpFailureNote({ ui, failure }: { failure: NonNullable<McpSourceView['f
   return <p className="difm-mcp-failure" role="status">{text}</p>;
 }
 
-const readiness = { ready: 'Ready', disabled: 'Plugin disabled', offline: 'Offline', stale: 'Stale', checking: 'Checking', 'sign-in-required': 'Sign-in required' };
+const readiness = { ready: 'Ready', disabled: 'Plugin disabled', offline: 'Offline', stale: 'Needs a new check', checking: 'Checking', 'sign-in-required': 'Sign-in required' };
 
 function McpCredentialForm({ ui, source, bridge, busy, run }: { source: McpSourceView; bridge: IntegrationActions; busy: boolean; run: Run } & { ui: ExtensionUi }) {
   const { useT } = ui;
@@ -93,7 +94,7 @@ function McpCredentialForm({ ui, source, bridge, busy, run }: { source: McpSourc
   if (error) return <p role="alert">{t('Could not list saved secrets.')}</p>;
   if (!rows) return null;
   const stdio = source.transport === 'stdio';
-  return <form className="difm-mcp-form" onSubmit={submit}>
+  return <form className="difm-mcp-form difm-mcp-credential" onSubmit={submit}>
     <label>{stdio ? t('Environment secret') : t('Bearer token')}<select name="credentialId" defaultValue={source.credential?.id ?? ''}>
       <option value="">{t('None')}</option>
       {rows.map(({ id, label }) => <option value={id} key={id}>{label}</option>)}
@@ -120,40 +121,37 @@ function RemoveMcpSource({ ui, source, bridge, busy, run }: { source: McpSourceV
 
 function McpSourceStatus({ ui, source }: { source: McpSourceView } & { ui: ExtensionUi }) {
   const { t, date } = ui.useFormats();
-  const { status, failure, verifiedAt } = source;
-  return <>
-    <p>{source.transport === 'http' ? t('Streamable HTTP') : t('Stdio')} · {t(readiness[status])}</p>
-    {status === 'offline' && failure && <McpFailureNote ui={ui} failure={failure} />}
-    {source.toolsStale && verifiedAt && <p>{t('Saved tool catalog · Last verified {date}', { date: date(new Date(verifiedAt), { dateStyle: 'medium', timeStyle: 'short' }) })}</p>}
-  </>;
+  const { status, verifiedAt, toolsStale } = source;
+  return <p>
+    {source.transport === 'http' ? t('Streamable HTTP') : t('Stdio')} · <span className="difm-mcp-state" data-status={status}>{t(readiness[status])}</span>
+    {verifiedAt && <> · {t('Last checked {date}', { date: date(new Date(verifiedAt), { dateStyle: 'medium', timeStyle: 'short' }) })}</>}
+    {toolsStale && <> · {t('Showing the tools saved then')}</>}
+  </p>;
 }
 
-function McpSource({ ui, source, bridge, busy, run, grantsOnly }: { source: McpSourceView; bridge: IntegrationActions; busy: boolean; run: Run; grantsOnly: boolean } & { ui: ExtensionUi }) {
+/** Name and status on the left, the server's actions on the right. */
+function McpSourceHeader({ ui, source, bridge, busy, run }: { source: McpSourceView; bridge: IntegrationActions; busy: boolean; run: Run } & { ui: ExtensionUi }) {
   const t = ui.useT();
-  const { id, label, status, tools } = source;
-  return <article className="difm-card difm-mcp-source">
-    <h3>{label}</h3>
-    <McpSourceStatus ui={ui} source={source} />
+  const { id, label, status, failure } = source;
+  return <header className="difm-mcp-head">
+    <div><h3>{label}</h3><McpSourceStatus ui={ui} source={source} /></div>
     <div className="difm-mcp-actions">
       {status === 'sign-in-required' && source.url && <button className="difm-button is-primary" type="button" disabled={busy}
         onClick={() => run(() => bridge.runSignIn({ id }))}>{t('Sign in')}</button>}
       <button className="difm-button" type="button" disabled={busy || status === 'disabled'} onClick={() => run(() => bridge.runCheck({ id }))}>{t('Check connection')}</button>
       <RemoveMcpSource ui={ui} source={source} bridge={bridge} busy={busy} run={run} />
     </div>
-    {!grantsOnly && status !== 'disabled' && !source.pluginOAuth && <McpCredentialForm ui={ui}
+    {status === 'offline' && failure && <McpFailureNote ui={ui} failure={failure} />}
+  </header>;
+}
+
+function McpSource({ ui, source, bridge, busy, run, grantsOnly }: { source: McpSourceView; bridge: IntegrationActions; busy: boolean; run: Run; grantsOnly: boolean } & { ui: ExtensionUi }) {
+  const ports = { ui, source, bridge, busy, run };
+  return <article className="difm-card difm-mcp-source">
+    <McpSourceHeader {...ports} />
+    {!grantsOnly && source.status !== 'disabled' && !source.pluginOAuth && <McpCredentialForm ui={ui}
       key={JSON.stringify(source.credential)} source={source} bridge={bridge} busy={busy} run={run} />}
-    {status === 'ready' && !tools.length && <p>{t('No tools advertised.')}</p>}
-    {tools.map(({ name, description, grant, readEligible }) => <label className="difm-mcp-grant" key={name}>
-      <span><strong>{name}</strong>{description && <small>{description}</small>}</span>
-      <select aria-label={t('Grant for {v1}', { v1: name })} value={grant ?? ''} disabled={busy} onChange={(event) => {
-        const mode = event.target.value;
-        run(() => bridge.runGrant({ id, tool: name, grant: mode === 'read' || mode === 'write' ? mode : null }));
-      }}>
-        <option value="">{t('No access')}</option>
-        {(readEligible || grant === 'read') && <option value="read" disabled={status !== 'ready'}>{t('Allow read')}</option>}
-        <option value="write" disabled={status !== 'ready'}>{t('Allow writes')}</option>
-      </select>
-    </label>)}
+    <McpTools {...ports} />
   </article>;
 }
 

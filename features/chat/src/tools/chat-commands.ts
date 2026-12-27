@@ -54,6 +54,8 @@ type Ports = {
     pendingApprovals?(): ApprovalNotice[];
     pendingApprovalForRun?(runId: string): (ApprovalNotice & Record<typeof SURFACE_EXCHANGE_ID_PARAM, string>) | undefined;
   };
+  forkChat?: (input: { conversationId: string; messageId: string }) => Promise<{ id: string } | null>;
+  openFork?: (id: string) => void;
   trashChat?: (id: string, caller: CommandCaller) => void;
   openApproval?: (notice: ApprovalNotice) => void;
 };
@@ -185,6 +187,22 @@ export function registerChatFileCommands(registry: Ports['registry'], files: Fil
     description: 'Open a user-selected HTTP or HTTPS link in the external web browser.\nUse when: the user clicks or explicitly requests opening a public web link from chat.\nDon\'t use when: navigating to an in-app workspace page — use navigation.open instead.\nArguments: url (public HTTP or HTTPS URL selected by the user).\nReturns: Resolves once the external link open request completes.\nSide effects: Opens the URL in the system browser; external risk, UI-only, does not modify app data.\nFails when: Called by an agent (HUMAN_REQUIRED), input is invalid (INPUT), or undo is running (BUSY).\nKeywords: open link, launch website, open URL.\nExamples: "Open this web link in my browser"; "Visit the external URL from chat."', apply: ({ url }) => files.openPublicLink(url) }));
 }
 
+function registerFork({ registry, historyReady, forkChat, openFork }: Ports) {
+  if (!forkChat) return;
+  registry.register(command({ id: 'chat.fork', risk: 'local-reversible',
+    input: z.strictObject({ conversationId: chatId, messageId: chatId }), output: z.strictObject({ id: chatId }),
+    description: 'Split a conversation at a saved message.\nUse when: opening a new conversation with the messages through a specific reply.\nDon\'t use when: starting an empty conversation — use chat.create.\nArguments: conversationId and messageId from chat.history. Assistants can split their current conversation.\nReturns: id of the new chat.\nSide effects: Saves and opens a new chat, leaving the source chat intact.\nFails when: The reply is missing or unavailable (INPUT), or undo is running (BUSY).\nKeywords: split chat, fork conversation, branch reply. Examples: "Split this chat at the previous reply."',
+    apply: async (input, { actor, scope }) => {
+      if (actor === 'agent' && input.conversationId !== scope) throw new CommandRefusal('INPUT', 'Choose a reply in the current chat.');
+      await historyReady;
+      const result = await forkChat(input);
+      if (!result) throw new CommandRefusal('INPUT', 'Choose a saved message.');
+      if (actor === 'agent') openFork?.(result.id);
+      return result;
+    },
+  }));
+}
+
 export function registerChatCommands(ports: Ports) {
   const { registry, ready } = ports;
   // The chat's "Using:" strip saves removed plugins here, so the chat's server-side plugin state stays the one source of truth.
@@ -196,18 +214,57 @@ export function registerChatCommands(ports: Ports) {
   registerApprovals(ports);
   registerHistory(ports);
   registerUsage(ports);
+  registerFork(ports);
 }
 
-export function registerChatReferenceCommands({ registry, get, updateGrants }: {
+type ChatReferencePorts = {
   registry: ChatCommandRegistrar;
-  testAgentSelfApprove?: boolean; get: (input: z.output<typeof chatReferencesInput>) => ChatReference[];
+  get: (input: z.output<typeof chatReferencesInput>) => ChatReference[];
+  describe: (reference: string) => ChatReference | undefined;
   updateGrants: (input: z.output<typeof chatReferenceGrant>) => ChatReference[];
-}) {
-  registry.register(command({ output: jsonOutput, id: 'chat.saveReferences', input: chatReferenceGrant, risk: 'local-reversible', uiOnly: true,
-    description: 'Save the user’s selected Library file and note access grants for a chat conversation.\nUse when: the human user updates which Library files and notes this conversation is allowed to access.\nDon\'t use when: listing references already granted to this chat — use chat.references instead; or attaching ad-hoc local files — use chat.uploadFiles instead.\nArguments: conversationId (chat ID) and references (array of valid chatFileReference or NOTE:<uuid> strings, up to maxChatFiles).\nReturns: Updated array of ChatReference grants.\nSide effects: Replaces the conversation’s granted Library and note references; UI-only human decision step.\nFails when: Called by an agent (HUMAN_REQUIRED), input fails validation (INPUT), or undo is running (BUSY).\nKeywords: grant file access, share notes with chat, save references.\nExamples: "Grant this chat access to these Library files"; "Update which notes this conversation can read."',
-    humanStep: { reason: 'human-decision', hint: 'Open References for this chat, select the files or notes, and choose Save references.', assistedBy: 'chat.references' },
-    apply: updateGrants }));
+};
+
+function checkReferenceChat({ conversationId }: { conversationId: string }, caller: CommandCaller) {
+  if (caller.actor === 'agent' && conversationId !== caller.chatScope?.libraryChatId) {
+    throw new CommandRefusal('INPUT', 'Only references for the current chat can be changed.');
+  }
+}
+
+function registerSaveReferences({ registry, get, describe, updateGrants }: ChatReferencePorts) {
+  const selection = ({ references }: z.output<typeof chatReferenceGrant>) => [...new Set(references)].map((reference) => {
+    const item = describe(reference);
+    if (!item) throw new CommandRefusal('INPUT', 'A selected reference is unavailable.');
+    return item;
+  });
+  registry.register(command({ output: jsonOutput, id: 'chat.saveReferences', input: chatReferenceGrant,
+    risk: 'local-reversible', agentNeedsPerson: true,
+    example: { conversationId: 'current-chat-id', references: ['LIB:00000000-0000-4000-8000-000000000001'] },
+    description: 'Replace the Library file and note grants for the current chat with owner approval. Pass conversationId for the current chat and the complete references array of LIB: or NOTE: IDs. Call chat.references first to keep existing grants, or pass an empty array to clear them. Returns the updated grants. Example: "Give this chat access to the handoff note."',
+    approvalBinding: revisionBinding('1', 'chat.saveReferences', chatReferenceGrant, (input, caller) => {
+      checkReferenceChat(input, caller);
+      return JSON.stringify([get(input), selection(input)]);
+    }),
+    approval: (input, caller) => {
+      checkReferenceChat(input, caller);
+      const items = selection(input);
+      const kept = new Set(items.map(({ reference }) => reference));
+      const removed = get(input).filter(({ reference }) => !kept.has(reference));
+      return { title: 'Change this chat’s references?', confirmLabel: 'Save references', detail: '',
+        rows: [
+          ...items.map(({ name, reference }) => ({ label: 'Allow access', value: name + ' (' + reference + ')' })),
+          ...removed.map(({ name, reference }) => ({ label: 'Remove access', value: name + ' (' + reference + ')' })),
+        ] };
+    },
+    apply: (input, caller) => {
+      checkReferenceChat(input, caller);
+      return updateGrants(input);
+    } }));
+}
+
+export function registerChatReferenceCommands(ports: ChatReferencePorts) {
+  const { registry, get } = ports;
+  registerSaveReferences(ports);
   registry.register(command({ output: jsonOutput, id: 'chat.references', input: z.strictObject({}), risk: 'read',
-    description: 'List the Library files and notes the user has granted this conversation access to.\nUse when: checking which files or notes are currently shared with the active chat before reading them.\nDon\'t use when: changing which files or notes are granted — guide the user to chat.saveReferences instead; or resolving chat-uploaded attachments — use chat.resolveFiles instead.\nArguments: None (empty object {}).\nReturns: Array of ChatReference entries granted to the current conversation, or [] if no libraryChatId is in scope.\nSide effects: None; read-only.\nFails when: Input is invalid (INPUT) or the command is unavailable (UNAVAILABLE).\nKeywords: granted references, shared files, chat access list.\nExamples: "Which files and notes can you see in this chat?"; "List the Library documents shared with this conversation."',
+    description: 'List the Library files and notes the user has granted this conversation access to.\nUse when: checking which files or notes are currently shared with the active chat before reading them.\nDon\'t use when: changing which files or notes are granted — use chat.saveReferences instead; or resolving chat-uploaded attachments — use chat.resolveFiles instead.\nArguments: None (empty object {}).\nReturns: Array of ChatReference entries granted to the current conversation, or [] if no libraryChatId is in scope.\nSide effects: None; read-only.\nFails when: Input is invalid (INPUT) or the command is unavailable (UNAVAILABLE).\nKeywords: granted references, shared files, chat access list.\nExamples: "Which files and notes can you see in this chat?"; "List the Library documents shared with this conversation."',
     apply: (_, caller) => caller.chatScope?.libraryChatId ? get({ conversationId: caller.chatScope.libraryChatId }) : [] }));
 }

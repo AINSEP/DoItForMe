@@ -1,11 +1,12 @@
+import { operationLog, type MeasureWork } from '../composition/bridges/admin-storage.ts';
 import { CommandRefusal } from '@difm/commands';
 import { addressableCommand } from './route-addresses.ts';
 import type { RouteAddresses } from '../route-addresses.ts';
-import { approvalLifetimeMs, browserAccessInput } from '@difm/contracts';
-import type { BrowserAccess, ApprovalProposal, ApprovalRelay, ApprovalRelayRequest, CommandCaller } from '@difm/contracts';
+import { approvalLifetimeMs, approvalTitle, browserAccessInput } from '@difm/contracts';
+import type { BrowserAccess, ApprovalProposal, ApprovalRelay, ApprovalRelayRequest, CommandCaller, PhoneScope, PhoneReviewRequest } from '@difm/contracts';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import { CommandRegistry, defineCommand, type Approval, type ApprovalCopy, type Operation, type RunCommandOperation } from '@difm/commands';
+import { CommandRegistry, defineCommand, type Approval, type RunCommandOperation } from '@difm/commands';
 import type { WebContents } from 'electron';
 import { z } from 'zod';
 import type { AssistantAction } from '../../contracts/assistant-context.ts';
@@ -17,20 +18,25 @@ export const command = defineCommand<CommandCaller>();
 export type DesktopRegistry = CommandRegistry<CommandCaller>;
 export const userCall = (): CommandCaller => ({ actor: 'user', origin: 'renderer', scope: 'desktop', turn: randomUUID() });
 
-function reportPhoneRefusal(reason: string, refused: Approval['refused']) {
-  if (reason === 'reject') refused?.('declined');
-  if (reason === 'expired') refused?.('expired');
+export async function approveOnPhone(phone: PhoneScope, request: PhoneReviewRequest, signal: AbortSignal, refused: Approval['refused']) {
+  const decision = await phone.confirmReview(request, signal);
+  if (decision.confirmed) return true;
+  if (decision.result.reason === 'reject') refused?.('declined');
+  if (decision.result.reason === 'expired') refused?.('expired');
+  return false;
 }
+
+const cardText = (preview: Approval['preview']) => preview
+  && [preview.detail, ...(preview.rows ?? []).map(({ label, value }) => `${label} — ${value}`)].filter(Boolean).join('\n');
 
 function phoneApproval(proposal: Approval, caller: CommandCaller) {
   const phone = caller.chatScope?.phone;
-  if (!phone || proposal.risk !== 'destructive' || !caller.signal) return;
+  const destructive = proposal.risk === 'destructive';
+  if (!phone || !caller.signal || (!destructive && proposal.risk !== 'external')) return;
   const args = z.record(z.string(), z.unknown()).parse(proposal.payload);
-  return phone.confirmReview({ connectionLabel: 'Do It For Me', remoteName: proposal.command,
-    arguments: args, destructive: true }, caller.signal).then((decision) => {
-    if (!decision.confirmed) reportPhoneRefusal(decision.result.reason, proposal.refused);
-    return decision.confirmed;
-  });
+  const about = cardText(proposal.preview) || proposal.description;
+  return approveOnPhone(phone, { connectionLabel: 'Do It For Me', remoteName: proposal.command,
+    title: approvalTitle(proposal), about, arguments: args, destructive }, caller.signal, proposal.refused);
 }
 
 function reviewDetails(preview: Approval['preview']) {
@@ -44,14 +50,13 @@ function browserAccessChoice({ preview, chooseBrowserAccess }: Approval): Pick<A
 }
 
 function commandCard(proposal: Approval, signal: AbortSignal, info: ReturnType<DesktopRegistry['describe']>): ApprovalProposal {
-  const metadata: Partial<ApprovalCopy> = info?.approvalCopy ?? {};
-  const { title, confirmLabel } = proposal.preview ?? {};
   return {
     signal, refused: proposal.refused, input: proposal.payload, danger: proposal.risk === 'destructive',
     descriptor: { id: proposal.command, inputSchema: info?.inputSchema, metadata: {
-      title: metadata.title ?? title,
-      summary: metadata.summary ?? 'Review the details before allowing this action.',
-      actionVerb: metadata.actionVerb ?? confirmLabel ?? 'Approve',
+      title: approvalTitle(proposal),
+      // The registry's description is the quote, else the command's summary.
+      summary: proposal.description,
+      actionVerb: proposal.preview?.confirmLabel ?? proposal.copy?.actionVerb ?? 'Approve',
     } },
     details: reviewDetails(proposal.preview), batchable: proposal.batchable, revision: proposal.preview?.revision,
     ...browserAccessChoice(proposal),
@@ -69,9 +74,8 @@ function relayApproval(relay: ApprovalRelay | undefined, proposal: Approval, cal
 
 function legacyReview(proposal: Approval) {
   return {
-    title: proposal.preview?.title ?? 'Approve command',
-    detail: proposal.preview ? [proposal.preview.detail, ...(proposal.preview.rows ?? []).map(({ label, value }) => `${label} — ${value}`)].join('\n')
-      : JSON.stringify(redactData(proposal.payload), null, 2),
+    title: approvalTitle(proposal) ?? 'Approve command',
+    detail: cardText(proposal.preview) ?? JSON.stringify(redactData(proposal.payload), null, 2),
     message: redactSecrets({ input: proposal.description }),
   };
 }
@@ -90,26 +94,32 @@ function trackApproval(proposal: Approval, caller: CommandCaller, request: (revi
 async function reportApproval(approval: Promise<boolean>, caller: CommandCaller, refusal: () => Refusal | undefined) {
   const report = caller.tool?.options?.onApprovalStateChange;
   report?.({ pending: true });
-  let approved = false;
-  try { return approved = await approval; }
-  finally { report?.({ pending: false, decision: approved ? 'approved' : caller.signal?.aborted ? 'abandoned' : refusal() ?? 'declined' }); }
+  // A request that fails, such as one made while another card waits, was never answered.
+  let decision: 'approved' | 'declined' | 'expired' | 'abandoned' = 'abandoned';
+  try {
+    const approved = await approval;
+    decision = approved ? 'approved' : caller.signal?.aborted ? 'abandoned' : refusal() ?? 'abandoned';
+    return approved;
+  } finally { report?.({ pending: false, decision }); }
 }
 
+type QueueDecision = 'approved' | 'declined' | 'expired' | 'abandoned';
+
 function approvalQueue(changed: () => void) {
-  const pending = new Map<string, { proposal: Approval; turn: string; finish: (approved: boolean) => void }>();
+  const pending = new Map<string, { proposal: Approval; turn: string; finish: (decision: QueueDecision) => void }>();
   const queue = (proposal: Approval, caller: CommandCaller) => new Promise<boolean>((resolve) => {
     if (caller.signal?.aborted) { resolve(false); return; }
-    const abort = () => finish(false, 'abandoned');
+    const abort = () => finish('abandoned');
     // Only the deadline means nobody answered.
-    const timer = setTimeout(() => { proposal.refused?.('expired'); finish(false, 'expired'); }, approvalLifetimeMs);
+    const timer = setTimeout(() => { proposal.refused?.('expired'); finish('expired'); }, approvalLifetimeMs);
     timer.unref();
     const report = caller.tool?.options?.onApprovalStateChange;
-    const finish = (approved: boolean, decision: 'approved' | 'declined' | 'expired' | 'abandoned' = approved ? 'approved' as const : 'declined' as const) => {
+    const finish = (decision: QueueDecision) => {
       pending.delete(proposal.id);
       clearTimeout(timer);
       caller.signal?.removeEventListener('abort', abort);
       report?.({ pending: false, decision });
-      resolve(approved);
+      resolve(decision === 'approved');
       changed();
     };
     pending.set(proposal.id, { proposal, turn: caller.turn, finish });
@@ -130,28 +140,10 @@ function approvalQueue(changed: () => void) {
         request.proposal.chooseBrowserAccess(browserAccess);
       }
       if (!approved) request.proposal.refused?.('declined');
-      request.finish(approved);
+      request.finish(approved ? 'approved' : 'declined');
     },
-    close: () => { for (const { finish } of pending.values()) finish(false); },
+    close: () => { for (const { finish } of pending.values()) finish('abandoned'); },
   };
-}
-
-type MeasureWork = <T>(operation: string, work: () => T) => T;
-
-function operationLog(db: DatabaseSync, measure: MeasureWork) {
-  db.exec(`CREATE TABLE IF NOT EXISTS command_operations (
-    id TEXT PRIMARY KEY, command TEXT NOT NULL, actor TEXT NOT NULL, scope TEXT NOT NULL,
-    turn TEXT NOT NULL, risk TEXT NOT NULL, at INTEGER NOT NULL, state TEXT NOT NULL, approval_decision TEXT
-  ) STRICT`);
-  if (!db.prepare('PRAGMA table_info(command_operations)').all().some(({ name }) => name === 'approval_decision')) {
-    db.exec('ALTER TABLE command_operations ADD COLUMN approval_decision TEXT');
-  }
-  const write = db.prepare(`INSERT INTO command_operations
-    (id, command, actor, scope, turn, risk, at, state, approval_decision) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-    ON CONFLICT(id) DO UPDATE SET state = excluded.state, risk = excluded.risk, approval_decision = excluded.approval_decision`);
-  // The write is synchronous on the main thread. Its own span puts a slow one in the stall record by command and phase.
-  return ({ id, command: name, actor, scope, turn, risk, at, state, approvalDecision }: Operation) => measure(`${name}.ledger_${state}`,
-    () => { write.run(id, name, actor, scope, turn, risk, at, state, approvalDecision ?? null); });
 }
 
 function rendererRelay<T>({ changed, navigationTarget }: {

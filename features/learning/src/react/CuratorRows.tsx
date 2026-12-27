@@ -4,6 +4,7 @@ import { tidyUpText } from '../core/learning-i18n.js';
 import { shortDate } from './LearningRows.js';
 import type { LearningUi } from './learning-ui.js';
 import { skillTitle } from './skill-view.js';
+import { UnfoldRow, type Unfold } from './UnfoldRow.js';
 import type { LearningView } from './use-learning-view.js';
 
 const status = { applied: 'Archived', pending: 'Archive suggested', rejected: 'Not saved', undone: 'Undone' } as const;
@@ -27,17 +28,21 @@ function CuratorActions({ ui, view, event }: { ui: LearningUi; view: LearningVie
   </div>;
 }
 
-export function CuratorRows({ ui, view, events }: { ui: LearningUi; view: LearningView; events: readonly LearningEvent[] }) {
+export function CuratorRows({ ui, view, events, unfold }: {
+  ui: LearningUi; view: LearningView; events: readonly LearningEvent[]; unfold: Unfold;
+}) {
   const { t, date } = ui.useFormats();
   if (!events.length) return <div className="difm-card"><ui.EmptyState title={t(view.query ? 'Nothing matches' : tidyUpText.empty)} /></div>;
   return <ul className="difm-learning-list">
-    {events.map((event) => <li key={event.id} className="difm-learning-curator-row">
-      <div>
+    {events.map((event) => <UnfoldRow key={event.id} event={event} unfold={unfold} className="difm-learning-curator-row"
+      // An open row's actions are the labelled ones in its details, so they are not shown twice.
+      actions={event.id !== unfold.openId && <CuratorActions ui={ui} view={view} event={event} />}>
+      <span className={`difm-learning-status is-${event.status}`}>{t(status[event.status])}</span>
+      <span className="difm-learning-text">
         <strong>{skillTitle(event)}</strong>
-        <p className="difm-learning-meta">{t(status[event.status])} · {date(event.createdAt, shortDate)}</p>
-        <p>{curatorReason(t, event)}</p>
-      </div>
-      <CuratorActions ui={ui} view={view} event={event} />
-    </li>)}
+        <span className="difm-learning-reason">{curatorReason(t, event)}</span>
+      </span>
+      <span className="difm-learning-meta">{date(event.createdAt, shortDate)}</span>
+    </UnfoldRow>)}
   </ul>;
 }

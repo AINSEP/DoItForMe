@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { ToolInputError, type ToolRegistration } from '@jini-ai/core';
 import { z } from 'zod';
 import { redactData, redactError } from '../../contracts/redaction.ts';
-import { defineCommand, type CommandRegistry } from '@difm/commands';
+import { CommandRefusal, defineCommand, type CommandRegistry } from '@difm/commands';
 import type { BrowserWindow, Dialog } from 'electron';
 import { approvalLifetimeMs, type ActiveChatApproval, type ApprovalProposal, type AskChatApproval, type BrowserTurnGrant, type ChatFailureReporter, type ChatScopeReader, type CommandCaller, type CommandRegistrar } from '@difm/contracts';
 import { type PluginPackages, bindBrowserSelection } from '../composition/bridges/extensions-adapters.ts';
@@ -44,16 +44,20 @@ type PlaywrightPorts = {
   onError(error: unknown): void;
 };
 
-async function reviewBrowserAction(proposal: Omit<ApprovalProposal, 'signal'>, { signal, tool }: Pick<CommandCaller, 'signal' | 'tool'>, ask?: AskChatApproval) {
+async function reviewBrowserAction(proposal: Omit<ApprovalProposal, 'signal' | 'refused'>, { signal, tool }: Pick<CommandCaller, 'signal' | 'tool'>, ask?: AskChatApproval) {
   if (!signal || !ask || JSON.stringify(redactData(proposal.details)) !== JSON.stringify(proposal.details)) return false;
   const report = tool?.options?.onApprovalStateChange ?? (() => {});
   report({ pending: true });
-  let approved = false;
+  let decision: 'approved' | 'declined' | 'expired' | 'abandoned' = 'abandoned';
+  let refusal: 'declined' | 'expired' | 'abandoned' = 'abandoned';
   try {
-    approved = await ask({ ...proposal, signal }) && !signal.aborted;
+    const approved = await ask({ ...proposal, signal, refused: (reason) => {
+      refusal = reason;
+    } }) && !signal.aborted;
+    decision = approved ? 'approved' : signal.aborted ? 'abandoned' : refusal;
     return approved;
   } finally {
-    report({ pending: false, decision: approved ? 'approved' : 'declined' });
+    report({ pending: false, decision });
   }
 }
 
@@ -94,6 +98,11 @@ function registerBrowserReview(registry: CommandRegistrar<CommandCaller>, evalBr
   }));
 }
 
+function refusedWhileWaiting(error: unknown) {
+  if (error instanceof CommandRefusal && error.code === 'BUSY') return false;
+  throw error;
+}
+
 // The Chrome companion requests sharing from its own toolbar, outside a chat turn.
 export function approveShare({ dialog, window, focus, approveActive }: {
   dialog: Pick<Dialog, 'showMessageBox'>; window: () => BrowserWindow | undefined; focus: () => void; approveActive: ActiveChatApproval;
@@ -110,7 +119,8 @@ export function approveShare({ dialog, window, focus, approveActive }: {
     });
     if (approval) {
       focus();
-      return await approval && !signal.aborted;
+      // Chrome only needs yes or no. A request that could not be asked, such as behind another card, shares nothing.
+      return await approval.catch(refusedWhileWaiting) && !signal.aborted;
     }
     const parent = window();
     if (!parent || parent.isDestroyed()) return false;
@@ -169,16 +179,16 @@ function tools({ commands, validateInput, selection, scopeOf, availableFor, regi
 }
 
 function builtInBrowser(bindPlaywrightBrowser: BrowserModule['bindPlaywrightBrowser'], unshareableOrigin: string | undefined, onError: PlaywrightPorts['onError']) {
-  const executable = () => {
+  const executable = async () => {
     const configured = process.env['DIFM_CHROMIUM_PATH'];
-    return (configured ? builtInChromiumPath(configured) : undefined) ?? builtInChromiumPath();
+    return (configured ? await builtInChromiumPath(configured) : undefined) ?? builtInChromiumPath();
   };
-  const browser = bindPlaywrightBrowser({ unshareableOrigin, onError, launch: () => {
-    const executablePath = executable();
+  const browser = bindPlaywrightBrowser({ unshareableOrigin, onError, launch: async () => {
+    const executablePath = await executable();
     if (!executablePath) throw new Error('Do It For Me Chromium is not installed.');
     return launchChromium({ executablePath, headless: true, timeout: 15_000 });
   } });
-  return { browser, available: () => Boolean(executable()) };
+  return { browser, available: async () => Boolean(await executable()) };
 }
 
 // Keep the desktop and its dispatch tests on the same modeled plugin entry point.
@@ -211,7 +221,7 @@ export async function startBrowserCompanion({ userData, platform, packages, dial
   const { commands, validateInput, openSharedBrowser, bindPlaywrightBrowser } = browserModule;
   const reportPlaywright = (error: unknown) => logger.error('[difm] Built-in browser stopped', redactError(error));
   const playwright = evalBrowser ? undefined : builtInBrowser(bindPlaywrightBrowser, unshareableOrigin, reportPlaywright);
-  const playwrightAvailable = () => bundled() && playwright?.available() === true;
+  const playwrightAvailable = async () => bundled() && (await playwright?.available()) === true;
   const sharedEnabled = () => bundled() && modes.store.enabled('browser-tab');
   const share = approveShare({ dialog, window, focus, approveActive });
   const shared = await openSharedBrowser({ userData, enabled: sharedEnabled, unshareableOrigin, platform, fixture: Boolean(evalBrowser),

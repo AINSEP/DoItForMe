@@ -50,6 +50,25 @@ function proposalReply(result: { status: string; reason?: string }, scope: strin
   return { ...result, scope, ...(result.status === 'pending' && { note: waitingNote }) };
 }
 
+// Enough to fill any one answer without reading the whole review queue.
+const waitingPages = 5;
+
+/** Proposals still in Needs review, limited like memory.search to entries for everywhere and for this chat. */
+export function waitingMemories({ memory, conversationForRun }: { memory: Memory; conversationForRun?: (id: string) => string | undefined }) {
+  return ({ query, runId, limit }: { query: string; runId: string; limit: number }) => {
+    const chat = conversationForRun?.(runId);
+    const found: { id: string; text: string; kind: string }[] = [];
+    let offset: number | null = 0;
+    for (let page = 0; page < waitingPages && offset !== null && found.length <= limit; page += 1) {
+      const result: ReturnType<Memory['list']> = memory.list({ state: 'candidate', query, offset });
+      found.push(...result.entries.filter(({ conversationId }) => !conversationId || conversationId === chat)
+        .map(({ id, text, kind }) => ({ id, text, kind })));
+      offset = result.nextOffset;
+    }
+    return { entries: found.slice(0, limit), more: found.length > limit || offset !== null };
+  };
+}
+
 export function buildMemoryTools({ memory, changed, conversationForRun, policy }: {
   memory: Memory; changed: () => void; conversationForRun?: (id: string) => string | undefined; policy?: () => MemoryProposalPolicy | undefined;
 }): Command<ChatRunCaller>[] {

@@ -9,3 +9,5 @@ export { skillsEs } from './skills-i18n.ts';
 export { McpSourceUnreadableError } from './mcp-failure.ts';
 export { connectorEntries } from './connector-entries.ts';
 export { readConnectorDirectory } from './connector-directory.ts';
+
+export { mcpLimits } from './mcp-limits.ts';

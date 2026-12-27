@@ -1,4 +1,4 @@
-import { describeFailure } from '../failures.ts';
+import { describeFailure } from '../../core/tool-failure.ts';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { createAgentPluginLayout, createAgentPluginLifecycle, parseAgentPluginMcpConfig, type McpServerConfig, type PackAgentPluginDirectoryOptional } from '@jini-ai/agent-plugins/lifecycle';

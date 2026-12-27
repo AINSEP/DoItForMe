@@ -10,7 +10,7 @@ const root = path.resolve(import.meta.dirname, '../../../..');
 const pages: Record<string, string[]> = {
   Slides: ['features/documents/src/react/slides/slides.css', 'features/documents/src/react/slides/slide-dialogs.css'],
   Sheets: ['features/documents/src/react/sheets/sheets.css', 'features/views-design/src/react/views/embedded-editors.css'],
-  'Docs toolbar': ['packages/editor/src/editor.css'],
+  'Docs toolbar': ['apps/desktop/src/renderer/styles/jini-editors.css'],
   Library: [
     'features/library-media/src/react/library.css',
     'features/library-media/src/react/files/files.css',
@@ -123,7 +123,7 @@ function declared(selector: string, property: string) {
 
 it('paints the restyled surfaces with the shared surface, hover and selected roles', () => {
   const surfaces: [string, string, string][] = [
-    ['.difm-editor-toolbar', 'background', 'var(--surface)'],
+    [':root .document-editor-toolbar', 'background', 'var(--surface)'],
     ['.difm-slides-editor', 'background', 'var(--surface)'],
     ['.difm-file-viewer-content', 'background', 'var(--surface)'],
     ['.difm-key-form', 'background', 'var(--surface)'],
@@ -133,8 +133,8 @@ it('paints the restyled surfaces with the shared surface, hover and selected rol
   for (const [selector, property, expected] of surfaces) {
     assert.equal(declared(selector, property), expected, `${selector} ${property}`);
   }
-  assert.match(declared('.difm-editor-toolbar', 'border'), /var\(--border\)/u);
-  assert.match(declared('.difm-editor-group + .difm-editor-group', 'border-inline-start'), /var\(--border\)/u);
+  assert.match(declared(':root .document-editor-toolbar', 'border'), /var\(--border\)/u);
+  assert.match(declared(':root .document-editor-group + .document-editor-group', 'border-inline-start'), /var\(--border\)/u);
 });
 
 it('gives the Trash and Library tables the shared list row', () => {
@@ -147,8 +147,8 @@ it('gives the Trash and Library tables the shared list row', () => {
 });
 
 it('keeps toolbar and icon buttons on the shared button roles', () => {
-  assert.match(declared('.difm-simple-tool:hover:not(:disabled)', 'background'), /var\(--hover-bg\)/u);
-  assert.match(declared('.difm-simple-tool[aria-pressed=\'true\']', 'background'), /var\(--selected-bg\)/u);
+  assert.match(declared(':root .jini-office-docs-simple-tool:hover:not(:disabled)', 'background'), /var\(--hover-bg\)/u);
+  assert.match(declared(':root .jini-office-docs-simple-tool[aria-pressed=\'true\']', 'background'), /var\(--selected-bg\)/u);
   for (const { file, selector, property, value } of all) {
     if (!selector.includes('difm-icon-button') || !/^(?:width|height)$/u.test(property)) continue;
     assert.match(value, /var\(/u, `${file}: ${selector} { ${property}: ${value} }`);

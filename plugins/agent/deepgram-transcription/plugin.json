@@ -20,8 +20,7 @@
       "displayName": "Deepgram Transcription",
       "desktopGuidance": "For speech-to-text setup, read transcribe-recordings. The host sends recordings only after a per-file confirmation.",
       "speechToText": {
-        "server": "deepgram-transcription",
-        "tool": "transcription.transcribe",
+        "adapter": "deepgram",
         "credentialTarget": "api-key",
         "origin": "https://api.deepgram.com",
         "maxBytes": 104857600

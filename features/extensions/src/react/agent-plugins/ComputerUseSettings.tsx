@@ -1,8 +1,7 @@
 import type { ComputerActions } from '../ui-actions.ts';
 import type { ExtensionUi } from '../ui.ts';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import type { ComputerApp, ComputerUseAudit, ComputerUseState } from '@difm/contracts';
-import { packageError } from '../PackageInstall.tsx';
+import { operationError, type ComputerApp, type ComputerUseAudit, type ComputerUseState } from '@difm/contracts';
 import './computer-use.css';
 
 function ComputerUseAuditList({ ui, rows, refresh, busy }: { rows: ComputerUseAudit[]; refresh: () => void; busy: boolean } & { ui: ExtensionUi }) {
@@ -39,7 +38,7 @@ function useComputerSettings(bridge: ComputerActions) {
   const [audit, setAudit] = useState<ComputerUseAudit[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const computerSettingsReporter = (error: unknown) => setError(packageError({ error }));
+  const computerSettingsReporter = (error: unknown) => setError(operationError({ error, fallback: 'The package operation could not finish.' }));
   useEffect(() => {
     let generation = 0;
     const read = () => {
