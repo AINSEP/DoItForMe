@@ -69,9 +69,7 @@ async function setup(t: TestContext, approve: (card: Approval) => Promise<boolea
   registerPdfCommands({ registry, signing, library: memory.library, api, importPdfs: async () => [], exportPdf: async () => true,
     loadAsset: async () => new Uint8Array(), readPdf: async ({ filePath }) => ({ name: path.basename(filePath), bytes: new Uint8Array(await readFile(filePath)) }),
     invokeAsUser: (id, input) => registry.invoke(id, input, owner), changed: () => {},
-    pageReader: { image: async () => { throw new Error('Unused.'); },
-      ocr: async ({ pages }) => ({ skipped: [], pages: pages.map((page) => ({ page,
-        words: Array.from({ length: 40 }, () => ({ text: 'w'.repeat(500), left: 0, top: 0, right: 1, bottom: 1 })) })) }) } });
+    pageReader: { image: async () => { throw new Error('Unused.'); }, ocr: async () => { throw new Error('Unused.'); } } });
   registerPdfAgentCommands({ registry, api, library: memory.library, allowed: (id, caller) =>
     allowChatPdf({ id, scope: caller.chatScope, isShared: memory.library.isShared }) });
   const doc = await PDFDocument.create();
