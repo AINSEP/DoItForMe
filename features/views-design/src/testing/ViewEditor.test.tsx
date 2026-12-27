@@ -74,6 +74,25 @@ test('page settings edit scalar parameters and preserve structured and legacy va
   assert.deepEqual(editor.revisions, [7]);
 });
 
+test('page settings save parameters when a newer widget version requires more fields', async (t) => {
+  const initial = draft('Widget', { widget: 'plugin/clock', version: '1.0.0', config: { city: 'Lima' } });
+  const widgets = [{
+    qualifiedId: 'plugin/clock',
+    version: '2.0.0',
+    propsSchema: {
+      type: 'object' as const,
+      properties: { city: { type: 'string' as const }, format: { type: 'string' as const } },
+      required: ['city', 'format'],
+    },
+  }];
+  const view = { ...initial, revision: 7 } as PersistedView;
+  const editor = await mount(t, initial, { widgets, listTools: async () => [] }, { view, settingsOnly: true });
+  await editor.type(editor.field('total'), '42');
+  await editor.save();
+  assert.deepEqual(editor.saved, [{ ...initial, params: { total: 42 } }]);
+  assert.deepEqual(editor.revisions, [7]);
+});
+
 test('page settings save parameters when hidden block text is valid after trimming', async (t) => {
   const paddedTitle = ` ${'A'.repeat(120)} `;
   const initial = draft('Card', { title: paddedTitle });
@@ -191,7 +210,7 @@ test('a property can take a page setting or a granted read tool, saved as a view
 });
 
 test('a widget’s settings are drawn and checked from the plugin’s own schema', async (t) => {
-  const widgets = [{ qualifiedId: 'plugin/clock', propsSchema: { type: 'object' as const, properties: { city: { type: 'string' as const } }, required: ['city'] } }];
+  const widgets = [{ qualifiedId: 'plugin/clock', version: '1.0.0', propsSchema: { type: 'object' as const, properties: { city: { type: 'string' as const } }, required: ['city'] } }];
   const editor = await mount(t, draft('Widget', { widget: 'plugin/clock', version: '1.0.0', config: {} }), { widgets, listTools: async () => [] });
   await editor.save();
   assert.equal(editor.saved.length, 0);
