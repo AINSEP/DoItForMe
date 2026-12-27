@@ -211,11 +211,6 @@
   },
   {
     "file": "features/views-design/src/adapters/views/embedded-sheets.ts",
-    "from": "charts live outside the native grid, so the engine cannot shift their source references.",
-    "to": "charts live outside the native grid, so jini's deletions shift or remove their source references itself."
-  },
-  {
-    "file": "features/views-design/src/adapters/views/embedded-sheets.ts",
     "from": "the range facade starts the asynchronous merge without returning its promise.",
     "to": "merges are written into the grid data by jini, so no asynchronous engine merge has to be awaited."
   },

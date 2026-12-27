@@ -87,3 +87,25 @@ it('a sheet edit reads the stored workbook once, copies it once and serializes o
   assert.equal(second.revision, first.revision + 1);
   assert.deepEqual(second, (await editors.open(address)).snapshot);
 });
+
+it('appending to a 10,000-row sheet preserves earlier data and can be undone', async (test) => {
+  const editors = store(test, 'Spreadsheet')();
+  const values = Array.from({ length: 500 }, (_, row) => [row]);
+  let revision = 1;
+  for (let start = 1; start <= 10_000; start += values.length) {
+    const next = await editors.execute({ address, revision,
+      patch: { op: 'sheet.set_range', range: `A${start}`, values } });
+    revision = next.revision;
+  }
+  const { snapshot: before } = await editors.open(address);
+  const appended = await editors.execute({ address, revision, patch: { op: 'sheet.add_rows', values: [[10_000, null]] } });
+  assert.ok(before.kind === 'Spreadsheet' && appended.kind === 'Spreadsheet');
+  const [original] = before.workbook.worksheets;
+  const [result] = appended.workbook.worksheets;
+  assert.deepEqual(result?.cells.slice(0, 10_000), original?.cells);
+  assert.deepEqual(result?.cells.at(-1), { row: 10_000, column: 0, value: 10_000 });
+  assert.deepEqual([result?.rows, result?.columns], [10_001, original?.columns]);
+  const undone = await editors.execute({ address, revision: appended.revision, patch: { op: 'undo' } });
+  assert.ok(undone.kind === 'Spreadsheet');
+  assert.deepEqual(undone.workbook, before.workbook);
+});

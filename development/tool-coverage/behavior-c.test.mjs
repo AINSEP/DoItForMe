@@ -196,10 +196,20 @@ test('Sheet edits bind the saved revision and undo restores the native grid',
     }
   }));
 
-test('Sheet styling, sizing, hiding, freezing and tab changes reach the saved workbook',
+test('Sheet styling, sizing, hiding and tab changes reach the saved workbook',
   ['sheet.format', 'sheet.add_sheet', 'sheet.manage_sheet', 'sheet.delete_sheet', 'sheet.undo'],
   () => fixture.turn(async (turn) => {
     const { invoke } = subject(turn);
+    const { inputSchema: writeSchema } = await turn.call('describe_tool', { id: 'sheet.set_range' });
+    const matrix = writeSchema.properties.values;
+    assert.equal(matrix.maxItems, 500);
+    assert.equal(matrix.items.maxItems, 256);
+    const [scalar, formula] = matrix.items.items.anyOf;
+    assert.equal(scalar.anyOf.find((value) => value.type === 'string').maxLength, 32_767);
+    assert.equal(formula.properties.formula.maxLength, 8_192);
+    const { inputSchema: formatSchema, description } = await turn.call('describe_tool', { id: 'sheet.format' });
+    assert.equal(Object.hasOwn(formatSchema.properties, 'freeze'), false);
+    assert.doesNotMatch(description, /freez/iu);
     const { id } = await invoke('sheet.create', { title: 'Layout checks' });
     const edit = (tool, data) => invoke(tool, { officeId: id, revision: editor(id).revision, ...data });
     const grid = () => JSON.parse(editor(id).content.workbook.grid);
@@ -208,13 +218,16 @@ test('Sheet styling, sizing, hiding, freezing and tab changes reach the saved wo
     await edit('sheet.format', { range: 'A1', rowHeight: 40, style: { color: '#ff0000', background: '#00ff00', underline: true,
       strikethrough: true, fontFamily: 'Georgia', align: 'right', verticalAlign: 'middle', wrap: true } });
     await edit('sheet.format', { range: 'B1:C1', hideColumns: true });
-    await edit('sheet.format', { range: 'A3:A4', hideRows: true, freeze: { rows: 1, columns: 0 } });
+    await edit('sheet.format', { range: 'A3:A4', hideRows: true });
+    const revision = editor(id).revision;
+    await assert.rejects(edit('sheet.format', { range: 'A1', freeze: { rows: 1, columns: 0 } }));
+    assert.equal(editor(id).revision, revision);
     const saved = grid();
     const tab = saved.sheets[saved.sheetOrder[0]];
     const style = saved.styles[tab.cellData[0][0].s];
     assert.deepEqual([style.cl.rgb, style.bg.rgb, style.ul.s, style.st.s, style.ff, style.ht, style.vt, style.tb],
       ['#ff0000', '#00ff00', 1, 1, 'Georgia', 3, 2, 3]);
-    assert.deepEqual([tab.rowData[0].h, tab.columnData[1].hd, tab.columnData[2].hd, tab.rowData[2].hd, tab.freeze.ySplit], [40, 1, 1, 1, 1]);
+    assert.deepEqual([tab.rowData[0].h, tab.columnData[1].hd, tab.columnData[2].hd, tab.rowData[2].hd], [40, 1, 1, 1]);
 
     await edit('sheet.add_sheet', { name: 'Draft' });
     await edit('sheet.manage_sheet', { action: 'rename', sheet: 'Draft', name: 'Archive' });

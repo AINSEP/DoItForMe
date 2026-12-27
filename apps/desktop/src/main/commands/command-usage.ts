@@ -125,7 +125,7 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'sheet.set_range': 'Supply the revision from sheet.read_range and one value per cell in the range.',
   'sheet.add_sheet': 'Supply the revision from sheet.read_range and a tab name the workbook does not use yet.',
   'sheet.add_chart': 'Supply the revision and two adjacent columns, labels then numbers, up to 100 rows.',
-  'sheet.format': 'Supply the revision and at least one change: number format, style, merge, size, hide or freeze.',
+  'sheet.format': 'Supply the revision and at least one change: number format, style, merge, size or hide.',
   'sheet.manage_sheet': 'Supply the revision. Rename needs name; move needs position, counted from 0.',
   'sheet.delete_rows': 'Supply the revision, worksheet and whole rows such as 2:3. The owner approves first.',
   'sheet.delete_columns': 'Supply the revision, worksheet and whole columns such as B:C. The owner approves first.',

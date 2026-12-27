@@ -79,7 +79,8 @@ function jiniTools(ports: Ports) {
 type Jini = ReturnType<typeof jiniTools>;
 const command = defineCommand<ChatRunCaller>();
 const anyInput = z.record(z.string(), z.unknown());
-const schema = z.record(z.string(), z.unknown());
+const schema = z.object({ properties: z.record(z.string(), z.unknown()) }).loose();
+const setRangePatch = embeddedPatch.options[2];
 
 const examples: Record<string, Record<string, unknown>> = {
   'sheet.read_range': { range: 'A1:C10' },
@@ -104,8 +105,23 @@ function jiniCommand(jini: Jini, id: string) {
   const example = examples[id]!;
   const { descriptor } = jini.registration(id);
   const read = descriptor.readOnly === true;
-  return command({ id, description: descriptions[id] ?? descriptor.description!, input: anyInput, example, output: jsonOutput,
-    inputSchema: { ...schema.parse(descriptor.inputSchema), examples: [example] },
+  const inputSchema = schema.parse(descriptor.inputSchema);
+  let description = descriptions[id] ?? descriptor.description!;
+  if (id === 'sheet.set_range') {
+    inputSchema.properties.values = z.toJSONSchema(setRangePatch.shape.values);
+    description = description.replace('one or more rows of scalar', '1–500 rows of 1–256 scalar')
+      .replace('defaults to active selection).', 'defaults to active selection). The grid ends at column IV and row 50,000.');
+  }
+  if (id === 'sheet.format') {
+    delete inputSchema.properties.freeze;
+    description = description.replace('hide or freeze', 'or hide')
+      .replace(', or freezing panes', '')
+      .replace(', freeze (rows and columns to keep in view, 0 and 0 to unfreeze)', '')
+      .replace(', freeze panes', '')
+      .replace('"Freeze the header row"', '"Make the header bold"');
+  }
+  return command({ id, description, input: anyInput, example, output: jsonOutput,
+    inputSchema: { ...inputSchema, examples: [example] },
     risk: read ? 'read' : 'local-reversible', ...(!read && id !== 'sheet.undo' && { inverse: recordedInverse }),
     apply: (data, caller) => jini.run(id, data, caller),
   });
@@ -135,8 +151,11 @@ function deletionCommand(ports: Ports, jini: Jini, id: keyof typeof deletions) {
     const { runId, signal } = chatRun(caller);
     return (await summarizeApproval!(jini.context(data, signal, runId)))!;
   };
+  const description = descriptor.description!
+    .replace('formulas, charts,', 'formulas,')
+    .replace(/ A chart that plots [^.]+\. Asks for approval first\./u, ' Refuses to move or remove chart data. Asks for approval first.');
   return command({
-    id, description: descriptor.description!, input, example: examples[id] as z.input<typeof input>, output: jsonOutput, inverse: recordedInverse,
+    id, description, input, example: examples[id] as z.input<typeof input>, output: jsonOutput, inverse: recordedInverse,
     risk: 'local-reversible', agentNeedsPerson: true,
     approvalCopy: { title, summary: 'This removes the selection from the workbook. It can be undone.', actionVerb: 'Delete' },
     approvalBinding: revisionBinding('2', id, input, async (data, caller: ChatRunCaller) => {

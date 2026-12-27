@@ -25,6 +25,7 @@ test('deletion shifts the right worksheet and preserves earlier revisions', asyn
   assert.deepEqual(readRange(before, 'Budget', 'A1:B1').values, [[1, 2]]);
   assert.deepEqual(readRange(result, 'Other', 'A1').values, [[null]]);
   await assert.rejects(patch(result, 'sheet.format', { range: 'A50001', style: { bold: true } }), /outside/u);
+  await assert.rejects(patch(result, 'sheet.delete_rows', { rows: '50001:50001' }), /outside/u);
 });
 
 test('merge, font and width survive subsequent native captures without overwriting data', async () => {
@@ -75,4 +76,71 @@ test('worker recalculation preserves cross-sheet formulas and the original workb
   assert.deepEqual(worked, local);
   assert.deepEqual(readRange(worked, 'Budget', 'A1').values, [[{ formula: '=Other!A1*2', value: 42 }]]);
   assert.deepEqual(readRange(source, 'Budget', 'A1').values, [[{ formula: '=Other!A1*2', value: null }]]);
+});
+
+test('deletion keeps at least one row and column and refuses to move chart data', async () => {
+  const before = await patch(initial, 'sheet.set_range', { range: 'A1:B1', values: [['Data', 2]] });
+  await assert.rejects(patch(before, 'sheet.delete_rows', { rows: '1:60' }), /Keep at least one/u);
+  await assert.rejects(patch(before, 'sheet.delete_columns', { columns: 'A:Z' }), /Keep at least one/u);
+  await assert.rejects(patch(before, 'sheet.delete_rows', { rows: '61:61' }), /outside/u);
+  await assert.rejects(patch(before, 'sheet.delete_columns', { columns: 'AA:AA' }), /outside/u);
+  const chart = await patch(before, 'sheet.add_chart', { range: 'B3:C4', title: 'Data', style: 'bar' });
+  await assert.rejects(patch(chart, 'sheet.delete_rows', { rows: '1:1' }), /move or remove chart data/u);
+  await assert.rejects(patch(chart, 'sheet.delete_columns', { columns: 'B:C' }), /move or remove chart data/u);
+  const after = await patch(chart, 'sheet.delete_rows', { rows: '5:5' });
+  assert.deepEqual(after.charts, chart.charts);
+});
+
+test('empty strings cannot be hidden by a merge or written beneath one', async () => {
+  const before = await patch(initial, 'sheet.set_range', { range: 'A1:B1', values: [['Title', '']] });
+  await assert.rejects(patch(before, 'sheet.format', { range: 'A1:B1', merge: true }), /merged range/u);
+  const merged = await patch(initial, 'sheet.format', { range: 'A1:B1', merge: true });
+  await assert.rejects(patch(merged, 'sheet.set_range', { range: 'B1', values: [['']] }), /merged range/u);
+  await assert.rejects(patch(merged, 'sheet.edit', { edits: [{ sheet: 'Budget', row: 0, column: 1, value: '' }] }), /merged range/u);
+});
+
+test('re-adding a tab name after rename, move and deletion keeps both tabs on a grid rewrite', async () => {
+  const source = { ...initial, workbook: { ...initial.workbook, worksheets: [blank('Other')] } };
+  const add = (content: WorkbookContent) => patchWorkbook(content, { op: 'sheet.add_sheet', name: 'Tmp' });
+  const first = await add(source);
+  const filled = await patch(first, 'sheet.set_range', { sheet: 'Tmp', range: 'A1', values: [['Saved']] });
+  const renamed = await patch(filled, 'sheet.manage_sheet', { sheet: 'Tmp', action: 'rename', name: 'Retained' });
+  const moved = await patch(renamed, 'sheet.manage_sheet', { sheet: 'Retained', action: 'move', position: 0 });
+  const deleted = await patch(moved, 'sheet.manage_sheet', { sheet: 'Other', action: 'delete' });
+  const again = await add(deleted);
+  const formatted = await patch(again, 'sheet.format', { sheet: 'Tmp', range: 'A1', style: { bold: true } });
+  const { sheetOrder, sheets } = JSON.parse(formatted.workbook.grid!);
+  assert.equal(new Set(sheetOrder).size, 2);
+  assert.deepEqual(sheetOrder.map((id: string) => sheets[id].name), ['Retained', 'Tmp']);
+  assert.equal(sheets[sheetOrder[0]].cellData[0][0].v, 'Saved');
+});
+
+test('whole-axis formatting stays within editor limits', async () => {
+  const before = await patch(initial, 'sheet.set_range', { range: 'IV1', values: [[1]] });
+  const formatted = await patch(before, 'sheet.format', { range: '1:1', style: { bold: true } });
+  const grid = JSON.parse(formatted.workbook.grid!);
+  const tab = grid.sheets[grid.sheetOrder[1]];
+  assert.equal(tab.columnCount, 256);
+  assert.equal(Object.keys(tab.cellData[0]).length, 256);
+  const tall = await patch(initial, 'sheet.set_range', { range: 'A50000', values: [[1]] });
+  const column = await patch(tall, 'sheet.format', { range: 'A:A', style: { bold: true } });
+  const tallGrid = JSON.parse(column.workbook.grid!);
+  const tallTab = tallGrid.sheets[tallGrid.sheetOrder[1]];
+  assert.equal(tallTab.rowCount, 50000);
+  assert.equal(Object.keys(tallTab.cellData).length, 50000);
+});
+
+test('charts and cell writes respect editor dimensions and workbook cell budget', async () => {
+  await assert.rejects(patch(initial, 'sheet.add_chart', { range: 'A50001:B50001', title: 'Data', style: 'line' }), /outside/u);
+  await assert.rejects(patch(initial, 'sheet.add_chart', { range: 'IV1:IW1', title: 'Data', style: 'line' }), /outside/u);
+  const formula = [[{ formula: '=1+1' }]];
+  for (const range of ['A50001', 'IW1', 'IV1000']) {
+    await assert.rejects(patch(initial, 'sheet.set_range', { range, values: formula }), /cell limit/u);
+  }
+  const before = await patch(initial, 'sheet.set_range', { sheet: 'Other', range: 'D50000', values: [[1]] });
+  await assert.rejects(patch(before, 'sheet.set_range', { range: 'A1', values: formula }), /total cell limit/u);
+});
+
+test('freeze is refused while exported workbooks cannot save it', async () => {
+  await assert.rejects(patch(initial, 'sheet.format', { range: 'A1', freeze: { rows: 1, columns: 0 } }), /XLSX export/u);
 });
