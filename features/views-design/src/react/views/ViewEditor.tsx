@@ -6,7 +6,7 @@ import { useState, type FormEvent } from 'react';
 import { z } from 'zod';
 import { componentName, viewCatalog, viewDraft, type ViewComponent } from '@difm/contracts';
 import { checkViewDraft, draftOf, type PersistedView, type ViewDraft } from '@difm/contracts';
-import { PageParameterFields } from './PageParameterFields.tsx';
+import { PageParameterFields, pageParameterProblem } from './PageParameterFields.tsx';
 import { BlockFields } from './BlockFields.tsx';
 import { blockProblems, type BlockSources } from './block-schema.ts';
 
@@ -188,7 +188,7 @@ export function ViewEditor({ view, initial, settingsOnly, onClose, onSave, ui }:
   const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (busy || stale) return;
-    const problem = fieldProblem(event.currentTarget, source, sources);
+    const problem = pageParameterProblem(event.currentTarget) ?? fieldProblem(event.currentTarget, source, sources);
     setStatus(problem ?? '');
     if (problem) return;
     setBusy(true);

@@ -74,6 +74,41 @@ test('page settings edit scalar parameters and preserve structured and legacy va
   assert.deepEqual(editor.revisions, [7]);
 });
 
+test('a cleared page number stays empty and blocks saving until replaced', async (t) => {
+  const initial = draft('Markdown', { text: 'Report' });
+  initial.params = { total: 7, other: 9 };
+  const editor = await mount(t, initial, undefined, { settingsOnly: true });
+  const total = editor.field('total') as HTMLInputElement;
+  await editor.type(total, '');
+  await editor.type(editor.field('other'), '12');
+  assert.equal(editor.field('total'), total);
+  assert.equal(total.value, '');
+  await editor.save();
+  assert.equal(editor.saved.length, 0);
+  assert.match(editor.container.textContent ?? '', /Enter a valid number in Page settings\./u);
+  await editor.type(total, '4');
+  assert.equal(total.value, '4');
+  await editor.save();
+  assert.deepEqual(editor.saved[0]?.params, { total: 4, other: 12 });
+});
+
+test('multiline page strings stay in View JSON and survive saving other fields', async (t) => {
+  const initial = draft('Markdown', { text: 'Report' });
+  initial.params = { total: 7, notes: 'first\nsecond', windows: 'first\r\nsecond', carriage: 'first\rsecond' };
+  const editor = await mount(t, initial);
+  for (const name of ['notes', 'windows', 'carriage']) {
+    assert.ok(![...editor.container.querySelectorAll('label')].some((label) => label.textContent?.trim() === name));
+  }
+  await editor.type(editor.field('total'), '8');
+  await editor.save();
+  assert.deepEqual(editor.saved[0]?.params, { ...initial.params, total: 8 });
+
+  const json = editor.container.querySelector<HTMLTextAreaElement>('#difm-view-source')!;
+  await editor.type(json, JSON.stringify({ ...initial, params: { ...initial.params, notes: 'updated\nnotes' } }));
+  await editor.save();
+  assert.equal(editor.saved[1]?.params['notes'], 'updated\nnotes');
+});
+
 test('a select field without options blocks saving', async (t) => {
   const editor = await mount(t, draft('Form', { fields: [{ name: 'size', label: 'Size', kind: 'select' }], action: { command: 'view.setParams', args: {} } }));
   await editor.save();
