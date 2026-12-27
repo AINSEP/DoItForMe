@@ -28,6 +28,19 @@ test('deletion shifts the right worksheet and preserves earlier revisions', asyn
   await assert.rejects(patch(result, 'sheet.delete_rows', { rows: '50001:50001' }), /outside/u);
 });
 
+test('deleting a referenced row or column stores #REF! in surviving formulas', async () => {
+  const values = await patch(initial, 'sheet.set_range', { range: 'A1:B2', values: [[1, 2], [3, 4]] });
+  const before = await patch(values, 'sheet.set_range', { sheet: 'Other', range: 'A1', values: [[{ formula: '=Budget!A1' }]] });
+  for (const [op, span] of [
+    ['sheet.delete_rows', { rows: '1:1' }],
+    ['sheet.delete_columns', { columns: 'A:A' }],
+  ] as const) {
+    const after = await patch(before, op, span);
+    assert.deepEqual(readRange(after, 'Other', 'A1').values, [[{ formula: '=#REF!', value: '#REF!' }]]);
+  }
+  assert.deepEqual(readRange(before, 'Other', 'A1').values, [[{ formula: '=Budget!A1', value: 1 }]]);
+});
+
 test('merge, font and width survive subsequent native captures without overwriting data', async () => {
   const before = await patch(initial, 'sheet.set_range', { range: 'A1:B1', values: [['Cost', 0]] });
   await assert.rejects(patch(before, 'sheet.format', { merge: true, range: 'A1:B1' }), /would hide data/u);
@@ -93,10 +106,10 @@ test('deletion keeps at least one row and column and refuses to move chart data'
 
 test('empty strings cannot be hidden by a merge or written beneath one', async () => {
   const before = await patch(initial, 'sheet.set_range', { range: 'A1:B1', values: [['Title', '']] });
-  await assert.rejects(patch(before, 'sheet.format', { range: 'A1:B1', merge: true }), /merged range/u);
+  await assert.rejects(patch(before, 'sheet.format', { range: 'A1:B1', merge: true }), /merged range|would hide data/u);
   const merged = await patch(initial, 'sheet.format', { range: 'A1:B1', merge: true });
-  await assert.rejects(patch(merged, 'sheet.set_range', { range: 'B1', values: [['']] }), /merged range/u);
-  await assert.rejects(patch(merged, 'sheet.edit', { edits: [{ sheet: 'Budget', row: 0, column: 1, value: '' }] }), /merged range/u);
+  await assert.rejects(patch(merged, 'sheet.set_range', { range: 'B1', values: [['']] }), /merged range|would hide data/u);
+  await assert.rejects(patch(merged, 'sheet.edit', { edits: [{ sheet: 'Budget', row: 0, column: 1, value: '' }] }), /merged range|would hide data/u);
 });
 
 test('re-adding a tab name after rename, move and deletion keeps both tabs on a grid rewrite', async () => {

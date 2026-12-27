@@ -1,6 +1,6 @@
 import { sheetLimits } from '@difm/sheets';
 import type { WorkbookContent, WorkbookReveal } from '@jini-ai/office/spreadsheets';
-import { chartInput, rangeInput, sheetPatchSchema } from '@jini-ai/office/spreadsheets/tools';
+import { chartInput as jiniChartInput, rangeInput, sheetPatchSchema } from '@jini-ai/office/spreadsheets/tools';
 import { z } from 'zod';
 import { editorRevision } from './office.ts';
 export { editorRevision };
@@ -20,7 +20,8 @@ const edit = z.strictObject({
   sheet: sheetName, row: z.number().int().min(0).max(sheetLimits.rows - 1),
   column: z.number().int().min(0).max(sheetLimits.columns - 1), value: scalar, formula: formula.optional(),
 });
-export { chartInput, rangeInput };
+export { rangeInput };
+export const chartInput = jiniChartInput.extend({ style: jiniChartInput.shape.style.extract(['bar', 'line', 'area', 'pie']) });
 import { docSelection } from './live-document.ts';
 export { docSelection } from './live-document.ts';
 export const docFont = z.enum(['Arial', 'Georgia', 'Verdana', 'Courier New', 'Times New Roman']);
@@ -33,8 +34,21 @@ const section = z.number().int().min(1).max(5_000);
 export type ImageUrlResult = { image: string } | { problem: 'https' | 'private' | 'size' | 'type' | 'unreachable' };
 
 export const sheetGrid = z.string().min(2).max(6_000_000);
-// Jini's order: grid, capture, edit, set_range, add_rows, add_sheet, add_chart, then these.
-const [, , , , , , , format, manageSheet, deleteRows, deleteColumns] = sheetPatchSchema.options;
+type JiniPatchSchema = (typeof sheetPatchSchema.options)[number];
+
+function sheetSchema<Op extends JiniPatchSchema['shape']['op']['value']>(op: Op) {
+  const schema = sheetPatchSchema.options.find(
+    (option): option is Extract<JiniPatchSchema, { shape: { op: z.ZodLiteral<Op> } }> => option.shape.op.value === op,
+  );
+  if (!schema) throw new Error(`Jini is missing the ${op} schema.`);
+  return schema;
+}
+
+const format = sheetSchema('sheet.format');
+const manageSheet = sheetSchema('sheet.manage_sheet');
+export const sheetManageAction = manageSheet.shape.action.extract(['rename', 'move']);
+export const sheetDeleteRowsPatch = sheetSchema('sheet.delete_rows');
+export const sheetDeleteColumnsPatch = sheetSchema('sheet.delete_columns');
 
 export const embeddedPatch = z.discriminatedUnion('op', [
   z.strictObject({ op: z.literal('sheet.capture'), grid: sheetGrid }),
@@ -43,7 +57,9 @@ export const embeddedPatch = z.discriminatedUnion('op', [
   z.strictObject({ op: z.literal('sheet.add_rows'), sheet: sheetName.optional(), values: rows }),
   z.strictObject({ op: z.literal('sheet.add_sheet'), name: sheetName }),
   chartInput.extend({ op: z.literal('sheet.add_chart') }),
-  format, manageSheet, deleteRows, deleteColumns,
+  format.omit({ borders: true, clearFormatting: true, copyFrom: true }),
+  manageSheet.omit({ color: true }).extend({ action: manageSheet.shape.action.extract(['rename', 'move', 'delete']) }),
+  sheetDeleteRowsPatch, sheetDeleteColumnsPatch,
   z.strictObject({ op: z.literal('sheet.recalc') }),
   z.strictObject({ op: z.literal('doc.edit'), html, review: z.boolean().optional() }),
   z.strictObject({ op: z.literal('doc.import'), bytes: z.base64().max(7_000_000) }),

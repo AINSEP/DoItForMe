@@ -196,10 +196,13 @@ export async function patchWorkbook(content: WorkbookContent, patch: SheetPatch,
   checkEmptyStringWrites(content, patch);
   // Refuses a grid from the screen with too many tabs, over-long names or over-long cell text.
   if (patch.op === 'sheet.capture') captureWorkbook(patch.grid, content.workbook.format);
-  const next = await patchJiniWorkbook(content, patch, (workbook) => {
-    checkWorkbookSize(workbook);
-    assertNothingNewlyHidden(content.workbook, workbook);
-    return calculate(workbook);
+  const next = await patchJiniWorkbook(content, patch, {
+    allowBrokenReferences: deletion !== undefined,
+    calculate: (workbook) => {
+      checkWorkbookSize(workbook);
+      assertNothingNewlyHidden(content.workbook, workbook);
+      return calculate(workbook);
+    },
   });
   assertNothingNewlyHidden(content.workbook, next.workbook);
   checkWorkbookSize(next.workbook);

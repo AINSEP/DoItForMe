@@ -1,8 +1,8 @@
 import { CommandRefusal, defineCommand, jsonOutput, recordedInverse, revisionBinding, type Command } from '@difm/commands';
-import { chatRun, editorAddress, editorRevision, embeddedPatch, officeTarget, type ChatRunCaller } from '@difm/contracts';
+import { chartInput, chatRun, editorAddress, editorRevision, embeddedPatch, officeTarget, sheetDeleteColumnsPatch, sheetDeleteRowsPatch, sheetManageAction, type ChatRunCaller } from '@difm/contracts';
 import type { ToolRegistration, ToolRegistry } from '@jini-ai/core';
 import type { WorkbookPort, WorkbookRef } from '@jini-ai/office/spreadsheets';
-import { registerSpreadsheetTools, sheetName, sheetPatchSchema, type SpreadsheetToolHost } from '@jini-ai/office/spreadsheets/tools';
+import { registerSpreadsheetTools, sheetName, type SpreadsheetToolHost } from '@jini-ai/office/spreadsheets/tools';
 import { OfficeError } from '@jini-ai/office/storage';
 import { z } from 'zod';
 import { activeSheet, address, applyEdit, embeddedEdits, type Ports } from './embedded-tools.ts';
@@ -112,7 +112,17 @@ function jiniCommand(jini: Jini, id: string) {
     description = description.replace('one or more rows of scalar', '1–500 rows of 1–256 scalar')
       .replace('defaults to active selection).', 'defaults to active selection). The grid ends at column IV and row 50,000.');
   }
+  if (id === 'sheet.add_chart') inputSchema.properties.style = z.toJSONSchema(chartInput.shape.style);
+  if (id === 'sheet.manage_sheet') {
+    inputSchema.properties.action = z.toJSONSchema(sheetManageAction);
+    delete inputSchema.properties.color;
+    description = description.replace('Rename, reorder, copy, hide, show or color', 'Rename or reorder')
+      .replace('Renaming a tab, moving it, duplicating it, hiding or showing it, or setting its color.', 'Renaming or moving a tab.');
+  }
   if (id === 'sheet.format') {
+    delete inputSchema.properties.borders;
+    delete inputSchema.properties.clearFormatting;
+    delete inputSchema.properties.copyFrom;
     delete inputSchema.properties.freeze;
     description = description.replace('hide or freeze', 'or hide')
       .replace(', or freezing panes', '')
@@ -128,11 +138,9 @@ function jiniCommand(jini: Jini, id: string) {
 }
 
 const versioned = officeTarget.extend({ revision: editorRevision });
-// Jini's order: grid, capture, edit, set_range, add_rows, add_sheet, add_chart, format, manage_sheet, then the deletions.
-const [, , , , , , , , , deleteRows, deleteColumns] = sheetPatchSchema.options;
 const deletions = {
-  'sheet.delete_rows': versioned.extend(deleteRows.omit({ op: true }).shape).extend({ sheet: sheetName }),
-  'sheet.delete_columns': versioned.extend(deleteColumns.omit({ op: true }).shape).extend({ sheet: sheetName }),
+  'sheet.delete_rows': versioned.extend(sheetDeleteRowsPatch.omit({ op: true }).shape).extend({ sheet: sheetName }),
+  'sheet.delete_columns': versioned.extend(sheetDeleteColumnsPatch.omit({ op: true }).shape).extend({ sheet: sheetName }),
   'sheet.delete_sheet': versioned.extend({ sheet: sheetName }),
 };
 
