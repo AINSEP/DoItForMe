@@ -2,8 +2,7 @@ import { operationError } from '@difm/contracts';
 import { useId, useRef, useState } from 'react';
 import { marked } from 'marked';
 import { useDismissOnOutsideOrEscape } from '@jini-ai/ui/browser';
-import type { DeliveryStatus, NotificationEntry } from '@difm/notifications';
-import type { DesktopNotification, NotificationInbox } from '@difm/contracts';
+import type { DeliveryStatus, DesktopNotification, NotificationEntry, NotificationInbox } from '@difm/contracts';
 import { externalLink } from '@difm/contracts';
 import type { BellUi, BellAction, NotificationReads } from '../ports.ts';
 import { notificationHash } from '@difm/contracts';
@@ -17,6 +16,7 @@ const deliveryLabels: Record<DeliveryStatus, string> = {
   denied: 'Desktop delivery skipped',
   failed: 'Desktop delivery failed',
   uncertain: 'Desktop delivery unknown',
+  cancelled: 'Desktop delivery cancelled',
 };
 
 function NotificationBody({ ui, body, follow }: { ui: BellUi; body: string; follow?: () => void }) {

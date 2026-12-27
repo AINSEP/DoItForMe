@@ -1,4 +1,4 @@
-import type { DeliveryStatus } from '@difm/notifications';
+import type { DeliveryStatus } from './notification-route.ts';
 import type { Run, Schedule, ScheduleInput } from '@difm/scheduler';
 import { browserAccessInput } from './browser-access.js';
 import { recipeListInput, recipePreviewInput, recipeProvenance, type RecipeProvenance, type RecipeValues } from './task-recipes.ts';
