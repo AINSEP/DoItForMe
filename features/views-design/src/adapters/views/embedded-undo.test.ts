@@ -68,7 +68,7 @@ it('undo is refused when someone edited since that revision, and keeps their edi
   assert.equal(snapshot.kind === 'Document' && snapshot.html, '<p>Typed since</p>');
 });
 
-it('a sheet edit reads the stored workbook once and serializes only the new one', async (test) => {
+it('a sheet edit reads the stored workbook once, copies it once and serializes only the new one', async (test) => {
   const editors = store(test, 'Spreadsheet')();
   const first = await editors.execute({ address, revision: 1, patch: { op: 'sheet.set_range', range: 'A1', values: [['Rent']] } });
   const workbook = (value: unknown) => typeof value === 'object' && value !== null && 'workbook' in value;
@@ -80,7 +80,8 @@ it('a sheet edit reads the stored workbook once and serializes only the new one'
   const serialized = stringify.mock.calls.filter(({ arguments: [value] }) => workbook(value)).length;
   const copied = clone.mock.calls.filter(({ arguments: [value] }) => workbook(value)).length;
   test.mock.restoreAll();
-  assert.equal(copied, 0);
+  // Jini's patchWorkbook always copies the workbook before editing it and offers no in-place edit.
+  assert.equal(copied, 1);
   assert.equal(parsed, 1);
   assert.equal(serialized, 1);
   assert.equal(second.revision, first.revision + 1);

@@ -18,7 +18,7 @@ function editorHost(ports: Ports, invocations: Map<string, Invocation>): Spreads
   const edit = async (ref: Ref, revision: number, { op, ...fields }: { op: string }) => {
     const { runId, signal } = ref.invocation;
     ref.invocation.applied = await applyEdit(ports, { kind: 'Spreadsheet', id: op, runId, signal,
-      data: { ...fields, ...ref.address, revision } });
+      data: { ...fields, ...(ref.address.node ? ref.address : { officeId: ref.address.id }), revision } });
     return ref.invocation.applied as Awaited<ReturnType<WorkbookPort['edit']>>;
   };
   return {
