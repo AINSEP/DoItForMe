@@ -19,14 +19,16 @@ export function ActivityTable({ ui, rows, labels }: { rows: ActivityRow[]; label
     <thead><tr>{columns.map(([name]) => <th key={name} scope="col" title={t(name)}>{t(name)}</th>)}</tr></thead>
     <tbody>{rows.map((row) => {
       const at = date(new Date(row.at), { dateStyle: 'medium', timeStyle: 'short' });
-      const tool = [row.tool, row.loginSite, row.loginUsername].filter(Boolean).join(' · ');
+      const operation = row.tool === 'integration.call' ? t('Call integration tool') : t(row.operationLabel || 'Unknown operation');
+      const tool = [operation, row.loginSite, row.loginUsername].filter(Boolean).join(' · ');
+      const run = row.runDisplay?.title || t('Run');
       const agent = row.agent || '—';
       const duration = row.durationMs === null ? '—' : t('{value1} ms', { value1: number(row.durationMs) });
       return <tr key={row.cursor}>
         <td title={at}><time dateTime={row.at}>{at}</time></td>
-        <td title={tool}>{tool}</td>
+        <td title={[row.tool, row.loginSite, row.loginUsername].filter(Boolean).join(' · ')}>{tool}</td>
         <td data-label={t('Who')} title={row.principal}>{t(principalName(row.principal))}</td>
-        <td data-label={t('Agent and run')} title={`${agent} · ${row.runId}`}>{agent} · <code>{row.runId}</code></td>
+        <td data-label={t('Agent and run')} title={`${agent} · ${row.runId}`}>{agent} · {row.runDisplay?.href ? <a href={row.runDisplay.href}>{run}</a> : run}</td>
         <td data-label={t('Source')} title={label(row.source)}>{label(row.source)}</td>
         <td data-label={t('Risk')} title={label(row.risk)}>{label(row.risk)}</td>
         <td data-label={t('Approval')} title={label(row.approval)}>{label(row.approval)}</td>
