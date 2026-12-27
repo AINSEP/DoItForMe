@@ -69,6 +69,68 @@ for (const access of ['read-only', 'full', 'none'] as const) {
   });
 }
 
+const cases = [
+  ['browser_click', { ref: 'pay' }, true],
+  ['browser_click', { ref: 'trash' }, true],
+  ['browser_click', { ref: 'send' }, true],
+  ['browser_click', { ref: 'publish' }, true],
+  ['browser_click', { ref: 'next' }, false],
+  ['browser_click', { ref: 'unnamed' }, false],
+  ['browser_click', { selector: '#placeOrder' }, true],
+  ['browser_click', { label: 'Change account' }, false],
+  ['browser_type', { label: 'Send to', text: 'hello' }, false],
+  ['browser_press', { label: 'Send', key: 'Enter' }, false],
+  ['browser_evaluate', { selector: '#delete', script: 'deleteItem()' }, false],
+  ['webmcp_execute', { label: 'Send' }, false],
+  ['browser_download', { selector: '#download-post' }, false],
+  ['browser_navigate', { url: 'https://example.com/checkout' }, false],
+  ['browser_future', { selector: '#details' }, false],
+  ['browser_future', { label: 'Publish' }, true],
+] as const;
+
+test('AINSEP asks only for an action with a visible spending, deletion, sending, or publishing target', async () => {
+  const names = [...new Set(['browser_snapshot', ...cases.map(([name]) => name)])];
+  const tools: RemoteToolDescriptor[] = names.map((name) => ({
+    name, description: name, inputSchema: { type: 'object', additionalProperties: true },
+    annotations: { readOnlyHint: name === 'browser_snapshot', destructiveHint: false },
+  }));
+  const cards: Parameters<AskChatApproval>[0][] = [];
+  const catalog = await prepareBrowserCatalog({
+    runId: run.id, isEnabled: () => true, maySend: () => true, jini, catalogBudget,
+    limits: { maxTools: 50, maxResultBytes: 32_000, connectTimeoutMs: 1000, callTimeoutMs: 1000 },
+    session: {
+      listTools: async () => tools, close: async () => {},
+      callTool: async ({ name }) => ({ content: [], structuredContent: name === 'browser_snapshot' ? {
+        frames: [{ elements: [
+          { ref: 'pay', accessibleName: 'Buy now' }, { ref: 'trash', label: 'Move to Trash' },
+          { ref: 'send', name: 'Send message' }, { ref: 'publish', selector: '#publish' },
+          { ref: 'next', label: 'Next' }, { ref: 'unnamed' },
+        ] }],
+      } : { ok: true } }),
+    },
+    confirmCall: (profile, permits, target) => confirmThroughChat(async (proposal) => {
+      cards.push(proposal);
+      return true;
+    }, profile, permits, undefined, target),
+  });
+  const call = (name: string, args: object) => {
+    const toolId = catalog.descriptors.find(({ id }) => id.endsWith(name))?.id;
+    assert.ok(toolId, name);
+    return catalog.executor.execute({ principal, run, toolId, input: { tabId: 7, ...args } });
+  };
+  for (const [name, args, asks] of cases) {
+    assert.equal((await call('browser_snapshot', {})).status, 'completed');
+    const before = cards.length;
+    assert.equal((await call(name, args)).status, 'completed', name);
+    assert.equal(cards.length - before, Number(asks), JSON.stringify({ name, args }));
+    if (asks) {
+      assert.equal(cards.at(-1)?.detailsAreComplete, true);
+      assert.equal(cards.at(-1)?.descriptor.metadata?.title, 'Browser action');
+      assert.equal(cards.at(-1)?.details?.[0]?.label, 'Target');
+    }
+  }
+});
+
 const catalogFixture = (tools: RemoteToolDescriptor[]) => prepareBrowserCatalog({
   runId: run.id, isEnabled: () => true, maySend: () => true, jini, catalogBudget,
   limits: { maxTools: 10_000, maxResultBytes: 32000, connectTimeoutMs: 1000, callTimeoutMs: 1000 },

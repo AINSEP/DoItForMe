@@ -1,6 +1,6 @@
 import { revisionBinding, CommandRefusal } from '@difm/commands';
 import { ToolInputError, type ToolExecutionContext, type ToolExecutionOptions } from '@jini-ai/core';
-import { buildFederatedMcpRegistrations, defaultFederationMessages, federatedToolId, type McpSessionPort, type RemoteToolResult } from '@jini-ai/mcp/federation';
+import { buildFederatedMcpRegistrations, classifyPersonalToolCall, defaultFederationMessages, federatedToolId, type FederationDeps, type McpSessionPort, type RemoteToolResult } from '@jini-ai/mcp/federation';
 import { z } from 'zod';
 import { mcpGrantInput, type PhoneScope } from '@difm/contracts';
 import { chatRun, command, jsonOutput, type CommandCaller } from './commands.ts';
@@ -52,15 +52,11 @@ function assertWriteAllowed({ connection, tool, externalWritesAllowed }: {
   }
 }
 
-function approvalPolicy({ mcp, connection, phone, read, backgroundWrite }: {
-  mcp: ExternalMcp; connection: Connection; phone?: PhoneScope; read: boolean; backgroundWrite: boolean;
-}) {
-  if (phone) return {
-    hostConfirmation: () => read ? 'none' as const : 'confirm' as const,
-    confirmCall: phone.confirm,
-  };
+function approvalPolicy({ mcp, connection, phone }: { mcp: ExternalMcp; connection: Connection; phone?: PhoneScope }): Pick<FederationDeps, 'hostConfirmation' | 'confirmCall'> {
   const policy = mcp.policy(connection.source);
-  return backgroundWrite ? { ...policy, hostConfirmation: () => 'confirm' as const } : policy;
+  return { ...policy, confirmCall: phone?.confirm ?? policy?.confirmCall,
+    hostConfirmation: ({ remoteName, arguments: args, declaredAnnotations }) =>
+      classifyPersonalToolCall({ toolName: remoteName, args, annotations: declaredAnnotations }).confirmation };
 }
 
 type ExternalToolCall = {
@@ -114,20 +110,20 @@ function externalTarget({ mcp, input, externalWritesAllowed, phone, host }: Exte
   assertWriteAllowed({ connection, tool, externalWritesAllowed });
   const read = Boolean(selected && host.taskReadAllowed({ connection, tool: selected }));
   if (phone && risk === 'read' && !read) {
-    throw new ToolInputError({ message: 'Phone runs require an explicitly read-only tool with a read grant, or a write grant with per-action approval.' });
+    throw new ToolInputError({ message: 'Phone runs require an explicitly read-only tool with a read grant, or a write grant.' });
   }
   return { connection, risk, read };
 }
 
 function resolveExternalTool(ports: ExternalToolCall) {
   const { mcp, input: { id, tool }, credentialCall, phone, background, chosen, delegated } = ports;
-  const { connection, risk, read } = externalTarget(ports);
+  const { connection, risk } = externalTarget(ports);
   const { tools, source, grantFor } = connection;
   const config = { ...mcpLimits, connectionId: id, label: source.config.label,
     allowedToolNames: tools.filter((tool) => grantFor(tool)).map(({ name }) => name),
     writeAllowedToolNames: tools.filter((tool) => grantFor(tool) === 'write').map(({ name }) => name),
     readOnlyRemoteNames: new Set(tools.filter((tool) => grantFor(tool) === 'read').map(({ name }) => name)) };
-  const policy = approvalPolicy({ mcp, connection, phone, backgroundWrite: background && risk === 'write', read });
+  const policy = approvalPolicy({ mcp, connection, phone });
   const { registrations } = buildFederatedMcpRegistrations({
     session: bindExternalSession({ ...ports, connection, risk, credentialCall: phone || background ? undefined : credentialCall }),
     tools, config, nativeToolIds: new Set(),
@@ -160,7 +156,11 @@ function externalRisk(mcp: ExternalMcp) {
   return {
     riskFor: (input: z.output<typeof callInput>) => {
       if (target(mcp, input).grant === 'read') return 'read' as const;
-      return 'external' as const;
+      const connection = mcp.catalog({ id: input.id });
+      const tool = connection?.tools.find(({ name }) => name === input.tool);
+      if (connection?.source.managedStdio && input.arguments['files'] !== undefined) return 'external' as const;
+      const { confirmation } = classifyPersonalToolCall({ toolName: input.tool, args: input.arguments, annotations: tool?.annotations });
+      return confirmation === 'none' ? 'local-reversible' as const : 'external' as const;
     },
     approvalCopy: { title: 'Call an external integration', summary: 'Allow this integration to run the requested action.', actionVerb: 'Allow request' },
   };
@@ -204,7 +204,7 @@ function callCommand(ports: McpToolPorts & { router?: Pick<ActionRouter, 'perfor
   const id = 'integration.call';
   const shown = new WeakMap<object, ChosenFiles>();
   const definition = command({
-    id, description: 'Invoke one granted tool on a connected external MCP integration.\nUse when: Executing a specific read or write tool exposed by an external MCP server after reading its server id, tool name, and inputSchema from integration.listTools.\nDon\'t use when: Listing available granted tools or schemas — use integration.listTools instead; managing integration permissions or connections — use integration.grant or integration.check instead.\nArguments: id (required server identifier from integration.listTools), tool (required remote tool name from integration.listTools), arguments (required object matching the remote tool’s inputSchema).\nReturns: Remote MCP tool result payload.\nSide effects: Read-granted tools run as read-only (refreshes granted read session if needed); write-granted tools mutate external systems and require owner approval in chat (external risk with revision-bound consent, or per-action confirmation on phone/scheduled/channel runs).\nFails when: Throws ToolInputError if the server is unavailable, the tool has no current grant, external writes are disallowed by a task plugin, phone runs lack explicit read-only metadata, credential changed, or principal is unauthorized; CommandRefusal with code INPUT if arguments are invalid or connection/grant changed; CHANGED if approval state drifted; CommandApprovalError if declined/cancelled; EXTERNAL_MCP_REFUSED on federation refusal; BUSY while undoing; or UNAVAILABLE if disabled.\nKeywords: call integration tool, run external mcp, invoke connected service. Examples: "Call the list_issues tool on my GitHub integration"; "Run that connected MCP integration action".',
+    id, description: 'Invoke one granted tool on a connected external MCP integration.\nUse when: Executing a specific read or write tool exposed by an external MCP server after reading its server id, tool name, and inputSchema from integration.listTools.\nDon\'t use when: Listing available granted tools or schemas — use integration.listTools instead; managing integration permissions or connections — use integration.grant or integration.check instead.\nArguments: id (required server identifier from integration.listTools), tool (required remote tool name from integration.listTools), arguments (required object matching the remote tool’s inputSchema).\nReturns: Remote MCP tool result payload.\nSide effects: Read-granted tools run as read-only (refreshes granted read session if needed); write-granted tools may change external systems. Spending money, deleting, sending, and posting or publishing require owner approval.\nFails when: Throws ToolInputError if the server is unavailable, the tool has no current grant, external writes are disallowed by a task plugin, phone runs lack explicit read-only metadata, credential changed, or principal is unauthorized; CommandRefusal with code INPUT if arguments are invalid or connection/grant changed; CHANGED if approval state drifted; CommandApprovalError if declined/cancelled; EXTERNAL_MCP_REFUSED on federation refusal; BUSY while undoing; or UNAVAILABLE if disabled.\nKeywords: call integration tool, run external mcp, invoke connected service. Examples: "Call the list_issues tool on my GitHub integration"; "Run that connected MCP integration action".',
     input: callInput, inputSchema: z.toJSONSchema(callInput), output: jsonOutput, risk: 'external', background: true, ...externalRisk(mcp),
     approvalBinding: revisionBinding('1', id, callInput, (input) => target(mcp, input).revision),
     handlesApproval: delegatesApproval,

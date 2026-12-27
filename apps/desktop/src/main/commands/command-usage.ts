@@ -1,6 +1,6 @@
 // Model guidance stays in English alongside the examples because sample IDs and revisions are never live targets.
 export const commandUsage: Readonly<Record<string, string>> = {
-  'file.saveExtraction': 'Save an extraction as a spreadsheet. The approval card shows the values; correct cells with corrections.',
+  'file.saveExtraction': 'Save an extraction as a spreadsheet. Pass corrections for any cells that need an edit.',
   'workspace.backup.restoreLocal': 'Request approval to replace current data with an unencrypted backup from workspace.backup.list.',
   'skill.list': 'List saved skills with keys and version IDs, plus pending proposals.',
   'skill.review': 'Read what a pending skill proposal would change. The user accepts or rejects it.',
@@ -191,7 +191,7 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'chat.excludeAgentPlugins': 'Change plugin exclusions for one chat. Send the full list or an empty array to re-enable all.',
   'chat.setSelection': 'Save a supported engine and model selection. Choose an available agent from chat.agents.',
   'chat.retryApproval': 'Only for an expired card in the current chat. Pass cardId from chat.pendingApproval as id to request a fresh human review. This never grants approval. Only the person can approve.',
-  'chat.reviewActions': 'Ask the user to select up to 12 proposed actions before execution. Give a reason for each action you advise against.',
+  'chat.reviewActions': 'Ask the user to approve up to 12 actions that spend money, delete, send, or post or publish. Give a reason for each action you advise against.',
 
   'app.search': 'Search every area at once when the user has not said where something is. Open a result by its href; use an area\'s own search for filters or more pages.',
   'memory.search': 'Recall up to six accepted memories by keyword. Use the returned IDs for memory changes.',
@@ -259,7 +259,7 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'integration.remove': 'Ask approval to trash a user-configured connection or disconnect a plugin-managed account.',
 
   'action.route': 'Choose a route before acting on a site, app or plugin. Relay the returned announcement before using that mode.',
-  'action.reviewBrowser': 'Ask the user to approve a specific browser action before performing it. Proceed only on an approved result.',
+  'action.reviewBrowser': 'Request approval for a browser action that spends money, deletes, sends, or posts or publishes. Proceed only on an approved result.',
   'web.fetch': 'Read URL text in an active desktop chat without interacting with a tab. Check truncated after 12,000 characters.',
   'tab.navigate': 'Open an approved HTTP or HTTPS destination in the controlled browser. Sensitive destinations require a human.',
   'tab.wait_for': 'Wait for visibility or disappearance using either text or a fresh reference for up to 30 seconds. For resumed, omit both.',
@@ -321,7 +321,7 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'trash.restore': 'Recover selected records using Trash item IDs from trash.list.',
   'trash.purge': 'Request approval to permanently delete selected Trash items. Verify the IDs with trash.list first.',
   'keys.status': 'Read which API key slots are saved, missing or rejected. Values are never returned; open ui.open_keys so the user can enter one.',
-  'computer.state': 'Read whether computer control is on, the selected driver and the granted apps. Use computer.set_provider to change the driver with approval.',
+  'computer.state': 'Read whether computer control is on, the selected driver and the granted apps. Use computer.set_provider to change the driver.',
   'computer.set_provider': 'Use a provider ID from computer.state. Changing drivers ends the active session. The user grants apps and starts control.',
   'computer.available_apps': 'List desktop apps the user could grant. It refuses while computer control is off or a session is active.',
   'plugin.controlSettings.get': 'Read whether a plugin with scoped controls is connected and to which endpoint. The token is never returned.',

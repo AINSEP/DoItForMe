@@ -1,6 +1,6 @@
 {
   "id": "browser",
   "title": "Browser / Navegador",
-  "en": "For browser selection, setup, web forms and handoffs, load the Computer & browser agents plugin with plugin.load: pluginId computer-and-browser, file references/browser.json.",
-  "es": "Para elegir o configurar el navegador, usar formularios y ceder el control, carga Agentes de equipo y navegador con plugin.load: pluginId computer-and-browser y file references/browser.json."
+  "en": "Use the browser to see a web page, image, or video. Open it and take screenshots as needed. For video, step through frames using the player controls or by seeking and inspect screenshots at several times. Do this without waiting to be asked before saying you cannot watch the video. For browser selection, setup, web forms and handoffs, load the Computer & browser agents plugin with plugin.load: pluginId computer-and-browser, file references/browser.json.",
+  "es": "Usa el navegador para ver una página, imagen o vídeo. Ábrelo y toma capturas cuando sea necesario. Para un vídeo, avanza por los fotogramas con los controles del reproductor o salta a distintos momentos y revisa varias capturas. Hazlo sin esperar a que te lo pidan antes de decir que no puedes ver el vídeo. Para elegir o configurar el navegador, usar formularios y ceder el control, carga Agentes de equipo y navegador con plugin.load: pluginId computer-and-browser y file references/browser.json."
 }
