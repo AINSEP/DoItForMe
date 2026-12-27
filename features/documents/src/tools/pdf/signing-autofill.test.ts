@@ -4,7 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { test, type TestContext } from 'node:test';
 import { CommandRegistry, type Approval } from '@difm/commands';
 import { ToolInputError } from '@jini-ai/core';
-import type { LibraryItem, PdfListEntry, PdfViewState } from '@difm/contracts';
+import { approvalLifetimeMs, type LibraryItem, type PdfListEntry, type PdfViewState } from '@difm/contracts';
 import { formatPdfSigningDate } from '@jini-ai/office/pdf';
 import type { PdfApi, PdfSignatureAppearance, PdfSigningFieldInput, PdfSigningRect, PdfSigningSuggestion } from '@jini-ai/office/pdf';
 import { createNodePdf } from '@jini-ai/office/pdf/pdfjs-node';
@@ -430,6 +430,28 @@ test('no-mark setup waits for owner artwork, exposes no agent artwork input, the
   await s.registry.invoke('pdf.signingRespond', answer, owner);
   assert.deepEqual(await request, { status: 'saved' });
   assert.deepEqual(s.signing.state(s.target).saved, saved);
+  assert.deepEqual(s.state(), s.draft);
+});
+
+test('the viewer rejects a signature response after the two-minute prompt expires', async (t) => {
+  const s = await setup(t, [{ kind: 'signature' }]);
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const caller: CommandCaller = { ...agent, signal: new AbortController().signal, chatScope: {
+    chooseInChat: async () => ({ choice: 'create' }),
+  } };
+  const request = s.registry.invoke('pdf.create_signature', s.target, caller);
+  await s.view.promise;
+  const readView = () => s.registry.invoke('pdf.view_state', { id: s.target.id }, caller) as Promise<PdfViewState>;
+  const { signatureRequest } = await readView();
+  assert.ok(signatureRequest);
+  t.mock.timers.tick(approvalLifetimeMs - 1);
+  assert.deepEqual((await readView()).signatureRequest, signatureRequest);
+  t.mock.timers.tick(1);
+  assert.equal((await readView()).signatureRequest, undefined);
+  assert.deepEqual(await request, { status: 'cancelled' });
+  const answer = { id: s.target.id, requestId: signatureRequest.requestId, appearance: saved };
+  await assert.rejects(s.registry.invoke('pdf.signingRespond', answer, owner), { code: 'INPUT' });
+  assert.equal(s.signing.state(s.target).saved, null);
   assert.deepEqual(s.state(), s.draft);
 });
 

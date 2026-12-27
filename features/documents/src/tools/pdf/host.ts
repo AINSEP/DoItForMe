@@ -1,6 +1,7 @@
 /** Jini's PDF commands on this app's command registry, with this app's access rules, limits and error types. */
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { CommandRefusal, revisionBinding, StaleInverseError, type ApprovalCopy } from '@difm/commands';
+import { approvalLifetimeMs } from '@difm/contracts';
 import { ToolInputError } from '@jini-ai/core';
 import type { createPdfLibEdits } from '@jini-ai/office/pdf/pdf-lib';
 import {
@@ -65,11 +66,38 @@ function countingApi(api: PdfHostApi): JiniPorts['api'] {
   };
 }
 
+async function withSignaturePromptDeadline(caller: CommandCaller, run: (caller: CommandCaller) => unknown) {
+  const { chatScope, signal } = caller;
+  const choose = chatScope?.chooseInChat;
+  if (!chatScope || !choose || !signal) return run(caller);
+
+  const deadline = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await run({ ...caller, signal: AbortSignal.any([signal, deadline.signal]), chatScope: {
+      ...chatScope,
+      chooseInChat: async (prompt) => {
+        const answer = await choose(prompt);
+        // Main gives the owner two minutes in the viewer after they choose to open it.
+        if (answer && 'choice' in answer && answer.choice === 'create') {
+          timer = setTimeout(() => deadline.abort(), approvalLifetimeMs);
+        }
+        return answer;
+      },
+    } });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function apply(definition: PdfCommandDefinition, input: unknown, caller: CommandCaller) {
   const { id } = definition;
   if (chatRunOnly.has(id)) requireChatRun(caller, { localUser: id === 'pdf.fill' });
-  const run = () => definition.apply(input as never, caller as never);
-  return translated(async () => counts.has(id) ? counting.run(true, run) : run());
+  const run = (commandCaller = caller) => definition.apply(input as never, commandCaller as never);
+  return translated(async () => {
+    if (id === 'pdf.create_signature') return withSignaturePromptDeadline(caller, run);
+    return counts.has(id) ? counting.run(true, run) : run();
+  });
 }
 
 function hostBinding({ approvalBinding }: PdfCommandDefinition) {

@@ -79,3 +79,21 @@ Differences from CI: the pinned Playwright Chromium (revision 1255) could not be
 
 ## Not run
 AI evals, sign-ins, macOS and Windows, and a by-hand look at the PDF screens on this build.
+
+## Follow-up review on PR #321
+
+The branch already contained current main at `35f59a63`. The app now gives Jini's signature prompt the same two-minute lifetime after the owner chooses to open the viewer. The regression test checks that expiry clears the prompt and a stale response cannot save an appearance. The Git ignore rule for real PDF fixtures is restored, and guard fixtures check both ignore behavior and the index.
+
+A command-level reproduction confirmed that `pdf.fill_and_sign` leaves an existing required Date signed field empty on a single-named-signer draft with no saved appearance. Supplying that field's date explicitly lets the same draft finalize. Jini 0.7.57 exposes neither a batch-planner option for main's automatic eligibility policy nor a helper that returns the eligible fields for the host to supply as values. The gap is recorded on the PR. The existing test for asking the owner for an empty signing date passed.
+
+| Step | Result |
+|---|---|
+| Checkout, Node 24, pinned pnpm 10.33.2, frozen install | Pass locally using a workspace-local pnpm. GitHub cache and artifact actions require the GitHub runner. |
+| Install headless system packages | Failed because privileged apt access was unavailable. |
+| Gates and guard fixtures | Both passed. |
+| Install pinned Playwright Chromium for coverage and tests | Failed with HTTP 403 for revision 1255. |
+| Run tool coverage | The workflow command failed because `xvfb-run` was absent. The headless rerun with system Chromium 156 passed for all 562 executable tools and produced local diagnostics. |
+| Install FFmpeg | Failed because `sudo` was absent. FFmpeg 7.1.5 was already installed. |
+| Run the full test suite | The initial run had 14 browser-launch failures. The rerun with system Chromium and FFmpeg passed all 1,859 tests. |
+| Focused PDF host and signing suites | All 53 passed. |
+| Quick pre-push check | Passed. |

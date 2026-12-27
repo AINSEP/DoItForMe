@@ -18,6 +18,7 @@ DIFM-test-library/
 !/development/test-library/README.md
 !/development/test-library/manifest.json
 
+/packages/pdf/fixtures/real/
 /packages/tasks/dist/
 /packages/messaging/dist/
 /packages/contracts/dist/
