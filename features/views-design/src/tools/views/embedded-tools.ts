@@ -1,8 +1,9 @@
 import { CommandRefusal, defineCommand, jsonOutput, revisionBinding } from '@difm/commands';
 import { ToolInputError } from '@jini-ai/core';
+import { readFormatting } from '@jini-ai/office/docs';
 import { recordedInverse, withCommandUndo, type Caller, type Command } from '@difm/commands';
 import { chatRun, sheetSpan, editorAddress, editorRevision, embeddedPatch, officeHref, officeTarget as target, parseOfficeTarget, rangeInput,
-  type AssistantContext, type AssistantObject, type ChatRunCaller, type EditorAddress, type EditorDownload, type EditorSnapshot,
+  type AssistantContext, type AssistantObject, type ChatRunCaller, type DocumentContent, type EditorAddress, type EditorDownload, type EditorSnapshot,
   type EmbeddedPatch, type ImageUrlResult, type LibraryItem, type OfficeSession } from '@difm/contracts';
 import { z } from 'zod';
 import { newRows } from '../../core/sheet-rows.ts';
@@ -298,17 +299,28 @@ function rangeReply(ports: Ports, workbook: Extract<EditorSnapshot, { kind: 'Spr
   return { activeSheet: selection.sheet, selection: selection.range };
 }
 
-export async function readOfficeDocument(ports: Ports, data: Target, runId: string, signal: AbortSignal) {
+type DocumentReadInput = Target & { formatting?: boolean | undefined; section?: number | undefined };
+
+function documentProjection(ports: Ports, content: DocumentContent,
+  selection: Parameters<Ports['readDocument']>[1], input: DocumentReadInput) {
+  const text = ports.readDocument(content, selection);
+  if (!input.formatting) return text;
+  // The formatting entries have their own limit. Whole-document element metadata does not.
+  const { formatting, formattingTruncated } = readFormatting(content, input.section);
+  return { ...text, formatting, formattingTruncated };
+}
+
+export async function readOfficeDocument(ports: Ports, data: DocumentReadInput, runId: string, signal: AbortSignal) {
   const { selected, snapshot } = await open(ports, data, runId, 'Document');
   const live = liveFor(ports.scopeForRun(runId), selected, snapshot);
   if (live) {
     const draft = await live({ address: selected, type: 'read' }, signal);
     if (draft) return { ...replyTarget(selected), revision: draft.revision, savedRevision: draft.storedRevision, unsaved: draft.dirty, pending: 0,
-      ...ports.readDocument({ kind: 'Document', html: draft.html }, draft.selection) };
+      ...documentProjection(ports, { kind: 'Document', html: draft.html }, draft.selection, data) };
   }
   const selection = ports.editors.selection(selected, snapshot.revision);
   return { ...replyTarget(selected), revision: snapshot.revision, savedRevision: snapshot.revision, ...suggestionStatus(snapshot.pending),
-    ...ports.readDocument(snapshot, selection) };
+    ...documentProjection(ports, snapshot, selection, data) };
 }
 
 function editorContext(scope: EmbeddedRunScope | undefined): EditorContext {
