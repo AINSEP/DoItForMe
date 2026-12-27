@@ -8,13 +8,13 @@ import { test, type TestContext } from 'node:test';
 import { CommandRefusal, CommandRegistry, type Approval } from '@difm/commands';
 import type { LibraryItem, PdfListEntry } from '@difm/contracts';
 import { ToolInputError } from '@jini-ai/core';
-import { formatPdfSigningDate } from '@jini-ai/office/pdf';
+import { defaultPdfBytes, formatPdfSigningDate, maxSigningFields } from '@jini-ai/office/pdf';
 import { createNodePdf } from '@jini-ai/office/pdf/pdfjs-node';
 import { createPdfLibEdits } from '@jini-ai/office/pdf/pdf-lib';
 import { createPdfLibrary, pdfMime } from '@jini-ai/office/pdf/signing';
 import { PDFDocument } from 'pdf-lib';
 import { createPdfSigning } from '../../adapters/pdf-signing.js';
-import { limitPdfFiles, maxCountedPdfBytes, maxPdfFileBytes } from '../../core/host-pdf.js';
+import { maxCountedPdfBytes } from '../../core/host-pdf.js';
 import type { DocumentLibrary } from '../../core/library-ports.js';
 import type { CommandCaller, DocumentChatScope } from '../command.js';
 import { registerPdfAgentCommands, registerPdfCommands } from './host.js';
@@ -51,7 +51,7 @@ function memoryLibrary() {
     rename: async () => { throw new Error('Unused.'); },
     share: async ({ id, shared }) => { files.get(id)!.item.shared = shared; },
   };
-  return { put, reads, files, library: createPdfLibrary({ library: limitPdfFiles(documents) }) };
+  return { put, reads, files, library: createPdfLibrary({ library: documents }) };
 }
 
 async function setup(t: TestContext, approve: (card: Approval) => Promise<boolean> = async () => true) {
@@ -130,16 +130,53 @@ test('export and signing edits stay for the screen only', async (t) => {
   assert.equal(s.registry.describe('pdf.signingEdit')!.humanStep?.reason, 'human-signature');
 });
 
-test('files over 64 MB are refused and files over 16 MB are listed without reading them', async (t) => {
+test('files over 64 MiB are refused before reading or saving, and files over 16 MiB are listed without reading', async (t) => {
   const s = await setup(t);
-  const large = s.put({ bytes: s.bytes, size: maxCountedPdfBytes + 1, name: 'Large.pdf' });
-  const huge = s.put({ bytes: s.bytes, size: maxPdfFileBytes + 1, name: 'Huge.pdf' });
+  assert.equal(defaultPdfBytes, 64 * 1024 * 1024);
+  s.put({ bytes: s.bytes, size: maxCountedPdfBytes + 1, name: 'Large.pdf' });
+  const huge = s.put({ bytes: s.bytes, size: defaultPdfBytes + 1, name: 'Huge.pdf' });
   const list = await s.registry.invoke('pdf.list', { query: 'Large' }, owner) as PdfListEntry[];
   assert.equal(list[0]!.pages, null);
-  assert.deepEqual(s.reads, []);
   await assert.rejects(s.registry.invoke('pdf.readLocal', { id: huge.id }, owner),
     { code: 'INPUT', message: '[INPUT] The PDF viewer supports files up to 64 MB.' });
-  assert.ok(large);
+  assert.deepEqual(s.reads, []);
+
+  const file = { name: 'Oversized.pdf', bytes: new Uint8Array(defaultPdfBytes + 1) };
+  const refusal = { code: 'INPUT', message: /larger than the allowed file size/u };
+  await assert.rejects(s.library.add({ files: [{ name: 'First.pdf', bytes: s.bytes }, file], status: 'local' }), refusal);
+  await assert.rejects(s.library.addSigned({ id: randomUUID(), file, onInsert: () => assert.fail('Unexpected insert') }), refusal);
+  assert.equal(s.files.size, 2);
+});
+
+test('a document can hold exactly 200 signing fields across edits but no additional fields', async (t) => {
+  const s = await setup(t);
+  const pdf = await PDFDocument.create();
+  pdf.addPage().drawText('Name: __________________  For office use', { x: 72, y: 440, size: 11 });
+  const { id } = s.put({ bytes: await pdf.save(), shared: true });
+  s.db.prepare('INSERT INTO library_items VALUES (?)').run(id);
+  const field = { kind: 'text', page: 1, x: 0.1, y: 0.1, width: 0.2, height: 0.05, required: false, signer: 'Signer' } as const;
+  const edit = (revision: number, fields: typeof field[]) =>
+    s.registry.invoke('pdf.signingEdit', { id, revision, change: { action: 'add', fields } }, owner);
+  await edit(0, Array<typeof field>(maxSigningFields - 1).fill(field));
+  await edit(1, [field]);
+  const { draft } = s.signing.state({ id });
+  assert.equal(draft.fields.length, maxSigningFields);
+
+  const refusal = { code: 'INPUT', message: /A document can have up to 200 signing fields/u };
+  const target = { id, revision: draft.revision };
+  await assert.rejects(edit(target.revision, [field]), refusal);
+  await assert.rejects(s.registry.invoke('pdf.add_field', { ...target, field }, agent()), refusal);
+  await assert.rejects(s.registry.invoke('pdf.add_fields', { ...target, fields: [field] }, agent()), refusal);
+  const caller = agent();
+  const rows = await s.registry.invoke('pdf.find_text', { id }, caller) as { blankId?: string }[];
+  const blankId = rows.find((row) => row.blankId)?.blankId;
+  assert.ok(blankId);
+  const placement = { blankId, kind: 'text', signer: field.signer, value: 'Example' };
+  await assert.rejects(s.registry.invoke('pdf.fill_fields', { ...target, placements: [placement] }, caller), refusal);
+  await assert.rejects(s.registry.invoke('pdf.fill_and_sign', { ...target, placements: [placement] }, caller), refusal);
+  await assert.rejects(s.signing.finishBatch({ ...target, batch: { placements: [field] } }, 'agent', () => {}), refusal);
+  assert.deepEqual(s.signing.state({ id }).draft, draft);
+  assert.equal(s.cards.length, 0);
 });
 
 test('listing counts pages without full inspection and lets the thread run between files', async (t) => {
@@ -225,4 +262,16 @@ test('signing dates only the owner\'s own signing date box', async (t) => {
   const [, owned, ...others] = s.texts();
   assert.ok(owned);
   assert.deepEqual(others, Array<undefined>(4).fill(undefined));
+});
+
+test('Jini 0.7.57 still prompts for the owner’s signing date', async (t) => {
+  const s = await datedDraft(t);
+  const fieldId = s.draft.fields[1]!.id;
+  const caller = agent({ chooseInChat: async ({ prompt }) => {
+    assert.match(prompt, /Date signed/u);
+    return { text: '2001-02-03' };
+  } });
+  const answer = await s.registry.invoke('pdf.ask_field_value', { id: s.id, revision: s.draft.revision, fieldId }, caller);
+  assert.deepEqual(answer, { status: 'answered', fieldId, value: '2001-02-03' });
+  assert.deepEqual(s.signing.state({ id: s.id }).draft, s.draft);
 });

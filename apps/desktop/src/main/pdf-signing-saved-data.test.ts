@@ -4,7 +4,6 @@ import { readFileSync } from 'node:fs';
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import { test } from 'node:test';
 import type { LibraryItem } from '@difm/contracts';
-import { limitPdfFiles } from '@difm/documents';
 import { createPdfLibrary } from '@jini-ai/office/pdf/signing';
 import { PDFDocument } from 'pdf-lib';
 import { wirePdf } from './composition/slices/documents.ts';
@@ -51,7 +50,7 @@ async function sourcePdfs(db: DatabaseSync) {
     return item;
   };
   for (const id of saved.sources) put(id, 'Agreement.pdf', bytes, 'import');
-  return createPdfLibrary({ library: limitPdfFiles({
+  return createPdfLibrary({ library: {
     get: ({ id }) => files.get(id)?.item,
     list: () => ({ items: [...files.values()].map(({ item }) => item), more: false }),
     read: async ({ sha256 }) => [...files.values()].find(({ item }) => item.sha256 === sha256)!.bytes,
@@ -62,7 +61,7 @@ async function sourcePdfs(db: DatabaseSync) {
       return item;
     },
     saveBatch: async () => [], rename: async () => { throw new Error('Unused.'); }, share: async () => {},
-  }) });
+  } });
 }
 
 test('signing data saved before the Jini swap reads back unchanged and can be finished', async (t) => {

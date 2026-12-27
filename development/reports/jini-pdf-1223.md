@@ -5,7 +5,7 @@ Branch `feat/jini-pdf-1223`, on the published `@jini-ai/*` 0.7.57 that `main` pi
 ## What changed
 - `packages/pdf` is deleted. Engine imports use `@jini-ai/office/pdf`, `./pdf/pdfjs-node`, `./pdf/pdfjs-browser`, `./pdf/pdf-lib`, `./pdf/worker`, `./pdf/fonts/*`.
 - Our signing service, signing store, PDF catalog, library, page reader and assistant commands are deleted. `./pdf/signing`, `./pdf/signing-sqlite` and `./pdf/tools` replace them.
-- The app keeps: the access check (`tools/pdf/access.ts`), `tools/pdf/host.ts` (access, error types and wording, approval card wording, export risk, chat-run requirement, page counting), `adapters/pdf-signing.ts` (900×300 signature image limit), `core/host-pdf.ts` (file size limit).
+- The app keeps: the access check (`tools/pdf/access.ts`), `tools/pdf/host.ts` (access, error types and wording, approval card wording, export risk, chat-run requirement, page counting), `adapters/pdf-signing.ts` (900×300 signature image limit and 200 signing fields per document).
 - Screens are unchanged apart from import lines.
 
 ## Carried over from `main`
@@ -18,18 +18,19 @@ Branch `feat/jini-pdf-1223`, on the published `@jini-ai/*` 0.7.57 that `main` pi
 ## Saved data
 Same three tables and same schema, no data move. `apps/desktop/src/main/pdf-signing-saved-data.test.ts` loads rows written by the app's own signing store, which is identical on current `main`, opens them twice through the new wiring, finds every row unchanged and finishes the unfinished signing.
 
-## What the published Jini lacks, and what is noticed
+## Published-package differences
 | Gap | With Jini alone | On this branch |
 |---|---|---|
 | Page-count size limit | Nothing: 0.7.57 has `maxPageCountBytes` | Closed. PDFs over 16 MB list without a page count |
 | Signature image limit | An image up to 4096 pixels a side would be accepted | Nothing: the app's 900×300 check, already on the branch, stays |
-| Per-document field total | A document can pass 200 signing fields over several requests | **Noticed.** `main` refuses the 201st field; here only one request is limited to 200. No app copy |
+| Per-document field total | 0.7.57 caps individual tool inputs. Its signing service accepts larger accumulated drafts | The app adapter restores main’s total for viewer edits, assistant adds, and batch placement during fill and sign. Jini still owns signing, revision checks and undo |
+| Own signing date prompt | 0.7.57 has no public equivalent of main’s `isOwnSigningDate` and `pdf.ask_field_value` can prompt for that date | Current behavior is covered by a characterization test. JINI GAP: have `pdf.ask_field_value` refuse the owner’s own signing date and direct the assistant to use the signing day or pass the date requested by the user |
 | Chat run for `pdf.inspect`, `fill`, `merge`, `split`, `extract` | An assistant call outside a chat run would be accepted (PDF access is still checked) | Nothing: the app's check, already on the branch, stays |
 | Cutting `pdf.find_text` output | A very long result reaches the assistant whole | Same as `main`, which never cut it. The cut this branch had added is removed |
 
-## Other behavior differences
+## Other behavior
 - Jini's descriptions for the field, fill, find and detect commands describe its rules. Ids, inputs, approval, risk, undo and the `Keywords:`/`Examples:` endings are the same as before.
-- `pdf.ask_field_value` can now ask for a signing date; ours refused to.
+- Main capped PDF reads, imports and signed-copy saves at 64 MiB. Jini 0.7.57’s `createPdfLibrary` checks stored size before reading and checks each input’s byte length before either write. The duplicate wrapper is removed. The file picker and legacy migration still use the same cap via Jini’s exported `defaultPdfBytes`.
 - Signing now also refuses if the source PDF's hash changed while the copy was being written.
 
 ## Tests removed
@@ -37,7 +38,30 @@ Same three tables and same schema, no data move. `apps/desktop/src/main/pdf-sign
 - `features/documents/src/testing/pdf-catalog.test.ts`; its case is now in `tools/pdf/host.test.ts`.
 - The unused signing-store contract helpers in `features/documents/src/testing/persistence.ts`.
 
-## Results
+## Review-fix verification
+
+The branch already contained main at `c81fd35d` when the review started. Main advanced to `35f59a63` during validation. The merge left the PDF and workflow code unchanged, and verification below uses the merged tree.
+
+| Pull-request CI step | Local result |
+|---|---|
+| Checkout and Node setup | Pass with the local checkout and Node 24.22.3 |
+| Install headless system dependencies | Fail. Privileged apt access was unavailable |
+| Enable pinned pnpm and locate the store | Global Corepack shim setup failed for lack of write access. Workspace-local pnpm 10.33.2 supplied the pinned version and store path |
+| Install locked dependencies | Pass with `pnpm install --frozen-lockfile` |
+| GitHub Actions dependency cache | GitHub-hosted step, skipped locally |
+| Workflow failure-policy check | Pass |
+| React hook findings check | Pass |
+| Gates | Pass. An initial gate caught a core-to-driver import. The desktop callers now import Jini’s size constant directly |
+| Guard fixtures | Pass |
+| Pinned Playwright Chromium install in both jobs | Fail. The Playwright CDN returned HTTP 403 for revision 1255 |
+| Tool coverage | The workflow command failed because `xvfb-run` was unavailable. The headless run with system Chromium 156 passed, covering all 562 executable commands |
+| Upload tool coverage diagnostics | Diagnostics generated locally. Upload is a GitHub-hosted step |
+| Install FFmpeg | Fail. `sudo` was unavailable. The test host already had FFmpeg 7.1.5 |
+| Full test suite | Pass with system Chromium 156, 1,858 of 1,858, none skipped |
+
+`pnpm run check:quick` and all 13 focused PDF host and saved-data tests passed. The other workflows run on pushes to main or manual dispatch.
+
+## Results before the review fixes
 Run locally with Node 24 on the tree merged with `main` at c81fd35d (a draft gets no GitHub CI).
 
 | CI step | Result |
