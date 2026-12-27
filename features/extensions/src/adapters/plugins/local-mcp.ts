@@ -13,22 +13,25 @@ import type { PluginRecord } from './registry.ts';
 const resultText = z.array(z.object({ type: z.literal('text'), text: z.string().max(300) })).length(1);
 type Call = { id: string; server: string; tool: string; args: Record<string, unknown>; signal: AbortSignal; maxResultChars?: number; maxResultBytes?: number; callTimeoutMs?: number };
 type Output = { directory: string; inputMime?: string };
-type LaunchOptions = { credential?: string; endpoint?: string; expectedRoot?: string; beforeCall?: () => void; output?: Output };
+/** `env` holds the secrets of a server that reads them from its environment instead of its arguments. */
+type LaunchOptions = { credential?: string; endpoint?: string; expectedRoot?: string; beforeCall?: () => void; output?: Output; env?: Readonly<Record<string, string>> };
 type HeldSession = { digest: string | undefined; lease: ReturnType<typeof idleSession> };
-type Launch = { plugin: PluginRecord; entry: string; id: string; tool: string; credential?: string; endpoint?: string; output?: Output; maxResultBytes: number; callTimeoutMs: number };
+type Launch = { plugin: PluginRecord; entry: string; id: string; tool: string; credential?: string; endpoint?: string; output?: Output; env?: Readonly<Record<string, string>>; maxResultBytes: number; callTimeoutMs: number };
 
-function pluginEnvironment({ credential, endpoint, output }: LaunchOptions): Record<string, string> {
-  return { ...(credential ? { DIFM_PLUGIN_API_KEY: credential } : {}), ...(endpoint ? { DIFM_PLUGIN_ENDPOINT: endpoint } : {}),
+function pluginEnvironment({ credential, endpoint, output, env }: LaunchOptions): Record<string, string> {
+  return { ...env, ...(credential ? { DIFM_PLUGIN_API_KEY: credential } : {}), ...(endpoint ? { DIFM_PLUGIN_ENDPOINT: endpoint } : {}),
     ...(output ? { DIFM_PLUGIN_OUTPUT_DIR: output.directory, ...(output.inputMime ? { DIFM_PLUGIN_INPUT_MIME: output.inputMime } : {}) } : {}) };
 }
 
-async function callLocalTool({ session, tool, args, signal, maxResultChars = 64_000 }: Omit<Call, 'id' | 'server'> & { session: McpSessionPort }) {
+async function callLocalTool({ session, tool, args, signal, maxResultChars = 64_000, secretEnv }: Omit<Call, 'id' | 'server'> & {
+  session: McpSessionPort; secretEnv: boolean;
+}) {
   signal.throwIfAborted();
   const result = await session.callTool({ name: tool, arguments: args }, { signal });
   if (result.isError) {
     const error = resultText.safeParse(result.content);
     const message = error.success ? error.data[0]?.text : undefined;
-    throw new Error(message && !args['credential'] ? message : 'The plugin could not complete this request.');
+    throw new Error(message && !args['credential'] && !secretEnv ? message : 'The plugin could not complete this request.');
   }
   if (JSON.stringify(result.structuredContent ?? null).length > maxResultChars) throw new Error('The plugin response is too large.');
   return result.structuredContent;
@@ -61,7 +64,7 @@ function bindIdleSessions(launch: (input: Launch) => Promise<McpSessionPort>, pa
   return {
     acquire(input: Launch) {
       const key = createHash('sha256').update(JSON.stringify([input.id, input.entry, input.plugin.digest, input.tool,
-        input.endpoint, input.credential, input.callTimeoutMs, input.maxResultBytes])).digest('hex');
+        input.endpoint, input.credential, input.env, input.callTimeoutMs, input.maxResultBytes])).digest('hex');
       let session = idle.get(key);
       if (!session) {
         const lease = idleSession(launch(input), () => idle.delete(key));
@@ -102,8 +105,8 @@ export function bindLocalPluginMcp({ packages, appVersion }: { packages: PluginP
   }) };
   const open = createDefaultConnect({ resolver, clientInfo: { name: 'Do It For Me', version: appVersion },
     messages: defaultFederationMessages, bearerToken: async () => undefined }, { logger: mcpLogger });
-  const launch = ({ plugin, entry, id, tool, credential, endpoint, output, maxResultBytes, callTimeoutMs }: Launch) => open({ connection: {
-    launch: { command: process.execPath, args: [path.join(plugin.root, entry)], cwd: plugin.root, env: pluginEnvironment({ credential, endpoint, output }) },
+  const launch = ({ plugin, entry, id, tool, credential, endpoint, output, env, maxResultBytes, callTimeoutMs }: Launch) => open({ connection: {
+    launch: { command: process.execPath, args: [path.join(plugin.root, entry)], cwd: plugin.root, env: pluginEnvironment({ credential, endpoint, output, env }) },
     config: { ...mcpLimits, maxResultBytes, callTimeoutMs, connectionId: id, label: plugin.name, allowedToolNames: [tool], writeAllowedToolNames: [] },
   } });
   const hold = bindHeldSessions(launch);
@@ -111,14 +114,14 @@ export function bindLocalPluginMcp({ packages, appVersion }: { packages: PluginP
   const scoped = bindScopedPluginCalls({ packages, launchEnv, open: ({ id, label, tool, maxResultBytes = mcpLimits.maxResultBytes, launch: { command, args, cwd, env } }) =>
     open({ connection: { launch: { command, args: [...args], cwd, env: { ...env } },
       config: { ...mcpLimits, maxResultBytes, connectionId: id, label, allowedToolNames: [tool], writeAllowedToolNames: [tool] } } }) });
-  const call = async ({ id, server, credential, endpoint, output, expectedRoot, beforeCall, sessionSignal, maxResultBytes = mcpLimits.maxResultBytes,
+  const call = async ({ id, server, credential, endpoint, output, expectedRoot, beforeCall, sessionSignal, env, maxResultBytes = mcpLimits.maxResultBytes,
     callTimeoutMs = mcpLimits.callTimeoutMs, ...request }: Call & LaunchOptions & { sessionSignal?: AbortSignal }) => {
     request.signal.throwIfAborted();
     const { plugin, entry } = localEntry({ packages, id, server, expectedRoot });
-    const input = { plugin, entry, id, tool: request.tool, credential, endpoint, output, maxResultBytes, callTimeoutMs };
+    const input = { plugin, entry, id, tool: request.tool, credential, endpoint, output, env, maxResultBytes, callTimeoutMs };
     const invoke = async (session: McpSessionPort) => {
       beforeCall?.();
-      const data = await callLocalTool({ ...request, session });
+      const data = await callLocalTool({ ...request, session, secretEnv: Boolean(env) });
       const current = packages.get({ id });
       if (!current.enabled || current.digest !== plugin.digest) throw new Error('The plugin changed while the request was running.');
       return data;

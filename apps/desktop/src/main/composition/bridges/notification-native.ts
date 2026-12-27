@@ -1,6 +1,6 @@
 import { escapeXml } from '@jini-ai/core/text';
 import type { Notification } from 'electron';
-import type { NotificationChannel } from '@difm/notifications';
+import type { NotificationChannel } from '@jini-ai/infra/notifications';
 import type { ChatFailureReporter, DesktopNotification } from '@difm/contracts';
 import { notificationBanner } from '@difm/messaging-notify';
 

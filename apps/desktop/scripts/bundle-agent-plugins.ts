@@ -154,7 +154,13 @@ cpSync(higgsfield, higgsfieldTarget, { recursive: true,
 checkScripts(higgsfieldTarget);
 
 // These plugins run Jini's published code. Our folder keeps only the manifest and the guidance.
-for (const [name, manifest] of [['telegram', import.meta.resolve('@jini-ai/agent-plugins/telegram')]] as const) {
+for (const [name, manifest] of [
+  ['telegram', import.meta.resolve('@jini-ai/agent-plugins/telegram')],
+  ['discord', import.meta.resolve('@jini-ai/agent-plugins/discord')],
+  ['whatsapp', import.meta.resolve('@jini-ai/agent-plugins/whatsapp')],
+  ['slack', import.meta.resolve('@jini-ai/agent-plugins/slack')],
+  ['signal', import.meta.resolve('@jini-ai/agent-plugins/signal')],
+] as const) {
   const from = path.dirname(fileURLToPath(manifest));
   const target = path.join(output, name);
   cpSync(from, target, { recursive: true,
