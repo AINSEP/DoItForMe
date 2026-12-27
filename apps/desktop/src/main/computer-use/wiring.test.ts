@@ -63,7 +63,7 @@ function fakeDesktop() {
   return { state, driver };
 }
 
-async function host(context: TestContext, options: { db?: DatabaseSync; apps?: typeof editor[] } = {}) {
+async function host(context: TestContext, options: { db?: DatabaseSync; apps?: typeof editor[]; bundledDir?: string } = {}) {
   const userData = await mkdtemp(path.join(tmpdir(), 'difm-computer-'));
   const db = options.db ?? new DatabaseSync(':memory:');
   const { state, driver } = fakeDesktop();
@@ -80,7 +80,7 @@ async function host(context: TestContext, options: { db?: DatabaseSync; apps?: t
   const computer = await wireComputerUse({
     db, userData, registry,
     packages: { listBundled: () => [plugin], find: () => ({ enabled: flags.enabled, bundled: true, digest: flags.digest }),
-      bundledDir: userData } as unknown as Ports['packages'],
+      bundledDir: options.bundledDir ?? userData } as unknown as Ports['packages'],
     ipcMain: { handle: (channel: string, handler: never) => { handlers.set(channel, handler); } } as unknown as Ports['ipcMain'],
     assertSender() {}, publishChange() {}, env: {}, readPath: async () => undefined,
     controls: { hotkey: 'Fixture', show: async ({ stop }) => { stopFromBanner = stop; return () => {}; },
@@ -94,7 +94,7 @@ async function host(context: TestContext, options: { db?: DatabaseSync; apps?: t
         return execute();
       } },
     } as unknown as Ports['modes'],
-    providerOverride: driver as unknown as NonNullable<Ports['providerOverride']>,
+    providerOverride: options.bundledDir ? undefined : driver as unknown as NonNullable<Ports['providerOverride']>,
     approveActive: () => undefined,
   });
   context.after(async () => { await computer.close(); await rm(userData, { recursive: true, force: true }); });
@@ -339,9 +339,9 @@ test('saved settings and audit rows from earlier versions are still read', async
     CREATE TABLE computer_use_settings (plugin TEXT PRIMARY KEY, provider TEXT NOT NULL) STRICT;
     INSERT INTO computer_use_audit VALUES ('a', 1, 'click', 'Writer', 'completed', 'data:image/png;base64,iVBORw0KGgo=');
     INSERT INTO computer_use_audit VALUES ('b', 2, 'type', 'Writer', 'started', NULL);
-    INSERT INTO computer_use_settings VALUES ('computer-use', 'eval-computer');`);
-  const h = await host(context, { db });
-  assert.equal((await h.owner({ type: 'state' })).provider, 'eval-computer');
+    INSERT INTO computer_use_settings VALUES ('computer-use', 'ui-tars');`);
+  const h = await host(context, { db, bundledDir: path.resolve(import.meta.dirname, '../../../../../plugins/agent') });
+  assert.equal((await h.owner({ type: 'state' })).provider, 'ui-tars');
   assert.deepEqual(await h.audit(), [['type', 'Writer', 'interrupted', false], ['click', 'Writer', 'completed', true]]);
   assert.deepEqual(await h.run('audit'), [
     { at: 2, operation: 'type', app: 'Writer', status: 'interrupted', captured: false },
