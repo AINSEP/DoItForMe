@@ -84,15 +84,59 @@ const cases = [
   ['webmcp_execute', { label: 'Send' }, false],
   ['browser_download', { selector: '#download-post' }, false],
   ['browser_navigate', { url: 'https://example.com/checkout' }, false],
+  ['browser_click', { ref: 'found-delete' }, 'Delete draft'],
+  ['browser_click', { ref: 'inspected-pay' }, 'Pay invoice'],
+  ['browser_click', { ref: 'found-next' }, false],
+  ['browser_batch', { steps: [
+    { name: 'browser_click', arguments: { tabId: 7, ref: 'next' } },
+    { name: 'browser_click', arguments: { tabId: 7, ref: 'inspected-pay' } },
+    { name: 'browser_click', arguments: { tabId: 7, ref: 'found-delete' } },
+    { name: 'browser_click', arguments: { tabId: 7, ref: 'send' } },
+  ] }, 'Pay invoice, Delete draft, Send message'],
+  ['browser_batch', { steps: [
+    { name: 'browser_click', arguments: { tabId: 7, ref: 'next' } },
+    { name: 'browser_click', arguments: { tabId: 8, ref: 'send' } },
+    { name: 'browser_type', arguments: { tabId: 7, label: 'Send to', text: 'Delete draft' } },
+  ] }, false],
   ['browser_future', { selector: '#details' }, false],
   ['browser_future', { label: 'Publish' }, true],
 ] as const;
 
+function approvalReadResult(name: string, args: Record<string, unknown>) {
+  switch (name) {
+    case 'browser_snapshot':
+      return { frames: [{ elements: args['cursor'] ? [{ ref: 'page-two', label: 'Next' }] : [
+        { ref: 'pay', accessibleName: 'Buy now' }, { ref: 'trash', label: 'Move to Trash' },
+        { ref: 'send', name: 'Send message' }, { ref: 'publish', selector: '#publish' },
+        { ref: 'next', label: 'Next' }, { ref: 'unnamed' },
+      ] }] };
+    case 'browser_find': {
+      const best = { ref: 'found-next', label: 'Next' };
+      return { tabId: 7, best, matches: [best, { ref: 'found-delete', label: 'Delete draft' }] };
+    }
+    case 'browser_element':
+      return { tabId: 7, element: { tag: 'button', role: 'button', label: 'Pay invoice', disabled: false, manual: false } };
+    default:
+      return { ok: true };
+  }
+}
+
+function assertApprovalCard(card: Parameters<AskChatApproval>[0] | undefined, name: string, target: boolean | string) {
+  assert.ok(card);
+  const detail = card.details?.[0];
+  assert.ok(detail);
+  assert.equal(card.detailsAreComplete, true);
+  assert.equal(card.descriptor.metadata?.title, 'Browser action');
+  assert.equal(detail.label, 'Target');
+  if (typeof target === 'string') assert.equal(detail.value, target);
+  if (name === 'browser_batch') assert.equal(card.danger, true);
+}
+
 test('AINSEP asks only for an action with a visible spending, deletion, sending, or publishing target', async () => {
-  const names = [...new Set(['browser_snapshot', ...cases.map(([name]) => name)])];
+  const names = [...new Set(['browser_snapshot', 'browser_find', 'browser_element', ...cases.map(([name]) => name)])];
   const tools: RemoteToolDescriptor[] = names.map((name) => ({
     name, description: name, inputSchema: { type: 'object', additionalProperties: true },
-    annotations: { readOnlyHint: name === 'browser_snapshot', destructiveHint: false },
+    annotations: { readOnlyHint: ['browser_snapshot', 'browser_find', 'browser_element'].includes(name), destructiveHint: false },
   }));
   const cards: Parameters<AskChatApproval>[0][] = [];
   const catalog = await prepareBrowserCatalog({
@@ -100,13 +144,7 @@ test('AINSEP asks only for an action with a visible spending, deletion, sending,
     limits: { maxTools: 50, maxResultBytes: 32_000, connectTimeoutMs: 1000, callTimeoutMs: 1000 },
     session: {
       listTools: async () => tools, close: async () => {},
-      callTool: async ({ name, arguments: args }) => ({ content: [], structuredContent: name === 'browser_snapshot' ? {
-        frames: [{ elements: args.cursor ? [{ ref: 'page-two', label: 'Next' }] : [
-          { ref: 'pay', accessibleName: 'Buy now' }, { ref: 'trash', label: 'Move to Trash' },
-          { ref: 'send', name: 'Send message' }, { ref: 'publish', selector: '#publish' },
-          { ref: 'next', label: 'Next' }, { ref: 'unnamed' },
-        ] }],
-      } : { ok: true } }),
+      callTool: async ({ name, arguments: args }) => ({ content: [], structuredContent: approvalReadResult(name, args) }),
     },
     confirmCall: (profile, permits, target) => confirmThroughChat(async (proposal) => {
       cards.push(proposal);
@@ -116,19 +154,17 @@ test('AINSEP asks only for an action with a visible spending, deletion, sending,
   const call = (name: string, args: object) => {
     const toolId = catalog.descriptors.find(({ id }) => id.endsWith(name))?.id;
     assert.ok(toolId, name);
-    return catalog.executor.execute({ principal, run, toolId, input: { tabId: 7, ...args } });
+    return catalog.executor.execute({ principal, run, toolId, input: name === 'browser_batch' ? args : { tabId: 7, ...args } });
   };
   for (const [name, args, asks] of cases) {
+    const before = cards.length;
+    assert.equal((await call('browser_find', { query: 'draft' })).status, 'completed');
+    assert.equal((await call('browser_element', { ref: 'inspected-pay' })).status, 'completed');
     assert.equal((await call('browser_snapshot', {})).status, 'completed');
     assert.equal((await call('browser_snapshot', { cursor: 'page-two' })).status, 'completed');
-    const before = cards.length;
     assert.equal((await call(name, args)).status, 'completed', name);
-    assert.equal(cards.length - before, Number(asks), JSON.stringify({ name, args }));
-    if (asks) {
-      assert.equal(cards.at(-1)?.detailsAreComplete, true);
-      assert.equal(cards.at(-1)?.descriptor.metadata?.title, 'Browser action');
-      assert.equal(cards.at(-1)?.details?.[0]?.label, 'Target');
-    }
+    assert.equal(cards.length - before, Number(Boolean(asks)), JSON.stringify({ name, args }));
+    if (asks) assertApprovalCard(cards.at(-1), name, asks);
   }
 });
 

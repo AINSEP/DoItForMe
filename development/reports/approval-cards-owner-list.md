@@ -41,3 +41,9 @@ The browser guide now tells the assistant to open pages, images, and videos, ins
 
 - Focused browser, scheduled-access, driver, download, and external-card tests: 30 passed.
 - Full PR workflow checks and environment constraints are recorded in the draft PR.
+
+## Browser approval follow-up
+
+The draft's target lookup previously recorded only snapshot elements and inspected only the outer call. Current main uses a general confirmation for these writes. The draft now records refs from find matches and associates element metadata with the inspected ref. It checks each batch step and includes the matching targets on a single card. The focused tests cover Delete and Pay after reads, a mixed batch with Pay, Delete and Send, and ordinary clicks and typing. All 18 focused browser tests and the pre-push quick check passed.
+
+The companion can still advertise ordinary writes as destructive, which requires a Jini confirmation. Current main also conflicts with the draft in `desktop-browser-policy.ts`. The current-main ratchets require an integrated base. The React hook ratchet, coverage allowlist and repository guards passed against the draft's existing branch point.
