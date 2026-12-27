@@ -3,8 +3,8 @@
 ## What changed
 
 - The `gates` job runs `jini-first check --base origin/main` on non-draft pull requests (`@jini-ai/devops` 0.7.57, already installed).
-- `jini-first.guard.json` lists 347 source files under the app-local exceptions as copies. `jini-first.allow.json` and `jini-gaps.json` are empty.
-- All 56 entries in `app-local-allowlist.json` have a `jiniGap`: 38 `switch pending`, 10 `missing in Jini`, 8 `app-only`. The 48 that are not app-only expire on 2027-01-31.
+- `jini-first.guard.json` lists 330 source files under the app-local exceptions as copies. `jini-first.allow.json` and `jini-gaps.json` are empty.
+- All 52 entries in `app-local-allowlist.json` have a `jiniGap`: 28 `switch pending`, 10 `missing in Jini`, 14 `app-only`. The 38 that are not app-only expire on 2027-01-31.
 - `scripts/check-generic-placement.mjs` fails an empty `jiniGap`, a past `expires`, and a missing `expires` outside app-only.
 
 ## What the check catches
@@ -32,7 +32,7 @@ An export is reported only when the name matches the catalog strongly: 1,044 of 
 Other limits:
 
 - The copy list matches exact file paths. A source file added later under a listed folder is not on it.
-- Eleven entries have no source file (skills and manifests), so the copy list cannot cover them.
+- Fifteen entries have no source file (skills and manifests), so the copy list cannot cover them.
 - Markdown, JSON other than `package.json`, CSS and test files are not scanned.
 - The CI step passes no label events, so `jini-gap-approved` cannot waive anything. `ownerIds` is empty.
 

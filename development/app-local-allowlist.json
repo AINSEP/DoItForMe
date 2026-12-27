@@ -129,14 +129,7 @@
   {
     "path": "plugins/agent/discord",
     "reason": "pre-12-19, queued for Jini (see audit)",
-    "jiniGap": "switch pending: @jini-ai/agent-plugins/discord",
-    "expires": "2027-01-31"
-  },
-  {
-    "path": "plugins/agent/discord/rpc.mjs",
-    "reason": "pre-12-19, queued for Jini (see audit)",
-    "jiniGap": "switch pending: @jini-ai/agent-plugins/lifecycle servePluginStdio",
-    "expires": "2027-01-31"
+    "jiniGap": "app-only: manifest and setup skill; the server is already @jini-ai/agent-plugins/discord"
   },
   {
     "path": "plugins/agent/email",
@@ -247,14 +240,7 @@
   {
     "path": "plugins/agent/signal",
     "reason": "pre-12-19, queued for Jini (see audit)",
-    "jiniGap": "switch pending: @jini-ai/agent-plugins/signal",
-    "expires": "2027-01-31"
-  },
-  {
-    "path": "plugins/agent/signal/rpc.mjs",
-    "reason": "pre-12-19, queued for Jini (see audit)",
-    "jiniGap": "switch pending: @jini-ai/agent-plugins/lifecycle servePluginStdio",
-    "expires": "2027-01-31"
+    "jiniGap": "app-only: manifest and setup skill; the server is already @jini-ai/agent-plugins/signal"
   },
   {
     "path": "plugins/agent/skill-sources",
@@ -265,20 +251,12 @@
   {
     "path": "plugins/agent/slack",
     "reason": "pre-12-19, queued for Jini (see audit)",
-    "jiniGap": "switch pending: @jini-ai/agent-plugins/slack",
-    "expires": "2027-01-31"
-  },
-  {
-    "path": "plugins/agent/slack/rpc.mjs",
-    "reason": "pre-12-19, queued for Jini (see audit)",
-    "jiniGap": "switch pending: @jini-ai/agent-plugins/lifecycle servePluginStdio",
-    "expires": "2027-01-31"
+    "jiniGap": "app-only: manifest and setup skill; the server is already @jini-ai/agent-plugins/slack"
   },
   {
     "path": "plugins/agent/telegram",
     "reason": "pre-12-19, queued for Jini (see audit)",
-    "jiniGap": "switch pending: @jini-ai/agent-plugins/telegram",
-    "expires": "2027-01-31"
+    "jiniGap": "app-only: manifest and setup skill; the server is already @jini-ai/agent-plugins/telegram"
   },
   {
     "path": "plugins/agent/video-gen",
@@ -307,20 +285,12 @@
   {
     "path": "plugins/agent/web-search",
     "reason": "pre-12-19, queued for Jini (see audit)",
-    "jiniGap": "switch pending: @jini-ai/agent-plugins/web-search",
-    "expires": "2027-01-31"
+    "jiniGap": "app-only: manifest and research skills; the tools are already @jini-ai/agent-plugins/web-search"
   },
   {
     "path": "plugins/agent/whatsapp",
     "reason": "pre-12-19, queued for Jini (see audit)",
-    "jiniGap": "switch pending: @jini-ai/agent-plugins/whatsapp",
-    "expires": "2027-01-31"
-  },
-  {
-    "path": "plugins/agent/whatsapp/rpc.mjs",
-    "reason": "pre-12-19, queued for Jini (see audit)",
-    "jiniGap": "switch pending: @jini-ai/agent-plugins/lifecycle servePluginStdio",
-    "expires": "2027-01-31"
+    "jiniGap": "app-only: manifest and setup skill; the server is already @jini-ai/agent-plugins/whatsapp"
   },
   {
     "path": "plugins/agent/workspace-starter",
