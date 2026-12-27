@@ -45,7 +45,7 @@ test('an ordinary styled workbook of 850 by 58 keeps its styles and still saves 
   const grid = parsed(content.workbook.grid);
   assert.equal(grid.custom?.['difmLayout'], true, 'the styles were dropped');
   assert.equal(typeof grid.sheets['sheet-0']!.cellData[849]![57]!.s, 'string');
-  const next = await patchWorkbook(content, { op: 'sheet.capture', grid: sheetGrid.parse(await editedGrid(content, 4242)) }, blank);
+  const next = await patchWorkbook(content, { op: 'sheet.capture', grid: sheetGrid.parse(await editedGrid(content, 4242)) });
   const out = await exportWorkbook(next, 'xlsx', undefined, bytes);
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.load(Buffer.from(out.bytes as Uint8Array));
@@ -61,7 +61,7 @@ test('a workbook whose styles cannot fit says so in its grid', async () => {
 
 test('number formats over a large range stay within the grid limit', async () => {
   const { content } = await styledFile(850, 58);
-  const next = await patchWorkbook(content, { op: 'sheet.format', sheet: 'Budget', range: 'A1:BF850', format: 'percent' }, blank);
+  const next = await patchWorkbook(content, { op: 'sheet.format', sheet: 'Budget', range: 'A1:BF850', format: 'percent' });
   assert.ok(next.workbook.grid!.length <= 6_000_000, `${next.workbook.grid!.length}`);
 });
 
@@ -70,6 +70,6 @@ test('a change that cannot fit is refused in plain words', async () => {
   const text = 'x'.repeat(30_000);
   const full = { ...content, workbook: { ...content.workbook, worksheets: [{ name: 'Budget', rows: 210, columns: 1,
     cells: Array.from({ length: 210 }, (_, row) => ({ row, column: 0, value: text })) }] } };
-  await assert.rejects(patchWorkbook(full, { op: 'sheet.style', sheet: 'Budget', range: 'A1', bold: true }, blank),
+  await assert.rejects(patchWorkbook(full, { op: 'sheet.format', sheet: 'Budget', range: 'A1', style: { bold: true } }),
     /^Error: This workbook is too large to save\./u);
 });

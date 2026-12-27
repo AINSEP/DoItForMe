@@ -1242,6 +1242,9 @@ importers:
       '@jini-ai/observability':
         specifier: 0.7.57
         version: 0.7.57(kysely@0.29.9)(react@19.3.1)
+      '@jini-ai/office':
+        specifier: 0.7.57
+        version: 0.7.57(e2f9573117f81b15795615cbd3cbc131)
       '@jini-ai/protocol':
         specifier: 0.7.57
         version: 0.7.57

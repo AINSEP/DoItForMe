@@ -2,7 +2,7 @@ import { ToolInputError } from '@jini-ai/core';
 import { StaleInverseError } from '@difm/commands';
 import type { LibraryItem, Note, OfficeItem, OfficeKind } from '@difm/contracts';
 import { bindEditorStore, type EditorStore } from './embedded-store.ts';
-import { exportWorkbook, patchOwnedWorkbook } from './embedded-sheets.ts';
+import { exportWorkbook, patchWorkbook } from './embedded-sheets.ts';
 import { recalculateInWorker } from './workbook-recalculation.ts';
 import { cleanDocument, fromMarkdown, importDocx, patchDocument, toMarkdown } from './embedded-documents.ts';
 import { exportDocument } from './embedded-exports.ts';
@@ -374,7 +374,7 @@ function isSheetPatch(patch: ContentPatch): patch is SpreadsheetPatch { return p
 function patchContent(ports: Sources, content: EmbeddedContent, patch: ContentPatch, selection?: EditorSelection) {
   if (isSheetPatch(patch)) {
     if (content.kind === 'Spreadsheet') return patch.op === 'sheet.recalc'
-      ? recalculateInWorker(content) : patchOwnedWorkbook(content, patch, ports.officeDocuments.emptyWorksheet);
+      ? recalculateInWorker(content) : patchWorkbook(content, patch);
   } else if (content.kind === 'Document') return patchDocument(content, patch, ports.files.validateDocx, selection);
   throw new Error('This command is for a different editor.');
 }

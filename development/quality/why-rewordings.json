@@ -193,5 +193,35 @@
     "file": "apps/desktop/src/main/composition/diagnostics/index.ts",
     "from": "fail closed unless an unpackaged host explicitly opts in with difm_ai_trace=1.",
     "to": "the separate development trace still requires an unpackaged host to opt in with difm_ai_trace=1."
+  },
+  {
+    "file": "packages/sheets/src/merge.ts",
+    "from": "the first row from `row` on where a block this size meets no merge.",
+    "to": "appending past a merge is jini's job now; these checks serve file exports and grids saved from the screen."
+  },
+  {
+    "file": "features/views-design/src/adapters/views/embedded-sheets.ts",
+    "from": "these rows start below the existing cells and merges, so no old cell can be replaced.",
+    "to": "jini's patch appends below existing cells and merges, so an append replaces no old cell."
+  },
+  {
+    "file": "features/views-design/src/adapters/views/embedded-sheets.ts",
+    "from": "a merge can reach below the last filled row.",
+    "to": "jini's append also starts past any merge that reaches below the last filled row."
+  },
+  {
+    "file": "features/views-design/src/adapters/views/embedded-sheets.ts",
+    "from": "charts live outside the native grid, so the engine cannot shift their source references.",
+    "to": "charts live outside the native grid, so jini's deletions shift or remove their source references itself."
+  },
+  {
+    "file": "features/views-design/src/adapters/views/embedded-sheets.ts",
+    "from": "the range facade starts the asynchronous merge without returning its promise.",
+    "to": "merges are written into the grid data by jini, so no asynchronous engine merge has to be awaited."
+  },
+  {
+    "file": "features/views-design/src/adapters/views/embedded-sheets.ts",
+    "from": "changes `next` itself: content parsed for this edit alone needs no second copy of a large workbook.",
+    "to": "jini copies the content before every edit, so a large workbook briefly exists twice during an edit."
   }
 ]

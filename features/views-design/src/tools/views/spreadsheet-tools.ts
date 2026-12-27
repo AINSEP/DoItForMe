@@ -1,0 +1,150 @@
+import { CommandRefusal, defineCommand, jsonOutput, recordedInverse, revisionBinding, type Command } from '@difm/commands';
+import { chatRun, editorAddress, editorRevision, embeddedPatch, officeTarget, type ChatRunCaller } from '@difm/contracts';
+import type { ToolRegistration, ToolRegistry } from '@jini-ai/core';
+import type { WorkbookPort, WorkbookRef } from '@jini-ai/office/spreadsheets';
+import { registerSpreadsheetTools, sheetName, sheetPatchSchema, type SpreadsheetToolHost } from '@jini-ai/office/spreadsheets/tools';
+import { OfficeError } from '@jini-ai/office/storage';
+import { z } from 'zod';
+import { activeSheet, address, applyEdit, embeddedEdits, type Ports } from './embedded-tools.ts';
+
+/** `applied` is the app's own reply to an edit; it carries the recorded undo step. */
+type Invocation = { runId: string; signal: AbortSignal; applied?: unknown };
+type Address = z.output<typeof editorAddress>;
+type Ref = WorkbookRef & { address: Address; invocation: Invocation };
+const unused = () => { throw new Error('This spreadsheet operation is not offered here.'); };
+
+/** Jini's spreadsheet host over the app's embedded editors: same revisions, undo log and size limits. */
+function editorHost(ports: Ports, invocations: Map<string, Invocation>): SpreadsheetToolHost {
+  const edit = async (ref: Ref, revision: number, { op, ...fields }: { op: string }) => {
+    const { runId, signal } = ref.invocation;
+    ref.invocation.applied = await applyEdit(ports, { kind: 'Spreadsheet', id: op, runId, signal,
+      data: { ...fields, ...ref.address, revision } });
+    return ref.invocation.applied as Awaited<ReturnType<WorkbookPort['edit']>>;
+  };
+  return {
+    sheetLimits: { rows: 50_000, columns: 256, cells: 1_000 },
+    resolve: async (input, caller) => {
+      const invocation = invocations.get(caller.runId)!;
+      const selected = address(ports, invocation.runId, input, 'Spreadsheet');
+      const selection = activeSheet(ports, invocation.runId, selected);
+      return { ...selected, ref: { address: selected, invocation } as unknown as WorkbookRef,
+        sheet: selection?.sheet, range: selection?.range };
+    },
+    workbooks: {
+      open: async ({ ref }) => {
+        const { address: selected, invocation } = ref as Ref;
+        const { snapshot } = await ports.editors.open(selected);
+        address(ports, invocation.runId, selected.node ? selected : { officeId: selected.id }, 'Spreadsheet');
+        if (snapshot.kind !== 'Spreadsheet') throw new CommandRefusal('INPUT', 'The editor changed.');
+        return { ...snapshot, ref };
+      },
+      edit: ({ ref, expectedRevision, patch }) => edit(ref as Ref, expectedRevision!, patch),
+      undo: ({ ref, expectedRevision }) => edit(ref as Ref, expectedRevision!, { op: 'undo' }),
+      create: unused, readRange: unused, accept: unused, inspect: unused, query: unused, importFile: unused, export: unused,
+    },
+    // The app keeps its own Library, catalog and append commands, so Jini's versions are not offered.
+    sheets: {} as SpreadsheetToolHost['sheets'],
+    catalog: unused, load: unused, listLocal: unused, openLocal: unused, saveCopy: unused, saveResult: unused,
+  };
+}
+
+function jiniTools(ports: Ports) {
+  const invocations = new Map<string, Invocation>();
+  const registrations = new Map<string, ToolRegistration>();
+  registerSpreadsheetTools({ register: (registration: ToolRegistration) => {
+    registrations.set(registration.descriptor.id, registration);
+  } } as ToolRegistry, editorHost(ports, invocations), { authorize: () => 'allow' });
+
+  const context = (input: unknown, signal: AbortSignal, runId: string) =>
+    ({ executionId: runId, principal: { id: 'desktop-operator' }, run: { id: runId }, input, signal });
+  let calls = 0;
+  const run = async (id: string, input: unknown, caller: ChatRunCaller) => {
+    const { runId, signal } = chatRun(caller);
+    const key = `${runId}#${++calls}`;
+    const invocation: Invocation = { runId, signal };
+    invocations.set(key, invocation);
+    try {
+      const reply = await registrations.get(id)!.handler(context(input, signal, key));
+      return invocation.applied ?? reply;
+    } catch (error) {
+      if (!(error instanceof OfficeError)) throw error;
+      // Jini wraps the app's own refusals; hand those back as they were.
+      if (error.code === 'io-failed' && error.cause instanceof Error) throw error.cause;
+      throw new CommandRefusal('INPUT', error.message, { cause: error });
+    } finally { invocations.delete(key); }
+  };
+  return { registration: (id: string) => registrations.get(id)!, run, context };
+}
+
+type Jini = ReturnType<typeof jiniTools>;
+const command = defineCommand<ChatRunCaller>();
+const anyInput = z.record(z.string(), z.unknown());
+const schema = z.record(z.string(), z.unknown());
+
+function jiniCommand(jini: Jini, id: string, example?: Record<string, unknown>) {
+  const { descriptor } = jini.registration(id);
+  const read = descriptor.readOnly === true;
+  return command({ id, description: descriptor.description!, input: anyInput, example, output: jsonOutput,
+    inputSchema: { ...schema.parse(descriptor.inputSchema), ...(example && { examples: [example] }) },
+    risk: read ? 'read' : 'local-reversible', ...(!read && id !== 'sheet.undo' && { inverse: recordedInverse }),
+    apply: (data, caller) => jini.run(id, data, caller),
+  });
+}
+
+const versioned = officeTarget.extend({ revision: editorRevision });
+// Jini's order: grid, capture, edit, set_range, add_rows, add_sheet, add_chart, format, manage_sheet, then the deletions.
+const [, , , , , , , , , deleteRows, deleteColumns] = sheetPatchSchema.options;
+const deletions = {
+  'sheet.delete_rows': versioned.extend(deleteRows.omit({ op: true }).shape).extend({ sheet: sheetName }),
+  'sheet.delete_columns': versioned.extend(deleteColumns.omit({ op: true }).shape).extend({ sheet: sheetName }),
+  'sheet.delete_sheet': versioned.extend({ sheet: sheetName }),
+};
+
+/** Deletions keep the app's approval card, bound to the workbook revision it was shown for. */
+function deletionCommand(ports: Ports, jini: Jini, id: keyof typeof deletions) {
+  const input = deletions[id];
+  const { descriptor, summarizeApproval } = jini.registration(id);
+  const title = `${String(descriptor.metadata?.['title'])}?`;
+  const locate = async (data: z.output<typeof input>, caller: ChatRunCaller) => {
+    const { runId } = chatRun(caller);
+    const selected = address(ports, runId, data, 'Spreadsheet');
+    const { snapshot } = await ports.editors.open(selected);
+    return { selected, snapshot };
+  };
+  const describe = async (data: z.output<typeof input>, caller: ChatRunCaller) => {
+    const { runId, signal } = chatRun(caller);
+    return (await summarizeApproval!(jini.context(data, signal, runId)))!;
+  };
+  return command({
+    id, description: descriptor.description!, input, output: jsonOutput, inverse: recordedInverse,
+    risk: 'local-reversible', agentNeedsPerson: true,
+    approvalCopy: { title, summary: 'This removes the selection from the workbook. It can be undone.', actionVerb: 'Delete' },
+    approvalBinding: revisionBinding('2', id, input, async (data, caller: ChatRunCaller) => {
+      const { selected, snapshot } = await locate(data, caller);
+      if (snapshot.revision !== data.revision) throw new CommandRefusal('INPUT', 'Read the current workbook revision before deleting cells.');
+      return JSON.stringify([selected.id, selected.node, snapshot.revision]);
+    }),
+    approval: async (data, caller) => {
+      const { selected } = await locate(data, caller);
+      const name = selected.node ?? ports.editors.officeItem(selected.id).title;
+      const { summary, facts } = await describe(data, caller);
+      return { title, confirmLabel: 'Delete', detail: summary,
+        rows: [{ label: 'Workbook', value: name }, ...(facts ?? []).map(({ label, value }) => ({ label, value: String(value) }))] };
+    },
+    apply: (data, caller) => jini.run(id, data, caller),
+  });
+}
+
+/** The assistant's sheet commands, registered by Jini. Appending stays the app's own command, which can preview. */
+export function sheetTools(ports: Ports): Command<ChatRunCaller>[] {
+  const jini = jiniTools(ports);
+  return [
+    jiniCommand(jini, 'sheet.read_range', { range: 'A1:C10' }),
+    jiniCommand(jini, 'sheet.set_range'),
+    embeddedEdits(ports, 'Spreadsheet')('sheet.add_rows', 'Append one or more rows of values or formulas to an embedded worksheet.\nUse when: Adding new data rows to the end of a worksheet without overwriting existing rows.\nDon\'t use when: Writing to specific cell coordinates — use sheet.set_range instead; creating a new worksheet tab — use sheet.add_sheet instead.\nArguments: Required revision (integer from sheet.read_range) and values (1-500 rows of scalar or {"formula":"=..."} cells), plus optional id/officeId/node (defaults to active sheet), sheet (worksheet name; defaults to active sheet), keyColumns (1-based columns that together identify a row, such as [1,3], so existing or repeated keys are skipped) and preview (true reports without writing). To import extracted rows, preview with keyColumns first, then repeat without preview; retrying with keyColumns adds nothing twice.\nReturns: Object with id (and officeId or node), revision, pending, and undoable, plus newRows, addedRows and skippedRows when keyColumns or preview is given.\nSide effects: Appends rows to the worksheet at the next revision (undoable). Does not format columns or create a new tab.\nFails when: Throws CommandRefusal with code INPUT if there is no active chat, missing spreadsheet, invalid values, or stale revision; BUSY while undoing; UNAVAILABLE if disabled.\nKeywords: append spreadsheet rows, add table entries, insert sheet rows. Examples: "Add three new expense rows to my budget sheet"; "Append this week\'s sales to the bottom of the sheet".'),
+    ...['sheet.add_sheet', 'sheet.add_chart', 'sheet.format', 'sheet.manage_sheet'].map((id) => jiniCommand(jini, id)),
+    ...(Object.keys(deletions) as (keyof typeof deletions)[]).map((id) => deletionCommand(ports, jini, id)),
+    jiniCommand(jini, 'sheet.recalc'),
+    jiniCommand(jini, 'sheet.undo'),
+  ];
+}

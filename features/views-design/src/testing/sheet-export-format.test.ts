@@ -13,7 +13,7 @@ type Patch = Parameters<typeof patchWorkbook>[1];
 
 async function patches(content: WorkbookContent, list: Patch[]) {
   let next = content;
-  for (const patch of list) next = await patchWorkbook(next, patch, blank);
+  for (const patch of list) next = await patchWorkbook(next, patch);
   return next;
 }
 
@@ -55,9 +55,9 @@ async function importedFile() {
 test('formatting set with commands and on screen reaches the export', async () => {
   const made = await patches(empty, [
     { op: 'sheet.set_range', sheet: 'Budget', range: 'A1', values: [['Cost']] },
-    { op: 'sheet.merge_cells', sheet: 'Budget', range: 'A1:B1' },
-    { op: 'sheet.style', sheet: 'Budget', range: 'A1', bold: true, italic: true, fontSize: 18 },
-    { op: 'sheet.set_column_width', sheet: 'Budget', start: 3, count: 1, pixels: 145 },
+    { op: 'sheet.format', sheet: 'Budget', range: 'A1:B1', merge: true },
+    { op: 'sheet.format', sheet: 'Budget', range: 'A1', style: { bold: true, italic: true, fontSize: 18 } },
+    { op: 'sheet.format', sheet: 'Budget', range: 'C1', columnWidth: 145 },
   ]);
   const painted = await onScreen(made, (sheet) => {
     sheet.getRange(0, 0).setBackground('#ffff00');
@@ -76,7 +76,7 @@ test('formatting set with commands and on screen reaches the export', async () =
 
 test('imported formatting follows rows and columns that are deleted or moved', async () => {
   const { bytes, content } = await importedFile();
-  const deleted = await patches(content, [{ op: 'sheet.delete_rows', sheet: 'Budget', start: 1, count: 1 }]);
+  const deleted = await patches(content, [{ op: 'sheet.delete_rows', sheet: 'Budget', rows: '1:1' }]);
   const moved = await onScreen(deleted, (sheet) => { sheet.moveRows(sheet.getRange(1, 0, 1, 1), 0); });
   const sheet = await exported(deleted, bytes);
   assert.deepEqual(sheet.model.merges, ['A1:B1']);
@@ -106,7 +106,7 @@ test('a file too richly styled for the grid limit still has its merges checked',
   const grid = await codec.grid({ bytes, format: 'xlsx', worksheets });
   assert.equal(JSON.parse(grid!).custom.difmLayout, undefined, 'the fixture must be too large to carry its styles');
   const content: WorkbookContent = { kind: 'Spreadsheet', charts: [], workbook: { format: 'xlsx', worksheets, grid } };
-  await assert.rejects(patches(content, [{ op: 'sheet.set_range', sheet: 'Budget', range: 'B2001', values: [['hidden']] }]), /merged range/u);
+  await assert.rejects(patches(content, [{ op: 'sheet.set_range', sheet: 'Budget', range: 'B2001', values: [['hidden']] }]), /is merged and would hide|merged range/u);
   const kept = await exported(content, bytes);
   assert.equal(kept.getCell('A1').fill.fgColor.argb, 'FF00FF00');
 });
@@ -148,7 +148,7 @@ async function exportedColumns(source: WorkbookContent) {
 async function assertStaysText(source: WorkbookContent) {
   const opened = await textOnScreen(source, (sheet) => { sheet.getRange(0, 1).setValue(5); });
   assert.deepEqual(opened.shown, onTheBar);
-  const saved = await patchWorkbook(source, { op: 'sheet.capture', grid: opened.grid }, blank);
+  const saved = await patchWorkbook(source, { op: 'sheet.capture', grid: opened.grid });
   assert.deepEqual(saved.workbook.worksheets[0]!.cells.filter(({ column }) => column === 0)
     .map(({ value, formula }) => [value, formula]), texts.map((text) => [text, undefined]));
   assert.deepEqual((await textOnScreen(saved)).shown, onTheBar);

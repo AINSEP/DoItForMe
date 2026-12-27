@@ -17,8 +17,8 @@ test('a loan calculator sheet recalculates its payment when an input changes', a
   const built = await patchWorkbook(blank, { op: 'sheet.set_range', range: 'A1', values: [
     ['Loan amount', 200000], ['Yearly rate', 0.06], ['Years', 30],
     ['Monthly payment', { formula: '=PMT(B2/12,B3*12,-B1)' }],
-  ] }, worksheet);
+  ] });
   assert.ok(Math.abs(payment(built) - 1199.1) < 0.01);
-  const changed = await patchWorkbook(built, { op: 'sheet.set_range', range: 'B1', values: [[300000]] }, worksheet);
+  const changed = await patchWorkbook(built, { op: 'sheet.set_range', range: 'B1', values: [[300000]] });
   assert.ok(Math.abs(payment(changed) - 1798.65) < 0.01);
 });

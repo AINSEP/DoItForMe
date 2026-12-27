@@ -169,31 +169,64 @@ test('Docs replaces literal text in a doc without headings, keeps the near match
   }));
 
 test('Sheet edits bind the saved revision and undo restores the native grid',
-  ['sheet.delete_rows', 'sheet.delete_columns', 'sheet.merge_cells', 'sheet.style', 'sheet.set_column_width'],
+  ['sheet.delete_rows', 'sheet.delete_columns', 'sheet.format'],
   () => fixture.turn(async (turn) => {
     const { invoke } = subject(turn);
     const { id } = await invoke('sheet.create', { title: 'Grid edits' });
     const edit = (tool, data) => invoke(tool, { officeId: id, revision: editor(id).revision, ...data });
     await edit('sheet.set_range', { range: 'A1:B2', values: [['Title', null], [4, 5]] });
     const stale = editor(id).revision;
-    await edit('sheet.merge_cells', { range: 'A1:B1' });
-    await assert.rejects(edit('sheet.style', { revision: stale, range: 'A1', bold: true }));
-    await edit('sheet.style', { range: 'A1', bold: true });
-    await edit('sheet.set_column_width', { start: 1, count: 1, pixels: 140 });
+    await edit('sheet.format', { range: 'A1:B1', merge: true });
+    await assert.rejects(edit('sheet.format', { revision: stale, range: 'A1', style: { bold: true } }));
+    await edit('sheet.format', { range: 'A1', style: { bold: true } });
+    await edit('sheet.format', { range: 'A1', columnWidth: 140 });
     const before = editor(id).content;
     const grid = JSON.parse(before.workbook.grid);
     const tab = grid.sheets[grid.sheetOrder[0]];
     assert.equal(tab.columnData[0].w, 140);
     assert.equal(tab.mergeData.length, 1);
     assert.ok(tab.cellData[0][0].s);
-    for (const dimension of ['rows', 'columns']) {
-      const pending = edit('sheet.delete_' + dimension, { sheet: 'Sheet1', start: 2, count: 1 });
-      await turn.approve(['Delete spreadsheet ' + dimension + '?', 'Grid edits', 'Sheet1']);
+    for (const [dimension, lines] of [['rows', '2:2'], ['columns', 'B:B']]) {
+      const pending = edit('sheet.delete_' + dimension, { sheet: 'Sheet1', [dimension]: lines });
+      await turn.approve(['Delete ' + dimension + '?', 'Grid edits', 'Sheet1']);
       await pending;
       assert.ok(editor(id).content.workbook.worksheets[0].cells.every(({ value }) => value !== 5));
       await edit('sheet.undo', {});
       assert.deepEqual(editor(id).content, before);
     }
+  }));
+
+test('Sheet styling, sizing, hiding, freezing and tab changes reach the saved workbook',
+  ['sheet.format', 'sheet.add_sheet', 'sheet.manage_sheet', 'sheet.delete_sheet', 'sheet.undo'],
+  () => fixture.turn(async (turn) => {
+    const { invoke } = subject(turn);
+    const { id } = await invoke('sheet.create', { title: 'Layout checks' });
+    const edit = (tool, data) => invoke(tool, { officeId: id, revision: editor(id).revision, ...data });
+    const grid = () => JSON.parse(editor(id).content.workbook.grid);
+    const names = () => editor(id).content.workbook.worksheets.map(({ name }) => name);
+    await edit('sheet.set_range', { range: 'A1', values: [['Cost']] });
+    await edit('sheet.format', { range: 'A1', rowHeight: 40, style: { color: '#ff0000', background: '#00ff00', underline: true,
+      strikethrough: true, fontFamily: 'Georgia', align: 'right', verticalAlign: 'middle', wrap: true } });
+    await edit('sheet.format', { range: 'B1:C1', hideColumns: true });
+    await edit('sheet.format', { range: 'A3:A4', hideRows: true, freeze: { rows: 1, columns: 0 } });
+    const saved = grid();
+    const tab = saved.sheets[saved.sheetOrder[0]];
+    const style = saved.styles[tab.cellData[0][0].s];
+    assert.deepEqual([style.cl.rgb, style.bg.rgb, style.ul.s, style.st.s, style.ff, style.ht, style.vt, style.tb],
+      ['#ff0000', '#00ff00', 1, 1, 'Georgia', 3, 2, 3]);
+    assert.deepEqual([tab.rowData[0].h, tab.columnData[1].hd, tab.columnData[2].hd, tab.rowData[2].hd, tab.freeze.ySplit], [40, 1, 1, 1, 1]);
+
+    await edit('sheet.add_sheet', { name: 'Draft' });
+    await edit('sheet.manage_sheet', { action: 'rename', sheet: 'Draft', name: 'Archive' });
+    await edit('sheet.manage_sheet', { action: 'move', sheet: 'Archive', position: 0 });
+    assert.deepEqual(names(), ['Archive', 'Sheet1']);
+    const before = editor(id).content;
+    const pending = edit('sheet.delete_sheet', { sheet: 'Archive' });
+    await turn.approve(['Delete worksheet?', 'Layout checks', 'Archive']);
+    await pending;
+    assert.deepEqual(names(), ['Sheet1']);
+    await edit('sheet.undo', {});
+    assert.deepEqual(editor(id).content, before);
   }));
 
 test('Sheets builds a budget, checks formulas, formatting and a chart, then undoes and trashes only the copy',
