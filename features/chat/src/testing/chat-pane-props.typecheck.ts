@@ -15,7 +15,7 @@ type Reviewed =
   | 'placeholder' | 'placeholders' | 'projectFileNames' | 'queueMemory' | 'queueStorage'
   | 'redactUserText' | 'refreshSignal' | 'renderMessageActions' | 'report' | 'reporter'
   | 'resolveRetryContext' | 'runContext' | 'runtimeAccess' | 'runtimeEffortMenuFooter' | 'runtimeModelMenuFooter'
-  | 'runtimePickerPlacement' | 'runtimeStatusPollMs' | 'scanningAgents' | 'selection' | 'sendingLabel'
+  | 'runtimePickerPlacement' | 'runtimePopoverContainer' | 'runtimeStatusPollMs' | 'scanningAgents' | 'selection' | 'sendingLabel'
   | 'showThinking' | 'showUsageLine' | 'style' | 'subscribeToSurfaces' | 'suggestions'
   | 'title' | 'toolCallDisplay' | 'transport' | 'uploadAttachments' | 'useAgentHandleHook'
   | 'useChatPaneAgentControlHook' | 'useChatPaneComposerPlaceholderHook' | 'useChatPaneControlsHeightHook' | 'useChatPaneFileDropHook' | 'useChatPaneHook'

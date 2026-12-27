@@ -19,6 +19,7 @@ const image = { mimeType: 'image/png' as const, data: 'iVBORw0KGgo=' };
 const editor = { id: 'editor', name: 'Writer', identity: 'com.example.writer' };
 const field: Element = { id: 'field', depth: 0, role: 'AXTextField', label: 'Draft title', enabled: true, textEntry: true };
 const row: Element = { id: 'row', depth: 0, role: 'AXRow', label: 'First item', enabled: true };
+const openButton = { ...row, id: 'open', role: 'AXButton', label: 'Open' };
 const agent = (turn = 'turn'): CommandCaller => ({ actor: 'agent', origin: 'ai-run', scope: 'chat', turn });
 const person: CommandCaller = { actor: 'user', origin: 'renderer', scope: 'desktop', turn: 'owner' };
 const target = { app: 'editor', window: 'main' };
@@ -153,6 +154,8 @@ const protectedScreens: [string, (state: ReturnType<typeof fakeDesktop>['state']
   ['title', (state) => { state.title = 'Sign in to continue'; }],
   ['label', (state) => { state.elements = [field, { ...row, label: 'Send' }]; }],
   ['description', (state) => { state.elements = [field, { ...row, description: 'delete forever' }]; }],
+  ['Sign in button', (state) => { state.elements = [{ ...openButton, label: 'Sign in' }]; }],
+  ['Log in button description', (state) => { state.elements = [{ ...openButton, description: 'Ｌｏｇ in' }]; }],
   ['password field', (state) => { state.elements = [field, { ...row, protected: true }]; }],
   ['full-width letters', (state) => { state.title = 'Ｐａｙ now'; }],
 ];
@@ -172,7 +175,9 @@ const unsafeInput: [string, string, Record<string, unknown>, (state: ReturnType<
   ['web content', 'click', { element: 'row' }, (state) => { state.elements = [field, { ...row, web: true }]; }],
   ['an incomplete tree', 'click', { element: 'row' }, (state) => { state.complete = false; }],
   ['a disabled control', 'click', { element: 'row' }, (state) => { state.elements = [field, { ...row, enabled: false }]; }],
-  ['a button', 'click', { element: 'row' }, (state) => { state.elements = [field, { ...row, role: 'AXButton' }]; }],
+  ...['Delete', 'Pay', 'Send'].map((label): typeof unsafeInput[number] =>
+    [`the ${label} button`, 'click', { element: 'open' },
+      (state) => { state.elements = [{ ...openButton, label }]; }]),
   ['typing outside a text field', 'type', { element: 'row', text: 'draft' }, () => {}],
   ['a key outside a text field', 'key', { element: 'row', key: 'end' }, () => {}],
   ['scrolling a non-container', 'scroll', { element: 'row', direction: 'down', amount: 1 }, () => {}],
@@ -192,13 +197,14 @@ for (const [name, operation, extra, arrange] of unsafeInput) {
 test('eligible input is sent once, after a thumbnail, and audited', async (context) => {
   const h = await host(context);
   await h.start();
-  for (const [operation, extra] of [['click', { element: 'row' }], ['double_click', { element: 'field' }],
+  h.state.elements.push(openButton);
+  for (const [operation, extra] of [['click', { element: 'row' }], ['click', { element: 'open' }], ['double_click', { element: 'field' }],
     ['type', { element: 'field', text: 'draft' }], ['key', { element: 'field', key: 'end' }]] as const) {
     await h.run('snapshot', target);
     assert.deepEqual(await h.run(operation, { ...target, ...extra }), { status: 'performed' });
   }
   await h.run('focus_app', target);
-  assert.deepEqual(h.state.sent, ['click', 'double_click', 'type', 'key', 'focus']);
+  assert.deepEqual(h.state.sent, ['click', 'click', 'double_click', 'type', 'key', 'focus']);
   assert.deepEqual((await h.audit())[0], ['focus_app', 'Writer', 'completed', true]);
 });
 
@@ -258,8 +264,8 @@ test('a protected screen on an intermediate wait poll ends control', async (cont
   const first = h.state.reads;
   h.state.onRead = () => {
     const read = h.state.reads - first;
-    h.state.title = read === 3 ? 'Sign in' : 'Notes draft';
-    h.state.elements = read >= 4 ? [{ ...row, label: 'Export ready' }] : [row];
+    h.state.elements = read === 3 ? [{ ...openButton, label: 'Sign in' }]
+      : read >= 4 ? [{ ...row, label: 'Export ready' }] : [row];
   };
   await assert.rejects(h.run('wait_for', { ...target, label: 'Export ready', timeoutMs: 5000 }), /protected screen.*stopped/u);
   assert.equal(h.state.reads - first, 3);
@@ -343,11 +349,11 @@ test('saved settings and audit rows from earlier versions are still read', async
 
 test('filling a website login locks out other operations and ends control', async (context) => {
   const h = await host(context);
-  await h.start();
   Object.assign(h.driver, { loginTarget: async () => ({ origin: 'https://site.test', fill: async () => {
     await assert.rejects(h.run('list_apps'), /private website sign-in is in progress/u);
     return { status: 'filled' };
   } }) });
+  await h.start();
   const login = await h.computer.loginTarget!({ app: 'editor', window: 'main', passwordElement: 'password' }, 'chat', AbortSignal.timeout(5000));
   assert.deepEqual(await login!.fill({ password: 'test-only' }, AbortSignal.timeout(5000)), { status: 'filled' });
   assert.equal(await h.active(), false);
