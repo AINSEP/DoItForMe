@@ -130,15 +130,23 @@ test('whole-axis formatting stays within editor limits', async () => {
   assert.equal(Object.keys(tallTab.cellData).length, 50000);
 });
 
-test('charts and cell writes respect editor dimensions and workbook cell budget', async () => {
+test('chart sources stay within editor dimensions', async () => {
   await assert.rejects(patch(initial, 'sheet.add_chart', { range: 'A50001:B50001', title: 'Data', style: 'line' }), /outside/u);
   await assert.rejects(patch(initial, 'sheet.add_chart', { range: 'IV1:IW1', title: 'Data', style: 'line' }), /outside/u);
-  const formula = [[{ formula: '=1+1' }]];
+});
+
+test('out-of-bounds writes are refused before recalculation', async (t) => {
+  const calculate = t.mock.fn(async (workbook: WorkbookContent['workbook']) => workbook);
+  const values = [[{ formula: '=1+1' }]];
   for (const range of ['A50001', 'IW1', 'IV1000']) {
-    await assert.rejects(patch(initial, 'sheet.set_range', { range, values: formula }), /cell limit/u);
+    await assert.rejects(patchWorkbook(initial, { op: 'sheet.set_range', range, values }, calculate), /cell limit/u);
   }
   const before = await patch(initial, 'sheet.set_range', { sheet: 'Other', range: 'D50000', values: [[1]] });
-  await assert.rejects(patch(before, 'sheet.set_range', { range: 'A1', values: formula }), /total cell limit/u);
+  await assert.rejects(patchWorkbook(before, { op: 'sheet.set_range', sheet: 'Budget', range: 'A1', values }, calculate), /total cell limit/u);
+  assert.equal(calculate.mock.callCount(), 0);
+
+  await patchWorkbook(initial, { op: 'sheet.set_range', range: 'A1', values }, calculate);
+  assert.equal(calculate.mock.callCount(), 1);
 });
 
 test('freeze is refused while exported workbooks cannot save it', async () => {

@@ -103,7 +103,7 @@ function checkWorkbookSize(workbook: WorkbookContent['workbook']) {
 
 // Jini copies the content before every edit, so a large workbook briefly exists twice during an edit.
 
-export async function patchWorkbook(content: WorkbookContent, patch: SheetPatch) {
+export async function patchWorkbook(content: WorkbookContent, patch: SheetPatch, calculate = calculateWorkbook) {
   if (patch.op === 'sheet.format') patch = boundedFormat(content, patch);
   if (patch.op === 'sheet.delete_rows' || patch.op === 'sheet.delete_columns') checkDeletion(content, patch);
   checkAddition(content, patch);
@@ -113,7 +113,7 @@ export async function patchWorkbook(content: WorkbookContent, patch: SheetPatch)
   const next = await patchJiniWorkbook(content, patch, (workbook) => {
     checkWorkbookSize(workbook);
     assertNothingNewlyHidden(content.workbook, workbook);
-    return calculateWorkbook(workbook);
+    return calculate(workbook);
   });
   assertNothingNewlyHidden(content.workbook, next.workbook);
   checkWorkbookSize(next.workbook);
