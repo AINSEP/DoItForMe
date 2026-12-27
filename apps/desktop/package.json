@@ -67,7 +67,6 @@
     "@difm/memory": "workspace:*",
     "@difm/messaging-notify": "workspace:*",
     "@difm/notes-office": "workspace:*",
-    "@difm/notifications": "workspace:*",
     "@difm/pdf": "workspace:*",
     "@difm/scheduler": "workspace:*",
     "@difm/secrets-vault": "workspace:*",
