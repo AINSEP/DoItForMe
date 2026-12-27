@@ -1,40 +1,17 @@
 # Document command migration assessment
 
-Compared the draft with `origin/main` at `18609b75`, checked Jini's capability index and capability table, and exercised the installed `@jini-ai/office` 0.7.59 exports.
+Compared against `origin/main` at `18b6ab25e8f625ec3c170318e1329524cdc1929c` and the published Office 0.7.60 package. Checked both Jini capability indexes and tested a locally built `@jini-ai/office` tarball from [Jini PR 931](https://github.com/AINSEP/Jini/pull/931) at `889817df49c287596ce31fcc7f8dd713ca383733`. The Office tarball was installed only in the Cloud dependency tree. Dependency manifests and the lockfile retain the published version.
 
-| Command | Finding |
+| Command | Change or remaining gap |
 | --- | --- |
-| `doc.read` | Jini's `createDocCommands().read` accepts `formatting: true` and returns per-block formatting and picture descriptions. Its plain-text read omits checklist state and returns more than main's limits of 40,000 characters and 500 headings. `readFormatting` is internal to `@jini-ai/office/docs`, so the existing bounded checklist reader cannot call it directly. |
-| `doc.replace_section` | Main's existing Jini patch binding carries compatible font, color, paragraph alignment and pictures. Jini's command reports discarded content in `formattingLost`. A table omitted from replacement Markdown is removed and reported as `1 table`. The app's current command does not expose that report. The regression rewrites the same Spanish section with its table included in Markdown and checks the text, formatting, table and original picture. |
-| `doc.insert_image` | `registerDocImageCommand` takes a granted `source` of at most 512 characters and rejects `afterSection: 0`. Main accepts a guarded public HTTPS `url` up to 2,048 characters, supports top placement, and serves the user-only toolbar image reader. |
-| `doc.undo` | `createDocCommands().undo` goes directly to the persisted revision. Main settles the active draft first only when the current run owns it. |
-| `doc.save`, `doc.export` | Jini exposes an optional live draft ownership check. Main also tracks persisted suggestion ownership per run, requires review before export, and supports user-only local saves and downloads. The Jini operations delegate persisted policy to the host. |
+| `doc.read` | Bound the exported `readFormatting` for opt-in formatting and picture descriptions on a stored or live document. Optional `section` narrows the formatting. The app's text projection retains checklist markers, the 40,000-character text limit, the 500-heading limit and the 220-character heading limit. Jini's `createDocCommands().read` still lacks bounded checklist-aware text. The reply includes Jini's bounded formatting entries and truncation flag. The package's whole-document element metadata has no corresponding response limit. |
+| `doc.replace_section` | The command already uses Jini's `patchDocument` for its text patch. Updated the Spanish regression to omit its original table and check that the rewrite still has one original table, the same picture, text alignment, color and font, and an untouched next section. The new patcher preserves an omitted table. When given replacement Markdown with an existing table, it adds a second table even when the supplied table is semantically identical. An explicitly changed table also leaves the old table behind. Published 0.7.60 produced exactly one table in both explicit cases. Migration to `createDocCommands().edit` is blocked pending section replacement that distinguishes omitted tables from tables supplied in Markdown. The app registration is retained. The tested package's patcher behavior also needs to be resolved before upgrading the published package. |
+| `doc.insert_image` | Jini now registers HTTPS insertion and uses top placement. The tested `registerDocImageCommand` accepts a `source` up to 512 characters and exposes no placement argument. Main accepts a guarded public HTTPS `url` up to 2,048 characters, supports top, numbered-section and append placement, and serves a user-only toolbar read. Retained the app command. The missing capability in `registerDocImageCommand` is a configurable wire schema/URL limit and optional placement. The app continues to enforce its network and image limits. |
+| `doc.undo` | Bound `createDocCommands().undo` to the app's editor, live request and ownership ports. Jini settles a dirty draft before undo. The host permits that save only when the current run owns the draft, confirms the saved revision and clean pending state, and revalidates access before the persisted undo. The app still tracks the ownership of persisted suggestion batches. The scoped host supplies the two document operations that undo uses. Its accepted content is tracked in app history. |
+| `doc.save`, `doc.export` | Retained main's command paths. Jini provides generic `createDocCommands().save` and `.export` with an optional live ownership hook. These APIs delegate persisted suggestion review policy to the host. The app still authorizes explicit save of the open draft, tracks which run authored a persisted suggestion batch, requires review before export, and restricts the local save and download variants to user callers. |
 
-Jini check: `@jini-ai/office/docs` exports `createDocCommands`, `registerDocImageCommand` and `patchDocument`. The existing app binding uses `patchDocument` for text edits.
+Approval policy is unchanged. The tested document commands keep their existing access and suggestion-review checks, and document edits retain their local-reversible risk.
 
-JINI GAP: expose `readFormatting` independently or support a bounded checklist-aware text projection in `createDocCommands().read`. Preserve omitted tables during a section rewrite. Support live-draft settlement in `createDocCommands().undo` and the existing URL and top-placement contract in `registerDocImageCommand`.
+Jini check: `@jini-ai/office/docs` supplied `readFormatting`, `createDocCommands().undo` and the existing `patchDocument` binding. The current `registerDocImageCommand` and section-edit behavior require the upstream changes described above.
 
-The command migration is deferred. The changes update the section guidance and test the preservation the installed patcher already provides. The draft keeps main's access checks, suggestion review, save, revision, undo and export paths.
-
-## Verification
-
-The installed-package behavior probe passed. All 32 focused tests passed, covering the same-section rewrite, checklists, response limits, live undo and public image checks. Pre-push Oxlint, tsrs and changed-file guards passed.
-
-| PR workflow step | Cloud result |
-| --- | --- |
-| Checkout (all three jobs) | Passed. Full checkout, draft branch and main merged. |
-| Node setup (all three jobs) | Passed using Node 24.22.3. |
-| Required headless system dependencies | Failed. Privileged apt is unavailable. |
-| Corepack pnpm shim | Failed. The runtime directory denies the symlink. |
-| Pinned pnpm version and store | Passed using the published pnpm 10.33.2 archive. |
-| Actions cache | GitHub-hosted step. The draft workflow skipped it. |
-| Frozen workspace install | Passed. |
-| Workflow guard | Passed. |
-| React hook baseline | Passed. |
-| Gates | Passed. |
-| Guard fixtures | Passed. |
-| Playwright Chromium install (both jobs) | Failed twice. Cloud denied the download domain with HTTP 403. |
-| FFmpeg install | Failed because sudo is unavailable. FFmpeg was already installed. |
-| Full test suite | 1,985 passed and 14 failed because Playwright Chromium was missing. Nine passed on retry with system Chromium. The other five launch Playwright's default binary directly. |
-| Tool coverage | The workflow command failed because Xvfb was missing. The retry used the completed Cloud web build, workspace Xvfb and system Chromium. All 563 executable tools were covered, with zero failures. |
-| Upload coverage diagnostics | JSON diagnostics were generated in Cloud. The GitHub-hosted upload was skipped with the draft workflow. |
+The pull request remains a draft. GitHub CI may fail until the replacement exports and patch behavior are available in a published Jini release.
