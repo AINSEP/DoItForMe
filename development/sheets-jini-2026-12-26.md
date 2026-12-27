@@ -1,8 +1,20 @@
 # Sheet commands on @jini-ai/office (2026-12-26)
 
-The assistant's sheet editing commands are now registered by `registerSpreadsheetTools` from `@jini-ai/office` **0.7.57** (the newest published, same as every other `@jini-ai/*` here), and workbook patching uses its `patchWorkbook`, `readRange`, `bounds` and model types.
+The initial migration registered the assistant's sheet editing commands with `registerSpreadsheetTools` from `@jini-ai/office` 0.7.57 and used its `patchWorkbook`, `readRange`, `bounds`, and model types.
 
 Jini check: `@jini-ai/office/spreadsheets` `registerSpreadsheetTools` + `patchWorkbook`; gaps below.
+
+## Office 0.7.59 follow-up
+
+Compared with `origin/main` at `18609b75` and checked the Jini capability index, capability table, published declarations, and runtime exports.
+
+- Main's native deletion and Jini's `allowBrokenReferences` option both produced `=#REF!` in a surviving cross-tab formula after deleting its referenced row. The app enables the option for row and column deletion, with the existing revision, protection, bounds, and chart checks.
+- The 0.7.59 schema adds operations before axis deletion and new options for charts, formatting, and tabs. The app selects schemas by operation and advertises the options it can render and save.
+- The editor now passes its private revision to Jini in place for cell writes and appends. The original cell arrays remain available for the hidden-data check and the original JSON for undo. Jini still replaces the array it appends to, so main's array-identity guarantee remains open.
+- `convertSavedGrid` and `encodeWorkbook` replayed sheet identity, order, style, and protection in a synthetic rename and reorder. An unchanged legacy grid exported through that encoder made a `veryHidden` sheet visible. Main retained its visibility. Jini also kept template merges and hidden axes after a clear against an incomplete saved layout. The app keeps its existing export path and imported-layout guards.
+- JINI GAP: preserve the source worksheet visibility in legacy grids and persist explicit layout clears when the imported grid is incomplete. Scoped edit permission checks and preservation of external workbook references on rename are also still open.
+
+The native focused run passed all 35 spreadsheet and undo tests, including protected ranges, native tab deletion refusal, incomplete imported layouts, and the 10,000-row append. The draft pull request records the workflow results and the remaining differences from main. The sections below record earlier reviews.
 
 ## Moved to Jini
 - Commands: `sheet.read_range`, `set_range`, `add_sheet`, `add_chart`, `format`, `delete_rows`, `delete_columns`, `recalc`, `undo`.

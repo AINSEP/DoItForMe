@@ -112,7 +112,11 @@ function jiniCommand(jini: Jini, id: string) {
     description = description.replace('one or more rows of scalar', '1–500 rows of 1–256 scalar')
       .replace('defaults to active selection).', 'defaults to active selection). The grid ends at column IV and row 50,000.');
   }
-  if (id === 'sheet.add_chart') inputSchema.properties.style = z.toJSONSchema(chartInput.shape.style);
+  if (id === 'sheet.add_chart') {
+    const { style } = chartInput.shape;
+    inputSchema.properties.style = z.toJSONSchema(style);
+    description = description.replace(/style \([^)]*\)/u, `style (${style.options.map((option) => JSON.stringify(option)).join(', ')})`);
+  }
   if (id === 'sheet.manage_sheet') {
     inputSchema.properties.action = z.toJSONSchema(sheetManageAction);
     delete inputSchema.properties.color;
