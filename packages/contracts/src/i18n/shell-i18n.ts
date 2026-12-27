@@ -178,6 +178,7 @@ export const shellEs = {
   'Desktop delivery skipped': 'Entrega al escritorio omitida',
   'Desktop delivery failed': 'Falló la entrega al escritorio',
   'Desktop delivery unknown': 'Estado de entrega al escritorio desconocido',
+  'Desktop delivery cancelled': 'Entrega al escritorio cancelada',
   'Retry delivery': 'Reintentar entrega',
   '{count} attempts': '{count} intentos',
   'Expires {date}': 'Caduca el {date}',

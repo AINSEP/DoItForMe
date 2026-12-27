@@ -51,7 +51,6 @@
     "@ag-ui/core": "1.0.4",
     "@difm/commands": "workspace:*",
     "@difm/memory": "workspace:*",
-    "@difm/notifications": "workspace:*",
     "@difm/scheduler": "workspace:*",
     "@jini-ai/admin": "0.7.57",
     "@jini-ai/chat": "0.7.57",

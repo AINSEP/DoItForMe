@@ -20,11 +20,6 @@
     "jiniGap": ""
   },
   {
-    "path": "packages/notifications",
-    "reason": "pre-12-19, queued for Jini (see audit)",
-    "jiniGap": ""
-  },
-  {
     "path": "packages/scheduler",
     "reason": "pre-12-19, queued for Jini (see audit)",
     "jiniGap": ""
@@ -106,11 +101,6 @@
   },
   {
     "path": "plugins/agent/discord",
-    "reason": "pre-12-19, queued for Jini (see audit)",
-    "jiniGap": ""
-  },
-  {
-    "path": "plugins/agent/discord/rpc.mjs",
     "reason": "pre-12-19, queued for Jini (see audit)",
     "jiniGap": ""
   },
@@ -210,22 +200,12 @@
     "jiniGap": ""
   },
   {
-    "path": "plugins/agent/signal/rpc.mjs",
-    "reason": "pre-12-19, queued for Jini (see audit)",
-    "jiniGap": ""
-  },
-  {
     "path": "plugins/agent/skill-sources",
     "reason": "pre-12-19, queued for Jini (see audit)",
     "jiniGap": ""
   },
   {
     "path": "plugins/agent/slack",
-    "reason": "pre-12-19, queued for Jini (see audit)",
-    "jiniGap": ""
-  },
-  {
-    "path": "plugins/agent/slack/rpc.mjs",
     "reason": "pre-12-19, queued for Jini (see audit)",
     "jiniGap": ""
   },
@@ -261,11 +241,6 @@
   },
   {
     "path": "plugins/agent/whatsapp",
-    "reason": "pre-12-19, queued for Jini (see audit)",
-    "jiniGap": ""
-  },
-  {
-    "path": "plugins/agent/whatsapp/rpc.mjs",
     "reason": "pre-12-19, queued for Jini (see audit)",
     "jiniGap": ""
   },

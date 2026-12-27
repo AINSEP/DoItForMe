@@ -28,9 +28,15 @@ importers:
       '@jini-ai/daemon':
         specifier: 0.7.57
         version: 0.7.57(express@5.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3)
+      '@jini-ai/db':
+        specifier: 0.7.57
+        version: 0.7.57(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@jini-ai/devops':
         specifier: 0.7.57
         version: 0.7.57(electron@45.8.2)(jiti@2.7.0)(oxlint@1.97.0)(react@19.3.1)(undici@7.30.5)
+      '@jini-ai/infra':
+        specifier: 0.7.57
+        version: 0.7.57
       '@jini-ai/mcp':
         specifier: 0.7.57
         version: 0.7.57(@jini-ai/daemon@0.7.57(express@5.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(kysely@0.29.9)(react@19.3.1)(zod@4.6.7)
@@ -136,9 +142,6 @@ importers:
       '@difm/notes-office':
         specifier: workspace:*
         version: link:../../features/notes-office
-      '@difm/notifications':
-        specifier: workspace:*
-        version: link:../../packages/notifications
       '@difm/scheduler':
         specifier: workspace:*
         version: link:../../packages/scheduler
@@ -876,12 +879,12 @@ importers:
       '@difm/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
-      '@difm/notifications':
-        specifier: workspace:*
-        version: link:../../packages/notifications
       '@jini-ai/core':
         specifier: 0.7.57
         version: 0.7.57
+      '@jini-ai/db':
+        specifier: 0.7.57
+        version: 0.7.57(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@jini-ai/infra':
         specifier: 0.7.57
         version: 0.7.57
@@ -1230,9 +1233,6 @@ importers:
       '@difm/memory':
         specifier: workspace:*
         version: link:../memory
-      '@difm/notifications':
-        specifier: workspace:*
-        version: link:../notifications
       '@difm/scheduler':
         specifier: workspace:*
         version: link:../scheduler
@@ -1310,31 +1310,6 @@ importers:
       '@types/node':
         specifier: 24.13.3
         version: 24.13.3
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-
-  packages/notifications:
-    dependencies:
-      '@difm/storage':
-        specifier: workspace:*
-        version: link:../storage
-      '@jini-ai/db':
-        specifier: 0.7.57
-        version: 0.7.57(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@jini-ai/infra':
-        specifier: 0.7.57
-        version: 0.7.57
-    devDependencies:
-      '@types/node':
-        specifier: 24.13.3
-        version: 24.13.3
-      '@typescript-eslint/parser':
-        specifier: 8.65.0
-        version: 8.65.0(eslint@10.8.0(jiti@2.7.0))(typescript@5.9.3)
-      eslint:
-        specifier: 10.8.0
-        version: 10.8.0(jiti@2.7.0)
       typescript:
         specifier: 5.9.3
         version: 5.9.3

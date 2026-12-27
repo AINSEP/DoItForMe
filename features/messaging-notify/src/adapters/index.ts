@@ -4,3 +4,4 @@ export { createSqliteMessagingStore, migrateMessaging } from './messaging/sqlite
 export { migrateDesktopNotificationSources } from './notifications-migration.ts';
 
 export { bindScheduleDeliveryStore, recoverScheduleDeliveries } from './schedule-deliveries.ts';
+export { migrateNotifications } from './notification-storage.ts';
