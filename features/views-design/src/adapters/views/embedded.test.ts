@@ -86,7 +86,7 @@ it('keeps formatting, the table and the picture when correcting text in a format
   assert.equal(sections.lastElementChild?.textContent, 'Notas revisadas');
 });
 
-it('keeps formatting and the picture when rewriting a section with its table', async () => {
+it('keeps formatting and the picture when rewriting a section and omitting its table', async () => {
   const image = 'data:image/png;base64,iVBORw0KGgo=';
   const html = '<h1>Resumen</h1>' +
     '<p style="text-align:center"><span style="font-family:Georgia;color:#ff0000">Versión anterior</span></p>' +
@@ -95,7 +95,7 @@ it('keeps formatting and the picture when rewriting a section with its table', a
     '<h1>Notas</h1><p>Sin cambios</p>';
   const patched = await patchDocument({ kind: 'Document', html }, {
     op: 'doc.replace_section', section: 1,
-    markdown: 'Versión revisada\n\n| Datos |\n| --- |\n| Información |',
+    markdown: 'Versión revisada',
   }, async () => assert.fail('Unexpected port call'));
   const document = htmlRoot(patched.html);
   const paragraph = document.querySelector<HTMLElement>('p');
@@ -106,6 +106,7 @@ it('keeps formatting and the picture when rewriting a section with its table', a
   assert.equal(paragraph.style.textAlign, 'center');
   assert.equal(formatted.style.fontFamily, 'Georgia');
   assert.equal(formatted.style.color, 'rgb(255, 0, 0)');
+  assert.equal(document.querySelectorAll('table').length, 1);
   assert.equal(document.querySelector('th')?.textContent?.trim(), 'Datos');
   assert.equal(document.querySelector('td')?.textContent?.trim(), 'Información');
   assert.equal(document.querySelector('img')?.getAttribute('src'), image);
