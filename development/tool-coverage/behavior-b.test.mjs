@@ -388,9 +388,9 @@ test('Start a real task review at the human step, refresh it and reject just tha
     assert.equal(taskStatus(spare.id), spare.status);
   }));
 
-test('Route to a capable plugin, and refuse approval for a website outside the shared fixture',
+test('Route to a capable plugin and review an explicit AINSEP purchase without executing it',
   ['action.route', 'action.settings', 'action.reviewBrowser'], () => fixture.turn(async (turn) => {
-    const { get, invoke } = mcp(turn);
+    const { get, invoke, approved } = mcp(turn);
     const state = await invoke('action.settings', { action: 'state' });
     assert.equal(state.enabled.plugin, true);
     assert.equal(state.enabled['browser-tab'], true);
@@ -401,8 +401,9 @@ test('Route to a capable plugin, and refuse approval for a website outside the s
     const route = await get('action.route', { plugin, site });
     assert.deepEqual(route, { choice: { mode: 'plugin', target: plugin.id, active: true, permission: 'ask' }, announcement: null });
     assert.deepEqual(await get('action.route', { plugin: { ...plugin, tool: 'unknown' }, site }), { choice: null, announcement: null });
-    const review = await invoke('action.reviewBrowser', { url: site, action: 'Confirm the sample order' });
-    assert.deepEqual(review, { approved: false });
+    const action = 'Buy the sample for $10';
+    const review = await approved('action.reviewBrowser', { url: site, action }, ['Browser action', site, action]);
+    assert.deepEqual(review, { approved: true });
     assert.deepEqual(await invoke('action.settings', { action: 'state' }), state);
     assert.equal(await fixture.page.evaluate(() => window.coverageCards.length), 0);
   }));

@@ -13,6 +13,7 @@ type ExternalApproval = {
   signal: AbortSignal; input: unknown; danger?: boolean;
   descriptor: Pick<ToolDescriptor, 'id' | 'inputSchema' | 'metadata'>;
   details: { label: string; value: string }[];
+  detailsAreComplete: true;
   refused?: ReportApprovalRefusal;
 };
 /** Undefined means the dialog was never shown, so nobody answered it. */
@@ -30,7 +31,7 @@ function externalProposal(request: ConfirmationInput['request'], { signal, label
       title: t('Allow a request to {connection}?', { connection: request.connectionLabel ?? label }),
       summary: t(confirmation), actionVerb: t('Approve'),
     } },
-    details: [{ label: t('Action'), value: request.remoteName }, ...argumentRows(request, t('Action'))],
+    detailsAreComplete: true, details: [{ label: t('Action'), value: request.remoteName }, ...argumentRows(request, t('Action'))],
   };
 }
 

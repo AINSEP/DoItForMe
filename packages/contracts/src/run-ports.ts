@@ -12,6 +12,7 @@ export type ApprovalProposal = {
   descriptor: Pick<ToolDescriptor, 'id' | 'inputSchema' | 'metadata'>;
   input?: unknown;
   details?: readonly (SurfaceDetail & { translateValue?: boolean })[];
+  detailsAreComplete?: true;
   danger?: boolean;
   timeoutMs?: number;
   /** `revisions` holds, per action, the state of its target when the checklist was shown. */

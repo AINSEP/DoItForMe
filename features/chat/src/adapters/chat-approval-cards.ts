@@ -53,7 +53,7 @@ function cardSpec(proposal: ApprovalProposal, locale: string, t: Text) {
       ...row, label: t(row.label), value: translateValue && typeof row.value === 'string' ? t(row.value) : row.value,
     })),
     locale, danger: proposal.danger,
-  }, { detailsAreComplete: signing });
+  }, { detailsAreComplete: signing || proposal.detailsAreComplete === true });
   const disclosure = spec.detailDisclosure;
   if (signing) return { ...spec, detailDisclosure: signingDisclosure({ input, t }) };
   return { ...spec, detailDisclosure: disclosure && { ...disclosure, label: t(disclosure.label) } };

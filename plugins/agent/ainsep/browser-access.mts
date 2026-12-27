@@ -42,7 +42,55 @@ function ordinaryControl(args: Record<string, unknown>, refs?: Set<unknown>) {
   return refs.has(args['ref']) && (!args['targetRef'] || refs.has(args['targetRef']));
 }
 
+// Keep these three term lists aligned with @jini-ai/computer-use's policy.ts
+// until they become a shared export.
+const approvalTerms = [
+  ['Delete', /\b(?:delete|erase|trash|bin|remove|discard|destroy|wipe|purge|shred|empty|clear|reset|overwrite|replace|uninstall|don[’']?t save)\b/iu],
+  ['Spend money', /\b(?:pay|purchase|buy|checkout|check out|place (?:an? |your )?order|order now|subscribe|donate|upgrade|renew|top up|add funds|transfer|bid|rent)\b/iu],
+  ['Send or publish', /\b(?:send|submit|publish|post|share|tweet|deploy|go live)\b/iu],
+] as const;
+
+const noApproval = /^(?:browser_(?:evaluate|type|fill_form|form_fill|press|keyboard|shortcuts|download|navigate|open|history|scroll|snapshot|read_page|page_text|find|element|extract|screenshot|wait|verify|hover|handoff|request_tab|release_tab|list_tabs)$|(?:browser_)?webmcp(?:_|$))/u;
+
+function targetWords(value: unknown) {
+  return typeof value === 'string'
+    ? value.normalize('NFKC').replace(/([a-z])([A-Z])/gu, '$1 $2').replace(/[^\p{L}\p{N}’']+/gu, ' ')
+    : '';
+}
+
 export function browserAccessPolicy(access?: Access) {
+  const snapshots = new Map<unknown, Map<unknown, Record<string, unknown>>>();
+  const lookupRefs = new Map<unknown, Map<unknown, Record<string, unknown>>>();
+  function actionTarget(name: string, input: unknown) {
+    if (noApproval.test(name)) return;
+    const args = object(input);
+    const tab = args['tabId'];
+    const ref = args['ref'];
+    const elements = [snapshots.get(tab)?.get(ref), lookupRefs.get(tab)?.get(ref)];
+    const targets = [...elements.flatMap((element) =>
+      [element?.['accessibleName'], element?.['name'], element?.['label'], element?.['selector']]),
+    args['accessibleName'], args['label'], args['selector']];
+    const target = targets.find((value): value is string => approvalTerms.some(([, terms]) => terms.test(targetWords(value))));
+    const action = approvalTerms.find(([, terms]) => terms.test(targetWords(target)))?.[0];
+    if (target && action) return { target, action };
+  }
+  function approvalTarget(name: string, input: unknown) {
+    const direct = actionTarget(name, input);
+    const steps = object(input)['steps'];
+    if (name !== 'browser_batch' || !Array.isArray(steps)) return direct;
+    const targets = new Set<string>();
+    let action = direct?.action;
+    for (const step of steps) {
+      const args = object(step);
+      if (typeof args['name'] !== 'string') continue;
+      const match = actionTarget(args['name'], args['arguments']);
+      if (!match) continue;
+      targets.add(match.target);
+      if (!action || match.action === 'Delete') action = match.action;
+    }
+    if (direct) targets.add(direct.target);
+    if (action) return { target: [...targets].join(', '), action };
+  }
   const opened = new Map<unknown, Set<unknown>>();
   let profile: string | undefined;
   const visible = (name: string) => access === undefined || (access !== 'none' &&
@@ -66,11 +114,41 @@ export function browserAccessPolicy(access?: Access) {
       const selected = name === 'list_connected_browsers' ? object(reply['selected']) : reply;
       if (typeof selected['browser'] === 'string' && typeof selected['profile'] === 'string') {
         const next = 'ainsep:' + JSON.stringify([selected['browser'], selected['profile']]);
-        if (profile !== next) opened.clear();
+        if (profile !== next) { opened.clear(); snapshots.clear(); lookupRefs.clear(); }
         profile = next;
       }
     }
     const tab = args['tabId'];
+    if (name === 'browser_snapshot' && !access) {
+      // A cursor continues the current snapshot and earlier pages' refs remain usable.
+      const prior = typeof args['cursor'] === 'string' ? snapshots.get(tab) : undefined;
+      const elements = prior ?? new Map<unknown, Record<string, unknown>>();
+      for (const frame of Array.isArray(reply['frames']) ? reply['frames'] : []) {
+        const nodes = object(frame)['elements'];
+        for (const node of Array.isArray(nodes) ? nodes : []) {
+          const element = object(node);
+          if (typeof element['ref'] === 'string') elements.set(element['ref'], element);
+        }
+      }
+      snapshots.set(tab, elements);
+    }
+    if (!access && (name === 'browser_find' || name === 'browser_element')) {
+      const matches = Array.isArray(reply['matches']) ? reply['matches'] : [];
+      // Element reads return metadata, with the ref supplied only in the request.
+      const nodes = name === 'browser_find' ? [reply['best'], ...matches] : [reply['element']];
+      const elements = lookupRefs.get(tab) ?? new Map<unknown, Record<string, unknown>>();
+      for (const node of nodes) {
+        const element = object(node);
+        const ref = name === 'browser_element' ? args['ref'] : element['ref'];
+        if (node && typeof ref === 'string') elements.set(ref, { ...elements.get(ref), ...element });
+      }
+      lookupRefs.set(tab, elements);
+    }
+    if (name === 'browser_navigate' || name === 'browser_history' || name === 'browser_release_tab' ||
+      (name === 'browser_tab' && args['action'] === 'close')) {
+      snapshots.delete(tab);
+      lookupRefs.delete(tab);
+    }
     if (name === 'browser_snapshot' && opened.has(tab)) opened.set(tab, ordinaryRefs(reply));
     if (controls.has(name) || name === 'browser_navigate' || name === 'browser_history') opened.get(tab)?.clear();
     if (name === 'browser_open' || (name === 'browser_tab' && args['action'] === 'open')) {
@@ -79,5 +157,5 @@ export function browserAccessPolicy(access?: Access) {
       opened.delete(args['tabId']);
     }
   }
-  return { visible, allows, succeeded, profile: () => profile };
+  return { visible, allows, succeeded, approvalTarget, profile: () => profile };
 }
