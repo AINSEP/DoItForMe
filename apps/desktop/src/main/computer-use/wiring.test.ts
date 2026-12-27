@@ -318,10 +318,10 @@ test('a disabled plugin refuses every operation and audits the refusal', async (
   assert.deepEqual(await h.audit(), [['list_apps', '', 'refused', false]]);
 });
 
-test('changing the driver asks first', async (context) => {
+test('selecting a driver through the command needs no card', async (context) => {
   const h = await host(context);
-  await assert.rejects(h.run('set_provider', { provider: 'eval-computer' }));
-  assert.equal(h.cards.length, 1);
+  assert.deepEqual(await h.run('set_provider', { provider: 'eval-computer' }), { provider: 'eval-computer' });
+  assert.equal(h.cards.length, 0);
 });
 
 test('saved settings and audit rows from earlier versions are still read', async (context) => {
