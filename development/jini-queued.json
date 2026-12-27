@@ -3,7 +3,7 @@
   "modules": [
     {
       "path": "features/documents/src/adapters/slides/static-html.ts",
-      "jini": "@jini-ai/office/slides/html sanitizeSlideHtml, once it keeps tfoot, text inside SVG links, abbr and kbd"
+      "jini": "@jini-ai/office/slides/html sanitizeSlideHtml, once it keeps address, cite, q, samp, var and wbr"
     },
     {
       "path": "features/documents/src/adapters/slides/html.ts",

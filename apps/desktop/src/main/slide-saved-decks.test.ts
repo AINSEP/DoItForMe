@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
+import { z } from 'zod';
 import { CommandRegistry } from '@difm/commands';
 import { deckStyle, deckTheme, slideContent, type DeckDraft } from '@difm/contracts';
 import { openSlideDecks, openSlideMarkups } from '@difm/documents/adapters';
@@ -163,4 +164,11 @@ test('after every kind of edit the schema is unchanged and each stored deck stil
       slideContent.parse(content);
     }
   }
+});
+
+/** The snapshot was generated from the app's own slide schemas, before they were built on @jini-ai/office. */
+test('the stored slide and style format is the one the previous app reads', () => {
+  const previous = JSON.parse(readFileSync(new URL('./test-fixtures/saved-deck-format.json', import.meta.url), 'utf8')) as object;
+  const current = { slideContent: z.toJSONSchema(slideContent), deckStyle: z.toJSONSchema(deckStyle), deckTheme: z.toJSONSchema(deckTheme) };
+  assert.deepEqual(JSON.parse(JSON.stringify(current)), previous);
 });

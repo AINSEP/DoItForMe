@@ -1,76 +1,71 @@
 # Jini slides swap (feat/jini-slides-1223)
 
-Built on the published `@jini-ai/office` 0.7.50; nothing is laid over the installed packages.
+Built on the published `@jini-ai/office` 0.7.57, the version `main` pins; nothing is laid over the installed packages.
 
-## What changed for users
+## What changes for users
 
-The slide screens, saved decks and `deck.*` command ids, inputs and risk levels stay. The engine underneath is Jini's.
+Slide screens, saved decks and `deck.*` command ids, inputs and risk levels stay. The engine underneath is Jini's.
 
-- A capture step now times out after 30 s in Electron (was 15 s), with Jini's message. Browser-dev mode has no
-  per-step limit now.
+- A capture step times out after 30 s in Electron (was 15 s). Browser-dev mode has no per-step limit.
 - `deck.export` refuses a deck that changed while it was rendering.
 - The assistant's PowerPoint export result also counts editable and picture slides.
+- Three limit messages are now Jini's wording (the limits are unchanged):
+  - "A deck can have at most 60 slides. This change would make 61."
+  - "The PDF export is N bytes. The limit is M bytes." (now an input refusal)
+  - "A slide chart can plot at most 24 rows. The range has 25." (23 when the range has a header row)
 
-10 source files (878 lines) are deleted; non-test app code is +302 / −1044 lines. Kept in the app: the command
-adapter, plain error messages with the old codes, the 60-slide and 64 MB limits, PowerPoint import, our sanitizer,
-slide builder, structured exporter and table persistence. `deck.delete` is left unregistered.
+## Removed after 0.7.57 covered them
+
+| App copy | Jini entry now used |
+| --- | --- |
+| 60-slide wrapper | deck store `maxSlides` |
+| 64 MB wrapper | `maxExportBytes` on the renderer and commands |
+| layout-change reference re-check | built into the engine |
+| chart row check | `pointsFrom(…, { maxRows })` |
+| `deck.delete` skip | `deckDelete: false` |
+| capture-check sentence in the guidance | engine guidance |
+
+From `main`, carried onto the new structure: the `deck.format_html` command, and loading the PowerPoint writer at
+first use instead of at startup.
+
+## Needs Jini (paths under `packages/office/src`)
+
+What the app already had is kept for each; no new app version of anything was written.
+
+1. `slides/static-html.ts`: the sanitizer now keeps `<tfoot>`, `<abbr>`, `<kbd>` and SVG link text, but still
+   removes the `<address>`, `<cite>`, `<q>`, `<samp>`, `<var>` and `<wbr>` elements (and their classes and styles).
+   Our sanitizer and `html.ts` stay.
+2. `slides/import-presentation.ts`: not yet equal to the app's importer. On the same file, text with no stated size
+   comes out at 16px instead of 24px, text outside placeholders loses the theme font, and a slide without a title
+   gets an empty one instead of "Slide N". Its command also takes no chat preview. Our importer stays.
+3. `slides/react/slide-design.ts`: chart value labels sit 6px higher than ours. Our exporter and painter stay.
+4. `slides/tools.ts`: the `deck.update_slide` description names `chartType`, which this app does not offer (we edit
+   the text).
 
 ## Saved decks
 
-`slide-saved-decks.test.ts` opens a made-up database twice and compares the schema and every row. A second test runs
-every editing command and checks that the schema is unchanged and each stored version fits `main`'s strict format.
-The fixture gained the route-alias index and migration row that `main` added.
+`slide-saved-decks.test.ts` opens a made-up database twice and compares the schema and every row; runs every editing
+command and checks the schema is unchanged; and checks the stored slide and style schemas equal a snapshot generated
+from `main`'s code (`test-fixtures/saved-deck-format.json`).
 
-Going back works. Two one-off checks, not committed, against `main` at `eed1c23a`:
-its store code read and rendered all 6 test decks, edited each and undid 42 steps with the schema unchanged; its built
-app opened a profile this branch's app had written, listed both decks' slides, saved an edit and undid it.
-
-## Jini 0.7.50 slide rules
-
-`authorize` is connected and runs for each new Library reference the assistant adds. Slides-page requests arrive as
-`user`. Undo keeps 20 versions, matching ours. `ownsDraft` and `imageSource.readLink` belong to Jini's document editor,
-not slides; `main` already connects both, and its web-image limit (2 MB) is below Jini's 10 MB.
-
-## JINI GAPs, all still open in 0.7.50 (paths under `packages/office/src` in Jini)
-
-1. `slides/static-html.ts:6`, `:18`: the sanitizer empties `<tfoot>`, drops text in SVG links and strips `<abbr>`,
-   `<kbd>` and others (probed on the installed package). Our sanitizer and `html.ts` stay.
-2. `slides/tools.ts:244`: `deck.delete` is always registered. It deletes for good.
-3. `slides/schema.ts:80`, `slides/pptx.ts:90`: no slide-count or export size limit.
-4. `slides/reference-access.ts:22`: a layout change does not re-check a reused reference. We check it.
-5. `slides/chart.ts:22`: no 24-row limit. We check it.
-6. `slides/react/slide-design.ts:126`: chart value labels sit 6px higher than ours. Our exporter and painter stay.
-7. `slides.ts`: does not export `OfficeError`; we import it from `./storage`.
-8. `slides/tools.ts:26` names `chartType`, which this app does not offer; `:236` reads "style fields are invalid,;".
+One-off, not committed, against `main` at `e9958d33`: a database edited on this branch was read by `main`'s code:
+6 decks, 11 slides rendered, 6 edited, 42 undo steps, schema unchanged.
 
 ## Desktop app check
 
-Built Electron app under `xvfb-run`, throwaway profile, save paths set by the test. Passed: create, edit text, change
-layout, add an image and a CSV chart, undo, restart and reopen, import a .pptx, export PPTX (4 slides with their text
-and chart values) and PDF (4 pages), and Trash a used image (the slide says it is unavailable) and restore it.
-Screens at 960 and 760 px, light and dark, showed no overflow or clipping.
+Built Electron app under `xvfb-run`, throwaway profile, light theme: create a deck, designed HTML slide with the
+source formatter, save, add slide, undo, export PDF, PPTX (editable text present) and PNG, import a .pptx; 1200 and
+760 px. Charts, images, Trash and restart were not clicked through again.
 
-Seen, the same on `main`, not changed here:
-
-- Slides has no Redo, only Undo, so redo was not checked.
-- Decks cannot be deleted or trashed; the Trash check used a Library image.
-- A newly chosen spreadsheet defaults to `A1:B8`; a shorter sheet shows "The range extends outside the worksheet"
-  until the range is edited.
+UI: in the slide rail, an unselected white thumbnail has no visible edge (same styles as `main`).
 
 ## Not checked
 
-macOS and Windows builds, AI evaluation, real engine sign-ins, the system Save dialog, and Jini's own slide tests.
+macOS and Windows builds, AI evaluation, real engine sign-ins, the chat hand-check, dark theme, Jini's own slide
+tests, and `savant-task.yml` (a paid external job, dispatched only by hand).
 
 ## Checks
 
 Node 24. The installed Chromium build differs from the one Playwright expects, so `PLAYWRIGHT_BROWSERS_PATH` pointed
-at a scratch folder mapping the expected name to the installed one.
-
-| Command (on the branch head) | Exit | Counts |
-| --- | --- | --- |
-| `pnpm run gates` | 0 | |
-| `pnpm run guards` | 0 | |
-| `pnpm run guards:fixtures` | 0 | |
-| `pnpm run features:check` | 0 | |
-| `pnpm test` | 0 | 1576 passed, 0 failed, 0 skipped |
-| `xvfb-run -a pnpm run tool-coverage` | 0 | 177 passed; 527 of 527 executable commands covered |
+at a scratch folder mapping the expected name to the installed one. `DIFM_GUARD_BASE` was `main` at `e9958d33`.
+RESULTS
