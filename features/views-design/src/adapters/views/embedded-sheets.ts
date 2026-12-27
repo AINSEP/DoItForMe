@@ -36,8 +36,8 @@ function nativeTab(grid: Grid, name: string) {
   return Object.values(grid.sheets ?? {}).find((tab) => tab.name === name);
 }
 
-// These are the protection resource names written by the native editor.
-const protectionResources = ['SHEET_RANGE_PROTECTION_PLUGIN', 'SHEET_WORKSHEET_PROTECTION_PLUGIN', 'SHEET_WORKSHEET_PROTECTION_POINT_PLUGIN'];
+// Jini evaluates the native worksheet and range rules. Keep the guard for permission points.
+const protectionPoints = 'SHEET_WORKSHEET_PROTECTION_POINT_PLUGIN';
 
 function hasProtectionRules(value: unknown): boolean {
   if (Array.isArray(value)) return value.length > 0;
@@ -45,11 +45,11 @@ function hasProtectionRules(value: unknown): boolean {
   return value != null;
 }
 
-function checkProtection(content: WorkbookContent, patch: SheetPatch) {
+function checkProtectionPoints(content: WorkbookContent, patch: SheetPatch) {
   if (patch.op === 'sheet.capture' || patch.op === 'sheet.add_chart' || patch.op === 'sheet.add_sheet' || patch.op === 'sheet.recalc') return;
   const grid = content.workbook.grid;
   if (!grid || (!grid.includes('"resources"') && !grid.includes('\\u'))) return;
-  if (savedGrid(content).resources?.some(({ name, data }) => protectionResources.includes(name)
+  if (savedGrid(content).resources?.some(({ name, data }) => name === protectionPoints
     && (typeof data !== 'string' || (data.trim() !== '' && hasProtectionRules(JSON.parse(data)))))) {
     throw new Error('Spreadsheet commands cannot edit a workbook with protected sheets or ranges.');
   }
@@ -191,7 +191,7 @@ function workbookEditInput(content: WorkbookContent, patch: SheetPatch, owned: b
 }
 
 export async function patchWorkbook(content: WorkbookContent, patch: SheetPatch, calculate = calculateWorkbook, imported: readonly string[] = [], owned = false) {
-  checkProtection(content, patch);
+  checkProtectionPoints(content, patch);
   if (patch.op === 'sheet.manage_sheet') checkTabManagement(content, patch, imported);
   if (patch.op === 'sheet.format') patch = boundedFormat(content, patch, imported);
   const deletion = patch.op === 'sheet.delete_rows' || patch.op === 'sheet.delete_columns' ? checkDeletion(content, patch) : undefined;

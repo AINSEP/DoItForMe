@@ -167,17 +167,37 @@ test('freeze is refused while exported workbooks cannot save it', async () => {
 });
 
 
-test('Jini mutations are refused when the saved grid has sheet or range protection', async () => {
+test('Jini permits unrelated edits and refuses writes to a protected sheet or range', async () => {
   const before = await patch(initial, 'sheet.format', { range: 'A1', style: { bold: true } });
   for (const name of ['SHEET_WORKSHEET_PROTECTION_PLUGIN', 'SHEET_RANGE_PROTECTION_PLUGIN']) {
     const grid = JSON.parse(before.workbook.grid!);
-    grid.resources = [{ name, data: JSON.stringify({ [grid.sheetOrder[1]]: [{ permissionId: 'locked' }] }) }];
+    const subUnitId = grid.sheetOrder[1];
+    const rule = name === 'SHEET_WORKSHEET_PROTECTION_PLUGIN'
+      ? { subUnitId, permissionId: 'locked' }
+      : { ranges: [{ startRow: 0, endRow: 2, startColumn: 0, endColumn: 0 }] };
+    grid.resources = [{ name, data: JSON.stringify({ [subUnitId]: [rule] }) }];
     const content = { ...before, workbook: { ...before.workbook, grid: JSON.stringify(grid) } };
-    await assert.rejects(patch(content, 'sheet.delete_rows', { rows: '1:1' }), /protected/u);
-    await assert.rejects(patch(content, 'sheet.format', { range: 'A1:B1', merge: true }), /protected/u);
-    await assert.rejects(patch(content, 'sheet.format', { range: 'A1', columnWidth: 100 }), /protected/u);
-    await assert.rejects(patch(content, 'sheet.set_range', { range: 'A1', values: [[1]] }), /protected/u);
+    for (const [op, args] of [
+      ['sheet.delete_rows', { rows: '1:1' }],
+      ['sheet.format', { range: 'A1:B1', merge: true }],
+      ['sheet.format', { range: 'A1', columnWidth: 100 }],
+      ['sheet.format', { range: 'A1', format: 'number' }],
+      ['sheet.set_range', { range: 'A1', values: [[1]] }],
+      ['sheet.add_rows', { values: [[1]] }],
+    ] as const) {
+      await assert.rejects(patch(content, op, args), /protected/u);
+      await patch(content, op, { ...args, sheet: 'Other' });
+    }
   }
+});
+
+test('the app still refuses edits with saved worksheet permission points', async () => {
+  const before = await patch(initial, 'sheet.format', { range: 'A1', style: { bold: true } });
+  const grid = JSON.parse(before.workbook.grid!);
+  grid.resources = [{ name: 'SHEET_WORKSHEET_PROTECTION_POINT_PLUGIN',
+    data: JSON.stringify({ [grid.sheetOrder[1]]: { edit: false } }) }];
+  const content = { ...before, workbook: { ...before.workbook, grid: JSON.stringify(grid) } };
+  await assert.rejects(patch(content, 'sheet.set_range', { range: 'A1', values: [[1]] }), /protected/u);
 });
 
 test('empty native protection maps do not block edits after unprotecting a range', async () => {
