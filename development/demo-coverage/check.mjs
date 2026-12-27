@@ -1,9 +1,10 @@
 import { execFileSync } from 'node:child_process';
-import { globSync, readFileSync } from 'node:fs';
+import { existsSync, globSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
 import { analyzeContracts, walk } from '../scripts/parity-inventory.ts';
 import { legacyAliases } from '../../apps/desktop/src/main/commands/aliases.ts';
+import { computerCommandId, computerToolEntries } from '../../features/extensions/src/adapters/computer-use/tools.ts';
 import { loadScenarios } from '../../evals/lib/scenarios.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
@@ -27,7 +28,7 @@ const init = (source, name) => {
 const prop = (object, name) => object.properties.find((p) => (p.name?.text ?? p.name?.getText()) === name)?.initializer;
 const exactId = /^[A-Za-z][\w-]*(?:\.[A-Za-z][\w-]*)*$/u;
 const canonical = (id) => Object.hasOwn(legacyAliases, id) ? legacyAliases[id] : id;
-const computerId = (operation) => 'computer.' + (operation === 'readClipboard' ? 'read_clipboard' : operation);
+const computerId = (operation) => computerCommandId(operation === 'readClipboard' ? 'read_clipboard' : operation);
 const key = (id, profile) => `${id}@${profile}`;
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const normalize = (value) => value.replace(/\s+/gu, ' ').trim();
@@ -41,14 +42,11 @@ function inventory() {
     ...desktop, ...feature, ...plugins, ...source('packages/contracts/src/**/*.ts'),
   ]).toolVisibility([...desktop.filter((file) => file.includes('/main/')), ...plugins,
     ...feature.filter((file) => /\/src\/tools(?:\/|\.[^/]+$)/u.test(file))]);
-  const mcp = ast(`${app}/main/commands/mcp.ts`);
-  const set = (name) => new Set(init(mcp, name).arguments[0].elements.map((n) => n.text));
-  const tasks = set('taskTurnCommands');
-  const pages = set('pageControls');
-  pages.add('page.context'); // Added to the set after its declaration.
-  const inbox = set('notificationInboxCommands');
+  const pageControls = init(ast(`${app}/main/commands/page-controls.ts`), 'controls').expression;
+  const pages = new Set(['page.context', ...pageControls.elements.map((node) => node.text)]);
+  const inbox = new Set(['notification.inbox', 'notification.open', 'notification.read', 'notification.retry', 'notification.setOpen']);
   const profile = (id) => id.startsWith('logins.') ? 'browser-chat' : id === 'phone.saveAttachment' ? 'phone-run'
-    : tasks.has(id) && id.startsWith('taskRun.') ? 'task-run' : pages.has(id) || inbox.has(id) ? 'page-control'
+    : id.startsWith('taskRun.') ? 'task-run' : pages.has(id) || inbox.has(id) ? 'page-control'
       : id.startsWith('calendar.') ? 'plugin:difm-calendar' : id.startsWith('computer.') ? 'computer-session' : 'desktop';
   const catalog = new Map();
   function add(id, exposure = profile(id)) {
@@ -59,13 +57,11 @@ function inventory() {
   for (const id of visible) if (!hidden.has(id)) add(id);
   const browser = init(ast('plugins/agent/browser-tab/protocol.mjs'), 'commands');
   for (const entry of browser.properties) add(entry.name.text, 'browser-fixture');
-  const computer = ast('features/extensions/src/core/computer-use/tools.ts');
-  const prefix = init(computer, 'computerCommandId').body.left.text;
-  for (const entry of init(computer, 'computerTools').expression.properties) add(prefix + entry.name.text);
+  for (const [operation] of computerToolEntries) add(computerCommandId(operation));
   const external = ast('features/extensions/src/tools/external-mcp.ts');
   const call = list(external, (n) => ts.isFunctionDeclaration(n) && n.name?.text === 'callCommand')[0];
   add(init(call, 'id').text, 'external-mcp');
-  add(init(ast(`${app}/contracts/chat-chart.ts`), 'renderUiToolId').text);
+  add(init(ast('packages/contracts/src/chat-chart.ts'), 'renderUiToolId').text);
   add(prop(init(ast('features/admin/src/adapters/command-activity.ts'), 'gapListDescriptor').expression, 'id').text);
   for (const file of files('plugins/agent/*/plugin.json')) {
     const manifest = json(file);
@@ -124,6 +120,7 @@ const assertCall = /^(?:assert(?:\.(?:equal|notEqual|deepEqual|strictEqual|deepS
 function sourceEvidence(kind, file, title, assertion) {
   if (kind === 'journey' ? file !== 'journeys/sections.mjs'
     : !/^(?:apps|packages|features)\/(?:[\w.-]+\/)+(?:[\w.-]+\.test\.[cm]?[jt]s|repository-contract\.ts)$/u.test(file)) return false;
+  if (!existsSync(path.join(root, file))) return false;
   const scope = ast(file);
   const found = list(scope, (n) => ts.isCallExpression(n) && (kind === 'journey' ? n.expression.getText() === 'step'
     : /^(?:it|test)$/u.test(n.expression.getText())) && n.arguments[0]?.text === title);
