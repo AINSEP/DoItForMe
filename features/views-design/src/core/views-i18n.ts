@@ -126,6 +126,7 @@ export const viewsEs = {
   'Properties': 'Propiedades',
   'Apply component changes': 'Aplicar cambios al componente',
   'Edit {id}': 'Editar {id}',
+  'Page settings': 'Ajustes de la página',
   'Move block up': 'Subir bloque',
   'Move block down': 'Bajar bloque',
   'Remove block': 'Eliminar bloque',

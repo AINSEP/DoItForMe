@@ -2,13 +2,14 @@ import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { JSDOM } from 'jsdom';
 import { act, type ComponentProps } from 'react';
-import type { ViewDraft } from '@difm/contracts';
+import type { PersistedView, ViewDraft } from '@difm/contracts';
 import type { BlockSources } from '../react/views/block-schema.ts';
 
 const draft = (component: ViewDraft['spec']['nodes'][number]['component'], props: ViewDraft['params']): ViewDraft =>
   ({ spec: { title: 'Page', root: 'block', nodes: [{ id: 'block', component, props }] }, bindings: [], params: { total: 7 } });
 
-async function mount(t: TestContext, initial: ViewDraft, sources: BlockSources = { widgets: [], listTools: async () => [] }) {
+async function mount(t: TestContext, initial: ViewDraft, sources: BlockSources = { widgets: [], listTools: async () => [] },
+  options: { view?: PersistedView; settingsOnly?: boolean } = {}) {
   const { window } = new JSDOM('<main></main>', { pretendToBeVisual: true });
   const globals = { window, document: window.document, IS_REACT_ACT_ENVIRONMENT: true, HTMLElement: window.HTMLElement, Element: window.Element };
   Object.assign(globalThis, globals);
@@ -16,6 +17,7 @@ async function mount(t: TestContext, initial: ViewDraft, sources: BlockSources =
   const { createRoot } = await import('react-dom/client');
   const { ViewEditor } = await import('../react/views/ViewEditor.js');
   const saved: ViewDraft[] = [];
+  const revisions: (number | undefined)[] = [];
   const ui: ComponentProps<typeof ViewEditor>['ui'] = {
     t: (text) => text, useDeckList: () => ({ error: '' }), useBlockSources: () => sources,
     WorkspaceDialog: ({ children }) => <div>{children}</div>,
@@ -28,7 +30,8 @@ async function mount(t: TestContext, initial: ViewDraft, sources: BlockSources =
     for (const key of Object.keys(globals)) Reflect.deleteProperty(globalThis, key);
     window.close();
   });
-  await act(async () => root.render(<ViewEditor ui={ui} initial={initial} onClose={() => {}} onSave={async (next) => { saved.push(next); }} />));
+  await act(async () => root.render(<ViewEditor {...options} ui={ui} initial={initial} onClose={() => {}}
+    onSave={async (next, revision) => { saved.push(next); revisions.push(revision); }} />));
   /** Sets a value the way typing does, so React's change handler sees it. */
   const type = (field: Element, value: string) => act(async () => {
     Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), 'value')!.set!.call(field, value);
@@ -46,7 +49,7 @@ async function mount(t: TestContext, initial: ViewDraft, sources: BlockSources =
     assert.ok(found, label);
     return container.querySelector(`[id="${found.htmlFor}"]`) ?? found.querySelector('input')!;
   };
-  return { container, saved, type, blur, save, click, field };
+  return { container, saved, revisions, type, blur, save, click, field };
 }
 
 test('a component is edited as fields, and saving sends the changed values', async (t) => {
@@ -56,6 +59,19 @@ test('a component is edited as fields, and saving sends the changed values', asy
   await editor.save();
   assert.equal(editor.saved[0]?.spec.title, 'Money');
   assert.deepEqual(editor.saved[0]?.spec.nodes[0]?.props, { label: 'Spent', value: 'many' });
+});
+
+test('page settings edit scalar parameters and preserve structured and legacy values', async (t) => {
+  const initial = draft('Markdown', { text: 'Report' });
+  initial.params = { total: 7, filters: { year: 2026 }, 'legacy key': 'keep' };
+  const view = { ...initial, revision: 7 } as PersistedView;
+  const editor = await mount(t, initial, undefined, { view, settingsOnly: true });
+  assert.equal(editor.container.querySelector('#difm-view-source'), null);
+  await editor.type(editor.field('total'), '42');
+  assert.equal(editor.field('total').closest('fieldset')?.querySelector('textarea'), null);
+  await editor.save();
+  assert.deepEqual(editor.saved[0], { ...initial, params: { ...initial.params, total: 42 } });
+  assert.deepEqual(editor.revisions, [7]);
 });
 
 test('a select field without options blocks saving', async (t) => {
