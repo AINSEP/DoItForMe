@@ -48,15 +48,6 @@ function fakeDesktop() {
     act: (_target: unknown, action: { kind: string }) => input(action.kind),
     click: () => input('click'), doubleClick: () => input('double_click'), type: () => input('type'),
     key: () => input('key'), scroll: () => input('scroll'), drag: () => input('drag'),
-    async waitFor(_target: unknown, label: string, timeoutMs: number) {
-      const deadline = performance.now() + timeoutMs;
-      do {
-        const current = await snapshot();
-        if (current.elements.some((item) => item.label.toLowerCase().includes(label.toLowerCase()))) return current;
-        await new Promise((resolve) => setTimeout(resolve, 20));
-      } while (performance.now() < deadline);
-      throw new Error('Timed out waiting for the accessibility label.');
-    },
     readClipboard: async () => state.clipboard,
     close() {},
   };
@@ -261,18 +252,19 @@ test('the clipboard is read only after a one-time approval', async (context) => 
   assert.deepEqual(await h.run('read_clipboard', target), { text: 'copied words' });
 });
 
-test('a protected screen that passes during a wait does not end control', async (context) => {
+test('a protected screen on an intermediate wait poll ends control', async (context) => {
   const h = await host(context);
   await h.start();
   const first = h.state.reads;
   h.state.onRead = () => {
     const read = h.state.reads - first;
-    h.state.title = read === 2 ? 'Sign in' : 'Notes draft';
+    h.state.title = read === 3 ? 'Sign in' : 'Notes draft';
     h.state.elements = read >= 4 ? [{ ...row, label: 'Export ready' }] : [row];
   };
-  const result = await h.run('wait_for', { ...target, label: 'Export ready', timeoutMs: 5000 });
-  assert.equal(result.title, 'Notes draft');
-  assert.equal(await h.active(), true);
+  await assert.rejects(h.run('wait_for', { ...target, label: 'Export ready', timeoutMs: 5000 }), /protected screen.*stopped/u);
+  assert.equal(h.state.reads - first, 3);
+  assert.equal(await h.active(), false);
+  assert.deepEqual((await h.audit())[0], ['wait_for', 'Writer', 'handoff', false]);
 });
 
 test('a wait that ends on a protected screen hands over', async (context) => {
