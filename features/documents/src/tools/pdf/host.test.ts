@@ -177,18 +177,6 @@ test('a signature image larger than 900 by 300 is refused', async (t) => {
   await adopt(900, 300);
 });
 
-test('search text given to the assistant is cut at the output limit and says so', async (t) => {
-  const s = await setup(t);
-  const { id } = s.put({ bytes: s.bytes, shared: true });
-  const find = async (caller: CommandCaller) => await s.registry.invoke('pdf.find_text', { id, query: 'w' }, caller) as
-    { text: string; source: string; reason?: string }[];
-  const cut = await find(agent());
-  assert.ok(cut.reduce((total, { text }) => total + text.length, 0) <= 32_000);
-  assert.equal(cut.at(-1)!.source, 'lines-skipped');
-  assert.match(cut.at(-1)!.reason!, /cut at 32,000 characters/u);
-  assert.ok((await find(owner)).every(({ source }) => source !== 'lines-skipped'));
-});
-
 test('Jini refusals arrive with this app\'s error type and code', async (t) => {
   const s = await setup(t);
   const { id } = s.put({ bytes: s.bytes, shared: true });

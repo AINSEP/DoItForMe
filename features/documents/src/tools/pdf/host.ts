@@ -2,7 +2,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { CommandRefusal, revisionBinding, StaleInverseError, type ApprovalCopy } from '@difm/commands';
 import { ToolInputError } from '@jini-ai/core';
-import type { PdfFindMatch } from '@jini-ai/office/pdf';
 import type { createPdfLibEdits } from '@jini-ai/office/pdf/pdf-lib';
 import {
   CommandRefusal as PdfRefusal, StaleInverseError as PdfStaleInverse, type PdfLibrary, type PdfSigningService,
@@ -49,18 +48,6 @@ async function undoing(inverse: () => void | Promise<void>) {
   }
 }
 
-const maxFindText = 32_000;
-
-/** Keeps the text given to the assistant within this app's output limit, and says when it was cut. */
-function cutMatches(matches: PdfFindMatch[]) {
-  let room = maxFindText;
-  const end = matches.findIndex(({ text, near }) => (room -= text.length + (near?.length ?? 0)) < 0);
-  if (end < 0) return matches;
-  const cut: PdfFindMatch = { page: matches[end]!.page, text: '', bounds: { x: 0, y: 0, width: 0, height: 0 }, source: 'lines-skipped',
-    reason: `Results were cut at 32,000 characters and ${matches.length - end} more matches were left out. Search fewer pages or give a query.` };
-  return [...matches.slice(0, end), cut];
-}
-
 const counting = new AsyncLocalStorage<true>();
 const counts = new Set(['pdf.list', 'pdf.open', 'pdf.import']);
 const chatRunOnly = new Set(['pdf.inspect', 'pdf.fill', 'pdf.merge', 'pdf.split', 'pdf.extract']);
@@ -82,8 +69,7 @@ async function apply(definition: PdfCommandDefinition, input: unknown, caller: C
   const { id } = definition;
   if (chatRunOnly.has(id)) requireChatRun(caller, { localUser: id === 'pdf.fill' });
   const run = () => definition.apply(input as never, caller as never);
-  const output = await translated(async () => counts.has(id) ? counting.run(true, run) : run());
-  return id === 'pdf.find_text' && caller.actor !== 'user' ? cutMatches(output as PdfFindMatch[]) : output;
+  return translated(async () => counts.has(id) ? counting.run(true, run) : run());
 }
 
 function hostBinding({ approvalBinding }: PdfCommandDefinition) {
