@@ -4,7 +4,7 @@ import type { Translate } from '../types.ts';
 import { hasUnparsedInput } from '@jini-ai/canvas/settings-form';
 import { useState, type FormEvent } from 'react';
 import { z } from 'zod';
-import { componentName, viewCatalog, viewDraft, type ViewComponent } from '@difm/contracts';
+import { componentName, componentSlots, viewCatalog, viewDraft, type ViewComponent } from '@difm/contracts';
 import { checkViewDraft, draftOf, type PersistedView, type ViewDraft } from '@difm/contracts';
 import { PageParameterFields, pageParameterProblem } from './PageParameterFields.tsx';
 import { resolveNodeDisplay } from '../../core/node-display.ts';
@@ -163,6 +163,14 @@ function fieldProblem(form: HTMLFormElement, source: string, { widgets }: BlockS
   const problem = draft?.spec.nodes.flatMap((node) => {
     const bindings = draft.bindings.filter((binding) => binding.node === node.id);
     const props = node.component === 'Widget' ? node.props : resolveNodeDisplay(node, bindings, {}).props;
+    if (node.component !== 'Widget') {
+      // JSON Schema cannot express the save contract's string transforms.
+      for (const [slot, schema] of Object.entries(componentSlots(node.component))) {
+        if (!Object.hasOwn(props, slot)) continue;
+        const normalized = schema.safeParse(props[slot]);
+        if (normalized.success) props[slot] = normalized.data as ViewDraft['params'][string];
+      }
+    }
     return blockProblems({ component: node.component, props, bindings }, widgets);
   })[0];
   return problem && 'Fix the marked fields before saving.';

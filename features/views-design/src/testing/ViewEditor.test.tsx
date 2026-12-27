@@ -74,6 +74,20 @@ test('page settings edit scalar parameters and preserve structured and legacy va
   assert.deepEqual(editor.revisions, [7]);
 });
 
+test('page settings save parameters when hidden block text is valid after trimming', async (t) => {
+  const paddedTitle = ` ${'A'.repeat(120)} `;
+  const initial = draft('Card', { title: paddedTitle });
+  initial.spec.nodes[0]!.children = ['table'];
+  initial.spec.nodes.push({ id: 'table', component: 'DataTable', props: { columns: [paddedTitle] } });
+  initial.bindings = [{ node: 'table', slot: 'rows', refresh: { mode: 'onOpen' },
+    source: { kind: 'query', command: 'tasks.list', args: {} }, select: ['rows'] }];
+  const view = { ...initial, revision: 7 } as PersistedView;
+  const editor = await mount(t, initial, undefined, { view, settingsOnly: true });
+  await editor.type(editor.field('total'), '42');
+  await editor.save();
+  assert.deepEqual(editor.saved, [{ ...initial, params: { total: 42 } }]);
+});
+
 test('page settings save a Markdown block whose text comes from a literal binding', async (t) => {
   const initial = draft('Markdown', {});
   initial.bindings = [{ node: 'block', slot: 'text', refresh: { mode: 'onOpen' },
