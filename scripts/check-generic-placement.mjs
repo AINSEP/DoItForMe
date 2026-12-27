@@ -38,6 +38,14 @@ function fail(message) {
   process.exitCode = 1;
 }
 
+// Every exception says where the code goes. Only app-only code may stay without an end date.
+const today = new Date().toISOString().slice(0, 10);
+for (const { path, jiniGap, expires } of allowlist) {
+  if (!jiniGap?.trim()) fail(`Empty jiniGap: ${path}. Write 'switch pending: <Jini entry>', 'missing in Jini: <what>' or 'app-only: <why>' in ${allowlistPath}.`);
+  else if (!jiniGap.startsWith('app-only:') && !expires) fail(`Missing expires date: ${path}. Only app-only entries may omit it.`);
+  if (expires && !(expires >= today)) fail(`Expired allowlist entry: ${path} (${expires}). Switch to Jini or ask the owner for a new date.`);
+}
+
 for (const path of [...guardedPaths].sort()) {
   if (!allowedPaths.has(path)) {
     fail(`Unallowlisted path: ${path}. Check @jini-ai capabilities and document any app-local exception with a reason and JINI GAP in ${allowlistPath}.`);

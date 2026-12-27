@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -19,7 +19,7 @@ function fixture(t) {
   const allowlist = paths.map((path) => ({
     path,
     reason: 'pre-12-19, queued for Jini (see audit)',
-    jiniGap: '',
+    jiniGap: 'app-only: fixture',
   }));
   writeFileSync(join(root, 'development/app-local-allowlist.json'), JSON.stringify(allowlist));
   return root;
@@ -34,6 +34,34 @@ function runGuard(root) {
 test('allows the existing folders and RPC file', (t) => {
   const result = runGuard(fixture(t));
   assert.equal(result.status, 0, result.stderr);
+});
+
+function setFirstEntry(root, change) {
+  const file = join(root, 'development/app-local-allowlist.json');
+  const [first, ...rest] = JSON.parse(readFileSync(file, 'utf8'));
+  writeFileSync(file, JSON.stringify([{ ...first, ...change }, ...rest]));
+}
+
+test('rejects an entry with an empty jiniGap', (t) => {
+  const root = fixture(t);
+  setFirstEntry(root, { jiniGap: '' });
+
+  const result = runGuard(root);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /Empty jiniGap: packages\/existing/);
+});
+
+test('rejects a past expiry and a pending entry with none', (t) => {
+  const root = fixture(t);
+  setFirstEntry(root, { jiniGap: 'switch pending: @jini-ai/core', expires: '2000-01-01' });
+  const expired = runGuard(root);
+  assert.equal(expired.status, 1);
+  assert.match(expired.stderr, /Expired allowlist entry: packages\/existing \(2000-01-01\)/);
+
+  setFirstEntry(root, { expires: undefined });
+  const undated = runGuard(root);
+  assert.equal(undated.status, 1);
+  assert.match(undated.stderr, /Missing expires date: packages\/existing/);
 });
 
 test('rejects new top-level folders in both guarded roots', (t) => {
