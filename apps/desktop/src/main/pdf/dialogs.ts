@@ -2,6 +2,7 @@ import { constants } from 'node:fs';
 import { copyFile, mkdtemp, open, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { dialog as electronDialog, BrowserWindow } from 'electron';
+import { maxPdfOpenFiles } from '@difm/contracts';
 import { CommandRefusal } from '@difm/commands';
 import { downloadFailure, type Downloads } from '../downloads.ts';
 import { maxPdfFileBytes } from '@difm/documents';
@@ -44,7 +45,7 @@ export function bindPdfDialogs({ dialog, window, downloads }: {
       if (!parent) return [];
       const { canceled, filePaths } = await dialog.showOpenDialog(parent, { title: 'Open PDFs', properties: ['openFile', 'multiSelections'], filters });
       if (canceled) return [];
-      if (filePaths.length > 10) throw new CommandRefusal('INPUT', 'Open up to 10 PDFs at a time.');
+      if (filePaths.length > maxPdfOpenFiles) throw new CommandRefusal('INPUT', 'Open up to 20 PDFs at a time.');
       const files = [];
       for (const filePath of filePaths) files.push(await readPickedPdf({ filePath }));
       return files;

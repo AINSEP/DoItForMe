@@ -97,7 +97,7 @@ export const pdfEs = {
   "Form field \"{field}\" is read-only.": "El campo «{field}» es de solo lectura.",
   "Unknown form field \"{field}\".": "Campo de formulario desconocido: «{field}».",
   'Choose a PDF file up to 64 MB.': 'Elige un archivo PDF de hasta 64 MB.',
-  'Open up to 10 PDFs at a time.': 'Abre hasta 10 archivos PDF a la vez.',
+  'Open up to 20 PDFs at a time.': 'Abre hasta 20 archivos PDF a la vez.',
   'The selected PDF changed while it was being read.': 'El PDF seleccionado cambió mientras se leía.',
   'Could not save the PDF copy.': 'No se pudo guardar la copia del PDF.',
   '{label} for {signer}, {value3}{value4}': '{label} para {signer}, {value3}{value4}',

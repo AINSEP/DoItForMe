@@ -103,7 +103,7 @@ export const chatEs = {
   'Chat is unavailable.': 'El chat no está disponible.',
   'The chat endpoint is unavailable.': 'El punto de conexión del chat no está disponible.',
   'Enter a message first.': 'Escribe un mensaje primero.',
-  'Messages are limited to 32,000 characters.': 'Los mensajes no pueden superar los 32.000 caracteres.',
+  'Messages are limited to 64,000 characters.': 'Los mensajes no pueden superar los 64.000 caracteres.',
   'Choose an installed agent.': 'Elige un agente instalado.',
   'Review the attached files.': 'Revisa los archivos adjuntos.',
   'This approval expired.': 'Esta aprobación ha caducado.',
