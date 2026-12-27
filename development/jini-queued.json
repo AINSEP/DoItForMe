@@ -42,10 +42,6 @@
       "jini": "@jini-ai/agent-plugins/calendar sqlite-store; app calendar storage still uses its own adapter"
     },
     {
-      "path": "plugins/agent/signal",
-      "jini": "@jini-ai/agent-plugins/signal; 0.7.55 reports the error class of an uncertain send; not yet compared or swapped"
-    },
-    {
       "path": "plugins/agent/email",
       "jini": "JINI GAP: @jini-ai/agent-plugins/email uses a \"uidValidity:uid\" text cursor; the app saves numeric cursors"
     },

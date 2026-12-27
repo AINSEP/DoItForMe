@@ -210,11 +210,6 @@
     "jiniGap": ""
   },
   {
-    "path": "plugins/agent/signal/rpc.mjs",
-    "reason": "pre-12-19, queued for Jini (see audit)",
-    "jiniGap": ""
-  },
-  {
     "path": "plugins/agent/skill-sources",
     "reason": "pre-12-19, queued for Jini (see audit)",
     "jiniGap": ""
