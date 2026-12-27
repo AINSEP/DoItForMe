@@ -115,11 +115,6 @@
     "jiniGap": ""
   },
   {
-    "path": "plugins/agent/discord/rpc.mjs",
-    "reason": "pre-12-19, queued for Jini (see audit)",
-    "jiniGap": ""
-  },
-  {
     "path": "plugins/agent/email",
     "reason": "pre-12-19, queued for Jini (see audit)",
     "jiniGap": ""
