@@ -1,4 +1,4 @@
-import { deepStrictEqual, ok, strictEqual } from 'node:assert';
+import { deepStrictEqual, match, ok, strictEqual } from 'node:assert';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -15,9 +15,10 @@ function workFolder(t: TestContext) {
 }
 
 function recorder() {
-  const seen: unknown[] = [];
+  type QueryResult = Parameters<ReturnType<NativeSqliteObservability['trackDbQuery']>['end']>[0];
+  const seen: QueryResult[] = [];
   const observability: NativeSqliteObservability = { trackDbQuery: () => ({
-    run: <T>(work: () => T) => work(), end: (result: unknown) => { seen.push(result); },
+    run: <T>(work: () => T) => work(), end: (result) => { seen.push(result); },
   }) };
   return { seen, observability };
 }
@@ -40,7 +41,9 @@ test('recorded queries name the operation and table, never values', async (t) =>
     sqliteTransaction({ db, work: () => { insert.run('private words'); } });
     strictEqual(db.isTransaction, false);
     strictEqual(db.prepare('SELECT body FROM notes WHERE body = ?').get('private words')?.['body'], 'private words');
-    deepStrictEqual(seen, [{ operation: 'insert', table: 'notes' }, { operation: 'select', table: 'notes' }]);
+    deepStrictEqual(seen.map(({ operation, table }) => ({ operation, table })),
+      [{ operation: 'insert', table: 'notes' }, { operation: 'select', table: 'notes' }]);
+    for (const { shape } of seen) match(shape ?? '', /^[a-f0-9]{16}$/u);
     ok(!JSON.stringify(seen).includes('private'));
     const copy = path.join(userData, 'copy.db');
     await sqliteClient({ db, file }).backup(copy);
