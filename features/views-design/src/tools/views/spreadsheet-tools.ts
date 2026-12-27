@@ -175,16 +175,21 @@ function deletionInput(id: keyof typeof deletions, data: z.output<(typeof deleti
 
 function formatAliases(jini: Jini) {
   const range = sheetTarget.extend({ range: a1Range.optional() });
+  const style = range.extend({ bold: z.boolean().optional(), italic: z.boolean().optional(), fontSize: z.number().int().min(6).max(72).optional() });
+  const width = sheetTarget.extend({ ...span, pixels: z.number().int().min(20).max(1000) });
   return [
     command({
       id: 'sheet.merge_cells', description: 'Merge a rectangle of worksheet cells, preserving the top-left value.',
-      input: range, example: { revision: 1, range: 'A1:B1' }, output: jsonOutput,
+      input: range, inputSchema: z.toJSONSchema(range),
+      usageNotes: 'Read the current revision with sheet.read_range. Omit the range to use the active selection.',
+      example: { revision: 1, range: 'A1:B1' }, output: jsonOutput,
       risk: 'local-reversible', inverse: recordedInverse,
       apply: (data, caller) => jini.run('sheet.format', { ...data, merge: true }, caller),
     }),
     command({
       id: 'sheet.style', description: 'Set bold, italic or font size on a worksheet range.',
-      input: range.extend({ bold: z.boolean().optional(), italic: z.boolean().optional(), fontSize: z.number().int().min(6).max(72).optional() }),
+      input: style, inputSchema: z.toJSONSchema(style),
+      usageNotes: 'Read the current revision with sheet.read_range and supply at least one font setting.',
       example: { revision: 1, range: 'A1', bold: true }, output: jsonOutput,
       risk: 'local-reversible', inverse: recordedInverse,
       apply: ({ bold, italic, fontSize, ...data }, caller) => jini.run('sheet.format', {
@@ -193,7 +198,8 @@ function formatAliases(jini: Jini) {
     }),
     command({
       id: 'sheet.set_column_width', description: 'Resize consecutive worksheet columns. Start is one-based and count is the number of columns.',
-      input: sheetTarget.extend({ ...span, pixels: z.number().int().min(20).max(1000) }),
+      input: width, inputSchema: z.toJSONSchema(width),
+      usageNotes: 'Read the current revision with sheet.read_range. Column A is 1 and width must be 20–1,000 pixels.',
       example: { revision: 1, start: 1, count: 5, pixels: 140 }, output: jsonOutput,
       risk: 'local-reversible', inverse: recordedInverse,
       apply: ({ start, count, pixels, ...data }, caller) => jini.run('sheet.format', {
