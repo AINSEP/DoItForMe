@@ -110,7 +110,7 @@ const blocked = [
   ['com.apple.ActivityMonitor', 'Monitor'], ['com.apple.ScriptEditor2', 'Editor'], ['com.trycua.cua-driver', 'Helper'],
   ['ai.difm.desktop', 'Do It For Me'], ['C:\\Apps\\do_it-for.me.exe', 'Host'], ['C:\\Windows\\explorer.exe', 'Files'],
   ['com.apple.finder', 'Finder'], ['com.example.a', '1 Password manager'], ['com.example.b', 'Sign in'], ['com.example.c', 'Checkout'],
-  ['com.example.d', 'Pay bills'], ['com.example.e', 'Trash'],
+  ['com.example.d', 'Pay bills'],
 ].map(([identity, name], index) => ({ id: 'blocked-' + index, identity: identity!, name: name! }));
 
 test('blocked apps are never offered, listed to chat or granted', async (context) => {
@@ -118,6 +118,18 @@ test('blocked apps are never offered, listed to chat or granted', async (context
   assert.deepEqual(await h.owner({ type: 'apps' }), [{ id: 'editor', name: 'Writer' }]);
   assert.deepEqual(await h.run('available_apps'), [{ id: 'editor', name: 'Writer' }]);
   for (const app of blocked) await assert.rejects(h.owner({ type: 'start', apps: [app.id] }), /Refresh the app list/u, app.identity);
+});
+
+// An app that only names deleting is an ordinary app: Jini refuses the deleting clicks inside it.
+test('the Trash app is offered and can be granted', async (context) => {
+  const trash = { id: 'trash', name: 'Trash', identity: 'com.example.e' };
+  const h = await host(context, { apps: [editor, trash] });
+  const offered = [{ id: 'editor', name: 'Writer' }, { id: 'trash', name: 'Trash' }];
+  assert.deepEqual(await h.owner({ type: 'apps' }), offered);
+  assert.deepEqual(await h.run('available_apps'), offered);
+  await h.owner({ type: 'start', apps: ['trash'] });
+  assert.equal(await h.active(), true);
+  assert.deepEqual(h.permitted, ['Trash']);
 });
 
 test('an app that turns into a blocked one before control starts is refused', async (context) => {
@@ -153,7 +165,6 @@ test('a grant covers only the chosen app, and agent calls on it pass through Act
 const protectedScreens: [string, (state: ReturnType<typeof fakeDesktop>['state']) => void][] = [
   ['title', (state) => { state.title = 'Sign in to continue'; }],
   ['label', (state) => { state.elements = [field, { ...row, label: 'Send' }]; }],
-  ['description', (state) => { state.elements = [field, { ...row, description: 'delete forever' }]; }],
   ['Sign in button', (state) => { state.elements = [{ ...openButton, label: 'Sign in' }]; }],
   ['Log in button description', (state) => { state.elements = [{ ...openButton, description: 'Ｌｏｇ in' }]; }],
   ['password field', (state) => { state.elements = [field, { ...row, protected: true }]; }],
@@ -167,6 +178,23 @@ for (const [name, show] of protectedScreens) {
     await assert.rejects(h.run('snapshot', target), /protected screen.*Computer control has stopped/u);
     assert.equal(await h.active(), false);
     assert.deepEqual(await h.audit(), [['snapshot', 'Writer', 'handoff', false]]);
+  });
+}
+
+const deleteRow: Element = { ...row, description: 'delete forever' };
+const refusedButtons: Element[] = [
+  ...['Delete', 'Erase', 'Trash', 'Empty', 'Pay', 'Send'].map((label) => ({ ...openButton, label })),
+  { ...openButton, description: 'delete forever' },
+];
+for (const button of refusedButtons) {
+  test(`a window with a delete element stays under control, but its ${button.description ?? button.label} button is not clicked`, async (context) => {
+    const h = await host(context);
+    h.state.elements = [field, deleteRow, button];
+    await h.start();
+    await h.run('snapshot', target);
+    assert.equal(await h.active(), true);
+    await assert.rejects(h.run('click', { ...target, element: 'open' }), /could not establish that this control is safe/u);
+    assert.deepEqual(h.state.sent, []);
   });
 }
 

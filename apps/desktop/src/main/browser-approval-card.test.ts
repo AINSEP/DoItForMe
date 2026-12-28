@@ -39,6 +39,18 @@ test('a tool card keeps a script under Details and adds no list of argument name
   assert.doesNotMatch(open, /querySelectorAll|^script$|View raw/mu);
   assert.doesNotMatch(open, /Not shown above/u);
   assert.match(await page.locator('body').textContent() ?? '', /querySelectorAll/u, 'the script stays available under Details');
+  // Opening Details shows every argument of the call, including those with no open row.
+  await page.locator('.mcpui-technical-details > summary').click();
+  const disclosed = page.locator('.mcpui-technical-details .mcpui-detail-group > .mcpui-detail-row');
+  assert.deepEqual((await disclosed.allInnerTexts()).map((row) => row.replace(/\s+/gu, ' ').trim()),
+    ['Script ' + script.replace(/\s+/gu, ' '), 'Tab ID 7', 'Timeout ms 30000', 'Coordinate 10, 20']);
+  for (const row of await disclosed.locator('dd').all()) {
+    await row.scrollIntoViewIfNeeded();
+    assert.ok(await row.evaluate((value) => {
+      const box = value.getBoundingClientRect();
+      return value.contains(document.elementFromPoint(box.x + 2, box.y + box.height / 2));
+    }), 'each argument can be scrolled into view');
+  }
   cards.answer(approvalAnswer.parse({ conversationId: turn.threadId, answer: { [SURFACE_EXCHANGE_ID_PARAM]: id, decision: 'cancel' } }));
   assert.equal((await result).approved, false);
 });
