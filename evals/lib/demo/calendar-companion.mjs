@@ -88,7 +88,7 @@ async function compareCalendar({ session: { app, clock, dataDir }, r, engine, co
   await seedDemo({ c: r.c, ...app, dataDir, clock });
   await confirmBrowserIsolation({ page: app.page });
   const q = (sql) => query({ dataDir, sql });
-  const before = q('SELECT * FROM difm_calendar_events ORDER BY id');
+  const before = q('SELECT * FROM agent_plugin_calendar_events ORDER BY id');
   const tasks = q('SELECT * FROM tasks ORDER BY id');
   assert.equal(before.length, 3, 'the disabled profile still has the same seeded local rows');
   const checkDisabled = disabledChecks(app);
@@ -113,7 +113,7 @@ async function compareCalendar({ session: { app, clock, dataDir }, r, engine, co
       page: app.page, dataDir, routes, approvals, shots, since, turnSince, url: app.page.url(), log }),
   });
   assert.ok(!drive.timedOut && drive.turnTimes.length === r.c.turns.length && drive.checkpoints.every(({ pass }) => pass));
-  assert.deepEqual(q('SELECT * FROM difm_calendar_events ORDER BY id'), before);
+  assert.deepEqual(q('SELECT * FROM agent_plugin_calendar_events ORDER BY id'), before);
   assert.deepEqual(q('SELECT * FROM tasks ORDER BY id'), tasks);
   const writes = query({ dataDir, sql: `SELECT command FROM command_operations WHERE actor='agent' AND at>=? AND
     command IN ('calendar.create','calendar.update','calendar.delete','task.create','task.update','task.delete','integration.call')`, params: [since] });

@@ -43,8 +43,16 @@ function pluginPorts({ ports, commands, integrations, schedules }: Host) {
   };
 }
 
+function serve({ ports, assertSender }: Host, handle: (action: z.infer<typeof request>['action'], input: unknown) => unknown) {
+  ports.ipcMain.handle(calendarChannel, (event, raw: unknown) => {
+    assertSender({ event });
+    const { action, input } = request.parse(raw);
+    return handle(action, input);
+  });
+}
+
 export async function bindCalendar(host: Host): Promise<{ binding?: CalendarBinding; routing?: CalendarTurnRouting }> {
-  const { ports, commands, assertSender } = host;
+  const { ports, commands } = host;
   const entry = path.join(ports.bundledDir, 'difm-calendar', 'index.mjs');
   if (!existsSync(entry)) return {};
   const input = pluginPorts(host);
@@ -55,14 +63,13 @@ export async function bindCalendar(host: Host): Promise<{ binding?: CalendarBind
     };
     routing = plugin.calendarTurnRouting;
     const calendar = await plugin.mountCalendar(input);
-    ports.ipcMain.handle(calendarChannel, (event, raw: unknown) => {
-      assertSender({ event });
-      const { action, input } = request.parse(raw);
-      return commands.registry.invoke('calendar.' + action, input ?? {}, userCall());
-    });
+    serve(host, (action, input) => commands.registry.invoke('calendar.' + action, input ?? {}, userCall()));
     return { binding: calendar, routing };
   } catch (error) {
     input.report({ operation: 'calendar.load_plugin', error });
-    return { routing };
+    if (!(error instanceof Error) || error.name !== 'CalendarCarryError') return { routing };
+    // The page and the assistant both learn why the Calendar stayed closed.
+    serve(host, () => { throw error; });
+    return { routing: { turn: () => error.message, move: error.message } };
   }
 }

@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import { allocateRecordSlug, type DeckDraft, type DeckSummary, type DeckTarget } from '@difm/contracts';
-import { createDeckStore, type DeckPersistence, type DeckStore } from '../../core/deck-store.js';
-import { sanitizeSlide, sanitizeStyle } from './static-html.js';
+import { allocateRecordSlug, maxDeckSlides, type DeckDraft, type DeckSummary, type DeckTarget } from '@difm/contracts';
+import { createDeckStore, type DeckPersistence, type DeckStore } from '@jini-ai/office/slides';
+import { sanitizeSlide, sanitizeStyle } from '@jini-ai/office/slides/html';
 
 export function sqliteDeckPersistence(db: DatabaseSync): DeckPersistence {
   db.exec(`CREATE TABLE IF NOT EXISTS office_slide_decks (
@@ -45,5 +45,6 @@ export function sqliteDeckPersistence(db: DatabaseSync): DeckPersistence {
 }
 
 export function openSlideDecks({ db, changed }: { db: DatabaseSync; changed: () => void }): DeckStore {
-  return createDeckStore({ storage: sqliteDeckPersistence(db), changed, newId: randomUUID, sanitizer: { sanitizeSlide, sanitizeStyle } });
+  return createDeckStore({ storage: sqliteDeckPersistence(db), changed, newId: randomUUID, maxSlides: maxDeckSlides,
+    sanitizer: { sanitizeSlide, sanitizeStyle } });
 }

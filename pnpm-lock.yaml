@@ -1444,6 +1444,9 @@ importers:
       '@jini-ai/observability':
         specifier: 0.7.60
         version: 0.7.60(kysely@0.29.9)(react@19.3.1)
+      '@jini-ai/office':
+        specifier: 0.7.60
+        version: 0.7.60(94ac00bab496c41d0c9fe5844e6fb96c)
       '@jini-ai/protocol':
         specifier: 0.7.60
         version: 0.7.60
@@ -1453,6 +1456,10 @@ importers:
       zod:
         specifier: 4.6.7
         version: 4.6.7
+    devDependencies:
+      parse5:
+        specifier: 8.0.1
+        version: 8.0.1
 
   packages/mcp-oauth:
     dependencies:
@@ -1668,6 +1675,9 @@ importers:
       '@fullcalendar/timegrid':
         specifier: 6.1.22
         version: 6.1.22(@fullcalendar/core@6.1.22)
+      '@jini-ai/agent-plugins':
+        specifier: 0.7.60
+        version: 0.7.60(@jini-ai/core@0.7.60)(imapflow@1.7.8)(mailparser@3.15.2)(nodemailer@10.6.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@jini-ai/db':
         specifier: 0.7.60
         version: 0.7.60(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
