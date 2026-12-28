@@ -8,7 +8,8 @@ type CardContext = FederatedConfirmationContext & { input: unknown; signal: Abor
 
 const toolCard = (spec: FederatedConfirmationSpec, { input, signal }: CardContext): ApprovalProposal => ({
   descriptor: { id: spec.toolId, metadata: { title: spec.title, summary: spec.description, actionVerb: spec.confirmLabel } },
-  input, details: spec.details, danger: spec.danger, batchable: false, signal,
+  // Jini's rows list every argument of the call, so the card has no argument names left to add underneath.
+  input, details: spec.details, detailsAreComplete: true, danger: spec.danger, batchable: false, signal,
 });
 
 function deleteCard(proposal: DeleteApprovalProposal, signal: AbortSignal): ApprovalProposal {
