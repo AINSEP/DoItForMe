@@ -11,7 +11,7 @@ import { featureAssets, projectsStep, type ProjectsOptions } from '../../scripts
 const tsrs = path.join(path.dirname(createRequire(import.meta.url).resolve('tsrs/package.json')), 'bin/tsrs');
 const compilerOptions = { composite: true, declaration: true, rootDir: 'src', outDir: 'dist', types: [], module: 'NodeNext' };
 
-// A real two-project solution, because the behaviour under test is what `tsc -b` itself overlooks.
+// A real two-project solution, because the behaviour under test is what `tsrs -b` itself overlooks.
 function fixture(t: TestContext) {
   const root = realpathSync(mkdtempSync(path.join(tmpdir(), 'difm-dev-projects-')));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -86,7 +86,7 @@ test('an interrupted compile trusts none of its half-written output', async (t) 
     writeFileSync(at('base/dist/value.js'), 'export const val');
     throw new Error('killed');
   } }), /killed/u);
-  // Reverting the source would otherwise look current to `tsc -b`.
+  // Reverting the source would otherwise look current to `tsrs -b`.
   writeFileSync(at('base/src/value.ts'), 'export const value = 1;\n');
   assert.deepEqual(await build(options), ['projects']);
   assert.match(readFileSync(at('base/dist/value.js'), 'utf8'), /value = 1/u);

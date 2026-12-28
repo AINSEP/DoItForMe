@@ -1,4 +1,4 @@
-// The one way this repository type checks without emitting. tsc still builds JavaScript and declarations.
+// The one way this repository type checks without emitting. Builds call the tsrs bin directly.
 // Usage, from the folder that holds the configs: node <root>/scripts/tsrs.mjs <tsconfig>...
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';

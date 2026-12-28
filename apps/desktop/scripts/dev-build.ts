@@ -38,7 +38,7 @@ async function run(args: string[], cwd = app) {
   if (code !== 0) throw new Error(`${args.join(' ')} exited with ${code}.`);
 }
 
-const packageNames = ['pdf', 'mcp-oauth', 'memory', 'sheets', 'scheduler', 'notifications'];
+const packageNames = ['pdf', 'mcp-oauth', 'memory', 'sheets', 'scheduler'];
 const solutionFile = resolve('tsconfig.workspaces.json');
 const solution = ts.readConfigFile(solutionFile, ts.sys.readFile);
 if (solution.error) throw new Error(ts.flattenDiagnosticMessageText(solution.error.messageText, '\n'));
