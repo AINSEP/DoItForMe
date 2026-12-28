@@ -1,4 +1,6 @@
+import { IconButton as ToolButton, ToolRow, type ToolItem } from '@jini-ai/office/editor-toolbar';
 import type { DocumentsUi } from '../ports.js';
+import '@jini-ai/office/editor-toolbar.css';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEventHandler, type ReactNode } from 'react';
 import type { PdfResult, PdfSigningRect, PdfViewDocument, PdfViewerPort } from '@difm/pdf';
 import type { PdfBridge, PdfFindMatch } from '@difm/contracts';
@@ -128,7 +130,7 @@ function FindHighlights({ items }: { items: PdfFindMatch[] }) {
   </div>;
 }
 
-export type PdfViewerNavigation = { revision?: number; overlay?: (page: number) => ReactNode; signingTools?: ReactNode; signingFocus?: PdfSigningRect };
+export type PdfViewerNavigation = { revision?: number; overlay?: (page: number) => ReactNode; signingTools?: ReactNode; signingNotice?: ReactNode; signingFocus?: PdfSigningRect };
 
 type PdfPagesProps = PdfViewerNavigation & { doc: Document; searchable: boolean; bridge: PdfBridge; id: string; view: PdfView;
   pageSizes?: readonly { width: number; height: number }[]; formFocus?: PdfSigningRect; interactiveForms?: boolean; formOverlay?: (page: number) => ReactNode;
@@ -137,32 +139,32 @@ type PdfPagesProps = PdfViewerNavigation & { doc: Document; searchable: boolean;
 function PdfToolbar({ ui, page, pageCount, view, searchable, findButton, signingTools }: {
   page: number; pageCount: number; view: PdfView; searchable: boolean; findButton: React.RefObject<HTMLButtonElement | null>; signingTools?: ReactNode;
 } & { ui: DocumentsUi }) {
-  const { useFormats, IconButton } = ui;
+  const { useFormats, Glyph } = ui;
   const { t, number } = useFormats();
   const { zoom, findOpen } = view.state;
   const setPage = (next: number) => view.change({ page: next });
-  return <div className="difm-pdf-toolbar" role="group" aria-label={t('PDF viewer tools')}>
-      <div className="difm-pdf-controls" role="group" aria-label={t('Page navigation')}>
-        <IconButton icon="arrow-left-s-line" label={t('Previous page')} disabled={page <= 1} onClick={() => setPage(page - 1)} />
-        <span className="difm-pdf-page-number" aria-live="polite">{number(page)} / {number(pageCount)}</span>
-        <IconButton icon="arrow-right-s-line" label={t('Next page')} disabled={page >= pageCount} onClick={() => setPage(page + 1)} />
-      </div>
-      <div className="difm-pdf-controls">
-        <IconButton icon="zoom-out-line" label={t('Zoom out')} disabled={zoom <= 50} onClick={() => view.change({ zoom: Math.max(50, zoom - 25) })} />
-        <IconButton icon="fullscreen-line" label={t('Fit to width')} disabled={zoom === 100} onClick={() => view.change({ zoom: 100 })} />
-        <IconButton icon="zoom-in-line" label={t('Zoom in')} disabled={zoom >= 250} onClick={() => view.change({ zoom: Math.min(250, zoom + 25) })} />
-        {zoom !== 100 && <span className="difm-pdf-zoom" aria-live="polite">{number(zoom)}%</span>}
-      </div>
-      <div className="difm-pdf-controls" role="group" aria-label={t('Arrange pages')}>
-        <IconButton icon="clockwise-line" label={t('Rotate this page clockwise (saves a copy)')} onClick={() => view.rotate(page)} />
-        <IconButton icon="arrow-left-double-line" label={t('Move this page earlier (saves a copy)')} disabled={page <= 1} onClick={() => view.move({ count: pageCount, page, delta: -1 })} />
-        <IconButton icon="arrow-right-double-line" label={t('Move this page later (saves a copy)')} disabled={page >= pageCount} onClick={() => view.move({ count: pageCount, page, delta: 1 })} />
-      </div>
-      <IconButton ref={findButton} icon="search-line" label={t(searchable ? 'Find text in PDF' : 'No searchable text layer was found.')}
-        disabled={!searchable} aria-expanded={searchable && findOpen} aria-controls={searchable && findOpen ? 'pdf-find' : undefined}
-        onClick={() => view.change({ findOpen: !findOpen })} />
-      {signingTools}
-    </div>;
+  const tool = ({ key, icon, label, ...props }: Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'children'> & {
+    key: string; icon: string; label: string; ref?: React.Ref<HTMLButtonElement>;
+  }) => ({ key, node: <ToolButton {...props} label={label}><Glyph name={icon} size={17} /></ToolButton> });
+  const items: ToolItem[] = [
+    tool({ key: 'previous', icon: 'arrow-left-s-line', label: t('Previous page'), disabled: page <= 1, onClick: () => setPage(page - 1) }),
+    { key: 'page', node: <span className="difm-pdf-page-number" aria-live="polite">{number(page)} / {number(pageCount)}</span> },
+    tool({ key: 'next', icon: 'arrow-right-s-line', label: t('Next page'), disabled: page >= pageCount, onClick: () => setPage(page + 1) }),
+    { key: 'zoom-group', separator: true },
+    tool({ key: 'zoom-out', icon: 'zoom-out-line', label: t('Zoom out'), disabled: zoom <= 50, onClick: () => view.change({ zoom: Math.max(50, zoom - 25) }) }),
+    tool({ key: 'fit', icon: 'fullscreen-line', label: t('Fit to width'), disabled: zoom === 100, onClick: () => view.change({ zoom: 100 }) }),
+    tool({ key: 'zoom-in', icon: 'zoom-in-line', label: t('Zoom in'), disabled: zoom >= 250, onClick: () => view.change({ zoom: Math.min(250, zoom + 25) }) }),
+    ...(zoom !== 100 ? [{ key: 'zoom', node: <span className="difm-pdf-zoom" aria-live="polite">{number(zoom)}%</span> }] : []),
+    { key: 'arrange-group', separator: true },
+    tool({ key: 'rotate', icon: 'clockwise-line', label: t('Rotate this page clockwise (saves a copy)'), onClick: () => view.rotate(page) }),
+    tool({ key: 'earlier', icon: 'arrow-left-double-line', label: t('Move this page earlier (saves a copy)'), disabled: page <= 1, onClick: () => view.move({ count: pageCount, page, delta: -1 }) }),
+    tool({ key: 'later', icon: 'arrow-right-double-line', label: t('Move this page later (saves a copy)'), disabled: page >= pageCount, onClick: () => view.move({ count: pageCount, page, delta: 1 }) }),
+  ];
+  // Find stays in view at any width: closing its bar returns focus to this button.
+  const find = tool({ key: 'find', ref: findButton, icon: 'search-line', label: t(searchable ? 'Find text in PDF' : 'No searchable text layer was found.'),
+    disabled: !searchable, 'aria-expanded': searchable && findOpen, 'aria-controls': searchable && findOpen ? 'pdf-find' : undefined,
+    onClick: () => view.change({ findOpen: !findOpen }) });
+  return <ToolRow items={items} label={t('PDF viewer tools')} moreLabel={t('More tools')} trailing={<>{find.node}{signingTools}</>} />;
 }
 
 function positionPage(element: HTMLDivElement, target: HTMLDivElement, focus?: PdfSigningRect) {
@@ -293,7 +295,7 @@ function PdfPageStage({ ui, doc, overlay, pageSizes, formOverlay, interactiveFor
 
 type PdfPageHooks = { useFindHook?: typeof useFind; useContinuousPagesHook?: typeof useContinuousPages };
 
-function PdfPages({ ui, useFindHook = useFind, useContinuousPagesHook = useContinuousPages, doc, view, searchable, overlay, bridge, id, revision, signingTools,
+function PdfPages({ ui, useFindHook = useFind, useContinuousPagesHook = useContinuousPages, doc, view, searchable, overlay, bridge, id, revision, signingTools, signingNotice,
   pageSizes, signingFocus, formFocus, interactiveForms = false, formOverlay }: PdfPagesProps & { ui: DocumentsUi } & PdfPageHooks) {
   const { pageEntity, pageTab } = ui;
   const { zoom } = view.state;
@@ -313,6 +315,7 @@ function PdfPages({ ui, useFindHook = useFind, useContinuousPagesHook = useConti
   return <div className="difm-pdf-viewer" {...pageEntity({ kind: 'pdf', id, page, revision: revision ?? null, reference: 'PDF:' + id }, true)}
     {...pageTab(view.state.panel)} onKeyDown={find.dismissFromViewer ? onFindKeyDown : undefined}>
     <PdfToolbar ui={ui} page={page} pageCount={doc.pageCount} view={view} searchable={searchable} findButton={findButton} signingTools={signingTools} />
+    {signingNotice}
     {find.visible && <PdfSearch ui={ui} search={search} onKeyDown={onFindKeyDown} />}
     <PdfPageStage {...{ ui, doc, overlay, pageSizes, formOverlay, interactiveForms, continuous, zoom }}
       matches={find.matches} />

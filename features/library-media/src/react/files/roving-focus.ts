@@ -15,7 +15,7 @@ export function useRovingFocus({ scroll, visible, count, across, scrollTo }: {
   scroll: RefObject<HTMLDivElement | null>; visible: unknown; count: number; across: number; scrollTo: (index: number) => void;
 }) {
   const focus = useRef<number | undefined>(undefined);
-  const find = (index: number) => scroll.current?.querySelector<HTMLElement>(`[data-row-index="${index}"] [data-virtual-focus]`);
+  const find = (index: number) => scroll.current?.querySelector<HTMLElement>(`[data-row-index="${index}"] :is([data-virtual-focus], .jini-file-tile)`);
   useLayoutEffect(() => {
     const index = focus.current;
     if (index === undefined) return;

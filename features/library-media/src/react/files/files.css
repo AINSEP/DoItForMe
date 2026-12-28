@@ -193,7 +193,9 @@
   position: relative; display: flex; flex-direction: column; gap: var(--space-1); height: 100%; box-sizing: border-box; padding: var(--space-1);
   border-radius: var(--r-sm); color: var(--fg); font-size: var(--text-sm);
 }
-.difm-folders-tile:is(:hover, :focus-within) { background: var(--hover-bg); }
+.difm-folders-tile:not([data-folder]):is(:hover, :focus-within) { background: var(--hover-bg); }
+/* A folder is Jini's tile; it only fills the grid cell. */
+.difm-folders-tile > .jini-file-tile { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); }
 .difm-folders-tile[data-revealed='true'] { background: var(--selected-bg); }
 .difm-folders-tile-art { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); flex: 1; min-height: 0; width: 100%; padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; }
 .difm-folders-tile-picture {

@@ -6,7 +6,7 @@ type Reviewed =
   | 'approvalCardsByMessageId' | 'assistantTransportOptions' | 'assistantTransportPorts' | 'attachmentAccept' | 'attachmentDescription'
   | 'byokRuntime' | 'className' | 'composerHandle' | 'composerHistoryCap' | 'composerHistoryScope'
   | 'composerHistoryStorage' | 'composerSlots' | 'conversationId' | 'conversationLoading' | 'daemonOnline'
-  | 'deliverMidRunMessage' | 'deliverTypedAnswer' | 'disabled' | 'emptyState' | 'executionMode'
+  | 'deliverMidRunMessage' | 'deliverTypedAnswer' | 'disabled' | 'draftStorage' | 'emptyState' | 'executionMode'
   | 'footer' | 'header' | 'hydrateInitialMessages' | 'initialDraft' | 'initialMessages'
   | 'initialSelection' | 'initialWorkingDirectory' | 'isDevMode' | 'leadingAccessory' | 'messageNotices'
   | 'nativeToolPolicy' | 'omittedControls' | 'onActivityChange' | 'onByokModelChange' | 'onByokReasoningChange'

@@ -63,6 +63,15 @@ function commandCard(proposal: Approval, signal: AbortSignal, info: ReturnType<D
   };
 }
 
+/** A card asked for outside the registry, in the shape the queue draws. */
+function queuedCard({ descriptor, input, details = [], danger, refused }: ApprovalProposal): Approval {
+  const { title = descriptor.id, summary = '', actionVerb = 'Approve' } = descriptor.metadata ?? {};
+  return { id: randomUUID(), command: descriptor.id, description: summary, payload: input ?? {}, refused,
+    risk: danger ? 'destructive' : 'external',
+    preview: { title, detail: '', confirmLabel: actionVerb,
+      rows: details.map(({ label, value, translateValue }) => ({ label, value: String(value), translateValue })) } };
+}
+
 function relayApproval(relay: ApprovalRelay | undefined, proposal: Approval, caller: CommandCaller, info: ReturnType<DesktopRegistry['describe']>) {
   const { signal, turn: daemonRunId } = caller;
   if (!signal || caller.actor !== 'agent') return;
@@ -129,6 +138,8 @@ function approvalQueue(changed: () => void) {
   });
   return {
     queue,
+    queueCard: (card: ApprovalProposal, daemonRunId = '') => queue(queuedCard(card),
+      { actor: 'agent', origin: 'ai-run', scope: 'desktop', turn: daemonRunId, signal: card.signal }),
     list: () => [...pending.values()].map(({ proposal: { chooseBrowserAccess: _chooseBrowserAccess, refused: _refused, ...proposal } }) => redactData(proposal)),
     forRun: (turn: string) => [...pending.values()].filter((entry) => entry.turn === turn)
       .map(({ proposal }) => ({ id: proposal.id, command: redactSecrets({ input: proposal.command }) })),
@@ -209,6 +220,7 @@ export function createDesktopCommands({ db, changed, approve, navigationTarget, 
     confirm: ({ title, message, detail, signal, daemonRunId, refused }: ApprovalRelayRequest) =>
       approvals.queue({ id: randomUUID(), command: title, description: message, payload: {}, refused,
         preview: { title, detail, confirmLabel: 'Confirm this request' } }, { actor: 'agent', origin: 'ai-run', scope: 'desktop', turn: daemonRunId ?? '', signal }),
+    confirmCard: approvals.queueCard,
     navigate: ({ page }: { page: string }) => navigation.send({ id: randomUUID(), page: canonicalPage(page) }, true),
     stepHistory: (direction: PageHistoryDirection, fallbackPage?: string) => navigation.send({ id: randomUUID(), direction, fallbackPage }, true),
     reloadPage: () => navigation.send({ id: randomUUID(), reload: true }, true),
@@ -217,8 +229,7 @@ export function createDesktopCommands({ db, changed, approve, navigationTarget, 
       return action;
     },
     state: (): CommandUiState => ({ approvals: approvals.list(), navigation: navigation.read() ?? null, assistant: assistant.read(), download: readDownload?.() }),
-    answer: approvals.answer,
-    close: approvals.close,
+    answer: approvals.answer, close: approvals.close,
   };
 }
 
