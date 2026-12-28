@@ -249,6 +249,10 @@ function InitialRecipeTag({ initial, ui, titles }: { initial?: DesktopScheduleIn
   return initial?.recipe ? <RecipeTag t={t} title={savedRecipeTitle(initial.recipe, titles)} /> : null;
 }
 
+function SaveError({ error }: { error: string }) {
+  return error ? <p role="alert">{error}</p> : null;
+}
+
 export function ScheduleEditor({ ui, initial, context, busy, error, onSave, onClose, approvals }: {
   initial?: DesktopScheduleInput; context: ScheduleContext; busy: boolean; error: string;
   onSave: (input: DesktopScheduleInput) => void; onClose: () => void;
@@ -292,8 +296,8 @@ export function ScheduleEditor({ ui, initial, context, busy, error, onSave, onCl
           <LimitsAndOptions ui={ui} initial={initial} />
         </Disclosure>
       </fieldset>
-      {error && <p role="alert">{error}</p>}
+      <SaveError error={error} />
     </DialogForm>
-    {approvals}
+    {approvals && <div className="difm-dialog-body">{approvals}</div>}
   </WorkspaceDialog>;
 }

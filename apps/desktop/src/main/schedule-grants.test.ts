@@ -7,6 +7,7 @@ import { createDesktopSchedules } from '@difm/tasks/adapters';
 import { bindExternalConfirmation } from '@difm/extensions/adapters';
 import { bindMessageTools } from '@difm/messaging-notify/tools';
 import { allowedBySchedule } from './schedule-approval-relay.ts';
+import { migrateAppStorage } from './app-storage-migrations.ts';
 
 type Ports = Parameters<typeof createDesktopSchedules>[0];
 type Approve = (subject: ApprovalSubject) => boolean;
@@ -39,9 +40,10 @@ function messaging() {
   return { channel, sent, cards, send };
 }
 
-function fixture(context: { after: (close: () => unknown) => void }) {
+async function fixture(context: { after: (close: () => unknown) => void }) {
   const db = new DatabaseSync(':memory:');
   migrateScheduler({ db });
+  await migrateAppStorage({ db, file: ':memory:' });
   const chat = messaging();
   let work: (approve: Approve) => Promise<void> = async () => {};
   const schedules = createDesktopSchedules({
@@ -83,7 +85,7 @@ function fixture(context: { after: (close: () => unknown) => void }) {
 }
 
 test('a scheduled run uses the grant up to its cap, writes the use to history and takes changed content', async (context) => {
-  const { sends, allow, chat, schedules, id } = fixture(context);
+  const { sends, allow, chat, schedules, id } = await fixture(context);
   assert.equal(await sends(['Monday']), 1);
   const view = allow(2);
   assert.equal(view.grants.length, 1);
@@ -95,7 +97,7 @@ test('a scheduled run uses the grant up to its cap, writes the use to history an
 });
 
 test('a changed target or tool revision, or a run started by hand, asks again', async (context) => {
-  const { sends, allow, chat } = fixture(context);
+  const { sends, allow, chat } = await fixture(context);
   await sends(['Monday']);
   allow();
   assert.equal(await sends(['Monday'], 'manual'), 1);
@@ -109,7 +111,7 @@ test('a changed target or tool revision, or a run started by hand, asks again', 
 });
 
 test('an interactive chat never uses a grant', async (context) => {
-  const { sends, allow, chat, run } = fixture(context);
+  const { sends, allow, chat, run } = await fixture(context);
   await sends(['Monday']);
   allow();
   await run('scheduled', async (approve) => { await chat.send({ scheduleApproval: approve }, 'Monday'); });
@@ -118,7 +120,7 @@ test('an interactive chat never uses a grant', async (context) => {
 });
 
 test('with the content setting off, changed content asks again until the person allows it', async (context) => {
-  const { sends, allow, schedules, id } = fixture(context);
+  const { sends, allow, schedules, id } = await fixture(context);
   await sends(['Monday']);
   assert.equal(allow().allowContentChanges, true);
   schedules.approvals.setContentChanges({ id, allow: false });
@@ -129,7 +131,7 @@ test('with the content setting off, changed content asks again until the person 
 });
 
 test('a payment always asks and cannot be allowed', async (context) => {
-  const { run, schedules, id } = fixture(context);
+  const { run, schedules, id } = await fixture(context);
   const payment: ApprovalSubject = { toolId: 'integration.call', target: { tool: 'buy' }, revision: '1', title: 'Buy', rows: [], spends: true };
   await run('scheduled', async (approve) => { assert.equal(approve(payment), false); });
   const [request] = schedules.approvals.list(id).requests;
@@ -138,7 +140,7 @@ test('a payment always asks and cannot be allowed', async (context) => {
 });
 
 test('removing a grant stops it during a run, and a new job or delivery target ends it', async (context) => {
-  const { sends, allow, schedules, id, run, chat } = fixture(context);
+  const { sends, allow, schedules, id, run, chat } = await fixture(context);
   await sends(['Monday']);
   const [grant] = allow(5).grants;
   await run('scheduled', async (approve) => {

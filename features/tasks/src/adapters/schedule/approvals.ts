@@ -8,7 +8,7 @@ import { createRoutineActionGate, type RoutineApprovedAction } from '@jini-ai/da
 
 /**
  * Stores what a person allowed for each schedule. Jini's routine action gate does all the matching:
- * tool, target, revision, content and the number of calls in a run.
+ * tool, target, revision, content and the number of calls in a run. The app's storage migrations make the tables.
  */
 type Ports = { db: DatabaseSync; now: () => number; changed: () => void; find: (id: string) => DesktopScheduleInput | undefined };
 type Stored = { id: string; identity: string; tool_id: string; title: string; rows: string; spends: number;
@@ -24,16 +24,6 @@ const digest = (value: unknown) => createHash('sha256')
 export const grantBasis = ({ job, delivery }: Pick<DesktopScheduleInput, 'job' | 'delivery'>) => digest({ job, delivery });
 
 const shownRows = (rows: ApprovalRow[]) => JSON.stringify(rows.map(({ label, value }) => ({ label, value: redactSecrets({ input: value }) })));
-
-function initializeApprovalStorage(db: DatabaseSync) {
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS scheduler_approvals (
-      id TEXT PRIMARY KEY, schedule_id TEXT NOT NULL, identity TEXT NOT NULL, tool_id TEXT NOT NULL, title TEXT NOT NULL,
-      rows TEXT NOT NULL, spends INTEGER NOT NULL, asked_at INTEGER NOT NULL, asked_input TEXT NOT NULL,
-      approved_input TEXT, approved_rows TEXT, max_calls INTEGER, UNIQUE (schedule_id, identity)
-    ) STRICT;
-    CREATE TABLE IF NOT EXISTS scheduler_approval_settings (schedule_id TEXT PRIMARY KEY, allow_content_changes INTEGER NOT NULL) STRICT;`);
-}
 
 function approvalQueries(db: DatabaseSync) {
   const granted = db.prepare('SELECT * FROM scheduler_approvals WHERE schedule_id = ? AND max_calls IS NOT NULL ORDER BY id');
@@ -124,7 +114,6 @@ function bindViews({ db, changed, find, queries }: Pick<Ports, 'db' | 'changed' 
 
 export function bindScheduleApprovals(ports: Ports) {
   const { db } = ports;
-  initializeApprovalStorage(db);
   const queries = approvalQueries(db);
   const removeAll = db.prepare('DELETE FROM scheduler_approvals WHERE schedule_id = ?');
   const removeSetting = db.prepare('DELETE FROM scheduler_approval_settings WHERE schedule_id = ?');
