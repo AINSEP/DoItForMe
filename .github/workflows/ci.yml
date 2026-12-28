@@ -42,6 +42,13 @@ jobs:
       - name: Check for new React hook findings
         if: ${{ !cancelled() }}
         run: node development/scripts/check-react-hooks.mjs
+      # The gates call scripts that each build the workspaces. Build them once here and let those
+      # scripts reuse it. If this build fails, the flag stays unset and each script builds and reports.
+      - name: Build workspaces
+        if: ${{ !cancelled() }}
+        run: |
+          pnpm run build:workspaces
+          echo "DIFM_WORKSPACES_BUILT=1" >> "$GITHUB_ENV"
       - name: Run gates
         if: ${{ !cancelled() }}
         run: pnpm run gates
