@@ -206,7 +206,7 @@ const OUTCOME = {
       hits = hits.filter((_, index) => matches[index]);
     }
     if (check.pdfText || check.pdfContains) {
-      const { createNodePdf } = await import('@difm/pdf/node');
+      const { createNodePdf } = await import('@jini-ai/office/pdf/pdfjs-node');
       const pdf = createNodePdf();
       const pages = check.pdfText && Object.keys(check.pdfText).map(Number);
       const matches = await Promise.all(hits.filter((row) => row.mime === 'application/pdf').map(async (row) => {

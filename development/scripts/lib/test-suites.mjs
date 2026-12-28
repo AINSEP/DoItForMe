@@ -17,7 +17,7 @@ export function discoverTests() {
 // untyped ES build to CommonJS, so it loads two copies of the engine core and cannot start it.
 const workbookRegressions = ['workbook-selection.mts', 'calculator-sheet.mts', 'sheet-grid.test.ts', 'sheet-export-format.test.ts', 'sheet-large-workbook.test.ts'];
 export function isNativeTest(file) {
-  return workbookRegressions.includes(basename(file)) || file.startsWith('packages/pdf/');
+  return workbookRegressions.includes(basename(file));
 }
 
 // These start the built web host, so development/tool-coverage/run.mjs runs them after build:web.

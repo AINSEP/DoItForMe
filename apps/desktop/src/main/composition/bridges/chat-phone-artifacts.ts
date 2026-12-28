@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { renderLocalSvg } from './library-io.ts';
-import { createTextPdf } from '@difm/pdf/node';
+import { createTextPdf } from '@jini-ai/office/pdf/pdfjs-node';
 import { bindPhoneArtifacts as bindArtifacts, type PhoneRunStore } from './chat-adapters.ts';
 import type { DesktopLibrary } from './library-resources.ts';
 

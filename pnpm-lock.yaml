@@ -17,9 +17,6 @@ importers:
       '@difm/contracts':
         specifier: workspace:*
         version: link:packages/contracts
-      '@difm/pdf':
-        specifier: workspace:*
-        version: link:packages/pdf
       '@difm/storage':
         specifier: workspace:*
         version: link:packages/storage
@@ -224,9 +221,6 @@ importers:
       '@difm/notes-office':
         specifier: workspace:*
         version: link:../../features/notes-office
-      '@difm/pdf':
-        specifier: workspace:*
-        version: link:../../packages/pdf
       '@difm/scheduler':
         specifier: workspace:*
         version: link:../../packages/scheduler
@@ -362,6 +356,12 @@ importers:
       '@mcp-ui/client':
         specifier: 7.1.1
         version: 7.1.1(@cfworker/json-schema@4.1.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@napi-rs/canvas':
+        specifier: 1.2.1
+        version: 1.2.1
+      '@pdf-lib/fontkit':
+        specifier: 1.1.1
+        version: 1.1.1
       '@tiptap/core':
         specifier: 3.35.1
         version: 3.35.1(@tiptap/pm@3.35.1)
@@ -440,6 +440,9 @@ importers:
       csv-parse:
         specifier: 7.0.3
         version: 7.0.3
+      dejavu-fonts-ttf:
+        specifier: 2.37.3
+        version: 2.37.3
       fflate:
         specifier: 0.8.2
         version: 0.8.2
@@ -461,6 +464,9 @@ importers:
       pdf-lib:
         specifier: 1.17.1
         version: 1.17.1
+      pdfjs-dist:
+        specifier: 6.5.438
+        version: 6.5.438
       playwright-core:
         specifier: 1.65.2
         version: 1.65.2
@@ -540,9 +546,6 @@ importers:
       open:
         specifier: ^11.0.4
         version: 11.0.4
-      pdfjs-dist:
-        specifier: 6.5.438
-        version: 6.5.438
       postcss:
         specifier: 8.5.34
         version: 8.5.34
@@ -701,9 +704,6 @@ importers:
       '@difm/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
-      '@difm/pdf':
-        specifier: workspace:*
-        version: link:../../packages/pdf
       '@difm/sheets':
         specifier: workspace:*
         version: link:../../packages/sheets
@@ -734,12 +734,24 @@ importers:
       '@jini-ai/ui':
         specifier: 0.7.60
         version: 0.7.60(@dnd-kit/core@6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@dnd-kit/sortable@10.0.0(@dnd-kit/core@6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1))(@dnd-kit/utilities@3.2.2(react@19.3.1))(@mcp-ui/client@7.1.1(@cfworker/json-schema@4.1.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.7)
+      '@napi-rs/canvas':
+        specifier: 1.2.1
+        version: 1.2.1
+      '@pdf-lib/fontkit':
+        specifier: 1.1.1
+        version: 1.1.1
+      dejavu-fonts-ttf:
+        specifier: 2.37.3
+        version: 2.37.3
       parse5:
         specifier: 8.0.1
         version: 8.0.1
       pdf-lib:
         specifier: 1.17.1
         version: 1.17.1
+      pdfjs-dist:
+        specifier: 6.5.438
+        version: 6.5.438
       pptxgenjs:
         specifier: 4.0.1
         version: 4.0.1
@@ -756,6 +768,18 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
+      '@neslinesli93/qpdf-wasm':
+        specifier: 0.3.1
+        version: 0.3.1
+      '@signpdf/placeholder-pdf-lib':
+        specifier: 4.1.0
+        version: 4.1.0(pdf-lib@1.17.1)
+      '@signpdf/signer-p12':
+        specifier: 4.1.0
+        version: 4.1.0(node-forge@1.4.4)
+      '@signpdf/signpdf':
+        specifier: 4.1.0
+        version: 4.1.0
       '@types/jsdom':
         specifier: 28.0.3
         version: 28.0.3
@@ -774,6 +798,9 @@ importers:
       jszip:
         specifier: 3.10.2
         version: 3.10.2
+      node-forge:
+        specifier: 1.4.4
+        version: 1.4.4
       playwright-core:
         specifier: 1.65.2
         version: 1.65.2
@@ -1420,9 +1447,6 @@ importers:
       '@difm/memory':
         specifier: workspace:*
         version: link:../memory
-      '@difm/pdf':
-        specifier: workspace:*
-        version: link:../pdf
       '@difm/scheduler':
         specifier: workspace:*
         version: link:../scheduler
@@ -1444,6 +1468,9 @@ importers:
       '@jini-ai/observability':
         specifier: 0.7.60
         version: 0.7.60(kysely@0.29.9)(react@19.3.1)
+      '@jini-ai/office':
+        specifier: 0.7.60
+        version: 0.7.60(7f347362aa8603c7737d07a56f376381)
       '@jini-ai/protocol':
         specifier: 0.7.60
         version: 0.7.60
@@ -1500,52 +1527,6 @@ importers:
       '@types/node':
         specifier: 24.13.3
         version: 24.13.3
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-
-  packages/pdf:
-    dependencies:
-      '@napi-rs/canvas':
-        specifier: 1.2.1
-        version: 1.2.1
-      '@pdf-lib/fontkit':
-        specifier: 1.1.1
-        version: 1.1.1
-      dejavu-fonts-ttf:
-        specifier: 2.37.3
-        version: 2.37.3
-      pdf-lib:
-        specifier: 1.17.1
-        version: 1.17.1
-      pdfjs-dist:
-        specifier: 6.5.438
-        version: 6.5.438
-    devDependencies:
-      '@neslinesli93/qpdf-wasm':
-        specifier: 0.3.1
-        version: 0.3.1
-      '@signpdf/placeholder-pdf-lib':
-        specifier: 4.1.0
-        version: 4.1.0(pdf-lib@1.17.1)
-      '@signpdf/signer-p12':
-        specifier: 4.1.0
-        version: 4.1.0(node-forge@1.4.4)
-      '@signpdf/signpdf':
-        specifier: 4.1.0
-        version: 4.1.0
-      '@types/node':
-        specifier: 24.13.3
-        version: 24.13.3
-      '@typescript-eslint/parser':
-        specifier: 8.65.0
-        version: 8.65.0(eslint@10.8.0(jiti@2.7.0))(typescript@5.9.3)
-      eslint:
-        specifier: 10.8.0
-        version: 10.8.0(jiti@2.7.0)
-      node-forge:
-        specifier: 1.4.4
-        version: 1.4.4
       typescript:
         specifier: 5.9.3
         version: 5.9.3

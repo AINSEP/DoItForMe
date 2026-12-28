@@ -1,8 +1,9 @@
 import type { DocumentsUi } from '../ports.js';
 import { lazy, Suspense, useEffect, useRef, useState, type DragEvent } from 'react';
 import type { LibraryBridge } from '../ports.js';
-import type { PdfBridge, PdfListEntry } from '@difm/contracts';
-import { pdfIdFromHash, pdfsHash, pdfsTabFromHash, pdfsTabHash, type PdfsTab } from '@difm/contracts';
+import type { PdfBridge, PdfListEntry } from '@jini-ai/office/pdf';
+import { pdfIdFromHash, pdfsHash } from '@jini-ai/office/pdf';
+import { pdfsTabFromHash, pdfsTabHash, type PdfsTab } from '@difm/contracts';
 import './pdfs.css';
 
 const PdfFile = lazy(() => import('../pdf/PdfFile.js'));
