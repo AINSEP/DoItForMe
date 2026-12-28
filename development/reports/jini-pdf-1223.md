@@ -26,9 +26,10 @@ Same three tables and same schema, no data move. `apps/desktop/src/main/pdf-sign
 | Per-document field total | In Jini: 200 per document across requests. The app's own count is removed |
 | The owner's own signing date | In Jini: `pdf.fill_and_sign` dates it and `pdf.ask_field_value` refuses to ask for it |
 | Chat run for `pdf.inspect`, `fill`, `merge`, `split`, `extract` | Jini now refuses an assistant call with no chat. The app's check stays because Jini does not check the principal |
-| `pdf.find_text` output | Jini 0.7.60 cuts it at 32,000 characters by default. `main` never cut it, so the app passes `maxFindTextChars: Number.MAX_SAFE_INTEGER` |
+| `pdf.find_text` output | Jini 0.7.60 cuts it at 32,000 characters by default. `main` never cut it, so the app passes `maxFindTextChars: Number.MAX_SAFE_INTEGER`. Blank lines are still listed at most 200 per call: no option covers them |
 | Signature prompt lifetime | Jini has `signaturePromptTimeoutMs`, but it starts before the chat choice. `main` waits on the choice and gives two minutes in the viewer, so the app keeps its own timer |
 
+JINI GAP: an option to list every blank line and checkbox in one `pdf.find_text` call.
 JINI GAP: start `signaturePromptTimeoutMs` when the owner chooses to open the viewer; check the principal in `registerPdfAgentCommands`.
 
 ## Other behavior
@@ -37,7 +38,7 @@ JINI GAP: start `signaturePromptTimeoutMs` when the owner chooses to open the vi
 - Signing now also refuses if the source PDF's hash changed while the copy was being written.
 
 ## Tests removed
-- `packages/pdf/fixtures/pdf.test.mjs` with its fixtures and generators; Jini carries the same test.
+- `packages/pdf/fixtures/pdf.test.mjs` with its fixtures and generator moved to `features/documents/fixtures/pdf/`; it still runs here, against Jini's published engine.
 - `features/documents/src/testing/pdf-catalog.test.ts`; its case is now in `tools/pdf/host.test.ts`.
 - The unused signing-store contract helpers in `features/documents/src/testing/persistence.ts`.
 
