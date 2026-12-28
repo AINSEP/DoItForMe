@@ -70,6 +70,11 @@
     "jsdom": "29.1.1",
     "jszip": "3.10.2",
     "playwright-core": "1.65.2",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "@neslinesli93/qpdf-wasm": "0.3.1",
+    "@signpdf/placeholder-pdf-lib": "4.1.0",
+    "@signpdf/signer-p12": "4.1.0",
+    "@signpdf/signpdf": "4.1.0",
+    "node-forge": "1.4.4"
   }
 }
