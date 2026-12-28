@@ -1,4 +1,5 @@
-import { ResourceTable } from '@jini-ai/ui/resource-monitor';
+import { ResourceMonitorDialog } from '@jini-ai/ui/resource-monitor';
+import '@jini-ai/ui/resource-monitor.css';
 import type { MemoryProcess, MemoryReading, MemorySnapshot } from '@difm/contracts';
 import type { AdminUi } from './ports.ts';
 import './memory-usage.css';
@@ -39,10 +40,16 @@ export function MemoryMenuEntry({ ui, snapshot, open }: { ui: AdminUi; snapshot:
   </div>;
 }
 
-function MemoryTable({ snapshot, ui }: { snapshot: MemorySnapshot; ui: AdminUi }) {
+/** Jini's dialog names its own title and empty line; this app's words say which processes these are. */
+const appWords: Record<string, string> = {
+  'Process monitor': 'App memory and CPU', 'No processes to display.': 'Process readings are unavailable.',
+};
+
+export function MemoryUsage({ snapshot, close, ui }: { snapshot: MemorySnapshot | null; close: () => void; ui: AdminUi }) {
   const formats = ui.useFormats();
   const { t, number } = formats;
-  const groups = snapshot.groups.map(({ id, metrics, processes }) => ({
+  const useDialogT = () => (key: string, vars?: Record<string, string | number>) => t(appWords[key] ?? key, vars);
+  const groups = (snapshot?.groups ?? []).map(({ id, metrics, processes }) => ({
     id, title: id === 'app' ? t('App') : t('Child processes'), stop: null,
     metrics: { ...metrics, memoryMetric: metrics.memoryMetric ?? undefined },
     processes: processes.map((row) => {
@@ -51,7 +58,7 @@ function MemoryTable({ snapshot, ui }: { snapshot: MemorySnapshot; ui: AdminUi }
       return { ...row, name: notice ? name + ' · ' + notice : name, memoryMetric: row.memoryMetric ?? undefined };
     }),
   }));
-  return <ResourceTable<TableReading, TableProcess> groups={groups} onStop={noStop}
+  return <ResourceMonitorDialog<TableReading, TableProcess> open onClose={close} useTHook={useDialogT} groups={groups} onStop={noStop}
     labels={{ caption: t('App process resources'), process: t('Process'), pid: t('PID'), memory: t('Memory'), cpu: t('CPU'), actions: t('Actions'), unavailable: t('Unavailable') }}
     format={{
       memory: ({ bytes, reading }) => {
@@ -61,22 +68,4 @@ function MemoryTable({ snapshot, ui }: { snapshot: MemorySnapshot; ui: AdminUi }
       cpu: ({ percent }) => number(percent / 100, { style: 'percent', maximumFractionDigits: 1 }),
       warning: ({ metrics }) => warnings(metrics, t), role: ({ role }) => t(roles[role]),
     }} />;
-}
-
-export function MemoryUsage({ snapshot, close, ui }: { snapshot: MemorySnapshot | null; close: () => void; ui: AdminUi }) {
-  const formats = ui.useFormats();
-  const { t } = formats;
-  const { WorkspaceModal } = ui;
-  const bytes = snapshot?.rssBytes;
-  const warning = warnings(snapshot ?? undefined, t);
-  const value = bytes == null ? t('Unavailable') : formatMemory(bytes, formats);
-  const total = approximate(snapshot?.memoryMetric) ? t('{value} approx.', { value }) : value;
-  return <WorkspaceModal size="large" onClose={close} title={t('App memory and CPU')}>
-    <div className="difm-dialog-body difm-memory-usage">
-      <p>{t('Total app memory')} <strong>{total}</strong>{warning && <span className="difm-memory-warning"> · {warning}</span>}</p>
-      {snapshot?.groups.length ? <MemoryTable snapshot={snapshot} ui={ui} /> : <p role="status">{t('Process readings are unavailable.')}</p>}
-      <p>{t('Only this app and its child processes are included. Browser mode does not count your browser. RSS can count shared memory more than once.')}</p>
-      <p>{t('CPU is measured across samples. 100% is one fully used CPU core.')}</p>
-    </div>
-  </WorkspaceModal>;
 }
