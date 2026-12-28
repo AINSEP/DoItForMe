@@ -18,7 +18,7 @@ function pnpmPath() {
   return executable;
 }
 const pnpm = pnpmPath();
-const tsc = createRequire(import.meta.url).resolve('typescript/bin/tsc');
+const tsrs = path.join(path.dirname(createRequire(import.meta.url).resolve('tsrs/package.json')), 'bin/tsrs');
 
 function exitCode(args: string[], cwd = app) {
   controller.signal.throwIfAborted();
@@ -90,7 +90,7 @@ const steps = [
   projectsStep({
     name: projects, configs: projectConfigs, manifest, dependencies: packageNames,
     inputs: () => [...shared(), copyAssets], assets: () => featureDirectories.flatMap(featureAssets),
-    compile: () => exitCode([tsc, '-b', solutionFile], root), copyAssets: () => run([copyAssets], root),
+    compile: () => exitCode([tsrs, '-b', solutionFile], root), copyAssets: () => run([copyAssets], root),
   }),
   buildStep({
     name: 'agent-plugins', inputs: () => [...filesIn(resolve('plugins/agent')), ...appFiles('src/plugin-hosts', 'package.json'), scriptPath('bundle-agent-plugins')],
@@ -105,7 +105,7 @@ const steps = [
   buildStep({
     name: 'desktop-main', inputs: inputsForMain, dependencies: builtNames,
     outputs: ['main', 'contracts', 'features'].map((dir) => dist(dir)),
-    build: () => run([tsc, '-p', 'tsconfig.main.json']),
+    build: () => run([tsrs, '-p', 'tsconfig.main.json']),
   }),
   buildStep({
     name: 'preload', inputs: () => appFiles('src/preload', 'src/contracts', 'package.json', 'tsconfig.preload.json', 'tsconfig.base.json', 'scripts/build-preload.ts'),

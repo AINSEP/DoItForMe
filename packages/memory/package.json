@@ -18,7 +18,7 @@
   },
   "files": ["dist", "README.md"],
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsrs -p tsconfig.json",
     "typecheck": "node ../../scripts/tsrs.mjs tsconfig.json"
   },
   "dependencies": {

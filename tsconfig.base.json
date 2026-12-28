@@ -5,6 +5,8 @@
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "skipLibCheck": true,
+    // TypeScript 7 checks side-effect imports (the CSS ones) by default; the code was written against 5.9, which does not.
+    "noUncheckedSideEffectImports": false,
     "verbatimModuleSyntax": true,
     "erasableSyntaxOnly": true,
     "forceConsistentCasingInFileNames": true

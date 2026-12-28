@@ -8,7 +8,7 @@ import { test, type TestContext } from 'node:test';
 import { runDevBuild } from '../../scripts/dev-build-cache.ts';
 import { featureAssets, projectsStep, type ProjectsOptions } from '../../scripts/dev-build-projects.ts';
 
-const tsc = createRequire(import.meta.url).resolve('typescript/bin/tsc');
+const tsrs = path.join(path.dirname(createRequire(import.meta.url).resolve('tsrs/package.json')), 'bin/tsrs');
 const compilerOptions = { composite: true, declaration: true, rootDir: 'src', outDir: 'dist', types: [], module: 'NodeNext' };
 
 // A real two-project solution, because the behaviour under test is what `tsc -b` itself overlooks.
@@ -28,7 +28,7 @@ function fixture(t: TestContext) {
   const options: ProjectsOptions = {
     name: 'projects', configs: [at('base/tsconfig.json'), at('app/tsconfig.json')], manifest: at('manifest.json'),
     inputs: () => [], assets: () => featureAssets(at('app')),
-    compile: async () => spawnSync(process.execPath, [tsc, '-b', at('tsconfig.json')], { cwd: root }).status!,
+    compile: async () => spawnSync(process.execPath, [tsrs, '-b', at('tsconfig.json')], { cwd: root }).status!,
     copyAssets: async () => {
       if (existsSync(at('app/src/theme.css'))) writeFileSync(at('app/dist/theme.css'), 'a {}');
     },
