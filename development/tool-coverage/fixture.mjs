@@ -112,7 +112,8 @@ export async function createFixture(directory, label = 'fixture', { withCompanio
     await later.click({ timeout: 35_000 });
     // The modal closes only after the choice is saved. Until then the page is inert and fill() there is silently lost.
     await later.waitFor({ state: 'hidden', timeout: 35_000 });
-    return { page, host, root, close, phoneTurn: (send, work) => runPhoneTurn({ host, root, send, work }), scheduleTurn: (work) => runScheduleTurn({ page, host, root, work }), taskTurn: (input, work) => runTaskTurn({ page, host, root, input, work }), turn: (work, context, says, threadId) => runTurn({ page, host, root, work, context, says, threadId }) };
+    return { page, host, root, close, phoneTurn: (send, work) => runPhoneTurn({ host, root, send, work }), scheduleTurn: (work) => runScheduleTurn({ page, host, root, work }), taskTurn: (input, work) => runTaskTurn({ page, host, root, input, work }), turn: (work, context, says, threadId) => runTurn({ page, host, root, work, context, says, threadId }),
+      typedTurn: (submit, work) => runTypedTurn({ host, root, submit, work }) };
   } catch (error) {
     await captureFailure(page, directory, label + '-setup');
     await close();
@@ -170,6 +171,15 @@ async function runTurn({ page, host, root, work, context = {}, says = '', thread
     }
   }, { id, context, says, existing: threadId });
   return connectTurn({ dir, root, host, work: (turn) => work({ ...turn, approve: (expected, decision) => approve(page, expected, decision) }), finished });
+}
+
+/** A turn the person starts themselves: `submit` types the marker into the page. */
+async function runTypedTurn({ host, root, submit, work }) {
+  const id = randomUUID();
+  const dir = join(root, id);
+  await mkdir(dir);
+  await submit('tool-coverage fixture ' + id);
+  return connectTurn({ dir, root, host, work });
 }
 
 async function approve(page, expected, answer = 'confirm') {
