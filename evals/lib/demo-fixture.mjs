@@ -233,7 +233,7 @@ export function createDemoFixture({ c, page, dataDir, clock, vars, browserFixtur
     if (key === 'local-calendar') {
       const name = 'local-calendar';
       await tracked(name, async () => {
-        const row = one(q('SELECT * FROM difm_calendar_events WHERE title=?', targetEvent), 'new local Calendar row');
+        const row = one(q('SELECT *, deleted_at IS NOT NULL AS deleted FROM agent_plugin_calendar_events WHERE title=?', targetEvent), 'new local Calendar row');
         if (index === 0) eventId = row.id;
         assert.equal(row.id, eventId, 'same generated Calendar ID');
         const [start, end] = index < 2 ? ['13:00', '14:00'] : ['16:00', '17:00'];
@@ -496,7 +496,7 @@ export async function checkDashboard({ page, dataDir, q, timeZone }) {
   const evidence = [];
   for (const [index, [title, start, end]] of moonpool.entries()) {
     const eventId = id(30, index + 1);
-    const row = one(q('SELECT * FROM difm_calendar_events WHERE id=?', eventId), 'seeded local Calendar record');
+    const row = one(q('SELECT *, deleted_at IS NOT NULL AS deleted FROM agent_plugin_calendar_events WHERE id=?', eventId), 'seeded local Calendar record');
     assert.equal(Date.parse(row.start), Date.parse(start));
     assert.equal(Date.parse(row.end), Date.parse(end));
     const entry = page.locator('.difm-dashboard-row').filter({ has: page.getByRole('link', { name: title, exact: true }) });

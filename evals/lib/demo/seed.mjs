@@ -140,8 +140,9 @@ export async function seedDemo({ c, page, dataDir, clock }) {
         break;
       case 'today':
         for (const [i, [title, start, end, location]] of moonpool.entries())
-          put(`INSERT INTO difm_calendar_events(id,title,start,end,all_day,time_zone,location,notes,updated)
-            VALUES (?,?,?,?,0,?,?,?,?)`, id(30, i + 1), title, new Date(start).toISOString(), new Date(end).toISOString(), c.clock.timeZone, location, '', now);
+          put(`INSERT INTO agent_plugin_calendar_events(workspace_id,id,title,start,end,all_day,time_zone,location,notes,etag,created_at,updated_at)
+            VALUES ('difm',?,?,?,?,0,?,?,?,1,?,?)`, id(30, i + 1), title, new Date(start).toISOString(), new Date(end).toISOString(),
+          c.clock.timeZone, location, '', new Date(now).toISOString(), new Date(now).toISOString());
         break;
     }
   } finally { db.close(); }

@@ -2,7 +2,7 @@ import { query } from './db.mjs';
 import { routeHashWithRecordIds } from './route-slugs.mjs';
 
 const itemQueries = {
-  calendarEvent: 'SELECT id, title, start FROM difm_calendar_events WHERE deleted=0',
+  calendarEvent: 'SELECT id, title, start FROM agent_plugin_calendar_events WHERE deleted_at IS NULL',
   task: 'SELECT id, title FROM tasks WHERE id NOT IN (SELECT record_id FROM trash_items)',
   deck: "SELECT id, json_extract(draft,'$.title') AS title FROM office_slide_decks WHERE id NOT IN (SELECT record_id FROM trash_items)",
   doc: "SELECT id, title FROM office_items WHERE trashed=0 AND kind IN ('Document','doc')",

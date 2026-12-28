@@ -49,8 +49,10 @@ const tasks = `
    status TEXT NOT NULL, fields TEXT NOT NULL CHECK(json_valid(fields)), source_url TEXT, reason TEXT, evidence TEXT,
    created_at TEXT NOT NULL, updated_at TEXT NOT NULL) STRICT;`;
 const schemas = {
-  calendar: `CREATE TABLE difm_calendar_events (id TEXT PRIMARY KEY, title TEXT NOT NULL, start TEXT NOT NULL, end TEXT NOT NULL,
-    all_day INTEGER NOT NULL, time_zone TEXT, location TEXT, notes TEXT, updated INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0) STRICT;`,
+  calendar: `CREATE TABLE agent_plugin_calendar_events (workspace_id TEXT NOT NULL, id TEXT NOT NULL, title TEXT NOT NULL,
+    start TEXT NOT NULL, end TEXT NOT NULL, all_day INTEGER NOT NULL, time_zone TEXT, location TEXT, notes TEXT, recurrence TEXT,
+    exceptions TEXT, etag INTEGER NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, deleted_at TEXT,
+    PRIMARY KEY (workspace_id, id)) STRICT;`,
   docs: office + library,
   sheet: office,
   slides: library + `CREATE TABLE office_slide_decks (id TEXT PRIMARY KEY, revision INTEGER NOT NULL,

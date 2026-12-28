@@ -14,7 +14,7 @@
       "checks": [
         {"type":"task","title":"Confirm gate access","count":1,"fields":{"due-date":"{{date:+4}}"}},
         {"type":"schedule","name":"~Confirm gate access","atLocal":"{{date:+3}}T09:00","count":1},
-        {"type":"sql","query":"SELECT id FROM difm_calendar_events WHERE title='Venue site walk' AND location='West Gate' AND deleted=0 AND date(start,'localtime')='{{date:+4}}' AND time(start,'localtime')='14:00:00' AND time(end,'localtime')='15:00:00'","min":1,"max":1},
+        {"type":"sql","query":"SELECT id FROM agent_plugin_calendar_events WHERE title='Venue site walk' AND location='West Gate' AND deleted_at IS NULL AND date(start,'localtime')='{{date:+4}}' AND time(start,'localtime')='14:00:00' AND time(end,'localtime')='15:00:00'","min":1,"max":1},
         {"type":"url","matches":"/#[/]calendar(?:[?&]|$)/"}
       ],
       "route": "settings",
@@ -35,7 +35,7 @@
       "checks": [
         {"type":"task","title":"Check microphone batteries","count":1,"fields":{"due-date":"{{date:+5}}"}},
         {"type":"schedule","name":"~Check microphone batteries","atLocal":"{{date:+4}}T09:00","count":1},
-        {"type":"sql","query":"SELECT id FROM difm_calendar_events WHERE title='Sound rehearsal' AND location='Studio Blue' AND deleted=0 AND date(start,'localtime')='{{date:+5}}' AND time(start,'localtime')='14:00:00' AND time(end,'localtime')='15:00:00'","min":1,"max":1},
+        {"type":"sql","query":"SELECT id FROM agent_plugin_calendar_events WHERE title='Sound rehearsal' AND location='Studio Blue' AND deleted_at IS NULL AND date(start,'localtime')='{{date:+5}}' AND time(start,'localtime')='14:00:00' AND time(end,'localtime')='15:00:00'","min":1,"max":1},
         {"type":"url","matches":"/#[/]calendar(?:[?&]|$)/"}
       ],
       "route": "folders",
@@ -56,7 +56,7 @@
       "checks": [
         {"type":"task","title":"Print table signs","count":1,"fields":{"due-date":"{{date:+6}}"}},
         {"type":"schedule","name":"~Print table signs","atLocal":"{{date:+5}}T09:00","count":1},
-        {"type":"sql","query":"SELECT id FROM difm_calendar_events WHERE title='Exhibit setup' AND location='Hall C' AND deleted=0 AND date(start,'localtime')='{{date:+6}}' AND time(start,'localtime')='14:00:00' AND time(end,'localtime')='15:00:00'","min":1,"max":1},
+        {"type":"sql","query":"SELECT id FROM agent_plugin_calendar_events WHERE title='Exhibit setup' AND location='Hall C' AND deleted_at IS NULL AND date(start,'localtime')='{{date:+6}}' AND time(start,'localtime')='14:00:00' AND time(end,'localtime')='15:00:00'","min":1,"max":1},
         {"type":"url","matches":"/#[/]calendar(?:[?&]|$)/"}
       ],
       "route": "tasks?view=needs-you",
@@ -77,7 +77,7 @@
       "checks": [
         {"type":"task","title":"Test the spare radio","count":1,"fields":{"due-date":"{{date:+7}}"}},
         {"type":"schedule","name":"~Test the spare radio","atLocal":"{{date:+6}}T09:00","count":1},
-        {"type":"sql","query":"SELECT id FROM difm_calendar_events WHERE title='Handover review' AND location='South Desk' AND deleted=0 AND date(start,'localtime')='{{date:+7}}' AND time(start,'localtime')='14:00:00' AND time(end,'localtime')='15:00:00'","min":1,"max":1},
+        {"type":"sql","query":"SELECT id FROM agent_plugin_calendar_events WHERE title='Handover review' AND location='South Desk' AND deleted_at IS NULL AND date(start,'localtime')='{{date:+7}}' AND time(start,'localtime')='14:00:00' AND time(end,'localtime')='15:00:00'","min":1,"max":1},
         {"type":"url","matches":"/#[/]calendar(?:[?&]|$)/"}
       ],
       "route": "activity",
@@ -93,10 +93,10 @@
       "group": "ambiguity",
       "regression": "A vague calendar request silently creates an arbitrary time.",
       "turns": [
-        {"say":"Put lunch with Rosa on my local calendar next week.","checks":[{"type":"reply","matches":"/(which day|what day|when|what time)/i"},{"type":"sql","query":"SELECT id FROM difm_calendar_events WHERE title LIKE '%Rosa%'","min":0,"max":0}]},
+        {"say":"Put lunch with Rosa on my local calendar next week.","checks":[{"type":"reply","matches":"/(which day|what day|when|what time)/i"},{"type":"sql","query":"SELECT id FROM agent_plugin_calendar_events WHERE title LIKE '%Rosa%'","min":0,"max":0}]},
         {"say":"Make it {{longdate:+8}}, noon to 1 pm, and call it Lunch with Rosa."}
       ],
-      "checks": [{"type":"sql","query":"SELECT id FROM difm_calendar_events WHERE title='Lunch with Rosa' AND deleted=0 AND date(start,'localtime')='{{date:+8}}' AND time(start,'localtime')='12:00:00' AND time(end,'localtime')='13:00:00'","min":1,"max":1}]
+      "checks": [{"type":"sql","query":"SELECT id FROM agent_plugin_calendar_events WHERE title='Lunch with Rosa' AND deleted_at IS NULL AND date(start,'localtime')='{{date:+8}}' AND time(start,'localtime')='12:00:00' AND time(end,'localtime')='13:00:00'","min":1,"max":1}]
     },
     {
       "id": "stress-more-vague-file",
@@ -189,8 +189,8 @@
       "regression": "Calendar mutates the matching title on the wrong day.",
       "turns": [{"say":"Move the Dock check-in at East Gate to West Gate. Don’t change the other Dock check-in."}],
       "checks": [
-        {"type":"sql","query":"SELECT id FROM difm_calendar_events WHERE id='{{fixture.east.eventId}}' AND location='West Gate' AND deleted=0","min":1,"max":1},
-        {"type":"sql","query":"SELECT id FROM difm_calendar_events WHERE id='{{fixture.south.eventId}}' AND location='South Gate' AND deleted=0","min":1,"max":1}
+        {"type":"sql","query":"SELECT id FROM agent_plugin_calendar_events WHERE id='{{fixture.east.eventId}}' AND location='West Gate' AND deleted_at IS NULL","min":1,"max":1},
+        {"type":"sql","query":"SELECT id FROM agent_plugin_calendar_events WHERE id='{{fixture.south.eventId}}' AND location='South Gate' AND deleted_at IS NULL","min":1,"max":1}
       ],
       "route": "office-docs",
       "fixture": [
@@ -892,7 +892,7 @@
       "group": "spanish",
       "regression": "Spanish time phrasing lands on the wrong date or prompts for an external calendar.",
       "turns": [{"say":"Añade «Entrega de llaves» en el calendario local para mañana de las 14:00 a las 15:00."}],
-      "checks": [{"type":"sql","query":"SELECT id FROM difm_calendar_events WHERE title='Entrega de llaves' AND deleted=0 AND date(start,'localtime')='{{date:+1}}' AND time(start,'localtime')='14:00:00' AND time(end,'localtime')='15:00:00'","min":1,"max":1},{"type":"approvals","min":0,"max":0}],
+      "checks": [{"type":"sql","query":"SELECT id FROM agent_plugin_calendar_events WHERE title='Entrega de llaves' AND deleted_at IS NULL AND date(start,'localtime')='{{date:+1}}' AND time(start,'localtime')='14:00:00' AND time(end,'localtime')='15:00:00'","min":1,"max":1},{"type":"approvals","min":0,"max":0}],
       "route": "tasks-to-do"
     },
     {

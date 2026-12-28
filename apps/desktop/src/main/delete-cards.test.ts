@@ -22,7 +22,7 @@ type Case = { id: string; title: string; name: RegExp; input: unknown; bind: (re
 const uuid = '00000000-0000-4000-8000-000000000001';
 const ports = <T>(value: unknown) => value as T;
 const event = { id: 'event-1', title: 'Dentist', start: '2026-12-23T18:00:00.000Z', end: '2026-12-23T19:00:00.000Z',
-  all_day: 0, time_zone: 'UTC', location: null, notes: null, updated: 1, deleted: 0 };
+  allDay: false, timeZone: 'UTC', etag: '1' };
 const signal = new AbortController().signal;
 const tool = { context: { principal: { id: 'desktop-operator' }, signal, run: { id: 'run' } } };
 const lease = { id: uuid, kind: 'Document', title: 'Lease draft', revision: 1, trashed: false };
@@ -55,7 +55,7 @@ const cases: Case[] = [
       .forEach((entry) => registry.register(entry)) },
   { id: 'calendar.delete', title: 'Move event to Trash?', name: /Dentist, Dec 23, 2026/u, input: { eventId: 'event-1', etag: '1' },
     bind: (registry, trashed) => { registerCalendar(ports({ registry, command: defineCommand<CalendarCaller>(), store: { get: () => event },
-      trash: { move: trashed, idFor: () => 'trash-1' }, local: {}, changed: () => {}, show: () => {}, newId: randomUUID })); } },
+      trash: { move: trashed, idFor: () => 'trash-1' }, local: {}, carried: { refused: [], olderVersionChanged: false }, changed: () => {}, show: () => {}, newId: randomUUID })); } },
   { id: 'integration.remove', title: 'Move integration to Trash?', name: /Weather feed/u, input: { id: 'weather' },
     bind: (registry, trashed) => bindIntegrationCommands(ports({ registry, trash: { move: trashed },
       mcp: { list: () => [{ id: 'weather', label: 'Weather feed', pluginManaged: false }], disconnectServer: () => {} } })) },

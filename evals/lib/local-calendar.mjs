@@ -3,10 +3,11 @@ import { query } from './db.mjs';
 
 /** Read persisted rows, including trashed events for change detection. */
 export function readCalendarRows(dataDir) {
-  if (!query({ dataDir, sql: "SELECT 1 FROM sqlite_master WHERE type='table' AND name='difm_calendar_events'" }).length) {
+  if (!query({ dataDir, sql: "SELECT 1 FROM sqlite_master WHERE type='table' AND name='agent_plugin_calendar_events'" }).length) {
     throw new Error('The local Calendar table is missing from app.db. Check the Calendar plugin setup.');
   }
-  return query({ dataDir, sql: 'SELECT id, title, start, end, all_day, time_zone, location, notes, updated, deleted FROM difm_calendar_events ORDER BY start, id' });
+  return query({ dataDir, sql: `SELECT id, title, start, end, all_day, time_zone, location, notes, etag, updated_at,
+    deleted_at IS NOT NULL AS deleted FROM agent_plugin_calendar_events ORDER BY start, id` });
 }
 
 /** Active (not trashed) local Calendar events: start/end are YYYY-MM-DD for all-day rows, otherwise timestamps. */

@@ -10,9 +10,15 @@ export const span = z.object({ start: eventTime, end: eventTime }).refine(
     : start.includes('T') && end.includes('T') && Date.parse(start) < Date.parse(end),
   'The end must follow the start. Use two dates or two timestamps with offsets.',
 );
+/** Jini takes a UTC offset only as `+02:00`. `+0200` and `+02` name the same zone, so they are written that way. */
+export const longOffset = (zone: string) => /^[+-]\d\d(?:\d\d)?$/u.test(zone)
+  ? new Intl.DateTimeFormat('en', { timeZone: zone }).resolvedOptions().timeZone : zone;
 const timeZone = z.string().max(80).refine((value) => {
   try { new Intl.DateTimeFormat('en', { timeZone: value }); return true; }
   catch (error) { if (error instanceof RangeError) return false; throw error; }
+}).overwrite((value) => {
+  try { return longOffset(value); }
+  catch (error) { if (error instanceof RangeError) return value; throw error; }
 });
 export const bounds = z.strictObject({ start: timestamp, end: timestamp, timeZone: timeZone.optional() }).refine(
   ({ start, end }) => Date.parse(end) > Date.parse(start) && Date.parse(end) - Date.parse(start) <= 50 * 86_400_000,
