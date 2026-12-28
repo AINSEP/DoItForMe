@@ -157,7 +157,8 @@ export function registerPdfCommands({ registry, library, visible, api, ...ports 
   const canAccess = (id: string, caller: CommandCaller) => caller.actor === 'user'
     || allowChatPdf({ scope: caller.chatScope, id, isShared: library.isShared, visible });
   registerJiniCommands({ ...ports, library, api: countingApi(api), maxPageCountBytes: maxCountedPdfBytes, registry: hostRegistry(registry, library),
-    // Jini cuts long pdf.find_text results by default; this app gives the assistant the whole result.
+    // Jini cuts long pdf.find_text text by default; this app passes the text whole. Blank lines and checkboxes
+    // are still listed at most 200 per call (Jini has no option for that): the rest need one search per page.
     maxFindTextChars: Number.MAX_SAFE_INTEGER, canAccess: canAccess as JiniPorts['canAccess'] });
 }
 
