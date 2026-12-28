@@ -26,7 +26,7 @@ export function stageChat(resources: ChatStagePorts) {
     return createDesktopChat({
       registry: commands.registry, diagnostics: resources.diagnostics, userData, appVersion, readyRuntime, conversations, eventLog: historyReady, packages, tasks, taskRuns: bindTaskRuns(),
       isPdfShared: pdf.library.isShared, memory, evalBrowser, observeToolCatalog, routing: collectTurnGuidance(resources.calendarRouting),
-      cliAccess: () => cliAccessSettings.optional().parse(values.read({ key: 'cliAccess' })), approveActive,
+      cliAccess: () => cliAccessSettings.optional().parse(values.read({ key: 'cliAccess' })), approveActive, queueApprovalCard: commands.confirmCard,
       bindActivity: bindChatActivity({ activity, registry: commands.registry, reporter: resources.diagnostics.reporter, observeEvalEvent }),
       agentPluginGuidance: bindTurnGuidance({ auto: autoPlugins, activity }),
       fastApi, skills, browser, endComputerRun: computer.endRun, postWrite, autoPlugins, featureGuidance: { prompt: filesGuidance, keywords: filesKeywords },
