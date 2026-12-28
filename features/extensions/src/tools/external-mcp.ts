@@ -2,7 +2,7 @@ import { revisionBinding, CommandRefusal } from '@difm/commands';
 import { ToolInputError, type ToolExecutionContext, type ToolExecutionOptions } from '@jini-ai/core';
 import { buildFederatedMcpRegistrations, classifyPersonalToolCall, defaultFederationMessages, federatedToolId, type FederationDeps, type McpSessionPort, type RemoteToolResult } from '@jini-ai/mcp/federation';
 import { z } from 'zod';
-import { mcpGrantInput, type PhoneScope } from '@difm/contracts';
+import { approvalRows, mcpGrantInput, type ApprovalSubject, type PhoneScope } from '@difm/contracts';
 import { chatRun, command, jsonOutput, type CommandCaller } from './commands.ts';
 import type { ActionRouter } from '../adapters/action-modes/router.ts';
 import { mcpLimits } from '../core/mcp-limits.ts';
@@ -115,6 +115,23 @@ function externalTarget({ mcp, input, externalWritesAllowed, phone, host }: Exte
   return { connection, risk, read };
 }
 
+/** External tools declare no content-only fields, so a schedule grant holds every argument fixed. */
+function externalSubject({ mcp, input: { id, tool, arguments: args }, chosen }: ExternalToolCall, connection: Connection): ApprovalSubject {
+  const descriptor = connection.tools.find(({ name }) => name === tool);
+  const risk = classifyPersonalToolCall({ toolName: tool, args, annotations: descriptor?.annotations });
+  return { toolId: 'integration.call', title: 'Call an external integration', spends: risk.spends || risk.unreadable,
+    target: { server: id, tool, config: connection.source.config, arguments: args, files: chosen?.listed },
+    revision: JSON.stringify([descriptor, descriptor && connection.grantFor(descriptor), mcp.credentialRef({ id })]),
+    rows: [{ label: 'Integration', value: connection.source.config.label }, { label: 'Action', value: tool },
+      ...approvalRows(args), ...(chosen?.listed ?? []).map((value) => ({ label: 'File', value }))] };
+}
+
+function withSubject(policy: ReturnType<typeof approvalPolicy>, approvalSubject: ApprovalSubject): ReturnType<typeof approvalPolicy> {
+  const confirmCall = policy.confirmCall;
+  return { ...policy, ...(confirmCall && { confirmCall: ({ context, request }) =>
+    confirmCall({ context, request: Object.assign({ ...request }, { approvalSubject }) }) }) };
+}
+
 function resolveExternalTool(ports: ExternalToolCall) {
   const { mcp, input: { id, tool }, credentialCall, phone, background, chosen, delegated } = ports;
   const { connection, risk } = externalTarget(ports);
@@ -123,7 +140,7 @@ function resolveExternalTool(ports: ExternalToolCall) {
     allowedToolNames: tools.filter((tool) => grantFor(tool)).map(({ name }) => name),
     writeAllowedToolNames: tools.filter((tool) => grantFor(tool) === 'write').map(({ name }) => name),
     readOnlyRemoteNames: new Set(tools.filter((tool) => grantFor(tool) === 'read').map(({ name }) => name)) };
-  const policy = approvalPolicy({ mcp, connection, phone });
+  const policy = withSubject(approvalPolicy({ mcp, connection, phone }), externalSubject(ports, connection));
   const { registrations } = buildFederatedMcpRegistrations({
     session: bindExternalSession({ ...ports, connection, risk, credentialCall: phone || background ? undefined : credentialCall }),
     tools, config, nativeToolIds: new Set(),

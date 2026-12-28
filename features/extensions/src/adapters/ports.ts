@@ -1,3 +1,4 @@
+import type { ApprovalSubject } from '@difm/contracts';
 import type { DatabaseSync } from 'node:sqlite';
 import type { FederationDeps } from '@jini-ai/mcp/federation';
 import type { TrashActor } from '../core/ports.ts';
@@ -7,7 +8,7 @@ type Confirm = NonNullable<FederationDeps['confirmCall']>;
 type Review = Parameters<Confirm>[0];
 export type ConfirmExternal = (copy: { label: string; confirmation: string }) => (input: {
   context: Pick<Review['context'], 'signal' | 'onApprovalStateChange'> & { run?: { id: string } };
-  request: Pick<Review['request'], 'arguments' | 'remoteName'>;
+  request: Pick<Review['request'], 'arguments' | 'remoteName'> & { approvalSubject?: ApprovalSubject };
 }) => ReturnType<Confirm>;
 export type TrashStorage = {
   live(collection: string, recordId: string): string;

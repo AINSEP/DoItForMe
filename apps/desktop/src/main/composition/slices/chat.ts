@@ -1,4 +1,5 @@
 import type { ActiveChatApproval, ApprovalRelay, CommandContribution } from '@difm/contracts';
+import { allowedBySchedule } from '../../schedule-approval-relay.ts';
 import { approvalChannels } from '../../../contracts/chat-approval.ts';
 import { createChatApprovalCards, type ChatApprovalCards, createChatRunStore, createChatAgUiApprovals } from '../bridges/chat-adapters.ts';
 import { type DesktopCommands, type CommandCaller } from '../../commands/service.ts';
@@ -47,7 +48,9 @@ export function bindChatApproval({ publishChange, diagnostics }: Pick<ServicePor
   let chat: ChatAgUi | undefined;
   let scopeOf: DesktopChat['scopeOf'] | undefined;
   const request: ApprovalRelay = (request) => {
-    const ask = request.daemonRunId && scopeOf?.({ runId: request.daemonRunId })?.approveInChat;
+    const scope = request.daemonRunId ? scopeOf?.({ runId: request.daemonRunId }) : undefined;
+    if (allowedBySchedule(scope, request.proposal)) return Promise.resolve(true);
+    const ask = scope?.approveInChat;
     if (ask) return request.proposal ? ask(request.proposal) : Promise.resolve(false);
     return chat?.approve(request);
   };

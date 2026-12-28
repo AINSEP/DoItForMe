@@ -2,7 +2,8 @@ import { type ExtensionReporter } from '../../core/tool-failure.ts';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { CommandRefusal } from '@difm/commands';
-import { controlInventory, controlReview, type PluginControlRequest } from '@difm/contracts';
+import { approvalRows, controlInventory, controlReview, type ApprovalSubject, type PluginControlRequest } from '@difm/contracts';
+import { classifyPersonalToolCall } from '@jini-ai/mcp/federation';
 import type { ConfirmExternal } from '../ports.ts';
 import type { VaultScopedWrites } from '../ports.ts';
 import type { PluginControlStore } from './control-store.ts';
@@ -89,12 +90,23 @@ function assertGrant(store: PluginControlStore, connectionId: string, { resource
   throw new Error('This target has no control grant. Change its grant in the plugin Settings tab.');
 }
 
-function reviewControl(confirm: ConfirmExternal, context: ApprovalContext, {
-  label, tool, args, reviewEveryCall, review: { resource, collection, destination },
-}: { label: string; tool: string; args: Args; reviewEveryCall?: boolean; review: z.infer<typeof controlReview> }) {
+type Reviewed = { label: string; tool: string; args: Args; reviewEveryCall?: boolean; review: z.infer<typeof controlReview>;
+  plugin: { id: string; digest?: string; root: string }; control: string; connection: Connection };
+
+/** A schedule grant holds the whole request fixed: a control's arguments decide what it does. */
+function controlSubject({ label, tool, args, review: { resource, collection, destination }, plugin, control, connection }: Reviewed): ApprovalSubject {
+  return { toolId: 'plugin.control', revision: JSON.stringify([plugin.digest ?? plugin.root, connection.revision]),
+    target: { plugin: plugin.id, control, connection: connection.connectionId, resource: resource.id, collection: collection?.id, destination, arguments: args },
+    title: 'Let this plugin act?', spends: classifyPersonalToolCall({ toolName: control, args }).spends,
+    rows: [{ label: 'Plugin', value: label }, { label: 'Action', value: tool }, { label: 'Target', value: resource.label },
+      { label: 'Where', value: destination }, ...approvalRows(args)] };
+}
+
+function reviewControl(confirm: ConfirmExternal, context: ApprovalContext, reviewed: Reviewed) {
+  const { label, tool, args, reviewEveryCall, review: { resource, collection, destination } } = reviewed;
   const approve = confirm({ label, confirmation: reviewEveryCall ? 'Apply this exact control request to the target?'
     : 'Allow this first control request for the target? Future requests still require its control grant.' });
-  return approve({ context, request: { remoteName: tool, arguments: {
+  return approve({ context, request: { remoteName: tool, approvalSubject: controlSubject(reviewed), arguments: {
     target: resource.label, destination, ...(collection && { collection: collection.label }), ...(resource.detail && { note: resource.detail }), arguments: args,
   } } });
 }
@@ -115,6 +127,7 @@ async function runScopedControl(ports: Ports, confirm: ConfirmExternal, input: C
   if (input.reviewEveryCall || firstUse) {
     const approval = await reviewControl(confirm, context, {
       label: ports.packages.get({ id }).name, tool: controls.tools[tool]!, args, reviewEveryCall: input.reviewEveryCall, review,
+      plugin: ports.packages.get({ id }), control: tool, connection: saved,
     });
     if (!approval.confirmed) return { status: 'declined' };
   }

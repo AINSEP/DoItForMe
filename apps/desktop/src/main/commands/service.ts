@@ -2,7 +2,7 @@ import { operationLog, type MeasureWork } from '../composition/bridges/admin-sto
 import { CommandRefusal } from '@difm/commands';
 import { addressableCommand } from './route-addresses.ts';
 import type { RouteAddresses } from '../route-addresses.ts';
-import { approvalLifetimeMs, approvalTitle, browserAccessInput } from '@difm/contracts';
+import { approvalLifetimeMs, approvalRows, approvalTitle, browserAccessInput } from '@difm/contracts';
 import type { BrowserAccess, ApprovalProposal, ApprovalRelay, ApprovalRelayRequest, CommandCaller, PhoneScope, PhoneReviewRequest } from '@difm/contracts';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
@@ -49,6 +49,13 @@ function browserAccessChoice({ preview, chooseBrowserAccess }: Approval): Pick<A
   return { browserAccessChoice: { value: preview.browserAccess, accepted: chooseBrowserAccess } };
 }
 
+/** A metered lookup charges the person's provider account, so no schedule grant can cover it. */
+function meteredSubject({ command: id, payload, preview }: Approval): Pick<ApprovalProposal, 'approvalSubject'> {
+  if (id !== 'plugin.callRead') return {};
+  return { approvalSubject: { toolId: id, target: payload, revision: preview?.revision ?? '', spends: true,
+    title: 'Read with this plugin?', rows: approvalRows(payload) } };
+}
+
 function commandCard(proposal: Approval, signal: AbortSignal, info: ReturnType<DesktopRegistry['describe']>): ApprovalProposal {
   return {
     signal, refused: proposal.refused, input: proposal.payload, danger: proposal.risk === 'destructive',
@@ -59,7 +66,7 @@ function commandCard(proposal: Approval, signal: AbortSignal, info: ReturnType<D
       actionVerb: proposal.preview?.confirmLabel ?? proposal.copy?.actionVerb ?? 'Approve',
     } },
     details: reviewDetails(proposal.preview), batchable: proposal.batchable, revision: proposal.preview?.revision,
-    ...browserAccessChoice(proposal),
+    ...browserAccessChoice(proposal), ...meteredSubject(proposal),
   };
 }
 

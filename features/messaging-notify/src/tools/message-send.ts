@@ -1,6 +1,6 @@
 import { ToolInputError } from '@jini-ai/core';
 import { z } from 'zod';
-import { chatRun, maxMessageAttachments, pluginId, type ChatFailureReporter, type ChatRunCaller } from '@difm/contracts';
+import { chatRun, maxMessageAttachments, pluginId, type ApprovalSubject, type ChatFailureReporter, type ChatRunCaller } from '@difm/contracts';
 import { defineCommand, jsonOutput } from '@difm/commands';
 import type { startDesktopMessaging } from '../adapters/messaging.ts';
 import { listFiles, partialDelivery, prepareMessageFiles, readApprovedFiles, sendMessageFiles, type MessageFileSource, type PreparedFile } from './message-files.ts';
@@ -9,7 +9,7 @@ const command = defineCommand<ChatRunCaller>();
 export type ApproveSend = (input: {
   context: { run: { id: string }; signal: AbortSignal; onApprovalStateChange?: NonNullable<NonNullable<ChatRunCaller['tool']>['options']>['onApprovalStateChange'] };
   /** `destructive` gives the card the danger look: a sent message cannot be taken back. */
-  request: { remoteName: string; arguments: Record<string, unknown>; destructive: true };
+  request: { remoteName: string; arguments: Record<string, unknown>; destructive: true; approvalSubject: ApprovalSubject };
 }) => Promise<{ confirmed: boolean; result?: unknown }>;
 
 const declineResult = z.object({ reason: z.literal('declined') });
@@ -41,6 +41,18 @@ export function approvalArguments({ target, text, prepared }: { target: Target; 
   return { channel: target.name, account: target.account, recipient: target.peer.chatId, text, ...(listed.length ? { files: listed } : {}) };
 }
 
+/** A schedule grant holds the channel and recipient fixed. The text and files are the content. */
+export function messageSubject(toolId: 'messaging.send' | 'messaging.draft.send', { channel, target, text, prepared }: {
+  channel: string; target: Target; text: string; prepared: readonly PreparedFile[];
+}): ApprovalSubject {
+  const files = listFiles(prepared);
+  return { toolId, title: toolId === 'messaging.send' ? 'Send this message?' : 'Send this draft?',
+    target: { channel, pairing: target.peer.id, recipient: target.peer.chatId, account: target.account },
+    revision: target.revision, content: { text, files },
+    rows: [{ label: 'Channel', value: target.name }, { label: 'Account', value: target.account }, { label: 'Message', value: text },
+      ...files.map((value) => ({ label: 'File', value: String(value) }))] };
+}
+
 export async function sendWithFiles({ messaging, files, report }: Pick<SendPorts, 'messaging' | 'files' | 'report'>, { channel, pairingId, text, prepared, signal, canSend }: {
   channel: string; pairingId: string; text: string; prepared: readonly PreparedFile[]; signal: AbortSignal; canSend: () => boolean;
 }) {
@@ -65,6 +77,7 @@ function bindSendMessage({ messaging, approveSend, approveFileSend, externalWrit
     const { target, prepared } = await sendTarget({ messaging, files }, { channel, ids, runId: run.id });
     const approval = await (prepared.length ? approveFileSend : approveSend)({ context: { run, signal, onApprovalStateChange: options?.onApprovalStateChange }, request: {
       remoteName: 'message.send', arguments: approvalArguments({ target, text, prepared }), destructive: true,
+      approvalSubject: messageSubject('messaging.send', { channel, target, text, prepared }),
     } });
     if (!approval.confirmed) return { status: unapprovedSendStatus(approval.result) };
     if (!canSend()) return { status: 'not_sent' };

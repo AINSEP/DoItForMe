@@ -2,7 +2,7 @@ import { browserAccessLabel, RecipeTag, savedRecipeTitle } from './RecipePicker.
 import type { TaskUi } from '../ui.ts';
 import { BrowserAccessField } from './BrowserAccessField.tsx';
 import { browserAccessInput, fastApiId } from '@difm/contracts';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { DesktopScheduleInput, ScheduleContext, ScheduleDelivery } from '@difm/contracts';
 import { notificationSeverity } from '@difm/contracts';
 import { notificationSeverityLabels } from '@difm/contracts';
@@ -249,9 +249,11 @@ function InitialRecipeTag({ initial, ui, titles }: { initial?: DesktopScheduleIn
   return initial?.recipe ? <RecipeTag t={t} title={savedRecipeTitle(initial.recipe, titles)} /> : null;
 }
 
-export function ScheduleEditor({ ui, initial, context, busy, error, onSave, onClose }: {
+export function ScheduleEditor({ ui, initial, context, busy, error, onSave, onClose, approvals }: {
   initial?: DesktopScheduleInput; context: ScheduleContext; busy: boolean; error: string;
   onSave: (input: DesktopScheduleInput) => void; onClose: () => void;
+  /** Saved on their own, so they sit outside the schedule form. */
+  approvals?: ReactNode;
 } & { ui: TaskUi }) {
   const { DialogForm, Disclosure, WorkspaceDialog, useT } = ui;
   const [timed, setTimed] = useState(() => initialCadence(initial));
@@ -292,5 +294,6 @@ export function ScheduleEditor({ ui, initial, context, busy, error, onSave, onCl
       </fieldset>
       {error && <p role="alert">{error}</p>}
     </DialogForm>
+    {approvals}
   </WorkspaceDialog>;
 }

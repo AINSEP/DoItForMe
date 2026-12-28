@@ -1195,6 +1195,9 @@ importers:
       '@jini-ai/core':
         specifier: 0.7.61
         version: 0.7.61
+      '@jini-ai/daemon':
+        specifier: 0.7.61
+        version: 0.7.61(express@5.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tsx@4.23.0)(typescript@5.9.3)
       '@jini-ai/db':
         specifier: 0.7.61
         version: 0.7.61(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
