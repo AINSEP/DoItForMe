@@ -54,4 +54,6 @@ No other assertion changed.
 
 ## Checks
 
-All pull request CI steps passed in the cloud container with Node 24: workflow check, React hook check, gates, guard fixtures, the full test suite and tool coverage (563 executable tools, 0 failures). The pinned Chromium revision was not downloaded; the preinstalled one was used in its place.
+All pull request CI steps passed in the cloud container with Node 24, on the branch merged with `main` at `23cd8bb8`: workflow check, React hook check, gates, guard fixtures, the full test suite and tool coverage (563 executable tools, 0 failures). The pinned Chromium revision was not downloaded; the preinstalled one stood in for it.
+
+The first run had two failures. The new approval card assertions put one test function over the complexity limit, so they moved into their own function. Five browser tests could not find the pinned browser revision; they passed once the preinstalled one was offered under that revision.
