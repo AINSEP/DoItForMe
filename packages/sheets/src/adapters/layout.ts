@@ -11,6 +11,9 @@ import { idFor, initialWorkbook } from './workbook.js';
 const seeded = 'difmLayout';
 // Each styled cell remembers where the file styled it, so borders and the like follow moved rows.
 const origin = 'difmOrigin';
+// Set on a grid seeded with the file's frozen panes, so one with none means the person unfroze them. Grids saved
+// earlier never carried them, and must not unfreeze their file.
+export const freezeSeeded = 'difmFreeze';
 
 const columnPixels = (width: number) => Math.round(width * 7 + 5);
 const columnWidth = (pixels: number) => (pixels - 5) / 7;
@@ -62,6 +65,31 @@ function seedSizes(tab: Partial<IWorksheetData>, sheet: ExcelSheet) {
   tab.rowData = rows;
 }
 
+const frozenCell = (rows: number, columns: number) => ({ startRow: rows || -1, startColumn: columns || -1 });
+
+function seedFreeze(tab: Partial<IWorksheetData>, sheet: ExcelSheet) {
+  const view = sheet.views?.[0];
+  if (view?.state !== 'frozen') return;
+  const rows = view.ySplit ?? 0;
+  const columns = view.xSplit ?? 0;
+  // A split outside the grid would leave nothing to scroll.
+  if (rows >= tab.rowCount! || columns >= tab.columnCount!) return;
+  tab.freeze = { ySplit: rows, xSplit: columns, ...frozenCell(rows, columns) };
+}
+
+function applyFreeze(sheet: ExcelSheet, { freeze }: Partial<IWorksheetData>, seededFreeze: boolean) {
+  const rows = freeze?.ySplit ?? 0;
+  const columns = freeze?.xSplit ?? 0;
+  const view = sheet.views?.[0];
+  if (!rows && !columns && !(seededFreeze && view?.state === 'frozen')) return;
+  // Zoom, grid lines and the like stay as the file had them; only the panes change.
+  const { state: _state, xSplit: _x, ySplit: _y, topLeftCell: _cell, activeCell: _active, ...rest } = (view ?? {}) as Record<string, unknown>;
+  const panes = rows || columns
+    ? { state: 'frozen' as const, xSplit: columns, ySplit: rows, topLeftCell: sheet.getCell(rows + 1, columns + 1).address }
+    : { state: 'normal' as const };
+  sheet.views = [{ ...rest, ...panes }, ...(sheet.views ?? []).slice(1)];
+}
+
 /** The editable grid for an imported workbook, carrying the file's formatting so edits move it. */
 export function seedGrid(workbook: Workbook, worksheets: Worksheet[]): string | undefined {
   const styled = gridText(workbook, worksheets, true);
@@ -79,15 +107,16 @@ function gridText(workbook: Workbook, worksheets: Worksheet[], styled: boolean) 
     if (!sheet || !tab) continue;
     if (styled) seedCells(tab, sheet);
     seedSizes(tab, sheet);
+    seedFreeze(tab, sheet);
     tab.mergeData = mergeRanges(sheet);
   }
-  return JSON.stringify(shareStyles({ ...grid, custom: { [styled ? seeded : stylesOmitted]: true } }));
+  return JSON.stringify(shareStyles({ ...grid, custom: { [styled ? seeded : stylesOmitted]: true, [freezeSeeded]: true } }));
 }
 
 export function readLayout(grid?: string) {
   const data = grid ? JSON.parse(grid) as Partial<IWorkbookData> : {};
   const tabs = new Map(Object.values(data.sheets ?? {}).map((tab) => [tab.name, tab]));
-  return { tabs, styles: data.styles ?? {}, complete: data.custom?.[seeded] === true };
+  return { tabs, styles: data.styles ?? {}, complete: data.custom?.[seeded] === true, frozen: data.custom?.[freezeSeeded] === true };
 }
 
 export type Layout = ReturnType<typeof readLayout>;
@@ -151,6 +180,7 @@ export function applyLayout(sheet: ExcelSheet, cells: SheetCell[], layout: Layou
   if (!tab) return;
   applyMerges(sheet, tab.mergeData ?? [], cells);
   applySizes(sheet, tab);
+  applyFreeze(sheet, tab, layout.frozen);
   const source = { origins, styles: layout.styles, complete: layout.complete };
   for (const [row, line] of Object.entries(tab.cellData ?? {})) {
     for (const [column, cell] of Object.entries(line as Record<string, ICellData | null>)) {
