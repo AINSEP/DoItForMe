@@ -36,3 +36,18 @@ Paths are inside `@jini-ai/agent-plugins`.
 No new app copy of Jini code was added. `@jini-ai/voice` is a new root development dependency at 0.7.61, so the plugin folder can resolve it.
 
 Not tried: a real microphone, speech engine or browser voice, any account or service sign-in, and a packaged macOS or Windows build.
+
+## Checks
+
+Linux cloud container, Node 24, with `origin/main` at f6215521 merged.
+
+| Check | Exit | Count |
+| --- | --- | --- |
+| `pnpm run gates` | 0 | |
+| `pnpm run guards:fixtures` | 0 | |
+| `pnpm test` | 0 | 2,055 passed, 0 failed, 0 skipped |
+| `pnpm run tool-coverage` | 0 | 189 passed, 0 failed, 0 skipped |
+
+The last commit before these notes removes one stale line from the error baseline. `gates` was rerun after it; the other three ran just before it.
+
+Local setup only: the clone was fetched in full, `DIFM_GUARD_BASE` was `origin/main`, and Playwright was pointed at the installed Chromium build 1243 in place of the pinned 1255.
