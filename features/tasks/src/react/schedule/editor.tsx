@@ -249,14 +249,10 @@ function InitialRecipeTag({ initial, ui, titles }: { initial?: DesktopScheduleIn
   return initial?.recipe ? <RecipeTag t={t} title={savedRecipeTitle(initial.recipe, titles)} /> : null;
 }
 
-function SaveError({ error }: { error: string }) {
-  return error ? <p role="alert">{error}</p> : null;
-}
-
 export function ScheduleEditor({ ui, initial, context, busy, error, onSave, onClose, approvals }: {
   initial?: DesktopScheduleInput; context: ScheduleContext; busy: boolean; error: string;
   onSave: (input: DesktopScheduleInput) => void; onClose: () => void;
-  /** Saved on their own, so they sit outside the schedule form. */
+  /** Saved by their own buttons, apart from the schedule. */
   approvals?: ReactNode;
 } & { ui: TaskUi }) {
   const { DialogForm, Disclosure, WorkspaceDialog, useT } = ui;
@@ -295,9 +291,9 @@ export function ScheduleEditor({ ui, initial, context, busy, error, onSave, onCl
         <Disclosure defaultOpen={hasCustomOptions(initial)}>
           <LimitsAndOptions ui={ui} initial={initial} />
         </Disclosure>
+        {approvals}
       </fieldset>
-      <SaveError error={error} />
+      {error && <p role="alert">{error}</p>}
     </DialogForm>
-    {approvals && <div className="difm-dialog-body">{approvals}</div>}
   </WorkspaceDialog>;
 }

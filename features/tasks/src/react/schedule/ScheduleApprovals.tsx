@@ -42,7 +42,9 @@ function PendingRequest({ ui, request, busy, allow }: {
     <RequestRows ui={ui} title={request.title} rows={request.rows} />
     {request.spends ? <p>{t('This can spend money, so it always asks.')}</p> : <div className="difm-schedule-options">
       <label>{t('Times per run')}<input type="number" min={1} max={maxGrantCalls} value={calls}
-        onChange={(event) => setCalls(Number(event.currentTarget.value))} /></label>
+        onChange={(event) => setCalls(Number(event.currentTarget.value))}
+        // Enter here allows the request; it must not save the schedule around it.
+        onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); if (valid) allow(calls); } }} /></label>
       <button type="button" className="difm-button" disabled={busy || !valid} onClick={() => allow(calls)}>{t('Allow on scheduled runs')}</button>
     </div>}
   </li>;
@@ -53,13 +55,15 @@ export function ScheduleApprovals(props: Props) {
   const { ui, id, useApprovalsHook = useApprovals } = props;
   const t = ui.useT();
   const { view, error, busy, run } = useApprovalsHook(props);
-  return <section className="difm-schedule-approvals" aria-label={t('Approvals on scheduled runs')} data-agent-private="">
+  return <section className="difm-schedule-approvals difm-schedule-wide" aria-label={t('Approvals on scheduled runs')} data-agent-private="">
     <h3>{t('Approvals on scheduled runs')}</h3>
     {error && <p role="alert">{t(error)}</p>}
     {view && <>
-      <label><input type="checkbox" checked={view.allowContentChanges} disabled={busy}
-        onChange={(event) => run({ action: 'approval-content', id, allow: event.currentTarget.checked })} />
-        {' '}{t('Allow approved scheduled actions to change their content without asking again')}</label>
+      <div className="difm-schedule-options">
+        <label><input type="checkbox" checked={view.allowContentChanges} disabled={busy}
+          onChange={(event) => run({ action: 'approval-content', id, allow: event.currentTarget.checked })} />
+          {' '}{t('Allow approved scheduled actions to change their content without asking again')}</label>
+      </div>
       {!view.grants.length && !view.requests.length && <p>{t('Nothing has asked yet. Requests from this schedule’s runs appear here.')}</p>}
       <ul className="difm-schedule-history">
         {view.grants.map((grant) => <li className="difm-schedule-card" key={grant.id}>
