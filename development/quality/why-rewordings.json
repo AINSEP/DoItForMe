@@ -258,5 +258,10 @@
     "file": "features/chat/src/core/engine-policy.ts",
     "from": "pass only for a turn the person typed. every other run leaves it out and stays restricted.",
     "to": "the run's full cli access switches. a run that leaves them out stays restricted."
+  },
+  {
+    "file": "features/chat/src/react/audio/microphone-source.ts",
+    "from": "the recognition service can fail before the user releases the hold.",
+    "to": "the recognition service can fail before the user releases the hold. jini keeps that failure and raises it on release."
   }
 ]
