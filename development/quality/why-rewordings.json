@@ -235,6 +235,31 @@
     "to": "visible target words trigger the card. the separate access policy still governs dispatch."
   },
   {
+    "file": "apps/desktop/src/main/desktop-agent-turn-policy.test.ts",
+    "from": "a run no one is watching stays restricted even if the typed mark reached it.",
+    "to": "a run no one is watching has the same access as a typed message; only the switches turn it off."
+  },
+  {
+    "file": "apps/desktop/src/main/desktop-agent-turn-policy.ts",
+    "from": "full cli access reaches only a turn the person typed. read for each turn, so a change applies to the next one.",
+    "to": "full cli access reaches every agent run, not the internal helper calls that have no tools. read for each run, so a change applies to the next one."
+  },
+  {
+    "file": "features/chat/src/adapters/chat-cli-approvals.ts",
+    "from": "jini's approval ports for command-line turns, answered on the app's own cards, and which runs may have them: not one without full cli access (scheduled, phone, messaging), where nobody can answer.",
+    "to": "jini's approval ports for command-line turns, answered on the app's own cards, and which runs may have them: not one without full cli access. a run with no chat to show a card in gets a no."
+  },
+  {
+    "file": "features/chat/src/core/engine-policy.ts",
+    "from": "the cli's own tools for a turn the person typed, as far as their full cli access switches say.",
+    "to": "the cli's own tools for an agent run, as far as their full cli access switches say."
+  },
+  {
+    "file": "features/chat/src/core/engine-policy.ts",
+    "from": "pass only for a turn the person typed. every other run leaves it out and stays restricted.",
+    "to": "the run's full cli access switches. a run that leaves them out stays restricted."
+  },
+  {
     "file": "features/chat/src/react/audio/microphone-source.ts",
     "from": "the recognition service can fail before the user releases the hold.",
     "to": "the recognition service can fail before the user releases the hold. jini keeps that failure and raises it on release."

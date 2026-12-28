@@ -8,7 +8,11 @@ export function bindDesktopCliCapabilities({ def }: { def: Def }): Def {
     ...def,
     buildArgs: (args, options) => {
       const argv = def.buildArgs(args, options);
-      return options?.options?.nativeCapabilities?.web === true ? ['-c', 'web_search="live"', ...argv] : argv;
+      if (options?.options?.nativeCapabilities?.web !== true) return argv;
+      // The setting goes after the subcommand: Jini opens a live session, which holds the delete approval
+      // card, only for a launch that begins with `exec`. A run with Full CLI access is refused without one.
+      const command = argv[1] === 'resume' ? 2 : 1;
+      return [...argv.slice(0, command), '-c', 'web_search="live"', ...argv.slice(command)];
     },
   };
 }
