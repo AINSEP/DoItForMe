@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { embeddedPatch, type WorkbookContent } from '@difm/contracts';
-import { patchWorkbook, readRange } from '../adapters/views/embedded-sheets.ts';
+import { createRequire } from 'node:module';
+import { createNodeSheetCodec } from '@difm/sheets/node';
+import { exportWorkbook, patchWorkbook, readRange } from '../adapters/views/embedded-sheets.ts';
+
+// The sheets package owns ExcelJS; reading with it directly checks the file apart from the app's own reader.
+const exceljs = createRequire(import.meta.resolve('@difm/sheets/node'))('exceljs') as { Workbook: new () => {
+  xlsx: { load(data: ArrayBuffer): Promise<unknown> }; getWorksheet(name: string): { views: object[] } | undefined } };
 
 const blank = (name: string) => ({ name, rows: 0, columns: 0, cells: [] });
 const initial: WorkbookContent = { kind: 'Spreadsheet', charts: [],
@@ -9,6 +15,14 @@ const initial: WorkbookContent = { kind: 'Spreadsheet', charts: [],
 
 // Cell edits and grids saved from the screen name their sheets themselves.
 const wholeWorkbook = ['sheet.edit', 'sheet.capture'];
+
+/** The frozen panes the exported file opens with, for the Budget tab. */
+async function panes(bytes: Uint8Array) {
+  const workbook = new exceljs.Workbook();
+  await workbook.xlsx.load(new Uint8Array(bytes).buffer);
+  const view = workbook.getWorksheet('Budget')!.views[0] as { state?: string; ySplit?: number; xSplit?: number } | undefined;
+  return [view?.state, view?.ySplit, view?.xSplit];
+}
 
 function patch(content: WorkbookContent, op: string, input: object) {
   const data = embeddedPatch.parse({ op, ...(wholeWorkbook.includes(op) ? {} : { sheet: 'Budget' }), ...input });
@@ -162,8 +176,30 @@ test('out-of-bounds writes are refused before recalculation', async (t) => {
   assert.equal(calculate.mock.callCount(), 1);
 });
 
-test('freeze is refused while exported workbooks cannot save it', async () => {
-  await assert.rejects(patch(initial, 'sheet.format', { range: 'A1', freeze: { rows: 1, columns: 0 } }), /XLSX export/u);
+test('frozen panes set by command are saved in XLSX, loaded again and removed again', async () => {
+  const values = await patch(initial, 'sheet.set_range', { range: 'A1:B2', values: [['Item', 'Cost'], ['Rent', 1]] });
+  const frozen = await patch(values, 'sheet.format', { range: 'A1', freeze: { rows: 1, columns: 2 } });
+  const { bytes } = await exportWorkbook(frozen, 'xlsx');
+  assert.deepEqual(await panes(bytes), ['frozen', 1, 2]);
+
+  const codec = createNodeSheetCodec({});
+  const worksheets = await codec.open({ format: 'xlsx', bytes });
+  const grid = await codec.grid({ format: 'xlsx', bytes, worksheets });
+  const imported: WorkbookContent = { ...initial, workbook: { format: 'xlsx', worksheets, grid } };
+  assert.deepEqual(await panes((await exportWorkbook(imported, 'xlsx', undefined, bytes)).bytes), ['frozen', 1, 2]);
+  const unfrozen = await patch(imported, 'sheet.format', { range: 'A1', freeze: { rows: 0, columns: 0 } });
+  assert.deepEqual(await panes((await exportWorkbook(unfrozen, 'xlsx', undefined, bytes)).bytes), ['normal', undefined, undefined]);
+});
+
+test('a grid saved before frozen panes were carried keeps the panes of its file', async () => {
+  const { bytes } = await exportWorkbook(await patch(initial, 'sheet.format', { range: 'A1', freeze: { rows: 3, columns: 0 } }), 'xlsx');
+  const codec = createNodeSheetCodec({});
+  const worksheets = await codec.open({ format: 'xlsx', bytes });
+  const grid = JSON.parse((await codec.grid({ format: 'xlsx', bytes, worksheets }))!);
+  delete grid.custom.difmFreeze;
+  for (const tab of Object.values<{ freeze?: object }>(grid.sheets)) tab.freeze = { xSplit: 0, ySplit: 0, startRow: -1, startColumn: -1 };
+  const older: WorkbookContent = { ...initial, workbook: { format: 'xlsx', worksheets, grid: JSON.stringify(grid) } };
+  assert.deepEqual(await panes((await exportWorkbook(older, 'xlsx', undefined, bytes)).bytes), ['frozen', 3, 0]);
 });
 
 

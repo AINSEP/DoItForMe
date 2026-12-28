@@ -124,15 +124,10 @@ function jiniCommand(jini: Jini, id: string) {
     delete inputSchema.properties.borders;
     delete inputSchema.properties.clearFormatting;
     delete inputSchema.properties.copyFrom;
-    delete inputSchema.properties.freeze;
-    description = description.replace('border, ', '').replace('hide or freeze', 'or hide')
+    description = description.replace('border, ', '')
       .replace(', adding or removing cell borders', '')
       .replace(/, borders \(sides: [^)]+\)/u, '')
-      .replace(/, clearFormatting \([^)]+\), copyFrom \([^)]+\)/u, '')
-      .replace(', or freezing panes', '')
-      .replace(', freeze (rows and columns to keep in view, 0 and 0 to unfreeze)', '')
-      .replace(', freeze panes', '')
-      .replace('"Freeze the header row"', '"Make the header bold"');
+      .replace(/, clearFormatting \([^)]+\), copyFrom \([^)]+\)/u, '');
   }
   return command({ id, description, input: anyInput, example, output: jsonOutput,
     inputSchema: { ...inputSchema, examples: [example] },
