@@ -51,6 +51,7 @@
     "@jini-ai/mcp": "0.7.61",
     "@jini-ai/office": "0.7.61",
     "@jini-ai/platform": "0.7.61",
+    "@jini-ai/voice": "0.7.61",
     "@tiptap/core": "3.35.1",
     "@tiptap/extension-audio": "3.35.1",
     "@tiptap/extension-code-block-lowlight": "3.35.1",

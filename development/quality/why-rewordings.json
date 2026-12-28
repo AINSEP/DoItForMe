@@ -233,5 +233,10 @@
     "file": "plugins/agent/ainsep/catalog.mts",
     "from": "a remote schema or a predicted harmless click is not permission to submit a change.",
     "to": "visible target words trigger the card. the separate access policy still governs dispatch."
+  },
+  {
+    "file": "features/chat/src/react/audio/microphone-source.ts",
+    "from": "the recognition service can fail before the user releases the hold.",
+    "to": "the recognition service can fail before the user releases the hold. jini keeps that failure and raises it on release."
   }
 ]

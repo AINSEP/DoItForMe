@@ -28,17 +28,21 @@ test('server capture stays bound to the selected settings ID and vault requireme
 
 test('browser settings select the same installed capture and starting it stops spoken replies', async () => {
   const calls: string[] = [];
+  let heard = 'hello';
   const source = selectMicrophoneSource({
     provider: { ...provider, kind: 'browser' },
     bridge,
     ports: {
       browserProvider: (selected) => {
         assert.equal(selected?.id, provider.id);
-        return { capture: ({ signal }) => {
-          assert.equal(signal.aborted, false);
-          calls.push('microphone');
-          return { stop: () => calls.push('release'), result: Promise.resolve('  hello  ') };
-        } };
+        return { createCapture: () => ({
+          async start() { calls.push('microphone'); },
+          async stopAndTranscribe() {
+            calls.push('release');
+            return { text: heard, elapsedMs: 1 };
+          },
+          async cancel() {},
+        }) };
       },
       createServerSource: () => assert.fail('Browser voice must use the browser provider'),
     },
@@ -48,6 +52,8 @@ test('browser settings select the same installed capture and starting it stops s
   assert.deepEqual(calls, ['microphone', 'playback stopped']);
   assert.equal((await capture.stopAndTranscribe()).text, 'hello');
   assert.deepEqual(calls, ['microphone', 'playback stopped', 'release']);
+  heard = '';
+  await assert.rejects(source.createCapture().stopAndTranscribe(), /No speech was detected\./u);
 });
 
 function installProperty(t: TestContext, target: object, key: string, value: unknown) {
