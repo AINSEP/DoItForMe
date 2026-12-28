@@ -62,5 +62,8 @@
     "@jini-ai/protocol": "0.7.60",
     "@jini-ai/ui": "0.7.60",
     "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "parse5": "8.0.1"
   }
 }

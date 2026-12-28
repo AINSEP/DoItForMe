@@ -197,6 +197,24 @@ test('Slides edits a saved briefing by stable IDs, restores a removal, presents 
     assert.deepEqual(await read(decoy.id), backup);
   }));
 
+test('Find and replace change the words on every slide, and a copied deck leaves the original alone',
+  ['deck.find', 'deck.replace_text', 'deck.duplicate'], () => fixture.turn(async (turn) => {
+    const { invoke, get } = tools(turn);
+    const deck = await invoke('deck.create', { title: 'Ferry terms', slides: [structured('Ferry times'), structured('Ferry fares')] });
+    const found = await get('deck.find', { id: deck.id, find: 'Ferry' });
+    assert.equal(found.total, 2);
+    assert.deepEqual(found.matches.map(({ slide, field }) => [slide, field]), [[1, 'title'], [2, 'title']]);
+    const replaced = await invoke('deck.replace_text', { ...version(deck), find: 'Ferry', replace: 'Boat' });
+    assert.equal(replaced.replaced, 2);
+    assert.deepEqual(replaced.slides.map(({ title }) => title), ['Boat times', 'Boat fares']);
+    const copy = await invoke('deck.duplicate', version(replaced));
+    assert.notEqual(copy.id, deck.id);
+    assert.deepEqual(copy.slides.map(({ title }) => title), ['Boat times', 'Boat fares']);
+    const saved = JSON.parse(row('SELECT draft FROM office_slide_decks WHERE id = ?', deck.id).draft);
+    assert.deepEqual(saved.slides.map(({ content }) => content.title), ['Boat times', 'Boat fares']);
+    assert.equal((await get('deck.get', { id: deck.id })).revision, replaced.revision);
+  }));
+
 test('An HTML deck saves shared style and returns the exact slide markup and notes without touching its neighbor',
   ['deck.set_style', 'deck.save_markup', 'deck.capture'], async () => {
     const targetPng = await sampleImage('#a30020');

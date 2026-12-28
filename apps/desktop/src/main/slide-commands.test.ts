@@ -72,6 +72,16 @@ test('the assistant only puts shared or granted Library files into a deck', asyn
   await assert.rejects(run('create', { title: 'Plan', slides: [picture(ids.shared)] }, agent({})), { message: '[INPUT] Deck commands require an active chat.' });
 });
 
+test('copying a deck or replacing text in it never hands the assistant an unshared file', async (t) => {
+  const { run, store } = setup(t);
+  const hidden = await run('create', { title: 'Plan', slides: [picture(ids.hidden)] }, user);
+  await assert.rejects(run('duplicate', { id: hidden.id, revision: hidden.revision }), unavailable);
+  const deck = await run('create', { title: 'Words', slides: [designed('<p>PICTURE</p>')] });
+  await assert.rejects(run('replace_text', { id: deck.id, revision: deck.revision, find: 'PICTURE', replace: lib(ids.hidden) }), unavailable);
+  assert.equal(store.list().length, 2);
+  assert.equal(store.get({ id: deck.id }).revision, deck.revision);
+});
+
 test('changing a slide layout checks a file the person had already put on that slide', async (t) => {
   const { run } = setup(t);
   const deck = await run('create', { title: 'Plan', slides: [picture(ids.hidden)] }, user);
