@@ -130,7 +130,7 @@ function FindHighlights({ items }: { items: PdfFindMatch[] }) {
   </div>;
 }
 
-export type PdfViewerNavigation = { revision?: number; overlay?: (page: number) => ReactNode; signingTools?: ReactNode; signingFocus?: PdfSigningRect };
+export type PdfViewerNavigation = { revision?: number; overlay?: (page: number) => ReactNode; signingTools?: ReactNode; signingNotice?: ReactNode; signingFocus?: PdfSigningRect };
 
 type PdfPagesProps = PdfViewerNavigation & { doc: Document; searchable: boolean; bridge: PdfBridge; id: string; view: PdfView;
   pageSizes?: readonly { width: number; height: number }[]; formFocus?: PdfSigningRect; interactiveForms?: boolean; formOverlay?: (page: number) => ReactNode;
@@ -159,12 +159,12 @@ function PdfToolbar({ ui, page, pageCount, view, searchable, findButton, signing
     tool({ key: 'rotate', icon: 'clockwise-line', label: t('Rotate this page clockwise (saves a copy)'), onClick: () => view.rotate(page) }),
     tool({ key: 'earlier', icon: 'arrow-left-double-line', label: t('Move this page earlier (saves a copy)'), disabled: page <= 1, onClick: () => view.move({ count: pageCount, page, delta: -1 }) }),
     tool({ key: 'later', icon: 'arrow-right-double-line', label: t('Move this page later (saves a copy)'), disabled: page >= pageCount, onClick: () => view.move({ count: pageCount, page, delta: 1 }) }),
-    { key: 'find-group', separator: true },
-    tool({ key: 'find', ref: findButton, icon: 'search-line', label: t(searchable ? 'Find text in PDF' : 'No searchable text layer was found.'),
-      disabled: !searchable, 'aria-expanded': searchable && findOpen, 'aria-controls': searchable && findOpen ? 'pdf-find' : undefined,
-      onClick: () => view.change({ findOpen: !findOpen }) }),
   ];
-  return <ToolRow items={items} label={t('PDF viewer tools')} moreLabel={t('More tools')} trailing={signingTools} />;
+  // Find stays in view at any width: closing its bar returns focus to this button.
+  const find = tool({ key: 'find', ref: findButton, icon: 'search-line', label: t(searchable ? 'Find text in PDF' : 'No searchable text layer was found.'),
+    disabled: !searchable, 'aria-expanded': searchable && findOpen, 'aria-controls': searchable && findOpen ? 'pdf-find' : undefined,
+    onClick: () => view.change({ findOpen: !findOpen }) });
+  return <ToolRow items={items} label={t('PDF viewer tools')} moreLabel={t('More tools')} trailing={<>{find.node}{signingTools}</>} />;
 }
 
 function positionPage(element: HTMLDivElement, target: HTMLDivElement, focus?: PdfSigningRect) {
@@ -295,7 +295,7 @@ function PdfPageStage({ ui, doc, overlay, pageSizes, formOverlay, interactiveFor
 
 type PdfPageHooks = { useFindHook?: typeof useFind; useContinuousPagesHook?: typeof useContinuousPages };
 
-function PdfPages({ ui, useFindHook = useFind, useContinuousPagesHook = useContinuousPages, doc, view, searchable, overlay, bridge, id, revision, signingTools,
+function PdfPages({ ui, useFindHook = useFind, useContinuousPagesHook = useContinuousPages, doc, view, searchable, overlay, bridge, id, revision, signingTools, signingNotice,
   pageSizes, signingFocus, formFocus, interactiveForms = false, formOverlay }: PdfPagesProps & { ui: DocumentsUi } & PdfPageHooks) {
   const { pageEntity, pageTab } = ui;
   const { zoom } = view.state;
@@ -315,6 +315,7 @@ function PdfPages({ ui, useFindHook = useFind, useContinuousPagesHook = useConti
   return <div className="difm-pdf-viewer" {...pageEntity({ kind: 'pdf', id, page, revision: revision ?? null, reference: 'PDF:' + id }, true)}
     {...pageTab(view.state.panel)} onKeyDown={find.dismissFromViewer ? onFindKeyDown : undefined}>
     <PdfToolbar ui={ui} page={page} pageCount={doc.pageCount} view={view} searchable={searchable} findButton={findButton} signingTools={signingTools} />
+    {signingNotice}
     {find.visible && <PdfSearch ui={ui} search={search} onKeyDown={onFindKeyDown} />}
     <PdfPageStage {...{ ui, doc, overlay, pageSizes, formOverlay, interactiveForms, continuous, zoom }}
       matches={find.matches} />

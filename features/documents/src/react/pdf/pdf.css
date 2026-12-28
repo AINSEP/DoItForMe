@@ -116,7 +116,7 @@
 .difm-sign-dialog-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); margin-block-end: var(--space-3); }
 .difm-sign-dialog-head h3 { margin: 0; }
 .difm-sign-trigger { display: inline-flex; align-items: center; gap: var(--space-1-5); }
-.difm-sign-place-help { flex-basis: 100%; color: var(--muted); }
+.difm-sign-place-help { flex: none; padding: var(--space-1) var(--space-2); color: var(--muted); }
 .difm-sign-field-list li { display: flex; align-items: center; gap: var(--space-1); }
 .difm-sign-dialog > p, .difm-sign-dialog > .difm-pdf-controls { margin-top: var(--space-2-5); }
 .difm-sign-form, .difm-sign-images { display: grid; gap: var(--space-3); }
