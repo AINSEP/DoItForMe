@@ -6,7 +6,6 @@ import { mcpToolInput, type PhoneScope } from '@difm/contracts';
 import { chatRun, command, jsonOutput, type CommandCaller } from './commands.ts';
 import type { ActionRouter } from '../adapters/action-modes/router.ts';
 import { mcpLimits } from '../core/mcp-limits.ts';
-import { fingerprintTool } from '../adapters/external-mcp-connection.ts';
 import type { ExternalMcp } from '../adapters/external-mcp.ts';
 import { chooseFiles, confirmFiles, fileMetadata, filesPreview, type ChosenFiles, type PluginFiles } from './plugin-files.ts';
 
@@ -37,8 +36,8 @@ function assertAdvertised({ mcp, connection, tool }: { mcp: ExternalMcp; connect
   const current = mcp.lookup({ id: connection.source.id });
   const advertised = current?.tools.find(({ name }) => name === tool);
   const original = connection.tools.find(({ name }) => name === tool);
-  if (!original || !advertised || current?.session !== connection.session
-    || fingerprintTool({ tool: advertised }) !== fingerprintTool({ tool: original })) {
+  const shape = (entry: Connection['tools'][number]) => JSON.stringify([entry.name, entry.inputSchema, entry.annotations]);
+  if (!original || !advertised || current?.session !== connection.session || shape(advertised) !== shape(original)) {
     throw new ToolInputError({ message: 'This tool is unavailable or changed. Check Connectors.' });
   }
 }

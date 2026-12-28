@@ -233,5 +233,30 @@
     "file": "plugins/agent/ainsep/catalog.mts",
     "from": "a remote schema or a predicted harmless click is not permission to submit a change.",
     "to": "visible target words trigger the card. the separate access policy still governs dispatch."
+  },
+  {
+    "file": "apps/desktop/src/main/desktop-chat-main.ts",
+    "from": "a task run whose type sets readonlyexternaltools (apply to jobs: never submit for the person) loses external writes. plain chat keeps them; each write still asks for approval in chat. the turn policy keeps every task run read-only today.",
+    "to": "false for a task run whose type sets readonlyexternaltools (apply to jobs: never submit for the person). such a run may still call anything, but every call that is not a read shows a card first."
+  },
+  {
+    "file": "apps/desktop/src/renderer/composition/view-controls.tsx",
+    "from": "only tools the person granted read access in connectors can feed a view.",
+    "to": "only read-only tools can feed a view: it refreshes without a card."
+  },
+  {
+    "file": "features/extensions/src/tools/plugins/packages.ts",
+    "from": "reads only. a grant widens what the ai may control, so connecting, disconnecting and granting stay with the user.",
+    "to": "connecting takes a token, so only the user does that."
+  },
+  {
+    "file": "features/views-design/src/react/views/block-schema.ts",
+    "from": "a read tool the person has already granted in connectors; a view may show what it returns.",
+    "to": "a read-only tool on a connected server; a view may show what it returns."
+  },
+  {
+    "file": "features/views-design/src/react/views/block-schema.ts",
+    "from": "the form's data picker, stored as view bindings. nothing runs here: a connector tool is read when the view opens, through the same read grant and approval as any other view binding.",
+    "to": "the form's data picker, stored as view bindings. nothing runs here: a connector tool is read when the view opens, through the same read-only check and approval as any other view binding."
   }
 ]

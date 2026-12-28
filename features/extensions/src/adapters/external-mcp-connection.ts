@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { mcpLimits } from '../core/mcp-limits.ts';
 import { defaultFederationMessages, McpAuthFailedError, type McpBearerTokenSupplier, type McpSessionPort, type RemoteToolDescriptor } from '@jini-ai/mcp/federation';
 import { createDefaultConnect, IDENTITY_STDIO_LAUNCH_RESOLVER } from '@jini-ai/mcp/federation/stdio';
@@ -64,10 +63,6 @@ async function bindManagedStdio({ launch, token }: {
     },
     close: async () => { lifetime.abort(); },
   };
-}
-
-export function fingerprintTool({ tool }: { tool: RemoteToolDescriptor }): string {
-  return createHash('sha256').update(JSON.stringify([tool.name, tool.inputSchema, tool.annotations])).digest('hex');
 }
 
 export function readEligible({ tool }: { tool: RemoteToolDescriptor }): boolean {

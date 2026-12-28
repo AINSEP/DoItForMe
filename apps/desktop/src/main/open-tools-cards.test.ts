@@ -114,7 +114,7 @@ test('an ungranted plugin control: a script shows the existing card on its first
   const controls = { server: 'home', inventoryTool: 'inventory', reviewTool: 'review', tools: { run_script: 'Start script', turn_on: 'Turn on' } };
   const plugin = { id: 'home-assistant', name: 'Home', bundled: true, enabled: true, root: '/plugin', mcpServers: [{ name: 'home', localEntry: 'server.mjs' }], contributions: { scopedControls: controls } };
   const scoped = bindScopedControls({
-    store: { get: () => ({ connectionId: 'c', endpoint: 'http://home.test', revision: 1 }), approved: (_, target) => approvals.has(target), approve: (_, target) => { approvals.add(target); } } as never,
+    store: { get: () => ({ connectionId: 'c', endpoint: 'http://home.test', revision: 1 }), approved: (_: string, target: string) => approvals.has(target), approve: (_: string, target: string) => { approvals.add(target); } } as never,
     packages: { get: () => plugin } as never, secrets: { resolve: async () => 'token' } as never,
     call: (async ({ tool, args, beforeCall }: { tool: string; args: { tool?: string; arguments: { target: string } }; beforeCall?: () => void }) => {
       beforeCall?.();

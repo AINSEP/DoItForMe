@@ -83,6 +83,11 @@ async function connectedSession(ports: Ports, id: string) {
   return { call, controls, saved, assertCurrent };
 }
 
+/** A target whose effect the plugin cannot describe shows a card until it has run once with approval. */
+function needsFirstReview(store: PluginControlStore, connectionId: string, { reviewEveryCall }: Control, { askFirst, resource }: z.infer<typeof controlReview>) {
+  return Boolean(askFirst) && !reviewEveryCall && !store.approved(connectionId, resource.id);
+}
+
 function reviewControl(confirm: ConfirmExternal, context: ApprovalContext, {
   label, tool, args, reviewEveryCall, review: { resource, collection, destination },
 }: { label: string; tool: string; args: Args; reviewEveryCall?: boolean; review: z.infer<typeof controlReview> }) {
@@ -104,7 +109,7 @@ async function runScopedControl(ports: Ports, confirm: ConfirmExternal, input: C
   const { store } = ports;
   const { connectionId } = saved;
   assertCurrent();
-  const firstUse = Boolean(review.askFirst) && !input.reviewEveryCall && !store.approved(connectionId, resource.id);
+  const firstUse = needsFirstReview(store, connectionId, input, review);
   if (input.reviewEveryCall || firstUse) {
     const approval = await reviewControl(confirm, context, {
       label: ports.packages.get({ id }).name, tool: controls.tools[tool]!, args, reviewEveryCall: input.reviewEveryCall, review,

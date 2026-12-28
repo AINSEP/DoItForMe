@@ -5,7 +5,7 @@ export { openComputerMcp, computerMcpPrefix } from './computer-use/mcp.ts';
 export * from './computer-use/policy.ts';
 export * from './computer-use/tools.ts';
 export { bindComputerCall, type ComputerControls, type ComputerSession, appSummary } from './computer-use/session.ts';
-export { bindMcpConnection, fingerprintTool } from './external-mcp-connection.ts';
+export { bindMcpConnection } from './external-mcp-connection.ts';
 export { createMcpResponseGuard, type ConnectionSecrets } from './external-mcp-credentials.ts';
 export { createExternalMcpStore, bindMcpCredentials } from './external-mcp-store.ts';
 export { createExternalMcp, type ExternalMcp } from './external-mcp.ts';
