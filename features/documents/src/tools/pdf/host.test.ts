@@ -117,6 +117,7 @@ test('the assistant reads and changes only shared or granted PDFs', async (t) =>
   // A task run is given only its own files: another run's grant does not reach it.
   await assert.rejects(s.registry.invoke('pdf.signing_state', { id: hidden.id }, agent({ attachedFileIds: [] })), ToolInputError);
   await assert.rejects(s.registry.invoke('pdf.inspect', { fileId: shared.id }, owner), /requires a chat run/u);
+  await assert.rejects(s.registry.invoke('pdf.inspect', { fileId: shared.id }, agent()), /from a chat run/u);
 });
 
 test('export and signing edits stay for the screen only', async (t) => {
