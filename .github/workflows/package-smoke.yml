@@ -1,17 +1,48 @@
 name: Package smoke
 
+# Every push to main, plus ready pull requests that change how the app is packaged: the packager
+# config, anything that decides which dependencies or files ship, or the smoke test itself.
 on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - .github/workflows/package-smoke.yml
+      - .github/actions/setup-ci/**
+      - package.json
+      - '**/package.json'
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - apps/desktop/electron-builder.yml
+      - apps/desktop/build/**
+      - apps/desktop/scripts/build-preload.ts
+      - apps/desktop/scripts/bundle-*.ts
+      - apps/desktop/scripts/clean.ts
+      - apps/desktop/scripts/sign-local-mac.cjs
+      - apps/desktop/vite.config.mts
+      - apps/desktop/tsconfig*.json
+      - tsconfig*.json
+      - 'packages/*/tsconfig*.json'
+      - 'features/*/tsconfig*.json'
+      - scripts/build-workspaces.mjs
+      - scripts/install-headless-deps.sh
+      - development/scripts/copy-feature-assets.mjs
+      - development/scripts/check-asar-deps.mjs
+      - development/scripts/boot-packaged-app.mjs
   push:
     branches: [main]
   workflow_dispatch:
 
-concurrency: { group: 'package-smoke-${{ github.head_ref || github.ref_name }}', cancel-in-progress: false }
+# A newer run on the same branch cancels the older one. Main runs are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.sha || github.head_ref || github.ref_name }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
 
 jobs:
   package-smoke:
+    if: ${{ github.event.pull_request.draft != true }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
