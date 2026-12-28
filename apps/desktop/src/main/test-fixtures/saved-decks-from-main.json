@@ -1,0 +1,202 @@
+{
+  "schema": [
+    {
+      "type": "table",
+      "name": "difm_route_slug_migrations",
+      "sql": "CREATE TABLE \"difm_route_slug_migrations\" (\"id\" text primary key, \"checksum\" text not null, \"applied_at\" text not null)"
+    },
+    {
+      "type": "table",
+      "name": "difm_slide_slug_migrations",
+      "sql": "CREATE TABLE \"difm_slide_slug_migrations\" (\"id\" text primary key, \"checksum\" text not null, \"applied_at\" text not null)"
+    },
+    {
+      "type": "trigger",
+      "name": "office_slide_archive_slug",
+      "sql": "CREATE TRIGGER office_slide_archive_slug AFTER UPDATE OF slug ON office_slide_decks\nWHEN OLD.slug IS NOT NULL AND NEW.slug IS NOT OLD.slug BEGIN\n  INSERT OR IGNORE INTO office_slide_deck_aliases (slug, deck_id) VALUES (OLD.slug, OLD.id);\nEND"
+    },
+    {
+      "type": "table",
+      "name": "office_slide_deck_aliases",
+      "sql": "CREATE TABLE office_slide_deck_aliases (\n  slug TEXT PRIMARY KEY, deck_id TEXT NOT NULL REFERENCES office_slide_decks(id) ON DELETE CASCADE\n) STRICT"
+    },
+    {
+      "type": "index",
+      "name": "office_slide_deck_slug",
+      "sql": "CREATE UNIQUE INDEX office_slide_deck_slug ON office_slide_decks (slug)"
+    },
+    {
+      "type": "table",
+      "name": "office_slide_decks",
+      "sql": "CREATE TABLE office_slide_decks (\n    id TEXT PRIMARY KEY, revision INTEGER NOT NULL, draft TEXT NOT NULL, history TEXT NOT NULL\n  , slug TEXT) STRICT"
+    },
+    {
+      "type": "table",
+      "name": "office_slide_review_markups",
+      "sql": "CREATE TABLE office_slide_review_markups (\n    deck_id TEXT NOT NULL, slide_id TEXT NOT NULL, revision INTEGER NOT NULL, data TEXT NOT NULL, note TEXT NOT NULL,\n    PRIMARY KEY(deck_id, slide_id)\n  ) STRICT"
+    },
+    {
+      "type": "index",
+      "name": "route_record_slug",
+      "sql": "CREATE UNIQUE INDEX route_record_slug ON route_record_slugs(family, slug)"
+    },
+    {
+      "type": "table",
+      "name": "route_record_slugs",
+      "sql": "CREATE TABLE route_record_slugs (\n    family TEXT NOT NULL, id TEXT NOT NULL, slug TEXT NOT NULL, base TEXT NOT NULL,\n    PRIMARY KEY (family, id)\n  ) STRICT"
+    },
+    {
+      "type": "index",
+      "name": "route_slug_alias_owner",
+      "sql": "CREATE INDEX route_slug_alias_owner ON route_slug_aliases(family, id)"
+    },
+    {
+      "type": "table",
+      "name": "route_slug_aliases",
+      "sql": "CREATE TABLE route_slug_aliases (\n    family TEXT NOT NULL, slug TEXT NOT NULL, id TEXT NOT NULL,\n    PRIMARY KEY (family, slug)\n  ) STRICT"
+    },
+    {
+      "type": "table",
+      "name": "route_slug_changes",
+      "sql": "CREATE TABLE route_slug_changes (\n    seq INTEGER PRIMARY KEY, family TEXT NOT NULL, id TEXT NOT NULL, title TEXT, deleted INTEGER NOT NULL\n  ) STRICT"
+    },
+    {
+      "type": "trigger",
+      "name": "route_slug_slide_delete",
+      "sql": "CREATE TRIGGER route_slug_slide_delete AFTER DELETE ON office_slide_decks BEGIN\n      INSERT INTO route_slug_changes (family,id,title,deleted) SELECT 'slide:' || old.id, json_extract(slide.value, '$.id'), NULL, 1 FROM json_each(old.draft, '$.slides') AS slide WHERE 1;\n    END"
+    },
+    {
+      "type": "trigger",
+      "name": "route_slug_slide_insert",
+      "sql": "CREATE TRIGGER route_slug_slide_insert AFTER INSERT ON office_slide_decks BEGIN\n      INSERT INTO route_slug_changes (family,id,title,deleted) SELECT 'slide:' || new.id, json_extract(slide.value, '$.id'), json_extract(slide.value, '$.content.title'), 0 FROM json_each(new.draft, '$.slides') AS slide;\n    END"
+    },
+    {
+      "type": "trigger",
+      "name": "route_slug_slide_update",
+      "sql": "CREATE TRIGGER route_slug_slide_update AFTER UPDATE OF draft ON office_slide_decks WHEN old.draft IS NOT new.draft BEGIN\n      INSERT INTO route_slug_changes (family,id,title,deleted) SELECT 'slide:' || old.id, json_extract(slide.value, '$.id'), NULL, 1 FROM json_each(old.draft, '$.slides') AS slide WHERE NOT EXISTS (SELECT 1 FROM json_each(new.draft, '$.slides') AS kept WHERE json_extract(kept.value, '$.id') = json_extract(slide.value, '$.id'));\n      INSERT INTO route_slug_changes (family,id,title,deleted) SELECT 'slide:' || new.id, json_extract(slide.value, '$.id'), json_extract(slide.value, '$.content.title'), 0 FROM json_each(new.draft, '$.slides') AS slide;\n    END"
+    },
+    {
+      "type": "table",
+      "name": "route_slug_sources",
+      "sql": "CREATE TABLE route_slug_sources (family TEXT PRIMARY KEY) STRICT"
+    }
+  ],
+  "rows": {
+    "difm_route_slug_migrations": [
+      {
+        "rowid_": 1,
+        "id": "0001_route_slug_index",
+        "checksum": "5666c8240b494695a01a33ff3eb39208fc890b18f317a3db85c4b86634e7fa00",
+        "applied_at": "2026-12-28T00:37:30.458Z"
+      },
+      {
+        "rowid_": 2,
+        "id": "0002_route_slug_alias_owner",
+        "checksum": "3bdc0bb966ed219c18bc7c7eadff3cbe0d9e15f50d36a7e4bfe4eec358588da3",
+        "applied_at": "2026-12-28T00:37:30.458Z"
+      }
+    ],
+    "difm_slide_slug_migrations": [
+      {
+        "rowid_": 1,
+        "id": "0001_deck_slugs",
+        "checksum": "7bd7204477a40d9ecbee9a2ab598d8de499bd74f194c1b9ba9c5fe8001f507ba",
+        "applied_at": "2026-12-28T00:37:30.454Z"
+      }
+    ],
+    "office_slide_deck_aliases": [
+      {
+        "rowid_": 1,
+        "slug": "every-layout",
+        "deck_id": "8169b716-ab32-4ec7-b239-3121d80e0f51"
+      }
+    ],
+    "office_slide_decks": [
+      {
+        "rowid_": 1,
+        "id": "8169b716-ab32-4ec7-b239-3121d80e0f51",
+        "revision": 3,
+        "draft": "{\"title\":\"Every layout renamed\",\"theme\":\"paper\",\"slides\":[{\"id\":\"015f54e6-804c-4585-b5c2-a71b9ca89f6a\",\"content\":{\"notes\":\"n\",\"layout\":\"title\",\"title\":\"Title\",\"subtitle\":\"Sub\"}},{\"id\":\"e17e3174-dc51-4279-b121-4b020e2b70fd\",\"content\":{\"notes\":\"n\",\"layout\":\"bullets\",\"title\":\"Bullets\",\"bullets\":[\"one\",\"two\"]}},{\"id\":\"5c8b5a67-387a-4901-b749-6d379e48280e\",\"content\":{\"notes\":\"n\",\"layout\":\"image\",\"title\":\"Image\",\"image\":{\"reference\":\"LIB:00000000-0000-4000-8000-0000000000a1\",\"alt\":\"a\"}}},{\"id\":\"5cd675f1-2e58-400c-a778-e16ceb09d66e\",\"content\":{\"notes\":\"n\",\"layout\":\"two-column\",\"title\":\"Two\",\"left\":{\"heading\":\"L\",\"text\":\"l\"},\"right\":{\"heading\":\"R\",\"text\":\"r\"}}},{\"id\":\"481762d2-4484-4d5a-96d5-89172a0527d8\",\"content\":{\"notes\":\"n\",\"layout\":\"chart\",\"title\":\"Chart\",\"source\":{\"reference\":\"LIB:00000000-0000-4000-8000-0000000000a1\",\"worksheet\":\"\",\"range\":\"A1:B3\",\"headers\":true}}},{\"id\":\"58bb884b-9da5-4e20-ac3d-8f77ea09c47c\",\"content\":{\"notes\":\"n\",\"layout\":\"html\",\"title\":\"Designed\",\"section\":\"s\",\"footnote\":\"f\",\"chrome\":true,\"html\":\"<div><address>a</address><cite>c</cite><q>q</q><samp>s</samp><var>v</var>a<wbr>b<abbr title=\\\"x\\\">y</abbr><kbd>k</kbd><table><tfoot><tr><td>t</td></tr></tfoot></table>link<svg><text x=\\\"1\\\">svg</text></svg></div>\"}}],\"style\":{\"colors\":{\"primary\":\"#1f2a24\",\"accent\":\"#5b8c51\",\"background\":\"#f6f3ec\",\"surface\":\"#ffffff\",\"ink\":\"#1c1f1d\",\"muted\":\"#6b716c\",\"border\":\"#e4ded2\"},\"fonts\":{\"display\":\"Space Grotesk\",\"body\":\"DM Sans\"},\"radius\":16,\"spacing\":4,\"tone\":\"Calm, confident and warm. Short, specific copy.\",\"header\":\"\",\"footer\":\"<p>{{page}}</p>\"}}",
+        "history": "[{\"title\":\"Every layout\",\"theme\":\"paper\",\"slides\":[{\"id\":\"015f54e6-804c-4585-b5c2-a71b9ca89f6a\",\"content\":{\"notes\":\"n\",\"layout\":\"title\",\"title\":\"Title\",\"subtitle\":\"Sub\"}},{\"id\":\"e17e3174-dc51-4279-b121-4b020e2b70fd\",\"content\":{\"notes\":\"n\",\"layout\":\"bullets\",\"title\":\"Bullets\",\"bullets\":[\"one\",\"two\"]}},{\"id\":\"5c8b5a67-387a-4901-b749-6d379e48280e\",\"content\":{\"notes\":\"n\",\"layout\":\"image\",\"title\":\"Image\",\"image\":{\"reference\":\"LIB:00000000-0000-4000-8000-0000000000a1\",\"alt\":\"a\"}}},{\"id\":\"5cd675f1-2e58-400c-a778-e16ceb09d66e\",\"content\":{\"notes\":\"n\",\"layout\":\"two-column\",\"title\":\"Two\",\"left\":{\"heading\":\"L\",\"text\":\"l\"},\"right\":{\"heading\":\"R\",\"text\":\"r\"}}},{\"id\":\"481762d2-4484-4d5a-96d5-89172a0527d8\",\"content\":{\"notes\":\"n\",\"layout\":\"chart\",\"title\":\"Chart\",\"source\":{\"reference\":\"LIB:00000000-0000-4000-8000-0000000000a1\",\"worksheet\":\"\",\"range\":\"A1:B3\",\"headers\":true}}},{\"id\":\"58bb884b-9da5-4e20-ac3d-8f77ea09c47c\",\"content\":{\"notes\":\"n\",\"layout\":\"html\",\"title\":\"Designed\",\"section\":\"s\",\"footnote\":\"f\",\"chrome\":true,\"html\":\"<div><address>a</address><cite>c</cite><q>q</q><samp>s</samp><var>v</var>a<wbr>b<abbr title=\\\"x\\\">y</abbr><kbd>k</kbd><table><tfoot><tr><td>t</td></tr></tfoot></table>link<svg><text x=\\\"1\\\">svg</text></svg></div>\"}}]},{\"title\":\"Every layout\",\"theme\":\"paper\",\"slides\":[{\"id\":\"015f54e6-804c-4585-b5c2-a71b9ca89f6a\",\"content\":{\"notes\":\"n\",\"layout\":\"title\",\"title\":\"Title\",\"subtitle\":\"Sub\"}},{\"id\":\"e17e3174-dc51-4279-b121-4b020e2b70fd\",\"content\":{\"notes\":\"n\",\"layout\":\"bullets\",\"title\":\"Bullets\",\"bullets\":[\"one\",\"two\"]}},{\"id\":\"5c8b5a67-387a-4901-b749-6d379e48280e\",\"content\":{\"notes\":\"n\",\"layout\":\"image\",\"title\":\"Image\",\"image\":{\"reference\":\"LIB:00000000-0000-4000-8000-0000000000a1\",\"alt\":\"a\"}}},{\"id\":\"5cd675f1-2e58-400c-a778-e16ceb09d66e\",\"content\":{\"notes\":\"n\",\"layout\":\"two-column\",\"title\":\"Two\",\"left\":{\"heading\":\"L\",\"text\":\"l\"},\"right\":{\"heading\":\"R\",\"text\":\"r\"}}},{\"id\":\"481762d2-4484-4d5a-96d5-89172a0527d8\",\"content\":{\"notes\":\"n\",\"layout\":\"chart\",\"title\":\"Chart\",\"source\":{\"reference\":\"LIB:00000000-0000-4000-8000-0000000000a1\",\"worksheet\":\"\",\"range\":\"A1:B3\",\"headers\":true}}},{\"id\":\"58bb884b-9da5-4e20-ac3d-8f77ea09c47c\",\"content\":{\"notes\":\"n\",\"layout\":\"html\",\"title\":\"Designed\",\"section\":\"s\",\"footnote\":\"f\",\"chrome\":true,\"html\":\"<div><address>a</address><cite>c</cite><q>q</q><samp>s</samp><var>v</var>a<wbr>b<abbr title=\\\"x\\\">y</abbr><kbd>k</kbd><table><tfoot><tr><td>t</td></tr></tfoot></table>link<svg><text x=\\\"1\\\">svg</text></svg></div>\"}}],\"style\":{\"colors\":{\"primary\":\"#1f2a24\",\"accent\":\"#5b8c51\",\"background\":\"#f6f3ec\",\"surface\":\"#ffffff\",\"ink\":\"#1c1f1d\",\"muted\":\"#6b716c\",\"border\":\"#e4ded2\"},\"fonts\":{\"display\":\"Space Grotesk\",\"body\":\"DM Sans\"},\"radius\":16,\"spacing\":4,\"tone\":\"Calm, confident and warm. Short, specific copy.\",\"header\":\"\",\"footer\":\"<p>{{page}}</p>\"}}]",
+        "slug": "every-layout-renamed"
+      },
+      {
+        "rowid_": 2,
+        "id": "6b247910-decb-4dc8-af43-c9368dfd3802",
+        "revision": 1,
+        "draft": "{\"title\":\"Plain\",\"theme\":\"paper\",\"slides\":[{\"id\":\"0ca2422b-d585-45f2-b2d2-1f2e33362888\",\"content\":{\"layout\":\"title\",\"title\":\"Plain\",\"notes\":\"\",\"subtitle\":\"\"}}]}",
+        "history": "[]",
+        "slug": "plain"
+      }
+    ],
+    "office_slide_review_markups": [
+      {
+        "rowid_": 1,
+        "deck_id": "8169b716-ab32-4ec7-b239-3121d80e0f51",
+        "slide_id": "015f54e6-804c-4585-b5c2-a71b9ca89f6a",
+        "revision": 3,
+        "data": "data:image/png;base64,AAAA",
+        "note": "Move it"
+      }
+    ],
+    "route_record_slugs": [
+      {
+        "rowid_": 1,
+        "family": "slide:8169b716-ab32-4ec7-b239-3121d80e0f51",
+        "id": "015f54e6-804c-4585-b5c2-a71b9ca89f6a",
+        "slug": "title",
+        "base": "title"
+      },
+      {
+        "rowid_": 2,
+        "family": "slide:8169b716-ab32-4ec7-b239-3121d80e0f51",
+        "id": "e17e3174-dc51-4279-b121-4b020e2b70fd",
+        "slug": "bullets",
+        "base": "bullets"
+      },
+      {
+        "rowid_": 3,
+        "family": "slide:8169b716-ab32-4ec7-b239-3121d80e0f51",
+        "id": "5c8b5a67-387a-4901-b749-6d379e48280e",
+        "slug": "image",
+        "base": "image"
+      },
+      {
+        "rowid_": 4,
+        "family": "slide:8169b716-ab32-4ec7-b239-3121d80e0f51",
+        "id": "5cd675f1-2e58-400c-a778-e16ceb09d66e",
+        "slug": "two",
+        "base": "two"
+      },
+      {
+        "rowid_": 5,
+        "family": "slide:8169b716-ab32-4ec7-b239-3121d80e0f51",
+        "id": "481762d2-4484-4d5a-96d5-89172a0527d8",
+        "slug": "chart",
+        "base": "chart"
+      },
+      {
+        "rowid_": 6,
+        "family": "slide:8169b716-ab32-4ec7-b239-3121d80e0f51",
+        "id": "58bb884b-9da5-4e20-ac3d-8f77ea09c47c",
+        "slug": "designed",
+        "base": "designed"
+      },
+      {
+        "rowid_": 7,
+        "family": "slide:6b247910-decb-4dc8-af43-c9368dfd3802",
+        "id": "0ca2422b-d585-45f2-b2d2-1f2e33362888",
+        "slug": "plain",
+        "base": "plain"
+      }
+    ],
+    "route_slug_aliases": [],
+    "route_slug_changes": [],
+    "route_slug_sources": [
+      {
+        "rowid_": 1,
+        "family": "slide"
+      }
+    ]
+  }
+}

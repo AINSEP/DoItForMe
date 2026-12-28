@@ -2,6 +2,5 @@ export { registerPdfCommands, registerPdfAgentCommands, type PdfCommandPorts } f
 export { allowChatPdf } from './pdf/access.js';
 export { buildSheetTools, sheetGuidance } from './sheets/tools.js';
 export { registerLocalSheetCommands, sheetRequest } from './sheets/local.js';
-export { registerDeckCommands, deckGuidance } from './slides/tools.js';
-export { registerSlideReview } from './slides/review.js';
+export { registerDeckCommands, registerSlideReview, deckGuidance } from './slides/commands.js';
 export * from './turn-guidance.js';

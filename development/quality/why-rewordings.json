@@ -35,11 +35,6 @@
     "to": "the sidebar names the open page's section; the page heading never repeats it above the title."
   },
   {
-    "file": "features/documents/src/adapters/slides/render.ts",
-    "from": "node esm and the explicit ts loader expose the same package through different interop wrappers.",
-    "to": "the shared powerpoint writer absorbs the interop difference between node esm and the explicit ts loader."
-  },
-  {
     "file": "features/admin/src/adapters/canvas-history.ts",
     "from": "declared by name: the inferred type would expand a @jini-ai/core type that package does not export.",
     "to": "inference is safe because jini now exports the command history identity used by a step."
@@ -208,5 +203,10 @@
     "file": "plugins/agent/ainsep/catalog.mts",
     "from": "a remote schema or a predicted harmless click is not permission to submit a change.",
     "to": "visible target words trigger the card. the separate access policy still governs dispatch."
+  },
+  {
+    "file": "features/documents/src/react/slides/export.ts",
+    "from": "nodenext and the renderer's bundler resolution model the package default differently.",
+    "to": "the shared engine draws every export and settles the powerpoint writer's node and bundler interop."
   }
 ]

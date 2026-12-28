@@ -51,7 +51,6 @@
     "@jini-ai/office": "0.7.60",
     "@jini-ai/protocol": "0.7.60",
     "@jini-ai/ui": "0.7.60",
-    "parse5": "8.0.1",
     "pdf-lib": "1.17.1",
     "pptxgenjs": "4.0.1",
     "react": "19.3.1",

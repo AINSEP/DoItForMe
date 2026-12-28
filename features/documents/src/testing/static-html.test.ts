@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { sanitizeSlideHtml } from '../adapters/slides/static-html.js';
+import { sanitizeSlideHtml } from '@jini-ai/office/slides/html';
 
 test('A saved slide keeps underlined, struck and other marked words', () => {
   const html = '<p><u>Gate 4</u> <s>08:00</s> <del>old</del> <ins>new</ins> <kbd>Esc</kbd> <abbr title="Air traffic control">ATC</abbr></p>';
