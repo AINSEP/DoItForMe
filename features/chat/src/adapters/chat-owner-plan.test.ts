@@ -197,3 +197,21 @@ test('a review checkbox reads in words, with what really runs beside the model\'
   assert.match(meta.raw, new RegExp(eventId, 'u'));
   assert.match(meta.raw, /calendar\.update/u);
 });
+
+test('a card whose rows are the whole review adds no summary of the other arguments', { timeout: 2000 }, async () => {
+  const card = async (complete: boolean, thread: string) => {
+    const { turn, answer, signal } = setup();
+    const original = turn(thread);
+    const asked = original.ask({ descriptor: { id: 'tab.submit' }, signal, input: { destination: 'https://example.com', internalNote: 'x' },
+      details: [{ label: 'Destination', value: 'https://example.com' }], ...(complete ? { detailsAreComplete: true as const } : {}) });
+    const { text } = (await original.resource()).resource;
+    answer(thread, exchange(text), { decision: 'cancel' });
+    await asked;
+    return text;
+  };
+  assert.match(await card(false, 'partial'), /Not shown above/u);
+  const complete = await card(true, 'complete');
+  assert.doesNotMatch(complete, /Not shown above/u);
+  // The exact input stays readable under the raw details.
+  assert.match(complete, /internalNote/u);
+});
