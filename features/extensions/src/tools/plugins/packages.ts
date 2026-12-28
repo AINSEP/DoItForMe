@@ -129,7 +129,11 @@ function registerControlDisconnect({ registry, packages, changed }: Ports, scope
     description: 'Disconnect a plugin with scoped controls (such as Home Assistant), deleting its saved address and token.\nUse when: the user asks to disconnect or sign the plugin out.\nDon\'t use when: turning the plugin off — use plugin.toggle; removing it — use plugin.remove.\nArguments: { type: "disconnect", id: the plugin id, connectionId: from plugin.controlSettings.get }.\nReturns: null on success.\nSide effects: deletes the saved connection and its token. Requires owner approval when called by the assistant.\nFails when: the plugin is not connected, the connection changed, or the approval is declined.\nKeywords: disconnect plugin, forget token, sign out. Examples: "Disconnect Home Assistant"; "Forget the Home Assistant token".',
     risk: 'local-reversible', riskFor: (_, { actor }) => actor === 'agent' ? 'destructive' : 'local-reversible',
     approvalBinding: revisionBinding('1', 'plugin.controlSettings.disconnect', disconnect, ({ connectionId }) => connectionId),
-    approval: ({ id }) => namedReview(disconnectCopy, { kind: 'Plugin', id, name: packages.get({ id }).name }),
+    // Nothing to disconnect means no card.
+    approval: async ({ id }) => {
+      if (!await scoped.settings({ type: 'get', id })) throw new CommandRefusal('INPUT', 'This plugin is not connected.');
+      return namedReview(disconnectCopy, { kind: 'Plugin', id, name: packages.get({ id }).name });
+    },
     apply: async (request) => { await scoped.settings(request); changed(); } }));
 }
 

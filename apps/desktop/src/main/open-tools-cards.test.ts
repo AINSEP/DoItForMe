@@ -4,7 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import test, { type TestContext } from 'node:test';
 import { CommandRegistry } from '@difm/commands';
 import { bindScopedControls, createExternalMcp, createExternalMcpStore } from '@difm/extensions/adapters';
-import { registerPluginInvocationCommands } from '@difm/extensions/tools';
+import { bindPackageCommands, registerPluginInvocationCommands } from '@difm/extensions/tools';
 import type { RemoteToolDescriptor } from '@jini-ai/mcp/federation';
 import { buildExternalMcpTools } from './external-mcp-tools.ts';
 import { permitsBackgroundTab, backgroundBrowserAccess } from './background-browser.ts';
@@ -139,5 +139,22 @@ test('the browsing a channel message or a phone call gained cannot click, type o
     for (const operation of ['click', 'type', 'press_key', 'submit', 'select_option'] as const) {
       assert.equal(permitsBackgroundTab(access, operation as never), false, operation);
     }
+  }
+});
+
+test('disconnecting a plugin asks the assistant for a card, and asks nothing when it is not connected', async () => {
+  for (const connected of [true, false]) {
+    const cards: string[] = [];
+    const removed: unknown[] = [];
+    const registry = new CommandRegistry({ newId: () => 'operation', now: () => 0, log: () => {},
+      approve: async (proposal) => { cards.push(proposal.command); return false; } });
+    bindPackageCommands({ registry: registry as never, changed: () => {}, setup: {} as never,
+      packages: { get: () => ({ name: 'Home' }) } as never,
+      scoped: { settings: async ({ type }: { type: string }) => type === 'get' ? connected ? { connectionId: 'c' } : null : removed.push(type) } as never } as never);
+    const context = new AbortController().signal;
+    await assert.rejects(registry.invoke('plugin.controlSettings.disconnect',
+      { type: 'disconnect', id: 'home-assistant', connectionId: '00000000-0000-4000-8000-000000000001' },
+      { actor: 'agent', origin: 'ai-run', scope: 'chat', turn: 'turn', signal: context } as never));
+    assert.deepEqual([cards.length, removed], [connected ? 1 : 0, []]);
   }
 });
