@@ -417,7 +417,7 @@ test('PDFs resolves a shared Library reference, opens its viewer, searches the s
       assert.equal(libraryRow(source).name, 'Ring fitting signed review.pdf');
       assert.deepEqual(libraryRow(decoy), intact);
     });
-    const toolbar = fixture.page.getByRole('group', { name: 'PDF viewer tools' });
+    const toolbar = fixture.page.getByRole('toolbar', { name: 'PDF viewer tools' });
     await toolbar.getByText('2 / 2', { exact: true }).waitFor();
     await toolbar.getByText('150%', { exact: true }).waitFor();
   });
