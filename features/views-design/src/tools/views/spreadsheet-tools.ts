@@ -252,8 +252,7 @@ function deletionCommand(ports: Ports, jini: Jini, id: keyof typeof deletions) {
 }
 
 /** Jini names these when it registers them, so the parity gate cannot read them from this source. */
-export const jiniSheetCommandIds = ['sheet.read_range', 'sheet.set_range', 'sheet.add_sheet', 'sheet.add_chart', 'sheet.format',
-  'sheet.manage_sheet', 'sheet.delete_rows', 'sheet.delete_columns', 'sheet.delete_sheet', 'sheet.recalc', 'sheet.undo'];
+export { jiniSheetCommandIds } from './spreadsheet-command-ids.ts';
 
 /** The assistant's sheet commands, registered by Jini. Appending stays the app's own command, which can preview. */
 export function sheetTools(ports: Ports): Command<ChatRunCaller>[] {
