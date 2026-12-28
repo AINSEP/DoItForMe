@@ -30,11 +30,11 @@
     "README.md"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsrs -p tsconfig.json",
     "fixtures": "node fixtures/generate.mjs",
     "test": "pnpm run build && node --test fixtures/pdf.test.mjs",
     "prepack": "pnpm run build",
-    "lint": "eslint src fixtures"
+    "lint": "oxlint -c ../../.oxlintrc.json src fixtures"
   },
   "dependencies": {
     "@napi-rs/canvas": "1.2.1",
@@ -49,9 +49,6 @@
     "@signpdf/signer-p12": "4.1.0",
     "@signpdf/signpdf": "4.1.0",
     "@types/node": "24.13.3",
-    "@typescript-eslint/parser": "8.65.0",
-    "eslint": "10.8.0",
-    "node-forge": "1.4.4",
-    "typescript": "5.9.3"
+    "node-forge": "1.4.4"
   }
 }

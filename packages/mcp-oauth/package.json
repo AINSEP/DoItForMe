@@ -11,8 +11,8 @@
   },
   "files": ["dist", "README.md"],
   "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "typecheck": "node ../../scripts/run-all.mjs \"eslint src\" \"node ../../scripts/tsrs.mjs tsconfig.json\"",
+    "build": "tsrs -p tsconfig.json",
+    "typecheck": "node ../../scripts/run-all.mjs \"oxlint -c ../../.oxlintrc.json src\" \"node ../../scripts/tsrs.mjs tsconfig.json\"",
     "prepack": "pnpm run build"
   },
   "dependencies": {
@@ -23,9 +23,6 @@
     "@jini-ai/platform": "0.7.62"
   },
   "devDependencies": {
-    "@types/node": "24.13.3",
-    "@typescript-eslint/parser": "8.65.0",
-    "eslint": "10.8.0",
-    "typescript": "5.9.3"
+    "@types/node": "24.13.3"
   }
 }

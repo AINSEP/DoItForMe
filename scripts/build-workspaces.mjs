@@ -8,7 +8,7 @@ if (process.env.DIFM_WORKSPACES_BUILT === '1') {
   // A later step reads what an earlier one emits, so the first failure ends the build.
   for (const command of [
     'pnpm --no-bail --filter @difm/memory --filter @difm/mcp-oauth --filter @difm/scheduler --filter @difm/pdf --filter @difm/sheets run build',
-    'tsc -b tsconfig.workspaces.json',
+    'tsrs -b tsconfig.workspaces.json',
     'node development/scripts/copy-feature-assets.mjs',
   ]) {
     const result = spawnSync(command, { shell: true, stdio: 'inherit' });

@@ -18,7 +18,7 @@
   },
   "files": ["dist", "README.md"],
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsrs -p tsconfig.json",
     "typecheck": "node ../../scripts/tsrs.mjs tsconfig.json"
   },
   "dependencies": {
@@ -27,7 +27,6 @@
     "@jini-ai/observability": "0.7.62"
   },
   "devDependencies": {
-    "@types/node": "24.13.3",
-    "typescript": "5.9.3"
+    "@types/node": "24.13.3"
   }
 }

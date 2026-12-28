@@ -1411,9 +1411,6 @@ importers:
       '@types/node':
         specifier: 24.13.3
         version: 24.13.3
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
 
   packages/contracts:
     dependencies:
@@ -1484,15 +1481,6 @@ importers:
       '@types/node':
         specifier: 24.13.3
         version: 24.13.3
-      '@typescript-eslint/parser':
-        specifier: 8.65.0
-        version: 8.65.0(eslint@10.8.0(jiti@2.7.0))(typescript@5.9.3)
-      eslint:
-        specifier: 10.8.0
-        version: 10.8.0(jiti@2.7.0)
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
 
   packages/memory:
     dependencies:
@@ -1509,9 +1497,6 @@ importers:
       '@types/node':
         specifier: 24.13.3
         version: 24.13.3
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
 
   packages/pdf:
     dependencies:
@@ -1546,18 +1531,9 @@ importers:
       '@types/node':
         specifier: 24.13.3
         version: 24.13.3
-      '@typescript-eslint/parser':
-        specifier: 8.65.0
-        version: 8.65.0(eslint@10.8.0(jiti@2.7.0))(typescript@5.9.3)
-      eslint:
-        specifier: 10.8.0
-        version: 10.8.0(jiti@2.7.0)
       node-forge:
         specifier: 1.4.4
         version: 1.4.4
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
 
   packages/scheduler:
     dependencies:
@@ -1571,15 +1547,6 @@ importers:
       '@types/node':
         specifier: 24.13.3
         version: 24.13.3
-      '@typescript-eslint/parser':
-        specifier: 8.65.0
-        version: 8.65.0(eslint@10.8.0(jiti@2.7.0))(typescript@5.9.3)
-      eslint:
-        specifier: 10.8.0
-        version: 10.8.0(jiti@2.7.0)
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
 
   packages/sheets:
     dependencies:
@@ -1626,15 +1593,6 @@ importers:
       '@types/yauzl':
         specifier: 3.4.0
         version: 3.4.0
-      '@typescript-eslint/parser':
-        specifier: 8.65.0
-        version: 8.65.0(eslint@10.8.0(jiti@2.7.0))(typescript@5.9.3)
-      eslint:
-        specifier: 10.8.0
-        version: 10.8.0(jiti@2.7.0)
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
 
   packages/storage:
     dependencies:

@@ -26,8 +26,8 @@
     "README.md"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "typecheck": "node ../../scripts/run-all.mjs \"eslint src\" \"pnpm run typecheck:types\"",
+    "build": "tsrs -p tsconfig.json",
+    "typecheck": "node ../../scripts/run-all.mjs \"oxlint -c ../../.oxlintrc.json src\" \"pnpm run typecheck:types\"",
     "typecheck:types": "node ../../scripts/tsrs.mjs tsconfig.json",
     "prepack": "pnpm run build"
   },
@@ -57,9 +57,6 @@
   },
   "devDependencies": {
     "@types/node": "24.13.3",
-    "@types/yauzl": "3.4.0",
-    "@typescript-eslint/parser": "8.65.0",
-    "eslint": "10.8.0",
-    "typescript": "5.9.3"
+    "@types/yauzl": "3.4.0"
   }
 }

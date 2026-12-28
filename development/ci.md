@@ -34,7 +34,9 @@ This is a local check. CI still runs the full gates with ESLint.
 
 ## Type checks
 
-Type checks that write nothing run tsrs through `scripts/tsrs.mjs`, the one place that sets its flags. This covers the `typecheck` scripts CI runs, `typecheck:quick` and `typecheck:tsrs` (every tsconfig in the repository). Builds that write JavaScript or declarations still use TypeScript 5.9 `tsc`, so the gates check that code a second time. tsrs is a release candidate; keep both.
+tsrs does both the type checks and the TypeScript builds. Type checks that write nothing run through `scripts/tsrs.mjs`, the one place that sets their flags: the `typecheck` scripts CI runs, `typecheck:quick` and `typecheck:tsrs` (every tsconfig in the repository). Builds call the `tsrs` bin (`-p` or `-b`). The `typescript` package stays for the code that imports its compiler API.
+
+TypeScript 7, which tsrs follows, checks side-effect imports such as CSS by default. `tsconfig.base.json` and `packages/sheets/tsconfig.json` turn that off.
 
 ## Enable branch protection
 
