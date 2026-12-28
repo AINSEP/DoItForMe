@@ -7,6 +7,7 @@ import { P12Signer } from '@signpdf/signer-p12';
 import { SignPdf } from '@signpdf/signpdf';
 import forge from 'node-forge';
 import { PDFDocument, PDFHexString, PDFName, PDFString, degrees } from 'pdf-lib';
+import { fixtureFiles } from './files.mjs';
 import { scanImage } from './image.mjs';
 
 const resolve = createRequire(import.meta.url).resolve;
@@ -134,4 +135,4 @@ const fixtures = {
   malformed: base.subarray(0, base.length - 110),
 };
 for (const [name, doc] of Object.entries(docs)) fixtures[name] = await doc.save({ updateFieldAppearances: name !== 'xfa' });
-for (const [name, bytes] of Object.entries(fixtures)) await writeFile(new URL(`./${name}.pdf`, import.meta.url), bytes);
+for (const [name, bytes] of Object.entries(fixtures)) await writeFile(fixtureFiles[name], bytes);

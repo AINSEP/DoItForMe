@@ -6,11 +6,12 @@ import fontkit from '@pdf-lib/fontkit';
 import { PDFBool, PDFDocument, PDFName } from 'pdf-lib';
 import { pdfSignatureFonts } from '@jini-ai/office/pdf';
 import { createNodePdf } from '@jini-ai/office/pdf/pdfjs-node';
+import { fixtureFiles } from './files.mjs';
 import { scanImage } from './image.mjs';
 
 // These tests hold the app's PDF behaviour against the published Jini engine. The loader the
-// signature render uses is not a public export, so take it from beside the public Node adapter.
-const { loadNodePdf } = await import(new URL('./node-document.js', import.meta.resolve('@jini-ai/office/pdf/pdfjs-node')).href);
+// signature render uses is not a public export, so take it from the installed package by path.
+const { loadNodePdf } = await import('../../node_modules/@jini-ai/office/dist/pdf/adapters/node-document.js');
 
 const api = createNodePdf();
 const common = { 'sample.name': "It's synthetic — Ελληνικά", 'sample.approved': true, 'sample.priority': 'Urgent', 'sample.region': 'South' };
@@ -38,7 +39,7 @@ async function readFixture({ name }) {
     doc.catalog.set(PDFName.of('NeedsRendering'), PDFBool.True);
     return doc.save({ updateFieldAppearances: false });
   }
-  return new Uint8Array(await readFile(new URL(`./${name}.pdf`, import.meta.url)));
+  return new Uint8Array(await readFile(fixtureFiles[name]));
 }
 
 function expectUnsupported({ result, reason }) {
