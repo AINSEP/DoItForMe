@@ -15,10 +15,10 @@ function fixture(answer = true) {
   registerBrowserReview(registry);
   const cards: Parameters<AskChatApproval>[0][] = [];
   const approveInChat: AskChatApproval = async (proposal) => { cards.push(proposal); return answer; };
-  const review = (scope: Partial<Scope>, actor: CommandCaller['actor'] = 'agent') => registry.invoke('action.reviewBrowser', input, {
+  const review = (scope: Partial<Record<keyof Scope, unknown>>, actor: CommandCaller['actor'] = 'agent') => registry.invoke('action.reviewBrowser', input, {
     actor, origin: actor === 'agent' ? 'ai-run' : 'renderer', scope: 'chat', turn: randomUUID(), signal: new AbortController().signal,
     chatScope: { browserChat: true, browserControl: 'playwright', approveInChat, ...scope } as Scope,
-  });
+  } as CommandCaller);
   return { review, cards };
 }
 
@@ -33,7 +33,7 @@ test('each interactive browser path can put a spending action on a card', async 
 
 test('a run that may not ask gets no card and no approval', async () => {
   const { review, cards } = fixture();
-  const refused: [string, Partial<Scope>][] = [
+  const refused: [string, Partial<Record<keyof Scope, unknown>>][] = [
     ['no browser', { browserControl: 'none' }],
     ['not a browser chat', { browserChat: false }],
     ['scheduled read-only access', { browserControl: 'claude-in-chrome', browserAccess: 'read-only' }],
