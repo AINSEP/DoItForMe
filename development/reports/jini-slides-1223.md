@@ -16,6 +16,8 @@ Saved decks are not rewritten or converted. They open as they are.
   dropping only the wrapper. Scripts, frames, forms' fields and links are removed as before.
 - Browser-dev mode can now keep PowerPoint text editable, as the desktop app does.
 - The slide frame's class is now `jini-office-slide` (was `difm-slide`). No app style selects either.
+- Three commands arrive with 0.7.60: `deck.find`, `deck.replace_text` and `deck.duplicate`. The assistant's Library
+  file checks apply to them, and `deck.undo` reverts a replacement.
 - `deck.export` refuses a deck that changed while it was rendering.
 - Messages for the 60-slide, 64 MB, 24-row, oversized imported slide and capture time limits use Jini's wording.
   The oversized-slide message no longer names the slide number.
