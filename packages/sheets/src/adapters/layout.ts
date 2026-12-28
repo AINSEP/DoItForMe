@@ -77,17 +77,25 @@ function seedFreeze(tab: Partial<IWorksheetData>, sheet: ExcelSheet) {
   tab.freeze = { ySplit: rows, xSplit: columns, ...frozenCell(rows, columns) };
 }
 
+function panes(sheet: ExcelSheet, rows: number, columns: number) {
+  if (!rows && !columns) return { state: 'normal' as const };
+  return { state: 'frozen' as const, xSplit: columns, ySplit: rows, topLeftCell: sheet.getCell(rows + 1, columns + 1).address };
+}
+
+/** Zoom, grid lines and the like stay as the file had them; only the panes change. */
+function withoutPanes(view: object) {
+  const paneKeys = new Set(['state', 'xSplit', 'ySplit', 'topLeftCell', 'activeCell']);
+  return Object.fromEntries(Object.entries(view).filter(([key]) => !paneKeys.has(key)));
+}
+
+const isFrozen = (view?: { state?: string }) => view?.state === 'frozen';
+
 function applyFreeze(sheet: ExcelSheet, { freeze }: Partial<IWorksheetData>, seededFreeze: boolean) {
-  const rows = freeze?.ySplit ?? 0;
-  const columns = freeze?.xSplit ?? 0;
-  const view = sheet.views?.[0];
-  if (!rows && !columns && !(seededFreeze && view?.state === 'frozen')) return;
-  // Zoom, grid lines and the like stay as the file had them; only the panes change.
-  const { state: _state, xSplit: _x, ySplit: _y, topLeftCell: _cell, activeCell: _active, ...rest } = (view ?? {}) as Record<string, unknown>;
-  const panes = rows || columns
-    ? { state: 'frozen' as const, xSplit: columns, ySplit: rows, topLeftCell: sheet.getCell(rows + 1, columns + 1).address }
-    : { state: 'normal' as const };
-  sheet.views = [{ ...rest, ...panes }, ...(sheet.views ?? []).slice(1)];
+  const { ySplit: rows = 0, xSplit: columns = 0 } = freeze ?? {};
+  const [view, ...others] = sheet.views ?? [];
+  // With no panes on the grid, only a file that is frozen and was seeded that way has something to undo.
+  if (!rows && !columns && !(seededFreeze && isFrozen(view))) return;
+  sheet.views = [{ ...withoutPanes(view ?? {}), ...panes(sheet, rows, columns) }, ...others];
 }
 
 /** The editable grid for an imported workbook, carrying the file's formatting so edits move it. */

@@ -77,16 +77,21 @@ function checkTabManagement(content: WorkbookContent, patch: Extract<SheetPatch,
   }
 }
 
+// A grid saved before frozen panes were carried cannot tell export to remove the file's own.
+function checkUnfreeze(content: WorkbookContent, patch: FormatPatch, imported: readonly string[]) {
+  if (!unfreezes(patch) || !imported.includes(worksheet(content, patch.sheet).name)) return;
+  if (savedGrid(content).custom?.['difmFreeze'] !== true) {
+    throw new Error('Unfreezing is unavailable for this older import. Import the file again, then unfreeze it.');
+  }
+}
+
 function checkFormat(content: WorkbookContent, patch: FormatPatch, imported: readonly string[]) {
   if (patch.style && Object.values(patch.style).every((value) => value === undefined)) throw new Error('Choose at least one font setting.');
   if (removesLayout(patch) && imported.includes(worksheet(content, patch.sheet).name)
     && savedGrid(content).custom?.['difmLayout'] !== true) {
     throw new Error('Unmerging or unhiding is unavailable because XLSX export cannot save those changes with an incomplete imported layout.');
   }
-  // A grid saved before frozen panes were carried cannot tell export to remove the file's own.
-  if (unfreezes(patch) && imported.includes(worksheet(content, patch.sheet).name) && savedGrid(content).custom?.['difmFreeze'] !== true) {
-    throw new Error('Unfreezing is unavailable for this older import. Import the file again, then unfreeze it.');
-  }
+  checkUnfreeze(content, patch, imported);
 }
 
 function formatArea(range: string, tab: Worksheet, height: number) {
