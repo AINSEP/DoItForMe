@@ -150,6 +150,7 @@ test('full CLI access reaches unmarked, scheduled, messaging, phone and task run
     { ...chat, toolProfile: 'phone', phone: { check: () => {} } as DesktopRunScope['phone'] },
     { ...chat, task: {} as DesktopRunScope['task'] },
   ];
+  // A run no one is watching has the same access as a typed message; only the switches turn it off.
   for (const scope of runs) {
     const { runOptions } = await planned(scope);
     assert.deepEqual([runOptions.permissionMode, runOptions.nativeToolAccess, runOptions.nativeCapabilities?.shell, runOptions.nativeCapabilities?.userMcp,
