@@ -21,7 +21,7 @@ type RunPorts<C extends Caller> = {
     assertCurrent(): void;
     activate(page: ReturnType<typeof officePanel>, id: string): void;
   } | undefined;
-  undo(kind: OfficeKind): Command<C>;
+  undo(kind: 'Document'): Command<C>;
 };
 
 function officeInverses<C extends Caller>({ editors }: RunPorts<C>, kind: OfficeKind) {
@@ -81,7 +81,8 @@ function officeTools<C extends Caller>(ports: RunPorts<C>, kind: OfficeKind, inv
         return reply(item);
       } }),
     ...officeChanges(ports, kind, prefix, inverses),
-    ports.undo(kind),
+    // sheet.undo comes from Jini with the other spreadsheet edits.
+    ...(kind === 'Document' ? [ports.undo(kind)] : []),
   ];
 }
 
