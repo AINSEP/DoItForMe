@@ -22,7 +22,6 @@ export interface IntegrationActions extends Pick<ExternalMcpBridge, 'list'> {
   runAdd: ExternalMcpBridge['add'];
   runCheck: ExternalMcpBridge['check'];
   runCredential: ExternalMcpBridge['credential'];
-  runGrant: ExternalMcpBridge['grant'];
   runRemove: ExternalMcpBridge['remove'];
   runSignIn(input: { id: string }): Promise<void>;
   runSearch(input: { source: 'directory' | 'registry'; query?: string; cursor?: string }): Promise<ConnectorSearchResult>;

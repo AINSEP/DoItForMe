@@ -649,7 +649,7 @@ test('Plugin catalog finds the exact package and local skill, reads guidance and
     assert.deepEqual(await read('plugin.readNotes', { id: decoy }), before);
   }));
 
-test('Plugin reads and controls stop at the missing account grant without connecting or changing another plugin',
+test('Plugin reads and controls stop at the missing account connection without connecting or changing another plugin',
   ['plugin.callRead', 'plugin.control'], () => fixture.turn(async (turn) => {
     const { act, read } = commands(turn);
     const id = 'home-assistant';
@@ -666,13 +666,14 @@ test('Plugin reads and controls stop at the missing account grant without connec
     assert.deepEqual(pluginRow('page-builder'), decoy);
   }));
 
-test('Plugin control settings report no connection and refuse the device list until the user connects',
-  ['plugin.controlSettings.get', 'plugin.controlSettings.inventory'], () => fixture.turn(async (turn) => {
-    const { read } = commands(turn);
+test('Plugin control settings report no connection, and disconnecting one that is not connected changes nothing',
+  ['plugin.controlSettings.get', 'plugin.controlSettings.disconnect'], () => fixture.turn(async (turn) => {
+    const { act, read } = commands(turn);
     const id = 'home-assistant';
     assert.equal(await read('plugin.controlSettings.get', { type: 'get', id }), null);
-    const request = { type: 'inventory', id, connectionId: '00000000-0000-4000-8000-000000000001', offset: 0 };
-    await assert.rejects(read('plugin.controlSettings.inventory', request), /DIFM_HUMAN_REQUIRED/u);
+    const request = { type: 'disconnect', id, connectionId: '00000000-0000-4000-8000-000000000001' };
+    await assert.rejects(act('plugin.controlSettings.disconnect', request));
+    assert.equal(await read('plugin.controlSettings.get', { type: 'get', id }), null);
   }));
 
 test('Plugin staging binds the exact archive for approval; enable and removal touch only that package',

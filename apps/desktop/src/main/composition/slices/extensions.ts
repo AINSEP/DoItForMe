@@ -91,7 +91,7 @@ export function pluginCommands({ packages, skills, autoPlugins, scopeOf }: {
 
 /** Paid plugin actions (image and video generation) and plugin inspections become typed registry commands. */
 export function mountPluginRuntime({ registry, ports, library, scopeOf, place, canWrite }: {
-  registry: Parameters<typeof registerPluginInspection>[0]['registry']; ports: Omit<Parameters<typeof registerPluginInvocationCommands>[0], 'registry' | 'place' | 'canWrite'>;
+  registry: Parameters<typeof registerPluginInspection>[0]['registry'] & Parameters<typeof registerPluginInvocationCommands>[0]['registry']; ports: Omit<Parameters<typeof registerPluginInvocationCommands>[0], 'registry' | 'place' | 'canWrite'>;
   library: Parameters<typeof registerPluginActions>[0]['library']; scopeOf: Parameters<typeof registerPluginActions>[0]['scopeOf'];
   place: Parameters<typeof registerPluginInvocationCommands>[0]['place']; canWrite: (runId: string) => boolean;
 }) {

@@ -2,7 +2,7 @@ const safeId = /^[\w.:-]{1,230}$/u;
 export const entityIdPattern = /^[a-z0-9_]+\.[a-z0-9_]+$/u;
 const powerDomains = new Set(['light', 'switch', 'fan', 'climate', 'input_boolean']);
 const automationDomains = new Set(['scene', 'script']);
-const opaqueDetail = 'This can affect multiple devices. A room grant does not cover it.';
+const opaqueDetail = 'This can affect multiple devices.';
 
 export function short(value, fallback, max = 100) {
   const cleaned = typeof value === 'string' ? value.replace(/[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/gu, ' ').trim() : '';

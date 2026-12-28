@@ -1,4 +1,6 @@
 import { ToolInputError, type SurfaceEmitter, type ToolRegistration } from '@jini-ai/core';
+import type { CommandRegistry } from '@difm/commands';
+import type { ExternalMcp } from '../../adapters/external-mcp.ts';
 import { z } from 'zod';
 import { revisionBinding, CommandRefusal, jsonResult } from '@difm/commands';
 import { command, type CommandCaller, type DesktopRegistry } from '../commands.ts';
@@ -108,22 +110,36 @@ async function placePluginView(result: unknown, params: { place?: Placement; rep
   } catch (error) { params.report?.({ operation: 'extensions.view.place', error }); return { ...data, viewError: 'The result view could not be displayed.' }; }
 }
 
+type InstalledServers = Pick<ExternalMcp, 'catalog' | 'pluginServerId'>;
+
+/** An installed plugin's tools run over its connected server, so they take the integration call's own cards. */
+function installedServer({ packages, mcp }: { packages: PluginPackages; mcp: InstalledServers }, { id, tool }: PluginCall) {
+  const plugin = packages.get({ id });
+  if (plugin.bundled) return;
+  const servers = plugin.enabled ? plugin.mcpServers.map(({ name }) => mcp.pluginServerId({ pluginId: id, server: name })) : [];
+  const server = servers.find((source) => mcp.catalog({ id: source })?.tools.some(({ name }) => name === tool));
+  if (!server) throw new ToolInputError({ message: 'This plugin tool is unavailable. Enable the plugin and connect its server, then check integration.listTools.' });
+  return server;
+}
+
 function performPlugin<T>(router: ActionRouter | undefined, operation: string, { id }: PluginCall, caller: CommandCaller, run: () => Promise<T>) {
   return router ? router.perform({ mode: 'plugin', target: id, operation, caller }, run) : run();
 }
 
 export function registerPluginInvocationCommands(ports: PluginToolPorts & {
-  registry: DesktopRegistry; router?: ActionRouter; place?: Placement; canWrite: (runId: string) => boolean; requestCredential?: RequestCredential;
+  mcp: InstalledServers; registry: DesktopRegistry & Pick<CommandRegistry<CommandCaller>, 'invoke'>; router?: ActionRouter; place?: Placement; canWrite: (runId: string) => boolean; requestCredential?: RequestCredential;
 }) {
   const read = bindPluginToolRead(ports);
   const { riskFor, revision } = reviewMeteredReads(ports);
   ports.registry.register(command({ id: 'plugin.callRead',
     approvalCopy: { title: 'Read with this plugin?', summary: 'Looks something up with the plugin. A paid option can charge your account with its provider.', actionVerb: 'Allow' },
-    description: 'Invoke a declared read-only MCP tool on an enabled bundled plugin.\nUse when: reading data from an enabled bundled plugin using a tool listed in its skill.\nDon\'t use when: applying a stateful/write plugin control (use plugin.control) or choosing whether to use a plugin vs browser (use action.route).\nArguments: `id` or `name` identifying the bundled plugin, `tool` (exact declared chat tool name, max 64 chars), and `arguments` object matching that plugin skill\'s schema (omit for a tool that takes no arguments).\nReturns: JSON result from the plugin tool, plus `viewId` (or `viewError`) if a scoped-control plugin returned an inline view.\nSide effects: read-only locally; in interactive chat may prompt with an in-chat credential card if a metered option lacks a saved key, and in background runs metered reads are external risk requiring approval.\nFails when: CommandRefusal(\'INPUT\') if outside an active chat or a required plugin API key is missing/locked; ToolInputError if the plugin/tool is disabled, unbundled, not a chat tool, or no credential was saved; CommandApprovalError if background metered approval is declined/cancelled; CommandRefusal(\'CHANGED\') if plugin digest or credential changed.\nKeywords: call plugin read tool, query plugin, run plugin lookup. Example requests: "run the read tool on my enabled Gmail plugin"; "query this bundled plugin for current status".',
+    description: 'Call a tool of an enabled plugin: a declared read-only tool of a bundled plugin, or any tool of an installed plugin\'s connected server.\nUse when: reading data from an enabled plugin using a tool listed in its skill, or calling an installed plugin\'s tool.\nDon\'t use when: applying a stateful/write plugin control (use plugin.control) or choosing whether to use a plugin vs browser (use action.route).\nArguments: `id` or `name` identifying the plugin, `tool` (exact tool name, max 64 chars), and `arguments` object matching that plugin skill\'s schema (omit for a tool that takes no arguments).\nReturns: JSON result from the plugin tool, plus `viewId` (or `viewError`) if a scoped-control plugin returned an inline view.\nSide effects: an installed plugin\'s tool behaves like integration.call (deleting, spending, sending and posting ask the owner). A bundled tool is read-only locally; in interactive chat may prompt with an in-chat credential card if a metered option lacks a saved key, and in background runs metered reads are external risk requiring approval.\nFails when: CommandRefusal(\'INPUT\') if outside an active chat or a required plugin API key is missing/locked; ToolInputError if the plugin/tool is disabled, not connected, not a declared tool, or no credential was saved; CommandApprovalError if background metered approval is declined/cancelled; CommandRefusal(\'CHANGED\') if plugin digest or credential changed.\nKeywords: call plugin read tool, query plugin, run plugin lookup. Example requests: "run the read tool on my enabled Gmail plugin"; "query this bundled plugin for current status".',
     input, output: z.json(), risk: 'read', background: true, riskFor, approvalBinding: revisionBinding('1', 'plugin.callRead', input, revision), apply: async (raw, caller) => {
       const request = resolveCall(ports.packages, raw);
       if (!caller.tool || !caller.chatScope?.libraryChatId) throw new CommandRefusal('INPUT', 'This action requires an active chat.');
       const { context, options } = caller.tool;
+      const server = installedServer(ports, request);
+      if (server) return jsonResult(await ports.registry.invoke('integration.call', { id: server, tool: request.tool, arguments: request.arguments }, caller));
       const result = await performPlugin(ports.router, 'plugin.callRead', request, caller, async () => {
         if (!backgroundRun(caller.chatScope!)) await ensureCredential(ports, request, caller.tool!, ports.requestCredential);
         return read(request, context.signal);
@@ -132,12 +148,14 @@ export function registerPluginInvocationCommands(ports: PluginToolPorts & {
       return jsonResult(await placePluginView(result, { place: ports.place, report: ports.packages.report, runId: context.run.id, emit: options?.emitSurface }));
     } }));
   ports.registry.register(command({ id: 'plugin.control', approvalCopy: { title: 'Let this plugin act?', summary: 'Runs an action that can change something in the connected service.', actionVerb: 'Allow' }, input, output: z.json(), risk: 'external', handlesApproval: true, background: true,
-    description: 'Apply a declared stateful control action on an enabled bundled plugin under a current permission grant.\nUse when: executing a write/control action declared by a scoped-controls plugin (read its skill first; check live state if outcome is uncertain).\nDon\'t use when: calling a read-only plugin lookup (use plugin.callRead) or choosing an action mode (use action.route).\nArguments: `id` or `name` identifying the plugin, `tool` (exact declared control name, max 64 chars), and `arguments` object matching the plugin skill (omit for a tool that takes no arguments).\nReturns: JSON result from the plugin control, plus `viewId` (or `viewError`) if a view was placed.\nSide effects: performs the plugin\'s external/stateful control action (external risk; plugin handles approval, and background/scheduled/phone runs require owner approval every time).\nFails when: CommandRefusal(\'INPUT\') if outside an active chat or arguments fail validation; ToolInputError or grant/approval errors if the plugin control is unauthorized, declined, or fails; CommandRefusal(\'BUSY\') during undo.\nKeywords: run plugin action, control plugin, execute plugin write. Example requests: "use the plugin control to toggle that setting"; "apply this action through the enabled plugin".',
+    description: 'Apply a stateful action on an enabled plugin: a declared control of a bundled plugin, or a tool of an installed plugin\'s connected server.\nUse when: executing a write/control action declared by a plugin (read its skill first; check live state if outcome is uncertain).\nDon\'t use when: calling a read-only plugin lookup (use plugin.callRead) or choosing an action mode (use action.route).\nArguments: `id` or `name` identifying the plugin, `tool` (exact declared control name, max 64 chars), and `arguments` object matching the plugin skill (omit for a tool that takes no arguments).\nReturns: JSON result from the plugin control, plus `viewId` (or `viewError`) if a view was placed.\nSide effects: performs the plugin\'s external/stateful control action (external risk; an installed plugin\'s tool asks before deleting, spending, sending or posting; a bundled control asks on the first run of a script or scene, and background/scheduled/phone runs require owner approval every time).\nFails when: CommandRefusal(\'INPUT\') if outside an active chat or arguments fail validation; ToolInputError or approval errors if the plugin control is unavailable, declined, or fails; CommandRefusal(\'BUSY\') during undo.\nKeywords: run plugin action, control plugin, execute plugin write. Example requests: "use the plugin control to toggle that setting"; "apply this action through the enabled plugin".',
     apply: async (raw, caller) => {
       const request = resolveCall(ports.packages, raw);
       if (!caller.tool || !caller.chatScope?.libraryChatId) throw new CommandRefusal('INPUT', 'This action requires an active chat.');
       const { context, options } = caller.tool;
       const { run, signal } = context;
+      const server = installedServer(ports, request);
+      if (server) return jsonResult(await ports.registry.invoke('integration.call', { id: server, tool: request.tool, arguments: request.arguments }, caller));
       const result = await performPlugin(ports.router, 'plugin.control', request, caller, () =>
         ports.scoped.control({ ...request, canWrite: () => ports.canWrite(run.id), reviewEveryCall: backgroundRun(caller.chatScope!) }, {
           run, signal, onApprovalStateChange: options?.onApprovalStateChange,

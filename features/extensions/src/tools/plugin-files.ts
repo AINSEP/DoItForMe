@@ -29,7 +29,7 @@ export async function chooseFiles({ mcp, files, input, runId }: { mcp: ExternalM
   if (!connection || !tool) return undefined;
   const ids = fileIds.safeParse(input.arguments['files']);
   if (!ids.success) throw new ToolInputError({ message: `Choose 1 to ${maxMessageAttachments} different Library files. Nothing was sent.` });
-  if (!files || connection.grantFor(tool) !== 'write') throw new ToolInputError({ message: 'Files cannot go with this tool. Nothing was sent.' });
+  if (!files) throw new ToolInputError({ message: 'Files cannot go with this tool. Nothing was sent.' });
   return files({ ids: ids.data, runId });
 }
 

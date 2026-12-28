@@ -350,11 +350,14 @@ export function bindDesktopTurnPolicy({ routing, readPath, taskTurnPlan, toolIds
   const chatPlan = bindChatPlan({ toolIds, pluginGuidance, skillInventory, evalBrowser, routing, cliAccess });
   return {
     snapshotScope: ({ scope }) => scope?.task || isTextScope(scope) ? {
-      ...scope, externalWritesAllowed: false, browserControl: 'none',
+      ...scope, browserControl: 'none',
       browserAccess: backgroundBrowserAccess(scope),
+      // A task run acts like any other; its type may still ask for a card before anything that is not a read.
+      ...(scope.task ? { externalWritesAllowed: true, externalWritesNeedApproval: !allowExternalWrites({ task: scope.task }) }
+        : { externalWritesAllowed: false }),
     } : ({
       ...scope,
-      externalWritesAllowed: allowExternalWrites({}), browserControl: 'none',
+      externalWritesAllowed: true, browserControl: 'none',
       ...sharedPdfIds({ scope, isPdfShared }),
     }),
     readSignals: () => null,

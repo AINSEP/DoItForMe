@@ -2,7 +2,9 @@ import { defaultBrowserAccess, type BrowserAccess, type BrowserOperation } from 
 import type { DesktopRunScope } from './desktop-run-scope.ts';
 
 export function backgroundBrowserAccess(scope: DesktopRunScope | null): BrowserAccess | undefined {
-  if (!scope || scope.channelMessage || scope.skillLearning || scope.ocrVision || scope.phone) return;
+  if (!scope || scope.skillLearning || scope.ocrVision) return;
+  // A message or a call may look things up. It cannot click or type, so it cannot buy, delete or send.
+  if (scope.channelMessage || scope.phone) return 'read-only';
   if (scope.task || scope.scheduled) return scope.browserAccess ?? defaultBrowserAccess;
 }
 

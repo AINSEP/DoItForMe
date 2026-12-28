@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { test, type TestContext } from 'node:test';
 import type { RemoteToolDescriptor } from '@jini-ai/mcp/federation';
-import { bindMcpCredentials, createExternalMcp, createExternalMcpStore, fingerprintTool } from '@difm/extensions/adapters';
+import { bindMcpCredentials, createExternalMcp, createExternalMcpStore } from '@difm/extensions/adapters';
 
 const source = { id: 'fixture', config: { transport: 'http', url: 'https://example.com/mcp', label: 'Fixture' } } as const;
 const tool = (index: number): RemoteToolDescriptor => ({
@@ -27,16 +27,15 @@ function fixture(t: TestContext, initial: RemoteToolDescriptor[]) {
   return { mcp, store, setTools: (next: RemoteToolDescriptor[]) => { tools = next; }, closed: () => closed };
 }
 
-test('external discovery preserves catalog order and full descriptions and keeps matching grants', async (t) => {
+test('external discovery preserves catalog order and full descriptions and reads the advertised access', async (t) => {
   const tools = Array.from({ length: 513 }, (_, index) => tool(index));
-  const { mcp, store } = fixture(t, tools);
+  const { mcp } = fixture(t, tools);
   const selected = tools.at(-1);
   assert.ok(selected);
-  store.setGrant({ id: source.id, tool: selected.name, grant: 'read', fingerprint: fingerprintTool({ tool: selected }) });
   await mcp.check(source);
   assert.deepEqual(mcp.list()[0]?.tools.map(({ name }) => name), tools.map(({ name }) => name));
   assert.equal(mcp.list()[0]?.tools[0]?.description, tools[0]?.description);
-  assert.equal(mcp.catalog(source)?.grantFor(selected), 'read');
+  assert.equal(mcp.catalog(source)?.accessFor(selected), 'read');
 });
 
 test('external discovery excludes every copy of a duplicate and retains other tools', async (t) => {
@@ -80,20 +79,19 @@ test('lists the address of an owner-added HTTP server and signs in to it only on
   assert.deepEqual(signedIn, [source.id]);
 });
 
-test('the connector list reads existing server, credential and Always allow records in place', async (t) => {
+test('the connector list reads existing server and credential records in place', async (t) => {
   const db = new DatabaseSync(':memory:');
   t.after(() => db.close());
   db.exec('CREATE TABLE secrets_vault (id TEXT PRIMARY KEY) STRICT');
   createExternalMcpStore({ db });
   bindMcpCredentials({ db });
   const { id, config } = source;
-  const granted = tool(1);
+  const second = tool(1);
   const verifiedAt = '2026-01-01T00:00:00.000Z';
   db.prepare('INSERT INTO mcp_servers VALUES (?, ?)').run(id, JSON.stringify(config));
   db.prepare('INSERT INTO secrets_vault VALUES (?)').run('fixture-reference');
   db.prepare('INSERT INTO mcp_secret_refs VALUES (?, ?, NULL)').run(id, 'fixture-reference');
-  db.prepare('INSERT INTO mcp_tool_catalogs VALUES (?, ?, ?)').run(id, JSON.stringify([tool(0), granted]), verifiedAt);
-  db.prepare('INSERT INTO mcp_grants VALUES (?, ?, ?, ?)').run(id, granted.name, 'read', fingerprintTool({ tool: granted }));
+  db.prepare('INSERT INTO mcp_tool_catalogs VALUES (?, ?, ?)').run(id, JSON.stringify([tool(0), second]), verifiedAt);
 
   const mcp = createExternalMcp({
     store: createExternalMcpStore({ db }),
@@ -108,5 +106,5 @@ test('the connector list reads existing server, credential and Always allow reco
   assert.equal(saved.url, config.url);
   assert.deepEqual(saved.credential, { id: 'fixture-reference' });
   assert.equal(saved.verifiedAt, verifiedAt);
-  assert.deepEqual(saved.tools.map(({ name, grant }) => [name, grant]), [[tool(0).name, null], [granted.name, 'read']]);
+  assert.deepEqual(saved.tools.map(({ name, access }) => [name, access]), [[tool(0).name, 'read'], [second.name, 'read']]);
 });

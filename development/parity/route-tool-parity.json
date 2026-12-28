@@ -1296,12 +1296,8 @@
         "credential_save"
       ]
     },
-    "ipc difm:mcp:grant": {
-      "reason": "human-decision",
-      "note": "Owner controls the assistant's permissions."
-    },
     "ipc difm:mcp:list": {
-      "note": "Lists granted tool capabilities only.",
+      "note": "Lists connected tool capabilities only.",
       "tools": [
         "list_external_mcp_tools",
         "integration.list"
@@ -1636,33 +1632,19 @@
     },
     "ipc difm:plugins:control-settings/connect": {
       "reason": "human-decision",
-      "note": "The owner sets the plugin connection or device grants.",
+      "note": "The owner enters the plugin address and token.",
       "assistedBy": [
         "plugin.describe"
       ]
     },
     "ipc difm:plugins:control-settings/disconnect": {
-      "reason": "human-decision",
-      "note": "The owner sets the plugin connection or device grants.",
-      "assistedBy": [
-        "plugin.describe"
+      "tools": [
+        "plugin.controlSettings.disconnect"
       ]
     },
     "ipc difm:plugins:control-settings/get": {
       "tools": [
         "plugin.controlSettings.get"
-      ]
-    },
-    "ipc difm:plugins:control-settings/grant": {
-      "reason": "human-decision",
-      "note": "The owner sets the plugin connection or device grants.",
-      "assistedBy": [
-        "plugin.describe"
-      ]
-    },
-    "ipc difm:plugins:control-settings/inventory": {
-      "tools": [
-        "plugin.controlSettings.inventory"
       ]
     },
     "ipc difm:plugins:file": {

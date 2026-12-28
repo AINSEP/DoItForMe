@@ -3,6 +3,7 @@ export type { AskChatApproval };
 
 export interface ExtensionChatScope extends Pick<ChatContextSlot, 'libraryChatId'> {
   approveInChat?: AskChatApproval;
+  externalWritesNeedApproval?: boolean;
   scheduled?: boolean;
   channelMessage?: boolean;
   phone?: unknown;

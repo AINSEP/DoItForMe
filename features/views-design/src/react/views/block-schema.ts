@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { viewCatalog, type ViewBinding, type ViewComponent, type ViewDraft, type WidgetEntry } from '@difm/contracts';
 import type { Translate } from '../types.ts';
 
-/** A read tool the person has already granted in Connectors; a view may show what it returns. */
+/** A read-only tool on a connected server; a view may show what it returns. */
 export type DataTool = { id: string; tool: string; label: string };
 export type BlockSources = { listTools(): Promise<readonly DataTool[]>; widgets: readonly Pick<WidgetEntry, 'qualifiedId' | 'version' | 'propsSchema'>[] };
 type Block = { component: ViewComponent; props: ViewDraft['params']; bindings: ViewBinding[] };
@@ -71,7 +71,7 @@ function sourceName({ source }: ViewBinding) {
 }
 
 /** The form's data picker, stored as view bindings. Nothing runs here: a connector tool is read when the view opens,
- *  through the same read grant and approval as any other view binding. */
+ *  through the same read-only check and approval as any other view binding. */
 export function dataPort({ node, component, bindings, params, listTools, t, change }: Omit<Block, 'props'> & {
   node: string; params: ViewDraft['params']; listTools: BlockSources['listTools']; t: Translate; change(bindings: ViewBinding[]): void;
 }): SchemaBindingPort {

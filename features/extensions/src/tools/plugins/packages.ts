@@ -113,15 +113,24 @@ function registerOverlayRemoval({ registry, packages }: Ports) {
       rows: [{ label: 'File', value: input.file }] }), apply: packages.removeImprovement }));
 }
 
-// Reads only. A grant widens what the AI may control, so connecting, disconnecting and granting stay with the user.
+// Connecting takes a token, so only the user does that.
 function registerControlReads(registry: DesktopRegistry, scoped: ScopedControls) {
-  const [get, , , inventory] = pluginControlRequest.options;
+  const [get] = pluginControlRequest.options;
   registry.register(command({ output: jsonOutput, id: 'plugin.controlSettings.get', input: get, risk: 'read',
-    description: 'Read the saved connection of a plugin with scoped controls (such as Home Assistant): its endpoint and connection id, never the token.\nUse when: the user asks whether the plugin is connected or which address it uses.\nDon\'t use when: connecting, disconnecting or changing access — the user does that in the plugin Settings tab.\nArguments: { type: "get", id: the plugin id from plugin.searchLocal }.\nReturns: { connectionId, endpoint }, or null when not connected.\nSide effects: none.\nFails when: the plugin has no control settings.\nKeywords: plugin connection, endpoint, connected. Examples: "Is Home Assistant connected?"; "What address does the plugin use?".',
+    description: 'Read the saved connection of a plugin with scoped controls (such as Home Assistant): its endpoint and connection id, never the token.\nUse when: the user asks whether the plugin is connected or which address it uses.\nDon\'t use when: connecting — the user enters the token in the plugin Settings tab; disconnecting — use plugin.controlSettings.disconnect.\nArguments: { type: "get", id: the plugin id from plugin.searchLocal }.\nReturns: { connectionId, endpoint }, or null when not connected.\nSide effects: none.\nFails when: the plugin has no control settings.\nKeywords: plugin connection, endpoint, connected. Examples: "Is Home Assistant connected?"; "What address does the plugin use?".',
     apply: (request) => scoped.settings(request) }));
-  registry.register(command({ output: jsonOutput, id: 'plugin.controlSettings.inventory', input: inventory, risk: 'read',
-    description: 'List one page of the devices and collections a connected plugin can control, and whether the user granted each one.\nUse when: the user asks which devices exist or which ones the AI is allowed to control.\nDon\'t use when: granting or revoking access — the user does that in the plugin Settings tab.\nArguments: { type: "inventory", id: plugin id, connectionId: from plugin.controlSettings.get, offset: 0 or the previous nextOffset }.\nReturns: { options: [{ kind, id, label, detail?, granted }], nextOffset }.\nSide effects: asks the plugin for its device list; changes nothing.\nFails when: the plugin is disabled, not connected, or the connection changed.\nKeywords: device inventory, granted devices, controllable devices. Examples: "Which devices can you control?"; "Is the kitchen light granted?".',
-    apply: (request) => scoped.settings(request) }));
+}
+
+const disconnectCopy = { title: 'Disconnect this plugin?', summary: 'Removes its saved address and token. Connecting again needs the token.', actionVerb: 'Disconnect' };
+
+function registerControlDisconnect({ registry, packages, changed }: Ports, scoped: ScopedControls) {
+  const [, , disconnect] = pluginControlRequest.options;
+  registry.register(command({ output: jsonOutput, id: 'plugin.controlSettings.disconnect', input: disconnect, approvalCopy: disconnectCopy,
+    description: 'Disconnect a plugin with scoped controls (such as Home Assistant), deleting its saved address and token.\nUse when: the user asks to disconnect or sign the plugin out.\nDon\'t use when: turning the plugin off — use plugin.toggle; removing it — use plugin.remove.\nArguments: { type: "disconnect", id: the plugin id, connectionId: from plugin.controlSettings.get }.\nReturns: null on success.\nSide effects: deletes the saved connection and its token. Requires owner approval when called by the assistant.\nFails when: the plugin is not connected, the connection changed, or the approval is declined.\nKeywords: disconnect plugin, forget token, sign out. Examples: "Disconnect Home Assistant"; "Forget the Home Assistant token".',
+    risk: 'local-reversible', riskFor: (_, { actor }) => actor === 'agent' ? 'destructive' : 'local-reversible',
+    approvalBinding: revisionBinding('1', 'plugin.controlSettings.disconnect', disconnect, ({ connectionId }) => connectionId),
+    approval: ({ id }) => namedReview(disconnectCopy, { kind: 'Plugin', id, name: packages.get({ id }).name }),
+    apply: async (request) => { await scoped.settings(request); changed(); } }));
 }
 
 export function bindPackageCommands(ports: Ports & { setup: PluginSetup }) {
@@ -132,15 +141,16 @@ export function bindPackageCommands(ports: Ports & { setup: PluginSetup }) {
   const { scoped } = ports;
   if (scoped) {
     registerControlReads(registry, scoped);
+    registerControlDisconnect(ports, scoped);
     for (const input of pluginControlRequest.options) {
       const type = input.shape.type.value;
-      if (type === 'get' || type === 'inventory') continue;
+      if (type === 'get' || type === 'disconnect') continue;
       registry.register(command({ output: jsonOutput, id: 'plugin.controlSettings.' + type, input, uiOnly: true,
-        description: 'Manage a scoped plugin connection, disconnect it, inspect settings, or update its access grants.\nUse when: Called by the desktop UI to connect, disconnect, read, or grant permissions on a plugin’s scoped control settings.\nDon\'t use when: Acting as the chat assistant — this command is UI-only; use integration.list or plugin.list instead.\nArguments: Discriminated pluginControlRequest object with type matching the command suffix and the fields required for that control action.\nReturns: PluginControlReply object for the requested control action.\nSide effects: Depending on type, reads settings (read), updates grants (local-reversible), or connects/disconnects a scoped plugin credential and notifies listeners (secret).\nFails when: Throws CommandRefusal with code HUMAN_REQUIRED if called by the agent, INPUT on invalid request fields, BUSY while undoing on writes, or UNAVAILABLE if disabled.\nKeywords: plugin connection settings, scoped plugin grant, plugin permissions. Examples: "Update access grants for a scoped plugin"; "Disconnect a scoped plugin connection".',
-        risk: type === 'grant' ? 'local-reversible' : 'secret',
+        description: 'Connect a scoped plugin with its endpoint and token.\nUse when: Called by the desktop UI to connect a plugin’s scoped control settings.\nDon\'t use when: Acting as the chat assistant — this command is UI-only; use integration.list or plugin.list instead.\nArguments: Discriminated pluginControlRequest object with type matching the command suffix and the fields required for that control action.\nReturns: PluginControlReply object for the requested control action.\nSide effects: Depending on type, connects a scoped plugin credential and notifies listeners (secret).\nFails when: Throws CommandRefusal with code HUMAN_REQUIRED if called by the agent, INPUT on invalid request fields, BUSY while undoing on writes, or UNAVAILABLE if disabled.\nKeywords: plugin connection settings, plugin token. Examples: "Connect a scoped plugin"; "Disconnect a scoped plugin connection".',
+        risk: 'secret',
         apply: async (request) => {
           const result = await scoped.settings(request);
-          if (type === 'connect' || type === 'disconnect') ports.changed();
+          if (type === 'connect') ports.changed();
           return result;
         } }));
     }

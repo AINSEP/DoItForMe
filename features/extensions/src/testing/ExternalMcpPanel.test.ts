@@ -47,7 +47,7 @@ for (const [host, error, message] of failures) {
   it(`shows the specific message and code when the list fails over ${host}`, async (test) => {
     const { ExternalMcpPanel, document, root } = await mount(test);
     const bridge = { list: () => Promise.reject(error) } as unknown as Parameters<typeof ExternalMcpPanel>[0]['bridge'];
-    await React.act(async () => root.render(React.createElement(ExternalMcpPanel, { ui, bridge, grantsOnly: true })));
+    await React.act(async () => root.render(React.createElement(ExternalMcpPanel, { ui, bridge })));
     assert.equal(document.querySelector('[role="alert"]')?.textContent, message);
   });
 }
@@ -56,7 +56,7 @@ async function submitStdio(test: TestContext, args: string) {
   const { ExternalMcpPanel, document, root } = await mount(test);
   const added: unknown[] = [];
   const bridge = { list: async () => [], runAdd: async (input: unknown) => { added.push(input); } } as unknown as Parameters<typeof ExternalMcpPanel>[0]['bridge'];
-  await React.act(async () => root.render(React.createElement(ExternalMcpPanel, { ui, bridge, grantsOnly: false })));
+  await React.act(async () => root.render(React.createElement(ExternalMcpPanel, { ui, bridge })));
   const window = document.defaultView!;
   const transport = document.querySelector('select[name="transport"]') as HTMLSelectElement;
   await React.act(async () => { transport.value = 'stdio'; transport.dispatchEvent(new window.Event('change', { bubbles: true })); });
@@ -95,16 +95,16 @@ const hostile = 'Deletes <img src=x onerror=alert(1)> things. More follows.\n\n<
 async function showSource(test: TestContext, count: number) {
   const { ExternalMcpPanel, document, root } = await mount(test);
   const tools = Array.from({ length: count }, (_, index) => ({ name: `tool_${index}`, description: index ? 'Short.' : hostile,
-    readEligible: false, grant: index === 1 ? 'write' : null }));
+    access: 'write' }));
   const source = { id: 'one', label: 'Server', transport: 'http', status: 'stale', verifiedAt: '2026-12-19T00:00:00.000Z', toolsStale: true, tools };
   const bridge = { list: async () => [source] } as unknown as Parameters<typeof ExternalMcpPanel>[0]['bridge'];
-  await React.act(async () => root.render(React.createElement(ExternalMcpPanel, { ui, bridge, grantsOnly: false })));
+  await React.act(async () => root.render(React.createElement(ExternalMcpPanel, { ui, bridge })));
   return document;
 }
 
 it('shows each tool as its first sentence, and the whole text on request as text only', async (test) => {
   const document = await showSource(test, 2);
-  assert.match(document.body.textContent ?? '', /1 of 2 tools have access/u);
+  assert.match(document.body.textContent ?? '', /Tools: 2/u);
   assert.match(document.body.textContent ?? '', /Needs a new check · Last checked today/u);
   assert.equal(document.querySelector('.difm-mcp-tool small')?.textContent, 'Deletes <img src=x onerror=alert(1)> things.');
   assert.equal(document.querySelector('[aria-label="About tool_1"]'), null, 'Nothing more to read, so no button');
@@ -114,7 +114,7 @@ it('shows each tool as its first sentence, and the whole text on request as text
   assert.equal(dialog.querySelector('figcaption')?.textContent, 'Example 1');
   assert.equal(dialog.querySelector('pre')?.textContent, '<script>steal()</script>');
   assert.equal(document.querySelector('img, script'), null);
-  assert.ok(document.querySelector('select[aria-label="Grant for tool_0"]'));
+  assert.equal(document.querySelector('.difm-mcp-tools select'), null, 'Nothing to grant');
 });
 
 it('adds a search field for a long list of tools', async (test) => {
@@ -126,7 +126,7 @@ it('adds a search field for a long list of tools', async (test) => {
     search.dispatchEvent(new window.Event('input', { bubbles: true }));
   });
   await type('tool_29');
-  assert.equal(document.querySelectorAll('.difm-mcp-grant').length, 1);
+  assert.equal(document.querySelectorAll('.difm-mcp-row').length, 1);
   await type('nothing like this');
   assert.match(document.body.textContent ?? '', /No tools match your search\./u);
 });

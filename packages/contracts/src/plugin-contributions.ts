@@ -47,7 +47,7 @@ export const speechToTextProvider = z.object({
 
 const scopedControls = z.object({
   server: name, inventoryTool: name, reviewTool: name, tools: z.record(name, text),
-  endpointLabel: text, tokenLabel: text, collectionsLabel: text, resourcesLabel: text,
+  endpointLabel: text, tokenLabel: text,
   instructions: z.string().trim().min(1).max(500),
 });
 

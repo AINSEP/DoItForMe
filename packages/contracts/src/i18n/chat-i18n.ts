@@ -55,7 +55,7 @@ export const chatEs = {
   'Change whether this installed plugin is enabled.': 'Cambia si este complemento instalado está habilitado.',
   'Apply change': 'Aplicar cambio',
   'Apply this exact control request to the target?': '¿Aplicar esta solicitud de control exacta al destino?',
-  'Allow this first control request for the target? Future requests still require its control grant.': '¿Permitir esta primera solicitud de control para el destino? Las solicitudes futuras seguirán requiriendo el permiso de control.',
+  'Allow the first run of this target? It can do anything it was set up to do. Later runs will not ask.': '¿Permitir la primera ejecución de este destino? Puede hacer todo aquello para lo que se configuró. Las siguientes no preguntarán.',
   'Create a schedule': 'Crear una programación',
   'Save a schedule': 'Guardar una programación',
   'Save schedule': 'Guardar programación',

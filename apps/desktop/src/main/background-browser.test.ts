@@ -57,11 +57,16 @@ for (const [kind, run] of [
     });
   }
 }
-test('None and channel messages do not acquire a provider even when a browser is available', async () => {
-  for (const run of [{ scheduled: true, browserAccess: 'none' as BrowserAccess }, { channelMessage: true, browserAccess: 'full' as BrowserAccess }] as const) {
-    const { scope } = await planRun({ ...base, ...run });
-    assert.equal(scope.browserControl, 'none');
-  }
+test('None does not acquire a provider even when a browser is available', async () => {
+  const { scope } = await planRun({ ...base, scheduled: true, browserAccess: 'none' as BrowserAccess });
+  assert.equal(scope.browserControl, 'none');
+});
+
+test('a channel message browses read-only, even if it asks for more', async () => {
+  const { scope } = await planRun({ ...base, channelMessage: true, browserAccess: 'full' as BrowserAccess });
+  assert.equal(scope.browserAccess, 'read-only');
+  assert.equal(scope.browserControl, 'playwright');
+  assert.equal(permitsBackgroundTab(scope.browserAccess, 'click'), false);
 });
 
 test('scheduled Claude tries AINSEP, scoped Claude in Chrome, then Playwright without native tools', async () => {

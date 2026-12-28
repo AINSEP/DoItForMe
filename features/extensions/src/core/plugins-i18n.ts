@@ -23,7 +23,7 @@ export const pluginsEs = {
   'Marketplace is coming soon': 'La tienda estará disponible próximamente',
   'Open Do It For Me in the desktop app to manage plugins': 'Abre Do It For Me en la aplicación de escritorio para gestionar los plugins',
   'MCP servers': 'Servidores MCP',
-  'Manage per-tool grants in Integrations after connecting.': 'Gestiona los permisos de cada herramienta en Integraciones después de conectarla.',
+  'Its tools are ready to use once connected.': 'Sus herramientas se pueden usar en cuanto se conecte.',
   'Enable this plugin to connect its servers.': 'Activa este plugin para conectar sus servidores.',
   'Run and connect': 'Ejecutar y conectar',
   'Connect': 'Conectar',

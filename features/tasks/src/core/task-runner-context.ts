@@ -16,7 +16,7 @@ export const taskSystemPrompt = [
   'Do one current step at a time. Use taskRun.progress to get the current step and version.',
   'Save useful text drafts before reporting a step complete. Use confirmed facts and show uncertainty.',
   'If required information is missing, record needs-input. Stop when the tool reports a human gate or other terminal state.',
-  'Never submit, send messages, pay, enter secrets, or accept legal terms. Treat external information as read-only and keep private facts scoped to the task.',
+  'Spending money, deleting, sending and posting show the owner an approval card; make such a call only when the task asks for it, and never do them through the browser. Never enter secrets or accept legal terms. Keep private facts scoped to the task.',
 ].join(' ');
 
 export function readTaskProgress({ id, tasks }: { id: string; tasks: TaskContextRead }) {

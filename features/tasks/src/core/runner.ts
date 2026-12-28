@@ -172,11 +172,11 @@ function bindRunActions({ write, store, workspace, steps, active, current, compl
 
 function bindActionReceipts({ store, now, newId, digest, write, active }: RunnerPorts & Bindings) {
   return {
-    reserveReceipt: (input: Claim & { operation: string; target: string }) => write({ work: () => {
+    reserveReceipt: (input: Claim & { operation: string; target: string; action?: string }) => write({ work: () => {
       active(input);
       const receiptId = newId();
       store.receipt({ ...input, receipt: {
-        receiptId, action: 'Read external tool', target: digest({ text: JSON.stringify([input.operation, input.target]) }),
+        receiptId, action: input.action ?? 'Read external tool', target: digest({ text: JSON.stringify([input.operation, input.target]) }),
         at: now(), outcome: 'started',
       } });
       return receiptId;

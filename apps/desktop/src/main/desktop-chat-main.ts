@@ -53,14 +53,11 @@ type ChatDiagnostics = { startupSpanSink?: Parameters<typeof hostRunPorts>[0]['s
 
 type DesktopRuntime = Awaited<ReturnType<typeof createDesktopAgentRuntime>>;
 
-function taskGuidance({ externalWritesAllowed }: DesktopRunScope) {
-  const basics = ' For task work, call task.types first. Read the relevant skills and use commands to save records and drafts.';
-  return externalWritesAllowed ? basics : basics + ' General external integration tools are read-only. Never submit an application. Leave submission and confirmation to the user.';
-}
+const taskGuidance = ' For task work, call task.types first. Read the relevant skills and use commands to save records and drafts.';
 
 /**
- * A task run whose type sets readOnlyExternalTools (Apply to Jobs: never submit for the person) loses external writes.
- * Plain chat keeps them; each write still asks for approval in chat. The turn policy keeps every task run read-only today.
+ * False for a task run whose type sets readOnlyExternalTools (Apply to Jobs: never submit for the person).
+ * Such a run may still call anything, but every call that is not a read shows a card first.
  */
 export function allowExternalWrites({ tasks }: { tasks: Pick<TaskService, 'detail' | 'types'> }) {
   return ({ task }: Pick<DesktopRunScope, 'task'> = {}) => {
@@ -72,7 +69,7 @@ export function allowExternalWrites({ tasks }: { tasks: Pick<TaskService, 'detai
 
 function runAllowsExternalWrites(scope: DesktopRunScope | null) {
   scope?.phone?.check();
-  return Boolean(scope && (scope.externalWritesAllowed || scope.scheduled || scope.channelMessage || scope.phone));
+  return Boolean(scope && (scope.externalWritesAllowed || scope.scheduled || scope.channelMessage || scope.phone || scope.task));
 }
 
 type FeatureGuidance = { prompt: string; keywords: Record<string, string> };
@@ -91,7 +88,6 @@ export type CommandRunBinding = (ports: {
 type ToolPorts = {
   registry: DesktopRegistry; packages: PluginPackages; browser?: BrowserCompanion; autoPlugins?: DesktopAutoPlugins;
   featureGuidance?: FeatureGuidance; bindCommands: CommandRunBinding; stop: ReturnType<TaskRunPorts['bindStop']>; taskRuns: TaskRunPorts;
-  externalWritesAllowed: (scope: Pick<DesktopRunScope, 'task'>) => boolean;
   evalBrowser?: EvalBrowser;
   observeToolCatalog?: ObserveToolCatalog;
   planRevision: ReturnType<typeof bindTaskPlanRevision>;
@@ -105,10 +101,7 @@ function bindDesktopCommandMount(ports: ToolPorts & { audit: CommandActivitySink
   if (!ports.evalBrowser) registerBrowserStatus(ports.registry);
   registerBatchReview(ports.registry, ports.planRevision);
   const render = ports.bindCommands({ scopeOf, stop: ports.stop,
-    externalWritesAllowed: (input) => {
-      const scope = scopeOf(input);
-      return runAllowsExternalWrites(scope) && ports.externalWritesAllowed({ task: scope?.task });
-    } });
+    externalWritesAllowed: (input) => runAllowsExternalWrites(scopeOf(input)) });
   const guidance = ports.autoPlugins && bindCapabilityGuidance({ auto: ports.autoPlugins, scopeOf: (input) => pluginDiscoveryGrant(scopeOf(input)) }).forCommand;
   const keywords = () => catalogKeywords(ports);
   const surface = bindCommandSurface({ registry: ports.registry, scopeOf, guidance, report: (failure) => ports.reporter.record(failure), keywords,
@@ -315,13 +308,13 @@ function startHost({ routing, registry, bindCommands, runtime, workDir, appVersi
   browser?: BrowserCompanion; endComputerRun?: (runId: string) => void; fastApi?: FastApiKeys; skills?: SkillLearningStore; bindActivity: BindChatActivity; agentPluginGuidance?: AgentPluginGuidance; postWrite?: PostWrite;
   autoPlugins?: DesktopAutoPlugins; featureGuidance?: FeatureGuidance; startup: ChatStartup; ainsep: Ainsep; bindFastApiExecutor?: Awaited<ReturnType<typeof loadFastApiExecutor>>; evalBrowser?: EvalBrowser; observeToolCatalog?: ObserveToolCatalog;
 }) {
-  const externalWritesAllowed = allowExternalWrites({ tasks });
+  const writesWithoutCard = allowExternalWrites({ tasks });
   let lifecycle: RunLifecycle | undefined;
   const { audit, activityLog, report, gapToolId, setUnavailable } = bindActivity({ eventLog,
     observeStartup: startup.observe, forgetStartup: startup.forget,
     observePhone: (runId, payload) => scopeOf({ runId })?.phone?.recordActivity(payload) });
   const stop = taskRuns.bindStop({ lifecycle: () => lifecycle, report });
-  const { gaps, takeRunNotice, tools, toolIds, startupToolIds, fastTools, scopeOf, commandTools, executeCommand, stdioRoutes } = bindDesktopTools({ chromeCommand: () => claudeBrowserCommand(runtime), appVersion, audit, gapToolId, ainsep, reporter: diagnostics.reporter, bindToolLookup: diagnostics.bindToolLookup, registry, bindCommands, externalWritesAllowed, packages, stop, taskRuns, browser, autoPlugins, featureGuidance, evalBrowser, observeToolCatalog, planRevision: bindTaskPlanRevision(tasks) });
+  const { gaps, takeRunNotice, tools, toolIds, startupToolIds, fastTools, scopeOf, commandTools, executeCommand, stdioRoutes } = bindDesktopTools({ chromeCommand: () => claudeBrowserCommand(runtime), appVersion, audit, gapToolId, ainsep, reporter: diagnostics.reporter, bindToolLookup: diagnostics.bindToolLookup, registry, bindCommands, packages, stop, taskRuns, browser, autoPlugins, featureGuidance, evalBrowser, observeToolCatalog, planRevision: bindTaskPlanRevision(tasks) });
   setUnavailable(gaps.unavailable);
   const fixture = ainsep.fixtureRuns;
   const runMcp = fixture && { ...fixture, start: (runId: string, execute: () => Promise<void>) =>
@@ -336,12 +329,12 @@ function startHost({ routing, registry, bindCommands, runtime, workDir, appVersi
     conversations: { ...conversations, listToolGaps: async (input, options) =>
       [...gaps.entries, ...await conversations.listToolGaps(input, options)].slice(0, options?.limit ?? 100) },
     mcp: hostMcpPorts(runtime, workDir, Boolean(evalBrowser), requireGeminiTools),
-    turn: bindDesktopTurnPolicy({ routing, cliAccess, readPath: runtime.readPath, readLoginEnv: runtime.readLoginEnv, taskTurnPlan: taskRuns.plan, toolIds, evalBrowser, memoryDigest: memory.digest, allowExternalWrites: externalWritesAllowed,
+    turn: bindDesktopTurnPolicy({ routing, cliAccess, readPath: runtime.readPath, readLoginEnv: runtime.readLoginEnv, taskTurnPlan: taskRuns.plan, toolIds, evalBrowser, memoryDigest: memory.digest, allowExternalWrites: writesWithoutCard,
       browserAvailability: desktopBrowserAvailability({ ainsep, browser, runtime }),
       agentPluginGuidance, skillInventory: () => describeLearnedSkills({ skills }),
       skillInstructions: (selection) => selectedSkillInstructions(packages, selection),
       isPdfShared, pluginGuidance: (scope) => pluginDiscoveryGuidance
-        + (scope.scheduled || scope.channelMessage || scope.phone ? describeLearnedSkills({ skills }) : taskGuidance(scope) + (scope.browserFixture && browser ? ' ' + browser.guidance() + ' ' : '') + embeddedGuidance + (libraryGuidance + sheetGuidance + scanGuidance) + ' ' + deckGuidance + ' ' + (featureGuidance?.prompt ?? '')) }),
+        + (scope.scheduled || scope.channelMessage || scope.phone ? describeLearnedSkills({ skills }) : taskGuidance + (scope.browserFixture && browser ? ' ' + browser.guidance() + ' ' : '') + embeddedGuidance + (libraryGuidance + sheetGuidance + scanGuidance) + ' ' + deckGuidance + ' ' + (featureGuidance?.prompt ?? '')) }),
     diagnostics: {
       versions: { app: appVersion, jini: '0.7.17' },
       createReporter: () => diagnostics.reporter,

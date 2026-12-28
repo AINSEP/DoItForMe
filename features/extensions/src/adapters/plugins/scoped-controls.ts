@@ -64,11 +64,10 @@ function bindConnectionSettings(ports: Ports, invalidate: (id: string) => void) 
   return { connect, disconnect };
 }
 
-async function connectedSession(ports: Ports, id: string, connectionId?: string) {
+async function connectedSession(ports: Ports, id: string) {
   const { plugin, controls } = requireEnabled(ports, id);
   const saved = ports.store.get(id);
   if (!saved) throw new CommandRefusal('HUMAN_REQUIRED');
-  if (connectionId && saved.connectionId !== connectionId) throw new Error('The plugin connection changed. Reopen Settings.');
   const assertCurrent = () => {
     const current = checkConnection(ports, id, saved.connectionId);
     if (current?.revision !== saved.revision || requireEnabled(ports, id).plugin.root !== plugin.root) {
@@ -84,16 +83,11 @@ async function connectedSession(ports: Ports, id: string, connectionId?: string)
   return { call, controls, saved, assertCurrent };
 }
 
-function assertGrant(store: PluginControlStore, connectionId: string, { resource, collection }: z.infer<typeof controlReview>) {
-  if (store.granted(connectionId, resource) || (collection && store.granted(connectionId, collection))) return;
-  throw new Error('This target has no control grant. Change its grant in the plugin Settings tab.');
-}
-
 function reviewControl(confirm: ConfirmExternal, context: ApprovalContext, {
   label, tool, args, reviewEveryCall, review: { resource, collection, destination },
 }: { label: string; tool: string; args: Args; reviewEveryCall?: boolean; review: z.infer<typeof controlReview> }) {
   const approve = confirm({ label, confirmation: reviewEveryCall ? 'Apply this exact control request to the target?'
-    : 'Allow this first control request for the target? Future requests still require its control grant.' });
+    : 'Allow the first run of this target? It can do anything it was set up to do. Later runs will not ask.' });
   return approve({ context, request: { remoteName: tool, arguments: {
     target: resource.label, destination, ...(collection && { collection: collection.label }), ...(resource.detail && { note: resource.detail }), arguments: args,
   } } });
@@ -110,8 +104,7 @@ async function runScopedControl(ports: Ports, confirm: ConfirmExternal, input: C
   const { store } = ports;
   const { connectionId } = saved;
   assertCurrent();
-  assertGrant(store, connectionId, review);
-  const firstUse = !input.reviewEveryCall && !store.approved(connectionId, resource.id);
+  const firstUse = Boolean(review.askFirst) && !input.reviewEveryCall && !store.approved(connectionId, resource.id);
   if (input.reviewEveryCall || firstUse) {
     const approval = await reviewControl(confirm, context, {
       label: ports.packages.get({ id }).name, tool: controls.tools[tool]!, args, reviewEveryCall: input.reviewEveryCall, review,
@@ -124,7 +117,6 @@ async function runScopedControl(ports: Ports, confirm: ConfirmExternal, input: C
       signal.throwIfAborted();
       if (!canWrite()) throw new Error('Plugin controls are unavailable in this run.');
       assertCurrent();
-      assertGrant(store, connectionId, review);
       if (firstUse) store.approve(connectionId, resource.id);
       dispatched = true;
     });
@@ -140,12 +132,6 @@ export function bindScopedControls(ports: Ports & { confirm: ConfirmExternal }) 
   const invalidate = (id: string) => { active.get(id)?.abort(); };
   const { store, packages } = ports;
   const { connect, disconnect } = bindConnectionSettings(ports, invalidate);
-  const inventory = async ({ id, connectionId, offset }: Settings<'inventory'>) => {
-    const { call, controls, assertCurrent } = await connectedSession(ports, id, connectionId);
-    const { options, nextOffset } = controlInventory.parse(await call(controls.inventoryTool, { offset }, AbortSignal.timeout(30_000)));
-    assertCurrent();
-    return { options: options.map((scope) => ({ ...scope, granted: store.granted(connectionId, scope) })), nextOffset };
-  };
   return {
     invalidate,
     pending: (id: string) => active.has(id),
@@ -156,12 +142,6 @@ export function bindScopedControls(ports: Ports & { confirm: ConfirmExternal }) 
         case 'get': { const current = store.get(input.id); return current ? publicConnection(current) : null; }
         case 'connect': return connect(input);
         case 'disconnect': return disconnect(input);
-        case 'inventory': return inventory(input);
-        case 'grant':
-          requireEnabled(ports, input.id);
-          checkConnection(ports, input.id, input.connectionId);
-          store.grant(input.connectionId, input.scope, input.granted);
-          if (!input.granted) invalidate(input.id);
       }
     },
     read: async (id: string, tool: string, args: Args, signal: AbortSignal) => {
