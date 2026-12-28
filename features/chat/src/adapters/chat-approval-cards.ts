@@ -66,7 +66,8 @@ function confirmationResource({ exchangeId, expiresAtMs, spec, uri, lang, t, rem
     label, toolName: approvalTool, params: { [SURFACE_EXCHANGE_ID_PARAM]: exchangeId, decision },
   });
   return buildConfirmationSurface({
-    ...spec, uri, app, lang, preferredFrameSize: ['100%', '290px'], expiresAtMs,
+    // A card with Details never grows past its starting frame, only shrinks to fit: start tall enough for its rows.
+    ...spec, uri, app, lang, preferredFrameSize: ['100%', spec.detailDisclosure ? '560px' : '290px'], expiresAtMs,
     text: { working: t('Submitting…'), done: t('Response received.'), failedPrefix: t('Could not send your approval.'), expired: t(unavailable) },
     confirm: expired ? action('retry', t('Run again')) : action('confirm', spec.confirmLabel), cancel: action('cancel', t('Decline')),
     alternatives: remember ? [{ id: 'remember', ...action('remember', t(remember)) }] : undefined,

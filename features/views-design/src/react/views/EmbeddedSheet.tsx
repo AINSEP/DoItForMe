@@ -1,7 +1,7 @@
 import type { EditorControls, EditorUi, GridSelection as Selection, MountWorkbookGrid, WorkbookGrid as Grid, WorkbookProps } from './editor-ports.ts';
 import { describeError } from '../../core/errors.ts';
 
-import { a1Range, type EditorAddress } from '@difm/contracts';
+import { a1Range, chartInput, type EditorAddress } from '@difm/contracts';
 import { useEffect, useRef, useState } from 'react';
 import { MenuAction, ToolMenu } from '@jini-ai/canvas/document-editor';
 import '@jini-ai/canvas/document-editor/style.css';
@@ -38,8 +38,9 @@ function chartValue(value: unknown) {
 function ChartFigure({ chart, worksheet, ui }: { chart: SheetChart; worksheet?: Worksheet; ui: EditorUi }) {
   const { t, NumericChart } = ui;
   const rows = chartData(worksheet, chart.range);
+  const style = chartInput.shape.style.safeParse(chart.style);
   return <figure className="difm-embedded-chart"><figcaption>{chart.title} <small>{worksheet?.name} · {chart.range}</small></figcaption>
-    {rows.length ? <NumericChart rows={rows} style={chart.style} /> : <p>{t('Enter numeric values in the second chart column.')}</p>}
+    {rows.length && style.success ? <NumericChart rows={rows} style={style.data} /> : <p>{t('Enter numeric values in the second chart column.')}</p>}
   </figure>;
 }
 

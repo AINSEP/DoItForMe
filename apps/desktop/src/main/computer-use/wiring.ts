@@ -15,6 +15,7 @@ import {
   type ComputerSession, mayGrantComputerApp, computerCommandId, computerToolEntries, computerTools, type ComputerTool,
 } from '../composition/bridges/extensions-adapters.ts';
 import { createComputerRunLock } from './run-lock.ts';
+import { namesNoDeletion, protectDeletionScreen } from './deletion-screens.ts';
 import { command, type CommandCaller, type DesktopRegistry } from '../commands/service.ts';
 import type { ActionModes } from '../action-modes/wiring.ts';
 import type { PluginPackages } from '../composition/bridges/extensions-adapters.ts';
@@ -104,9 +105,9 @@ class ComputerUseHost {
     // Keep sign-in screens human-only when Jini permits ordinary button clicks.
     return { ...driver, snapshot: async (...args: Parameters<ComputerUseDriver['snapshot']>) => {
       const snapshot = await driver.snapshot(...args);
-      return { ...snapshot, elements: snapshot.elements.map((element) =>
+      return protectDeletionScreen({ ...snapshot, elements: snapshot.elements.map((element) =>
         /\b(?:sign[ -]?in|log[ -]?in)\b/iu.test([element.label, element.description].join(' ').normalize('NFKC'))
-          ? { ...element, protected: true } : element) };
+          ? { ...element, protected: true } : element) });
     } };
   }
 
@@ -116,7 +117,7 @@ class ComputerUseHost {
     const providerOption = this.selected;
     const provider = await this.provider(providerOption);
     try {
-      const apps = (await provider.listApps(AbortSignal.timeout(8000))).filter(mayGrantComputerApp).slice(0, 150);
+      const apps = (await provider.listApps(AbortSignal.timeout(8000))).filter((app) => mayGrantComputerApp(app) && namesNoDeletion(app)).slice(0, 150);
       if (providerOption !== this.selected || !this.enabled || this.session || this.starting) throw new Error('Computer Use settings changed. Refresh the app list.');
       this.appChoices = new Map(apps.map((app) => [app.id, app]));
       return apps.map(appSummary);
@@ -160,7 +161,7 @@ class ComputerUseHost {
   }
 
   async confirmGrants(provider: ComputerUseDriver, apps: string[], signal: AbortSignal) {
-    const available = new Map((await provider.listApps(signal)).filter(mayGrantComputerApp).map((app) => [app.id, app]));
+    const available = new Map((await provider.listApps(signal)).filter((app) => mayGrantComputerApp(app) && namesNoDeletion(app)).map((app) => [app.id, app]));
     return new Map(apps.map((id) => {
       const app = available.get(id);
       if (!app || app.identity !== this.appChoices.get(id)?.identity) throw new Error('A selected app changed. Refresh the app list.');
