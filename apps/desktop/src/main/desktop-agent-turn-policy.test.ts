@@ -139,3 +139,15 @@ test('full CLI access reaches a message the person typed, and no scheduled, mess
   assert.equal((await planned(typed)).runOptions?.permissionMode, 'restricted');
   assert.equal(isRestrictedRun(typed, () => saved), true);
 });
+
+test('an eval run gets no CLI access, with nothing saved or with every switch on', async () => {
+  for (const saved of [undefined, Object.fromEntries(cliAccessKeys.map((key) => [key, true])) as CliAccess]) {
+    const policy = bindDesktopTurnPolicy({ routing: collectTurnGuidance(), readPath: () => '/app/bin', taskTurnPlan: () => { throw new Error('Not a task runner turn'); },
+      cliAccess: () => saved, evalBrowser: {} });
+    for (const agentId of ['claude', 'codex']) {
+      const scope = policy.snapshotScope({ scope: { externalWritesAllowed: false, toolProfile: 'full', libraryChatId: 'chat', typedByPerson: true } });
+      const { runOptions } = await policy.plan({ input: { agentId, prompt: 'List the files.' }, signals: null, workDir: '/tmp', runId: 'run', scope });
+      assert.deepEqual([runOptions.permissionMode, runOptions.nativeToolAccess, runOptions.nativeCapabilities?.userMcp], ['restricted', false, false]);
+    }
+  }
+});

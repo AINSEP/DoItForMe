@@ -347,7 +347,8 @@ export function bindDesktopTurnPolicy({ routing, readPath, taskTurnPlan, toolIds
   cliAccess?: () => CliAccess | undefined;
   readLoginEnv?: () => Promise<Record<string, string>>;
 }): TurnPolicy {
-  const chatPlan = bindChatPlan({ toolIds, pluginGuidance, skillInventory, evalBrowser, routing, cliAccess });
+  // AI test and eval runs never get the CLI's own tools, whatever the switches say.
+  const chatPlan = bindChatPlan({ toolIds, pluginGuidance, skillInventory, evalBrowser, routing, cliAccess: evalBrowser ? undefined : cliAccess });
   return {
     snapshotScope: ({ scope }) => scope?.task || isTextScope(scope) ? {
       ...scope, externalWritesAllowed: false, browserControl: 'none',
