@@ -73,6 +73,7 @@
     "@tiptap/react": "3.35.1",
     "@tiptap/starter-kit": "3.35.1",
     "@tiptap/suggestion": "3.35.1",
+    "@univerjs/core": "1.6.2",
     "csv-parse": "7.0.3",
     "html-to-docx": "^2.0.0",
     "html-to-pdfmake": "^2.6.0",

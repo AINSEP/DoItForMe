@@ -1,0 +1,145 @@
+{
+ "kind": "Spreadsheet",
+ "charts": [
+  {
+   "sheet": "Budget",
+   "range": "A2:B3",
+   "title": "Costs",
+   "style": "bar"
+  }
+ ],
+ "workbook": {
+  "format": "xlsx",
+  "grid": "{\"sheetOrder\":[\"sheet-0\",\"sheet-1\",\"difm-sheet-2-Summary\"],\"name\":\"Workbook\",\"appVersion\":\"1.6.2\",\"locale\":\"zhCN\",\"styles\":{\"d1\":{\"bl\":1,\"fs\":16,\"cl\":{\"rgb\":\"#FF0000\"},\"ht\":2},\"d2\":{\"fs\":11,\"ff\":\"Calibri\",\"bg\":{\"rgb\":\"#00FF00\"},\"n\":{\"pattern\":\"0.00\"}},\"2p2kwS\":{\"bl\":1},\"md4-jv\":{\"bl\":1,\"it\":1},\"RWIqCI\":{\"bl\":1,\"it\":1,\"fs\":18},\"d3\":{\"fs\":11,\"ff\":\"Calibri\",\"bg\":{\"rgb\":\"#00FF00\"},\"n\":{\"pattern\":\"\\\"€\\\"#,##0.00\"}},\"d4\":{\"n\":{\"pattern\":\"\\\"€\\\"#,##0.00\"}}},\"sheets\":{\"sheet-0\":{\"id\":\"sheet-0\",\"name\":\"Budget\",\"cellData\":{\"0\":{\"0\":{\"s\":\"d1\",\"custom\":{\"difmOrigin\":[0,0]},\"v\":\"Item\",\"t\":1},\"1\":{\"v\":\"Cost\",\"t\":1},\"2\":{\"v\":\"Code\",\"t\":1}},\"1\":{\"0\":{\"v\":\"Rent\",\"t\":1},\"1\":{\"s\":\"d3\",\"custom\":{\"difmOrigin\":[1,1]},\"v\":1200},\"2\":{\"v\":\"007\",\"t\":1}},\"2\":{\"0\":{\"v\":\"Food\",\"t\":1},\"1\":{\"v\":300.5,\"s\":\"d4\"},\"2\":{\"v\":\"1e3\",\"t\":1}},\"3\":{\"0\":{\"v\":\"Total\",\"t\":1},\"1\":{\"f\":\"=SUM(B2:B3)\",\"v\":1500.5,\"s\":\"d4\"}}},\"rowCount\":60,\"columnCount\":26,\"columnData\":{\"1\":{\"w\":215}},\"rowData\":{\"2\":{\"h\":40}},\"mergeData\":[],\"tabColor\":\"\",\"hidden\":0,\"zoomRatio\":1,\"freeze\":{\"xSplit\":0,\"ySplit\":0,\"startRow\":-1,\"startColumn\":-1},\"scrollTop\":0,\"scrollLeft\":0,\"defaultColumnWidth\":88,\"defaultRowHeight\":24,\"showGridlines\":1,\"rowHeader\":{\"width\":46,\"hidden\":0},\"columnHeader\":{\"height\":20,\"hidden\":0},\"rightToLeft\":0},\"sheet-1\":{\"id\":\"sheet-1\",\"name\":\"Notes\",\"cellData\":{\"0\":{\"0\":{\"v\":\"Heading\",\"t\":1}},\"1\":{\"0\":{\"v\":\"true\",\"t\":1},\"1\":{\"v\":1,\"t\":3}},\"2\":{\"0\":{\"v\":\"=not a formula\",\"t\":4},\"1\":{\"v\":\"12/05\",\"t\":1}}},\"rowCount\":60,\"columnCount\":26,\"columnData\":{},\"rowData\":{},\"mergeData\":[],\"tabColor\":\"\",\"hidden\":0,\"zoomRatio\":1,\"freeze\":{\"xSplit\":0,\"ySplit\":0,\"startRow\":-1,\"startColumn\":-1},\"scrollTop\":0,\"scrollLeft\":0,\"defaultColumnWidth\":88,\"defaultRowHeight\":24,\"showGridlines\":1,\"rowHeader\":{\"width\":46,\"hidden\":0},\"columnHeader\":{\"height\":20,\"hidden\":0},\"rightToLeft\":0},\"difm-sheet-2-Summary\":{\"id\":\"difm-sheet-2-Summary\",\"name\":\"Summary\",\"cellData\":{\"0\":{\"0\":{\"s\":\"RWIqCI\",\"v\":\"From budget\",\"t\":1},\"1\":{\"f\":\"=Budget!B4*2\",\"v\":3001},\"2\":{\"v\":\"00042\",\"t\":1}},\"1\":{\"0\":{\"v\":\"Wide heading\",\"t\":1},\"2\":{\"v\":-1}}},\"rowCount\":60,\"columnCount\":26,\"tabColor\":\"\",\"hidden\":0,\"zoomRatio\":1,\"freeze\":{\"xSplit\":0,\"ySplit\":0,\"startRow\":-1,\"startColumn\":-1},\"scrollTop\":0,\"scrollLeft\":0,\"defaultColumnWidth\":88,\"defaultRowHeight\":24,\"mergeData\":[{\"startRow\":1,\"endRow\":1,\"startColumn\":0,\"endColumn\":1,\"unitId\":\"2WSfMM\",\"sheetId\":\"difm-sheet-2-Summary\"}],\"rowData\":{},\"columnData\":{\"2\":{\"w\":145}},\"showGridlines\":1,\"rowHeader\":{\"width\":46,\"hidden\":0},\"columnHeader\":{\"height\":20,\"hidden\":0},\"rightToLeft\":0}},\"resources\":[{\"name\":\"SHEET_RANGE_PROTECTION_PLUGIN\",\"data\":\"\"},{\"name\":\"SHEET_AuthzIoMockService_PLUGIN\",\"data\":\"{}\"},{\"name\":\"SHEET_WORKSHEET_PROTECTION_PLUGIN\",\"data\":\"{}\"},{\"name\":\"SHEET_WORKSHEET_PROTECTION_POINT_PLUGIN\",\"data\":\"{}\"},{\"name\":\"SHEET_DEFINED_NAME_PLUGIN\",\"data\":\"{}\"},{\"name\":\"SHEET_RANGE_THEME_MODEL_PLUGIN\",\"data\":\"{}\"}],\"custom\":{\"difmLayout\":true},\"calculationSettings\":{\"iterativeCalculation\":false,\"maxIterations\":100,\"maxChange\":0.001}}",
+  "worksheets": [
+   {
+    "name": "Budget",
+    "cells": [
+     {
+      "row": 0,
+      "column": 0,
+      "value": "Item"
+     },
+     {
+      "row": 0,
+      "column": 1,
+      "value": "Cost"
+     },
+     {
+      "row": 0,
+      "column": 2,
+      "value": "Code"
+     },
+     {
+      "row": 1,
+      "column": 0,
+      "value": "Rent"
+     },
+     {
+      "row": 1,
+      "column": 1,
+      "value": 1200
+     },
+     {
+      "row": 1,
+      "column": 2,
+      "value": "007"
+     },
+     {
+      "row": 2,
+      "column": 0,
+      "value": "Food"
+     },
+     {
+      "row": 2,
+      "column": 1,
+      "value": 300.5
+     },
+     {
+      "row": 2,
+      "column": 2,
+      "value": "1e3"
+     },
+     {
+      "row": 3,
+      "column": 0,
+      "value": "Total"
+     },
+     {
+      "row": 3,
+      "column": 1,
+      "value": 1500.5,
+      "formula": "=SUM(B2:B3)"
+     }
+    ],
+    "rows": 4,
+    "columns": 3
+   },
+   {
+    "name": "Notes",
+    "cells": [
+     {
+      "row": 0,
+      "column": 0,
+      "value": "Heading"
+     },
+     {
+      "row": 1,
+      "column": 0,
+      "value": "true"
+     },
+     {
+      "row": 1,
+      "column": 1,
+      "value": true
+     },
+     {
+      "row": 2,
+      "column": 0,
+      "value": "=not a formula"
+     },
+     {
+      "row": 2,
+      "column": 1,
+      "value": "12/05"
+     }
+    ],
+    "rows": 3,
+    "columns": 2
+   },
+   {
+    "name": "Summary",
+    "cells": [
+     {
+      "row": 0,
+      "column": 0,
+      "value": "From budget"
+     },
+     {
+      "row": 0,
+      "column": 1,
+      "value": 3001,
+      "formula": "=Budget!B4*2"
+     },
+     {
+      "row": 0,
+      "column": 2,
+      "value": "00042"
+     },
+     {
+      "row": 1,
+      "column": 0,
+      "value": "Wide heading"
+     },
+     {
+      "row": 1,
+      "column": 2,
+      "value": -1
+     }
+    ],
+    "rows": 2,
+    "columns": 3
+   }
+  ]
+ }
+}

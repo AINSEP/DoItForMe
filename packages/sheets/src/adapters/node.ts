@@ -57,11 +57,10 @@ export function createNodeSheetCodec(_input: Record<string, never>): SheetCodec 
   };
 }
 
-export { AddWorksheetMergeCommand } from '@univerjs/sheets';
 export type { FWorksheet as NativeWorksheet } from '@univerjs/sheets/facade';
 export { calculateWorkbook, withSheetEngine } from './calculate.js';
 export { exportCsv } from './csv.js';
 export { exportXlsx } from './xlsx.js';
 
 export { shareStyles } from './shared-styles.js';
-export { applyNumberFormat, captureWorkbook, restoreWorkbook } from './workbook.js';
+export { captureWorkbook, restoreWorkbook } from './workbook.js';

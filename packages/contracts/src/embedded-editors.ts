@@ -1,4 +1,6 @@
-import { sheetLimits, type SheetDocument } from '@difm/sheets';
+import { sheetLimits } from '@difm/sheets';
+import type { WorkbookContent, WorkbookReveal } from '@jini-ai/office/spreadsheets';
+import { chartInput as jiniChartInput, rangeInput, sheetPatchSchema } from '@jini-ai/office/spreadsheets/tools';
 import { z } from 'zod';
 import { editorRevision } from './office.ts';
 export { editorRevision };
@@ -18,11 +20,8 @@ const edit = z.strictObject({
   sheet: sheetName, row: z.number().int().min(0).max(sheetLimits.rows - 1),
   column: z.number().int().min(0).max(sheetLimits.columns - 1), value: scalar, formula: formula.optional(),
 });
-export const chartInput = z.strictObject({
-  sheet: sheetName.optional(), range: a1Range, title: z.string().trim().min(1).max(120),
-  style: z.enum(['bar', 'line', 'area', 'pie']),
-});
-export const rangeInput = z.strictObject({ sheet: sheetName.optional(), range: a1Range });
+export { rangeInput };
+export const chartInput = jiniChartInput.extend({ style: jiniChartInput.shape.style.extract(['bar', 'line', 'area', 'pie']) });
 import { docSelection } from './live-document.ts';
 export { docSelection } from './live-document.ts';
 export const docFont = z.enum(['Arial', 'Georgia', 'Verdana', 'Courier New', 'Times New Roman']);
@@ -35,7 +34,21 @@ const section = z.number().int().min(1).max(5_000);
 export type ImageUrlResult = { image: string } | { problem: 'https' | 'private' | 'size' | 'type' | 'unreachable' };
 
 export const sheetGrid = z.string().min(2).max(6_000_000);
-export const sheetSpan = z.strictObject({ sheet: sheetName, start: z.number().int().positive(), count: z.number().int().positive() });
+type JiniPatchSchema = (typeof sheetPatchSchema.options)[number];
+
+function sheetSchema<Op extends JiniPatchSchema['shape']['op']['value']>(op: Op) {
+  const schema = sheetPatchSchema.options.find(
+    (option): option is Extract<JiniPatchSchema, { shape: { op: z.ZodLiteral<Op> } }> => option.shape.op.value === op,
+  );
+  if (!schema) throw new Error(`Jini is missing the ${op} schema.`);
+  return schema;
+}
+
+const format = sheetSchema('sheet.format');
+const manageSheet = sheetSchema('sheet.manage_sheet');
+export const sheetManageAction = manageSheet.shape.action.extract(['rename', 'move']);
+export const sheetDeleteRowsPatch = sheetSchema('sheet.delete_rows');
+export const sheetDeleteColumnsPatch = sheetSchema('sheet.delete_columns');
 
 export const embeddedPatch = z.discriminatedUnion('op', [
   z.strictObject({ op: z.literal('sheet.capture'), grid: sheetGrid }),
@@ -44,17 +57,9 @@ export const embeddedPatch = z.discriminatedUnion('op', [
   z.strictObject({ op: z.literal('sheet.add_rows'), sheet: sheetName.optional(), values: rows }),
   z.strictObject({ op: z.literal('sheet.add_sheet'), name: sheetName }),
   chartInput.extend({ op: z.literal('sheet.add_chart') }),
-  z.strictObject({ op: z.literal('sheet.format'), sheet: sheetName.optional(),
-    range: z.union([a1Range, z.string().regex(/^[A-Z]{1,3}:[A-Z]{1,3}$/iu)]),
-    format: z.enum(['currency', 'number', 'percent', 'date', 'general']),
-    currency: z.enum(['USD', 'EUR', 'GBP', 'JPY', 'CAD', 'AUD']).optional(),
-  }),
-  sheetSpan.extend({ op: z.literal('sheet.delete_rows') }),
-  sheetSpan.extend({ op: z.literal('sheet.delete_columns') }),
-  sheetSpan.extend({ op: z.literal('sheet.set_column_width'), sheet: sheetName.optional(), pixels: z.number().int().min(20).max(1000) }),
-  rangeInput.extend({ op: z.literal('sheet.merge_cells') }),
-  rangeInput.extend({ op: z.literal('sheet.style'), bold: z.boolean().optional(), italic: z.boolean().optional(),
-    fontSize: z.number().int().min(6).max(72).optional() }),
+  format.omit({ borders: true, clearFormatting: true, copyFrom: true }),
+  manageSheet.omit({ color: true }).extend({ action: manageSheet.shape.action.extract(['rename', 'move', 'delete']) }),
+  sheetDeleteRowsPatch, sheetDeleteColumnsPatch,
   z.strictObject({ op: z.literal('sheet.recalc') }),
   z.strictObject({ op: z.literal('doc.edit'), html, review: z.boolean().optional() }),
   z.strictObject({ op: z.literal('doc.import'), bytes: z.base64().max(7_000_000) }),
@@ -84,7 +89,8 @@ export const editorExportInput = editorAddress.extend({
 
 export const embeddedCommand = z.discriminatedUnion('type', [
   editorAddress.extend({ type: z.literal('editorOpen') }),
-  editorAddress.extend({ type: z.literal('editorPatch'), revision: editorRevision, patch: embeddedPatch }),
+  editorAddress.extend({ type: z.literal('editorPatch'), revision: editorRevision, patch: embeddedPatch.refine((patch) => patch.op !== 'sheet.manage_sheet' || patch.action !== 'delete',
+    { message: 'Use the approved worksheet deletion command.' }) }),
   editorAddress.extend({ type: z.literal('editorSelection'), revision: editorRevision, selection: docSelection.nullable() }),
   editorExportInput.extend({ type: z.literal('editorExport') }),
 ]);
@@ -92,9 +98,7 @@ export const embeddedCommand = z.discriminatedUnion('type', [
 export type EmbeddedPatch = z.infer<typeof embeddedPatch>;
 export type EditorAddress = z.infer<typeof editorAddress>;
 export type EditorSelection = z.infer<typeof docSelection>;
-export type SheetChart = z.infer<typeof chartInput>;
-export type WorkbookContent = { kind: 'Spreadsheet'; workbook: SheetDocument; charts: SheetChart[] };
-export type WorkbookReveal = { sheet: string; range: string };
+export type { SheetChart, WorkbookContent, WorkbookReveal } from '@jini-ai/office/spreadsheets';
 export type DocumentContent = { kind: 'Document'; html: string };
 export type EmbeddedContent = WorkbookContent | DocumentContent;
 export type EditorSnapshot = (DocumentContent | (WorkbookContent & { reveal?: WorkbookReveal })) & {

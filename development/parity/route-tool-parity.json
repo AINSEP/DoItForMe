@@ -2324,11 +2324,13 @@
         "sheet.add_sheet",
         "sheet.add_chart",
         "sheet.format",
-        "sheet.delete_rows",
-        "sheet.delete_columns",
         "sheet.merge_cells",
         "sheet.style",
-        "sheet.set_column_width"
+        "sheet.set_column_width",
+        "sheet.delete_rows",
+        "sheet.delete_columns",
+        "sheet.manage_sheet",
+        "sheet.delete_sheet"
       ]
     },
     "ipc difm:views:request/editorPatch/sheet.delete_rows": {
@@ -2348,12 +2350,16 @@
     },
     "ipc difm:views:request/editorPatch/sheet.format": {
       "tools": [
-        "sheet.format"
+        "sheet.format",
+        "sheet.merge_cells",
+        "sheet.style",
+        "sheet.set_column_width"
       ]
     },
-    "ipc difm:views:request/editorPatch/sheet.merge_cells": {
+    "ipc difm:views:request/editorPatch/sheet.manage_sheet": {
       "tools": [
-        "sheet.merge_cells"
+        "sheet.manage_sheet",
+        "sheet.delete_sheet"
       ]
     },
     "ipc difm:views:request/editorPatch/sheet.recalc": {
@@ -2361,19 +2367,9 @@
         "sheet.recalc"
       ]
     },
-    "ipc difm:views:request/editorPatch/sheet.set_column_width": {
-      "tools": [
-        "sheet.set_column_width"
-      ]
-    },
     "ipc difm:views:request/editorPatch/sheet.set_range": {
       "tools": [
         "sheet.set_range"
-      ]
-    },
-    "ipc difm:views:request/editorPatch/sheet.style": {
-      "tools": [
-        "sheet.style"
       ]
     },
     "ipc difm:views:request/editorPatch/undo": {
