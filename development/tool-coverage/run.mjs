@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { mkdir, readFile, rm } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
-import { discoverTests, needsWebHost } from '../scripts/lib/test-suites.mjs';
+import { discoverTests, needsWebHost, testTimeoutFlag } from '../scripts/lib/test-suites.mjs';
 import { buildCatalog } from './catalog.mjs';
 import { checkScenarioTools, demoClaims } from './claims.mjs';
 import { latestEvalEvidence } from './eval-evidence.mjs';
@@ -26,7 +26,7 @@ for (const path of discoverTests().filter(needsWebHost).sort()) {
   const file = basename(path);
   const suiteDirectory = join(directory, file);
   await mkdir(suiteDirectory);
-  const checks = spawnSync(process.execPath, ['--disable-warning=ExperimentalWarning', '--test', path], {
+  const checks = spawnSync(process.execPath, ['--disable-warning=ExperimentalWarning', testTimeoutFlag, '--test', path], {
     cwd: root, env: { ...process.env, DIFM_COVERAGE_EVIDENCE: suiteDirectory }, stdio: 'inherit',
   });
   if (checks.status !== 0) failures.push('Checks failed in ' + file + (checks.error ? ': ' + checks.error.message : ''));
