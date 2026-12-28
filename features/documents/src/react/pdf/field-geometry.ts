@@ -1,4 +1,4 @@
-import type { PdfSigningRect } from '@difm/pdf';
+import type { PdfSigningRect } from '@jini-ai/office/pdf';
 
 export const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 export type FieldGesture = 'move' | 'resize';

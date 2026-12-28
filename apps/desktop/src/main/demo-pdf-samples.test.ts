@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { it } from 'node:test';
-import { createNodePdf } from '@difm/pdf/node';
+import { createNodePdf } from '@jini-ai/office/pdf/pdfjs-node';
 import { PDFCheckBox, PDFDocument, PDFTextField } from 'pdf-lib';
 import { pdfSamples } from '../../scripts/demo/files.ts';
 

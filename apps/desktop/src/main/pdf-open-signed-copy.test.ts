@@ -3,11 +3,10 @@ import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 import { CommandRegistry } from '@difm/commands';
 import type { LibraryItem, PdfLibraryEntry } from '@difm/contracts';
-import type { PdfLibrary, PdfSigningService } from '@difm/documents';
-import { registerPdfCommands } from '@difm/documents/tools';
+import type { PdfLibrary, PdfSigningService } from '@jini-ai/office/pdf/signing';
+import { registerPdfCommands, type PdfCommandPorts } from '@difm/documents/tools';
 import type { Library } from '@difm/library-media';
 import { visibleItem } from '@difm/library-media/tools';
-import type { PdfApi } from '@difm/pdf';
 import type { CommandCaller } from './commands/service.ts';
 
 const bytes = new Uint8Array([0x25, 0x50, 0x44, 0x46]);
@@ -36,7 +35,7 @@ function harness(linkedChat: string) {
     registry,
     signing: { summary: () => ({ fields: 0, pending: 0 }) } as unknown as PdfSigningService,
     library: pdfs,
-    api: { inspectStructure: async () => ({ kind: 'ok', value: { pageCount: 1 } }) } as unknown as PdfApi,
+    api: { inspectStructure: async () => ({ kind: 'ok', value: { pageCount: 1 } }) } as unknown as PdfCommandPorts['api'],
     importPdfs: async () => [], exportPdf: async () => false, loadAsset: async () => new Uint8Array(),
     readPdf: async () => ({ name: item.name, bytes }), invokeAsUser: async () => undefined,
     navigate: (page) => { routes.push(page); }, changed: () => {},

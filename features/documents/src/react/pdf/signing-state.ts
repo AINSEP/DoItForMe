@@ -1,9 +1,7 @@
 import type { DocumentsUi } from '../ports.js';
 import { operationError } from '@difm/contracts';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { PdfSignatureAppearance, PdfSigningField, PdfValue } from '@difm/pdf';
-import type { PdfBridge } from '@difm/contracts';
-import type { PdfSigningChange, PdfSigningDraft } from '@difm/contracts';
+import type { PdfSignatureAppearance, PdfSigningField, PdfValue, PdfBridge, PdfSigningChange, PdfSigningDraft } from '@jini-ai/office/pdf';
 
 
 type SigningState = Awaited<ReturnType<PdfBridge['signing']['state']>>;

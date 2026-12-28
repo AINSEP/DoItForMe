@@ -364,6 +364,18 @@ function savedChartsQueue() {
   assert.match(result.stderr, /saved-charts\.ts grew by 1 line/u);
 }
 
+function privatePdfFixtures() {
+  const directory = 'packages/pdf/fixtures/real/';
+  const sample = directory + 'regression.pdf';
+  const repo = new URL('../../', import.meta.url);
+  const ignored = spawnSync('git', ['check-ignore', '-v', '--no-index', '--', sample], { cwd: repo, encoding: 'utf8' });
+  assert.equal(ignored.status, 0, ignored.stderr);
+  assert.equal(ignored.stdout.split('\t')[0]?.split(':').at(-1), '/' + directory);
+  const tracked = spawnSync('git', ['ls-files', '--', directory], { cwd: repo, encoding: 'utf8' });
+  assert.equal(tracked.status, 0, tracked.stderr);
+  assert.ok(!tracked.stdout, 'Private PDF fixtures must never be tracked');
+}
+
 async function typeCycles() {
   const typeCycle = cycleFindings([{ from: 'a.ts', to: 'b.ts', kind: 'module' }, { from: 'b.ts', to: 'a.ts', kind: 'type' }]);
   assert.equal(typeCycle.filter(({ rule }) => rule === 'boundary/type-cycle').length, 2);
@@ -372,7 +384,7 @@ async function typeCycles() {
 
 try {
   const fixtures = [boundaries, typeCycles, ratchet, lintScopes, rendererUi, rationale, rationaleRewordings, errorCopy,
-    appSql, localeDates, toolsBoundary, pluginBoundary, savedChartsQueue, storage, demoFixtureMetadata];
+    appSql, localeDates, toolsBoundary, pluginBoundary, savedChartsQueue, storage, demoFixtureMetadata, privatePdfFixtures];
   // Every fixture runs, even after one fails.
   for (const fixture of fixtures) {
     try {

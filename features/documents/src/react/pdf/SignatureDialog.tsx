@@ -1,6 +1,6 @@
 import type { DocumentsUi } from '../ports.js';
 import { useState, type CSSProperties } from 'react';
-import { pdfSignatureFonts, type PdfSignatureAppearance, type PdfSignatureFont, type PdfSignatureImage, type PdfSigningKind } from '@difm/pdf';
+import { pdfSignatureFonts, type PdfSignatureAppearance, type PdfSignatureFont, type PdfSignatureImage, type PdfSigningKind } from '@jini-ai/office/pdf';
 import { SigningDialog } from './signing-dialog.js';
 import { typedInitialsImage, pngUrl, SigningPad, SigningUpload } from './signing-images.js';
 

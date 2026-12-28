@@ -178,34 +178,6 @@
     },
     {
       "rule": "structure/tool-adapter-import",
-      "file": "features/documents/src/tools/pdf/signing-batch-commands.ts",
-      "key": "../../adapters/pdf/signing-fields.js",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "structure/tool-adapter-import",
-      "file": "features/documents/src/tools/pdf/signing-commands.ts",
-      "key": "../../adapters/pdf/signing-fields.js",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "structure/tool-adapter-import",
-      "file": "features/documents/src/tools/pdf/signing-questions.ts",
-      "key": "../../adapters/pdf/signing-fields.js",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "structure/tool-adapter-import",
-      "file": "features/documents/src/tools/pdf/view-commands.ts",
-      "key": "../../adapters/pdf/signing-blanks.js",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "structure/tool-adapter-import",
       "file": "features/extensions/src/tools/skills/imports.ts",
       "key": "../../adapters/skills/package.ts",
       "related": [],
