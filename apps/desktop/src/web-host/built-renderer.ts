@@ -1,7 +1,19 @@
-import { readFile, realpath, stat } from 'node:fs/promises';
+import { sendFileResponse } from '@jini-ai/http-kit/node-bridge';
+import { open, readFile, realpath, stat } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import path from 'node:path';
 import { sendDocument, tokenTag, type WebRenderer } from './renderer.ts';
+
+type ManifestEntry = { file: string; css?: string[]; assets?: string[] };
+
+async function readBuiltFiles(folder: string) {
+  const manifest = await readFile(path.join(folder, '.vite', 'manifest.json'), 'utf8').catch((error: NodeJS.ErrnoException) => {
+    if (error.code === 'ENOENT') return '{}';
+    throw error;
+  });
+  const entries = Object.values(JSON.parse(manifest) as Record<string, ManifestEntry>);
+  return new Set(entries.flatMap(({ file, css = [], assets = [] }) => [file, ...css, ...assets]));
+}
 
 const contentTypes: Readonly<Record<string, string>> = {
   '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
@@ -30,24 +42,33 @@ async function readPage({ folder, port }: { folder: string; port: string }) {
 /** The real file behind a request, or undefined when it is not a servable file inside the folder. */
 async function assetFile({ folder, url }: { folder: string; url: string }) {
   try {
-    const { pathname } = new URL(url, 'http://localhost');
-    const file = await realpath(path.join(folder, decodeURIComponent(pathname)));
+    const pathname = decodeURIComponent(new URL(url, 'http://localhost').pathname);
+    const file = await realpath(path.join(folder, pathname));
     const inside = path.relative(folder, file);
     // The page is only served with its token and policy. Some disks ignore letter case.
     if (inside.startsWith('..' + path.sep) || path.isAbsolute(inside) || inside.toLowerCase() === 'index.html') return undefined;
-    return (await stat(file)).isFile() ? file : undefined;
+    const name = inside.split(path.sep).join('/');
+    if (name.startsWith('.vite/') || !(await stat(file)).isFile()) return undefined;
+    return { file, name, canonical: pathname === '/' + name };
   } catch (error) {
     if (error instanceof URIError || ['ENOENT', 'ENOTDIR', 'ENAMETOOLONG', 'ERR_INVALID_ARG_VALUE'].includes((error as NodeJS.ErrnoException).code ?? '')) return undefined;
     throw error;
   }
 }
 
-async function serveAsset({ folder, req, res }: { folder: string; req: IncomingMessage; res: ServerResponse }) {
-  const file = await assetFile({ folder, url: req.url ?? '/' });
-  if (!file) { res.writeHead(404).end(); return; }
-  const body = await readFile(file);
-  res.setHeader('Content-Type', contentTypes[path.extname(file).toLowerCase()] ?? 'application/octet-stream');
-  res.end(body);
+async function serveAsset({ folder, builtFiles, req, res }: {
+  folder: string; builtFiles: ReadonlySet<string>; req: IncomingMessage; res: ServerResponse;
+}) {
+  const asset = await assetFile({ folder, url: req.url ?? '/' });
+  if (!asset) { res.writeHead(404).end(); return; }
+  const name = path.posix.basename(asset.name);
+  // Only cache the build's own URL. An alias can point to different bytes on the next build.
+  const contentHash = asset.canonical && builtFiles.has(asset.name) ? /-([\w-]{8})\.[^.]+$/u.exec(name)?.[1] : undefined;
+  const contentType = contentTypes[path.extname(name).toLowerCase()] ?? 'application/octet-stream';
+  await sendFileResponse({
+    request: req, response: res, file: await open(asset.file), contentType,
+    contentSecurityPolicy: "frame-ancestors 'none'",
+  }, { builtFile: { name, contentHash } });
 }
 
 /** Serves the `vite build` output, without Vite in the app process. */
@@ -55,9 +76,10 @@ export async function createBuiltRenderer({ appRoot, port }: { appRoot: string; 
   const built = path.join(appRoot, 'dist', 'renderer');
   const page = await readPage({ folder: built, port });
   const folder = await realpath(built);
+  const builtFiles = await readBuiltFiles(folder);
   return {
     document: ({ res }) => sendDocument({ res, page }),
-    assets: (req, res) => serveAsset({ folder, req, res }),
+    assets: (req, res) => serveAsset({ folder, builtFiles, req, res }),
     close: async () => {},
   };
 }
