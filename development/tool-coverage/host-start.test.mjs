@@ -29,3 +29,27 @@ test('a slow host reports how long it was given', async (t) => {
   await assert.rejects(host(t, 'setInterval(() => {}, 1000)').started(url, 200),
     /it was still running after 200 ms\.\nLast stdout:\n\(nothing\)\nLast stderr:\n\(nothing\)/u);
 });
+
+test('stop waits for the host to drain its work and output', async (t) => {
+  const running = host(t, `
+    process.on('SIGTERM', () => setTimeout(() => {
+      console.error('shutdown complete');
+      process.exit(0);
+    }, 50));
+    console.log('listening at ${url}');
+    setInterval(() => {}, 1000);
+  `);
+  await running.started(url);
+  await running.stop();
+  assert.match(running.errors(), /shutdown complete/u);
+});
+
+test('stop reports a host that cannot shut down', async (t) => {
+  const running = host(t, `
+    process.on('SIGTERM', () => {});
+    console.log('listening at ${url}');
+    setInterval(() => {}, 1000);
+  `);
+  await running.started(url);
+  await assert.rejects(running.stop({ graceMs: 100 }), /did not stop within 100 ms/u);
+});
