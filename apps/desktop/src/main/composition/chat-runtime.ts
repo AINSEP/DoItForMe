@@ -8,6 +8,7 @@ import { createDesktopChat } from '../desktop-chat-main.ts';
 import { cliAccessSettings } from '../../contracts/app-data.ts';
 import type { ServicePorts } from './ports.ts';
 import { slices } from './manifest.ts';
+import { databaseSearchGuidance } from '../search/database-search.ts';
 import { collectTurnGuidance, type CalendarTurnRouting } from './turn-guidance.ts';
 
 type ChatStagePorts = RunCommandResources & { ports: ServicePorts; calendarRouting?: CalendarTurnRouting;
@@ -29,7 +30,7 @@ export function stageChat(resources: ChatStagePorts) {
       cliAccess: () => cliAccessSettings.optional().parse(values.read({ key: 'cliAccess' })), approveActive, queueApprovalCard: commands.confirmCard,
       bindActivity: bindChatActivity({ activity, registry: commands.registry, reporter: resources.diagnostics.reporter, observeEvalEvent }),
       agentPluginGuidance: bindTurnGuidance({ auto: autoPlugins, activity }),
-      fastApi, skills, browser, endComputerRun: computer.endRun, postWrite, autoPlugins, featureGuidance: { prompt: filesGuidance, keywords: filesKeywords },
+      fastApi, skills, browser, endComputerRun: computer.endRun, postWrite, autoPlugins, featureGuidance: { prompt: filesGuidance + ' ' + databaseSearchGuidance, keywords: filesKeywords },
       bindCommands: bindRunCommands({ ...resources, autoPlugins }),
     });
   });
