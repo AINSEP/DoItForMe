@@ -72,7 +72,8 @@ export async function startServices(input: ServicePorts): Promise<CompositionSer
   const communication = slices.messagingNotify.wireChannelRuns({ ports, integrations, values, conversations, db: chats.db,
     library, history: historyReady, selection, chat: () => ready, assertSender, registry, navigate });
   const { incoming, phone, audio, messaging } = communication;
-  const { apiKeys, credentialRequests, pluginSetup } = bindWorkspaceCredentials({ ...integrations, registry, messaging, report: diagnostics.record,
+  const pluginsUpdated = () => { pluginsChanged(); views.refreshPageAccess(); publishChange({ channel: viewChannels.changed }); };
+  const { apiKeys, credentialRequests, pluginSetup } = bindWorkspaceCredentials({ ...integrations, registry, messaging, pluginsChanged: pluginsUpdated, report: diagnostics.record,
     health: [{ id: 'computer-use', check: (plugin) => plugin.contributions?.computerUse ? computer.setupIssue() : undefined }] });
   const notifications = slices.messagingNotify.wireDesktopNotifications({ ...ports, db, messaging, assertSender, registry, t: integrations.t, tasks });
   const schedules = slices.schedules.startSchedules({ db, chats, historyReady, tasks, skills, createDocument: views.editors.createDocument, protectedChats: runs.protectedChats,
@@ -86,7 +87,6 @@ export async function startServices(input: ServicePorts): Promise<CompositionSer
   wireAppData({ db, ipcMain, assertSender, values, registry, views, publishChange, commands, tasks, library, trash, calendar, report: diagnostics.record, dialogs: { dialog: integrations.dialog, getWindow: ports.window, downloads: ports.downloads } });
   const closeBackups = await slices.admin.wireWorkspaceManagement({ ...ports, dialog: integrations.dialog, locale: integrations.locale }, assertSender, registry, values, readyRuntime);
   const { tracker, drainTasks, goals, eventLinks } = bindTasksChat({ ...ports, locale: integrations.locale, registry, assertSender, db, notifications, tasks, packages, mcp, ready, selection, inventory, library, notes, navigate, fastApi });
-  const pluginsUpdated = () => { pluginsChanged(); views.refreshPageAccess(); publishChange({ channel: viewChannels.changed }); };
   const libraryIpc = registerWorkspaceSurfaces({ ...ports, dialog: integrations.dialog, db, registry, commands, assertSender, packages, mcp, secrets,
     cards, mcpRefs, pluginRefs, messaging, apiKeys, trash, tasks, tracker, memory, notes, library, schedules, pdf, pluginsChanged: pluginsUpdated, pluginSetup, fastApi, controlStore, scoped,
     keysChanged: slices.secretsVault.bindKeyChange({ selection, fastApi, inventory, publishChange }) });
