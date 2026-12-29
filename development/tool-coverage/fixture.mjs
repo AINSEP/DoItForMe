@@ -63,19 +63,15 @@ async function startHost(root, port, withCompanion, ranker, hostChromium, telegr
       ...(process.env.DIFM_COMMAND_CONFORMANCE && { DIFM_COMMAND_CONFORMANCE: process.env.DIFM_COMMAND_CONFORMANCE }),
       ...(ranker && { DIFM_COMMAND_RANKER: ranker, DIFM_COMMAND_RANKING_AUDIT: '1' }),
     }, stdio: ['ignore', 'pipe', 'pipe'] });
-  const { ended, lines, started, errors } = watchHost(child);
-  const stop = async () => {
-    if (child.exitCode === null && child.signalCode === null) child.kill('SIGTERM');
-    if (!await Promise.race([ended.then(() => true), delay(5000, false, { ref: false })])) {
-      child.kill('SIGKILL');
-      await ended;
-    }
-    lines.close();
-  };
+  const { started, stop, errors } = watchHost(child);
   try {
     await started(url);
     return { url, profile, stop, errors };
-  } catch (failure) { await stop(); throw failure; }
+  } catch (failure) {
+    try { await stop(); }
+    catch (shutdown) { throw new AggregateError([failure, shutdown], 'Fixture host startup and shutdown failed'); }
+    throw failure;
+  }
 }
 
 function parseResult(result, name) {

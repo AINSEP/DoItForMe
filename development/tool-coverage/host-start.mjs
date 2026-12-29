@@ -10,7 +10,7 @@ const lastLines = (text) => redactSecrets({ input: text }).trim().split('\n').sl
 export function watchHost(child) {
   const output = { stdout: '', stderr: '' };
   for (const name of Object.keys(output)) child[name].on('data', (chunk) => { output[name] = (output[name] + chunk).slice(-6000); });
-  const ended = once(child, 'exit');
+  const ended = once(child, 'close');
   const lines = createInterface({ input: child.stdout });
 
   async function started(url, limitMs = 45_000) {
@@ -20,13 +20,24 @@ export function watchHost(child) {
     }));
     const outcome = await Promise.race([listening, ended.then(() => 'exited'), delay(limitMs, 'slow', { ref: false })]);
     if (outcome === 'listening') return;
-    // The last output can arrive just after the exit event.
-    if (outcome === 'exited') await Promise.race([once(child, 'close'), delay(1000, undefined, { ref: false })]);
     const reason = outcome === 'exited'
       ? `it exited after ${Date.now() - begin} ms (exit code ${child.exitCode}, signal ${child.signalCode})`
       : `it was still running after ${limitMs} ms`;
     throw new Error(`Fixture host did not start: ${reason}.\nLast stdout:\n${lastLines(output.stdout)}\nLast stderr:\n${lastLines(output.stderr)}`);
   }
 
-  return { ended, lines, started, errors: () => output.stderr };
+  async function stop({ graceMs = 30_000 } = {}) {
+    if (child.exitCode === null && child.signalCode === null) child.kill('SIGTERM');
+    // Wait for shutdown and its final output before the fixture removes the profile.
+    const result = await Promise.race([ended, delay(graceMs, null, { ref: false })]);
+    if (!result) {
+      child.kill('SIGKILL');
+      await ended;
+      throw new Error(`Fixture host did not stop within ${graceMs} ms.\nLast stderr:\n${lastLines(output.stderr)}`);
+    }
+    const [code, signal] = result;
+    if (code !== 0) throw new Error(`Fixture host stopped with exit code ${code}, signal ${signal}.\nLast stderr:\n${lastLines(output.stderr)}`);
+  }
+
+  return { started, stop, errors: () => output.stderr };
 }

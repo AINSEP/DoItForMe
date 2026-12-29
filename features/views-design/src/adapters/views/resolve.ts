@@ -35,7 +35,7 @@ function readSlot(ports: Ports, input: Read) {
   checkCollectionSource(node, input.slot, binding.source);
   const schema = node.component === 'Widget' ? widgetSlot(ports, node, input.slot) : componentSlots(node.component)[input.slot];
   if (!schema) throw new Error('This binding is unavailable.');
-  return { binding, schema, params: view.params };
+  return { binding, schema, component: node.component, params: view.params };
 }
 
 function widgetSlot(ports: Ports, node: ViewDraft['spec']['nodes'][number], slot: string) {
@@ -46,7 +46,7 @@ function widgetSlot(ports: Ports, node: ViewDraft['spec']['nodes'][number], slot
 export function bindViewResolution(ports: Ports) {
   const pending = new Map<string, Promise<unknown>>();
   return async (input: Read, reader: Reader = 'user') => {
-    const { binding, schema, params } = readSlot(ports, input);
+    const { binding, schema, component, params } = readSlot(ports, input);
     const { source } = binding;
     if (source.kind === 'literal') throw new Error('Expected a live binding.');
     const args = viewArguments(source.args, params);
@@ -56,15 +56,17 @@ export function bindViewResolution(ports: Ports) {
       work = Promise.resolve().then(() => readSource(ports, source, args, params, { timeZone: input.timeZone, reader })).finally(() => { pending.delete(key); });
       pending.set(key, work);
     }
+    const path = bindingPath(source, args, binding.select) ?? [];
     try {
-      const selected = selectViewData(await work, bindingPath(source, args, binding.select));
+      const selected = selectViewData(await work, path);
       readSlot(ports, input);
       const value = schema.safeParse(selected);
-      if (!value.success) throw new Error('The binding result does not match this component slot.');
+      if (!value.success) throw new Error('Select a result compatible with this slot. ' + z.prettifyError(value.error));
       return { value: z.json().parse(value.data) };
     } catch (error) {
       const message = error instanceof Error ? error.message : 'The view could not refresh.';
-      throw new Error(redactSecrets({ input: message }).slice(0, 300));
+      const details = `Binding for ${component} ${input.node}.${input.slot} (select ${JSON.stringify(path)}): ${message}`;
+      throw new Error(redactSecrets({ input: details }).slice(0, 300));
     }
   };
 }

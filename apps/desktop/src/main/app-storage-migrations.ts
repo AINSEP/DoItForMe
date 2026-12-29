@@ -4,7 +4,7 @@ import type { SqliteClient } from '@jini-ai/core/contracts/storage';
 import { sqliteHasColumn, sqliteKernel } from '@jini-ai/db/kernel/sqlite';
 import { executeDdl, migrate, sourceChecksum } from '@jini-ai/db/migrate';
 import { migrateNotifications } from './composition/bridges/messaging-resources.ts';
-import { migrateSkillGroups } from './composition/bridges/extensions-adapters.ts';
+import { migratePluginAudit, migrateSkillGroups } from './composition/bridges/extensions-adapters.ts';
 import { migrateGoals, migrateTaskEventLinks } from './composition/bridges/goals-storage.ts';
 import { prepareDesktopFilesStorage } from './composition/bridges/library-files-storage.ts';
 import { sqliteClient } from './sqlite-client.ts';
@@ -151,6 +151,7 @@ export async function initializeAppStorage({ db, file, report }: {
       await migrateScheduleBrowser({ db, file });
       await migrateSlideSlugs({ db, file });
       await migrateSkillGroups({ kernel: kernel() });
+      await migratePluginAudit({ kernel: kernel() });
     }],
     ['storage.files.migrate', async () => prepareDesktopFilesStorage({ db, file })],
     ['storage.goals.migrate', async () => migrateGoals({ kernel: kernel() })],

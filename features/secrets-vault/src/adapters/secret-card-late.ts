@@ -1,6 +1,7 @@
 import type { SurfaceCardSecretForm } from '@jini-ai/core/contracts/cards';
 import type { VaultDiagnostics, secretAnswer } from '@difm/contracts';
 import type { z } from 'zod';
+import { CredentialCardClosed } from '../core/vault-failure.ts';
 import type { CardOutcomes } from './secret-card-outcomes.ts';
 
 export type CardRequest = {
@@ -12,7 +13,7 @@ type Answer = z.infer<typeof secretAnswer>;
 export const keptCardLifetimeMs = 30 * 60_000;
 export const keptCardLimit = 16;
 const saveTimeoutMs = 60_000;
-export const closedCardMessage = 'Credential card has closed.';
+
 
 /** The same field rules as a live card: only declared fields reach the save, and a required one cannot be blank. */
 function submitted(form: SurfaceCardSecretForm, { value, fields = {} }: { value: string; fields?: Answer['fields'] }) {
@@ -64,7 +65,7 @@ export function createLateCards({ outcomes, now, report }: { outcomes: CardOutco
     async answer({ id, value, fields }: Answer) {
       prune();
       const card = kept.get(id);
-      if (!card) throw new Error(closedCardMessage);
+      if (!card) throw new CredentialCardClosed();
       if (value === null) {
         kept.delete(id);
         outcomes.write(id, 'closed');

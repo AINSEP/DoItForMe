@@ -1,6 +1,6 @@
 import { operationError } from '@difm/contracts';
 import type { MemoryRecallSummary } from '@difm/contracts/renderer-command';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { recordFailureCopy } from './failures.js';
 import type { MemoryBridge, MemoryMutation } from '@difm/contracts';
 
@@ -33,8 +33,8 @@ function useMemoryList({ bridge, readSummary, ...page }: { bridge: MemoryBridge;
   const [revision, setRevision] = useState(0);
   const [summary, setSummary] = useState<MemoryRecallSummary>();
   const [summaryError, setSummaryError] = useState<string>();
-  const refresh = () => setRevision((value) => value + 1);
-  useEffect(() => bridge.onChanged({ listener: refresh }), [bridge]);
+  const refresh = useCallback(() => setRevision((value) => value + 1), []);
+  useEffect(() => bridge.onChanged({ listener: refresh }), [bridge, refresh]);
   useEffect(() => {
     let active = true;
     void bridge.list(filter).then((data) => {

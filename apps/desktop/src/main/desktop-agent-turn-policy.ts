@@ -162,7 +162,7 @@ function chatOverlay({ agentId, scope, scopedMcp, guidance, currentContext, memo
 }
 
 function resumedChatOverlay(scopedMcp: boolean, clarification: string, currentContext: (string | boolean)[], routing: TurnGuidance) {
-  return [clarification, routing.trash, scopedMcp && routing.pdfSigning, ...currentContext].filter(Boolean).join('\n\n');
+  return [clarification, routing.trash, scopedMcp && routing.approvals, scopedMcp && routing.pdfSigning, ...currentContext].filter(Boolean).join('\n\n');
 }
 
 export function usesDesktopBrowser(agent: { id: string; model?: string }) {
@@ -227,7 +227,7 @@ function bindChatPlan({ toolIds, pluginGuidance, skillInventory, evalBrowser, ro
     const memoryGuidance = memoryGuidanceFor(agent);
     const currentContext = chatTurnContext(scope, scopedMcp, routing, evalBrowser);
     // Resumed engines retain their earlier system prompt. Include the current list in each turn's context.
-    if (scopedMcp && !evalBrowser?.ainsep) currentContext.push(skillInventory());
+    if (scopedMcp && !evalBrowser?.ainsep) currentContext.push(skillInventory(), routing.visualSource);
     const guidance = scopedMcp
       ? `${COMMAND_SURFACE_GUIDANCE} ${routing.approvals} ${routing.download} ${routing.pdfSigning}`
       : toollessGuidance(input.agentId, routing);

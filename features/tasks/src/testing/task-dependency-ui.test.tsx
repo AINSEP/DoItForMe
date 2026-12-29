@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { JSDOM } from 'jsdom';
 import { act, useEffect, useState } from 'react';
-import type { Task, TasksBridge } from '@difm/contracts';
+import type { ScheduleHistory, SchedulesBridge, Task, TasksBridge } from '@difm/contracts';
 import { TaskDependencies } from '../react/board/TaskDependencies.tsx';
 import { TaskResults } from '../react/board/TaskBoard.tsx';
+import { useScheduleHistory } from '../react/schedule/history.ts';
 import type { TaskUi } from '../react/ui.ts';
 
 const fixture = (n: number): Task => ({
@@ -73,4 +74,32 @@ test('dependency choices exclude linked tasks before paging and identify matchin
     const button = host.querySelector('[aria-label="Same title · Waiting for prerequisites"]');
     assert.ok(button?.querySelector('.difm-task-waiting-icon'));
   }
+});
+
+test('schedule history clears a failure during refresh and ignores a superseded read', async (context) => {
+  const { window } = new JSDOM('<main></main>');
+  Object.assign(globalThis, { window, document: window.document, IS_REACT_ACT_ENVIRONMENT: true });
+  const host = window.document.querySelector('main')!;
+  const { createRoot } = await import('react-dom/client');
+  const root = createRoot(host);
+  context.after(async () => { await act(async () => root.unmount()); window.close(); });
+  let fail!: (error: Error) => void;
+  let stale!: (error: Error) => void;
+  const first = new Promise<ScheduleHistory[]>((_, reject) => { fail = reject; });
+  const second = new Promise<ScheduleHistory[]>((_, reject) => { stale = reject; });
+  const reads = [first, second, Promise.resolve([])];
+  const bridge = { request: () => reads.shift()! } as unknown as SchedulesBridge;
+  function Probe({ revision }: { revision: number }) {
+    const { page, error } = useScheduleHistory({ bridge, revision });
+    return error || (page ? 'loaded' : 'loading');
+  }
+  const render = (revision: number) => act(async () => root.render(<Probe revision={revision} />));
+  await render(0);
+  await act(async () => fail(new Error('offline')));
+  assert.match(host.textContent!, /offline/u);
+  await render(1);
+  assert.equal(host.textContent, 'loading');
+  await render(2);
+  await act(async () => stale(new Error('superseded')));
+  assert.equal(host.textContent, 'loaded');
 });
