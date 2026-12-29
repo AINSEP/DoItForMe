@@ -248,42 +248,6 @@ importers:
       '@difm/views-design':
         specifier: workspace:*
         version: link:../../features/views-design
-      '@dnd-kit/core':
-        specifier: 6.3.1
-        version: 6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@dnd-kit/sortable':
-        specifier: 10.0.0
-        version: 10.0.0(@dnd-kit/core@6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
-      '@dnd-kit/utilities':
-        specifier: 3.2.2
-        version: 3.2.2(react@19.3.1)
-      '@fontsource-variable/geist':
-        specifier: 5.3.0
-        version: 5.3.0
-      '@fontsource-variable/geist-mono':
-        specifier: 5.3.0
-        version: 5.3.0
-      '@fontsource-variable/inter':
-        specifier: 5.3.0
-        version: 5.3.0
-      '@fullcalendar/core':
-        specifier: 6.1.22
-        version: 6.1.22
-      '@fullcalendar/daygrid':
-        specifier: 6.1.22
-        version: 6.1.22(@fullcalendar/core@6.1.22)
-      '@fullcalendar/interaction':
-        specifier: 6.1.22
-        version: 6.1.22(@fullcalendar/core@6.1.22)
-      '@fullcalendar/list':
-        specifier: 6.1.22
-        version: 6.1.22(@fullcalendar/core@6.1.22)
-      '@fullcalendar/react':
-        specifier: 6.1.22
-        version: 6.1.22(@fullcalendar/core@6.1.22)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@fullcalendar/timegrid':
-        specifier: 6.1.22
-        version: 6.1.22(@fullcalendar/core@6.1.22)
       '@jini-ai/agent-plugins':
         specifier: 0.7.63
         version: 0.7.63(@jini-ai/core@0.7.63)(imapflow@1.7.8)(mailparser@3.15.2)(nodemailer@10.6.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -368,6 +332,88 @@ importers:
       '@mcp-ui/client':
         specifier: 7.1.1
         version: 7.1.1(@cfworker/json-schema@4.1.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      csv-parse:
+        specifier: 7.0.3
+        version: 7.0.3
+      fflate:
+        specifier: 0.8.2
+        version: 0.8.2
+      html2canvas-pro:
+        specifier: 2.6.6
+        version: 2.6.6
+      jsdom:
+        specifier: 29.1.1
+        version: 29.1.1(@noble/hashes@1.8.0)
+      parse5:
+        specifier: 8.0.1
+        version: 8.0.1
+      pdf-lib:
+        specifier: 1.17.1
+        version: 1.17.1
+      playwright-core:
+        specifier: 1.65.2
+        version: 1.65.2
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: 19.3.1
+        version: 19.3.1(react@19.3.1)
+      word-extractor:
+        specifier: 1.0.4
+        version: 1.0.4
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@dnd-kit/core':
+        specifier: 6.3.1
+        version: 6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@dnd-kit/sortable':
+        specifier: 10.0.0
+        version: 10.0.0(@dnd-kit/core@6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
+      '@dnd-kit/utilities':
+        specifier: 3.2.2
+        version: 3.2.2(react@19.3.1)
+      '@fontsource-variable/geist':
+        specifier: 5.3.0
+        version: 5.3.0
+      '@fontsource-variable/geist-mono':
+        specifier: 5.3.0
+        version: 5.3.0
+      '@fontsource-variable/inter':
+        specifier: 5.3.0
+        version: 5.3.0
+      '@fullcalendar/core':
+        specifier: 6.1.22
+        version: 6.1.22
+      '@fullcalendar/daygrid':
+        specifier: 6.1.22
+        version: 6.1.22(@fullcalendar/core@6.1.22)
+      '@fullcalendar/interaction':
+        specifier: 6.1.22
+        version: 6.1.22(@fullcalendar/core@6.1.22)
+      '@fullcalendar/list':
+        specifier: 6.1.22
+        version: 6.1.22(@fullcalendar/core@6.1.22)
+      '@fullcalendar/react':
+        specifier: 6.1.22
+        version: 6.1.22(@fullcalendar/core@6.1.22)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@fullcalendar/timegrid':
+        specifier: 6.1.22
+        version: 6.1.22(@fullcalendar/core@6.1.22)
+      '@jini-ai/admin':
+        specifier: 0.7.63
+        version: 0.7.63(@jini-ai/agentic@0.7.63(@jini-ai/core@0.7.63)(react@19.3.1))(@jini-ai/core@0.7.63)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@jini-ai/plugin-catalog':
+        specifier: 0.7.63
+        version: 0.7.63
+      '@msgpack/msgpack':
+        specifier: ^3.1.3
+        version: 3.1.3
       '@tiptap/core':
         specifier: 3.35.1
         version: 3.35.1(@tiptap/pm@3.35.1)
@@ -443,58 +489,6 @@ importers:
       '@tiptap/suggestion':
         specifier: 3.35.1
         version: 3.35.1(@floating-ui/dom@1.8.0)(@tiptap/core@3.35.1(@tiptap/pm@3.35.1))(@tiptap/pm@3.35.1)
-      csv-parse:
-        specifier: 7.0.3
-        version: 7.0.3
-      fflate:
-        specifier: 0.8.2
-        version: 0.8.2
-      html2canvas-pro:
-        specifier: 2.6.6
-        version: 2.6.6
-      jsdom:
-        specifier: 29.1.1
-        version: 29.1.1(@noble/hashes@1.8.0)
-      katex:
-        specifier: 0.18.10
-        version: 0.18.10
-      lowlight:
-        specifier: 3.3.0
-        version: 3.3.0
-      parse5:
-        specifier: 8.0.1
-        version: 8.0.1
-      pdf-lib:
-        specifier: 1.17.1
-        version: 1.17.1
-      playwright-core:
-        specifier: 1.65.2
-        version: 1.65.2
-      react:
-        specifier: 19.3.1
-        version: 19.3.1
-      react-dom:
-        specifier: 19.3.1
-        version: 19.3.1(react@19.3.1)
-      word-extractor:
-        specifier: 1.0.4
-        version: 1.0.4
-      yaml:
-        specifier: ^2.9.1
-        version: 2.9.1
-      zod:
-        specifier: 4.6.7
-        version: 4.6.7
-    devDependencies:
-      '@jini-ai/admin':
-        specifier: 0.7.63
-        version: 0.7.63(@jini-ai/agentic@0.7.63(@jini-ai/core@0.7.63)(react@19.3.1))(@jini-ai/core@0.7.63)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@jini-ai/plugin-catalog':
-        specifier: 0.7.63
-        version: 0.7.63
-      '@msgpack/msgpack':
-        specifier: ^3.1.3
-        version: 3.1.3
       '@types/busboy':
         specifier: ^1.5.5
         version: 1.5.5
@@ -543,6 +537,12 @@ importers:
       eslint-plugin-sonarjs:
         specifier: 4.2.3
         version: 4.2.3(eslint@10.8.0(jiti@2.7.0))
+      katex:
+        specifier: 0.18.10
+        version: 0.18.10
+      lowlight:
+        specifier: 3.3.0
+        version: 3.3.0
       open:
         specifier: ^11.0.4
         version: 11.0.4
@@ -682,9 +682,6 @@ importers:
       react-dom:
         specifier: 19.3.1
         version: 19.3.1(react@19.3.1)
-      recharts:
-        specifier: 3.8.1
-        version: 3.8.1(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react-is@19.3.1)(react@19.3.1)(redux@5.0.1)
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -701,6 +698,9 @@ importers:
       jsdom:
         specifier: 29.1.1
         version: 29.1.1(@noble/hashes@1.8.0)
+      recharts:
+        specifier: 3.8.1
+        version: 3.8.1(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react-is@19.3.1)(react@19.3.1)(redux@5.0.1)
 
   features/documents:
     dependencies:
@@ -1061,15 +1061,6 @@ importers:
       '@difm/storage':
         specifier: workspace:*
         version: link:../../packages/storage
-      '@dnd-kit/core':
-        specifier: 6.3.1
-        version: 6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@dnd-kit/sortable':
-        specifier: 10.0.0
-        version: 10.0.0(@dnd-kit/core@6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
-      '@dnd-kit/utilities':
-        specifier: 3.2.2
-        version: 3.2.2(react@19.3.1)
       '@jini-ai/canvas':
         specifier: 0.7.63
         version: 0.7.63(c02495aab0ec49dfa526859aa2e774b0)
@@ -1085,6 +1076,31 @@ importers:
       '@jini-ai/ui':
         specifier: 0.7.63
         version: 0.7.63(@dnd-kit/core@6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@dnd-kit/sortable@10.0.0(@dnd-kit/core@6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1))(@dnd-kit/utilities@3.2.2(react@19.3.1))(@mcp-ui/client@7.1.1(@cfworker/json-schema@4.1.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.7)
+      mammoth:
+        specifier: 1.13.1
+        version: 1.13.1
+      react:
+        specifier: ^19.0.0
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.0.0
+        version: 19.3.1(react@19.3.1)
+      yauzl:
+        specifier: 3.4.0
+        version: 3.4.0
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@dnd-kit/core':
+        specifier: 6.3.1
+        version: 6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@dnd-kit/sortable':
+        specifier: 10.0.0
+        version: 10.0.0(@dnd-kit/core@6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
+      '@dnd-kit/utilities':
+        specifier: 3.2.2
+        version: 3.2.2(react@19.3.1)
       '@tiptap/core':
         specifier: 3.35.1
         version: 3.35.1(@tiptap/pm@3.35.1)
@@ -1109,22 +1125,6 @@ importers:
       '@tiptap/starter-kit':
         specifier: 3.35.1
         version: 3.35.1
-      mammoth:
-        specifier: 1.13.1
-        version: 1.13.1
-      react:
-        specifier: ^19.0.0
-        version: 19.3.1
-      react-dom:
-        specifier: ^19.0.0
-        version: 19.3.1(react@19.3.1)
-      yauzl:
-        specifier: 3.4.0
-        version: 3.4.0
-      zod:
-        specifier: 4.6.7
-        version: 4.6.7
-    devDependencies:
       '@types/node':
         specifier: ^24.13.3
         version: 24.13.3
@@ -1280,6 +1280,37 @@ importers:
       '@jini-ai/protocol':
         specifier: 0.7.63
         version: 0.7.63
+      '@univerjs/core':
+        specifier: 1.6.2
+        version: 1.6.2(react@19.3.1)(rxjs@7.8.2)
+      csv-parse:
+        specifier: 7.0.3
+        version: 7.0.3
+      html-to-docx:
+        specifier: ^2.0.0
+        version: 2.0.0
+      html-to-pdfmake:
+        specifier: ^2.6.0
+        version: 2.6.0
+      jsdom:
+        specifier: 29.1.1
+        version: 29.1.1(@noble/hashes@1.8.0)
+      mammoth:
+        specifier: ^1.13.0
+        version: 1.13.1
+      marked:
+        specifier: ^17.0.6
+        version: 17.0.6
+      pdfmake:
+        specifier: ^0.2.20
+        version: 0.2.23
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
       '@tiptap/core':
         specifier: 3.35.1
         version: 3.35.1(@tiptap/pm@3.35.1)
@@ -1355,43 +1386,6 @@ importers:
       '@tiptap/suggestion':
         specifier: 3.35.1
         version: 3.35.1(@floating-ui/dom@1.8.0)(@tiptap/core@3.35.1(@tiptap/pm@3.35.1))(@tiptap/pm@3.35.1)
-      '@univerjs/core':
-        specifier: 1.6.2
-        version: 1.6.2(react@19.3.1)(rxjs@7.8.2)
-      csv-parse:
-        specifier: 7.0.3
-        version: 7.0.3
-      html-to-docx:
-        specifier: ^2.0.0
-        version: 2.0.0
-      html-to-pdfmake:
-        specifier: ^2.6.0
-        version: 2.6.0
-      jsdom:
-        specifier: 29.1.1
-        version: 29.1.1(@noble/hashes@1.8.0)
-      katex:
-        specifier: 0.18.10
-        version: 0.18.10
-      lowlight:
-        specifier: 3.3.0
-        version: 3.3.0
-      mammoth:
-        specifier: ^1.13.0
-        version: 1.13.1
-      marked:
-        specifier: ^17.0.6
-        version: 17.0.6
-      pdfmake:
-        specifier: ^0.2.20
-        version: 0.2.23
-      react:
-        specifier: 19.3.1
-        version: 19.3.1
-      zod:
-        specifier: 4.6.7
-        version: 4.6.7
-    devDependencies:
       '@types/jsdom':
         specifier: 28.0.3
         version: 28.0.3
@@ -1404,6 +1398,12 @@ importers:
       '@types/react-dom':
         specifier: ^19.2.4
         version: 19.3.0(@types/react@19.3.3)
+      katex:
+        specifier: 0.18.10
+        version: 0.18.10
+      lowlight:
+        specifier: 3.3.0
+        version: 3.3.0
       react-dom:
         specifier: 19.3.1
         version: 19.3.1(react@19.3.1)
