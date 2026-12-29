@@ -1,4 +1,4 @@
-import { StaleInverseError } from '@difm/commands';
+import { CommandRefusal, StaleInverseError } from '@difm/commands';
 import { isDeepStrictEqual } from 'node:util';
 import type { DatabaseSync } from 'node:sqlite';
 import type { z } from 'zod';
@@ -119,7 +119,7 @@ function taskFieldChanges(fields: Task['fields'], due: Create['due'], priority: 
   const next = { ...fields };
   for (const [key, value] of [['due-date', due], ['priority', priority]] as const) {
     if (value === undefined) continue;
-    if (next[key] !== undefined && next[key] !== value) throw new Error(`Supply one value for ${key}.`);
+    if (next[key] !== undefined && next[key] !== value) throw new CommandRefusal('INPUT', `Supply one value for ${key}.`);
     next[key] = value;
   }
   return next;

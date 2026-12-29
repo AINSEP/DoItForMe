@@ -270,12 +270,21 @@ test('Task list finds a timestamp deadline entered through the task editor bridg
   });
 });
 
+test('Task creation reports conflicting date inputs before saving', ['task.create'], () => fixture.turn(async (turn) => {
+  const { get, invoke } = mcp(turn);
+  const title = 'Fixture conflicted delivery';
+  await assert.rejects(invoke('task.create', { title, due: '2030-05-12', fields: { 'due-date': '2030-05-14' } }),
+    /DIFM_INPUT.*Supply one value for due-date/u);
+  assert.equal((await get('task.list', { query: title })).total, 0);
+}));
+
 test('Task updates accept the same date and priority shortcuts as creation', ['task.update'], () => fixture.turn(async (turn) => {
-  const invoke = (toolId, input) => turn.call('execute_delegated_tool', { toolId, input });
+  const { get, invoke } = mcp(turn);
   const task = await invoke('task.create', { title: 'Fixture stamp pickup', fields: { notes: 'Use the counter' }, priority: 'normal' });
   await invoke('task.update', { id: task.id, due: '2030-05-12', priority: 'high' });
-  await assert.rejects(invoke('task.update', { id: task.id, due: '2030-05-13', fields: { 'due-date': '2030-05-14' } }), /Supply one value for due-date/u);
-  const result = await invoke('task.get', { id: task.id });
+  await assert.rejects(invoke('task.update', { id: task.id, due: '2030-05-13', fields: { 'due-date': '2030-05-14' } }),
+    /DIFM_INPUT.*Supply one value for due-date/u);
+  const result = await get('task.get', { id: task.id });
   assert.equal(result.task.fields['due-date'], '2030-05-12');
   assert.equal(result.task.fields.priority, 'high');
   assert.equal(result.task.fields.notes, 'Use the counter');
