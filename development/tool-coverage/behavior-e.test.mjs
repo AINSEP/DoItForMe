@@ -658,6 +658,7 @@ test('Plugin reads and controls stop at the missing account grant without connec
     assert.equal(await browser((id) => window.difm.plugins.controlSettings({ type: 'get', id }), id), null);
     await browser((target) => window.difm.actionModes.request({ action: 'permission', mode: 'plugin', target, allowed: true }), id);
     await assert.rejects(read('plugin.callRead', request), /DIFM_HUMAN_REQUIRED/u);
+    await assert.rejects(read('plugin.callRead', { pluginId: id, tool: request.tool }), /DIFM_HUMAN_REQUIRED/u);
     const control = await act('plugin.control', { id, tool: 'turn_on', arguments: { entity_id: 'light.fixture_lamp' } })
       .then((value) => ({ value }), (error) => ({ error }));
     if ('error' in control) assert.match(control.error.message, /DIFM_HUMAN_REQUIRED/u);
