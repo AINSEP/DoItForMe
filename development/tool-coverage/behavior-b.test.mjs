@@ -256,6 +256,20 @@ test('Find, open, edit, undo and trash a specific to-do without touching its nei
     }, { workspace: { page: 'tasks', recordId: picked.id } });
   });
 
+test('Task list finds a timestamp deadline entered through the task editor bridge', ['task.list'], async () => {
+  const task = await fixture.page.evaluate(() => window.difm.tasks.create({
+    title: 'Fixture dated delivery', fields: { 'due-date': '2030-05-12T02:00:00Z' },
+  }));
+  await fixture.turn(async (turn) => {
+    const { get } = mcp(turn);
+    const filter = { query: task.title, timeZone: 'America/Los_Angeles' };
+    const due = await get('task.list', { ...filter, due: '2030-05-11' });
+    assert.equal(due.total, 1);
+    assert.deepEqual(due.rows.map(({ id }) => id), [task.id]);
+    assert.equal((await get('task.list', { ...filter, due: 'none' })).total, 0);
+  });
+});
+
 test('Task updates accept the same date and priority shortcuts as creation', ['task.update'], () => fixture.turn(async (turn) => {
   const invoke = (toolId, input) => turn.call('execute_delegated_tool', { toolId, input });
   const task = await invoke('task.create', { title: 'Fixture stamp pickup', fields: { notes: 'Use the counter' }, priority: 'normal' });

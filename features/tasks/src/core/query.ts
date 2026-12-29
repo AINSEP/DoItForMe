@@ -1,5 +1,9 @@
 import type { Task, TaskQuery } from '@difm/contracts';
 import { taskReadiness } from './readiness.ts';
+import { z } from 'zod';
+
+export const dueDay = z.iso.date();
+export const dueTime = z.iso.datetime({ offset: true, local: true });
 
 type Filter = Pick<TaskQuery, 'status' | 'query' | 'due' | 'sort' | 'limit' | 'offset' | 'readiness'>;
 const closedStatuses = new Set<Task['status']>(['done', 'skipped', 'submitted']);
@@ -31,10 +35,17 @@ function dueRange(due: NonNullable<Filter['due']>, now: () => number, timeZone: 
   return { from: monday, to: addDays(monday, 6) };
 }
 
-const deadline = (row: Task) => row.fields['due-date']?.match(/^\d{4}-\d{2}-\d{2}$/u)?.[0];
+function deadline(row: Task, timeZone: string | undefined) {
+  const due = row.fields['due-date'];
+  if (!due || dueDay.safeParse(due).success) return due || undefined;
+  if (!dueTime.safeParse(due).success) return undefined;
+  if (/(?:Z|[+-]\d{2}:\d{2})$/u.test(due)) return localDay(new Date(due), timeZone);
+  return due.slice(0, 10);
+}
 
-function matchesDeadline(row: Task, due: Filter['due'], range: { from: string; to: string } | undefined) {
-  const date = deadline(row);
+function matchesDeadline(row: Task, due: Filter['due'], range: { from: string; to: string } | undefined, timeZone?: string) {
+  if (!due) return true;
+  const date = deadline(row, timeZone);
   if (due === 'none') return !date;
   return !range || Boolean(date && date >= range.from && date <= range.to);
 }
@@ -42,27 +53,30 @@ function matchesDeadline(row: Task, due: Filter['due'], range: { from: string; t
 const matchesText = (row: Task, wanted: string) =>
   [row.title, row.fields['notes'] ?? ''].some((text) => text.toLocaleLowerCase().includes(wanted));
 
-function matchingPage(rows: Task[], { status, query, due, sort, limit, readiness, offset = 0 }: Filter, range?: { from: string; to: string }) {
+function matchingPage(rows: Task[], { status, query, due, sort, limit, readiness, offset = 0 }: Filter, range?: { from: string; to: string }, timeZone?: string) {
   const wanted = query?.toLocaleLowerCase();
   const matching = rows.filter((row) => {
     if (status === 'open' && closedStatuses.has(row.status)) return false;
     if (wanted && !matchesText(row, wanted)) return false;
     if (readiness && taskReadiness(row).ready !== (readiness === 'ready')) return false;
-    return matchesDeadline(row, due, range);
+    return matchesDeadline(row, due, range, timeZone);
   });
   if (sort === 'title') matching.sort((a, b) => a.title.localeCompare(b.title));
-  if (sort === 'due' || sort === 'due-asc' || sort === 'due-desc') matching.sort((a, b) => {
-    const first = deadline(a);
-    const second = deadline(b);
-    if (!first || !second) return Number(!first) - Number(!second);
-    return sort === 'due-desc' ? second.localeCompare(first) : first.localeCompare(second);
-  });
+  if (sort === 'due' || sort === 'due-asc' || sort === 'due-desc') {
+    const dates = new Map(matching.map((row) => [row, deadline(row, timeZone)] as const));
+    matching.sort((a, b) => {
+      const first = dates.get(a);
+      const second = dates.get(b);
+      if (!first || !second) return Number(!first) - Number(!second);
+      return sort === 'due-desc' ? second.localeCompare(first) : first.localeCompare(second);
+    });
+  }
   return { rows: matching.slice(offset, limit === undefined ? undefined : offset + limit), total: matching.length };
 }
 
 export function filterTaskPage(rows: Task[], input: Filter, { now, timeZone }: { now: () => number; timeZone?: string }) {
   const range = input.due && input.due !== 'none' ? dueRange(input.due, now, timeZone) : undefined;
-  return matchingPage(rows, input, range);
+  return matchingPage(rows, input, range, timeZone);
 }
 
 export function filterTasks(rows: Task[], input: Omit<Filter, 'due'>) {
