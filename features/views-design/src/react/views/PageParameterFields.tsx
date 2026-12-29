@@ -27,8 +27,8 @@ export function PageParameterFields({ params, change, t }: {
   params: Params; change(params: Params): void; t: Translate;
 }) {
   const [cleared, setCleared] = useState(new Map<string, number>());
-  // Keep the numeric schema and JSON draft intact while the input is empty.
-  // A replacement from the JSON editor takes precedence over the empty input.
+  // Keep the numeric schema and the draft intact while the input is empty.
+  // A value that changes elsewhere takes precedence over the empty input.
   const missing = new Map([...cleared].filter(([name, previous]) => params[name] === previous));
   if (missing.size !== cleared.size) setCleared(missing);
   const values = { ...params };

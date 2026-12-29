@@ -65,7 +65,6 @@ export const dialogEs = {
   'New view': 'Nueva vista',
   'Create view': 'Crear vista',
   'Save edits': 'Guardar cambios',
-  'View JSON': 'JSON de la vista',
   'Confirm this request': 'Confirmar esta solicitud',
   'Save a copy': 'Guardar una copia',
   'Export original': 'Exportar original',

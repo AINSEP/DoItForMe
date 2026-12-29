@@ -135,39 +135,72 @@ test('a cleared page number stays empty and blocks saving until replaced', async
   assert.deepEqual(editor.saved[0]?.params, { total: 4, other: 12 });
 });
 
-test('valid View JSON clears an empty number even when the JSON keeps its old value', async (t) => {
+test('a view’s settings are edited as rows, and values nobody typed in are kept', async (t) => {
   const initial = draft('Markdown', { text: 'Report' });
+  initial.params = { total: 7, notes: 'first\nsecond', carriage: 'first\rsecond' };
   const editor = await mount(t, initial);
-  await editor.type(editor.field('total'), '');
+  assert.equal(editor.container.querySelector('#difm-view-source'), null);
+  assert.ok(!editor.container.querySelector('pre'));
+  await editor.type(editor.container.querySelector('[aria-label="New name for Page settings"]')!, 'owner');
+  await editor.click('Add entry to Page settings');
+  await editor.click('Remove total from Page settings');
   await editor.save();
-  assert.equal(editor.saved.length, 0);
-  assert.match(editor.container.textContent ?? '', /Enter a valid number in Page settings\./u);
-
-  const json = editor.container.querySelector<HTMLTextAreaElement>('#difm-view-source')!;
-  await editor.type(json, '{');
-  assert.equal((editor.field('total') as HTMLInputElement).value, '');
-  const next = { ...initial, spec: { ...initial.spec, title: 'Updated report' } };
-  await editor.type(json, JSON.stringify(next));
-  assert.equal((editor.field('total') as HTMLInputElement).value, '7');
-  await editor.save();
-  assert.deepEqual(editor.saved, [next]);
+  assert.deepEqual(editor.saved[0]?.params, { notes: 'first\nsecond', carriage: 'first\rsecond', owner: '' });
 });
 
-test('multiline page strings stay in View JSON and survive saving other fields', async (t) => {
-  const initial = draft('Markdown', { text: 'Report' });
-  initial.params = { total: 7, notes: 'first\nsecond', windows: 'first\r\nsecond', carriage: 'first\rsecond' };
+test('a view’s blocks are renamed, moved, re-parented and removed with fields', async (t) => {
+  const initial = draft('Stack', {});
+  initial.spec.nodes[0]!.children = ['one', 'box', 'gone'];
+  initial.spec.nodes.push({ id: 'one', component: 'Badge', label: 'One', props: { label: 'A' } },
+    { id: 'box', component: 'Card', label: 'Box', props: {} },
+    { id: 'gone', component: 'Badge', label: 'Gone', props: { label: 'B' } });
   const editor = await mount(t, initial);
-  for (const name of ['notes', 'windows', 'carriage']) {
-    assert.ok(![...editor.container.querySelectorAll('label')].some((label) => label.textContent?.trim() === name));
-  }
-  await editor.type(editor.field('total'), '8');
+  const controls = (name: string) => editor.container.querySelector(`[aria-label="Edit ${name}"]`)!;
+  const press = (name: string, button: string) => act(async () => {
+    const found = [...controls(name).querySelectorAll('button')].find((item) => item.textContent === button);
+    assert.ok(found, button);
+    found.click();
+  });
+  await press('One', 'Move block down');
+  await press('Gone', 'Remove block');
+  await act(async () => {
+    const select = controls('One').querySelector('select')!;
+    select.value = 'box';
+    select.dispatchEvent(new (select.ownerDocument.defaultView!.Event)('change', { bubbles: true }));
+  });
+  await editor.type(editor.container.querySelector('input[maxlength="120"][value="One"]')!, 'First');
   await editor.save();
-  assert.deepEqual(editor.saved[0]?.params, { ...initial.params, total: 8 });
+  assert.deepEqual(editor.saved[0]?.spec.nodes.map(({ id, label, children }) => [id, label, children]),
+    [['block', undefined, ['box']], ['one', 'First', undefined], ['box', 'Box', ['one']]]);
+});
 
-  const json = editor.container.querySelector<HTMLTextAreaElement>('#difm-view-source')!;
-  await editor.type(json, JSON.stringify({ ...initial, params: { ...initial.params, notes: 'updated\nnotes' } }));
+test('a binding’s refresh and selector are fields, saved in the view’s own shape', async (t) => {
+  const initial = draft('Stat', { label: 'Total' });
+  initial.bindings = [{ node: 'block', slot: 'value', refresh: { mode: 'onOpen' },
+    source: { kind: 'query', command: 'view.params', args: {} }, select: ['total'] }];
+  const editor = await mount(t, initial);
+  const selector = editor.field('Selector') as HTMLInputElement;
+  assert.equal(selector.value, 'total');
+  await editor.type(selector, 'rows/0/a~1b');
+  const mode = editor.field('When') as HTMLSelectElement;
+  await act(async () => {
+    mode.value = String([...mode.options].findIndex((option) => option.textContent === 'On a timer') - 1);
+    mode.dispatchEvent(new (mode.ownerDocument.defaultView!.Event)('change', { bubbles: true }));
+  });
   await editor.save();
-  assert.equal(editor.saved[1]?.params['notes'], 'updated\nnotes');
+  assert.deepEqual(editor.saved[0]?.bindings, [{ ...initial.bindings[0], select: ['rows', 0, 'a/b'],
+    refresh: { mode: 'interval', seconds: 60 } }]);
+});
+
+test('widget binding text that is not valid JSON blocks saving and is kept', async (t) => {
+  const widgets = [{ qualifiedId: 'plugin/clock', version: '1.0.0', propsSchema: { type: 'object' as const, properties: {} } }];
+  const editor = await mount(t, draft('Widget', { widget: 'plugin/clock', version: '1.0.0', config: {} }), { widgets, listTools: async () => [] });
+  const text = editor.container.querySelector<HTMLTextAreaElement>('.difm-block-fields details textarea')!;
+  await editor.type(text, '[{');
+  await editor.save();
+  assert.equal(editor.saved.length, 0);
+  assert.equal(text.value, '[{');
+  assert.match(editor.container.textContent ?? '', /Finish the field that is not valid JSON\./u);
 });
 
 test('a select field without options blocks saving', async (t) => {
@@ -176,21 +209,6 @@ test('a select field without options blocks saving', async (t) => {
   assert.equal(editor.saved.length, 0);
   assert.match(editor.container.textContent ?? '', /Select fields need options\./u);
   assert.match(editor.container.textContent ?? '', /Fix the marked fields before saving\./u);
-});
-
-test('text that is not valid JSON blocks saving and is kept', async (t) => {
-  const editor = await mount(t, draft('DataTable', { columns: ['Name'], rows: [['A']] }));
-  const rows = editor.container.querySelector<HTMLTextAreaElement>('.difm-block-fields textarea')!;
-  await editor.type(rows, '[["B"');
-  await editor.blur(rows);
-  await editor.save();
-  assert.equal(editor.saved.length, 0);
-  assert.equal(rows.value, '[["B"');
-  assert.match(editor.container.textContent ?? '', /Finish the field that is not valid JSON\./u);
-  const source = editor.container.querySelector<HTMLTextAreaElement>('#difm-view-source')!;
-  await editor.type(source, '{ not json');
-  assert.equal(source.value, '{ not json');
-  assert.equal(editor.container.querySelector<HTMLFieldSetElement>('.difm-view-fields')!.disabled, true);
 });
 
 test('a property can take a page setting or a granted read tool, saved as a view binding', async (t) => {

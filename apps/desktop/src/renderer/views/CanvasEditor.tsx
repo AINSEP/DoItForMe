@@ -6,10 +6,11 @@ import { selectAssistantObject } from '../assistant-context.ts';
 import { EmbeddedSource } from './EmbeddedSource.tsx';
 import { useState, type ComponentProps, type ComponentType, type FormEvent } from 'react';
 import { hasUnparsedInput } from '@jini-ai/canvas/settings-form';
-import { blockProblems, type BlockSources } from '@difm/views-design/react';
-import { componentName, componentSlots, viewContainers, type ViewComponent } from '../../contracts/view-catalog.ts';
+import { applyBlockEdit, blockProblems, blockWords, containerCatalog, pageDocument, parentDocument, parentOf, type BlockSources } from '@difm/views-design/react';
+import { CanvasNodeControls, CanvasParentControl } from '@jini-ai/canvas/views';
+import { componentName, viewContainers, type ViewComponent } from '../../contracts/view-catalog.ts';
 import { checkViewDraft, draftOf, type PersistedView, type ViewDraft, type ViewNode, type ViewsBridge } from '../../contracts/views.ts';
-import { addBlock, blockTree, changeBlock, moveBlock, parentOf, removeBlock } from './canvas-draft.ts';
+import { addBlock, changeBlock } from './canvas-draft.ts';
 import { PageDialog } from './PageDialog.tsx';
 import type { ViewCanvas } from './ViewCanvas.tsx';
 import { BlockFields, ViewEditor } from './ViewEditor.tsx';
@@ -29,72 +30,35 @@ function blockLabel(draft: ViewDraft, node: ViewNode, t: Translate) {
   return t(componentLabels[node.component] ?? node.component);
 }
 
-function BindingsInput({ node, value, change, useT }: { node: ViewNode; value: string; change(value: string): void; useT: typeof useTranslation }) {
-  const t = useT();
-  const slots = Object.keys(componentSlots(node.component)).filter((slot) => slot !== 'action' && slot !== 'onChange');
-  return <details><summary>{t('Bindings')}</summary>
-    <label>{t('Bindings')} <textarea name="bindings" rows={8} spellCheck={false} value={value}
-      onChange={(event) => change(event.currentTarget.value)} aria-describedby="difm-binding-slots" /></label>
-    <p id="difm-binding-slots">{node.component === 'Widget' ? t('Use the widget’s declared binding slots.') : t('Bindable slots include {value1}.', { value1: slots.join(', ') || 'no slots' })}</p>
-  </details>;
-}
-
-function parsedBindings(source: string): ViewDraft['bindings'] | undefined {
-  try {
-    const value: unknown = JSON.parse(source);
-    return Array.isArray(value) ? value as ViewDraft['bindings'] : undefined;
-  } catch (error) {
-    // Half-typed text is expected while editing; anything else is a fault.
-    if (error instanceof SyntaxError) return undefined;
-    throw error;
-  }
-}
-
-/** The settings being edited. Bindings stay text, so what is typed there is never lost. */
+/** The settings being edited. Half-typed text stays in its own field, so nothing typed there is lost. */
 function useBlockDraft(draft: ViewDraft, node: ViewNode) {
-  const [props, setProps] = useState(node.props);
-  const [source, setSource] = useState(() => JSON.stringify(
-    draft.bindings.filter((binding) => binding.node === node.id).map(({ node: _node, ...binding }) => binding), null, 2));
-  const bindings = parsedBindings(source);
-  const change = (next: { props: ViewNode['props']; bindings: ViewDraft['bindings'] }) => {
-    setProps(next.props);
-    if (bindings) setSource(JSON.stringify(next.bindings.map(({ node: _node, ...binding }) => binding), null, 2));
-  };
-  return { props, source, setSource, bindings: bindings?.map((binding) => ({ ...binding, node: node.id })), change };
+  const [{ props, bindings }, change] = useState(() => ({ props: node.props, bindings: draft.bindings.filter((binding) => binding.node === node.id) }));
+  return { props, bindings, change };
 }
 
 type BlockDraft = ReturnType<typeof useBlockDraft>;
-
-function PropertyFields({ draft, node, block, sources, useT }: {
-  draft: ViewDraft; node: ViewNode; block: BlockDraft; sources: BlockSources; useT: typeof useTranslation;
-}) {
-  return <>
-    <BlockFields node={node} props={block.props} bindings={block.bindings ?? []} params={draft.params} sources={sources} change={block.change} />
-    <BindingsInput useT={useT} node={node} value={block.source} change={block.setSource} />
-  </>;
-}
 
 /** What Apply would save, or the reason it cannot. */
 function blockChange({ form, node, block, widgets }: {
   form: HTMLFormElement; node: ViewNode; block: BlockDraft; widgets: BlockSources['widgets'];
 }) {
   const embedded = editorComponent(node.component);
-  if (embedded) return { props: editorProperties(new FormData(form)), bindings: block.bindings ?? [] };
+  if (embedded) return { props: editorProperties(new FormData(form)), bindings: block.bindings };
   if (hasUnparsedInput({ element: form })) throw new Error('Finish the field that is not valid JSON.');
-  if (!block.bindings) throw new Error('Enter a JSON array of bindings.');
   const problem = blockProblems({ component: node.component, props: block.props, bindings: block.bindings }, widgets)[0];
   if (problem) throw new Error(`${problem.path.join('.')}: ${problem.message}`);
   return { props: block.props, bindings: block.bindings };
 }
 
-function ContainerPicker({ draft, node, t }: { draft: ViewDraft; node: ViewNode; t: ReturnType<typeof useTranslation> }) {
-  const excluded = blockTree(draft, node.id);
-  const containers = draft.spec.nodes.filter(({ id, component }) => !excluded.has(id) && viewContainers.has(component));
-  const parent = parentOf(draft, node.id)?.id;
-  if (!parent) return null;
-  return <label>{t('Container')} <select name="parent" defaultValue={parent}>
-    {containers.map((container) => <option key={container.id} value={container.id}>{blockLabel(draft, container, t)}</option>)}
-  </select></label>;
+/** Jini's container control over the choice waiting for Apply, so Cancel leaves the block where it was. */
+function ContainerPicker({ draft, node, parent, choose, t }: {
+  draft: ViewDraft; node: ViewNode; parent: string; choose(parent: string): void; t: Translate;
+}) {
+  const shown = structuredClone(draft);
+  if (parentOf(draft, node.id)?.id !== parent) applyBlockEdit(shown, { kind: 'move', id: node.id, parentId: parent, index: draft.spec.nodes.length });
+  const document = parentDocument(shown, node.id, (item) => blockLabel(shown, item, t));
+  return <CanvasParentControl document={document} node={document.nodes.find(({ id }) => id === node.id)!} catalog={containerCatalog}
+    translate={blockWords(t)} apply={(edit) => { if (edit.kind === 'move') choose(edit.parentId); return true; }} />;
 }
 
 function EditorSettings({ node, kind, t }: { node: ViewNode; kind: 'Spreadsheet' | 'Document'; t: ReturnType<typeof useTranslation> }) {
@@ -111,22 +75,23 @@ function BlockSettings({ draft, node, close, apply, validation, useT, useBlockSo
   const sources = useBlockSources();
   const embedded = editorComponent(node.component);
   const [error, report] = useState('');
+  const [parent, setParent] = useState(() => parentOf(draft, node.id)?.id ?? '');
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const inputs = new FormData(event.currentTarget);
     const label = String(inputs.get('label') ?? '').trim() || undefined;
     try {
       const { props, bindings } = blockChange({ form: event.currentTarget, node, block, widgets: sources.widgets });
-      if (apply((next) => changeBlock(next, { ...node, label, props }, bindings.map((source) => ({ ...source, node: node.id })),
-        String(inputs.get('parent') ?? '')))) close();
+      if (apply((next) => changeBlock(next, { ...node, label, props }, bindings.map((source) => ({ ...source, node: node.id })), parent))) close();
     } catch (problem) { report(operationError({ error: problem, fallback: 'Could not configure the component.' })); }
   };
   return <PageDialog title={t('Configure {component}', { component: blockLabel(draft, node, t) })} close={close}>
     <form className="difm-block-settings" onSubmit={submit}>
       <label>{t('Component label')} <input name="label" defaultValue={node.label} maxLength={120} /></label>
-      <ContainerPicker draft={draft} node={node} t={t} />
+      <ContainerPicker draft={draft} node={node} parent={parent} choose={setParent} t={t} />
       {embedded ? <EditorSettings node={node} kind={embedded} t={t} />
-        : <PropertyFields draft={draft} node={node} block={block} sources={sources} useT={useT} />}
+        : <BlockFields node={node} props={block.props} bindings={block.bindings} params={draft.params} sources={sources} t={t}
+          change={block.change} />}
       {(error || validation) && <p role="alert">{error || validation}</p>}
       <div className="difm-view-controls"><button className="difm-button" type="submit">{t('Apply component changes')}</button>
         <button className="difm-button" type="button" onClick={close}>{t('Cancel')}</button></div>
@@ -161,21 +126,16 @@ function BlockToolbar({ draft, node, choose, run, useT }: {
 }) {
   const t = useT();
   const parent = parentOf(draft, node.id);
-  const siblings = parent?.children ?? [];
-  const index = siblings.indexOf(node.id);
   const label = blockLabel(draft, node, t);
-  const move = (offset: number) => {
-    if (run((next) => moveBlock(next, node.id, offset))) choose({ active: node.id });
-  };
+  const document = pageDocument(draft);
   return <div className="difm-view-controls difm-block-toolbar" role="group" aria-label={t('Edit {id}', { id: label })}>
     <Button variant="secondary" className="difm-button" onPress={() => choose({ active: node.id, dialog: node })}>{label}</Button>
-    {parent && <>
-      <Button variant="secondary" className="difm-button" disabled={index <= 0} onPress={() => move(-1)}>{t('Move block up')}</Button>
-      <Button variant="secondary" className="difm-button" disabled={index >= siblings.length - 1} onPress={() => move(1)}>{t('Move block down')}</Button>
-      <Button variant="secondary" className="difm-button" onPress={() => {
-        if (run((next) => { removeBlock(next, node); })) choose({ active: parent.id });
-      }}>{t('Remove block')}</Button>
-    </>}
+    {parent && <CanvasNodeControls document={document} node={document.nodes.find(({ id }) => id === node.id)!} translate={blockWords(t)}
+      apply={(edit) => {
+        const done = run((next) => applyBlockEdit(next, edit));
+        if (done) choose({ active: edit.kind === 'remove' ? parent.id : node.id });
+        return done;
+      }} />}
   </div>;
 }
 
@@ -246,7 +206,7 @@ export function CanvasEditor({ bridge, view, close, save, useT, useBlockSources,
         let id = target;
         if (modify((next) => { id = addBlock(next, component, target); })) choose({ active: id });
       }} />
-      <button type="button" className="difm-button" disabled={stale} onClick={() => showAdvanced(true)}>{t('Open JSON editor')}</button>
+      <button type="button" className="difm-button" disabled={stale} onClick={() => showAdvanced(true)}>{t('Edit title and fields')}</button>
       <button type="button" className="difm-button" disabled={working || stale} onClick={() => void commit()}>{t('Save layout')}</button>
       <button type="button" className="difm-button" onClick={close}>{t('Cancel editing')}</button>
     </div>

@@ -1,4 +1,4 @@
-import { schemaProblems, type JsonSchema, type SchemaBindingPort, type SchemaDataOption, type SchemaForNode, type SchemaProblem } from '@jini-ai/canvas/settings-form';
+import { schemaProblems, type JsonSchema, type SchemaBindingDetails, type SchemaBindingPort, type SchemaDataOption, type SchemaForNode, type SchemaProblem } from '@jini-ai/canvas/settings-form';
 import { z } from 'zod';
 import { viewCatalog, type ViewBinding, type ViewComponent, type ViewDraft, type WidgetEntry } from '@difm/contracts';
 import type { Translate } from '../types.ts';
@@ -124,6 +124,53 @@ function boundData(binding: ViewBinding, t: Translate) {
   return { path: source.command };
 }
 
+/** A view stores a selector as a list of keys; Jini's field for it is one line of text. */
+const selectorText = (select: NonNullable<ViewBinding['select']>) =>
+  select.map((part) => String(part).replaceAll('~', '~0').replaceAll('/', '~1')).join('/');
+const selectorKeys = (text: string) => text.split('/').map((part) => {
+  const key = part.replaceAll('~1', '/').replaceAll('~0', '~');
+  return /^(0|[1-9]\d*)$/.test(key) ? Number(key) : key;
+});
+
+/** Jini names a choice after its value, so the values offered here are the words a person reads. */
+function refreshNames(t: Translate) {
+  return { onOpen: t('When the page opens'), manual: t('Only when asked'), interval: t('On a timer') };
+}
+
+const takesArguments = ({ source }: ViewBinding) =>
+  source.kind === 'connector' || (source.kind === 'query' && source.command !== 'view.params');
+
+function bindingDetails(binding: ViewBinding, t: Translate) {
+  const { source, select, refresh } = binding;
+  return { refresh: { mode: refreshNames(t)[refresh.mode], ...(refresh.mode === 'interval' && { seconds: refresh.seconds }) },
+    ...(select && { selector: selectorText(select) }),
+    ...(source.kind !== 'literal' && source.args && { arguments: source.args }) };
+}
+
+function detailsSchema(binding: ViewBinding, t: Translate): JsonSchema {
+  return record({
+    refresh: { title: t('Refresh'), ...record({ mode: { enum: Object.values(refreshNames(t)), title: t('When') },
+      ...(binding.refresh.mode === 'interval' && { seconds: { type: 'integer', minimum: 30, maximum: 86_400, title: t('Every (seconds)') } }) }) },
+    selector: { ...text, title: t('Selector') },
+    ...(takesArguments(binding) && { arguments: { type: 'object', additionalProperties: true, title: t('Arguments') } }),
+  });
+}
+
+/** The binding with the edited details, in the shape a view saves. */
+function redetailed(binding: ViewBinding, details: SchemaBindingDetails, t: Translate): ViewBinding {
+  const policy = details.refresh as { mode?: string; seconds?: number } | undefined;
+  const names = refreshNames(t);
+  const mode = (Object.keys(names) as (keyof typeof names)[]).find((key) => names[key] === policy?.mode) ?? binding.refresh.mode;
+  const { select: _select, ...rest } = binding;
+  let { source } = binding;
+  if (source.kind !== 'literal') {
+    const { args: _args, ...plain } = source;
+    source = { ...plain, ...(details.arguments && { args: details.arguments as NonNullable<typeof source.args> }) };
+  }
+  return { ...rest, source, refresh: mode === 'interval' ? { mode, seconds: policy?.seconds ?? 60 } : { mode },
+    ...(details.selector && { select: selectorKeys(details.selector) }) };
+}
+
 /** The form's data picker, stored as view bindings. Nothing runs here: a connector tool is read when the view opens,
  *  through the same read-only check and approval as any other view binding. */
 export function dataPort({ node, component, bindings, params, listTools, t, change }: Omit<Block, 'props'> & {
@@ -134,8 +181,14 @@ export function dataPort({ node, component, bindings, params, listTools, t, chan
     accepts: ({ path }) => path.length === 1 && bindable(component, String(path[0])),
     read: ({ path }) => {
       const binding = path.length === 1 ? found(path[0]) : undefined;
-      return binding ? boundData(binding, t) : null;
+      return binding ? { ...boundData(binding, t), ...bindingDetails(binding, t) } : null;
     },
+    detailsSchema: ({ path }) => {
+      const binding = found(path[0]);
+      return binding && detailsSchema(binding, t);
+    },
+    update: ({ path, details }) => change(bindings.map((binding) =>
+      binding.slot === path[0] ? redetailed(binding, details, t) : binding)),
     list: async ({ path }) => choices({ component, slot: String(path[0]), params, tools: await listTools(), t }),
     write: ({ path, option }) => {
       const slot = String(path[0]);
