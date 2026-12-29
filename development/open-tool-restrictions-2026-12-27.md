@@ -6,7 +6,7 @@ Owner decision: no restrictions on the assistant's tools. Cards stay for deletin
 
 1. Outside (MCP) tools run without a read or write grant. `integration.grant`, the grant dropdowns and the Always allow tab are gone. A tool counts as a read only when its server declares `readOnlyHint` and Jini's card rule names no action in it.
 2. Plugin controls need no per-target grant. The grant list in plugin Settings is gone. Scripts and scenes still show the first-run card, because nothing says what they do.
-3. Task runs can change outside services and send messages (with the send card). A task type with `readOnlyExternalTools` (Apply to Jobs) asks before every outside call that is not a read. Channel messages and phone calls can browse read-only.
+3. Task runs can change outside services and send messages (with the send card). Task runs use the same per-action card rules as other runs. Channel messages and phone calls can browse read-only.
 4. `plugin.callRead` and `plugin.control` work for installed plugins by handing the call to `integration.call`, so the same cards apply.
 
 `plugin.controlSettings.disconnect` is now open to the assistant, behind a card.

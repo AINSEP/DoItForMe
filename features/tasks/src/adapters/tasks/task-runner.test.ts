@@ -36,6 +36,22 @@ function fixture(t: TestContext, workOnly = false, protectedRestarts = false) {
   };
 }
 
+test('stored task types still load without exposing the retired external-tool flag', (t) => {
+  const { tasks, db, open } = fixture(t);
+  const typeId = 'weekly-summary';
+  const { pluginId, ...definition } = tasks.types.get({ id: typeId });
+  const stored = JSON.stringify({ ...definition, readOnlyExternalTools: true });
+  db.prepare('UPDATE task_types SET definition = ? WHERE id = ?').run(stored, typeId);
+
+  const reopened = open();
+  const type = reopened.types.requireEnabled({ id: typeId });
+  assert.equal(Object.hasOwn(type, 'readOnlyExternalTools'), false);
+  assert.equal(type.pluginId, pluginId);
+  assert.deepEqual(type.steps, definition.steps);
+  assert.equal(db.prepare('SELECT definition FROM task_types WHERE id = ?').get(typeId)?.['definition'], stored);
+  assert.throws(() => taskTypeDefinition.parse({ ...definition, unknownSetting: true }), /unknownSetting/u);
+});
+
 test('an expired review must be refreshed before the edited draft can be approved', (t) => {
   const { tasks, id, fence, advance } = fixture(t);
   const draft = tasks.runner.draft({ ...fence, kind: 'Summary', content: 'Cedar meets Monday.' });

@@ -23,13 +23,12 @@ const tools = [...dangerous.map((name) => described(name)), described('wire_mone
   described('create_message', true), described('calendar.create_event'), described('calendar.update_event'), described('update_note'),
   described('list_items', true), described('purge_cache', true)];
 
-type Run = 'chat' | 'scheduled' | 'channel' | 'task' | 'guarded task';
+type Run = 'chat' | 'scheduled' | 'channel' | 'task';
 const scopes: Record<Run, Record<string, unknown>> = {
   chat: { libraryChatId: 'chat' },
   scheduled: { libraryChatId: 'chat', scheduled: true },
   channel: { libraryChatId: 'chat', channelMessage: true },
   task: { libraryChatId: 'chat', task: { id: 'task', attemptId: 'attempt' } },
-  'guarded task': { libraryChatId: 'chat', task: { id: 'task', attemptId: 'attempt' }, externalWritesNeedApproval: true },
 };
 
 async function fixture(t: TestContext, { run, answer = false, pluginId, descriptors = tools }: { run: Run; answer?: boolean; pluginId?: string; descriptors?: RemoteToolDescriptor[] }) {
@@ -52,7 +51,7 @@ async function fixture(t: TestContext, { run, answer = false, pluginId, descript
   let operation = 0;
   const registry = new CommandRegistry({ newId: () => `operation-${++operation}`, now: () => 0, log: () => {},
     approve: async (proposal) => { cards.push(String((proposal.payload as { tool?: string }).tool)); return answer; } });
-  const host = buildExternalMcpTools({ mcp, taskRead: () => run.endsWith('task')
+  const host = buildExternalMcpTools({ mcp, taskRead: () => run === 'task'
     ? { reserve: ({ operation }) => { receipts.push(operation); return 'receipt'; }, finish: () => {} } : undefined });
   for (const command of host) registry.register(command as never);
   const context = { run: { id: 'run' }, principal: { id: 'desktop-operator' }, signal: new AbortController().signal };
@@ -175,8 +174,8 @@ test('an ungranted outside tool runs: reads and ordinary writes show no card, an
   }
 });
 
-test('a task type with a legacy read-only declaration asks only for a protected action', async (t) => {
-  const { call, cards, sent } = await fixture(t, { run: 'guarded task' });
+test('a task run asks before submitting an application and runs ordinary tools directly', async (t) => {
+  const { call, cards, sent } = await fixture(t, { run: 'task' });
   await call('list_items');
   await call('update_note');
   await assert.rejects(call('submit_application'), /approv|declin|cancel/iu);
