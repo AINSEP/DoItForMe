@@ -103,14 +103,81 @@ function batchReplies(args: Record<string, unknown>, reply: Record<string, unkno
   });
 }
 
-function forgetsTab(name: string, args: Record<string, unknown>) {
-  return ['browser_navigate', 'browser_history', 'browser_release_tab'].includes(name) ||
-    (name === 'browser_tab' && args['action'] === 'close');
+type ControlArtifact = {
+  name: string; args: Record<string, unknown>; bytes: number; text: string;
+};
+
+// Control receipts are bounded by the companion's tool-reply limits. Keep file reads
+// scoped to completed JSON receipts from known calls, never to generic page files.
+const maxControlArtifactBytes = 1024 * 1024;
+const maxControlArtifacts = 32;
+const artifactSources = new Set([
+  'browser_snapshot', 'browser_read_page', 'browser_find', 'browser_element', 'browser_wait',
+  'browser_click', 'browser_type', 'browser_select', 'browser_check', 'browser_press',
+  'browser_drag', 'browser_upload', 'browser_hover', 'browser_pointer', 'browser_keyboard', 'browser_mouse',
+]);
+
+function controlFile(file: Record<string, unknown>) {
+  const id = file['fileId'];
+  const bytes = file['bytes'];
+  if (file['mimeType'] !== 'application/json' || file['complete'] !== true) return;
+  if (typeof id !== 'string' || typeof bytes !== 'number' || !Number.isSafeInteger(bytes) ||
+    bytes <= 0 || bytes > maxControlArtifactBytes) return;
+  return { id, bytes };
+}
+
+function controlArtifact(name: string, args: Record<string, unknown>, reply: Record<string, unknown>) {
+  if (!artifactSources.has(name) || reply['omitted'] !== true) return;
+  const file = controlFile(object(reply['file']));
+  const tabId = args['tabId'] ?? reply['tabId'];
+  if (!file || !Number.isSafeInteger(tabId)) return;
+  return { id: file.id, artifact: { name, args: { ...args, tabId }, bytes: file.bytes, text: '' } };
+}
+
+function appendArtifactText(artifact: ControlArtifact, reply: Record<string, unknown>) {
+  const offset = reply['offset'];
+  const text = reply['text'];
+  if (reply['format'] !== 'text' || typeof text !== 'string') return false;
+  if (offset === 0) artifact.text = '';
+  if (offset !== artifact.text.length || artifact.text.length + text.length > artifact.bytes) return false;
+  artifact.text += text;
+  return true;
+}
+
+function parseArtifact(text: string, bytes: number) {
+  if (Buffer.byteLength(text) !== bytes) return;
+  try { return object(JSON.parse(text)); }
+  catch { return; }
+}
+
+function mergeControls(elements: Map<unknown, Record<string, unknown>>, name: string, args: Record<string, unknown>, reply: Record<string, unknown>) {
+  for (const node of replyControls(name, reply)) {
+    if (!node) continue;
+    const element = object(node);
+    // Element reads return metadata, with the ref supplied only in the request.
+    const ref = element['ref'] ?? (name === 'browser_element' ? args['ref'] : undefined);
+    if (typeof ref === 'string') elements.set(ref, { ...elements.get(ref), ...element });
+  }
+}
+
+function closesTab(name: string, args: Record<string, unknown>) {
+  return name === 'browser_release_tab' || (name === 'browser_tab' && args['action'] === 'close');
+}
+
+function navigates(name: string) {
+  return name === 'browser_navigate' || name === 'browser_history';
+}
+
+function openedSharedTab(name: string, args: Record<string, unknown>, reply: Record<string, unknown>) {
+  if (name !== 'browser_open' && !(name === 'browser_tab' && args['action'] === 'open')) return;
+  const tab = reply['tabId'];
+  if (reply['opened'] === true && reply['shared'] === true && Number.isSafeInteger(tab)) return tab;
 }
 
 export function browserAccessPolicy(access?: Access) {
   const snapshots = new Map<unknown, Map<unknown, Record<string, unknown>>>();
   const lookupRefs = new Map<unknown, Map<unknown, Record<string, unknown>>>();
+  const artifacts = new Map<string, ControlArtifact>();
   function actionTarget(name: string, input: unknown) {
     if (noApproval.test(name)) return;
     const args = object(input);
@@ -157,21 +224,57 @@ export function browserAccessPolicy(access?: Access) {
     if (name === 'browser_tab') return access === 'full' || args['action'] === 'close';
     return true;
   }
-  function rememberControls(name: string, args: Record<string, unknown>, reply: Record<string, unknown>) {
+  function rememberControls(name: string, args: Record<string, unknown>, reply: Record<string, unknown>, delayed = false) {
     const tab = args['tabId'] ?? reply['tabId'];
     if (!Number.isSafeInteger(tab)) return;
-    const store = name === 'browser_snapshot' ? snapshots : lookupRefs;
+    const snapshot = name === 'browser_snapshot' && !delayed;
+    const store = snapshot ? snapshots : lookupRefs;
     // A cursor continues the current snapshot and earlier pages' refs remain usable.
-    const fresh = name === 'browser_snapshot' && typeof args['cursor'] !== 'string';
+    const fresh = snapshot && typeof args['cursor'] !== 'string';
     const elements = (fresh ? undefined : store.get(tab)) ?? new Map<unknown, Record<string, unknown>>();
-    for (const node of replyControls(name, reply)) {
-      if (!node) continue;
-      const element = object(node);
-      // Element reads return metadata, with the ref supplied only in the request.
-      const ref = element['ref'] ?? (name === 'browser_element' ? args['ref'] : undefined);
-      if (typeof ref === 'string') elements.set(ref, { ...elements.get(ref), ...element });
-    }
+    mergeControls(elements, name, args, reply);
     if (fresh || elements.size) store.set(tab, elements);
+  }
+
+  function rememberArtifact(name: string, args: Record<string, unknown>, reply: Record<string, unknown>) {
+    const receipt = controlArtifact(name, args, reply);
+    if (!receipt) return;
+    if (artifacts.size >= maxControlArtifacts) {
+      const oldest = artifacts.keys().next();
+      if (!oldest.done) artifacts.delete(oldest.value);
+    }
+    artifacts.set(receipt.id, receipt.artifact);
+  }
+
+  function readArtifact(args: Record<string, unknown>, reply: Record<string, unknown>) {
+    const id = args['fileId'];
+    if (args['action'] !== 'read' || typeof id !== 'string' || reply['id'] !== id) return;
+    const artifact = artifacts.get(id);
+    if (!artifact || !appendArtifactText(artifact, reply) || reply['nextOffset'] !== undefined) return;
+    const result = parseArtifact(artifact.text, artifact.bytes);
+    if (result) rememberControls(artifact.name, artifact.args, result, true);
+    artifact.text = '';
+  }
+
+  function recordReply(name: string, args: Record<string, unknown>, reply: Record<string, unknown>) {
+    if (name === 'browser_artifact') return readArtifact(args, reply);
+    if (name === 'browser_chat_inbox') {
+      for (const value of list(reply['messages'])) {
+        const message = object(value);
+        rememberControls('browser_element', {}, message);
+      }
+      return;
+    }
+    rememberArtifact(name, args, reply);
+    rememberControls(name, args, reply);
+  }
+
+  function forgetTab(tab: unknown) {
+    snapshots.delete(tab);
+    lookupRefs.delete(tab);
+    for (const [id, artifact] of artifacts) {
+      if (artifact.args['tabId'] === tab) artifacts.delete(id);
+    }
   }
 
   function updateProfile(name: string, reply: Record<string, unknown>) {
@@ -179,7 +282,7 @@ export function browserAccessPolicy(access?: Access) {
       const selected = name === 'list_connected_browsers' ? object(reply['selected']) : reply;
       if (typeof selected['browser'] === 'string' && typeof selected['profile'] === 'string') {
         const next = 'ainsep:' + JSON.stringify([selected['browser'], selected['profile']]);
-        if (profile !== next) { opened.clear(); snapshots.clear(); lookupRefs.clear(); }
+        if (profile !== next) { opened.clear(); snapshots.clear(); lookupRefs.clear(); artifacts.clear(); }
         profile = next;
       }
     }
@@ -194,22 +297,17 @@ export function browserAccessPolicy(access?: Access) {
     }
     updateProfile(name, reply);
     const tab = args['tabId'] ?? reply['tabId'];
-    if (forgetsTab(name, args)) {
-      snapshots.delete(tab);
-      lookupRefs.delete(tab);
-    }
-    if (!access) rememberControls(name, args, reply);
+    if (navigates(name) || closesTab(name, args)) forgetTab(tab);
+    if (!access) recordReply(name, args, reply);
     updateOpened(name, args, reply, tab);
   }
 
   function updateOpened(name: string, args: Record<string, unknown>, reply: Record<string, unknown>, tab: unknown) {
     if (name === 'browser_snapshot' && opened.has(tab)) opened.set(tab, ordinaryRefs(reply));
-    if (controls.has(name) || name === 'browser_navigate' || name === 'browser_history') opened.get(tab)?.clear();
-    if (name === 'browser_open' || (name === 'browser_tab' && args['action'] === 'open')) {
-      if (reply['opened'] === true && Number.isSafeInteger(reply['tabId']) && reply['shared'] === true) opened.set(reply['tabId'], new Set());
-    } else if (name === 'browser_release_tab' || (name === 'browser_tab' && args['action'] === 'close')) {
-      opened.delete(args['tabId']);
-    }
+    if (controls.has(name) || navigates(name)) opened.get(tab)?.clear();
+    const shared = openedSharedTab(name, args, reply);
+    if (shared !== undefined) opened.set(shared, new Set());
+    if (closesTab(name, args)) opened.delete(tab);
   }
   return { visible, allows, succeeded, approvalTarget, profile: () => profile };
 }

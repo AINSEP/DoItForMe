@@ -106,3 +106,57 @@ test('a page cursor adds refs and batch navigation forgets earlier refs in step 
   assert.equal(browser.approvalTarget('browser_click', { tabId, ref }), undefined);
   assert.equal(browser.approvalTarget('browser_click', { tabId, ref: nextRef })?.target, 'Send message');
 });
+
+const fileId = '00000000-0000-4000-8000-000000000002';
+const artifactInput = { action: 'read', fileId };
+const artifactContents = JSON.stringify({ tabId, tree: [{ ref, name: 'Send message', role: 'button' }] });
+const fileReceipt = {
+  omitted: true, file: { fileId, filename: 'browser_read_page-1.json', complete: true,
+    mimeType: 'application/json', bytes: Buffer.byteLength(artifactContents) },
+};
+
+function readArtifact(browser: ReturnType<typeof browserAccessPolicy>, text: string, offset: number, nextOffset?: number) {
+  browser.succeeded('browser_artifact', { ...artifactInput, offset }, {
+    id: fileId, source: 'generated', format: 'text', text, offset, nextOffset,
+  });
+}
+
+test('a file-backed batch step records the controls from contiguous artifact pages on the step tab', () => {
+  const browser = browserAccessPolicy();
+  const click = { tabId, ref };
+  browser.succeeded('browser_batch', { steps: [{ name: 'browser_read_page', arguments: { tabId } }] }, {
+    complete: true, entries: [{ name: 'browser_read_page', result: fileReceipt }],
+  });
+  const split = artifactContents.indexOf('message');
+  readArtifact(browser, artifactContents.slice(split), split);
+  assert.equal(browser.approvalTarget('browser_click', click), undefined);
+  readArtifact(browser, artifactContents.slice(0, split), 0, split);
+  assert.equal(browser.approvalTarget('browser_click', click), undefined);
+  readArtifact(browser, artifactContents.slice(split), split);
+  assert.deepEqual(browser.approvalTarget('browser_click', click), { target: 'Send message', action: 'Send or publish' });
+  assert.equal(browser.approvalTarget('browser_click', { tabId: 8, ref }), undefined);
+});
+
+test('an artifact read cannot add controls without a current receipt from a control reply', () => {
+  const browser = browserAccessPolicy();
+  const click = { tabId, ref };
+  browser.succeeded('browser_extract', { tabId }, fileReceipt);
+  readArtifact(browser, artifactContents, 0);
+  assert.equal(browser.approvalTarget('browser_click', click), undefined);
+  browser.succeeded('browser_read_page', { tabId }, fileReceipt);
+  readArtifact(browser, artifactContents, 0);
+  assert.equal(browser.approvalTarget('browser_click', click)?.target, 'Send message');
+  browser.succeeded('browser_navigate', { tabId }, { tabId, dispatched: true });
+  readArtifact(browser, artifactContents, 0);
+  assert.equal(browser.approvalTarget('browser_click', click), undefined);
+});
+
+for (const [target, action] of targets) {
+  test('a shared element records ' + target + ' under its own tab', () => {
+    const browser = browserAccessPolicy();
+    browser.succeeded('browser_chat_inbox', {}, { messages: [{ tabId, kind: 'element', element: { ref, label: target } }] });
+    assert.deepEqual(browser.approvalTarget('browser_click', { tabId, ref }), action ? { target, action } : undefined);
+    browser.succeeded('browser_navigate', { tabId }, { tabId, dispatched: true });
+    assert.equal(browser.approvalTarget('browser_click', { tabId, ref }), undefined);
+  });
+}
