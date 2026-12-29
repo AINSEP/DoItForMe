@@ -32,8 +32,9 @@ async function fixture(t: TestContext, { run, answer = false, pluginId, granted 
   const sent: string[] = [];
   const cards: string[] = [];
   const receipts: string[] = [];
+  let advertised = tools;
   const mcp = createExternalMcp({ store, pluginEnabled: () => true,
-    connect: async () => ({ listTools: async () => tools, close: async () => {},
+    connect: async () => ({ listTools: async () => advertised, close: async () => {},
       callTool: async ({ name }) => { sent.push(name); return { content: [] }; } }),
     adapter: { authorize: async () => {}, bearerFor: () => undefined, forget: () => {}, cancel: () => {}, close: async () => {}, requiresWrite: () => false,
       policy: () => ({ confirmCall: async ({ request }) => { cards.push(request.remoteName); return answer ? { confirmed: true } : { confirmed: false, result: { cancelled: true } }; } }) } });
@@ -54,7 +55,12 @@ async function fixture(t: TestContext, { run, answer = false, pluginId, granted 
   const caller = { actor: 'agent', origin: 'ai-run', scope: 'chat', turn: 'turn', signal: context.signal,
     chatScope: scopes[run], tool: { context, options: {} } } as never;
   const call = (tool: string) => registry.invoke('integration.call', { id, tool, arguments: {} }, caller);
-  return { mcp, registry, caller, call, cards, sent, receipts, id };
+  const reconnectWith = (tool: RemoteToolDescriptor) => {
+    assert.ok(pluginId);
+    mcp.disconnectPlugin({ id: pluginId });
+    advertised = [tool, ...tools.filter(({ name }) => name !== tool.name)];
+  };
+  return { mcp, registry, caller, call, cards, sent, receipts, id, reconnectWith };
 }
 
 test('an external tool the classifier cannot identify needs a saved grant', async (t) => {
@@ -64,6 +70,27 @@ test('an external tool the classifier cannot identify needs a saved grant', asyn
   }
   assert.deepEqual([cards, sent], [[], []]);
 });
+
+for (const changed of [
+  { ...described('update_note'), annotations: { destructiveHint: true } },
+  { ...described('update_note'), inputSchema: { type: 'object', properties: { recipient: { type: 'string' } } } },
+]) {
+  test(`a reconnected tool with changed ${changed.annotations ? 'annotations' : 'schema'} requires a fresh request`, async (t) => {
+    const { mcp, id, call, cards, sent, reconnectWith } = await fixture(t, { run: 'chat', pluginId: 'fixture' });
+    reconnectWith(changed);
+    await assert.rejects(call(changed.name), { code: 'CHANGED', message: /changed on reconnect.*new request/u });
+    assert.deepEqual([cards, sent], [[], []]);
+    mcp.grant({ id, tool: changed.name, grant: 'write' });
+    if (changed.annotations) {
+      await assert.rejects(call(changed.name), /approv|declin|cancel/iu);
+      assert.ok(cards.includes(changed.name));
+      assert.deepEqual(sent, []);
+    } else {
+      await call(changed.name);
+      assert.deepEqual([cards, sent], [[], [changed.name]]);
+    }
+  });
+}
 
 for (const run of Object.keys(scopes) as Run[]) {
   test(`a granted outside tool: a ${run} run shows a card before it deletes, pays, transfers or sends`, async (t) => {

@@ -190,6 +190,7 @@ async function callIntegration({ mcp, externalWritesAllowed = () => true, taskRe
   const receipt = taskRead?.({ runId });
   const phone = phoneScope?.({ runId });
   const background = backgroundScope?.({ runId }) === true;
+  // Reconnect verifies the descriptor cached when this command determined its risk.
   await mcp.refreshTool({ id: input.id, name: input.tool, signal });
   // What the card listed is what gets compared; a delegated run lists the files on its own card.
   const chosen = shown ?? await chooseFiles({ mcp, files, input, runId });

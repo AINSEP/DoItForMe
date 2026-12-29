@@ -332,20 +332,22 @@ function bindToolRefresh({ catalog, check }: {
   catalog: (input: { id: string }) => Catalog | null;
   check: (input: { id: string }) => Promise<void>;
 }) {
-  return async ({ id, name, explicit = false, signal }: {
+  return async ({ id, name, explicit, signal }: {
     id: string; name: string; explicit?: boolean; signal: AbortSignal;
   }) => {
     const current = catalog({ id });
     if (!current || current.status === 'ready') return;
-    const usable = (connection: Catalog) => connection.tools.some((tool) =>
-      tool.name === name && (!explicit || connection.accessFor(tool) === 'read'));
-    if (!usable(current)) return;
+    const original = current.tools.find((tool) => tool.name === name);
+    if (!original || (explicit && current.accessFor(original) !== 'read')) return;
     signal.throwIfAborted();
     await check({ id });
     signal.throwIfAborted();
     const refreshed = catalog({ id });
-    if (refreshed?.status !== 'ready' || !usable(refreshed)) {
-      throw new Error('Could not reconnect this MCP tool. Check the connection in Connectors.');
+    if (refreshed?.status !== 'ready') throw new Error('Could not reconnect this MCP tool. Check the connection in Connectors.');
+    // The cached descriptor may already have set the command's risk or been shown in a card.
+    const tool = refreshed.tools.find((entry) => entry.name === name);
+    if (!tool || fingerprintTool({ tool }) !== fingerprintTool({ tool: original })) {
+      throw new CommandRefusal('CHANGED', 'This MCP tool changed on reconnect. Review a new request.');
     }
   };
 }
