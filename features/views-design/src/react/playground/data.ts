@@ -1,4 +1,3 @@
-import { CsvError, parse } from 'csv-parse/browser/esm/sync';
 import type { SheetValue, Worksheet } from '@difm/sheets';
 import { viewFailureCopy } from '../../core/errors.ts';
 import type { ChartLibrary, ChartSources } from './ports.ts';
@@ -22,7 +21,8 @@ export async function findSpreadsheets(library: ChartLibrary, filter: { tag?: st
   }
 }
 
-function pasteTable(text: string): Table {
+async function pasteTable(text: string): Promise<Table> {
+  const { CsvError, parse } = await import('csv-parse/browser/esm/sync');
   try {
     return parse(text, { bom: true, skip_empty_lines: true, trim: true,
       delimiter: text.split(/\r?\n/u, 1)[0]?.includes('\t') ? '\t' : ',' }) as string[][];

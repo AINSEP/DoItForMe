@@ -128,12 +128,20 @@ function EditorDependencies({ ui, bridge, task, dependencies, onChange, busy }: 
     value={dependencies ?? task?.waitsFor ?? []} onChange={onChange} disabled={busy} />;
 }
 
+function editorLabels(ui: TaskUi, type: ListedTaskType, editing: boolean, i18n: ReturnType<TaskUi['useI18n']>) {
+  const { t } = i18n;
+  if (type.id === todoTypeId) return { title: t(editing ? 'Edit task' : 'New task'), saveLabel: t(editing ? 'Save changes' : 'Create task') };
+  const item = ui.pluginTranslator(type.i18n, i18n)(type.name);
+  return { title: t(editing ? 'Edit {item}' : 'New {item}', { item }), saveLabel: editing ? t('Save changes') : t('Create {item}', { item }) };
+}
+
 function TaskEditorForm({ ui, bridge, types, task, type, status, focusField, onType, onStatus, onClose, onSave }: Omit<EditorProps, 'task'> & {
   task: Task | undefined; type: ListedTaskType; status: TaskStatus; onType: (id: string) => void; onStatus: (status: TaskStatus) => void;
 } & { ui: TaskUi }) {
   const { DialogForm, WorkspaceDialog, agentControl, pluginTranslator, useI18n, useTaskAction } = ui;
   const i18n = useI18n();
   const { t } = i18n;
+  const { title, saveLabel } = editorLabels(ui, type, Boolean(task), i18n);
   const { error, busy, run } = useTaskAction();
   const [dependencies, setDependencies] = useState<TaskDependency[]>();
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -145,10 +153,10 @@ function TaskEditorForm({ ui, bridge, types, task, type, status, focusField, onT
       onSave(saved.id);
     } });
   };
-  return <WorkspaceDialog title={t(task ? 'Edit task' : 'New task')} pending={busy} onClose={onClose} iconClose>
+  return <WorkspaceDialog title={title} pending={busy} onClose={onClose} iconClose>
     <DialogForm onSubmit={submit} actions={<>
       {task && <button type="button" {...agentControl('task-edit-cancel', t('Cancel'))} onClick={onClose}>{t('Cancel')}</button>}
-      <button type="submit" className="difm-button is-primary" disabled={busy}>{t(task ? 'Save changes' : 'Create task')}</button>
+      <button type="submit" className="difm-button is-primary" disabled={busy}>{saveLabel}</button>
     </>}>
       <fieldset className="difm-task-form" disabled={busy}>
         {!task && types.length > 1 && <label>{t('Type')}<select value={type.id} onChange={(event) => onType(event.target.value)}>

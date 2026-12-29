@@ -138,7 +138,8 @@ strong, b, th { font-weight: var(--weight-semibold); }
   border: 1px solid var(--jini-border);
   border-radius: var(--jini-radius-md);
   box-shadow: var(--jini-shadow-md);
-  background: var(--jini-surface);
+  /* A toast covers the page, and some themes' surfaces are see-through: lay the surface over the page fill. */
+  background: linear-gradient(var(--jini-surface), var(--jini-surface)), var(--jini-bg);
   color: var(--jini-text);
 }
 .difm-download-path { overflow-wrap: anywhere; }

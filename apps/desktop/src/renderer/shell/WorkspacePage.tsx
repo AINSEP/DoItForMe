@@ -24,10 +24,10 @@ import { Activity, Trash, TrashSettings } from '../composition/admin-pages.tsx';
 import { Settings, type SettingsProps } from '../composition/admin-settings.tsx';
 import { Secrets } from '../composition/vault-ui.tsx';
 import { TasksRoute as TasksPage } from '../composition/tasks.tsx';
-import { Playground } from '../composition/playground.tsx';
 
-const pages = { activity: Activity, plugins: Plugins, 'agent-plugins': AgentPlugins, skills: Skills, connectors: Connectors, integrations: Integrations, secrets: Secrets, playground: Playground } as const;
+const pages = { activity: Activity, plugins: Plugins, 'agent-plugins': AgentPlugins, skills: Skills, connectors: Connectors, integrations: Integrations, secrets: Secrets } as const;
 
+const Playground = lazy(() => import('../composition/playground.tsx').then(({ Playground }) => ({ default: Playground })));
 const Observability = lazy(() => import('../composition/observability.tsx'));
 
 const CalendarPage = loadCalendarPage ? lazy(loadCalendarPage) : undefined;
@@ -93,6 +93,9 @@ export function WorkspacePage({ panel, context, activity, phoneRuns, tasks, pdf,
 
 function renderAdminPage(panel: DifmPanel, context: WorkspaceSettings, t: ReturnType<typeof useT>, activity?: ActivityBridge) {
   if (panel.id === dashboardPage) return <AdminPresentation><Dashboard calendarExtra={context.slots?.dashboardCalendar} /></AdminPresentation>;
+  if (panel.id === 'playground') return <AdminPresentation>
+    <Suspense fallback={null}><Playground /></Suspense>
+  </AdminPresentation>;
   if (panel.id === 'observability') return <AdminPresentation>
     <Suspense fallback={<p role="status">{t('Loading…')}</p>}><Observability /></Suspense>
   </AdminPresentation>;

@@ -1826,6 +1826,11 @@
       "note": "Only a person removes an allowed request.",
       "assistedBy": ["schedule.run", "navigation.open"]
     },
+    "ipc difm:schedules:request/dismiss-approval": {
+      "reason": "human-decision",
+      "note": "Dismisses a request from the schedule's approval controls.",
+      "assistedBy": ["schedule.run", "navigation.open"]
+    },
     "ipc difm:schedules:request/approval-content": {
       "reason": "human-decision",
       "note": "Only a person changes whether content may change without asking again.",
@@ -4724,6 +4729,30 @@
         "work.setBrowserAccess"
       ],
       "note": "Scheduled Jobs saves a recipe schedule's browser access through the same approval as the AI."
+    },
+    "ipc difm:commands:invoke/appearance.assets": {
+      "tools": ["appearance.assets"],
+      "note": "Fonts and pictures of an imported theme."
+    },
+    "ipc difm:commands:invoke/appearance.export": {
+      "tools": ["appearance.export"],
+      "note": "Settings, Appearance: export a theme."
+    },
+    "ipc difm:commands:invoke/appearance.get": {
+      "tools": ["appearance.get"],
+      "note": "Settings, Appearance: the themes and the saved choice."
+    },
+    "ipc difm:commands:invoke/appearance.import": {
+      "tools": ["appearance.import"],
+      "note": "Settings, Appearance: import a theme."
+    },
+    "ipc difm:commands:invoke/appearance.remove": {
+      "tools": ["appearance.remove"],
+      "note": "Settings, Appearance: remove an imported theme. Chat asks for approval."
+    },
+    "ipc difm:commands:invoke/appearance.set": {
+      "tools": ["appearance.set"],
+      "note": "Settings, Appearance: choose a theme, font or accent."
     }
   }
 }

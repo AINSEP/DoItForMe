@@ -160,6 +160,6 @@
 .difm-event-link-secret dd { margin-inline-start: 0; overflow-wrap: anywhere; }
 .difm-event-link-key { overflow-wrap: anywhere; }
 
-.difm-schedule-approvals { display: grid; gap: 8px; }
+.difm-schedule-approvals { display: grid; gap: var(--space-2); margin-block-start: var(--space-3); }
 .difm-schedule-approvals dl { margin: 4px 0; }
 .difm-schedule-approvals dd { margin: 0 0 4px; overflow-wrap: anywhere; white-space: pre-wrap; }

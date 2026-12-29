@@ -106,13 +106,16 @@ export function TaskResults({ ui, rows, types, board, inbox, status, type, onSel
   rows: readonly Task[]; types: readonly ListedTaskType[]; board: boolean; inbox: boolean; status: string;
   type: ListedTaskType | undefined; onSelect: (id: string) => void;
 } & { ui: TaskUi }) {
-  const { EmptyState, useFormats } = ui;
+  const { EmptyState, useFormats, usePluginText } = ui;
   const { t, number } = useFormats();
+  const typeText = usePluginText(type?.i18n);
   const [page, setPage] = useState(0);
   const indexed = new Map(types.map((type) => [type.id, type]));
-  if (!rows.length) return <div className="difm-card">
-    <EmptyState title={inbox ? t('No tasks waiting for you') : t('No tasks match this view')} />
-  </div>;
+  if (!rows.length) {
+    const title = inbox ? t('No tasks waiting for you') : type && type.id !== todoTypeId
+      ? t('No {items} match this view', { items: typeText(type.plural) }) : t('No tasks match this view');
+    return <div className="difm-card"><EmptyState title={title} /></div>;
+  }
   if (!board) return <TaskTable ui={ui} rows={rows} types={indexed} onSelect={onSelect} showType={!type} showPriority={!type || type.id === todoTypeId} />;
   const pageSize = 25;
   const current = Math.min(page, Math.ceil(rows.length / pageSize) - 1);

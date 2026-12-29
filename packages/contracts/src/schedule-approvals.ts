@@ -21,17 +21,19 @@ export type ApprovalSubject = {
 export const maxGrantCalls = 20;
 
 const scheduleId = z.uuid();
+const requestId = z.string().regex(/^[a-f0-9]{64}$/u);
 export const scheduleApprovalActions = [
   z.strictObject({ action: z.literal('approvals'), id: scheduleId }),
-  z.strictObject({ action: z.literal('allow-approval'), id: scheduleId, requestId: z.string().regex(/^[a-f0-9]{64}$/u), maxCallsPerRun: z.number().int().min(1).max(maxGrantCalls) }),
+  z.strictObject({ action: z.literal('allow-approval'), id: scheduleId, requestId, maxCallsPerRun: z.number().int().min(1).max(maxGrantCalls) }),
   z.strictObject({ action: z.literal('remove-approval'), id: scheduleId, grantId: z.uuid() }),
   z.strictObject({ action: z.literal('approval-content'), id: scheduleId, allow: z.boolean() }),
+  z.strictObject({ action: z.literal('dismiss-approval'), id: scheduleId, requestId }),
 ] as const;
 
 export type ScheduleApprovalView = {
   allowContentChanges: boolean;
   grants: { id: string; title: string; rows: ApprovalRow[]; maxCallsPerRun: number }[];
-  requests: { id: string; title: string; rows: ApprovalRow[]; spends: boolean }[];
+  requests: { id: string; title: string; rows: ApprovalRow[]; spends: boolean; replacesGrantId?: string }[];
 };
 
 const opaque = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$|^[0-9a-f]{32,}$/iu;

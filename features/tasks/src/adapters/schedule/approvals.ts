@@ -1,7 +1,8 @@
 import { createHash, randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { CommandRefusal } from '@difm/commands';
-import { redactSecrets, type ApprovalRow, type ApprovalSubject, type DesktopScheduleInput, type ScheduleApprovalView } from '@difm/contracts';
+import { defaultBrowserAccess, redactSecrets, type ApprovalRow, type ApprovalSubject, type DesktopScheduleInput,
+  type ScheduleApprovalView } from '@difm/contracts';
 import type { JobContext } from '@difm/scheduler';
 import { canonicalCommandInput } from '@jini-ai/core';
 import { createRoutineActionGate, type RoutineApprovedAction } from '@jini-ai/daemon';
@@ -20,8 +21,35 @@ const contentPolicy = { targetFields: ['target', 'revision', 'basis'], contentFi
 const digest = (value: unknown) => createHash('sha256')
   .update(canonicalCommandInput(JSON.parse(JSON.stringify(value ?? null)))).digest('hex');
 
+type Work = Pick<DesktopScheduleInput, 'job' | 'delivery'>;
+
 /** A grant is given for one job and one delivery target. */
-export const grantBasis = ({ job, delivery }: Pick<DesktopScheduleInput, 'job' | 'delivery'>) => digest({ job, delivery });
+const grantBasis = ({ job, delivery }: Work) => digest({ job, delivery });
+
+/** A job stored without a browser access value runs with the default, so it is the same work as one that says so. */
+const workBasis = ({ job, delivery }: Work) => grantBasis({ delivery, job: job.handler !== 'run-prompt' ? job
+  : { ...job, input: { ...job.input, browserAccess: job.input.browserAccess ?? defaultBrowserAccess } } });
+
+/** Grants end when the work changes. The same work stored in another form takes its grants with it. */
+function bindCarry(db: DatabaseSync, end: (id: string) => void) {
+  const rows = db.prepare('SELECT id, tool_id, asked_input, approved_input FROM scheduler_approvals WHERE schedule_id = ?');
+  const move = db.prepare('UPDATE scheduler_approvals SET identity = ?, asked_input = ?, approved_input = ? WHERE id = ?');
+  return (scheduleId: string, before: Work, after: Work) => {
+    if (workBasis(before) !== workBasis(after)) return end(scheduleId);
+    const from = grantBasis(before);
+    const basis = grantBasis(after);
+    if (from === basis) return;
+    const moved = (text: string | null) => {
+      const input = text === null ? undefined : JSON.parse(text);
+      return input?.basis === from ? JSON.stringify({ ...input, basis }) : text;
+    };
+    for (const row of rows.all(scheduleId) as Pick<Stored, 'id' | 'tool_id' | 'asked_input' | 'approved_input'>[]) {
+      const asked = moved(row.asked_input)!;
+      const { content: _content, ...fixed } = JSON.parse(asked);
+      move.run(digest({ tool: row.tool_id, ...fixed }), asked, moved(row.approved_input), row.id);
+    }
+  };
+}
 
 const shownRows = (rows: ApprovalRow[]) => JSON.stringify(rows.map(({ label, value }) => ({ label, value: redactSecrets({ input: value }) })));
 
@@ -92,6 +120,8 @@ function bindViews({ db, changed, find, queries }: Pick<Ports, 'db' | 'changed' 
   const grant = db.prepare(`UPDATE scheduler_approvals SET approved_input = asked_input, approved_rows = rows, max_calls = ?
     WHERE id = ? AND schedule_id = ? AND spends = 0 AND asked_input = ?`);
   const revoke = db.prepare('DELETE FROM scheduler_approvals WHERE id = ? AND schedule_id = ?');
+  const clearPendingChange = db.prepare(`UPDATE scheduler_approvals SET asked_input = approved_input, rows = approved_rows, spends = 0
+    WHERE id = ? AND schedule_id = ?`);
   const saveSetting = db.prepare(`INSERT INTO scheduler_approval_settings VALUES (?, ?)
     ON CONFLICT (schedule_id) DO UPDATE SET allow_content_changes = excluded.allow_content_changes`);
   const assertSchedule = (id: string) => {
@@ -102,17 +132,28 @@ function bindViews({ db, changed, find, queries }: Pick<Ports, 'db' | 'changed' 
     return {
       allowContentChanges: queries.allowsContent(id),
       grants: queries.grants(id).map((row) => ({ id: row.id, title: row.title, rows: JSON.parse(row.approved_rows), maxCallsPerRun: row.max_calls! })),
-      requests: pending(id).map((row) => ({ id: requestId(row), title: row.title, rows: JSON.parse(row.rows), spends: row.spends === 1 })),
+      requests: pending(id).map((row) => ({ id: requestId(row), title: row.title, rows: JSON.parse(row.rows), spends: row.spends === 1,
+        ...(row.max_calls !== null && { replacesGrantId: row.id }) })),
     };
   };
   const updated = (id: string) => { changed(); return list(id); };
+  const findRequest = (id: string, shown: string) => {
+    assertSchedule(id);
+    const row = pending(id).find((current) => requestId(current) === shown);
+    if (!row) throw new CommandRefusal('CHANGED', 'This request changed. Review the current request before deciding.');
+    return row;
+  };
   return {
     list,
     allow: ({ id, requestId: shown, maxCallsPerRun }: { id: string; requestId: string; maxCallsPerRun: number }) => {
-      assertSchedule(id);
-      const row = pending(id).find((current) => requestId(current) === shown);
-      if (!row) throw new CommandRefusal('CHANGED', 'This request changed. Review the current request before allowing it.');
+      const row = findRequest(id, shown);
       if (!grant.run(maxCallsPerRun, row.id, id, row.asked_input).changes) throw new CommandRefusal('INPUT', 'This request cannot be allowed.');
+      return updated(id);
+    },
+    dismiss: ({ id, requestId: shown }: { id: string; requestId: string }) => {
+      const row = findRequest(id, shown);
+      if (row.max_calls === null) revoke.run(row.id, id);
+      else clearPendingChange.run(row.id, id);
       return updated(id);
     },
     remove: ({ id, grantId }: { id: string; grantId: string }) => { assertSchedule(id); revoke.run(grantId, id); return updated(id); },
@@ -125,10 +166,12 @@ export function bindScheduleApprovals(ports: Ports) {
   const queries = approvalQueries(db);
   const removeAll = db.prepare('DELETE FROM scheduler_approvals WHERE schedule_id = ?');
   const removeSetting = db.prepare('DELETE FROM scheduler_approval_settings WHERE schedule_id = ?');
+  const end = (id: string) => { removeAll.run(id); };
   return {
     ...bindViews({ ...ports, queries }),
     forRun: bindGate({ queries, ask: bindRequests(ports), find: ports.find }),
-    end: (id: string) => { removeAll.run(id); },
+    carry: bindCarry(db, end),
+    end,
     purge: (id: string) => { removeAll.run(id); removeSetting.run(id); },
   };
 }
