@@ -3689,7 +3689,7 @@
       "note": "Tasks list pagination uses the same typed navigation as chat."
     },
     "route /tasks": {
-      "note": "The assistant can also use SQL to count tasks by status and inspect dependency links using the listed metadata.",
+      "note": "The assistant can also use SQL to search task titles, fields, steps, events, artifacts and dependency links.",
       "tools": [
         "sqlite_list_readable",
         "sqlite_read_query",

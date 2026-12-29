@@ -1,0 +1,130 @@
+import type { SqliteReadableTable } from '@jini-ai/db/sql-query';
+
+// This is a column allowlist for ordinary tables. Review new schema explicitly,
+// including whether a JSON column mixes content with credentials or approvals.
+export const readableDatabase = {
+  app: [
+    { table: 'action_items', columns: [
+      'id', 'fingerprint', 'source_kind', 'source_id', 'source_title', 'title', 'owner', 'due_date', 'quote',
+      'location', 'page', 'state', 'task_id', 'kind',
+    ] },
+    { table: 'action_mode_settings', columns: ['key', 'value'] },
+    { table: 'app_settings', columns: ['key', 'value'] },
+    { table: 'chat_agent_plugin_state', columns: ['conversation_id'] },
+    { table: 'computer_use_settings', columns: ['plugin', 'provider'] },
+    { table: 'desktop_library_documents', columns: ['id', 'title', 'format', 'body'] },
+    { table: 'difm_calendar_events', columns: [
+      'id', 'title', 'start', 'end', 'all_day', 'time_zone', 'location', 'notes', 'updated', 'deleted',
+    ] },
+    { table: 'difm_calendar_visibility', columns: ['source', 'visible'] },
+    { table: 'download_receipts', columns: ['id', 'path', 'name', 'mime', 'size', 'sha256', 'source', 'completed_at'] },
+    { table: 'editable_view_pin_moves', columns: ['id', 'revision', 'neighbor', 'neighbor_revision'] },
+    { table: 'editable_views', columns: [
+      'id', 'conversation_id', 'revision', 'saved', 'pinned', 'draft', 'history', 'page_meta', 'pin_order',
+    ] },
+    { table: 'embedded_editor_log', columns: ['seq', 'key', 'revision', 'label', 'before', 'before_pending', 'undone'] },
+    { table: 'embedded_editors', columns: ['key', 'content', 'revision', 'pending', 'source_revision'] },
+    { table: 'facts', columns: ['key', 'value', 'source'] },
+    { table: 'file_folder_labels', columns: ['folder_id', 'label'] },
+    { table: 'file_folders', columns: ['id', 'name', 'parent_id', 'color', 'created', 'updated'] },
+    { table: 'file_placements', columns: ['item_key', 'folder_id', 'placed'] },
+    { table: 'file_tags', columns: ['item_key', 'tags'] },
+    { table: 'file_view_preferences', columns: ['id', 'state'] },
+    { table: 'learning_events', columns: [
+      'id', 'group_id', 'kind', 'action', 'target_key', 'before_text', 'after_text', 'risk', 'risk_reasons',
+      'status', 'cause', 'source_run_id', 'source_conversation_id', 'source_message_id', 'created_at', 'decided_at',
+      'undo_of', 'base_version_id', 'saved_manually',
+    ] },
+    { table: 'learning_settings', columns: ['id', 'value'] },
+    { table: 'library_extract_reviews', columns: ['item_id', 'content'] },
+    { table: 'library_items', columns: [
+      'id', 'kind', 'mime', 'size', 'sha256', 'name', 'name_key', 'tags', 'source', 'created', 'shared',
+    ] },
+    { table: 'library_links', columns: ['item_id', 'kind', 'target_id'] },
+    { table: 'library_media_history', columns: ['seq', 'item_id', 'previous', 'resulting_revision', 'sha256'] },
+    { table: 'library_ocr_pages', columns: ['item_id', 'page', 'engine', 'content'] },
+    { table: 'library_ocr_sources', columns: ['item_id', 'page_count'] },
+    { table: 'mcp_servers', columns: ['id'] },
+    { table: 'memory_entries', columns: [
+      'entry_rowid', 'id', 'text', 'kind', 'state', 'pinned', 'source', 'source_run_id', 'created_at', 'used_at', 'conversation_id',
+    ] },
+    { table: 'message_drafts', columns: [
+      'id', 'channel', 'text', 'files', 'revision', 'state', 'unsure', 'updated_at',
+    ] },
+    { table: 'navigation', columns: ['key', 'value'] },
+    { table: 'notes', columns: ['id', 'title', 'body', 'tags', 'revision', 'updated_at', 'sticky'] },
+    { table: 'notes_links', columns: ['note_id', 'kind', 'target_id'] },
+    { table: 'notifications_events', columns: ['at', 'read_at'] },
+    { table: 'notifications_preferences', columns: ['slot', 'value'] },
+    { table: 'office_items', columns: [
+      'id', 'kind', 'title', 'resource', 'reference', 'quick_note', 'revision', 'trashed', 'updated', 'opened',
+    ] },
+    { table: 'office_slide_deck_aliases', columns: ['slug', 'deck_id'] },
+    { table: 'office_slide_decks', columns: ['id', 'revision', 'draft', 'history', 'slug'] },
+    { table: 'office_slide_review_markups', columns: ['deck_id', 'slide_id', 'revision', 'data', 'note'] },
+    { table: 'pdf_signing_drafts', columns: ['source_id', 'revision'] },
+    { table: 'playground_canvas', columns: ['id', 'spec', 'saved_id', 'x', 'y', 'w', 'h', 'created_at', 'removed_at'] },
+    { table: 'plugin_installs', columns: ['id', 'enabled'] },
+    { table: 'plugin_notes', columns: ['plugin_id', 'content'] },
+    { table: 'plugin_overrides', columns: ['plugin_id', 'file', 'content', 'base_hash', 'base'] },
+    { table: 'record_collections', columns: ['id', 'schema'] },
+    { table: 'record_rows', columns: ['id', 'collection_id', 'revision', 'data', 'history'] },
+    { table: 'route_record_slugs', columns: ['family', 'id', 'slug', 'base'] },
+    { table: 'route_slug_aliases', columns: ['family', 'slug', 'id'] },
+    { table: 'saved_answers', columns: ['scope', 'key', 'answer'] },
+    { table: 'saved_visualizations', columns: [
+      'id', 'spec', 'created_at', 'trashed_at', 'view_id', 'name', 'description', 'notes',
+    ] },
+    { table: 'scheduler_run_entries', columns: ['run_id', 'text'] },
+    { table: 'scheduler_runs', columns: [
+      'sequence', 'id', 'schedule_id', 'schedule_name', 'trigger', 'slot_at', 'started_at', 'finished_at', 'status',
+      'summary', 'tokens', 'cost_micros',
+    ] },
+    { table: 'scheduler_schedules', columns: ['id', 'input', 'next_at', 'deleted'] },
+    { table: 'site_notes', columns: ['domain', 'notes', 'updated_at'] },
+    { table: 'skill_groups', columns: ['id', 'name', 'members_json', 'revision', 'created_at', 'updated_at', 'deleted_at'] },
+    { table: 'skill_heads', columns: ['skill_key', 'name', 'plugin', 'version_id', 'version', 'archived'] },
+    { table: 'skill_reviews', columns: [
+      'id', 'run_id', 'skill_key', 'name', 'plugin', 'before_text', 'after_text', 'base_version_id', 'status',
+    ] },
+    { table: 'skill_versions', columns: ['id', 'skill_key', 'name', 'version', 'created_at', 'restored_from'] },
+    { table: 'task_artifacts', columns: ['id', 'task_id', 'kind', 'state', 'content', 'file_ref', 'created_at'] },
+    { table: 'task_attempts', columns: ['id', 'task_id', 'engine', 'run_id', 'revision', 'at', 'state'] },
+    { table: 'task_dependencies', columns: ['task_id', 'dependency_id'] },
+    { table: 'task_event_links', columns: ['id', 'paused', 'revision', 'config'] },
+    { table: 'task_event_sources', columns: ['task_id', 'link_id', 'link_name', 'labels', 'person_title', 'person_reason'] },
+    { table: 'task_events', columns: ['id', 'task_id', 'at', 'actor', 'message', 'evidence'] },
+    { table: 'task_goal_attempts', columns: [
+      'goal_id', 'attempt_no', 'kind', 'reserved_at', 'claimed_at', 'task_attempt_id', 'finished_at', 'outcome',
+    ] },
+    { table: 'task_goal_checks', columns: ['goal_id', 'attempt_no', 'check_index', 'passed', 'summary', 'evaluated_at'] },
+    { table: 'task_goals', columns: [
+      'id', 'scope_id', 'subject_kind', 'subject_id', 'objective', 'checks_json', 'max_attempts', 'attempts_used',
+      'deadline_at', 'state', 'stop_reason', 'revision', 'created_by', 'created_at', 'updated_at',
+    ] },
+    { table: 'task_incoming_events', columns: ['id', 'link_id', 'title', 'details', 'received_at', 'handled_at', 'reason'] },
+    { table: 'task_steps', columns: ['task_id', 'key', 'state', 'attempt', 'notes'] },
+    { table: 'task_types', columns: ['id', 'plugin_id', 'definition'] },
+    { table: 'tasks', columns: [
+      'id', 'type_id', 'title', 'status', 'fields', 'reason', 'evidence', 'created_at', 'updated_at', 'browser_access',
+    ] },
+    { table: 'trash_items', columns: ['id', 'collection', 'record_id', 'kind', 'title', 'slug', 'deleted_at', 'purge_at'] },
+  ],
+  chats: [
+    { table: 'ai_chat_messages', columns: [
+      'id', 'conversation_id', 'role', 'content', 'agent_id', 'agent_name', 'attachments_json', 'run_id',
+      'run_status', 'position', 'created_at', 'started_at', 'ended_at',
+    ] },
+    { table: 'ai_chats', columns: ['id', 'title', 'title_source', 'created_at', 'updated_at', 'expires_at', 'pinned_at'] },
+    { table: 'desktop_chat_references', columns: ['conversation_id', 'reference'] },
+    { table: 'phone_run_files', columns: ['runId', 'id', 'name'] },
+    { table: 'phone_runs', columns: [
+      'id', 'channel', 'title', 'at', 'status', 'thread', 'prompt', 'result', 'hostRunId', 'agentId',
+    ] },
+    { table: 'route_record_slugs', columns: ['family', 'id', 'slug', 'base'] },
+    { table: 'route_slug_aliases', columns: ['family', 'slug', 'id'] },
+    { table: 'trash_items', columns: ['id', 'collection', 'record_id', 'kind', 'title', 'slug', 'deleted_at', 'purge_at'] },
+  ],
+} as const satisfies Record<string, readonly SqliteReadableTable[]>;
+
+export type SearchDatabase = keyof typeof readableDatabase;

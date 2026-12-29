@@ -63,7 +63,7 @@ export function bindRunCommands({ integrations, workspace, library, credentialRe
       commandContribution('schedules', slices.schedules.scheduleCommands({ schedules })),
       commandContribution('memory', memory.tools(chatForRun)),
       commandContribution('app', [appSearch({ registry, waiting: memory.waiting(chatForRun),
-        report: (error) => console.warn('[difm] app search area failed', error) }), ...databaseSearch(integrations.file)]),
+        report: (error) => console.warn('[difm] app search area failed', error) }), ...databaseSearch({ app: integrations.file, chats: workspace.chats.file })]),
       commandContribution('library-media', slices.libraryMedia.libraryCommands({ library, tasks, packages, scopeOf, stickies: notes.stickies })),
       commandContribution('documents', slices.documents.sheetCommands({ ...library,
         chatForRun: (input) => scopeOf(input)?.libraryChatId, approvedFiles: (input) => workspaceFileGrants(scopeOf(input)),
