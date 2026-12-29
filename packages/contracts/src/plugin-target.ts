@@ -1,9 +1,18 @@
 import { z } from 'zod';
 
 const pluginName = z.string().trim().min(1).max(160);
-export const pluginTarget = z.strictObject({ id: pluginName.optional(), name: pluginName.optional() });
+export const pluginTarget = z.strictObject({
+  id: pluginName.optional(), name: pluginName.optional(), pluginId: pluginName.optional().describe('Alias for id. If both are supplied, they must match.'),
+});
 
-export function findPlugin<T extends { id: string; name: string }>({ id, name }: z.output<typeof pluginTarget>, plugins: readonly T[]) {
+function targetId({ id, pluginId }: z.output<typeof pluginTarget>) {
+  if (id && pluginId && id !== pluginId) throw new Error('id and pluginId must match. Pass one plugin ID.');
+  return id ?? pluginId;
+}
+
+export function findPlugin<T extends { id: string; name: string }>(target: z.output<typeof pluginTarget>, plugins: readonly T[]) {
+  const { name } = target;
+  const id = targetId(target);
   if (!id && !name) throw new Error('Provide a plugin id or exact display name from plugin.search.');
   const normalized = (value: string) => value.normalize('NFKC').trim().toLowerCase();
   const byId = plugins.find((plugin) => plugin.id === id);

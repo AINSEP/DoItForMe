@@ -25,10 +25,10 @@ assert.deepEqual(startupToolIds, [...desktopStartupIds]);
 const turnPorts = { readPath: () => undefined, toolIds: [...startupToolIds, ...commandToolIds], routing: collectTurnGuidance(),
   taskTurnPlan: () => assert.fail('A startup browser check should plan a chat turn.') };
 const policy = bindDesktopTurnPolicy(turnPorts);
-async function plannedTurn({ policy, id, browserChat = true }: { policy: ReturnType<typeof bindDesktopTurnPolicy>; id: string; browserChat?: boolean }) {
+async function plannedTurn({ policy, id, browserChat = true, prompt = '' }: { policy: ReturnType<typeof bindDesktopTurnPolicy>; id: string; browserChat?: boolean; prompt?: string }) {
   const scope = policy.snapshotScope({ scope: { externalWritesAllowed: true, browserChat: browserChat ? true : undefined,
     toolProfile: 'full', libraryChatId: 'turn-one-gate' } });
-  const plan = await policy.plan({ input: { agentId: id, prompt: '' }, workDir: '.', scope, signals: null } as Parameters<typeof policy.plan>[0]);
+  const plan = await policy.plan({ input: { agentId: id, prompt }, workDir: '.', scope, signals: null } as Parameters<typeof policy.plan>[0]);
   return { scope, ...plan };
 }
 
@@ -44,7 +44,7 @@ async function checkBrowserOrder(id: string) {
       codexBrowserAvailable: (chatId) => chatId === 'turn-one-gate' && codex,
       playwrightAvailable: () => { playwrightProbes++; return playwright; },
     } });
-    const { scope, runOptions } = await plannedTurn({ policy: configured, id });
+    const { scope, runOptions } = await plannedTurn({ policy: configured, id, prompt: 'Open the video at https://example.com/demo and tell me what appears on screen.' });
     const expected = ainsep ? 'ainsep' : id === 'claude' && claude ? 'claude-in-chrome'
       : id === 'codex' && codex ? 'codex-browser' : playwright ? 'playwright' : 'none';
     const active = [
@@ -58,6 +58,7 @@ async function checkBrowserOrder(id: string) {
     assert.equal(describeBrowserControl(expected).status, expected === 'none' ? 'unavailable' : 'selected');
     assert.equal(playwrightProbes, Number(expected === 'playwright' || expected === 'none'));
     assert.match(runOptions.systemPromptOverlay ?? '', /\(1\).*AINSEP.*\(2\).*Claude in Chrome.*\(3\).*on Codex.*\(4\).*Playwright/u);
+    assert.match(runOptions.systemPromptOverlay ?? '', /browser\.control_status.*open the source in the connected browser.*inspect the page or video frames/u);
     if (expected === 'playwright') assert.match(runOptions.systemPromptOverlay ?? '', /connecting AINSEP gives the AI access to their real Chrome/u);
     if (id === 'claude') assert.equal(runOptions.disallowedTools?.includes(claudeInChromeTools), expected !== 'claude-in-chrome');
   }
@@ -79,7 +80,8 @@ for (const id of ['claude', 'codex']) {
   const overlay = runOptions.systemPromptOverlay ?? '';
   assert.match(overlay, /actionItems\.inspect.*actionItems\.readSource.*actionItems\.decide.*confirmation card/u);
   assert.match(overlay, /deck\.list.*deck\.open.*not the Library page/u);
-  assert.match(overlay, /schedule\.create directly with text and at.*Do not ask an extra question.*approval card collect consent/u);
+  assert.match(overlay, /schedule\.create directly with text and at.*Do not ask an extra question.*The command saves the reminder directly/u);
+  assert.doesNotMatch(overlay, /Let the approval card collect consent/u);
   assert.doesNotMatch(overlay, /schedule\.overview before saving any schedule/u);
   assert.match(overlay, /call memory\.search.*even in a new chat/u);
   if (id === 'claude') {

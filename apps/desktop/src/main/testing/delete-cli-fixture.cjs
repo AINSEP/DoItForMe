@@ -1,13 +1,19 @@
+// The original run-kind cases use the default delete described below. The shell cases
+// supply their command in a file in the run directory. The fixture sends it without executing it.
+
 // Synthetic Claude Code and Codex CLIs: each live turn asks to run one delete and replies with the answer it got.
 // The test prepends a shebang and `const engine = 'claude' | 'codex';`. No login, network or command is involved.
 const { randomUUID } = require('node:crypto');
+const { readFileSync } = require('node:fs');
 const { createInterface } = require('node:readline');
 const args = process.argv.slice(2);
 const send = (frame) => console.log(JSON.stringify(frame));
-const command = 'rm -r notes';
+const shellCommand = () => readFileSync('fixture-command', 'utf8');
+const reply = (allowed, command) => `delete ${allowed ? 'allowed' : 'refused'}: ${command}`;
 const lines = (onFrame) => createInterface({ input: process.stdin }).on('line', (line) => onFrame(JSON.parse(line)));
 
 function claude() {
+  const command = shellCommand();
   const sessionId = randomUUID();
   let ask;
   lines((frame) => {
@@ -17,7 +23,7 @@ function claude() {
     }
     if (frame.type === 'control_response' && frame.response.request_id === ask) {
       const refused = frame.response.response?.hookSpecificOutput?.permissionDecision === 'deny';
-      const result = refused ? 'delete refused' : 'delete allowed';
+      const result = reply(!refused, command);
       send({ type: 'assistant', session_id: sessionId, message: { id: randomUUID(), role: 'assistant', model: 'fixture', content: [{ type: 'text', text: result }] } });
       return send({ type: 'result', subtype: 'success', is_error: false, session_id: sessionId, result, usage: { input_tokens: 1, output_tokens: 1 }, stop_reason: 'end_turn' });
     }
@@ -31,12 +37,13 @@ function claude() {
 }
 
 function codex() {
+  const command = shellCommand();
   const threadId = randomUUID();
   const turnId = randomUUID();
   const notify = (method, params) => send({ method, params: { threadId, turnId, ...params } });
   lines((frame) => {
     if (frame.id === 'approval') {
-      const text = frame.result.decision === 'accept' ? 'delete allowed' : 'delete refused';
+      const text = reply(frame.result.decision === 'accept', command);
       notify('item/completed', { item: { id: 'message', type: 'agentMessage', text } });
       return notify('turn/completed', { turn: { id: turnId, status: 'completed' } });
     }

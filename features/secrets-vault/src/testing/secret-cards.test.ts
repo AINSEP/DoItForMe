@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { CredentialCardClosed } from '../core/vault-failure.ts';
 import { keptCardLifetimeMs, keptCardLimit } from '../adapters/secret-card-late.ts';
 import { memoryCardOutcomes } from '../adapters/secret-card-outcomes.ts';
 import { createSecretCards } from '../adapters/secret-cards.ts';
@@ -125,6 +126,7 @@ test('a kept card expires', async () => {
   const { id } = await abandoned({ cards });
   time = keptCardLifetimeMs;
   assert.deepEqual(cards.status({ id }), { status: 'expired' });
+  await assert.rejects(cards.answer(answer(id)), CredentialCardClosed);
   await assert.rejects(cards.answer(answer(id)), /Credential card has closed\./u);
 });
 

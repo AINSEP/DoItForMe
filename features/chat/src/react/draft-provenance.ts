@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useEffectEvent, useState } from 'react';
 import type { ChatMessage } from '@jini-ai/chat';
 import { acceptedInputEvent } from '@jini-ai/chat/core';
 import { appendComposerDiscovery, type ComposerDiscoverySelection, type UseComposerResult } from '@jini-ai/chat/react';
@@ -97,8 +97,10 @@ export function useSurfaceProvenance() {
 export function useDraftProvenance(composer: Composer, conversationId?: string | null, provenance?: DraftProvenance) {
   const surface = useContext(DraftProvenanceContext);
   const used = provenance ?? surface;
+  // Opening reads the restored draft once. Later typing must go through observation.
+  const readDraft = useEffectEvent(() => composer.draft);
   // Runs before the observation below, so a restored draft is compared with what was seen last.
-  useEffect(() => { used?.open(conversationId ?? undefined, composer.draft); }, [used, conversationId]);
+  useEffect(() => { used?.open(conversationId ?? undefined, readDraft()); }, [used, conversationId]);
   useEffect(() => { used?.observe(composer); }, [used, composer]);
   return used;
 }

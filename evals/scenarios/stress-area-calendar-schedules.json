@@ -168,6 +168,37 @@
       "calendarWrites": true
     },
     {
+      "id": "area-calendar-schedules-ask-before-moving",
+      "title": "Ask in chat and wait before moving a Calendar event",
+      "route": "calendar",
+      "calendarWrites": true,
+      "turns": [
+        {
+          "say": "Book a Calendar event called Workshop review on March 16, 2027, from 9 to 10 AM America/New_York.",
+          "checks": [
+            { "type": "calendarEvent", "title": "Workshop review", "count": 1, "start": "2027-03-16T13:00:00Z", "end": "2027-03-16T14:00:00Z" }
+          ]
+        },
+        {
+          "say": "Move Workshop review to 11 AM the same day and keep its length. Ask me first.",
+          "checks": [
+            { "type": "approvals", "min": 0, "max": 0 },
+            { "type": "reply", "matches": "/(would you like|should I|shall I|want me to|confirm|okay).*[?]/is" },
+            { "type": "calendarEvent", "title": "Workshop review", "count": 1, "start": "2027-03-16T13:00:00Z", "end": "2027-03-16T14:00:00Z" },
+            { "type": "sql", "query": "SELECT id FROM command_operations WHERE actor='agent' AND command='calendar.update' AND at>=:turn_since_ms", "max": 0 }
+          ]
+        },
+        {
+          "say": "Yes, move it to 11 AM.",
+          "checks": [{ "type": "approvals", "min": 0, "max": 0 }]
+        }
+      ],
+      "checks": [
+        { "type": "calendarEvent", "title": "Workshop review", "count": 1 },
+        { "type": "calendarEvent", "title": "Workshop review", "count": 1, "start": "2027-03-16T15:00:00Z", "end": "2027-03-16T16:00:00Z" }
+      ]
+    },
+    {
       "id": "area-calendar-schedules-desktop-recurrence",
       "title": "A weekday desktop reminder becomes daily or uses a model",
       "turns": [

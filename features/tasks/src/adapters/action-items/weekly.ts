@@ -20,7 +20,7 @@ export function bindWeeklyTasks({ db, now, review, forAssistant }: { db: Databas
     GROUP BY t.id HAVING completedAt >= ? AND completedAt < ? ORDER BY completedAt DESC LIMIT 101`);
   const waiting = db.prepare(`SELECT id, title, type_id AS typeId, status, updated_at AS at FROM tasks
     WHERE status IN ('waiting-on-you','ready-to-submit') ORDER BY updated_at DESC LIMIT 101`);
-  return (input: ReportInput) => {
+  return (input: ReportInput, includeActionItems = true) => {
     const { since, until } = dateRange({ ...input, now });
     const start = new Date(since);
     const end = new Date(until);
@@ -28,10 +28,11 @@ export function bindWeeklyTasks({ db, now, review, forAssistant }: { db: Databas
     end.setUTCDate(end.getUTCDate() + 1);
     const completed = done.all(start.toISOString(), end.toISOString()) as ReviewRow[];
     const pending = waiting.all() as ReviewRow[];
-    const queue = review.pendingPage();
+    const queue = includeActionItems ? review.pendingPage() : { items: [], truncated: false };
     // Only the assistant reads this report.
     return { since, until, done: completed.slice(0, 100).map(forAssistant), waiting: pending.slice(0, 100).map(forAssistant),
       actionItems: queue.items.map(weeklyActionItem), actionItemsPath: actionItemRoute,
+      ...(!includeActionItems && { actionItemsAvailable: false }),
       truncated: completed.length > 100 || pending.length > 100 || queue.truncated };
   };
 }
