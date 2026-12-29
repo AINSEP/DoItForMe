@@ -1,6 +1,7 @@
 import type { DeliveryStatus } from './notification-route.ts';
 import type { Run, Schedule, ScheduleInput } from '@difm/scheduler';
 import { browserAccessInput } from './browser-access.js';
+import { scheduleApprovalActions } from './schedule-approvals.js';
 import { recipeListInput, recipePreviewInput, recipeProvenance, type RecipeProvenance, type RecipeValues } from './task-recipes.ts';
 import { z } from 'zod';
 import { feedWatchJobInput } from './task-watches.ts';
@@ -85,6 +86,7 @@ export const scheduleAction = z.discriminatedUnion('action', [
   z.strictObject({ action: z.literal('open-run'), cursor: runCursor }),
   recipeListInput.extend({ action: z.literal('recipes') }),
   recipePreviewInput.extend({ action: z.literal('previewRecipe') }),
+  ...scheduleApprovalActions,
 ]);
 
 export type DesktopScheduleInput = z.output<typeof scheduleInput>;

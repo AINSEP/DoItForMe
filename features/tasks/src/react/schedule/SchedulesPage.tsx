@@ -13,6 +13,7 @@ import { ScheduleNotificationRun } from './ScheduleNotificationRun.tsx';
 import { useScheduleHistory } from './history.ts';
 import { RecipePicker, RecipeTag, savedRecipeTitle } from './RecipePicker.tsx';
 import { ScheduleEditor } from './editor.tsx';
+import { ScheduleApprovals } from './ScheduleApprovals.tsx';
 import { ChatPins, Proposals, RunStatus } from './panels.tsx';
 import { repeat, when } from './timing-text.ts';
 import './schedules.css';
@@ -295,6 +296,11 @@ function ScheduleWorkspaceError({ ui, error, visible }: { ui: TaskUi; error: str
   return visible && error ? <p role="alert">{t(error)}</p> : null;
 }
 
+/** Only a saved prompt schedule runs an engine that can ask for approval. */
+function editorApprovals({ ui, bridge, initial, busy }: { ui: TaskUi; bridge: SchedulesBridge; initial?: DesktopSchedule; busy: boolean }) {
+  return initial?.job.handler === 'run-prompt' && <ScheduleApprovals ui={ui} bridge={bridge} id={initial.id} disabled={busy} />;
+}
+
 function SchedulesWorkspace({ ui, useScheduleWorkspaceHook = useScheduleWorkspace, useRecipePickerHook = useRecipePicker, bridge }: { bridge: SchedulesBridge } & {
   ui: TaskUi; useScheduleWorkspaceHook?: typeof useScheduleWorkspace; useRecipePickerHook?: typeof useRecipePicker;
 }) {
@@ -316,7 +322,8 @@ function SchedulesWorkspace({ ui, useScheduleWorkspaceHook = useScheduleWorkspac
           disabled={busy} onClick={() => setEditor('new')} /></>} />
     <WorkspaceRecipePicker ui={ui} picker={picker} context={context} error={error} busy={busy} />
     <ScheduleWorkspaceError ui={ui} error={error} visible={!picker.entries && !editor} />
-    {editor && <ScheduleEditor ui={ui} key={initial?.id ?? 'new'} initial={initial} context={context} busy={busy} error={error} onSave={save} onClose={close} />}
+    {editor && <ScheduleEditor ui={ui} key={initial?.id ?? 'new'} initial={initial} context={context} busy={busy} error={error} onSave={save} onClose={close}
+      approvals={editorApprovals({ ui, bridge, initial, busy })} />}
     <ScheduleViewTabs ui={ui} watches={false} />
     <div className="difm-schedules-layout">
       <div className="difm-schedule-section">

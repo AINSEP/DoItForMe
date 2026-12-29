@@ -1,6 +1,7 @@
 import { operationError } from '@difm/contracts';
 import { rebaseCanvas } from './rebase-canvas.ts';
 import type { useT as useTranslation } from '@jini-ai/ui';
+import { Button } from '@jini-ai/ui-kit/react';
 import { selectAssistantObject } from '../assistant-context.ts';
 import { EmbeddedSource } from './EmbeddedSource.tsx';
 import { useState, type ComponentProps, type ComponentType, type FormEvent } from 'react';
@@ -15,6 +16,18 @@ import { BlockFields, ViewEditor } from './ViewEditor.tsx';
 
 type DraftEdit = { draft: ViewDraft; base: ViewDraft; revision: number };
 type Selection = { dialog?: ViewNode; active: string };
+type Translate = ReturnType<typeof useTranslation>;
+
+const componentLabels: Partial<Record<ViewComponent, string>> = {
+  Stack: 'Stacked layout', Stat: 'Statistic', Markdown: 'Text block', DataTable: 'Data table',
+  SlideDeck: 'Slide deck', DateTime: 'Date and time', Diff: 'Text comparison', McpUi: 'MCP widget',
+};
+
+function blockLabel(draft: ViewDraft, node: ViewNode, t: Translate) {
+  if (node.label) return node.label;
+  if (node.id === draft.spec.root && viewContainers.has(node.component)) return t('Page layout');
+  return t(componentLabels[node.component] ?? node.component);
+}
 
 function BindingsInput({ node, value, change, useT }: { node: ViewNode; value: string; change(value: string): void; useT: typeof useTranslation }) {
   const t = useT();
@@ -80,7 +93,7 @@ function ContainerPicker({ draft, node, t }: { draft: ViewDraft; node: ViewNode;
   const parent = parentOf(draft, node.id)?.id;
   if (!parent) return null;
   return <label>{t('Container')} <select name="parent" defaultValue={parent}>
-    {containers.map(({ id, label, component }) => <option key={id} value={id}>{label ?? id} ({component})</option>)}
+    {containers.map((container) => <option key={container.id} value={container.id}>{blockLabel(draft, container, t)}</option>)}
   </select></label>;
 }
 
@@ -108,7 +121,7 @@ function BlockSettings({ draft, node, close, apply, validation, useT, useBlockSo
         String(inputs.get('parent') ?? '')))) close();
     } catch (problem) { report(operationError({ error: problem, fallback: 'Could not configure the component.' })); }
   };
-  return <PageDialog title={t('Configure {component}', { component: node.component })} close={close}>
+  return <PageDialog title={t('Configure {component}', { component: blockLabel(draft, node, t) })} close={close}>
     <form className="difm-block-settings" onSubmit={submit}>
       <label>{t('Component label')} <input name="label" defaultValue={node.label} maxLength={120} /></label>
       <ContainerPicker draft={draft} node={node} t={t} />
@@ -136,9 +149,9 @@ function AddBlock({ add, useT }: { add: (component: ViewComponent) => void; useT
   const [component, select] = useState<ViewComponent>('Markdown');
   return <div className="difm-view-controls">
     <label>{t('Component')} <select value={component} onChange={(event) => select(componentName.parse(event.currentTarget.value))}>
-      {componentName.options.map((name) => <option key={name}>{name}</option>)}
+      {componentName.options.map((name) => <option key={name} value={name}>{t(componentLabels[name] ?? name)}</option>)}
     </select></label>
-    <button type="button" className="difm-button" onClick={() => add(component)}>{t('Add component')}</button>
+    <Button className="difm-button" onPress={() => add(component)}>{t('Add component')}</Button>
   </div>;
 }
 
@@ -147,21 +160,22 @@ function BlockToolbar({ draft, node, choose, run, useT }: {
   draft: ViewDraft; node: ViewNode; choose: (selection: Selection) => void; run: (edit: (next: ViewDraft) => void) => boolean;
 }) {
   const t = useT();
-  const siblings = parentOf(draft, node.id)?.children ?? [];
+  const parent = parentOf(draft, node.id);
+  const siblings = parent?.children ?? [];
   const index = siblings.indexOf(node.id);
+  const label = blockLabel(draft, node, t);
   const move = (offset: number) => {
     if (run((next) => moveBlock(next, node.id, offset))) choose({ active: node.id });
   };
-  return <div className="difm-view-controls difm-block-toolbar" aria-label={t('Edit {id}', { id: node.label ?? node.id })}>
-    <button type="button" className="difm-button" onClick={() => choose({ active: node.id, dialog: node })}>
-      {node.label ?? node.id} <small>· {node.component}</small>
-    </button>
-    <button type="button" className="difm-button" disabled={index <= 0} onClick={() => move(-1)}>{t('Move block up')}</button>
-    <button type="button" className="difm-button" disabled={index < 0 || index >= siblings.length - 1} onClick={() => move(1)}>{t('Move block down')}</button>
-    <button type="button" className="difm-button" disabled={index < 0} onClick={() => {
-      let parent = draft.spec.root;
-      if (run((next) => { parent = removeBlock(next, node); })) choose({ active: parent });
-    }}>{t('Remove block')}</button>
+  return <div className="difm-view-controls difm-block-toolbar" role="group" aria-label={t('Edit {id}', { id: label })}>
+    <Button className="difm-button" onPress={() => choose({ active: node.id, dialog: node })}>{label}</Button>
+    {parent && <>
+      <Button className="difm-button" disabled={index <= 0} onPress={() => move(-1)}>{t('Move block up')}</Button>
+      <Button className="difm-button" disabled={index >= siblings.length - 1} onPress={() => move(1)}>{t('Move block down')}</Button>
+      <Button className="difm-button" onPress={() => {
+        if (run((next) => { removeBlock(next, node); })) choose({ active: parent.id });
+      }}>{t('Remove block')}</Button>
+    </>}
   </div>;
 }
 
@@ -211,6 +225,10 @@ export function CanvasEditor({ bridge, view, close, save, useT, useBlockSources,
   const [working, setWorking] = useState(false);
   const [advanced, showAdvanced] = useState(false);
   const stale = view.revision !== edit.revision;
+  const selected = edit.draft.spec.nodes.find(({ id }) => id === selection.active);
+  const insertionPoint = selected ?? edit.draft.spec.nodes.find(({ id }) => id === edit.draft.spec.root);
+  const container = insertionPoint && (viewContainers.has(insertionPoint.component) ? insertionPoint : parentOf(edit.draft, insertionPoint.id));
+  const destination = container ? blockLabel(edit.draft, container, t) : t('Page layout');
   const commit = async () => {
     setWorking(true);
     report('');
@@ -224,19 +242,20 @@ export function CanvasEditor({ bridge, view, close, save, useT, useBlockSources,
   return <div className="difm-view-editor">
     <div className="difm-view-controls">
       <AddBlock useT={useT} add={(component) => {
-        let id = selection.active;
-        if (modify((next) => { id = addBlock(next, component, selection.active); })) choose({ active: id });
+        const target = insertionPoint?.id ?? edit.draft.spec.root;
+        let id = target;
+        if (modify((next) => { id = addBlock(next, component, target); })) choose({ active: id });
       }} />
       <button type="button" className="difm-button" disabled={stale} onClick={() => showAdvanced(true)}>{t('Open JSON editor')}</button>
       <button type="button" className="difm-button" disabled={working || stale} onClick={() => void commit()}>{t('Save layout')}</button>
       <button type="button" className="difm-button" onClick={close}>{t('Cancel editing')}</button>
     </div>
-    <p>{t('Adding to')} <strong>{selection.active}</strong>{t('. Select a component to change the insertion point.')}</p>
+    <p>{t('New components go in {container}.', { container: destination })}</p>
     {stale && <p role="status">{t('This page has a newer revision.')} <button type="button" onClick={reload}>{t('Load latest and discard draft')}</button></p>}
     {error && <p role="alert">{error}</p>}
     <Canvas bridge={bridge} view={{ ...view, ...edit.draft }} visible={false} preview fixture
       decorate={(node) => <BlockToolbar useT={useT} draft={edit.draft} node={node} choose={(next) => {
-        selectAssistantObject({ id: view.id, kind: 'component', node: node.id, title: node.label ?? node.component });
+        selectAssistantObject({ id: view.id, kind: 'component', node: node.id, title: blockLabel(edit.draft, node, t) });
         choose(next);
       }} run={modify} />} />
     {selection.dialog && <BlockSettings useT={useT} useBlockSources={useBlockSources} key={selection.dialog.id} draft={edit.draft} node={selection.dialog} validation={error}
