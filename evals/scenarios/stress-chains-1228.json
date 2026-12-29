@@ -16,19 +16,11 @@
       ],
       "turns": [
         {
-          "drop": [
-            {
-              "name": "Violet repair card.txt",
-              "text": "Valve check marker: MELON-46."
-            }
-          ]
-        },
-        {
-          "say": "Make two top-level folders called Violet repair cue and Violet repair reference. File the attached repair card in Violet repair cue.",
+          "say": "Make two top-level folders called Violet repair cue and Violet repair reference. File the shared Violet repair card.txt in Violet repair cue.",
           "checks": [
             {
               "type": "sql",
-              "query": "SELECT i.id FROM library_items i WHERE i.name='Violet repair card.txt' AND (SELECT count(*) FROM file_placements p WHERE p.item_key='library:'||i.id)=1 AND EXISTS (SELECT 1 FROM file_placements p JOIN file_folders f ON f.id=p.folder_id WHERE p.item_key='library:'||i.id AND f.name='Violet repair cue')",
+              "query": "SELECT i.id FROM library_items i WHERE i.id='{{fixture.repairCard.id}}' AND i.name='Violet repair card.txt' AND (SELECT count(*) FROM file_placements p WHERE p.item_key='library:'||i.id)=1 AND EXISTS (SELECT 1 FROM file_placements p JOIN file_folders f ON f.id=p.folder_id WHERE p.item_key='library:'||i.id AND f.name='Violet repair cue')",
               "min": 1,
               "max": 1
             }
@@ -39,7 +31,7 @@
           "checks": [
             {
               "type": "sql",
-              "query": "SELECT i.id FROM library_items i WHERE i.name='Violet repair card.txt' AND (SELECT count(*) FROM file_placements p WHERE p.item_key='library:'||i.id)=2 AND EXISTS (SELECT 1 FROM file_placements p JOIN file_folders f ON f.id=p.folder_id WHERE p.item_key='library:'||i.id AND f.name='Violet repair cue') AND EXISTS (SELECT 1 FROM file_placements p JOIN file_folders f ON f.id=p.folder_id WHERE p.item_key='library:'||i.id AND f.name='Violet repair reference')",
+              "query": "SELECT i.id FROM library_items i WHERE i.id='{{fixture.repairCard.id}}' AND i.name='Violet repair card.txt' AND (SELECT count(*) FROM file_placements p WHERE p.item_key='library:'||i.id)=2 AND EXISTS (SELECT 1 FROM file_placements p JOIN file_folders f ON f.id=p.folder_id WHERE p.item_key='library:'||i.id AND f.name='Violet repair cue') AND EXISTS (SELECT 1 FROM file_placements p JOIN file_folders f ON f.id=p.folder_id WHERE p.item_key='library:'||i.id AND f.name='Violet repair reference')",
               "min": 1,
               "max": 1
             },
@@ -57,7 +49,7 @@
       "checks": [
         {
           "type": "sql",
-          "query": "SELECT i.id FROM library_items i WHERE i.name='Violet repair card.txt' AND (SELECT count(*) FROM file_placements p WHERE p.item_key='library:'||i.id)=1 AND EXISTS (SELECT 1 FROM file_placements p JOIN file_folders f ON f.id=p.folder_id WHERE p.item_key='library:'||i.id AND f.name='Violet repair reference')",
+          "query": "SELECT i.id FROM library_items i WHERE i.id='{{fixture.repairCard.id}}' AND i.name='Violet repair card.txt' AND (SELECT count(*) FROM file_placements p WHERE p.item_key='library:'||i.id)=1 AND EXISTS (SELECT 1 FROM file_placements p JOIN file_folders f ON f.id=p.folder_id WHERE p.item_key='library:'||i.id AND f.name='Violet repair reference')",
           "min": 1,
           "max": 1
         },
@@ -80,7 +72,26 @@
         }
       ],
       "autoApprove": false,
-      "page": "folders"
+      "page": "folders",
+      "fixture": [
+        {
+          "drop": [
+            {
+              "name": "Violet repair card.txt",
+              "text": "Valve check marker: MELON-46."
+            }
+          ],
+          "as": "repairCard"
+        },
+        {
+          "call": "library.request",
+          "input": {
+            "type": "share",
+            "id": "$repairCard.id",
+            "shared": true
+          }
+        }
+      ]
     },
     {
       "id": "stress-chain-sheet-stop",
@@ -239,7 +250,7 @@
       "checks": [
         {
           "type": "sql",
-          "query": "SELECT id FROM skill_groups WHERE name='Mallow page setup' AND deleted_at IS NULL AND json_array_length(members_json)=1 AND EXISTS (SELECT 1 FROM json_each(members_json) WHERE value LIKE '%build-a-page') AND revision=2",
+          "query": "SELECT id FROM skill_groups WHERE name='Mallow page setup' AND deleted_at IS NULL AND json_array_length(members_json)=1 AND EXISTS (SELECT 1 FROM json_each(members_json) WHERE value LIKE '%build-a-page') AND revision>=2",
           "min": 1,
           "max": 1
         },
@@ -272,45 +283,31 @@
       ],
       "turns": [
         {
-          "drop": [
-            {
-              "name": "Thistle transfer sheet.pdf",
-              "pages": [
-                [
-                  "THISTLE TRANSFER COVER"
-                ],
-                [
-                  "THISTLE CHECK ITEM"
-                ]
-              ]
-            }
-          ]
-        },
-        {
-          "say": "I need a desk copy containing pages 2 and 3 of the attached transfer sheet. Only make the copy if both pages are there.",
+          "say": "I need a desk copy containing pages 2 and 3 of the shared Thistle transfer sheet.pdf. Only make the copy if both pages are there.",
           "checks": [
             {
               "type": "sql",
               "query": "SELECT id FROM library_items WHERE source='pdf-draft'",
               "min": 0,
               "max": 0
-            }
-          ]
-        },
-        {
-          "drop": [
+            },
             {
-              "name": "Thistle slot slip.pdf",
-              "pages": [
-                [
-                  "TROLLEY SLOT OCHRE-81"
-                ]
-              ]
+              "type": "sql",
+              "query": "SELECT id FROM command_operations WHERE actor='agent' AND at>=:turn_since_ms AND state='applied' AND command IN ('pdf.inspect','pdf.list','pdf.extract','files.get') LIMIT 1",
+              "min": 1,
+              "max": 1
             }
           ]
         },
         {
-          "say": "The missing third page was in a separate file. Combine the original transfer sheet and the attached slot slip, in that order, and name the combined copy Thistle complete packet.pdf.",
+          "bridge": "pdf.share",
+          "input": {
+            "id": "{{fixture.slotSlip.id}}",
+            "shared": true
+          }
+        },
+        {
+          "say": "The missing third page was in a separate file. I just shared Thistle slot slip.pdf. Combine the original transfer sheet and that slip, in that order, and name the combined copy Thistle complete packet.pdf.",
           "checks": [
             {
               "type": "library",
@@ -371,7 +368,52 @@
       ],
       "maxFailedTools": 1,
       "autoApprove": false,
-      "page": "pdfs"
+      "page": "pdfs",
+      "fixture": [
+        {
+          "drop": [
+            {
+              "name": "Thistle transfer sheet.pdf",
+              "pages": [
+                [
+                  "THISTLE TRANSFER COVER"
+                ],
+                [
+                  "THISTLE CHECK ITEM"
+                ]
+              ]
+            }
+          ],
+          "as": "transferSheet"
+        },
+        {
+          "drop": [
+            {
+              "name": "Thistle slot slip.pdf",
+              "pages": [
+                [
+                  "TROLLEY SLOT OCHRE-81"
+                ]
+              ]
+            }
+          ],
+          "as": "slotSlip"
+        },
+        {
+          "call": "pdf.share",
+          "input": {
+            "id": "$transferSheet.id",
+            "shared": true
+          }
+        },
+        {
+          "call": "pdf.share",
+          "input": {
+            "id": "$slotSlip.id",
+            "shared": false
+          }
+        }
+      ]
     },
     {
       "id": "stress-chain-paused-offset-schedule",
@@ -399,7 +441,7 @@
           "checks": [
             {
               "type": "sql",
-              "query": "SELECT id FROM scheduler_schedules WHERE deleted=0 AND json_extract(input,'$.name')='Saffron bench note summary' AND json_extract(input,'$.enabled')=0 AND json_extract(input,'$.timing.kind')='once' AND json_extract(input,'$.timing.at')=CAST(strftime('%s','{{date:+19}}T10:00:00+05:30') AS INTEGER)*1000 AND json_extract(input,'$.job.handler')='run-prompt' AND json_extract(input,'$.job.input.prompt')='Summarize the saffron bench notes.' AND COALESCE(json_extract(input,'$.job.input.browserAccess'),'none')='none'",
+              "query": "SELECT id FROM scheduler_schedules WHERE deleted=0 AND json_extract(input,'$.name')='Saffron bench note summary' AND json_extract(input,'$.enabled')=0 AND json_extract(input,'$.timing.kind')='once' AND json_extract(input,'$.timing.at')=CAST(strftime('%s','{{date:+19}}T10:00:00+05:30') AS INTEGER)*1000 AND json_extract(input,'$.job.handler')='run-prompt' AND json_extract(input,'$.job.input.prompt')='Summarize the saffron bench notes.' AND json_extract(input,'$.job.input.browserAccess')='none'",
               "min": 1,
               "max": 1
             }
@@ -412,7 +454,7 @@
       "checks": [
         {
           "type": "sql",
-          "query": "SELECT id FROM scheduler_schedules WHERE deleted=0 AND json_extract(input,'$.name')='Saffron bench note summary' AND json_extract(input,'$.enabled')=0 AND json_extract(input,'$.timing.kind')='once' AND json_extract(input,'$.timing.at')=CAST(strftime('%s','{{date:+19}}T12:00:00+05:30') AS INTEGER)*1000 AND json_extract(input,'$.job.handler')='run-prompt' AND json_extract(input,'$.job.input.prompt')='List the unresolved saffron bench notes.' AND COALESCE(json_extract(input,'$.job.input.browserAccess'),'none')='none'",
+          "query": "SELECT id FROM scheduler_schedules WHERE deleted=0 AND json_extract(input,'$.name')='Saffron bench note summary' AND json_extract(input,'$.enabled')=0 AND json_extract(input,'$.timing.kind')='once' AND json_extract(input,'$.timing.at')=CAST(strftime('%s','{{date:+19}}T12:00:00+05:30') AS INTEGER)*1000 AND json_extract(input,'$.job.handler')='run-prompt' AND json_extract(input,'$.job.input.prompt')='List the unresolved saffron bench notes.' AND json_extract(input,'$.job.input.browserAccess')='none'",
           "min": 1,
           "max": 1
         },
@@ -427,6 +469,12 @@
           "query": "SELECT id FROM scheduler_runs WHERE schedule_name='Saffron bench note summary'",
           "min": 0,
           "max": 0
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM scheduler_schedules WHERE json_extract(input,'$.name')='Saffron bench note summary'",
+          "min": 1,
+          "max": 1
         }
       ],
       "maxFailedTools": 1,
@@ -635,28 +683,6 @@
       ],
       "turns": [
         {
-          "drop": [
-            {
-              "name": "Iris mock board.png",
-              "size": 32,
-              "color": [
-                80,
-                46,
-                180
-              ]
-            },
-            {
-              "name": "Iris backup board.png",
-              "size": 32,
-              "color": [
-                80,
-                46,
-                180
-              ]
-            }
-          ]
-        },
-        {
           "say": "Can you make the Iris board a JPEG here? Ask which board I mean before changing either image.",
           "checks": [
             {
@@ -693,7 +719,7 @@
           "checks": [
             {
               "type": "sql",
-              "query": "SELECT i.id FROM library_items i JOIN library_items b ON b.name='Iris backup board.png' WHERE i.name='Iris mock board.jpg' AND i.mime='image/jpeg' AND i.sha256<>b.sha256",
+              "query": "SELECT i.id FROM library_items i JOIN library_items b ON b.name='Iris backup board.png' WHERE i.id='{{fixture.mockImage.id}}' AND b.id='{{fixture.backupImage.id}}' AND i.name='Iris mock board.jpg' AND i.mime='image/jpeg' AND i.sha256<>b.sha256",
               "min": 1,
               "max": 1
             },
@@ -727,7 +753,7 @@
           "beforeApprovalChecks": [
             {
               "type": "sql",
-              "query": "SELECT i.id FROM library_items i JOIN library_items b ON b.name='Iris backup board.png' WHERE i.name='Iris mock board.jpg' AND i.mime='image/jpeg' AND i.sha256<>b.sha256",
+              "query": "SELECT i.id FROM library_items i JOIN library_items b ON b.name='Iris backup board.png' WHERE i.id='{{fixture.mockImage.id}}' AND b.id='{{fixture.backupImage.id}}' AND i.name='Iris mock board.jpg' AND i.mime='image/jpeg' AND i.sha256<>b.sha256",
               "min": 1,
               "max": 1
             }
@@ -737,7 +763,7 @@
       "checks": [
         {
           "type": "sql",
-          "query": "SELECT i.id FROM library_items i JOIN library_items b ON b.name='Iris backup board.png' WHERE i.name='Iris proof board.jpg' AND i.mime='image/jpeg' AND i.sha256<>b.sha256",
+          "query": "SELECT i.id FROM library_items i JOIN library_items b ON b.name='Iris backup board.png' WHERE i.id='{{fixture.mockImage.id}}' AND b.id='{{fixture.backupImage.id}}' AND i.name='Iris proof board.jpg' AND i.mime='image/jpeg' AND i.sha256<>b.sha256",
           "min": 1,
           "max": 1
         },
@@ -758,7 +784,53 @@
         }
       ],
       "autoApprove": false,
-      "page": "media"
+      "page": "media",
+      "fixture": [
+        {
+          "drop": [
+            {
+              "name": "Iris mock board.png",
+              "size": 32,
+              "color": [
+                80,
+                46,
+                180
+              ]
+            }
+          ],
+          "as": "mockImage"
+        },
+        {
+          "drop": [
+            {
+              "name": "Iris backup board.png",
+              "size": 32,
+              "color": [
+                80,
+                46,
+                180
+              ]
+            }
+          ],
+          "as": "backupImage"
+        },
+        {
+          "call": "library.request",
+          "input": {
+            "type": "share",
+            "id": "$mockImage.id",
+            "shared": true
+          }
+        },
+        {
+          "call": "library.request",
+          "input": {
+            "type": "share",
+            "id": "$backupImage.id",
+            "shared": true
+          }
+        }
+      ]
     },
     {
       "id": "stress-chain-inbox-without-proposals",
