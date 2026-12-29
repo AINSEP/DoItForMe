@@ -14,7 +14,10 @@ import { CalendarSidePanel } from '../../../../plugins/agent/difm-calendar/src/r
 import { bindCommandSurface } from './commands/mcp.ts';
 import { command, type CommandCaller } from './commands/service.ts';
 import { taskTurnPlan } from '@difm/tasks/tools';
+import { createChatApprovalCards } from '@difm/chat/adapters';
+import type { ApprovalProposal } from '@difm/contracts';
 import { bindDesktopTurnPolicy } from './desktop-agent-turn-policy.ts';
+import { registerBatchReview } from './desktop-chat-main.ts';
 import { sqliteClient } from './sqlite-client.ts';
 
 const zone = process.env.TZ === 'Europe/Berlin' ? 'Europe/Berlin' : 'America/Los_Angeles';
@@ -29,13 +32,14 @@ const afterGap = berlin ? '2026-03-29T02:30:00.000Z' : '2026-03-08T11:30:00.000Z
 const lastDay = berlin ? '2026-04-01' : '2026-03-11';
 const range = { start: day + 'T00:00:00Z', end: lastDay + 'T12:00:00Z', timeZone: zone };
 
-function commandHarness() {
+function commandHarness(approveInChat?: (proposal: ApprovalProposal) => Promise<boolean>) {
   const log: Operation[] = [];
   const registry = new CommandRegistry<CommandCaller>({
     newId: randomUUID, now: Date.now, log: (entry) => log.push(entry), approve: async () => assert.fail('Unexpected approval'),
   });
   const mount = bindCommandSurface({ registry, keywords: () => ({}), scopeOf: () => ({
     libraryChatId: 'calendar-test-chat', toolProfile: 'full', externalWritesAllowed: false,
+    approveInChat,
     workspace: { page: 'dashboard', timeZone: zone },
   }) });
   const call = async (toolId: string, input: unknown = {}) => {
@@ -50,10 +54,10 @@ function commandHarness() {
   return { registry, log, call };
 }
 
-async function calendarHarness(test: TestContext) {
+async function calendarHarness(test: TestContext, approveInChat?: (proposal: ApprovalProposal) => Promise<boolean>) {
   const db = new DatabaseSync(':memory:');
   test.after(() => db.close());
-  const { registry, call } = commandHarness();
+  const { registry, call } = commandHarness(approveInChat);
   const noop = () => {};
   await mountCalendar({
     db, registry, command, client: sqliteClient({ db, file: ':memory:' }),
@@ -81,8 +85,43 @@ async function calendarHarness(test: TestContext) {
     assert.ok(markup.includes('<p>' + detail[0] + '</p>'), markup);
     assert.ok(markup.includes('<p>' + (allDay ? 'End date (exclusive)' : 'End') + ' · ' + detail[1] + '</p>'), markup);
   };
-  return { create, move, verify, call, db };
+  return { create, move, verify, call, db, registry };
 }
+
+it('reviews an ask-first move before the scripted model writes the calendar', async (test) => {
+  const reviews = createChatApprovalCards();
+  const controller = new AbortController();
+  test.after(() => controller.abort());
+  const turn = { owner: 'app', threadId: 'calendar-test-chat', runId: 'calendar-test-turn', daemonRunId: 'calendar-test-turn',
+    messageId: 'reply', lifetime: controller.signal, terminal: false, approvalOpened: () => {}, approvalClosed: () => {} };
+  const { create, move, call, registry, db } = await calendarHarness(test, (proposal) => reviews.ask({ turn, proposal, record: () => {} }));
+  registerBatchReview(registry, () => undefined);
+  const original = await create({ title: 'Synthetic handoff', start: day + 'T10:00:00Z', end: day + 'T11:00:00Z' });
+  const { eventId, etag } = original;
+  const target = { eventId, etag, start: day + 'T14:00:00Z', end: day + 'T15:00:00Z' };
+  const stored = () => ({ ...db.prepare('SELECT start, end, updated FROM difm_calendar_events WHERE id=?').get(eventId) });
+  const before = stored();
+  const scriptedModel = async () => {
+    const result = await call('chat.reviewActions', { actions: [{ tool: 'calendar.update', target, recommended: true }] }) as { approved: number[] };
+    if (result.approved.includes(0)) await move(target);
+    return result;
+  };
+
+  for (const accept of [false, true]) {
+    const opened = new Promise<void>((resolve) => { turn.approvalOpened = resolve; });
+    const result = scriptedModel();
+    await Promise.race([opened, result.then(() => assert.fail('The review did not wait for the owner.'))]);
+    assert.deepEqual(stored(), before);
+    const pending = reviews.pendingForRun(turn.daemonRunId);
+    assert.ok(pending);
+    reviews.answer({ conversationId: turn.threadId, answer: {
+      __exchangeId: pending.__exchangeId, ...(accept ? { selected: ['action-0'] } : { decision: 'cancel' }),
+    } });
+    assert.deepEqual(await result, { approved: accept ? [0] : [] });
+  }
+  assert.equal(Date.parse(String(stored().start)), Date.parse(target.start));
+  assert.equal(Date.parse(String(stored().end)), Date.parse(target.end));
+});
 
 const shown = (date: string) => (berlin ? 'Mar 29, 2026' : 'Mar 8, 2026') + ', ' + date;
 const offset = berlin ? '+01:00' : '-08:00';
