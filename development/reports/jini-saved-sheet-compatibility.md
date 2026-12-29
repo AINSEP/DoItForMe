@@ -20,7 +20,9 @@ The native saved-sheet suite verifies open, edit, save, reopen, and export from 
 
 Jini gap: `createNodeSheetCodec().save` needs to enforce the configured CSV cell length and the host's parser bounds on the source and the edited result. Save a CSV whose first cell contains `'a'.repeat(32768)`, pass `limits: { cellChars: 32767 }`, and edit the adjacent cell. The pinned codec writes the copy. The app refuses the input.
 
-Jini gap: The published `createNodeSheetCodec` and `encodeWorkbook` require a `WorkbookFileProcessor`. A compatible published processor entry point for the pinned version is missing. A fresh XLSX export without a saved grid or template calls the injected `writeXlsx`. XLSX imports call the injected `readXlsx`. The file-codec replacement would still need the app's reader and writer or a published processor.
+The pinned `@jini-ai/file-processor/read/xlsx`, `write/xlsx`, and `csv-dialect` entries supply the processor callbacks. The assembled codec read the same values in the two-tab probe and imported the hidden row, hidden column and veryHidden tab. It also rejected an edited XLSX whose final bytes exceeded `fileBytes`.
+
+Jini gap: `createNodeSheetCodec().save` needs to enforce the configured dense worksheet area and cell limits after edits. Start with two populated cells in column A and write to zero-based row 1000, column 255 with `limits: { cells: 200000, rows: 50000, columns: 256 }`. The Jini codec saves the XLSX. The app refuses it because its dense worksheet area is 256,256 cells.
 
 Jini gap: `encodeWorkbook` needs an explicit representation for clearing imported merges and hidden axes on an incomplete saved layout. Set row 4 and column C hidden in the original Budget sheet, remove both flags and the complete-layout marker from its saved grid, then convert and export with the template. Both axes are still hidden.
 
