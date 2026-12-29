@@ -233,5 +233,85 @@
     "file": "plugins/agent/ainsep/catalog.mts",
     "from": "a remote schema or a predicted harmless click is not permission to submit a change.",
     "to": "visible target words trigger the card. the separate access policy still governs dispatch."
+  },
+  {
+    "file": "apps/desktop/src/main/desktop-agent-turn-policy.test.ts",
+    "from": "a run no one is watching stays restricted even if the typed mark reached it.",
+    "to": "a run no one is watching has the same access as a typed message; only the switches turn it off."
+  },
+  {
+    "file": "apps/desktop/src/main/desktop-agent-turn-policy.ts",
+    "from": "full cli access reaches only a turn the person typed. read for each turn, so a change applies to the next one.",
+    "to": "full cli access reaches every agent run, not the internal helper calls that have no tools. read for each run, so a change applies to the next one."
+  },
+  {
+    "file": "features/chat/src/core/engine-policy.ts",
+    "from": "the cli's own tools for a turn the person typed, as far as their full cli access switches say.",
+    "to": "the cli's own tools for an agent run, as far as their full cli access switches say."
+  },
+  {
+    "file": "features/chat/src/core/engine-policy.ts",
+    "from": "pass only for a turn the person typed. every other run leaves it out and stays restricted.",
+    "to": "the run's full cli access switches. a run that leaves them out stays restricted."
+  },
+  {
+    "file": "features/chat/src/react/audio/microphone-source.ts",
+    "from": "the recognition service can fail before the user releases the hold.",
+    "to": "the recognition service can fail before the user releases the hold. jini keeps that failure and raises it on release."
+  },
+  {
+    "file": "features/chat/src/adapters/chat-approval-cards.ts",
+    "from": "a card with details never grows past its starting frame, only shrinks to fit: start tall enough for its rows.",
+    "to": "a card with details grows its frame as it is opened, so every card starts at the same height."
+  },
+  {
+    "file": "features/chat/src/adapters/chat-cli-approvals.ts",
+    "from": "jini's approval ports for command-line turns, answered on the app's own cards, and which runs may have them: not one without full cli access. a run with no chat to show a card in gets a no.",
+    "to": "jini's approval ports for command-line turns, answered on the app's own cards, and which runs may have them: not one without full cli access. a card the host cannot show anywhere is a no."
+  },
+  {
+    "file": "apps/desktop/src/main/browser-approval-card.test.ts",
+    "from": "opening details shows every argument of the call, including those with no open row.",
+    "to": "opening details grows the frame and shows every argument of the call, including those with no open row."
+  },
+  {
+    "file": "apps/desktop/src/main/browser-approval-card.test.ts",
+    "from": "the chat starts the frame at the height the card asks for, and shows at most 380px of it.",
+    "to": "the chat starts the frame at the height the card asks for, then follows the card's size reports."
+  },
+  {
+    "file": "apps/desktop/scripts/dev-build-projects.ts",
+    "from": "one cached step for all typescript reference projects: `tsc -b` skips what did not change, this repairs what it cannot see.",
+    "to": "one cached step for all typescript reference projects: `tsrs -b` skips what did not change, this repairs what it cannot see."
+  },
+  {
+    "file": "apps/desktop/scripts/dev-build-projects.ts",
+    "from": "`tsc -b` never deletes what a removed or renamed source emitted, and the app could still load it.",
+    "to": "`tsrs -b` never deletes what a removed or renamed source emitted, and the app could still load it."
+  },
+  {
+    "file": "apps/desktop/scripts/dev-build-projects.ts",
+    "from": "`tsc -b` trusts its build info over the files on disk, so drop it wherever they may disagree.",
+    "to": "`tsrs -b` trusts its build info over the files on disk, so drop it wherever they may disagree."
+  },
+  {
+    "file": "apps/desktop/src/main/dev-build-projects.test.ts",
+    "from": "a real two-project solution, because the behaviour under test is what `tsc -b` itself overlooks.",
+    "to": "a real two-project solution, because the behaviour under test is what `tsrs -b` itself overlooks."
+  },
+  {
+    "file": "apps/desktop/src/main/dev-build-projects.test.ts",
+    "from": "reverting the source would otherwise look current to `tsc -b`.",
+    "to": "reverting the source would otherwise look current to `tsrs -b`."
+  },
+  {
+    "file": "scripts/tsrs.mjs",
+    "from": "the one way this repository type checks without emitting. tsc still builds javascript and declarations. usage, from the folder that holds the configs: node <root>/scripts/tsrs.mjs <tsconfig>...",
+    "to": "the one way this repository type checks without emitting. builds call the tsrs bin directly. usage, from the folder that holds the configs: node <root>/scripts/tsrs.mjs <tsconfig>..."
+  },
+  {
+    "file": "scripts/typecheck-tsrs.mjs",
+    "from": "not projects, and tsc rejects them too: the shared bases other configs extend, and the config that only gives the test runner its paths.",
+    "to": "not projects, so a compiler rejects them on their own: the shared bases other configs extend, and the config that only gives the test runner its paths."
   }
 ]

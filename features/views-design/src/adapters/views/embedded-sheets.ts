@@ -58,12 +58,16 @@ function checkProtectionPoints(content: WorkbookContent, patch: SheetPatch) {
 type FormatPatch = Extract<SheetPatch, { op: 'sheet.format' }>;
 type DeletionPatch = Extract<SheetPatch, { op: 'sheet.delete_rows' | 'sheet.delete_columns' }>;
 
+function unfreezes({ freeze }: FormatPatch) {
+  return freeze?.rows === 0 && freeze.columns === 0;
+}
+
 function removesLayout({ merge, hideRows, hideColumns }: FormatPatch) {
   return [merge, hideRows, hideColumns].includes(false);
 }
 
 export function needsOriginalLayout(patch: SheetPatch) {
-  return patch.op === 'sheet.manage_sheet' ? patch.action !== 'delete' : patch.op === 'sheet.format' && removesLayout(patch);
+  return patch.op === 'sheet.manage_sheet' ? patch.action !== 'delete' : patch.op === 'sheet.format' && (removesLayout(patch) || unfreezes(patch));
 }
 
 function checkTabManagement(content: WorkbookContent, patch: Extract<SheetPatch, { op: 'sheet.manage_sheet' }>, imported: readonly string[]) {
@@ -73,13 +77,21 @@ function checkTabManagement(content: WorkbookContent, patch: Extract<SheetPatch,
   }
 }
 
+// A grid saved before frozen panes were carried cannot tell export to remove the file's own.
+function checkUnfreeze(content: WorkbookContent, patch: FormatPatch, imported: readonly string[]) {
+  if (!unfreezes(patch) || !imported.includes(worksheet(content, patch.sheet).name)) return;
+  if (savedGrid(content).custom?.['difmFreeze'] !== true) {
+    throw new Error('Unfreezing is unavailable for this older import. Import the file again, then unfreeze it.');
+  }
+}
+
 function checkFormat(content: WorkbookContent, patch: FormatPatch, imported: readonly string[]) {
-  if (patch.freeze !== undefined) throw new Error('Freezing panes is unavailable because XLSX export cannot save them.');
   if (patch.style && Object.values(patch.style).every((value) => value === undefined)) throw new Error('Choose at least one font setting.');
   if (removesLayout(patch) && imported.includes(worksheet(content, patch.sheet).name)
     && savedGrid(content).custom?.['difmLayout'] !== true) {
     throw new Error('Unmerging or unhiding is unavailable because XLSX export cannot save those changes with an incomplete imported layout.');
   }
+  checkUnfreeze(content, patch, imported);
 }
 
 function formatArea(range: string, tab: Worksheet, height: number) {

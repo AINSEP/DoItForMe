@@ -1,0 +1,102 @@
+import assert from 'node:assert/strict';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { after, before, test } from 'node:test';
+import { createAttendedExecutor, createCliApprovals } from '@difm/chat/adapters';
+import type { ApprovalProposal, PhoneScope } from '@difm/contracts';
+import { taskTurnPlan } from '@difm/tasks/tools';
+import { createAgentExecutor, createInMemoryEventLog, createRunLifecycle } from '@jini-ai/daemon';
+import { bindCliApprovalAsk } from './cli-approval-ask.ts';
+import { collectTurnGuidance } from './composition/turn-guidance.ts';
+import { createDesktopAgentRuntime } from './desktop-agent-runtime.ts';
+import { bindDesktopTurnPolicy, isRestrictedRun, type DesktopRunScope } from './desktop-agent-turn-policy.ts';
+
+const skip = process.platform === 'win32';
+const engines = ['claude', 'codex'] as const;
+let root: string;
+let runtime: Awaited<ReturnType<typeof createDesktopAgentRuntime>>;
+
+before(async () => {
+  if (skip) return;
+  root = await mkdtemp(join(tmpdir(), 'difm-run-kinds-'));
+  const [bin, home, data] = ['bin', 'home', 'data'].map((name) => join(root, name)) as [string, string, string];
+  await Promise.all([bin, home, data].map((dir) => mkdir(dir)));
+  const fake = await readFile(new URL('./testing/delete-cli-fixture.cjs', import.meta.url), 'utf8');
+  for (const engine of engines) await writeFile(join(bin, engine), `#!${process.execPath}\nconst engine = '${engine}';\n${fake}`, { mode: 0o700 });
+  runtime = await createDesktopAgentRuntime({ baseEnv: { HOME: home, PATH: '/usr/bin:/bin', DIFM_AGENT_PATH: bin }, userData: data });
+});
+
+after(async () => {
+  await runtime?.dispose();
+  if (root) await rm(root, { recursive: true, force: true });
+});
+
+type Card = { place: 'chat' | 'queue' | 'phone'; title: string };
+
+/** One run of this kind, through the app's policy and approval wiring and Jini's real executor. */
+async function deleteDuringRun({ engine, scope, approve = false, ports = true }: {
+  engine: typeof engines[number]; scope: DesktopRunScope; approve?: boolean; ports?: boolean;
+}) {
+  const cards: Card[] = [];
+  const answer = (place: Card['place']) => async (proposal: ApprovalProposal) => {
+    cards.push({ place, title: proposal.descriptor.metadata?.title ?? '' });
+    return approve;
+  };
+  const phone = scope.phone && { ...scope.phone, confirmReview: async () => {
+    cards.push({ place: 'phone', title: 'Delete files?' });
+    return approve ? { confirmed: true as const } : { confirmed: false as const, result: { cancelled: true as const, reason: 'reject' } };
+  } } as PhoneScope;
+  const policy = bindDesktopTurnPolicy({ routing: collectTurnGuidance(), readPath: () => runtime.readPath(), taskTurnPlan, cliAccess: () => ({}) });
+  const lifecycle = createRunLifecycle({ eventLog: createInMemoryEventLog({}) });
+  const { run } = await lifecycle.start({ contextRef: 'test' }, { agentId: engine });
+  const seen: unknown[] = [];
+  const cwd = join(root, 'data');
+  const plan = await policy.plan({ input: { agentId: engine, prompt: 'Delete the notes folder.' }, signals: null, workDir: cwd, runId: run.id,
+    scope: policy.snapshotScope({ scope }) });
+  // A typed or pasted message has its chat open; the other kinds have no chat window.
+  const inChat = scope.scheduled || scope.channelMessage || scope.task ? () => undefined : answer('chat');
+  const approvals = createCliApprovals({ restricted: () => isRestrictedRun(scope, () => ({})),
+    ask: bindCliApprovalAsk({ inChat, queue: answer('queue'), phoneForRun: () => phone }) });
+  const create = ports ? createAttendedExecutor(approvals) : createAgentExecutor;
+  const executor = create({ lifecycle, runtime: runtime.execution, hostEnv: runtime.hostEnv, agentRuntime: runtime.bindings });
+  await lifecycle.stream({ runId: run.id, onEvent: (event) => { seen.push(event); } });
+  await executor.run({ runId: run.id, agentId: engine, prompt: plan.prompt, cwd }, plan.runOptions);
+  const finished = await lifecycle.waitForTerminal({ runId: run.id });
+  const events = JSON.stringify(seen);
+  await executor.closeLiveChats?.({ shutdown: true });
+  return { cards, finished, events };
+}
+
+const chat: DesktopRunScope = { externalWritesAllowed: false, toolProfile: 'full', libraryChatId: 'chat' };
+const kinds: { name: string; scope: DesktopRunScope; place: Card['place'] }[] = [
+  { name: 'typed', scope: { ...chat, typedByPerson: true }, place: 'chat' },
+  { name: 'pasted chat', scope: chat, place: 'chat' },
+  { name: 'scheduled', scope: { ...chat, scheduled: true, browserAccess: 'none' }, place: 'queue' },
+  { name: 'channel', scope: { ...chat, channelMessage: true }, place: 'queue' },
+  { name: 'phone', scope: { ...chat, toolProfile: 'phone', phone: { check: () => {} } as PhoneScope }, place: 'phone' },
+  { name: 'task', scope: { ...chat, task: {} as DesktopRunScope['task'] }, place: 'queue' },
+];
+
+for (const engine of engines) {
+  for (const { name, scope, place } of kinds) {
+    test(`a ${engine} ${name} run starts with full CLI access and its delete card shows: ${place}`, { skip }, async () => {
+      const { cards, finished, events } = await deleteDuringRun({ engine, scope });
+      assert.equal(finished.state, 'succeeded', events);
+      assert.deepEqual(cards, [{ place, title: 'Delete files?' }]);
+      assert.match(events, /delete refused/u);
+    });
+  }
+  test(`an approved card lets a ${engine} run with no chat window delete`, { skip }, async () => {
+    const { events } = await deleteDuringRun({ engine, scope: kinds[2]!.scope, approve: true });
+    assert.match(events, /delete allowed/u);
+  });
+  // Why every run is given the ports: without one Jini refuses the run before it starts.
+  test(`Jini refuses a ${engine} run with full CLI access and no approval port`, { skip }, async () => {
+    const { cards, finished, events } = await deleteDuringRun({ engine, scope: kinds[2]!.scope, ports: false }).catch((error: unknown) => (
+      { cards: [], finished: { state: 'failed' }, events: String((error as Error).message) + String((error as Error).cause) + JSON.stringify(error) }));
+    assert.equal(finished.state, 'failed');
+    assert.match(events, /DELETE_APPROVAL_UNAVAILABLE/u);
+    assert.deepEqual(cards, []);
+  });
+}

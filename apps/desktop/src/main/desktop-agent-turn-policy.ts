@@ -184,15 +184,27 @@ function chatTurnContext(scope: DesktopRunScope | null, scopedMcp: boolean, rout
     browserRunGuidance(scope, evalBrowser), ...interactivePageGuidance(scope, scopedMcp, routing)].filter(Boolean);
 }
 
-/** Full CLI access reaches only a turn the person typed. Read for each turn, so a change applies to the next one. */
-const typedCliAccess = (scope: DesktopRunScope | null | undefined, saved: ChatPlanPorts['cliAccess']) =>
+/** Full CLI access reaches every agent run, not the internal helper calls that have no tools.
+ *  Read for each run, so a change applies to the next one. */
+const runCliAccess = (scope: DesktopRunScope | null | undefined, saved: ChatPlanPorts['cliAccess']) =>
   // A switch nobody has changed takes Jini's local-app default.
-  saved && scope?.typedByPerson && !isTextScope(scope) && !scope.task ? fillNativePermissions({ capabilityKeys: cliAccessKeys,
+  saved && scope && !isToollessHelper(scope) ? fillNativePermissions({ capabilityKeys: cliAccessKeys,
     enabled: LOCAL_HOST_DEFAULT_PERMISSIONS.enabled, capabilities: saved() as Record<CliAccessKey, boolean> | undefined }).capabilities : undefined;
+
+const isToollessHelper = ({ skillLearning, ocrVision, toolProfile }: DesktopRunScope) => Boolean(skillLearning || ocrVision || toolProfile === 'none');
+
+/** Gives a scheduled, channel, phone or task plan the same CLI access as a chat turn, in place of its restrictions. */
+function withCliAccess({ plan, scope, agentId, saved }: { plan: TurnPlan; scope: DesktopRunScope; agentId: string; saved: ChatPlanPorts['cliAccess'] }): TurnPlan {
+  const { disallowedTools, ...runOptions } = plan.runOptions;
+  const options = chatEngineOptions({ agentId, model: scope.model, approvedTools: [...runOptions.allowedTools ?? []], evalBrowser: undefined, fixtureBrowser: false,
+    // An unattended run's browser is mediated by the app, so the CLI's own Chrome stays off.
+    browserControl: scope.browserAccess ? 'none' : scope.browserControl ?? 'none', cliAccess: runCliAccess(scope, saved) });
+  return 'cliParity' in options ? { ...plan, runOptions: { ...runOptions, ...options as TurnPlan['runOptions'] } } : plan;
+}
 
 /** A known run that holds none of the person's CLI access. An unknown run is not restricted, so it must ask. */
 export const isRestrictedRun = (scope: DesktopRunScope | null | undefined, saved: ChatPlanPorts['cliAccess']) =>
-  Boolean(scope) && !hasCliAccess(typedCliAccess(scope, saved));
+  Boolean(scope) && !hasCliAccess(runCliAccess(scope, saved));
 
 /** Turns with the login-environment switch on get the login shell's variables, not only its PATH. */
 async function withLoginEnv(planned: TurnPlan, readLoginEnv: (() => Promise<Record<string, string>>) | undefined): Promise<TurnPlan> {
@@ -225,7 +237,7 @@ function bindChatPlan({ toolIds, pluginGuidance, skillInventory, evalBrowser, ro
         permissionMode: 'restricted' as const, credentialEnv: path ? { PATH: path } : {},
         resumeSessionId: scope?.resumeSessionId,
         ...chatEngineOptions({ agentId: input.agentId, model: scope?.model, approvedTools, evalBrowser, ...chatBrowserOptions(scope, evalBrowser),
-          cliAccess: typedCliAccess(scope, cliAccess) }),
+          cliAccess: runCliAccess(scope, cliAccess) }),
         systemPromptOverlay: chatOverlay({ agentId: input.agentId, scope, scopedMcp, guidance, currentContext, memoryGuidance, pluginGuidance, routing, isolated: Boolean(evalBrowser?.ainsep) }),
       },
     };
@@ -347,7 +359,9 @@ export function bindDesktopTurnPolicy({ routing, readPath, taskTurnPlan, toolIds
   cliAccess?: () => CliAccess | undefined;
   readLoginEnv?: () => Promise<Record<string, string>>;
 }): TurnPolicy {
-  const chatPlan = bindChatPlan({ toolIds, pluginGuidance, skillInventory, evalBrowser, routing, cliAccess });
+  // AI test and eval runs never get the CLI's own tools, whatever the switches say.
+  const access = evalBrowser ? undefined : cliAccess;
+  const chatPlan = bindChatPlan({ toolIds, pluginGuidance, skillInventory, evalBrowser, routing, cliAccess: access });
   return {
     snapshotScope: ({ scope }) => scope?.task || isTextScope(scope) ? {
       ...scope, externalWritesAllowed: false, browserControl: 'none',
@@ -365,11 +379,14 @@ export function bindDesktopTurnPolicy({ routing, readPath, taskTurnPlan, toolIds
       if (isTextScope(scope)) {
         const text = withTextEngine(textTurn({ prompt: input.prompt, workDir, path, scope, guidance: routing }), input.agentId, scope);
         const plan = withBrowserGuidance(text, browserGuidance);
-        return addMemory({ plan: withUnattendedBrowser(withBackgroundTools({ plan, scope, pluginGuidance, routing }), scope), scope, prompt: input.prompt, memoryDigest });
+        const background = withUnattendedBrowser(withBackgroundTools({ plan, scope, pluginGuidance, routing }), scope);
+        const granted = withCliAccess({ plan: background, scope, agentId: input.agentId, saved: access });
+        return withLoginEnv(addMemory({ plan: granted, scope, prompt: input.prompt, memoryDigest }), readLoginEnv);
       }
       if (scope?.task) {
         const plan = withBrowserGuidance(taskTurnPlan({ input, workDir, path }), browserGuidance);
-        return addMemory({ plan: withUnattendedBrowser(plan, scope), scope, prompt: input.prompt, memoryDigest });
+        const granted = withCliAccess({ plan: withUnattendedBrowser(plan, scope), scope, agentId: input.agentId, saved: access });
+        return withLoginEnv(addMemory({ plan: granted, scope, prompt: input.prompt, memoryDigest }), readLoginEnv);
       }
       // Jini plans before it prepares the run's catalog. Both receive this same scope.
       if (scope?.browserChat && !evalBrowser) scope.browserControl = await selectBrowserControl(input.agentId, scope.libraryChatId, browserAvailability);

@@ -1,8 +1,9 @@
 import { CommandRefusal } from '@difm/commands';
 import { ToolInputError } from '@jini-ai/core';
+import { createDocCommands, OfficeError, readFormatting, type DocPort, type DocSnapshot, type EditorTarget, type LiveDocRequest } from '@jini-ai/office/docs';
 import { recordedInverse, withCommandUndo, type Caller, type Command } from '@difm/commands';
-import { editorAddress, editorRevision, embeddedPatch, officeHref, officeTarget as target, parseOfficeTarget,
-  type AssistantContext, type AssistantObject, type ChatRunCaller, type EditorAddress, type EditorDownload, type EditorSnapshot,
+import { editorAddress, editorRevision, embeddedPatch, officeHref, operationError, officeTarget as target, parseOfficeTarget,
+  type AssistantContext, type AssistantObject, type ChatRunCaller, type DocumentContent, type EditorAddress, type EditorDownload, type EditorSnapshot,
   type EmbeddedPatch, type ImageUrlResult, type LibraryItem, type OfficeSession } from '@difm/contracts';
 import { z } from 'zod';
 import { newRows } from '../../core/sheet-rows.ts';
@@ -150,12 +151,11 @@ export async function applyEdit(ports: EditPorts, { kind, id, data, runId, signa
     ports.officeSession.recordDraft(scope, selected, draft, next);
     return { ...replyTarget(selected), revision: next.revision, savedRevision: next.storedRevision, pending: 0, undoable: true, unsaved: next.dirty };
   }
-  const at = await writeRevision(ports, { selected, snapshot: current, patch, revision, scope, signal });
-  const snapshot = await ports.editors.execute({ address: selected, revision: at, patch, ai: true,
+  const snapshot = await ports.editors.execute({ address: selected, revision, patch, ai: true,
     validate: () => { address(ports, runId, selected.node ? selected : { officeId: selected.id }, kind); } });
   if (scope && current.kind === 'Document') recordPending(scope, block.key, current, snapshot);
   const result = { ...replyTarget(selected), revision: snapshot.revision, ...suggestionStatus(snapshot.pending), undoable: snapshot.canUndo, ...report };
-  if (id === 'undo' || snapshot.revision === at) return result;
+  if (id === 'undo' || snapshot.revision === revision) return result;
   return withCommandUndo(result, async () => {
     const current = await ports.editors.open(selected);
     await ports.editors.execute({ address: selected, revision: current.snapshot.revision,
@@ -172,7 +172,9 @@ export function embeddedEdits(ports: Ports, kind: Kind) {
     const located = range ? base.extend({ range: range.optional() }) : base;
     const schema = id === 'sheet.add_rows' ? located.extend(rowImport.shape) : located;
     return ports.scopedCommand({ id: toolId, description, input: schema, inverse: id === 'undo' ? undefined : recordedInverse, risk: 'local-reversible',
-      run: ({ data, runId, signal }) => applyEdit(ports, { kind, id, data, runId, signal }) });
+      run: ({ data, runId, signal }) => toolId === 'doc.undo'
+        ? undoDocument(ports, versioned.parse(data), runId, signal)
+        : applyEdit(ports, { kind, id, data, runId, signal }) });
   };
 }
 
@@ -196,13 +198,70 @@ export async function insertDocumentImage(ports: ImageInsertPorts, { url, ...dat
     { kind: 'Document', id: 'doc.insert_image', data: { ...data, image: result.image }, runId: '', signal });
 }
 
-type PendingWrite = { selected: z.output<typeof editorAddress>; snapshot: EditorSnapshot; patch: EmbeddedPatch;
-  revision: number; scope: EmbeddedRunScope | undefined; signal: AbortSignal };
+function liveUndoRequest(ports: Ports, scope: EmbeddedRunScope | undefined, selected: EditorAddress): LiveDocRequest | undefined {
+  const request = activeLiveDocument({ request: scope?.liveDocument, address: selected,
+    active: scope?.assistantContext?.object, officeId: scope?.activeOfficeId });
+  if (!request) return;
+  return async (operation, signal) => {
+    if (operation.type === 'read') return readLiveDocument(request, selected, signal);
+    if (operation.type !== 'save' || !scope?.saveLiveDocument) return;
+    const saved = await scope.saveLiveDocument({ ...operation, address: selected }, signal);
+    const { snapshot } = await ports.editors.open(selected);
+    if (snapshot.kind !== 'Document' || snapshot.revision !== saved || snapshot.pending) throw changedDocument();
+    return { html: snapshot.html, revision: operation.revision ?? saved, storedRevision: saved, dirty: false };
+  };
+}
+
+function undoSnapshot(snapshot: EditorSnapshot, target: EditorTarget): DocSnapshot {
+  if (snapshot.kind !== 'Document') throw new CommandRefusal('INPUT', 'The editor changed.');
+  return {
+    ...snapshot, target,
+    // The app tracks accepted content by history entry. Jini undo needs only the current revision.
+    get acceptedRevision(): never { throw new Error('The undo host does not expose an accepted revision.'); },
+  };
+}
 
 /** Undo works on saved steps, so an open document's unsaved changes are saved before it, and only if this run made them. */
-function writeRevision(ports: EditPorts, { selected, snapshot, patch, revision, scope, signal }: PendingWrite) {
-  if (patch.op !== 'undo') return revision;
-  return settledRevision(ports, selected, snapshot, revision, scope, signal, 'undoing');
+async function undoDocument(ports: Ports, input: z.output<typeof versioned>, runId: string, signal: AbortSignal) {
+  const scope = ports.scopeForRun(runId);
+  const selected = address(ports, runId, input, 'Document');
+  const validate = () => { address(ports, runId, targetFor(selected), 'Document'); };
+  const target = { ref: selected.id, ...(selected.node && { node: selected.node }) } as EditorTarget;
+  const unsupported = async () => { throw new Error('This Office host only runs doc.undo.'); };
+  const docs: DocPort = {
+    open: async () => {
+      const { snapshot } = await ports.editors.open(selected);
+      validate();
+      return undoSnapshot(snapshot, target);
+    },
+    undo: async ({ expectedRevision }) => {
+      const { block, snapshot: before } = await ports.editors.open(selected);
+      const snapshot = await ports.editors.execute({
+        address: selected, revision: expectedRevision, patch: { op: 'undo' }, ai: true, validate,
+      });
+      if (scope) recordPending(scope, block.key, before, snapshot);
+      return undoSnapshot(snapshot, target);
+    },
+    create: unsupported, read: unsupported, edit: unsupported, accept: unsupported,
+    save: unsupported, importFile: unsupported, export: unsupported,
+  };
+  const commands = createDocCommands({
+    docs,
+    resolve: () => target,
+    live: () => liveUndoRequest(ports, scope, selected),
+    ownsDraft: (_, draft) => {
+      if (scope?.saveLiveDocument && ports.officeSession.ownsDraft(scope, selected, draft)) return true;
+      throw new CommandRefusal('INPUT', 'This document has unsaved changes. Ask the owner to save them before undoing.');
+    },
+    publish: unsupported,
+  });
+  try {
+    const result = await commands.undo(input, signal);
+    return { ...result, ...suggestionStatus(result.pending) };
+  } catch (error) {
+    if (error instanceof OfficeError) throw new ToolInputError({ message: operationError({ error, fallback: 'Could not undo the document edit. Read its current revision and retry.' }) });
+    throw error;
+  }
 }
 
 async function open<EditorKind extends Kind>(ports: Ports, input: z.output<typeof target>, runId: string, kind: EditorKind) {
@@ -231,17 +290,33 @@ function sheetDefaults(ports: EditPorts, runId: string, address: z.output<typeof
   return ['sheet.set_range', 'sheet.add_chart', 'sheet.format'].includes(op) ? { sheet: selection.sheet, range: selection.range } : { sheet: selection.sheet };
 }
 
-export async function readOfficeDocument(ports: Ports, data: Target, runId: string, signal: AbortSignal) {
+type DocumentReadInput = Target & { formatting?: boolean | undefined; section?: number | undefined };
+type DocumentProjection = ReturnType<Ports['readDocument']>
+  & Partial<Pick<ReturnType<typeof readFormatting>, 'formatting' | 'formattingTruncated'>>;
+type DocumentReadReply = DocumentProjection & ReturnType<typeof replyTarget> & {
+  revision: number; savedRevision: number; pending: number; unsaved?: boolean; message?: string;
+};
+
+function documentProjection(ports: Ports, content: DocumentContent,
+  selection: Parameters<Ports['readDocument']>[1], input: DocumentReadInput): DocumentProjection {
+  const text = ports.readDocument(content, selection);
+  if (!input.formatting) return text;
+  // The formatting entries have their own limit. Whole-document element metadata does not.
+  const { formatting, formattingTruncated } = readFormatting(content, input.section);
+  return { ...text, formatting, formattingTruncated };
+}
+
+export async function readOfficeDocument(ports: Ports, data: DocumentReadInput, runId: string, signal: AbortSignal): Promise<DocumentReadReply> {
   const { selected, snapshot } = await open(ports, data, runId, 'Document');
   const live = liveFor(ports.scopeForRun(runId), selected, snapshot);
   if (live) {
     const draft = await live({ address: selected, type: 'read' }, signal);
     if (draft) return { ...replyTarget(selected), revision: draft.revision, savedRevision: draft.storedRevision, unsaved: draft.dirty, pending: 0,
-      ...ports.readDocument({ kind: 'Document', html: draft.html }, draft.selection) };
+      ...documentProjection(ports, { kind: 'Document', html: draft.html }, draft.selection, data) };
   }
   const selection = ports.editors.selection(selected, snapshot.revision);
   return { ...replyTarget(selected), revision: snapshot.revision, savedRevision: snapshot.revision, ...suggestionStatus(snapshot.pending),
-    ...ports.readDocument(snapshot, selection) };
+    ...documentProjection(ports, snapshot, selection, data) };
 }
 
 function editorContext(scope: EmbeddedRunScope | undefined): EditorContext {
@@ -303,7 +378,7 @@ export async function exportChatDocument(ports: DocumentPorts, input: ExportInpu
   const { editors } = ports;
   const { snapshot } = await editors.open(selected);
   if (snapshot.pending) throw new ToolInputError({ message: 'The owner must review pending suggestions before exporting.' });
-  const revision = await settledRevision(ports, selected, snapshot, input.revision ?? snapshot.revision, scope, signal, 'exporting');
+  const revision = await settledRevision(ports, selected, snapshot, input.revision ?? snapshot.revision, scope, signal);
   const formats = 'format' in input ? [input.format] : [...new Set(input.formats)];
   const exports = await Promise.all(formats.map((format) =>
     editors.exportFile({ ...selected, revision, format })));
@@ -318,7 +393,7 @@ export async function exportChatDocument(ports: DocumentPorts, input: ExportInpu
 
 /** The stored revision to act on, after saving this run's own unsaved changes in the open editor. */
 async function settledRevision(ports: EditorPorts & Pick<Ports, 'officeSession'>, address: z.output<typeof editorAddress>,
-  snapshot: EditorSnapshot, revision: number, scope: EmbeddedRunScope | undefined, signal: AbortSignal, purpose: 'exporting' | 'undoing') {
+  snapshot: EditorSnapshot, revision: number, scope: EmbeddedRunScope | undefined, signal: AbortSignal) {
   const live = liveFor(scope, address, snapshot);
   if (!live || !scope) return revision;
   const draft = await readLiveDocument(live, address, signal);
@@ -326,7 +401,7 @@ async function settledRevision(ports: EditorPorts & Pick<Ports, 'officeSession'>
   // An open editor counts its own revisions, and reads report that number.
   if (!draft.dirty) return revision === draft.revision ? snapshot.revision : revision;
   if (!scope.saveLiveDocument || !ports.officeSession.ownsDraft(scope, address, draft)) {
-    throw new CommandRefusal('INPUT', `This document has unsaved changes. Ask the owner to save them before ${purpose}.`);
+    throw new CommandRefusal('INPUT', 'This document has unsaved changes. Ask the owner to save them before exporting.');
   }
   if (revision !== snapshot.revision && revision !== draft.revision) throw changedDocument();
   const saved = await scope.saveLiveDocument({ type: 'save', address, storedRevision: draft.storedRevision, revision: draft.revision }, signal);

@@ -1,13 +1,13 @@
 // Runs every discovered test except those the tool-coverage job runs against the built web host.
 import { spawnSync } from 'node:child_process';
 import { relative } from 'node:path';
-import { discoverTests, isNativeTest, needsWebHost, rendererFlags, tsxConfig } from './lib/test-suites.mjs';
+import { discoverTests, isNativeTest, needsWebHost, rendererFlags, testTimeoutFlag, tsxConfig } from './lib/test-suites.mjs';
 
 function run(cwd, paths, flags) {
   if (!paths.length) return;
   console.log('Running', paths.length === 1 ? paths[0] : paths.length + ' test files in ' + cwd);
   const result = spawnSync(process.execPath, [
-    ...flags, '--disable-warning=ExperimentalWarning', '--test', ...paths.map(file => relative(cwd, file)),
+    ...flags, '--disable-warning=ExperimentalWarning', testTimeoutFlag, '--test', ...paths.map(file => relative(cwd, file)),
   ], {
     cwd, stdio: 'inherit',
     env: { ...process.env, TSX_TSCONFIG_PATH: tsxConfig },

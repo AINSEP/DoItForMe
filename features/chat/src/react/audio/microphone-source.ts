@@ -1,35 +1,21 @@
 import type { PushToTalkCapture, VoiceInputSource } from '@jini-ai/voice';
 import type { AudioBridge, AudioProvider } from '@difm/contracts/audio';
-import { reportRendererFailure } from '../failures.js';
-import type { Capture, ReadBrowserAudio } from './voice-ports.js';
+import type { ReadBrowserAudio } from './voice-ports.js';
 
 export type MicrophonePorts = {
   browserProvider: ReadBrowserAudio;
   createServerSource(input: { bridge: AudioBridge; provider: string }): VoiceInputSource;
 };
 
-function browserCapture(capture: (input: { signal: AbortSignal }) => Capture): PushToTalkCapture {
-  const abort = new AbortController();
-  let current: Capture | undefined;
-  let durationTimer: ReturnType<typeof setTimeout> | undefined;
+function browserCapture(capture: PushToTalkCapture): PushToTalkCapture {
+  // The recognition service can fail before the user releases the hold. Jini keeps that failure and raises it on release.
   return {
-    async start({ onDurationLimit } = {}) {
-      current = capture({ signal: abort.signal });
-      // The recognition service can fail before the user releases the hold.
-      void current.result.catch((error: unknown) => reportRendererFailure(error, 'Could not finish browser microphone capture.'));
-      durationTimer = setTimeout(() => onDurationLimit?.(), 60_000);
-    },
+    ...capture,
     async stopAndTranscribe() {
-      clearTimeout(durationTimer);
-      const start = performance.now();
-      current?.stop();
-      const text = await current?.result;
-      if (text != null && !text.trim()) throw new Error('No speech was detected.');
-      return { text: text?.trim() ?? '', elapsedMs: performance.now() - start };
-    },
-    async cancel() {
-      clearTimeout(durationTimer);
-      abort.abort();
+      const transcript = await capture.stopAndTranscribe();
+      // Recognition reports silence as an empty transcript, which the composer would drop without a word.
+      if (!transcript.text.trim()) throw new Error('No speech was detected.');
+      return transcript;
     },
   };
 }
@@ -47,10 +33,10 @@ export function selectMicrophoneSource({ provider, bridge, ports }: {
   if (!provider) return unavailable('Choose a microphone provider in Voice settings.');
   if (!provider.enabled) return unavailable('Enable the selected microphone plugin in Agent Plugins.');
   if (provider.kind === 'browser') {
-    const capture = ports.browserProvider(provider)?.capture;
-    return capture ? {
+    const createCapture = ports.browserProvider(provider)?.createCapture;
+    return createCapture ? {
       async isAvailable() { return { available: true }; },
-      createCapture: () => browserCapture(capture),
+      createCapture: () => browserCapture(createCapture()),
     } : unavailable('The browser microphone provider is unavailable.');
   }
   if (!bridge) return unavailable('The microphone provider is unavailable.');

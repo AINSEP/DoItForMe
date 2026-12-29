@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { askChoiceToolId, cliAccessKeys, type CliAccess } from '@difm/contracts';
+import { taskTurnPlan } from '@difm/tasks/tools';
 import { bindDesktopTurnPolicy, isRestrictedRun, type DesktopRunScope } from './desktop-agent-turn-policy.ts';
 
 test('fresh and resumed desktop turns retain Trash and choice-card guidance', async () => {
@@ -111,11 +112,19 @@ function assertNoCliAccess(options: { permissionMode?: unknown; nativeToolAccess
   assert.deepEqual([options?.permissionMode, options?.nativeToolAccess, options?.nativeCapabilities?.userMcp, options?.credentialEnv?.LOGIN_ONLY, restricted], ['restricted', false, false, undefined, true]);
 }
 
-test('full CLI access reaches a message the person typed, and no scheduled, messaging, phone or unmarked run', async () => {
+// A policy over switches the test can change, and a planner for one run of a given scope.
+function cliAccessPlanner() {
   let saved: CliAccess = {};
-  const policy = bindDesktopTurnPolicy({ routing: collectTurnGuidance(), readPath: () => '/app/bin', taskTurnPlan: () => { throw new Error('Not a task runner turn'); }, cliAccess: () => saved,
+  const policy = bindDesktopTurnPolicy({ routing: collectTurnGuidance(), readPath: () => '/app/bin', taskTurnPlan, cliAccess: () => saved,
     readLoginEnv: async () => ({ LOGIN_ONLY: 'yes', PATH: '/login/bin', Path: '/login/bin' }) });
   const planned = (scope: DesktopRunScope) => policy.plan({ input: { agentId: 'claude', prompt: 'List the files.' }, signals: null, workDir: '/tmp', runId: 'run', scope: policy.snapshotScope({ scope }) });
+  const restricted = (scope: DesktopRunScope) => isRestrictedRun(scope, () => saved);
+  const allOff = () => { saved = Object.fromEntries(cliAccessKeys.map((key) => [key, false])); };
+  return { planned, restricted, allOff };
+}
+
+test('full CLI access reaches a message the person typed, unless every switch is off', async () => {
+  const { planned, restricted, allOff } = cliAccessPlanner();
   const chat: DesktopRunScope = { externalWritesAllowed: false, toolProfile: 'full', libraryChatId: 'chat' };
   const typed: DesktopRunScope = { ...chat, typedByPerson: true };
   // Nothing saved: Jini's local-app default is every switch on.
@@ -126,16 +135,47 @@ test('full CLI access reaches a message the person typed, and no scheduled, mess
   // The shell adds variables but not PATH: the CLI that starts is the one the app found.
   const { LOGIN_ONLY, PATH, Path } = open.runOptions?.credentialEnv ?? {};
   assert.deepEqual([LOGIN_ONLY, PATH, Path], ['yes', '/app/bin', undefined]);
-  assert.equal(isRestrictedRun(typed, () => saved), false);
-  const unattended: DesktopRunScope[] = [chat,
-    { ...chat, scheduled: true },
+  assert.equal(restricted(typed), false);
+  allOff();
+  assert.equal((await planned(typed)).runOptions?.permissionMode, 'restricted');
+  assert.equal(restricted(typed), true);
+});
+
+test('full CLI access reaches unmarked, scheduled, messaging, phone and task runs, unless every switch is off', async () => {
+  const { planned, restricted, allOff } = cliAccessPlanner();
+  const chat: DesktopRunScope = { externalWritesAllowed: false, toolProfile: 'full', libraryChatId: 'chat' };
+  const runs: DesktopRunScope[] = [chat,
+    { ...chat, scheduled: true, browserAccess: 'none' },
     { ...chat, channelMessage: {} as DesktopRunScope['channelMessage'] },
     { ...chat, toolProfile: 'phone', phone: { check: () => {} } as DesktopRunScope['phone'] },
-    // A run no one is watching stays restricted even if the typed mark reached it.
-    { ...typed, scheduled: true },
+    { ...chat, task: {} as DesktopRunScope['task'] },
   ];
-  for (const scope of unattended) assertNoCliAccess((await planned(scope)).runOptions, isRestrictedRun(scope, () => saved));
-  saved = Object.fromEntries(cliAccessKeys.map((key) => [key, false]));
-  assert.equal((await planned(typed)).runOptions?.permissionMode, 'restricted');
-  assert.equal(isRestrictedRun(typed, () => saved), true);
+  // A run no one is watching has the same access as a typed message; only the switches turn it off.
+  for (const scope of runs) {
+    const { runOptions } = await planned(scope);
+    assert.deepEqual([runOptions.permissionMode, runOptions.nativeToolAccess, runOptions.nativeCapabilities?.shell, runOptions.nativeCapabilities?.userMcp,
+      runOptions.credentialEnv?.LOGIN_ONLY, runOptions.disallowedTools?.includes('Read') ?? false, restricted(scope)],
+    ['bypass', true, true, true, 'yes', false, false]);
+  }
+  allOff();
+  for (const scope of runs) assertNoCliAccess((await planned(scope)).runOptions, restricted(scope));
+});
+
+test('helper calls with no tools get no CLI access', async () => {
+  const { planned, restricted } = cliAccessPlanner();
+  const chat: DesktopRunScope = { externalWritesAllowed: false, toolProfile: 'full', libraryChatId: 'chat' };
+  const helpers: DesktopRunScope[] = [{ ...chat, skillLearning: true }, { ...chat, ocrVision: true }, { ...chat, scheduled: true, toolProfile: 'none' }];
+  for (const scope of helpers) assertNoCliAccess((await planned(scope)).runOptions, restricted(scope));
+});
+
+test('an eval run gets no CLI access, with nothing saved or with every switch on', async () => {
+  for (const saved of [undefined, Object.fromEntries(cliAccessKeys.map((key) => [key, true])) as CliAccess]) {
+    const policy = bindDesktopTurnPolicy({ routing: collectTurnGuidance(), readPath: () => '/app/bin', taskTurnPlan: () => { throw new Error('Not a task runner turn'); },
+      cliAccess: () => saved, evalBrowser: {} });
+    for (const agentId of ['claude', 'codex']) {
+      const scope = policy.snapshotScope({ scope: { externalWritesAllowed: false, toolProfile: 'full', libraryChatId: 'chat', typedByPerson: true } });
+      const { runOptions } = await policy.plan({ input: { agentId, prompt: 'List the files.' }, signals: null, workDir: '/tmp', runId: 'run', scope });
+      assert.deepEqual([runOptions.permissionMode, runOptions.nativeToolAccess, runOptions.nativeCapabilities?.userMcp], ['restricted', false, false]);
+    }
+  }
 });

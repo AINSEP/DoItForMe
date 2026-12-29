@@ -210,11 +210,9 @@ function previewPage(ui: DocumentsUi, workspace: Workspace, t: Translate): PdfVi
   return {
     revision: draft?.revision,
     signingFocus: fields.find(({ id }) => id === active),
-    signingTools: draft && <>
-      <IconButton icon="quill-pen-line" className="difm-button difm-sign-trigger" label={t(signOpen ? 'Hide signing tools' : 'Show signing tools')}
-        aria-expanded={signOpen} onClick={() => view.change({ panel: 'sign', panelOpen: !signOpen })}>{t('Sign')}</IconButton>
-      {placement.placement && <p className="difm-sign-place-help" role="status">{t('Click the page to place the field.')}</p>}
-    </>,
+    signingTools: draft && <IconButton icon="quill-pen-line" className="difm-button difm-sign-trigger" label={t(signOpen ? 'Hide signing tools' : 'Show signing tools')}
+        aria-expanded={signOpen} onClick={() => view.change({ panel: 'sign', panelOpen: !signOpen })}>{t('Sign')}</IconButton>,
+    signingNotice: draft && placement.placement && <p className="difm-sign-place-help" role="status">{t('Click the page to place the field.')}</p>,
     overlay: (number) => draft && !draft.signedCopy && <PdfSigningPage ui={ui} page={number} target={{ id: workspace.id, revision: draft.revision }}
       fields={fields.filter(({ page }) => page === number)} appearances={draft.appearances}
       suggestions={review.review?.items.filter(({ page }, i) => page === number && review.review!.selected.has(i)) ?? []}
