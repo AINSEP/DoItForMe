@@ -30,6 +30,7 @@ export function databaseSearch(filePath: string) {
   return [
     command({
       id: 'sqlite_list_readable', risk: 'read', input: z.strictObject({}), output: jsonOutput, example: {},
+      usageNotes: 'Call with an empty object to list the SQL projection before composing a SELECT.',
       description: list.descriptor.description + '\n' + discovery
         + '\nKeywords: SQLite readable schema, task metadata columns. Example requests: "List the task tables and columns available for SQLite queries".',
       apply: (input, caller) => {
@@ -40,6 +41,7 @@ export function databaseSearch(filePath: string) {
     command({
       id: 'sqlite_read_query', risk: 'read', input: z.strictObject({ sql: z.string() }), output: jsonOutput,
       example: { sql: 'SELECT status, count(*) AS total FROM tasks GROUP BY status' },
+      usageNotes: 'Use only the listed columns. Narrow the SELECT with WHERE and LIMIT, and report truncation.',
       description: query.descriptor.description + '\n' + discovery
         + '\nKeywords: SQLite SELECT, group task counts by status, query dependency links. Example requests: "Run a SQLite SELECT to count tasks by status".',
       apply: (input, caller) => {
