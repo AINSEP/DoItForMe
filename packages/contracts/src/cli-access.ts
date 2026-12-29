@@ -18,6 +18,6 @@ export const cliAccessRows: readonly { key: CliAccessKey; label: string; descrip
 ];
 
 /** What a person must know about what is on. */
-export const cliAccessNote = 'Applies to Claude Code and Codex, and only to messages you type here. With any switch on, the CLI can read files on this computer. Commands and file changes run without an approval card. Deleting files, and sending, posting or spending through your personal MCP servers, still ask first.';
+export const cliAccessNote = 'Applies to every Claude Code and Codex run, including scheduled, messaging, phone and task runs. With any switch on, the CLI can read files on this computer. Commands and file changes run without an approval card. Deleting files, and sending, posting or spending through your personal MCP servers, still ask first.';
 
 export const hasCliAccess = (access: CliAccess | undefined): access is CliAccess => cliAccessKeys.some((key) => access?.[key] === true);

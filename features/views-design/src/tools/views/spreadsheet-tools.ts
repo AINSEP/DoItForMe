@@ -124,15 +124,10 @@ function jiniCommand(jini: Jini, id: string) {
     delete inputSchema.properties.borders;
     delete inputSchema.properties.clearFormatting;
     delete inputSchema.properties.copyFrom;
-    delete inputSchema.properties.freeze;
-    description = description.replace('border, ', '').replace('hide or freeze', 'or hide')
+    description = description.replace('border, ', '')
       .replace(', adding or removing cell borders', '')
       .replace(/, borders \(sides: [^)]+\)/u, '')
-      .replace(/, clearFormatting \([^)]+\), copyFrom \([^)]+\)/u, '')
-      .replace(', or freezing panes', '')
-      .replace(', freeze (rows and columns to keep in view, 0 and 0 to unfreeze)', '')
-      .replace(', freeze panes', '')
-      .replace('"Freeze the header row"', '"Make the header bold"');
+      .replace(/, clearFormatting \([^)]+\), copyFrom \([^)]+\)/u, '');
   }
   return command({ id, description, input: anyInput, example, output: jsonOutput,
     inputSchema: { ...inputSchema, examples: [example] },
@@ -252,8 +247,7 @@ function deletionCommand(ports: Ports, jini: Jini, id: keyof typeof deletions) {
 }
 
 /** Jini names these when it registers them, so the parity gate cannot read them from this source. */
-export const jiniSheetCommandIds = ['sheet.read_range', 'sheet.set_range', 'sheet.add_sheet', 'sheet.add_chart', 'sheet.format',
-  'sheet.manage_sheet', 'sheet.delete_rows', 'sheet.delete_columns', 'sheet.delete_sheet', 'sheet.recalc', 'sheet.undo'];
+export { jiniSheetCommandIds } from './spreadsheet-command-ids.ts';
 
 /** The assistant's sheet commands, registered by Jini. Appending stays the app's own command, which can preview. */
 export function sheetTools(ports: Ports): Command<ChatRunCaller>[] {

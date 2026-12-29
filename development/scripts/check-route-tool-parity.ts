@@ -10,7 +10,7 @@ import { dialogKeys, dialogSources } from './dialog-inventory.ts';
 import { analyzeContracts, walk } from './parity-inventory.ts';
 import { guidePageProblems } from './guide-pages.ts';
 import { legacyAliases } from '../../apps/desktop/src/main/commands/aliases.ts';
-import { jiniSheetCommandIds } from '../../features/views-design/src/tools/views/spreadsheet-tools.ts';
+import { jiniSheetCommandIds } from '../../features/views-design/src/tools/views/spreadsheet-command-ids.ts';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const app = 'apps/desktop/src/';

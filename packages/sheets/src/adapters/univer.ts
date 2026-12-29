@@ -1,10 +1,10 @@
 import { SetSelectionsOperation, type ISetSelectionsOperationParams } from '@univerjs/sheets';
 import type { FWorkbook } from '@univerjs/sheets/facade';
-import { UniverSheetsCorePreset } from '@univerjs/preset-sheets-core';
+import { DISABLE_AUTO_FOCUS_KEY, UniverSheetsCorePreset } from '@univerjs/preset-sheets-core';
 import enUS from '@univerjs/preset-sheets-core/locales/en-US';
 import esES from '@univerjs/preset-sheets-core/locales/es-ES';
 import { stringify } from 'csv-stringify/browser/esm/sync';
-import { CommandType, createUniver, LocaleType, mergeLocales, type IRange, type IWorksheetData } from '@univerjs/presets';
+import { CommandType, createUniver, DOCS_NORMAL_EDITOR_UNIT_ID_KEY, IContextService, LocaleType, mergeLocales, type IRange, type IWorksheetData } from '@univerjs/presets';
 import { idFor, readGridCell, restoreWorkbook } from './workbook.js';
 import { sheetLimits } from '../limits.js';
 import { escapeFormulaText } from './csv-safe.js';
@@ -107,6 +107,21 @@ function bindSelectionChanges(univerAPI: ReturnType<typeof createUniver>['univer
   return { dispose: () => { moves?.dispose(); commands.dispose(); } };
 }
 
+// Univer's auto-focus switch also gates typing: while it is off, a click followed by typing is dropped. It stays off
+// until the user is in the grid, so mounting does not take focus. @jini-ai/office does this but does not export it.
+function typeWhereClicked(container: HTMLElement, univer: ReturnType<typeof createUniver>['univer']) {
+  const context = univer.__getInjector().get(IContextService);
+  const entered = ({ target }: FocusEvent) => {
+    if ((target as HTMLElement).id.endsWith(DOCS_NORMAL_EDITOR_UNIT_ID_KEY)) context.setContextValue(DISABLE_AUTO_FOCUS_KEY, false);
+  };
+  const left = ({ relatedTarget }: FocusEvent) => {
+    if (relatedTarget && !container.contains(relatedTarget as Node)) context.setContextValue(DISABLE_AUTO_FOCUS_KEY, true);
+  };
+  container.addEventListener('focusin', entered);
+  container.addEventListener('focusout', left);
+  return { dispose: () => { container.removeEventListener('focusin', entered); container.removeEventListener('focusout', left); } };
+}
+
 function gridLocale(locale: string) {
   return locale.split('-')[0] === 'es' ? LocaleType.ES_ES : LocaleType.EN_US;
 }
@@ -137,6 +152,7 @@ export function mountSheetGrid({ container, name, document, onChange, onEditing,
       return { sheet: active.getSheetName(), range: active.getSelection()?.getActiveRange()?.getA1Notation() };
     };
     const selected = bindSelectionChanges(univerAPI, workbook, onSelection);
+    const typing = typeWhereClicked(container, univer);
     return {
       selection,
       setLocale: (next: string) => univer.setLocale(gridLocale(next)),
@@ -157,7 +173,7 @@ export function mountSheetGrid({ container, name, document, onChange, onEditing,
         });
       },
       dispose: (_input: Record<string, never>) => {
-        selected?.dispose(); changes?.dispose(); started?.dispose(); ended?.dispose(); univer.dispose();
+        typing.dispose(); selected?.dispose(); changes?.dispose(); started?.dispose(); ended?.dispose(); univer.dispose();
       },
     };
   } catch (error) {

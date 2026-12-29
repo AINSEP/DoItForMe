@@ -1,7 +1,8 @@
 import type { FilesUi } from './ui.js';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useCallback, useLayoutEffect, useRef, useState, type DragEvent, type ReactNode, type RefObject } from 'react';
-import { RemixIcon as Glyph } from '@jini-ai/ui';
+import { FolderTile, RemixIcon as Glyph } from '@jini-ai/ui';
+import '@jini-ai/ui/styles/file-tiles.css';
 import { useThumbnail } from '../MediaPreview.js';
 import type { LibraryBridge } from '../library-state.js';
 import { kindIcon, rowKind, type Row } from './files-model.js';
@@ -70,7 +71,12 @@ export function BrowserTile({ ui, library, row, location, reveal, open, manage, 
   library?: LibraryBridge; row: Row; location?: string; reveal?: string; open: (row: Row) => void; manage: (row: Row) => void;
   request?: (request: CardRequest) => void; drop: (event: DragEvent, id: string) => void; rename?: ReactNode;
 } & { ui: FilesUi }) {
-  return <div className="difm-folders-tile" data-revealed={row.id.endsWith('/' + reveal) || undefined} {...rowDragProps({ row, rename, drop })}>
+  const place = { 'data-revealed': row.id.endsWith('/' + reveal) || undefined, ...rowDragProps({ row, rename, drop }) };
+  if (row.type === 'folder') return <div className="difm-folders-tile" data-folder {...place}>
+    <FolderTile name={row.name} description={location} onOpen={() => open(row)} />
+    <RowActions ui={ui} row={row} manage={manage} request={request} />
+  </div>;
+  return <div className="difm-folders-tile" {...place}>
     {/* The picture opens the file for a pointer; the name below is the keyboard's and screen reader's way in. */}
     <button type="button" className="difm-folders-tile-art" tabIndex={-1} aria-hidden="true" onClick={() => open(row)}><TileArt row={row} library={library} /></button>
     {rename ?? <button type="button" className="difm-folders-tile-name" data-virtual-focus onClick={() => open(row)} title={location ? `${row.name} · ${location}` : row.name}>

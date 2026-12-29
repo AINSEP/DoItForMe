@@ -208,8 +208,8 @@ test('Sheet styling, sizing, hiding and tab changes reach the saved workbook',
     assert.equal(scalar.anyOf.find((value) => value.type === 'string').maxLength, 32_767);
     assert.equal(formula.properties.formula.maxLength, 8_192);
     const { inputSchema: formatSchema, description } = await turn.call('describe_tool', { id: 'sheet.format' });
-    assert.equal(Object.hasOwn(formatSchema.properties, 'freeze'), false);
-    assert.doesNotMatch(description, /freez/iu);
+    assert.equal(Object.hasOwn(formatSchema.properties, 'freeze'), true);
+    assert.match(description, /freez/iu);
     const { id } = await invoke('sheet.create', { title: 'Layout checks' });
     const edit = (tool, data) => invoke(tool, { officeId: id, revision: editor(id).revision, ...data });
     const grid = () => JSON.parse(editor(id).content.workbook.grid);
@@ -219,11 +219,13 @@ test('Sheet styling, sizing, hiding and tab changes reach the saved workbook',
       strikethrough: true, fontFamily: 'Georgia', align: 'right', verticalAlign: 'middle', wrap: true } });
     await edit('sheet.format', { range: 'B1:C1', hideColumns: true });
     await edit('sheet.format', { range: 'A3:A4', hideRows: true });
+    await edit('sheet.format', { range: 'A1', freeze: { rows: 1, columns: 0 } });
     const revision = editor(id).revision;
-    await assert.rejects(edit('sheet.format', { range: 'A1', freeze: { rows: 1, columns: 0 } }));
+    await assert.rejects(edit('sheet.format', { range: 'A1', freeze: { rows: -1, columns: 0 } }));
     assert.equal(editor(id).revision, revision);
     const saved = grid();
     const tab = saved.sheets[saved.sheetOrder[0]];
+    assert.deepEqual([tab.freeze.ySplit, tab.freeze.xSplit], [1, 0]);
     const style = saved.styles[tab.cellData[0][0].s];
     assert.deepEqual([style.cl.rgb, style.bg.rgb, style.ul.s, style.st.s, style.ff, style.ht, style.vt, style.tb],
       ['#ff0000', '#00ff00', 1, 1, 'Georgia', 3, 2, 3]);
@@ -415,7 +417,7 @@ test('PDFs resolves a shared Library reference, opens its viewer, searches the s
       assert.equal(libraryRow(source).name, 'Ring fitting signed review.pdf');
       assert.deepEqual(libraryRow(decoy), intact);
     });
-    const toolbar = fixture.page.getByRole('group', { name: 'PDF viewer tools' });
+    const toolbar = fixture.page.getByRole('toolbar', { name: 'PDF viewer tools' });
     await toolbar.getByText('2 / 2', { exact: true }).waitFor();
     await toolbar.getByText('150%', { exact: true }).waitFor();
   });

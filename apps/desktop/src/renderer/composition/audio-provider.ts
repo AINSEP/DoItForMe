@@ -1,8 +1,8 @@
+import type { PushToTalkCapture } from '@jini-ai/voice';
 import type { AudioProvider, AudioVoice } from '../../contracts/audio.ts';
 
-export type Capture = { result: Promise<string | null>; stop: () => void };
 type BrowserAudioProvider = {
-  capture?: (input: { signal: AbortSignal }) => Capture;
+  createCapture?: () => PushToTalkCapture;
   prepare?: () => Promise<void>;
   voices?: () => AudioVoice[];
   onVoicesChanged?: (listener: () => void) => () => void;

@@ -6,7 +6,7 @@ import { root } from './changed-files.mjs';
 import { typecheck } from './tsrs.mjs';
 
 const concurrency = Math.min(3, availableParallelism());
-// Not projects, and tsc rejects them too: the shared bases other configs extend, and the config that only
+// Not projects, so a compiler rejects them on their own: the shared bases other configs extend, and the config that only
 // gives the test runner its paths.
 const notProjects = new Set(['tsconfig.base.json', 'apps/desktop/tsconfig.base.json', 'development/coverage/tsconfig.json']);
 

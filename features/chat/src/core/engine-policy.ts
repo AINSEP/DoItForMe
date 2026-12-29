@@ -40,7 +40,7 @@ function scopedRunOptions(agent: EngineChoice, isolated: boolean) {
 /** The CLIs that enforce each switch on its own, so a row left off stays off. */
 const cliAccessEngines = new Set(['claude', 'codex']);
 
-/** The CLI's own tools for a turn the person typed, as far as their Full CLI access switches say. */
+/** The CLI's own tools for an agent run, as far as their Full CLI access switches say. */
 function grantedRunOptions(access: CliAccess, chromeIntegration: boolean) {
   const on = (key: keyof CliAccess) => access[key] === true;
   return { permissionMode: 'bypass' as const, nativeToolAccess: true, cliParity: true, nativeCapabilities: {
@@ -70,7 +70,7 @@ function claudeToolRules({ approvedTools, fixtureBrowser, isolated, browserDenie
 
 export function chatEngineOptions({ agentId, model, approvedTools, evalBrowser, fixtureBrowser, browserControl, cliAccess }: {
   agentId: string; model?: string; approvedTools: string[]; evalBrowser: EvalBrowser | undefined; fixtureBrowser: boolean; browserControl: BrowserControl;
-  /** Pass only for a turn the person typed. Every other run leaves it out and stays restricted. */
+  /** The run's Full CLI access switches. A run that leaves them out stays restricted. */
   cliAccess?: CliAccess;
 }) {
   const isolated = Boolean(evalBrowser);

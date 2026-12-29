@@ -21,7 +21,7 @@ function deleteCard(proposal: DeleteApprovalProposal, signal: AbortSignal): Appr
 }
 
 /** Jini's approval ports for command-line turns, answered on the app's own cards, and which runs may
- *  have them: not one without Full CLI access (scheduled, phone, messaging), where nobody can answer. */
+ *  have them: not one without Full CLI access. A card the host cannot show anywhere is a no. */
 export function createCliApprovals({ ask, restricted }: { ask: ActiveChatApproval; restricted: (runId: string) => boolean }) {
   // No card to show means no, also for a run whose switches were turned off after it started.
   const show = async (runId: string, proposal: ApprovalProposal) => !restricted(runId) && (await ask(proposal, runId) ?? false);
