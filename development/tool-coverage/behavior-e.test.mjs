@@ -672,7 +672,7 @@ test('Plugin control settings report no connection, and disconnecting one that i
     const id = 'home-assistant';
     assert.equal(await read('plugin.controlSettings.get', { type: 'get', id }), null);
     const request = { type: 'disconnect', id, connectionId: '00000000-0000-4000-8000-000000000001' };
-    await assert.rejects(act('plugin.controlSettings.disconnect', request));
+    await assert.rejects(act('plugin.controlSettings.disconnect', request), /DIFM_HUMAN_REQUIRED/u);
     assert.equal(await read('plugin.controlSettings.get', { type: 'get', id }), null);
   }));
 

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import test, { type TestContext } from 'node:test';
-import { CommandRegistry } from '@difm/commands';
+import { CommandApprovalError, CommandRegistry } from '@difm/commands';
 import { bindScopedControls, createExternalMcp, createExternalMcpStore } from '@difm/extensions/adapters';
 import { bindPackageCommands, registerPluginInvocationCommands } from '@difm/extensions/tools';
 import type { RemoteToolDescriptor } from '@jini-ai/mcp/federation';
@@ -194,7 +194,8 @@ test('disconnecting a plugin asks the assistant for a card, and asks nothing whe
     const context = new AbortController().signal;
     await assert.rejects(registry.invoke('plugin.controlSettings.disconnect',
       { type: 'disconnect', id: 'home-assistant', connectionId: '00000000-0000-4000-8000-000000000001' },
-      { actor: 'agent', origin: 'ai-run', scope: 'chat', turn: 'turn', signal: context } as never));
+      { actor: 'agent', origin: 'ai-run', scope: 'chat', turn: 'turn', signal: context } as never),
+    connected ? CommandApprovalError : { code: 'HUMAN_REQUIRED' });
     assert.deepEqual([cards.length, removed], [connected ? 1 : 0, []]);
   }
 });

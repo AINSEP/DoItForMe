@@ -134,7 +134,7 @@ function registerControlDisconnect({ registry, packages, changed }: Ports, scope
     approvalBinding: revisionBinding('1', 'plugin.controlSettings.disconnect', disconnect, ({ connectionId }) => connectionId),
     // Nothing to disconnect means no card.
     approval: async ({ id }) => {
-      if (!await scoped.settings({ type: 'get', id })) throw new CommandRefusal('INPUT', 'This plugin is not connected.');
+      if (!await scoped.settings({ type: 'get', id })) throw new CommandRefusal('HUMAN_REQUIRED', 'This plugin is not connected.');
       return namedReview(disconnectCopy, { kind: 'Plugin', id, name: packages.get({ id }).name });
     },
     apply: async (request) => { await scoped.settings(request); changed(); } }));
