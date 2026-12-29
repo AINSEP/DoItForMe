@@ -15,7 +15,8 @@ import { registerSkillLearningIpc } from '../../plugins/skill-learning-ipc.ts';
 import { createPluginPackages, createDesktopAutoPlugins } from '../bridges/extensions-adapters.ts';
 import { registerSkillImports } from '../../skills/commands.ts';
 import { registerPluginIpc } from '../../plugins/ipc.ts';
-import { bindPluginAudit, bindPostWrite, registerPluginInspection, showPostWriteWarning } from '../../plugins/post-write.ts';
+import { bindPluginAudit } from '@difm/extensions/adapters';
+import { bindPostWrite, registerPluginInspection, showPostWriteWarning } from '../../plugins/post-write.ts';
 import { createAppValues } from '../../app-values.ts';
 import { openDesktopDatabase } from '../../desktop-database.ts';
 import type { ServicePorts } from '../ports.ts';
@@ -91,7 +92,7 @@ export function pluginCommands({ packages, skills, autoPlugins, scopeOf }: {
 
 /** Paid plugin actions (image and video generation) and plugin inspections become typed registry commands. */
 export function mountPluginRuntime({ registry, ports, library, scopeOf, place, canWrite }: {
-  registry: Parameters<typeof registerPluginInspection>[0]['registry']; ports: Omit<Parameters<typeof registerPluginInvocationCommands>[0], 'registry' | 'place' | 'canWrite'>;
+  registry: Parameters<typeof registerPluginInspection>[0]['registry'] & Parameters<typeof registerPluginInvocationCommands>[0]['registry']; ports: Omit<Parameters<typeof registerPluginInvocationCommands>[0], 'registry' | 'place' | 'canWrite'>;
   library: Parameters<typeof registerPluginActions>[0]['library']; scopeOf: Parameters<typeof registerPluginActions>[0]['scopeOf'];
   place: Parameters<typeof registerPluginInvocationCommands>[0]['place']; canWrite: (runId: string) => boolean;
 }) {

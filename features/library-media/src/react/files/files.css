@@ -156,7 +156,14 @@
 .difm-folder-label-editor-list .difm-icon-button { flex: none; }
 .difm-folders-confirm p { margin: 0 0 var(--space-2); }
 .difm-folders-confirm > div { display: flex; gap: var(--space-2); flex-wrap: wrap; }
-.difm-folders-workspace :is(button, input, select, [tabindex]):focus-visible {
+/* The scroll region is a keyboard stop for scrolling. Mark its leading edge without ringing the viewport. */
+.difm-folders-scroll { margin-block-start: var(--focus-ring-width); }
+.difm-folders-scroll:focus-visible {
+  margin-block-start: 0;
+  border-block-start: var(--focus-ring-width) solid var(--focus-ring);
+  outline: none;
+}
+.difm-folders-workspace :is(button, input, select, [tabindex]):not(:where(.difm-folders-scroll, dialog, [role="dialog"], [role="alertdialog"])):focus-visible {
   outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: 1px;
 }
 @container difm-folders-main (max-width: 40rem) {
@@ -186,7 +193,9 @@
   position: relative; display: flex; flex-direction: column; gap: var(--space-1); height: 100%; box-sizing: border-box; padding: var(--space-1);
   border-radius: var(--r-sm); color: var(--fg); font-size: var(--text-sm);
 }
-.difm-folders-tile:is(:hover, :focus-within) { background: var(--hover-bg); }
+.difm-folders-tile:not([data-folder]):is(:hover, :focus-within) { background: var(--hover-bg); }
+/* A folder is Jini's tile; it only fills the grid cell. */
+.difm-folders-tile > .jini-file-tile { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); }
 .difm-folders-tile[data-revealed='true'] { background: var(--selected-bg); }
 .difm-folders-tile-art { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); flex: 1; min-height: 0; width: 100%; padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; }
 .difm-folders-tile-picture {

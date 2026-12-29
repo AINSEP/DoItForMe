@@ -77,13 +77,6 @@
     },
     {
       "rule": "structure/app-main-prepare",
-      "file": "apps/desktop/src/main/computer-use/wiring.ts",
-      "key": "prepare",
-      "related": [],
-      "value": 2
-    },
-    {
-      "rule": "structure/app-main-prepare",
       "file": "apps/desktop/src/main/desktop-database.ts",
       "key": "prepare",
       "related": [],
@@ -95,13 +88,6 @@
       "key": "prepare",
       "related": [],
       "value": 5
-    },
-    {
-      "rule": "structure/app-main-prepare",
-      "file": "apps/desktop/src/main/plugins/post-write.ts",
-      "key": "prepare",
-      "related": [],
-      "value": 1
     },
     {
       "rule": "structure/app-main-prepare",

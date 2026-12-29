@@ -24,7 +24,7 @@ test('page.create reports bad built-in bindings before persisting the draft', as
   });
   const create = async (input: unknown) => tool.prepare(input, caller).apply();
   await assert.rejects(create(draft('missing.list', {}, [])), /bindings\.0\.source\.command/u);
-  await assert.rejects(create(draft('tasks.list', { status: 'waiting' }, [])), /list\.rows.*status/su);
+  await assert.rejects(create(draft('tasks.list', { status: 'waiting' }, [])), /list\.rows.*waiting-on-you.*open.*status/su);
   await assert.rejects(create(draft('tasks.list', { format: 'table' }, ['entries'])), /list\.rows.*binding path/su);
   await assert.rejects(create(draft('tasks.list', {}, [])), /list\.rows.*compatible with this slot/su);
   assert.equal(saved.length, 0);

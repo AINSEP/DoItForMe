@@ -31,7 +31,7 @@ function scheduleCreate() {
 test('an untimed prompt job asks when it should run once and saves nothing', async () => {
   const { create, saved } = scheduleCreate();
   for (const timing of [undefined, { kind: 'once' }]) {
-    await assert.rejects(create({ ...prompt, timing }), /input\.timing\.at needs an epoch timestamp in milliseconds\. What local date and time should this prompt run once\?/u);
+    await assert.rejects(create({ ...prompt, timing }), /input\.timing\.at needs epoch milliseconds or an ISO datetime with offset\. What local date and time should this prompt run once\?/u);
   }
   assert.deepEqual(saved, []);
 });
@@ -49,3 +49,12 @@ test('the daily timing for an explicit every morning request stays recurring', a
   await create({ ...prompt, timing });
   assert.deepEqual(saved, [{ ...prompt, timing, timezone: caller.timeZone }]);
 });
+
+for (const kind of [undefined, 'once'] as const) {
+  test(`a one-time prompt accepts an offset datetime with timing.kind ${kind ?? 'omitted'}`, async () => {
+    const { create, saved } = scheduleCreate();
+    const at = '2030-05-12T09:00:00-07:00';
+    await create({ ...prompt, timing: { kind, at } });
+    assert.deepEqual(saved, [{ ...prompt, timing: { kind: 'once', at: Date.parse(at) }, timezone: caller.timeZone }]);
+  });
+}

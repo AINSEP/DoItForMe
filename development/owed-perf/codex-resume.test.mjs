@@ -8,6 +8,7 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
+import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 
@@ -26,7 +27,19 @@ async function clean(dir) {
   for (const entry of await readdir(dir, { withFileTypes: true })) if (entry.isDirectory()) await clean(join(dir, entry.name));
 }
 
-async function startFixture(root) {
+// The switches the person can turn off in Settings. Saved off, a run needs no delete card, so it may use `codex exec`.
+const cliSwitches = ['shell', 'fileWrite', 'userMcp', 'subagents', 'userSettings', 'web', 'workflows', 'loginEnvironment'];
+
+function saveCliAccessOff(profile) {
+  const db = new DatabaseSync(join(profile, 'app.db'));
+  try {
+    db.exec('PRAGMA busy_timeout = 5000');
+    db.prepare('INSERT OR REPLACE INTO app_settings (key, value) VALUES (?, ?)')
+      .run('cliAccess', JSON.stringify(Object.fromEntries(cliSwitches.map((key) => [key, false]))));
+  } finally { db.close(); }
+}
+
+async function startFixture(root, { appServer }) {
   const port = await freePort();
   const url = `http://localhost:${port}`;
   const record = join(root, 'launches.jsonl');
@@ -35,7 +48,7 @@ async function startFixture(root) {
   const profile = join(root, 'data');
   await Promise.all([bin, home, profile].map((dir) => mkdir(dir)));
   const fake = await readFile(join(import.meta.dirname, 'fake-codex.cjs'), 'utf8');
-  await writeFile(join(bin, 'codex'), `#!${process.execPath}\nconst record = ${JSON.stringify(record)};\n${fake}`, { mode: 0o700 });
+  await writeFile(join(bin, 'codex'), `#!${process.execPath}\nconst record = ${JSON.stringify(record)};\nconst appServer = ${appServer};\n${fake}`, { mode: 0o700 });
   const token = randomUUID();
   const child = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'dist/web/web-host/index.js'], { cwd: app,
     env: { HOME: home, PATH: `${bin}:${dirname(process.execPath)}:/usr/bin:/bin`, TMPDIR: root, LANG: 'C.UTF-8',
@@ -62,7 +75,7 @@ async function startFixture(root) {
     await stop();
     assert.fail('Fixture host failed to start: ' + stderr);
   }
-  return { stop, url, token, record, errors: () => stderr };
+  return { stop, url, token, record, profile, errors: () => stderr };
 }
 
 async function turn({ url, token, errors, record }, threadId, number) {
@@ -82,11 +95,12 @@ async function turn({ url, token, errors, record }, threadId, number) {
   return { start, completed: Date.now() };
 }
 
-test('three Codex chat messages launch three CLI processes but create only one session', { skip: process.platform === 'win32' }, async () => {
+async function threeTurns({ appServer, cliAccessOff }) {
   const root = await mkdtemp(join(tmpdir(), 'difm-owed-codex-'));
   let host;
   try {
-    host = await startFixture(root);
+    host = await startFixture(root, { appServer });
+    if (cliAccessOff) saveCliAccessOff(host.profile);
     const threadId = randomUUID();
     const timings = [];
     for (let i = 1; i <= 3; i++) timings.push(await turn(host, threadId, i));
@@ -96,12 +110,28 @@ test('three Codex chat messages launch three CLI processes but create only one s
     console.info('Codex fixture probe processes:', calls.length - launches.length);
     console.info('Fake Codex overhead (request→child JS / request→terminal, ms):',
       timings.map(({ start, completed }, i) => [launches[i]?.at - start, completed - start]));
-    assert.equal(launches.length, 3);
-    assert.equal(new Set(launches.map(({ pid }) => pid)).size, 3);
-    assert.deepEqual(launches.map(({ mode }) => mode), ['create', 'resume', 'resume']);
-    assert.deepEqual(launches.map(({ thread }) => thread), [launches[0].thread, launches[0].thread, launches[0].thread]);
+    return launches;
   } finally {
     try { await host?.stop(); }
     finally { await clean(root); await rm(root, { recursive: true, force: true }); }
   }
+}
+
+const skip = process.platform === 'win32';
+
+test('three Codex chat messages launch three CLI processes but create only one session', { skip }, async () => {
+  // A Codex with no `app-server`: Jini runs one `codex exec` a message, which holds no delete card.
+  const launches = await threeTurns({ appServer: false, cliAccessOff: true });
+  assert.equal(launches.length, 3);
+  assert.equal(new Set(launches.map(({ pid }) => pid)).size, 3);
+  assert.deepEqual(launches.map(({ mode }) => mode), ['create', 'resume', 'resume']);
+  assert.deepEqual(launches.map(({ thread }) => thread), [launches[0].thread, launches[0].thread, launches[0].thread]);
+});
+
+test('with Full CLI access three Codex chat messages keep one session in a live process', { skip }, async () => {
+  // Nothing is saved, so the switches are on. The second message resumes in a new process, which the third reuses.
+  const launches = await threeTurns({ appServer: true, cliAccessOff: false });
+  assert.deepEqual(launches.map(({ mode }) => mode), ['create', 'resume']);
+  assert.equal(new Set(launches.map(({ pid }) => pid)).size, 2);
+  assert.equal(launches[1].thread, launches[0].thread);
 });

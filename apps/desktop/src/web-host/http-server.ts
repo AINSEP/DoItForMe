@@ -129,6 +129,10 @@ function upgrade({ req, socket, head, access, clients }: Pick<Ports, 'access' | 
 function reqPath(url: string | undefined) { return url?.split('?')[0]; }
 function isDocument(route: string | undefined) { return route === '/' || route === '/index.html'; }
 
+function isDocumentNavigation(req: IncomingMessage) {
+  return req.method === 'GET' && req.headers['sec-fetch-mode'] === 'navigate' && req.headers['sec-fetch-dest'] === 'document';
+}
+
 function isObservabilityRoute(url: string | undefined) {
   const path = reqPath(url);
   return path === observabilityPath || path?.startsWith(observabilityPath + '/');
@@ -144,13 +148,18 @@ function requestOperation(url: string | undefined) {
   return isDocument(reqPath(url)) ? 'http.renderer.document' : 'http.renderer.asset';
 }
 
-function sendFailure({ res, error, operation }: { res: ServerResponse; error: unknown; operation: string }) {
+function sendFailure({ req, res, error, operation }: Request & { error: unknown; operation: string }) {
   if (res.headersSent || res.destroyed) { res.destroy(); return; }
   const failure = priorFailure(error);
   if (!failure) { res.destroy(); return; }
   const { message, code, requestId } = failure.error;
-  const payload = { error: message, code, ...(requestId ? { errorId: requestId } : {}) };
   res.statusCode = failure.status;
+  if (code === 'DIFM_UNTRUSTED' && operation === 'http.renderer.document' && isDocumentNavigation(req)) {
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.end('Do It For Me could not open this page.\n\nReopen the local Do It For Me window or tab using the app launcher.');
+    return;
+  }
+  const payload = { error: message, code, ...(requestId ? { errorId: requestId } : {}) };
   if (operation === 'http.bridge.rpc') {
     res.setHeader('Content-Type', webBridge.binaryType);
     res.end(encode(payload));
@@ -166,10 +175,10 @@ export function createHttpServer(ports: Ports, { makeServer = createServer } = {
   const server = makeServer({ requestTimeout: 180_000 }, (req, res) => {
     const operation = requestOperation(req.url);
     const work = () => dispatch(operation, () => serve({ req, res, ...ports, observability }))
-      .catch((error: unknown) => sendFailure({ res, error, operation }));
+      .catch((error: unknown) => sendFailure({ req, res, error, operation }));
     const tracked = localObservability && !isObservabilityRoute(req.url) && trackNodeRequest({
       incoming: req, out: res, observability: localObservability.recorder.observability,
-    }, { fallbackRoute: () => operation });
+    }, { fallbackRoute: () => '/' + operation });
     void (tracked ? tracked.run(work) : work());
   });
   server.on('upgrade', (req, socket, head) => {

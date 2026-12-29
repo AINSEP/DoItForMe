@@ -1,8 +1,9 @@
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
+import { evaluateFloor, loadLcov } from '@jini-ai/devops/checks/coverage';
 import { Report } from 'c8';
-import { discoverTests, isNativeTest, regressions, rendererFlags, tsxConfig } from '../scripts/lib/test-suites.mjs';
+import { discoverTests, isNativeTest, regressions, rendererFlags, testTimeoutFlag, tsxConfig } from '../scripts/lib/test-suites.mjs';
 
 const tests = discoverTests();
 const desktop = 'apps/desktop';
@@ -16,7 +17,7 @@ function measure(cwd, paths, flags) {
   if (!paths.length) return;
   console.log('Measuring', paths.length === 1 ? paths[0] : paths.length + ' files in ' + cwd);
   const result = spawnSync(process.execPath, [
-    ...flags, '--disable-warning=ExperimentalWarning', '--test', '--test-concurrency=2',
+    ...flags, '--disable-warning=ExperimentalWarning', testTimeoutFlag, '--test', '--test-concurrency=2',
     ...paths.map(file => relative(cwd, file)),
   ], {
     cwd, stdio: 'inherit',
@@ -50,3 +51,12 @@ const summary = output + '/coverage-summary.json';
 const rows = Object.entries(JSON.parse(readFileSync(summary, 'utf8')));
 writeFileSync(summary, JSON.stringify(Object.fromEntries(rows.map(([key, value]) =>
   [key === 'total' ? key : relative('.', key), value])), null, 2) + '\n');
+
+// The floors are the level measured when the gate was added. Raise them as coverage grows.
+const floors = JSON.parse(readFileSync('development/coverage/floors.json', 'utf8'));
+const files = loadLcov({ lcovPath: output + '/lcov.info', repoRoot: resolve('.'), reader: { readText: ({ path }) => readFileSync(path, 'utf8') } });
+const measured = evaluateFloor({ files, floors });
+console.log(`Coverage over ${measured.count} files: line ${measured.line.toFixed(2)}% (floor ${floors.line}), ` +
+  `branch ${measured.branch.toFixed(2)}% (floor ${floors.branch}), funcs ${measured.funcs.toFixed(2)}% (floor ${floors.funcs}).`);
+for (const failure of measured.failures) console.error('Coverage below the floor: ' + failure);
+if (measured.failures.length) process.exitCode = 1;

@@ -3,7 +3,7 @@ import { approvalChannels } from '../../contracts/chat-approval.ts';
 import { openBrowserLink } from '../external-link.ts';
 import { openExternalSafe } from '../../contracts/external-link.ts';
 import { calendarChanged, calendarChannel } from '@difm/contracts/calendar';
-import { agentSelectionChanged, taskOpenChannel } from '@difm/contracts';
+import { agentSelectionChanged, stickyPatch, taskOpenChannel } from '@difm/contracts';
 import { LIBRARY_CHANNELS } from '../../contracts/library.ts';
 import { recordingChannels } from '@difm/contracts/recording';
 import { loginChannel, loginsChanged } from '../../contracts/logins.ts';
@@ -146,7 +146,6 @@ function buildIntegrations(transport: BrowserTransport): Pick<DifmBridge, 'plugi
       add: (input) => call({ channel: MCP_CHANNELS.add, input }),
       check: (input) => call({ channel: MCP_CHANNELS.check, input }),
       credential: (input) => call({ channel: MCP_CHANNELS.credential, input }),
-      grant: (input) => call({ channel: MCP_CHANNELS.grant, input }),
       remove: (input) => call({ channel: MCP_CHANNELS.remove, input }),
     },
     apiKeys: {
@@ -258,7 +257,9 @@ function buildCommandBridge({ call, subscribe }: BrowserTransport): DifmBridge['
   return {
     invoke: async (input) => {
       if (input.id === 'notification.test') await requestNotificationPermission();
-      return call({ channel: COMMAND_CHANNELS.invoke, input });
+      // The sticky editor also saves its dirty draft on pagehide. Let that bounded write finish after unload.
+      const keepalive = input.id === 'stickies.update' && stickyPatch.safeParse(input.input).data?.text !== undefined;
+      return call({ channel: COMMAND_CHANNELS.invoke, input, keepalive });
     },
     state: () => call({ channel: COMMAND_CHANNELS.state }),
     answer: (input) => call({ channel: COMMAND_CHANNELS.answer, input }),

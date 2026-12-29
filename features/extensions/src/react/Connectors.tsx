@@ -17,7 +17,6 @@ import './integrations.css';
 const connectorTabs = (ui: ExtensionUi) => [
   { id: 'add', label: 'Your connectors', icon: <ui.Glyph name="add-line" /> },
   { id: 'external-mcp', label: 'External MCP', icon: <ui.Glyph name="plug-line" /> },
-  { id: 'always-allow', label: 'Always allow', icon: <ui.Glyph name="shield-check-line" /> },
   ...contentTabs(ui, connectorContentTabs),
 ];
 
@@ -107,9 +106,7 @@ function AddConnector({ ui, useConnectorPortsHook = useConnectorPorts, useRemove
 
 function connectorPanel(ui: ExtensionUi, tab: string) {
   if (tab === 'add') return <AddConnector ui={ui} />;
-  if (tab === 'external-mcp' || tab === 'always-allow') {
-    return <ExternalMcpPanel ui={ui} key={tab} bridge={ui.readBridge()?.mcp} grantsOnly={tab === 'always-allow'} />;
-  }
+  if (tab === 'external-mcp') return <ExternalMcpPanel ui={ui} bridge={ui.readBridge()?.mcp} />;
   const entry = connectorContentTabs.find(({ id }) => id === tab);
   return entry && <AddOnTabContent ui={ui} entry={entry} />;
 }

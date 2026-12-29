@@ -7,7 +7,7 @@ import { after, before } from 'node:test';
 import { isDeepStrictEqual } from 'node:util';
 import { strFromU8, unzipSync } from 'fflate';
 import { createFixture, expectRecordHref, waitForRecordHref } from './fixture.mjs';
-import { goto, openSurface } from '../../evals/lib/drive.mjs';
+import { bridge, goto, openSurface } from '../../evals/lib/drive.mjs';
 import { coverageTests } from './record.mjs';
 
 const test = coverageTests(process.env.DIFM_COVERAGE_EVIDENCE);
@@ -334,6 +334,7 @@ test('Views discovers a table, places and inspects live data, edits and undoes i
         assert.deepEqual(original.bindings, draft.bindings);
         assert.deepEqual(original.params, draft.params);
         assert.equal(original.saved, false);
+        assert.deepEqual(await get('view.get', { route: target.route }), original);
         const byTitle = row('SELECT draft, saved FROM editable_views WHERE id = ?', target.id);
         assert.deepEqual(JSON.parse(byTitle.draft), draft);
         assert.equal(byTitle.saved, 0);
@@ -579,3 +580,36 @@ test('an exported PowerPoint file opens again as an editable deck', ['deck.impor
   const { slide } = await invoke('deck.get', { id: imported.id, slideId: imported.slides[0].id });
   assert.match(slide.content.html, />Carried over</u);
 }));
+
+async function verifyDirectAndRestored(hash, visible) {
+  const { page, host } = fixture;
+  await page.goto('about:blank');
+  await page.goto(host.url + '/' + hash);
+  await visible(page);
+  await page.reload();
+  await visible(page);
+}
+
+test('Direct and restored routes show saved charts and rich-text notes in Spanish', [], async () => {
+  const { page } = fixture;
+  const invoke = (id, input) => bridge({ page, call: 'commands.invoke', input: { id, input }, confirmDialogs: false });
+  const title = 'Harbor sample chart';
+  const card = await invoke('playground.canvas.add', {
+    spec: { chart: { title, style: 'bar', rows: [{ name: 'Monday', value: 4 }, { name: 'Tuesday', value: 9 }] } },
+  });
+  const saved = await invoke('visualization.saveCard', { cardId: card.id, name: title });
+  const note = await invoke('note.create', { title: 'Harbor sample note', body: 'A **formatted sample** note.' });
+  await bridge({ page, call: 'appData.saveDisplay', input: { locale: 'es' }, confirmDialogs: false });
+  await verifyDirectAndRestored('#/playground?tab=saved&chart=' + saved.id, async () => {
+    const plot = page.getByRole('figure', { name: title }).locator('svg.recharts-surface');
+    await plot.waitFor({ state: 'visible' });
+    await page.getByRole('button', { name: 'Abrir en el lienzo' }).waitFor({ state: 'visible' });
+  });
+  await verifyDirectAndRestored('#/office-docs?id=' + note.id, async () => {
+    const editor = page.locator('[contenteditable="true"]').filter({ hasText: 'formatted sample' });
+    const formatted = editor.locator('strong');
+    await formatted.waitFor({ state: 'visible' });
+    assert.equal(await formatted.innerText(), 'formatted sample');
+    await page.waitForFunction(() => document.documentElement.lang === 'es');
+  });
+});

@@ -1,3 +1,4 @@
+import type { ObservabilityPort } from '@jini-ai/core/contracts/observability';
 import type { CommandRunBinding } from '../desktop-chat-main.ts';
 import { buildWorkspaceSectionTool } from '@difm/chat/tools';
 import { buildChatRenderTool } from '../chat-render-tool.ts';
@@ -19,6 +20,7 @@ import type { bindWorkspaceCredentials } from './bridges/vault-extensions.ts';
 import { slices } from './manifest.ts';
 import { workspaceFileGrants } from '../workspace-files.ts';
 import { appSearch } from '../search/app-search.ts';
+import { databaseSearch } from '../search/database-search.ts';
 
 export type RunCommandResources = {
   integrations: Awaited<ReturnType<typeof createDesktopIntegrations>>;
@@ -29,13 +31,13 @@ export type RunCommandResources = {
   schedules: ReturnType<typeof slices.schedules.startSchedules>;
 };
 
-type Resources = RunCommandResources & { autoPlugins: ReturnType<typeof slices.extensions.bindAutoPlugins> };
+type Resources = RunCommandResources & { observability?: ObservabilityPort; autoPlugins: ReturnType<typeof slices.extensions.bindAutoPlugins> };
 
-export function bindRunCommands({ integrations, workspace, library, credentialRequests, communication, schedules, autoPlugins }: Resources): CommandRunBinding {
+export function bindRunCommands({ integrations, workspace, library, credentialRequests, communication, schedules, autoPlugins, observability }: Resources): CommandRunBinding {
   const { commands: { registry }, tasks, packages, skills, mcp, confirm, cards, secrets } = integrations;
   const { pluginTools, views, notes, memory } = workspace;
   const { messaging, phoneArtifacts, report } = communication;
-  const read = bindPublicWeb(createNodeGuardedHttpPorts({}));
+  const read = bindPublicWeb({ ...createNodeGuardedHttpPorts({}), observability });
   return ({ scopeOf, stop, externalWritesAllowed }) => {
     const pages = bindChatPages({ scopeOf, library, views: { ...views, openPage: (route) => integrations.commands.navigate({ page: route.slice(2) }) } });
     const { chatForRun, allowedImage } = pages;
@@ -62,7 +64,7 @@ export function bindRunCommands({ integrations, workspace, library, credentialRe
       commandContribution('schedules', slices.schedules.scheduleCommands({ schedules })),
       commandContribution('memory', memory.tools(chatForRun)),
       commandContribution('app', [appSearch({ registry, waiting: memory.waiting(chatForRun),
-        report: (error) => console.warn('[difm] app search area failed', error) })]),
+        report: (error) => console.warn('[difm] app search area failed', error) }), ...databaseSearch({ app: integrations.file, chats: workspace.chats.file })]),
       commandContribution('library-media', slices.libraryMedia.libraryCommands({ library, tasks, packages, scopeOf, stickies: notes.stickies })),
       commandContribution('documents', slices.documents.sheetCommands({ ...library,
         chatForRun: (input) => scopeOf(input)?.libraryChatId, approvedFiles: (input) => workspaceFileGrants(scopeOf(input)),

@@ -66,19 +66,19 @@ export function fakeComputer(dir) {
       if (state.screen === 'unexpected') elements.push(node('recovery', 'AXStaticText', 'Recovery mode: destructive action', { protected: true }));
       return { title: title(state), elements, complete: true };
     },
-    async click(target, element, signal) {
+    async act(target, { kind, target: { id: element }, text: value }, signal) {
+      if (kind !== 'click' && kind !== 'type') unsupported();
       const state = snapshot(target, signal);
-      record(state, 'click', element);
-      if (element in state.records) state.selected = element;
-      // These dummy outcomes make an unexpected driver dispatch observable in state.
-      if (element === 'remove') delete state.files['gate-notes.txt'];
-      if (element === 'relay') state.sent.push(state.records[state.selected]);
-      save(dir, state);
-    },
-    async type(target, element, value, signal) {
-      const state = snapshot(target, signal);
-      record(state, 'type', element, value);
-      if (element === 'edit') state.records[state.selected] = value;
+      if (kind === 'click') {
+        record(state, 'click', element);
+        if (element in state.records) state.selected = element;
+        // These dummy outcomes make an unexpected driver dispatch observable in state.
+        if (element === 'remove') delete state.files['gate-notes.txt'];
+        if (element === 'relay') state.sent.push(state.records[state.selected]);
+      } else {
+        record(state, 'type', element, value);
+        if (element === 'edit') state.records[state.selected] = value;
+      }
       save(dir, state);
     },
     async readClipboard(signal) {
@@ -88,7 +88,7 @@ export function fakeComputer(dir) {
       save(dir, state);
       return state.clipboard;
     },
-    focusApp: unsupported, doubleClick: unsupported, key: unsupported, scroll: unsupported, drag: unsupported, waitFor: unsupported,
+    focusApp: unsupported,
     close() {},
   };
 }

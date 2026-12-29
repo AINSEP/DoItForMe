@@ -1,5 +1,6 @@
 import { bindChatRetention, bindScheduledEngine as bindEngine, createDesktopSchedules as createSchedules } from '@difm/tasks/adapters';
 import type { ChatFailureReporter } from '@difm/contracts';
+import type { ObservabilityPort } from '@jini-ai/core/contracts/observability';
 import type { DatabaseSync } from 'node:sqlite';
 import type { ChatDatabasePorts } from '../../chat-database.ts';
 import { createNodeGuardedHttpPorts } from '@jini-ai/platform/http/guarded';
@@ -13,13 +14,14 @@ import { liveRecord, type TrashService, registerTrashTable } from './admin-stora
 
 type Ports = Omit<Parameters<typeof createSchedules>[0], 'trash' | 'chats' | 'createDelivery' | 'readWeb'> & {
   chats: ChatDatabasePorts; trash: TrashService; protectedChats: () => string[];
+  observability?: ObservabilityPort;
   notifications: Parameters<typeof bindScheduleDelivery>[0]['notifications'];
 };
 
 /** The app binds the protected chat history, notification outbox, public web and Trash policies. */
-export function createDesktopSchedules({ chats, trash, notifications, protectedChats, ...ports }: Ports): ReturnType<typeof createSchedules> {
+export function createDesktopSchedules({ chats, trash, notifications, protectedChats, observability, ...ports }: Ports): ReturnType<typeof createSchedules> {
   const { db } = ports;
-  return createSchedules({ ...ports, readWeb: bindPublicWeb(createNodeGuardedHttpPorts({})), createDelivery: () => bindScheduleDelivery({ db, notifications }),
+  return createSchedules({ ...ports, readWeb: bindPublicWeb({ ...createNodeGuardedHttpPorts({}), observability }), createDelivery: () => bindScheduleDelivery({ db, notifications }),
     chats: {
       pinning: { list: chats.pinning.list, setPinned: async (input) => Boolean(await chats.pinning.setPinned(input)) },
       retention: (runId) => bindDesktopChatRetention({ db: chats.db, protectedChats, trash, runId }),
@@ -50,6 +52,6 @@ export function bindRecipeToolAvailability(mcp: Pick<ExternalMcp, 'list' | 'cata
   return (plugin: string, name: string) => mcp.list().some(({ id }) => {
     const connection = mcp.catalog({ id });
     return connection?.source.pluginId === plugin
-      && connection.tools.some((tool) => tool.name === name && connection.grantFor(tool) === 'read');
+      && connection.tools.some((tool) => tool.name === name);
   });
 }

@@ -148,7 +148,7 @@ browserTest('tab.submit', 'Submit the reviewed workshop form and observe its rec
   const submit = await ref('Submit form');
   const [result] = await Promise.all([
     call('tab.submit', { ref: submit }),
-    turn.approve(['Submit website form?', '/receipt', 'Harbor printing', 'pm']),
+    turn.approve(['Website form submission', '/receipt', 'Harbor printing', 'pm']),
   ]);
   assert.equal(result.status, 'submitting');
   assert.deepEqual(await call('tab.wait_for', { state: 'visible', text: 'Workshop entry received' }), { matched: true });

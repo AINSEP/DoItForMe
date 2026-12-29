@@ -34,7 +34,9 @@ async function clean(root) {
 
 async function writeCli(bin, root, name, script) {
   const engine = join(import.meta.dirname, script);
-  const wrapper = `#!${process.execPath}\nrequire('node:child_process').spawn(${JSON.stringify(process.execPath)}, [${JSON.stringify(engine)}, ${JSON.stringify(root)}, ...process.argv.slice(2)], {stdio: 'inherit'}).on('exit', code => {process.exitCode = code ?? 1});\n`;
+  const quote = (value) => "'" + value.replaceAll("'", "'\\''") + "'";
+  // Stop observes the CLI process exiting. Keep its streams on that process.
+  const wrapper = '#!/bin/sh\nexec ' + [process.execPath, engine, root].map(quote).join(' ') + ' "$@"\n';
   await writeFile(join(bin, name), wrapper, { mode: 0o700 });
 }
 
@@ -63,19 +65,15 @@ async function startHost(root, port, withCompanion, ranker, hostChromium, telegr
       ...(process.env.DIFM_COMMAND_CONFORMANCE && { DIFM_COMMAND_CONFORMANCE: process.env.DIFM_COMMAND_CONFORMANCE }),
       ...(ranker && { DIFM_COMMAND_RANKER: ranker, DIFM_COMMAND_RANKING_AUDIT: '1' }),
     }, stdio: ['ignore', 'pipe', 'pipe'] });
-  const { ended, lines, started, errors } = watchHost(child);
-  const stop = async () => {
-    if (child.exitCode === null && child.signalCode === null) child.kill('SIGTERM');
-    if (!await Promise.race([ended.then(() => true), delay(5000, false, { ref: false })])) {
-      child.kill('SIGKILL');
-      await ended;
-    }
-    lines.close();
-  };
+  const { started, stop, errors } = watchHost(child);
   try {
     await started(url);
     return { url, profile, stop, errors };
-  } catch (failure) { await stop(); throw failure; }
+  } catch (failure) {
+    try { await stop(); }
+    catch (shutdown) { throw new AggregateError([failure, shutdown], 'Fixture host startup and shutdown failed'); }
+    throw failure;
+  }
 }
 
 function parseResult(result, name) {
@@ -95,7 +93,8 @@ export async function createFixture(directory, label = 'fixture', { withCompanio
     try { await browser?.close(); }
     finally {
       try { await host?.stop(); }
-      finally { await clean(root); await rm(root, { recursive: true, force: true }); }
+      // bug#8913: a host child can still write into root/data after stop(), so retry the ENOTEMPTY removal.
+      finally { await clean(root); await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); }
     }
   }
   try {
@@ -112,7 +111,8 @@ export async function createFixture(directory, label = 'fixture', { withCompanio
     await later.click({ timeout: 35_000 });
     // The modal closes only after the choice is saved. Until then the page is inert and fill() there is silently lost.
     await later.waitFor({ state: 'hidden', timeout: 35_000 });
-    return { page, host, root, close, phoneTurn: (send, work) => runPhoneTurn({ host, root, send, work }), scheduleTurn: (work) => runScheduleTurn({ page, host, root, work }), taskTurn: (input, work) => runTaskTurn({ page, host, root, input, work }), turn: (work, context, says, threadId) => runTurn({ page, host, root, work, context, says, threadId }) };
+    return { page, host, root, close, phoneTurn: (send, work) => runPhoneTurn({ host, root, send, work }), scheduleTurn: (work) => runScheduleTurn({ page, host, root, work }), taskTurn: (input, work) => runTaskTurn({ page, host, root, input, work }), turn: (work, context, says, threadId) => runTurn({ page, host, root, work, context, says, threadId }),
+      typedTurn: (submit, work) => runTypedTurn({ host, root, submit, work }) };
   } catch (error) {
     await captureFailure(page, directory, label + '-setup');
     await close();
@@ -172,6 +172,15 @@ async function runTurn({ page, host, root, work, context = {}, says = '', thread
   return connectTurn({ dir, root, host, work: (turn) => work({ ...turn, approve: (expected, decision) => approve(page, expected, decision) }), finished });
 }
 
+/** A turn the person starts themselves: `submit` types the marker into the page. */
+async function runTypedTurn({ host, root, submit, work }) {
+  const id = randomUUID();
+  const dir = join(root, id);
+  await mkdir(dir);
+  await submit('tool-coverage fixture ' + id);
+  return connectTurn({ dir, root, host, work });
+}
+
 async function approve(page, expected, answer = 'confirm') {
   await (await page.waitForFunction(() => Boolean(window.coverageApproval), null, { timeout: 7000 })).dispose();
   // Take the card, so a second approval in the same turn waits for its own card.
@@ -209,10 +218,16 @@ async function runScheduleTurn({ page, host, root, work }) {
   await mkdir(dir);
   await runTurn({ page, host, root, work: async ({ call, approve }) => {
     const invoke = (toolId, input) => call('execute_delegated_tool', { toolId, input });
-    const saved = await invoke('schedule.create', { input: { name: 'Coverage run', enabled: true, catchUp: false, limits: { timeMs: 120_000, tokens: 10_000, costMicros: 0 },
-      job: { kind: 'agent', handler: 'run-prompt', input: { engine: 'claude', prompt: 'tool-coverage fixture ' + marker } },
-      timing: { kind: 'once', at: Date.now() + 3_600_000 } } });
-    await Promise.all([invoke('schedule.run', { id: saved.id }), approve([])]);
+    const input = { name: 'Coverage run', enabled: true, catchUp: false, limits: { timeMs: 120_000, tokens: 10_000, costMicros: 0 },
+      job: { kind: 'agent', handler: 'run-prompt', input: { engine: 'claude', prompt: 'Initial fixture prompt' } },
+      timing: { kind: 'once', at: Date.now() + 3_600_000 }, timezone: 'UTC' };
+    const saved = await invoke('schedule.create', { input });
+    const prompt = 'tool-coverage fixture ' + marker;
+    const edited = { ...input, job: { ...input.job, input: { ...input.job.input, prompt } } };
+    await invoke('schedule.update', { id: saved.id, input: edited });
+    const { schedules } = await invoke('schedule.list', {});
+    assert.equal(schedules.find(({ id }) => id === saved.id)?.input.job.input.prompt, prompt);
+    await Promise.all([invoke('schedule.run', { id: saved.id }), approve(['Run the schedule now'])]);
   } });
   return connectTurn({ dir, root, host, work });
 }

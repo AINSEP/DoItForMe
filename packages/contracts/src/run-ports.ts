@@ -2,6 +2,7 @@ import type { ToolDescriptor } from '@jini-ai/core';
 import type { SurfaceDetail } from '@jini-ai/core/contracts/cards';
 import type { BrowserAccess } from './browser-access.js';
 import type { ApprovalPlan } from './chat-approval.js';
+import type { ApprovalSubject } from './schedule-approvals.js';
 import type { BrowserControl } from './browser-control.js';
 import type { ChatContextSlot, ChatDocumentSlot, ChatRunCaller, ChatToolProfile, PhoneScope } from './chat-ports.js';
 import type { DeckExportFormat, SlideDeck } from './slides.js';
@@ -12,6 +13,7 @@ export type ApprovalProposal = {
   descriptor: Pick<ToolDescriptor, 'id' | 'inputSchema' | 'metadata'>;
   input?: unknown;
   details?: readonly (SurfaceDetail & { translateValue?: boolean })[];
+  detailsAreComplete?: true;
   danger?: boolean;
   timeoutMs?: number;
   /** `revisions` holds, per action, the state of its target when the checklist was shown. */
@@ -22,6 +24,8 @@ export type ApprovalProposal = {
   /** Trusted provider identity for a chat-wide grant. Never supplied by the model. */
   rememberKey?: string;
   batchable?: false;
+  /** What a schedule grant would cover. Only the relay of a scheduled run reads it. */
+  approvalSubject?: ApprovalSubject;
   remember?: { label: string; accepted: () => void };
   signal: AbortSignal;
   refused?: ReportApprovalRefusal;
@@ -53,12 +57,15 @@ export type RunWorkspaceState = FileGrantScope & Pick<ChatContextSlot, 'assistan
 /** The live command context, excluding engine planning, resume and plugin turn state. */
 export type CommandRunContext = RunWorkspaceState & ChatContextSlot & ChatDocumentSlot<SlideDeck, DeckExportFormat> & {
   externalWritesAllowed: boolean;
+  /** Every external call that is not a read shows a card in this run. */
   approveInChat?: AskChatApproval;
   browserChat?: true;
   browserFixture?: true;
   browserControl?: BrowserControl;
   browserAccess?: BrowserAccess;
   scheduled?: true;
+  /** Set on a schedule's own run: true when a person allowed this request for it. */
+  scheduleApproval?: (subject: ApprovalSubject) => boolean;
   channelMessage?: true;
   phone?: PhoneScope;
   toolProfile?: ChatToolProfile;

@@ -1296,12 +1296,8 @@
         "credential_save"
       ]
     },
-    "ipc difm:mcp:grant": {
-      "reason": "human-decision",
-      "note": "Owner controls the assistant's permissions."
-    },
     "ipc difm:mcp:list": {
-      "note": "Lists granted tool capabilities only.",
+      "note": "Lists connected tool capabilities only.",
       "tools": [
         "list_external_mcp_tools",
         "integration.list"
@@ -1636,33 +1632,19 @@
     },
     "ipc difm:plugins:control-settings/connect": {
       "reason": "human-decision",
-      "note": "The owner sets the plugin connection or device grants.",
+      "note": "The owner enters the plugin address and token.",
       "assistedBy": [
         "plugin.describe"
       ]
     },
     "ipc difm:plugins:control-settings/disconnect": {
-      "reason": "human-decision",
-      "note": "The owner sets the plugin connection or device grants.",
-      "assistedBy": [
-        "plugin.describe"
+      "tools": [
+        "plugin.controlSettings.disconnect"
       ]
     },
     "ipc difm:plugins:control-settings/get": {
       "tools": [
         "plugin.controlSettings.get"
-      ]
-    },
-    "ipc difm:plugins:control-settings/grant": {
-      "reason": "human-decision",
-      "note": "The owner sets the plugin connection or device grants.",
-      "assistedBy": [
-        "plugin.describe"
-      ]
-    },
-    "ipc difm:plugins:control-settings/inventory": {
-      "tools": [
-        "plugin.controlSettings.inventory"
       ]
     },
     "ipc difm:plugins:file": {
@@ -1828,6 +1810,31 @@
         "schedule.context"
       ],
       "note": "Changes require owner approval."
+    },
+    "ipc difm:schedules:request/approvals": {
+      "reason": "human-decision",
+      "note": "Only a person lists what a schedule may do by itself. The assistant can run the schedule so its requests appear, and open the page.",
+      "assistedBy": ["schedule.run", "navigation.open"]
+    },
+    "ipc difm:schedules:request/allow-approval": {
+      "reason": "human-decision",
+      "note": "Only a person allows a request. The assistant can never grant itself approval.",
+      "assistedBy": ["schedule.run", "navigation.open"]
+    },
+    "ipc difm:schedules:request/remove-approval": {
+      "reason": "human-decision",
+      "note": "Only a person removes an allowed request.",
+      "assistedBy": ["schedule.run", "navigation.open"]
+    },
+    "ipc difm:schedules:request/dismiss-approval": {
+      "reason": "human-decision",
+      "note": "Dismisses a request from the schedule's approval controls.",
+      "assistedBy": ["schedule.run", "navigation.open"]
+    },
+    "ipc difm:schedules:request/approval-content": {
+      "reason": "human-decision",
+      "note": "Only a person changes whether content may change without asking again.",
+      "assistedBy": ["schedule.run", "navigation.open"]
     },
     "ipc difm:schedules:request/confirm": {
       "tools": ["schedule.reviewProposal"],
@@ -2324,11 +2331,13 @@
         "sheet.add_sheet",
         "sheet.add_chart",
         "sheet.format",
-        "sheet.delete_rows",
-        "sheet.delete_columns",
         "sheet.merge_cells",
         "sheet.style",
-        "sheet.set_column_width"
+        "sheet.set_column_width",
+        "sheet.delete_rows",
+        "sheet.delete_columns",
+        "sheet.manage_sheet",
+        "sheet.delete_sheet"
       ]
     },
     "ipc difm:views:request/editorPatch/sheet.delete_rows": {
@@ -2348,12 +2357,16 @@
     },
     "ipc difm:views:request/editorPatch/sheet.format": {
       "tools": [
-        "sheet.format"
+        "sheet.format",
+        "sheet.merge_cells",
+        "sheet.style",
+        "sheet.set_column_width"
       ]
     },
-    "ipc difm:views:request/editorPatch/sheet.merge_cells": {
+    "ipc difm:views:request/editorPatch/sheet.manage_sheet": {
       "tools": [
-        "sheet.merge_cells"
+        "sheet.manage_sheet",
+        "sheet.delete_sheet"
       ]
     },
     "ipc difm:views:request/editorPatch/sheet.recalc": {
@@ -2361,19 +2374,9 @@
         "sheet.recalc"
       ]
     },
-    "ipc difm:views:request/editorPatch/sheet.set_column_width": {
-      "tools": [
-        "sheet.set_column_width"
-      ]
-    },
     "ipc difm:views:request/editorPatch/sheet.set_range": {
       "tools": [
         "sheet.set_range"
-      ]
-    },
-    "ipc difm:views:request/editorPatch/sheet.style": {
-      "tools": [
-        "sheet.style"
       ]
     },
     "ipc difm:views:request/editorPatch/undo": {
@@ -2888,12 +2891,6 @@
       ]
     },
     "route /connectors?tab=add": {
-      "note": "Switches tabs on the workspace page already open for this chat turn.",
-      "tools": [
-        "workspace_select_section"
-      ]
-    },
-    "route /connectors?tab=always-allow": {
       "note": "Switches tabs on the workspace page already open for this chat turn.",
       "tools": [
         "workspace_select_section"
@@ -3693,7 +3690,10 @@
       "note": "Tasks list pagination uses the same typed navigation as chat."
     },
     "route /tasks": {
+      "note": "The assistant can also use SQL to search task titles, fields, steps, events, artifacts and dependency links.",
       "tools": [
+        "sqlite_list_readable",
+        "sqlite_read_query",
         "task.open",
         "task.context",
         "task.list",
@@ -4729,6 +4729,30 @@
         "work.setBrowserAccess"
       ],
       "note": "Scheduled Jobs saves a recipe schedule's browser access through the same approval as the AI."
+    },
+    "ipc difm:commands:invoke/appearance.assets": {
+      "tools": ["appearance.assets"],
+      "note": "Fonts and pictures of an imported theme."
+    },
+    "ipc difm:commands:invoke/appearance.export": {
+      "tools": ["appearance.export"],
+      "note": "Settings, Appearance: export a theme."
+    },
+    "ipc difm:commands:invoke/appearance.get": {
+      "tools": ["appearance.get"],
+      "note": "Settings, Appearance: the themes and the saved choice."
+    },
+    "ipc difm:commands:invoke/appearance.import": {
+      "tools": ["appearance.import"],
+      "note": "Settings, Appearance: import a theme."
+    },
+    "ipc difm:commands:invoke/appearance.remove": {
+      "tools": ["appearance.remove"],
+      "note": "Settings, Appearance: remove an imported theme. Chat asks for approval."
+    },
+    "ipc difm:commands:invoke/appearance.set": {
+      "tools": ["appearance.set"],
+      "note": "Settings, Appearance: choose a theme, font or accent."
     }
   }
 }

@@ -1,4 +1,9 @@
 import assert from 'node:assert/strict';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { ObservabilityPort } from '@jini-ai/core/contracts/observability';
+import { createDiagnostics } from '../composition/diagnostics/index.ts';
 import { it } from 'node:test';
 import type { Caller } from '@difm/commands';
 import { documentCatalog } from '@difm/notes-office/tools';
@@ -10,9 +15,10 @@ type Reply = { status?: number; headers?: Record<string, string>; bytes?: Buffer
 const png = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 
 /** Fake DNS and transport: the real guard runs, and nothing leaves the machine. */
-function reader(replies: Reply[], addresses: Record<string, string> = {}) {
+function reader(replies: Reply[], addresses: Record<string, string> = {}, observability?: ObservabilityPort) {
   const requested: { url: string; headers: string[] }[] = [];
   const read = bindPublicImage({
+    observability,
     clock: createNodeGuardedHttpPorts({}).clock,
     dns: { resolve: async ({ hostname }) => [addresses[hostname] ?? '93.184.216.34'] },
     transport: {
@@ -99,4 +105,19 @@ it('serves the toolbar through doc.insert_image as a read and refuses that form 
   assert.deepEqual(applied.output, { image: expected });
   const asked = command.prepare(input, { actor: 'agent', origin: 'ai-run', scope: 'chat', turn: 'turn' });
   await assert.rejects(async () => asked.apply(), /Pass url and revision/u);
+});
+
+it('records a real image import through the public reader using only transport metadata', async (t) => {
+  const userData = await mkdtemp(join(tmpdir(), 'difm-image-trace-'));
+  const diagnostics = await createDiagnostics({ userData, version: 'test', role: 'site-server' });
+  t.after(async () => {
+    await diagnostics.closeTraces();
+    await rm(userData, { recursive: true, force: true });
+  });
+  const fixture = reader([{ status: 200 }], {}, diagnostics.queryObservability);
+  assert.deepEqual(await fixture.read('https://images.example.com/private-path?token=private-value'),
+    { image: `data:image/png;base64,${png.toString('base64')}` });
+  const report = await diagnostics.localObservability!.reader.readTimings({ kinds: ['http.outbound'] });
+  assert.ok(report.rows.some(({ name, count, failed }) => name.includes('images.example.com') && count === 1 && failed === 0), JSON.stringify(report));
+  assert.doesNotMatch(JSON.stringify(report), /private-path|private-value/u);
 });

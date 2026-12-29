@@ -5,7 +5,7 @@ import { UNTRUSTED_NOTICE } from '@jini-ai/platform/web';
 import type { z } from 'zod';
 import type { TrackerTask } from '@difm/contracts';
 import type { draftInput, eventInput, stepInput, TaskQuery, Task } from '@difm/contracts';
-import { initializeTaskExecution } from '../task-runner-storage.ts';
+import { bindTaskRunSummary, initializeTaskExecution } from '../task-runner-storage.ts';
 import { bindTaskWorkspace, taskDigest } from '../task-runner-workspace.ts';
 import { sqliteTransaction } from '../transaction.ts';
 import { bindDependencyActivity } from './dependency-activity.ts';
@@ -161,6 +161,7 @@ export function createTaskService({ db, pluginState, changed, liveTask, purgedTa
     types,
     references,
     ...bindTaskQueries(records, dependencies, types, assistant, () => Date.parse(now())),
+    summaryForRun: bindTaskRunSummary({ db, find: records.find }),
     detail: ({ id }: Id) => ({
       task: records.get({ id }), eventSource: eventSource(id), execution: runner.view({ id }), steps: activity.steps.list({ id }),
       artifacts: activity.artifacts.list({ id }), events: activity.events({ id }),

@@ -8,7 +8,18 @@ Every check runs even after another one fails, and the job still ends red. In a 
 | --- | --- | --- |
 | `gates` | `pnpm run gates`, then `pnpm run guards:fixtures` | Open the failed step in the run log. Fix the reported regression or fixture failure. If the guard base is not an ancestor, integrate that base. Do not recapture a baseline or raise a ceiling. |
 | `tool-coverage` | `xvfb-run -a pnpm run tool-coverage` against an isolated fixture and synthetic engine. It also runs the other tests that need the built web host (`needsWebHost` in `development/scripts/lib/test-suites.mjs`). | Open the failing step, then download the `tool-coverage` artifact. Read the `failures` array in `tool-coverage.json`, check `tool-catalog.json` for availability, and open `screenshots/` if present. A failure before the browser or report starts may leave only logs. |
-| `test` | `pnpm test` builds the workspaces and runs every other test file in the repository. Files named `*.test.*` or `*.spec.*` are discovered automatically; don't list them in a script or workflow. CI installs Playwright Chromium and FFmpeg for the headless workbook and slide artwork checks. | Open the test log and fix the failing assertion or its cause. The suite uses local fixtures and requires no real engine accounts. |
+| `test` | `pnpm test` builds the workspaces and runs every other test file in the repository. Files named `*.test.*`, `*.spec.*` or `*.selftest.*` are discovered automatically; don't list them in a script or workflow. CI installs Playwright Chromium and FFmpeg for the headless workbook and slide artwork checks. | Open the test log and fix the failing assertion or its cause. The suite uses local fixtures and requires no real engine accounts. |
+
+Two more workflows run on the same events and are not required checks:
+
+| Workflow | What runs | Where to start on failure |
+| --- | --- | --- |
+| `Coverage` | `xvfb-run -a pnpm run coverage`: every test under V8 coverage, then `evaluateFloor` from `@jini-ai/devops` against `development/coverage/floors.json`. Takes about 35 minutes. | Read the `Coverage below the floor` line and download the `coverage` artifact. Add tests; do not lower a floor. |
+| `Package smoke` | Builds the unpacked Linux app, checks its packaged dependencies and boots it. Runs on every push to `main`, and on a ready pull request that changes a path listed in `.github/workflows/package-smoke.yml`. | Open the failed step in the run log. |
+
+The test runners pass `--test-timeout` (`testTimeoutFlag` in `development/scripts/lib/test-suites.mjs`), so a hung test fails by name.
+
+The `gates` job builds the workspaces once and sets `DIFM_WORKSPACES_BUILT=1` so later scripts reuse that build. Don't set it locally: it skips the build even when sources changed.
 
 For an **Uncovered tool**, add a deterministic behavior test that invokes the exact tool ID and checks the result, state change, or receipt. Do not add an exception. For **Remove stale exception**, delete that ID's key from `development/tool-coverage/allowlist.json` in the same change that covers or removes the tool. The list is shrink-only. Rerun the gates and tool coverage after the change. See the [coverage guide](tool-coverage/README.md) for details.
 
@@ -23,7 +34,9 @@ This is a local check. CI still runs the full gates with ESLint.
 
 ## Type checks
 
-Type checks that write nothing run tsrs through `scripts/tsrs.mjs`, the one place that sets its flags. This covers the `typecheck` scripts CI runs, `typecheck:quick` and `typecheck:tsrs` (every tsconfig in the repository). Builds that write JavaScript or declarations still use TypeScript 5.9 `tsc`, so the gates check that code a second time. tsrs is a release candidate; keep both.
+tsrs does both the type checks and the TypeScript builds. Type checks that write nothing run through `scripts/tsrs.mjs`, the one place that sets their flags: the `typecheck` scripts CI runs, `typecheck:quick` and `typecheck:tsrs` (every tsconfig in the repository). Builds call the `tsrs` bin (`-p` or `-b`). The `typescript` package stays for the code that imports its compiler API.
+
+TypeScript 7, which tsrs follows, checks side-effect imports such as CSS by default. `tsconfig.base.json` and `packages/sheets/tsconfig.json` turn that off.
 
 ## Enable branch protection
 

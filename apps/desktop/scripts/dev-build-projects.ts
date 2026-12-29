@@ -1,4 +1,4 @@
-/** One cached step for all TypeScript reference projects: `tsc -b` skips what did not change, this repairs what it cannot see. */
+/** One cached step for all TypeScript reference projects: `tsrs -b` skips what did not change, this repairs what it cannot see. */
 import { lstatSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
@@ -58,7 +58,7 @@ function readManifest(file: string): Record<string, string> | undefined {
   }
 }
 
-// `tsc -b` never deletes what a removed or renamed source emitted, and the app could still load it.
+// `tsrs -b` never deletes what a removed or renamed source emitted, and the app could still load it.
 function removeOrphans(projects: Project[], assets: string[]) {
   const wanted = new Set([...assets, ...projects.flatMap(({ emitted, info }) => [...emitted, info])]);
   for (const file of projects.flatMap(({ output }) => filesIn(output))) {
@@ -66,7 +66,7 @@ function removeOrphans(projects: Project[], assets: string[]) {
   }
 }
 
-/** `tsc -b` trusts its build info over the files on disk, so drop it wherever they may disagree. */
+/** `tsrs -b` trusts its build info over the files on disk, so drop it wherever they may disagree. */
 function forgetDamaged(projects: Project[], known: Record<string, string> | undefined) {
   for (const { emitted, info } of projects) {
     // No manifest means never built, forced, or interrupted while writing: nothing on disk can be trusted.

@@ -34,8 +34,9 @@
   border-radius: var(--r-md); box-shadow: var(--shadow-md);
 }
 .difm-browser-reconnect { display: flex; align-items: center; gap: var(--space-3); }
-/* Jini's notes screen names the same controls its own way. */
-.difm-button, :where(.jini-office-notes-page, .jini-office-note-editor, .jini-office-office-form) .jini-office-button {
+/* Jini's notes screen names the same controls its own way. A kit Button wearing .difm-button keeps this look
+   too: the second selector outranks the kit's variant colors. */
+.difm-button, .difm-button.jini-btn-secondary, :where(.jini-office-notes-page, .jini-office-note-editor, .jini-office-office-form) .jini-office-button {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1-5);
   inline-size: fit-content; max-inline-size: 100%; /* size to content, never stretch in flex/grid parents; .is-block opts in */
   min-height: var(--control-size); padding: 0 var(--space-3);
@@ -45,9 +46,9 @@
 }
 .difm-button:hover:not(:disabled), :where(.jini-office-notes-page, .jini-office-note-editor, .jini-office-office-form) .jini-office-button:hover:not(:disabled) { background: var(--hover-bg); border-color: var(--accent); }
 .difm-button.is-block { inline-size: 100%; }
-/* Neutral buttons in dark mode: white fill, black ink, so they stand out. */
-:root[data-theme='dark'] .difm-button:not(.is-primary, .is-tonal), :root[data-theme='dark'] :where(.jini-office-notes-page, .jini-office-note-editor, .jini-office-office-form) .jini-office-button:not(.is-primary) { background: var(--fg); border-color: var(--fg); color: var(--surface); }
-:root[data-theme='dark'] .difm-button:not(.is-primary, .is-tonal):hover:not(:disabled), :root[data-theme='dark'] :where(.jini-office-notes-page, .jini-office-note-editor, .jini-office-office-form) .jini-office-button:not(.is-primary):hover:not(:disabled) { background: color-mix(in srgb, var(--fg) 86%, transparent); border-color: var(--fg); }
+/* DoItForMe's neutral buttons in dark mode: white fill, black ink, so they stand out. */
+:root[data-theme='dark']:where([data-jini-theme='difm']) .difm-button:not(.is-primary, .is-tonal), :root[data-theme='dark']:where([data-jini-theme='difm']) :where(.jini-office-notes-page, .jini-office-note-editor, .jini-office-office-form) .jini-office-button:not(.is-primary) { background: var(--fg); border-color: var(--fg); color: var(--surface); }
+:root[data-theme='dark']:where([data-jini-theme='difm']) .difm-button:not(.is-primary, .is-tonal):hover:not(:disabled), :root[data-theme='dark']:where([data-jini-theme='difm']) :where(.jini-office-notes-page, .jini-office-note-editor, .jini-office-office-form) .jini-office-button:not(.is-primary):hover:not(:disabled) { background: color-mix(in srgb, var(--fg) 86%, transparent); border-color: var(--fg); }
 /* Use the theme accent for the chosen toggle in either mode, including over the neutral hover. */
 :root[data-theme] .difm-button:is([aria-pressed='true'], [aria-selected='true']):not(.is-primary, .is-tonal), :root[data-theme] .difm-button:is([aria-pressed='true'], [aria-selected='true']):not(.is-primary, .is-tonal):hover:not(:disabled) { background: var(--accent-dim); border-color: var(--accent); color: var(--accent-text); }
 .difm-button.is-primary, :where(.jini-office-notes-page, .jini-office-note-editor, .jini-office-office-form) .jini-office-button.is-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
@@ -230,11 +231,16 @@
 .difm-tooltip[data-side='above']::after { top: 100%; border-top-color: var(--fg); }
 .difm-tooltip[data-side='below']::after { bottom: 100%; border-bottom-color: var(--fg); }
 
-/* Light theme: one white surface. Sections are divided by hairlines, with no grey layers or grey selection in the nav. */
-:root[data-theme='light'] .difm-main { margin: 0; border-width: 0 0 0 var(--border-width); border-radius: 0; }
-:root[data-theme='light'] .cms-item.active { background: var(--accent-dim); color: var(--accent-text); font-weight: var(--weight-semibold); box-shadow: none; border-radius: var(--r-nav); }
-:root[data-theme='light'] .difm-past-chats-search { background: var(--surface); }
+/* DoItForMe in light: one white surface. Sections are divided by hairlines, with no grey layers or grey selection in the nav. */
+:root[data-theme='light']:where([data-jini-theme='difm']) .difm-main { margin: 0; border-width: 0 0 0 var(--border-width); border-radius: 0; }
+:root[data-theme='light']:where([data-jini-theme='difm']) .cms-item.active { background: var(--accent-dim); color: var(--accent-text); font-weight: var(--weight-semibold); box-shadow: none; border-radius: var(--r-nav); }
+:root[data-theme='light']:where([data-jini-theme='difm']) .difm-past-chats-search { background: var(--surface); }
 .difm-chat .jini-chat-pane .jini-composer { background: var(--input-fill); }
-:root[data-theme='light'] .difm-past-chats-list li[data-current] { background: var(--accent-dim); box-shadow: none; border-radius: var(--r-sm); }
-:root[data-theme='light'] .difm-past-chats-list li:hover { background: var(--hover-bg); }
-:root[data-theme='light'] :is(.difm-icon-button[aria-pressed='true'], .difm-icon-button[aria-expanded='true']):not(.difm-chat-head-actions *) { background: transparent; color: var(--fg); box-shadow: inset 0 0 0 var(--border-width) var(--accent); }
+:root[data-theme='light']:where([data-jini-theme='difm']) .difm-past-chats-list li[data-current] { background: var(--accent-dim); box-shadow: none; border-radius: var(--r-sm); }
+:root[data-theme='light']:where([data-jini-theme='difm']) .difm-past-chats-list li:hover { background: var(--hover-bg); }
+:root[data-theme='light']:where([data-jini-theme='difm']) :is(.difm-icon-button[aria-pressed='true'], .difm-icon-button[aria-expanded='true']):not(.difm-chat-head-actions *) { background: transparent; color: var(--fg); box-shadow: inset 0 0 0 var(--border-width) var(--accent); }
+
+/* Temporary while the pinned Jini observability stylesheet uses a scrolling tab strip. */
+.jini-obs .jini-obs-tabs { flex-wrap: wrap; overflow: visible; }
+.jini-obs .jini-obs-bar-row > .jini-obs-tabs[role='tablist'] { padding-inline-end: 0; -webkit-mask-image: none; mask-image: none; }
+.jini-obs .jini-obs-tabs.jini-obs-tabs--second[role='tablist'] { margin-block-start: var(--space-4); }

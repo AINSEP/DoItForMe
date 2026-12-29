@@ -193,5 +193,170 @@
     "file": "apps/desktop/src/main/composition/diagnostics/index.ts",
     "from": "fail closed unless an unpackaged host explicitly opts in with difm_ai_trace=1.",
     "to": "the separate development trace still requires an unpackaged host to opt in with difm_ai_trace=1."
+  },
+  {
+    "file": "packages/sheets/src/merge.ts",
+    "from": "the first row from `row` on where a block this size meets no merge.",
+    "to": "appending past a merge is jini's job now; these checks serve file exports and grids saved from the screen."
+  },
+  {
+    "file": "features/views-design/src/adapters/views/embedded-sheets.ts",
+    "from": "these rows start below the existing cells and merges, so no old cell can be replaced.",
+    "to": "jini's patch appends below existing cells and merges, so an append replaces no old cell."
+  },
+  {
+    "file": "features/views-design/src/adapters/views/embedded-sheets.ts",
+    "from": "a merge can reach below the last filled row.",
+    "to": "jini's append also starts past any merge that reaches below the last filled row."
+  },
+  {
+    "file": "features/views-design/src/adapters/views/embedded-sheets.ts",
+    "from": "the range facade starts the asynchronous merge without returning its promise.",
+    "to": "merges are written into the grid data by jini, so no asynchronous engine merge has to be awaited."
+  },
+  {
+    "file": "features/views-design/src/adapters/views/embedded-sheets.ts",
+    "from": "changes `next` itself: content parsed for this edit alone needs no second copy of a large workbook.",
+    "to": "a revision parsed for this edit alone needs no second copy of a large workbook."
+  },
+  {
+    "file": "features/library-media/src/tools/scan-save.ts",
+    "from": "one saved row. a value the assistant changed or blanked is marked with what the scan says.",
+    "to": "explicit edits take precedence over the ocr value."
+  },
+  {
+    "file": "features/library-media/src/tools/scan-save.ts",
+    "from": "the values as they will be saved, for the approval card. corrected rows come first and are never cut.",
+    "to": "resolve the current review when saving so the submitted revision and values agree."
+  },
+  {
+    "file": "plugins/agent/ainsep/catalog.mts",
+    "from": "a remote schema or a predicted harmless click is not permission to submit a change.",
+    "to": "visible target words trigger the card. the separate access policy still governs dispatch."
+  },
+  {
+    "file": "apps/desktop/src/main/desktop-agent-turn-policy.test.ts",
+    "from": "a run no one is watching stays restricted even if the typed mark reached it.",
+    "to": "a run no one is watching has the same access as a typed message; only the switches turn it off."
+  },
+  {
+    "file": "apps/desktop/src/main/desktop-agent-turn-policy.ts",
+    "from": "full cli access reaches only a turn the person typed. read for each turn, so a change applies to the next one.",
+    "to": "full cli access reaches every agent run, not the internal helper calls that have no tools. read for each run, so a change applies to the next one."
+  },
+  {
+    "file": "features/chat/src/core/engine-policy.ts",
+    "from": "the cli's own tools for a turn the person typed, as far as their full cli access switches say.",
+    "to": "the cli's own tools for an agent run, as far as their full cli access switches say."
+  },
+  {
+    "file": "features/chat/src/core/engine-policy.ts",
+    "from": "pass only for a turn the person typed. every other run leaves it out and stays restricted.",
+    "to": "the run's full cli access switches. a run that leaves them out stays restricted."
+  },
+  {
+    "file": "features/chat/src/react/audio/microphone-source.ts",
+    "from": "the recognition service can fail before the user releases the hold.",
+    "to": "the recognition service can fail before the user releases the hold. jini keeps that failure and raises it on release."
+  },
+  {
+    "file": "features/chat/src/adapters/chat-approval-cards.ts",
+    "from": "a card with details never grows past its starting frame, only shrinks to fit: start tall enough for its rows.",
+    "to": "a card with details grows its frame as it is opened, so every card starts at the same height."
+  },
+  {
+    "file": "features/chat/src/adapters/chat-cli-approvals.ts",
+    "from": "jini's approval ports for command-line turns, answered on the app's own cards, and which runs may have them: not one without full cli access. a run with no chat to show a card in gets a no.",
+    "to": "jini's approval ports for command-line turns, answered on the app's own cards, and which runs may have them: not one without full cli access. a card the host cannot show anywhere is a no."
+  },
+  {
+    "file": "apps/desktop/src/main/browser-approval-card.test.ts",
+    "from": "opening details shows every argument of the call, including those with no open row.",
+    "to": "opening details grows the frame and shows every argument of the call, including those with no open row."
+  },
+  {
+    "file": "apps/desktop/src/main/browser-approval-card.test.ts",
+    "from": "the chat starts the frame at the height the card asks for, and shows at most 380px of it.",
+    "to": "the chat starts the frame at the height the card asks for, then follows the card's size reports."
+  },
+  {
+    "file": "apps/desktop/scripts/dev-build-projects.ts",
+    "from": "one cached step for all typescript reference projects: `tsc -b` skips what did not change, this repairs what it cannot see.",
+    "to": "one cached step for all typescript reference projects: `tsrs -b` skips what did not change, this repairs what it cannot see."
+  },
+  {
+    "file": "apps/desktop/scripts/dev-build-projects.ts",
+    "from": "`tsc -b` never deletes what a removed or renamed source emitted, and the app could still load it.",
+    "to": "`tsrs -b` never deletes what a removed or renamed source emitted, and the app could still load it."
+  },
+  {
+    "file": "apps/desktop/scripts/dev-build-projects.ts",
+    "from": "`tsc -b` trusts its build info over the files on disk, so drop it wherever they may disagree.",
+    "to": "`tsrs -b` trusts its build info over the files on disk, so drop it wherever they may disagree."
+  },
+  {
+    "file": "apps/desktop/src/main/dev-build-projects.test.ts",
+    "from": "a real two-project solution, because the behaviour under test is what `tsc -b` itself overlooks.",
+    "to": "a real two-project solution, because the behaviour under test is what `tsrs -b` itself overlooks."
+  },
+  {
+    "file": "apps/desktop/src/main/dev-build-projects.test.ts",
+    "from": "reverting the source would otherwise look current to `tsc -b`.",
+    "to": "reverting the source would otherwise look current to `tsrs -b`."
+  },
+  {
+    "file": "scripts/tsrs.mjs",
+    "from": "the one way this repository type checks without emitting. tsc still builds javascript and declarations. usage, from the folder that holds the configs: node <root>/scripts/tsrs.mjs <tsconfig>...",
+    "to": "the one way this repository type checks without emitting. builds call the tsrs bin directly. usage, from the folder that holds the configs: node <root>/scripts/tsrs.mjs <tsconfig>..."
+  },
+  {
+    "file": "scripts/typecheck-tsrs.mjs",
+    "from": "not projects, and tsc rejects them too: the shared bases other configs extend, and the config that only gives the test runner its paths.",
+    "to": "not projects, so a compiler rejects them on their own: the shared bases other configs extend, and the config that only gives the test runner its paths."
+  },
+  {
+    "file": "apps/desktop/src/main/desktop-chat-main.ts",
+    "from": "a task run whose type sets readonlyexternaltools (apply to jobs: never submit for the person) loses external writes. plain chat keeps them; each write still asks for approval in chat. the turn policy keeps every task run read-only today.",
+    "to": "the external tool request determines whether to ask, even when a task type used to limit external writes."
+  },
+  {
+    "file": "apps/desktop/src/renderer/composition/view-controls.tsx",
+    "from": "only tools the person granted read access in connectors can feed a view.",
+    "to": "only read-only tools can feed a view: it refreshes without a card."
+  },
+  {
+    "file": "features/extensions/src/tools/plugins/packages.ts",
+    "from": "reads only. a grant widens what the ai may control, so connecting, disconnecting and granting stay with the user.",
+    "to": "connecting takes a token, so only the user does that."
+  },
+  {
+    "file": "features/views-design/src/react/views/block-schema.ts",
+    "from": "a read tool the person has already granted in connectors; a view may show what it returns.",
+    "to": "a read-only tool on a connected server; a view may show what it returns."
+  },
+  {
+    "file": "features/views-design/src/react/views/block-schema.ts",
+    "from": "the form's data picker, stored as view bindings. nothing runs here: a connector tool is read when the view opens, through the same read grant and approval as any other view binding.",
+    "to": "the form's data picker, stored as view bindings. nothing runs here: a connector tool is read when the view opens, through the same read-only check and approval as any other view binding."
+  },
+  {
+    "file": "apps/desktop/src/main/external-writes.test.ts",
+    "from": "apply to jobs (readonlyexternaltools) is enabled by default. its rule must not reach plain chat.",
+    "to": "the default task type's legacy read-only declaration cannot spill over into chat or add a blanket approval."
+  },
+  {
+    "file": "apps/desktop/src/renderer/appearance.ts",
+    "from": "@file sets the initial theme and interface font. display settings from the profile database take over once the app loads. the root's data-font selects the --font-sans stack.",
+    "to": "@file sets the initial light or dark scheme and interface font. display settings from the profile database take over once the app loads. the root's data-font selects the --font-sans stack. the theme itself is painted by theme/theming.ts."
+  },
+  {
+    "file": "apps/desktop/src/renderer/theme/accent-ink.test.ts",
+    "from": "the attributes and variables the app puts on <html> when it installs the theme.",
+    "to": "the attributes and theme sheets the app puts in the page for the default theme."
+  },
+  {
+    "file": "features/admin/src/adapters/run-activity.ts",
+    "from": "codex exec reports every agent_message whole, so each text_delta is its own message.",
+    "to": "only a step breaks the text here: a delta may be a single token, and jini already puts the break between codex messages."
   }
 ]

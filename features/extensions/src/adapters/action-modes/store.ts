@@ -84,7 +84,7 @@ export function bindActionModeStore(db: DatabaseSync, evalBrowser?: EvalBrowser)
         run.modes.push(mode);
         runs.set(runId, run);
       }
-      return { entries: recent.all() as ActionAudit[], runs: [...runs.values()] };
+      return { entries: recent.all() as Omit<ActionAudit, 'targetName' | 'operationLabel' | 'runDisplay'>[], runs: [...runs.values()] };
     },
   };
 }

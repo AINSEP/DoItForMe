@@ -53,7 +53,7 @@ function cardSpec(proposal: ApprovalProposal, locale: string, t: Text) {
       ...row, label: t(row.label), value: translateValue && typeof row.value === 'string' ? t(row.value) : row.value,
     })),
     locale, danger: proposal.danger,
-  }, { detailsAreComplete: signing });
+  }, { detailsAreComplete: signing || proposal.detailsAreComplete === true });
   const disclosure = spec.detailDisclosure;
   if (signing) return { ...spec, detailDisclosure: signingDisclosure({ input, t }) };
   return { ...spec, detailDisclosure: disclosure && { ...disclosure, label: t(disclosure.label) } };
@@ -66,6 +66,7 @@ function confirmationResource({ exchangeId, expiresAtMs, spec, uri, lang, t, rem
     label, toolName: approvalTool, params: { [SURFACE_EXCHANGE_ID_PARAM]: exchangeId, decision },
   });
   return buildConfirmationSurface({
+    // A card with Details grows its frame as it is opened, so every card starts at the same height.
     ...spec, uri, app, lang, preferredFrameSize: ['100%', '290px'], expiresAtMs,
     text: { working: t('Submitting…'), done: t('Response received.'), failedPrefix: t('Could not send your approval.'), expired: t(unavailable) },
     confirm: expired ? action('retry', t('Run again')) : action('confirm', spec.confirmLabel), cancel: action('cancel', t('Decline')),

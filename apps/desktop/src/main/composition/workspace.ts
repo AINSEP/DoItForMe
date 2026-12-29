@@ -29,6 +29,7 @@ import { createAgentSelectionStore } from '../desktop-agent-selection.ts';
 import { type startDesktopLibrary } from './bridges/library-resources.ts';
 import { registerPluginFilePreview } from './bridges/plugin-file-preview.ts';
 import { createDesktopSchedules, registerScheduleIpc } from '../scheduler-wiring.ts';
+import { displayAuditRows } from './bridges/audit-display.ts';
 import { wireActionModeIpc } from '../action-modes/wiring.ts';
 import type { ServicePorts } from './ports.ts';
 import { type wirePdf } from './slices/documents.ts';
@@ -45,11 +46,11 @@ export async function prepareWorkspace({ ports, integrations, library, commands,
   const { userData, window, ipcMain, sender, publishChange } = ports;
   const { dialog } = integrations;
   registerSkillAccess({ registry, access: bindSkillAccess({ packages, userData, workDir: path.join(userData, 'chat-work') }) });
-  const pluginTools = { packages, call: mcp.callPlugin, credentials: { secrets: vaultReferenceUse(secrets), pluginRefs }, scoped, router: integrations.modes.router };
+  const pluginTools = { packages, mcp, call: mcp.callPlugin, credentials: { secrets: vaultReferenceUse(secrets), pluginRefs }, scoped, router: integrations.modes.router };
   const postWrite = slices.extensions.wirePostWrite({ db, registry, packages, call: mcp.callPlugin, report: ports.diagnostics?.record });
   const { readyRuntime, inventory } = slices.chat.wireAgentRuntime({ ...ports, values, fastApi });
   registerGeminiToolCommands({ registry, tools: async () => (await readyRuntime).geminiTools, evaluation: Boolean(ports.evalBrowser) });
-  const { chats, conversations, runs, historyReady } = slices.chat.openChatHistory({ userData, packages, report: ports.diagnostics?.record });
+  const { chats, conversations, runs, historyReady } = slices.chat.openChatHistory({ userData, packages, report: ports.diagnostics?.record, diagnostics: ports.diagnostics });
   const pdf = slices.documents.wirePdf({ db, library: library.pdf, publishChange, systemLocale: ports.systemLocale });
   const memory = wireDesktopMemory({ db, trash, now: Date.now, newId: randomUUID, changed: () => publishChange({ channel: MEMORY_CHANNELS.changed }) });
   const learning = await startLearning({ db, file, memory, runs, registry, loadMessages: conversations.loadMessages, changed: () => publishChange({ channel: MEMORY_CHANNELS.changed }) });
@@ -65,7 +66,8 @@ export async function prepareWorkspace({ ports, integrations, library, commands,
     invoke: (id, input) => registry.invoke(id, input, userCall()),
     navigate: (input) => registry.invoke('navigation.open', input, userCall()),
   });
-  const activity = slices.admin.wireActivity({ db, registry, ipcMain, assertSender });
+  const auditDisplay = displayAuditRows({ registry, tasks, packages, mcp, conversations, runs, diagnostics: ports.diagnostics });
+  const activity = slices.admin.wireActivity({ db, registry, ipcMain, assertSender, display: auditDisplay.activity });
   const browser = await integrations.startBrowser();
   if (ports.evalBrowser && (packages.enabled({ id: 'ainsep' }) !== Boolean(ports.evalBrowser.ainsep) ||
     browser.chromeIntegration('claude') || browser.enabled())) throw new Error('Eval browser isolation did not start.');
@@ -77,12 +79,11 @@ export async function prepareWorkspace({ ports, integrations, library, commands,
       ? computer.loginTarget?.(target, chatId, signal)
       : browser.loginTarget(chatId, { usernameRef, passwordRef, submitRef }),
   });
-  const { modes } = integrations;
-  modes.attach({ stop: (mode) => {
+  integrations.modes.attach({ stop: (mode) => {
     if (mode === 'computer') computer.stop();
     if (mode === 'browser-tab') browser.stop();
   }, computer: computer.granted });
-  wireActionModeIpc({ registry, modes, ipcMain, assertSender, runLink: runs.link });
+  wireActionModeIpc({ registry, modes: integrations.modes, ipcMain, assertSender, runLink: runs.link, display: auditDisplay.actions });
   return { pluginTools, postWrite, views, readyRuntime, inventory, chats, conversations, runs, historyReady, pdf, memory, learning, notes,
     assertSender, activity, browser, cleanup, computer, closeLogins };
 }

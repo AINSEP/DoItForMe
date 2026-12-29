@@ -25,10 +25,12 @@ type Companion = {
 };
 type Prepare = PrepareRunTools<BrowserTurnGrant>;
 type Confirm = NonNullable<FederationDeps['confirmCall']>;
+type ApprovalTarget = { target: string; action: string };
+type ResolveApprovalTarget = (name: string, args: unknown) => ApprovalTarget | undefined;
 const jini = { ToolInputError, createToolRegistry, createToolRegistrationScope, createToolExecutor, buildFederatedMcpRegistrations, defaultFederationMessages };
 const catalogBudget = { assertMcpCatalogBudget, assertMcpCatalogBytes, uniqueMcpCatalogTools };
 type Catalog = { prepareBrowserCatalog: (input: { session: McpSessionPort; runId: string; access?: BrowserAccess; isEnabled: () => boolean;
-  limits: typeof mcpLimits; catalogBudget: typeof catalogBudget; maySend: (input: unknown) => boolean; confirmCall: (rememberKey: () => string | undefined, permits: (name: string, args: unknown) => boolean) => Confirm; jini: typeof jini }) => Promise<NonNullable<Awaited<ReturnType<Prepare>>>> };
+  limits: typeof mcpLimits; catalogBudget: typeof catalogBudget; maySend: (input: unknown) => boolean; confirmCall: (rememberKey: () => string | undefined, permits: (name: string, args: unknown) => boolean, target: ResolveApprovalTarget) => Confirm; jini: typeof jini }) => Promise<NonNullable<Awaited<ReturnType<Prepare>>>> };
 const command = defineCommand<CommandCaller>();
 const id = 'ainsep';
 
@@ -60,14 +62,16 @@ const maySend = (input: unknown) => JSON.stringify(input) === JSON.stringify(red
 
 type BrowserConfirmation = Parameters<Confirm>[0];
 
-function browserApprovalCard({ context, request }: BrowserConfirmation, browser: string | undefined): Parameters<AskChatApproval>[0] {
-  const canRemember = !['browser_evaluate', 'browser_batch', 'browser_keyboard', 'browser_mouse', 'browser_shortcuts', 'browser_dialog'].includes(request.remoteName);
-  return { ...(canRemember && browser ? { rememberKey: browser } : {}), ...(canRemember ? {} : { batchable: false as const }),
-    signal: context.signal, input: request.arguments, danger: request.destructive,
-    descriptor: { id: request.toolId, inputSchema: request.inputSchema, metadata: {
-      title: 'Allow this AINSEP browser action?', summary: 'Review the browser operation and its arguments.',
-      actionVerb: 'Allow action',
-    } }, details: [{ label: 'Operation', value: request.remoteName }] };
+function browserApprovalCard({ context, request }: BrowserConfirmation, target?: ApprovalTarget): Parameters<AskChatApproval>[0] {
+  const details = target
+    ? [{ label: 'Target', value: target.target }]
+    : [{ label: 'Operation', value: request.remoteName.replace(/^browser_/u, '').replaceAll('_', ' ') }];
+  return { batchable: false, signal: context.signal, input: request.arguments,
+    danger: target ? target.action === 'Delete' : request.destructive,
+    descriptor: { id: request.toolId, metadata: {
+      title: 'Browser action', summary: 'Review the action and its target before it runs.',
+      actionVerb: target?.action ?? 'Approve action',
+    } }, details, detailsAreComplete: true };
 }
 
 type Answer = { confirmed: boolean; refusal?: Parameters<ReportApprovalRefusal>[0]; stopped: boolean; changed: boolean };
@@ -84,14 +88,14 @@ function recordedDecision(reason: ApprovalCancelReason | undefined) {
   return reason === 'declined' || reason === 'expired' ? reason : 'abandoned' as const;
 }
 
-async function askBrowserApproval(call: BrowserConfirmation, ask: AskChatApproval, rememberKey: () => string | undefined) {
+async function askBrowserApproval(call: BrowserConfirmation, ask: AskChatApproval, rememberKey: () => string | undefined, target?: ApprovalTarget) {
   const { context } = call;
   context.onApprovalStateChange?.({ pending: true });
   let decision: ReturnType<typeof recordedDecision> = 'abandoned';
   try {
     const browser = rememberKey();
     let refusal: Answer['refusal'];
-    const confirmed = await ask({ ...browserApprovalCard(call, browser), refused: (why) => { refusal = why; } });
+    const confirmed = await ask({ ...browserApprovalCard(call, target), refused: (why) => { refusal = why; } });
     const reason = cancelReason({ confirmed, refusal, stopped: context.signal.aborted, changed: rememberKey() !== browser });
     decision = recordedDecision(reason);
     return reason ? cancelledApproval(reason) : { confirmed: true as const };
@@ -100,7 +104,7 @@ async function askBrowserApproval(call: BrowserConfirmation, ask: AskChatApprova
   }
 }
 
-export function confirmThroughChat(ask: AskChatApproval | undefined, rememberKey: () => string | undefined, permits: (name: string, args: unknown) => boolean, access?: BrowserAccess): Confirm {
+export function confirmThroughChat(ask: AskChatApproval | undefined, rememberKey: () => string | undefined, permits: (name: string, args: unknown) => boolean, access?: BrowserAccess, target?: ResolveApprovalTarget): Confirm {
   return async (call) => {
     const { context, request } = call;
     if (context.signal.aborted) return cancelledApproval('stopped');
@@ -108,7 +112,7 @@ export function confirmThroughChat(ask: AskChatApproval | undefined, rememberKey
     // The catalog's dispatch guard still enforces operation and tab ownership.
     if (access === 'full' || access === 'read-only') return { confirmed: true };
     if (!ask || access === 'none') return cancelledApproval('not-allowed');
-    return askBrowserApproval(call, ask, rememberKey);
+    return askBrowserApproval(call, ask, rememberKey, target?.(request.remoteName, request.arguments));
   };
 }
 
@@ -132,7 +136,7 @@ export function bindPrepareRun({ companion, catalog, enabled, connect, report }:
       const { prepareBrowserCatalog } = await catalog();
       const prepared = await prepareBrowserCatalog({ session: connection, runId, isEnabled: enabled, limits: mcpLimits,
         maySend, jini, catalogBudget, access: scope.browserAccess,
-        confirmCall: (rememberKey, permits) => confirmThroughChat(scope.approveInChat, rememberKey, permits, scope.browserAccess) });
+        confirmCall: (rememberKey, permits, target) => confirmThroughChat(scope.approveInChat, rememberKey, permits, scope.browserAccess, target) });
       return { ...prepared, release: () => connection.close({}) };
     } catch (error) {
       await session?.close({}).catch(() => {});

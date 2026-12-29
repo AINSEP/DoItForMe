@@ -25,6 +25,8 @@ export interface SettingsProps {
   backups?: BackupControls;
   openSetup?: () => void;
   workspaceExtra?: ReactNode;
+  /** The host's theme and light or dark picker. Without one, the page offers light or dark alone. */
+  themePicker?: ReactNode;
 }
 const fonts = ['inter', 'geist'] as const;
 
@@ -68,13 +70,13 @@ function FontSettings({ ui, font, choose }: { font: InterfaceFont; choose: Setti
   </details>;
 }
 
-function InterfaceSettings({ ui, preferences, changePreference, onThemeChange, onFontChange, sidebar }: Pick<SettingsProps,
-  'preferences' | 'changePreference' | 'onThemeChange' | 'onFontChange' | 'sidebar'> & { ui: AdminUi }) {
+function InterfaceSettings({ ui, preferences, changePreference, onThemeChange, onFontChange, sidebar, themePicker }: Pick<SettingsProps,
+  'preferences' | 'changePreference' | 'onThemeChange' | 'onFontChange' | 'sidebar' | 'themePicker'> & { ui: AdminUi }) {
   const { useT, Glyph, themeModes, themeChoices, agentControl } = ui;
   const t = useT();
   return (
     <div className="difm-interface-settings">
-      <section className="difm-card difm-interface-row" aria-label={t('Appearance')}>
+      {themePicker ?? <section className="difm-card difm-interface-row" aria-label={t('Appearance')}>
         <div><h3>{t('Color scheme')}</h3><p>{t('Choose how Do It For Me looks on this computer.')}</p></div>
         <div className="jini-seg-control" role="group" aria-label={t('Color scheme')}>
           {themeModes.map((id) => {
@@ -84,7 +86,7 @@ function InterfaceSettings({ ui, preferences, changePreference, onThemeChange, o
               onClick={() => onThemeChange(id)}><Glyph name={icon} />{t(label)}</button>;
           })}
         </div>
-      </section>
+      </section>}
       <label className="difm-card difm-interface-row">
         <span><strong>{t('Wrap tabs instead of scrolling')}</strong>
           <span className="difm-interface-hint">{t('On narrow screens, tabs wrap to stay visible.')}</span></span>

@@ -19,22 +19,12 @@ function fixture(approve: (card: Approval) => Promise<boolean>) {
   return { change, host, changes };
 }
 
-test('driver selection uses the screen choices and both labels before invoking configure', async () => {
-  const cards: Approval[] = [];
-  const { change, changes } = fixture(async (card) => { cards.push(card); return cards.length === 2; });
-  await assert.rejects(change('missing'));
-  assert.equal(cards.length, 0);
-  await assert.rejects(change('two'));
+test('driver selection validates the current choices and changes without an approval', async () => {
+  const { change, changes } = fixture(async () => assert.fail('Unexpected approval'));
+  await assert.rejects(change('missing'), /Unknown computer-use provider/u);
   assert.deepEqual(changes, []);
-  assert.deepEqual(cards[0]?.preview?.rows?.map(({ value }) => value), [first.label, second.label]);
   assert.deepEqual(await change('two'), { provider: 'two' });
   assert.deepEqual(changes, ['two']);
-});
-
-test('a driver changed during review invalidates the card', async () => {
-  const { change, changes, host } = fixture(async () => { host.selected = second; return true; });
-  await assert.rejects(change('two'));
-  assert.deepEqual(changes, []);
 });
 
 test('disabled computer control cannot be changed or prompt for consent', async () => {

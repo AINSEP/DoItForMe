@@ -87,12 +87,17 @@ export async function createActionModes({ db, packages, userData, publishChange,
 }
 export type ActionModes = Awaited<ReturnType<typeof createActionModes>>;
 
-export function wireActionModeIpc({ registry, modes, ipcMain, assertSender, runLink }: {
+export function wireActionModeIpc({ registry, modes, ipcMain, assertSender, runLink, display }: {
+  display?: (rows: import('@difm/contracts').ActionAudit[]) => Promise<import('@difm/contracts').ActionAudit[]>;
   runLink: ChatRunStore['link']; registry: DesktopRegistry; modes: ActionModes; ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
 }) {
   bindActionModeCommands<CommandCaller>({ registry, modes, runLink, enable: (id, caller) => registry.invoke('plugin.enable', { id, enabled: true }, caller) });
   ipcMain.handle(actionModeChannels.request, async (event, input) => {
     assertSender({ event });
-    return registry.invoke('action.settings', actionModeRequest.parse(input), userCall());
+    const request = actionModeRequest.parse(input);
+    const result = await registry.invoke('action.settings', request, userCall());
+    if (request.action !== 'audit' || !display) return result;
+    const audit = result as ReturnType<ActionModes['store']['audit']>;
+    return { ...audit, entries: await display(audit.entries) };
   });
 }

@@ -220,6 +220,8 @@ test('Find, open, edit, undo and trash a specific to-do without touching its nei
       const found = await get('task.list', { query: title, typeId: 'to-do', status: 'open' });
       assert.equal(found.total, 2);
       assert.deepEqual(found.rows.map(({ id }) => id).sort(), [picked.id, spare.id].sort());
+      const upcoming = await get('task.list', { query: title, due: 'next-7-days' });
+      assert.deepEqual(upcoming.rows.map(({ id }) => id), [picked.id]);
       const saved = await get('task.get', task(picked.id));
       assert.equal(saved.task.title, title);
       assert.equal(saved.task.fields['due-date'], due);
@@ -253,6 +255,40 @@ test('Find, open, edit, undo and trash a specific to-do without touching its nei
       assert.deepEqual((await get('task.get', task(spare.id))).task, { ...spare, slug: 'coverage-print-pickup-backup' });
     }, { workspace: { page: 'tasks', recordId: picked.id } });
   });
+
+test('Task list finds a timestamp deadline entered through the task editor bridge', ['task.list'], async () => {
+  const task = await fixture.page.evaluate(() => window.difm.tasks.create({
+    title: 'Fixture dated delivery', fields: { 'due-date': '2030-05-12T02:00:00Z' },
+  }));
+  await fixture.turn(async (turn) => {
+    const { get } = mcp(turn);
+    const filter = { query: task.title, timeZone: 'America/Los_Angeles' };
+    const due = await get('task.list', { ...filter, due: '2030-05-11' });
+    assert.equal(due.total, 1);
+    assert.deepEqual(due.rows.map(({ id }) => id), [task.id]);
+    assert.equal((await get('task.list', { ...filter, due: 'none' })).total, 0);
+  });
+});
+
+test('Task creation reports conflicting date inputs before saving', ['task.create'], () => fixture.turn(async (turn) => {
+  const { get, invoke } = mcp(turn);
+  const title = 'Fixture conflicted delivery';
+  await assert.rejects(invoke('task.create', { title, due: '2030-05-12', fields: { 'due-date': '2030-05-14' } }),
+    /DIFM_INPUT.*Supply one value for due-date/u);
+  assert.equal((await get('task.list', { query: title })).total, 0);
+}));
+
+test('Task updates accept the same date and priority shortcuts as creation', ['task.update'], () => fixture.turn(async (turn) => {
+  const { get, invoke } = mcp(turn);
+  const task = await invoke('task.create', { title: 'Fixture stamp pickup', fields: { notes: 'Use the counter' }, priority: 'normal' });
+  await invoke('task.update', { id: task.id, due: '2030-05-12', priority: 'high' });
+  await assert.rejects(invoke('task.update', { id: task.id, due: '2030-05-13', fields: { 'due-date': '2030-05-14' } }),
+    /DIFM_INPUT.*Supply one value for due-date/u);
+  const result = await get('task.get', { id: task.id });
+  assert.equal(result.task.fields['due-date'], '2030-05-12');
+  assert.equal(result.task.fields.priority, 'high');
+  assert.equal(result.task.fields.notes, 'Use the counter');
+}));
 
 test('Set, read, filter and clear prerequisites through the existing task commands',
   ['task.create', 'task.update', 'task.get', 'task.list', 'task.run'],
@@ -388,9 +424,9 @@ test('Start a real task review at the human step, refresh it and reject just tha
     assert.equal(taskStatus(spare.id), spare.status);
   }));
 
-test('Route to a capable plugin, and refuse approval for a website outside the shared fixture',
+test('Route to a capable plugin and review an explicit AINSEP purchase without executing it',
   ['action.route', 'action.settings', 'action.reviewBrowser'], () => fixture.turn(async (turn) => {
-    const { get, invoke } = mcp(turn);
+    const { get, invoke, approved } = mcp(turn);
     const state = await invoke('action.settings', { action: 'state' });
     assert.equal(state.enabled.plugin, true);
     assert.equal(state.enabled['browser-tab'], true);
@@ -401,8 +437,9 @@ test('Route to a capable plugin, and refuse approval for a website outside the s
     const route = await get('action.route', { plugin, site });
     assert.deepEqual(route, { choice: { mode: 'plugin', target: plugin.id, active: true, permission: 'ask' }, announcement: null });
     assert.deepEqual(await get('action.route', { plugin: { ...plugin, tool: 'unknown' }, site }), { choice: null, announcement: null });
-    const review = await invoke('action.reviewBrowser', { url: site, action: 'Confirm the sample order' });
-    assert.deepEqual(review, { approved: false });
+    const action = 'Buy the sample for $10';
+    const review = await approved('action.reviewBrowser', { url: site, action }, ['Browser action', site, action]);
+    assert.deepEqual(review, { approved: true });
     assert.deepEqual(await invoke('action.settings', { action: 'state' }), state);
     assert.equal(await fixture.page.evaluate(() => window.coverageCards.length), 0);
   }));

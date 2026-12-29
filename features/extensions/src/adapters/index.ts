@@ -1,10 +1,11 @@
 export { bindActionRouter, type ActionRouter } from './action-modes/router.ts';
 export { bindActionModeStore } from './action-modes/store.ts';
 export { bindBrowserSelection } from './browser-tab/selection.ts';
-export { createComputerAudit } from './computer-use/audit.ts';
 export { openComputerMcp, computerMcpPrefix } from './computer-use/mcp.ts';
+export * from './computer-use/policy.ts';
+export * from './computer-use/tools.ts';
 export { bindComputerCall, type ComputerControls, type ComputerSession, appSummary } from './computer-use/session.ts';
-export { bindMcpConnection, fingerprintTool } from './external-mcp-connection.ts';
+export { bindMcpConnection } from './external-mcp-connection.ts';
 export { createMcpResponseGuard, type ConnectionSecrets } from './external-mcp-credentials.ts';
 export { createExternalMcpStore, bindMcpCredentials } from './external-mcp-store.ts';
 export { createExternalMcp, type ExternalMcp } from './external-mcp.ts';
@@ -42,3 +43,4 @@ export { bindSkillGroups, selectedSkillGroup } from './skills/groups.ts';
 export { migrateSkillGroups } from './skills/group-migration.ts';
 export { skillGroupTrashKind } from './skills/group-storage.ts';
 export { bindSkillAccess } from './skills/access.ts';
+export { bindPluginAudit, migratePluginAudit } from './plugins/post-write-audit.ts';

@@ -1,4 +1,4 @@
-import { approvalLifetimeMs, cancelledApproval, redactData, redactSecrets, type ApprovalCancelReason, type ReportApprovalRefusal } from '@difm/contracts';
+import { approvalLifetimeMs, cancelledApproval, redactData, redactSecrets, type ApprovalCancelReason, type ApprovalSubject, type ReportApprovalRefusal } from '@difm/contracts';
 import type { FederationDeps } from '@jini-ai/mcp/federation';
 import type { ToolDescriptor } from '@jini-ai/core';
 
@@ -6,14 +6,16 @@ type Confirmation = NonNullable<FederationDeps['confirmCall']>;
 type Review = Parameters<Confirmation>[0];
 type ConfirmationInput = {
   context: Pick<Review['context'], 'signal' | 'onApprovalStateChange'> & { run?: { id: string } };
-  request: Pick<Review['request'], 'arguments' | 'remoteName'> & Partial<Pick<Review['request'], 'toolId' | 'destructive' | 'connectionLabel' | 'inputSchema'>>;
+  request: Pick<Review['request'], 'arguments' | 'remoteName'> & Partial<Pick<Review['request'], 'toolId' | 'destructive' | 'connectionLabel' | 'inputSchema'>> & { approvalSubject?: ApprovalSubject };
 };
 
 type ExternalApproval = {
   signal: AbortSignal; input: unknown; danger?: boolean;
   descriptor: Pick<ToolDescriptor, 'id' | 'inputSchema' | 'metadata'>;
   details: { label: string; value: string }[];
+  detailsAreComplete: true;
   refused?: ReportApprovalRefusal;
+  approvalSubject?: ApprovalSubject;
 };
 /** Undefined means the dialog was never shown, so nobody answered it. */
 export type NativeReview = (input: { title: string; message: string; detail: string; signal: AbortSignal; reviewLength: number }) => Promise<boolean | undefined>;
@@ -25,12 +27,12 @@ function externalProposal(request: ConfirmationInput['request'], { signal, label
   signal: AbortSignal; label: string; confirmation: string; t: (key: string, vars?: Record<string, string>) => string;
 }): ExternalApproval {
   return {
-    signal, input: request.arguments, danger: request.destructive,
+    signal, input: request.arguments, danger: request.destructive, approvalSubject: request.approvalSubject,
     descriptor: { id: request.toolId ?? request.remoteName, inputSchema: request.inputSchema, metadata: {
       title: t('Allow a request to {connection}?', { connection: request.connectionLabel ?? label }),
       summary: t(confirmation), actionVerb: t('Approve'),
     } },
-    details: [{ label: t('Action'), value: request.remoteName }, ...argumentRows(request, t('Action'))],
+    detailsAreComplete: true, details: [{ label: t('Action'), value: request.remoteName }, ...argumentRows(request, t('Action'))],
   };
 }
 

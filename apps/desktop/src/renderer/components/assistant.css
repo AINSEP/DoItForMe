@@ -45,8 +45,10 @@
    scroll area (sticky) instead of being pinned over the composer: it can never cover the composer, Cancel or a reply. */
 .difm-chat .jini-chat-pane__body .jini-message-list__jump { position: sticky; inset-inline: auto; bottom: var(--space-2); z-index: 2; }
 .difm-chat .jini-chat-pane .jini-message-list__jump-btn { width: 34px; height: 34px; margin-inline-end: var(--space-1); box-shadow: var(--shadow-md); }
-/* A queued message ends with its Send now and Remove buttons: there the jump button takes a row of its own. */
-.difm-chat .jini-message-user--queued ~ .jini-message-list__jump { height: 34px; flex: none; }
+/* A queued message ends with its Send now and Remove buttons. The list keeps bottom padding under the newest turn, and a
+   sticky button stays above that padding, so it can ride over the queued row: there it moves to the other side. */
+.difm-chat .jini-message-user--queued ~ .jini-message-list__jump { height: 34px; flex: none; justify-content: flex-start; pointer-events: none; }
+.difm-chat .jini-message-user--queued ~ .jini-message-list__jump .jini-message-list__jump-btn { pointer-events: auto; }
 .difm-chat .jini-chat-pane .jini-composer { padding: 0; background: var(--surface-2); border: 1px solid var(--difm-chat-border-strong); border-radius: var(--r-lg); }
 .difm-chat .jini-chat-pane .jini-composer:focus-within { border-color: var(--faint); }
 .difm-chat .jini-chat-pane .jini-composer-input { min-height: 106px; padding: var(--space-5) var(--space-3-5) var(--space-2-5); background: transparent; }
@@ -147,7 +149,7 @@
 .difm-chat[data-view='dock'] > :first-child { min-inline-size: min(360px, 100%); }
 @media (max-width: 759px) {
   .difm-chat-history-backdrop { display: block; position: absolute; inset: 0; z-index: 5; padding: 0; border: 0; background: var(--overlay-scrim); cursor: pointer; }
-  .difm-chat-history { position: absolute; inset-block: 0; inset-inline-end: 0; z-index: 6; flex: none; inline-size: min(320px, 92%); border-inline-start: 1px solid var(--border-strong); box-shadow: var(--shadow-lg); }
+  .difm-chat-history { position: absolute; inset-block: 0; inset-inline-end: 0; z-index: 6; flex: none; inline-size: min(320px, 92%); border-inline-start: 1px solid var(--border-strong); background: linear-gradient(var(--surface), var(--surface)), var(--jini-bg); box-shadow: var(--shadow-lg); }
 }
 
 /* Question and approval cards: Jini's reference.css lays them out; this gives them DIFM's surface and buttons. */

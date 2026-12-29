@@ -37,14 +37,27 @@ function pdfNotice({ inspection }: { inspection: PdfResult<PdfInspection> }) {
   return '';
 }
 
+type FormValues = Readonly<Record<string, PdfValue>>;
+
+// Entries not yet saved as a copy outlive the viewer, so closing a file tab does not drop them. They are held in
+// memory only, since a form can hold private numbers, and the original PDF is never written.
+const unsavedEntries = new Map<string, FormValues>();
+
+/** Anything typed while the copy was being saved is not in it, so it stays. */
+function forgetSavedEntries(id: string, saved: FormValues) {
+  if (unsavedEntries.get(id) === saved) unsavedEntries.delete(id);
+}
+
 function useFormEdits({ bridge, id, invoke }: { bridge: PdfBridge; id: string; invoke: DocumentsUi['invoke'] }) {
-  const [values, setValues] = useState<Readonly<Record<string, PdfValue>>>({});
+  const [values, setValues] = useState<FormValues>(() => unsavedEntries.get(id) ?? {});
   const [preview, setPreview] = useState<Uint8Array>();
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
   const [savedId, setSavedId] = useState<string>();
   const change = ({ name, value }: { name: string; value: PdfValue }) => {
-    setValues((current) => ({ ...current, [name]: value }));
+    const next = { ...values, [name]: value };
+    unsavedEntries.set(id, next);
+    setValues(next);
     setStatus('');
     setSavedId(undefined);
   };
@@ -60,6 +73,7 @@ function useFormEdits({ bridge, id, invoke }: { bridge: PdfBridge; id: string; i
         const result = await invoke('pdf.fill', { fileId: id, values });
         if (result.kind !== 'ok') setStatus(result.message);
         else if (result.value.drafts[0]) {
+          forgetSavedEntries(id, values);
           setSavedId(result.value.drafts[0].id);
           setStatus('PDF draft saved. The original was kept.');
         }

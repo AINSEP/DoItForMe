@@ -66,6 +66,7 @@ test('Docs lists, opens, renames, duplicates, and trashes a handoff without touc
     assert.equal(opened.route, entry.route);
     await waitForRecordHref(fixture, '#/office-docs?id=' + original.officeId);
     assert.ok(officeRow(original.officeId).opened > 0);
+    assert.match(JSON.stringify(await get('doc.read', {})), /Deliver the blue proof/u);
 
     const renamed = await invoke('doc.rename', { ...target, revision: entry.revision, title: 'Studio handoff final' });
     assert.equal(officeRow(original.officeId).title, 'Studio handoff final');
@@ -169,7 +170,7 @@ test('Docs replaces literal text in a doc without headings, keeps the near match
   }));
 
 test('Sheet edits bind the saved revision and undo restores the native grid',
-  ['sheet.delete_rows', 'sheet.delete_columns', 'sheet.merge_cells', 'sheet.style', 'sheet.set_column_width'],
+  ['sheet.delete_rows', 'sheet.delete_columns', 'sheet.format', 'sheet.merge_cells', 'sheet.style', 'sheet.set_column_width'],
   () => fixture.turn(async (turn) => {
     const { invoke } = subject(turn);
     const { id } = await invoke('sheet.create', { title: 'Grid edits' });
@@ -177,7 +178,7 @@ test('Sheet edits bind the saved revision and undo restores the native grid',
     await edit('sheet.set_range', { range: 'A1:B2', values: [['Title', null], [4, 5]] });
     const stale = editor(id).revision;
     await edit('sheet.merge_cells', { range: 'A1:B1' });
-    await assert.rejects(edit('sheet.style', { revision: stale, range: 'A1', bold: true }));
+    await assert.rejects(edit('sheet.format', { revision: stale, range: 'A1', style: { bold: true } }));
     await edit('sheet.style', { range: 'A1', bold: true });
     await edit('sheet.set_column_width', { start: 1, count: 1, pixels: 140 });
     const before = editor(id).content;
@@ -188,12 +189,60 @@ test('Sheet edits bind the saved revision and undo restores the native grid',
     assert.ok(tab.cellData[0][0].s);
     for (const dimension of ['rows', 'columns']) {
       const pending = edit('sheet.delete_' + dimension, { sheet: 'Sheet1', start: 2, count: 1 });
-      await turn.approve(['Delete spreadsheet ' + dimension + '?', 'Grid edits', 'Sheet1']);
+      await turn.approve(['Delete ' + dimension + '?', 'Grid edits', 'Sheet1', 'If this would move or remove chart data, the edit is refused.']);
       await pending;
       assert.ok(editor(id).content.workbook.worksheets[0].cells.every(({ value }) => value !== 5));
       await edit('sheet.undo', {});
       assert.deepEqual(editor(id).content, before);
     }
+  }));
+
+test('Sheet styling, sizing, hiding and tab changes reach the saved workbook',
+  ['sheet.format', 'sheet.add_sheet', 'sheet.manage_sheet', 'sheet.delete_sheet', 'sheet.undo'],
+  () => fixture.turn(async (turn) => {
+    const { invoke } = subject(turn);
+    const { inputSchema: writeSchema } = await turn.call('describe_tool', { id: 'sheet.set_range' });
+    const matrix = writeSchema.properties.values;
+    assert.equal(matrix.maxItems, 500);
+    assert.equal(matrix.items.maxItems, 256);
+    const [scalar, formula] = matrix.items.items.anyOf;
+    assert.equal(scalar.anyOf.find((value) => value.type === 'string').maxLength, 32_767);
+    assert.equal(formula.properties.formula.maxLength, 8_192);
+    const { inputSchema: formatSchema, description } = await turn.call('describe_tool', { id: 'sheet.format' });
+    assert.equal(Object.hasOwn(formatSchema.properties, 'freeze'), true);
+    assert.match(description, /freez/iu);
+    const { id } = await invoke('sheet.create', { title: 'Layout checks' });
+    const edit = (tool, data) => invoke(tool, { officeId: id, revision: editor(id).revision, ...data });
+    const grid = () => JSON.parse(editor(id).content.workbook.grid);
+    const names = () => editor(id).content.workbook.worksheets.map(({ name }) => name);
+    await edit('sheet.set_range', { range: 'A1', values: [['Cost']] });
+    await edit('sheet.format', { range: 'A1', rowHeight: 40, style: { color: '#ff0000', background: '#00ff00', underline: true,
+      strikethrough: true, fontFamily: 'Georgia', align: 'right', verticalAlign: 'middle', wrap: true } });
+    await edit('sheet.format', { range: 'B1:C1', hideColumns: true });
+    await edit('sheet.format', { range: 'A3:A4', hideRows: true });
+    await edit('sheet.format', { range: 'A1', freeze: { rows: 1, columns: 0 } });
+    const revision = editor(id).revision;
+    await assert.rejects(edit('sheet.format', { range: 'A1', freeze: { rows: -1, columns: 0 } }));
+    assert.equal(editor(id).revision, revision);
+    const saved = grid();
+    const tab = saved.sheets[saved.sheetOrder[0]];
+    assert.deepEqual([tab.freeze.ySplit, tab.freeze.xSplit], [1, 0]);
+    const style = saved.styles[tab.cellData[0][0].s];
+    assert.deepEqual([style.cl.rgb, style.bg.rgb, style.ul.s, style.st.s, style.ff, style.ht, style.vt, style.tb],
+      ['#ff0000', '#00ff00', 1, 1, 'Georgia', 3, 2, 3]);
+    assert.deepEqual([tab.rowData[0].h, tab.columnData[1].hd, tab.columnData[2].hd, tab.rowData[2].hd], [40, 1, 1, 1]);
+
+    await edit('sheet.add_sheet', { name: 'Draft' });
+    await edit('sheet.manage_sheet', { action: 'rename', sheet: 'Draft', name: 'Archive' });
+    await edit('sheet.manage_sheet', { action: 'move', sheet: 'Archive', position: 0 });
+    assert.deepEqual(names(), ['Archive', 'Sheet1']);
+    const before = editor(id).content;
+    const pending = edit('sheet.delete_sheet', { sheet: 'Archive' });
+    await turn.approve(['Delete worksheet?', 'Layout checks', 'Archive']);
+    await pending;
+    assert.deepEqual(names(), ['Sheet1']);
+    await edit('sheet.undo', {});
+    assert.deepEqual(editor(id).content, before);
   }));
 
 test('Sheets builds a budget, checks formulas, formatting and a chart, then undoes and trashes only the copy',
@@ -369,7 +418,7 @@ test('PDFs resolves a shared Library reference, opens its viewer, searches the s
       assert.equal(libraryRow(source).name, 'Ring fitting signed review.pdf');
       assert.deepEqual(libraryRow(decoy), intact);
     });
-    const toolbar = fixture.page.getByRole('group', { name: 'PDF viewer tools' });
+    const toolbar = fixture.page.getByRole('toolbar', { name: 'PDF viewer tools' });
     await toolbar.getByText('2 / 2', { exact: true }).waitFor();
     await toolbar.getByText('150%', { exact: true }).waitFor();
   });

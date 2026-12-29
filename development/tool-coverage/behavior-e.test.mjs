@@ -12,39 +12,44 @@ import { coverageTests } from './record.mjs';
 
 const test = coverageTests(process.env.DIFM_COVERAGE_EVIDENCE);
 let fixture;
+
+// Observe a copy of the real AG-UI responses. The fixture still consumes the original stream.
+function recordFrames() {
+  const fetchOriginal = window.fetch;
+  window.coverageFrames = [];
+  window.fetch = async (...args) => {
+    if (args[0] === '/__difm/ag-ui' && window.coverageSkill) {
+      const input = JSON.parse(args[1].body);
+      input.messages.at(-1).content = '/skill ' + window.coverageSkill + ' ' + input.messages.at(-1).content;
+      args[1] = { ...args[1], body: JSON.stringify(input) };
+    }
+    const response = await fetchOriginal(...args);
+    if (args[0] === '/__difm/ag-ui' && response.ok) {
+      void (async () => {
+        const reader = response.clone().body.pipeThrough(new TextDecoderStream()).getReader();
+        let buffer = '';
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) return;
+          buffer += value;
+          let end;
+          while ((end = buffer.indexOf('\n\n')) !== -1) {
+            const item = buffer.slice(0, end).split('\n').find((line) => line.startsWith('data: '));
+            buffer = buffer.slice(end + 2);
+            if (item) window.coverageFrames.push(JSON.parse(item.slice(6)));
+          }
+        }
+      })();
+    }
+    return response;
+  };
+}
+
 before(async () => {
   fixture = await createFixture();
-  // Observe a copy of the real AG-UI responses. The fixture still consumes the original stream.
-  await fixture.page.evaluate(() => {
-    const fetchOriginal = window.fetch;
-    window.coverageFrames = [];
-    window.fetch = async (...args) => {
-      if (args[0] === '/__difm/ag-ui' && window.coverageSkill) {
-        const input = JSON.parse(args[1].body);
-        input.messages.at(-1).content = '/skill ' + window.coverageSkill + ' ' + input.messages.at(-1).content;
-        args[1] = { ...args[1], body: JSON.stringify(input) };
-      }
-      const response = await fetchOriginal(...args);
-      if (args[0] === '/__difm/ag-ui' && response.ok) {
-        void (async () => {
-          const reader = response.clone().body.pipeThrough(new TextDecoderStream()).getReader();
-          let buffer = '';
-          while (true) {
-            const { value, done } = await reader.read();
-            if (done) return;
-            buffer += value;
-            let end;
-            while ((end = buffer.indexOf('\n\n')) !== -1) {
-              const item = buffer.slice(0, end).split('\n').find((line) => line.startsWith('data: '));
-              buffer = buffer.slice(end + 2);
-              if (item) window.coverageFrames.push(JSON.parse(item.slice(6)));
-            }
-          }
-        })();
-      }
-      return response;
-    };
-  });
+  // A test may reload the shared page, so every new document installs the observer again.
+  await fixture.page.addInitScript(recordFrames);
+  await fixture.page.evaluate(recordFrames);
 });
 after(async () => { await fixture?.close(); });
 
@@ -324,6 +329,22 @@ test('Memory proposes for review, recalls only accepted entries, pins and trashe
     assert.deepEqual(await search(), [{ text: decoyText, kind: 'preference', pinned: false }]);
   }));
 
+test('A memory proposal with only text defaults to an everywhere fact', ['memory.propose'], () => fixture.turn(async (turn) => {
+  const { act } = commands(turn);
+  const text = 'The studio rehearsal room is upstairs.';
+  const proposal = await act('memory.propose', { text });
+  assert.equal(proposal.scope, 'everywhere');
+  assert.equal(db('SELECT kind FROM memory_entries WHERE text=?', [text]).kind, 'fact');
+}));
+
+test('A memory proposal accepts global as an explicit everywhere scope', ['memory.propose'], () => fixture.turn(async (turn) => {
+  const { act } = commands(turn);
+  const text = 'The studio keeps spare notebooks at reception.';
+  const proposal = await act('memory.propose', { text, kind: 'fact', scope: 'global' });
+  assert.equal(proposal.scope, 'everywhere');
+  assert.equal(db('SELECT kind FROM memory_entries WHERE text=?', [text]).kind, 'fact');
+}));
+
 test('Memory summary publishes a strict read command with usage guidance', ['memory.summary'], () => fixture.turn(async ({ call, callRaw }) => {
   const toolId = 'memory.summary';
   const description = await call('describe_tool', { id: toolId });
@@ -491,6 +512,51 @@ test('Custom pages create, preview, revise, rename, undo, pin, render and trash 
     assert.equal(storedPage(decoy.id).draft.spec.title, title + ' backup');
   }));
 
+test('A scripted assistant edits a static custom page and can trash it after a reload',
+  ['page.create', 'page.update', 'page.rename', 'page.manage', 'page.list', 'view.get'],
+  async () => {
+    const title = 'Fixture application tracker';
+    const renamedTitle = 'Fixture application review';
+    const { spec } = pageDraft(title, 'Application status: draft');
+    const page = await fixture.turn(async (turn) => {
+      const { act } = commands(turn);
+      const created = await act('page.create', { spec });
+      const edited = await act('page.update', { id: created.id, revision: created.revision,
+        patches: [{ op: 'putNode', node: { ...spec.nodes[0], props: { text: 'Application status: reviewed' } } }] });
+      const renamed = await act('page.rename', { id: edited.id, revision: edited.revision, title: renamedTitle });
+      const saved = await act('page.manage', { id: renamed.id, revision: renamed.revision, action: 'save' });
+      return act('page.manage', { id: saved.id, action: 'open' });
+    });
+    await waitForRecordHref(fixture, page.route);
+    const content = fixture.page.getByText('Application status: reviewed', { exact: true });
+    await content.waitFor();
+    await fixture.page.reload();
+    await content.waitFor();
+    await fixture.turn(async (turn) => {
+      const { act, read } = commands(turn);
+      const saved = (await read('page.list')).find(({ id }) => id === page.id);
+      assert.equal(saved?.title, renamedTitle);
+      const persisted = await read('view.get', { id: page.id, revision: saved.revision });
+      assert.equal(persisted.spec.nodes[0].props.text, 'Application status: reviewed');
+      assert.deepEqual(persisted.bindings, []);
+      const pending = act('page.manage', { id: page.id, revision: saved.revision, action: 'trash', trashed: true });
+      await turn.approve(['Move page to Trash?', renamedTitle]);
+      await pending;
+      assert.equal(trash('view', page.id), page.id);
+      assert.ok(!(await read('page.list')).some(({ id }) => id === page.id));
+      assert.equal((await read('page.list', { trashed: true })).find(({ id }) => id === page.id)?.title, renamedTitle);
+    });
+  });
+
+async function assertPluginSidebarFollowsState(act, route, id) {
+  const link = fixture.page.locator('#difm-sidebar a[href="#/' + route + '"]');
+  await link.waitFor({ state: 'visible' });
+  await act('plugin.enable', { id, enabled: false });
+  await link.waitFor({ state: 'detached' });
+  await act('plugin.enable', { id, enabled: true });
+  await link.waitFor({ state: 'visible' });
+}
+
 test('Catalog separates a template review from a plugin page, whose grant is approved in chat',
   ['template.search', 'template.install', 'template.commit', 'page.pluginAccess', 'chat.pendingApproval', 'chat.openPendingApproval', 'chat.retryApproval'],
   () => fixture.turn(async (turn) => {
@@ -544,6 +610,7 @@ test('Catalog separates a template review from a plugin page, whose grant is app
     assert.equal(installed.title, 'Budget Tracker');
     assert.equal(installed.route, '#/view-' + installed.id);
     assert.equal(storedPage(installed.id).pinned, 1);
+    await assertPluginSidebarFollowsState(act, result.page, simulator.qualifiedId.split('/')[0]);
   }, { workspace: { page: 'dashboard' } }));
 
 test('Published live controls find, highlight, click, fill and scroll only the addressed calendar field',
@@ -649,7 +716,7 @@ test('Plugin catalog finds the exact package and local skill, reads guidance and
     assert.deepEqual(await read('plugin.readNotes', { id: decoy }), before);
   }));
 
-test('Plugin reads and controls stop at the missing account grant without connecting or changing another plugin',
+test('Plugin reads and controls stop at the missing account connection without connecting or changing another plugin',
   ['plugin.callRead', 'plugin.control'], () => fixture.turn(async (turn) => {
     const { act, read } = commands(turn);
     const id = 'home-assistant';
@@ -658,6 +725,7 @@ test('Plugin reads and controls stop at the missing account grant without connec
     assert.equal(await browser((id) => window.difm.plugins.controlSettings({ type: 'get', id }), id), null);
     await browser((target) => window.difm.actionModes.request({ action: 'permission', mode: 'plugin', target, allowed: true }), id);
     await assert.rejects(read('plugin.callRead', request), /DIFM_HUMAN_REQUIRED/u);
+    await assert.rejects(read('plugin.callRead', { pluginId: id, tool: request.tool }), /DIFM_HUMAN_REQUIRED/u);
     const control = await act('plugin.control', { id, tool: 'turn_on', arguments: { entity_id: 'light.fixture_lamp' } })
       .then((value) => ({ value }), (error) => ({ error }));
     if ('error' in control) assert.match(control.error.message, /DIFM_HUMAN_REQUIRED/u);
@@ -666,13 +734,14 @@ test('Plugin reads and controls stop at the missing account grant without connec
     assert.deepEqual(pluginRow('page-builder'), decoy);
   }));
 
-test('Plugin control settings report no connection and refuse the device list until the user connects',
-  ['plugin.controlSettings.get', 'plugin.controlSettings.inventory'], () => fixture.turn(async (turn) => {
-    const { read } = commands(turn);
+test('Plugin control settings report no connection, and disconnecting one that is not connected changes nothing',
+  ['plugin.controlSettings.get', 'plugin.controlSettings.disconnect'], () => fixture.turn(async (turn) => {
+    const { act, read } = commands(turn);
     const id = 'home-assistant';
     assert.equal(await read('plugin.controlSettings.get', { type: 'get', id }), null);
-    const request = { type: 'inventory', id, connectionId: '00000000-0000-4000-8000-000000000001', offset: 0 };
-    await assert.rejects(read('plugin.controlSettings.inventory', request), /DIFM_HUMAN_REQUIRED/u);
+    const request = { type: 'disconnect', id, connectionId: '00000000-0000-4000-8000-000000000001' };
+    await assert.rejects(act('plugin.controlSettings.disconnect', request), /DIFM_HUMAN_REQUIRED/u);
+    assert.equal(await read('plugin.controlSettings.get', { type: 'get', id }), null);
   }));
 
 test('Plugin staging binds the exact archive for approval; enable and removal touch only that package',
@@ -974,7 +1043,7 @@ test('A shared plugin ZIP in Library is previewed by name without installing it'
   });
 });
 
-test('Save scanned values only after the owner approves the values on the card', ['file.saveExtraction'],
+test('Save scanned values with corrections without an approval card', ['file.saveExtraction'],
   async () => {
     const id = await browser(async (bytes) => {
       const file = new File([new Uint8Array(bytes)], 'Coverage receipt.pdf', { type: 'application/pdf' });
@@ -991,10 +1060,8 @@ test('Save scanned values only after the owner approves the values on the card',
         fields: [{ name: 'Order number', type: 'number', labels: ['Order'] }],
       } });
       const save = { ...target, reviewId, name: 'Coverage order' };
-      await assert.rejects(review(act('file.saveExtraction', save), { detail: /4827/u, decide: 'cancel' }), /DIFM_APPROVAL/u);
       assert.equal((await read('file.ocrState', target)).sheetId ?? null, null);
-      await review(act('file.saveExtraction', { ...save, corrections: [{ row: 1, column: 'Order number', value: '4828' }] }),
-        { title: /Coverage order/u, detail: /Order number: 4828 \(scan says 4827\)/u });
+      await act('file.saveExtraction', { ...save, corrections: [{ row: 1, column: 'Order number', value: '4828' }] });
       assert.equal((await read('file.ocrState', target)).sheetId, reviewId);
     });
   });

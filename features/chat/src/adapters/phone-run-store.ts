@@ -43,6 +43,11 @@ function bindReviews({ db, write }: { db: DatabaseSync; write: ReturnType<typeof
   };
 }
 
+// node:sqlite rows have no prototype; the port returns plain records, as its memory double does.
+function plain<Row>(rows: unknown[]) {
+  return rows.map((row) => ({ ...(row as Row) }));
+}
+
 export function createPhoneRunStore({ db, changed }: { db: DatabaseSync; changed: () => void }) {
   db.exec(schema);
   const write = bindWrites({ db, changed });
@@ -70,8 +75,8 @@ export function createPhoneRunStore({ db, changed }: { db: DatabaseSync; changed
       const run = get.get(id) as Run | undefined;
       if (!run) throw new Error('No phone run has that ID. List recent runs with phone.list and pass a run ID.');
       return { ...summary(run), prompt: run.prompt, result: run.result,
-        files: readFiles.all(id) as PhoneRunDetail['files'], reviews: reviews.listReviews(id),
-        activity: events.all(id) as PhoneRunDetail['activity'] };
+        files: plain<PhoneRunDetail['files'][number]>(readFiles.all(id)), reviews: plain<PhoneReview>(reviews.listReviews(id)),
+        activity: plain<PhoneRunDetail['activity'][number]>(events.all(id)) };
     },
     latest: (pairingId: string) => currentStatus.get(pairingId) as Run | undefined,
     list: (before = Number.MAX_SAFE_INTEGER) => {
@@ -80,13 +85,13 @@ export function createPhoneRunStore({ db, changed }: { db: DatabaseSync; changed
     },
     thread: (pairingId: string) => (readThread.get(pairingId) as { id: string } | undefined)?.id,
     setThread: (pairingId: string, thread: string) => { writeThread.run(pairingId, thread); },
-    previous: (thread: string) => (history.all(thread) as Pick<Run, 'prompt' | 'result'>[]).reverse(),
+    previous: (thread: string) => plain<Pick<Run, 'prompt' | 'result'>>(history.all(thread)).reverse(),
     running: () => db.prepare(`SELECT ${columns} FROM phone_runs WHERE status = 'running'`).all() as Run[],
     link: write('UPDATE phone_runs SET hostRunId = ?, agentId = ? WHERE id = ?'),
     finish: (id: string, status: PhoneRunStatus, result: string) => finish(status, result, id),
     activity: write('INSERT INTO phone_run_events VALUES (?, ?, ?)'),
     file: write('INSERT INTO phone_run_files VALUES (?, ?, ?)'),
-    files: (id: string) => readFiles.all(id) as PhoneRunDetail['files'],
+    files: (id: string) => plain<PhoneRunDetail['files'][number]>(readFiles.all(id)),
     ...reviews,
   };
 }

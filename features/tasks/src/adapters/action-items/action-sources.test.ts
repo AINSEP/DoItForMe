@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
 import { CommandRefusal } from '@difm/commands';
-import { sourceReference, type SourceRef } from '@difm/contracts';
+import { sourceReference, type ChatRunCaller, type SourceRef } from '@difm/contracts';
+import { buildActionTools } from '../../tools/action-sources.ts';
 import { scopedRecordCommand } from '../../tools/shared.ts';
 import { mayReadActionSource } from './source.ts';
 import { bindWeeklyTasks } from './weekly.ts';
@@ -68,4 +69,28 @@ test('weekly input says why a reversed or too long date range is refused', () =>
       code: 'INPUT', message: '[INPUT] until: Choose a date window from 1 to 31 days.',
     } satisfies Partial<CommandRefusal>);
   }
+});
+
+test('weeklyTasks returns waiting tasks in chat when Action Items is disabled', async (t) => {
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  db.exec(`
+    CREATE TABLE tasks (id TEXT, title TEXT, type_id TEXT, status TEXT, updated_at TEXT);
+    CREATE TABLE task_events (task_id TEXT, at TEXT, message TEXT);
+    INSERT INTO tasks VALUES ('waiting', 'Review agenda', 'to-do', 'waiting-on-you', '2026-12-19T10:00:00.000Z');
+  `);
+  const review = { pendingPage: () => assert.fail('A disabled plugin must not load its review queue') };
+  const weekly = bindWeeklyTasks({ db, now: () => Date.parse('2026-12-19T10:00:00.000Z'), review, forAssistant: (task) => task });
+  const tool = buildActionTools({
+    scopeOf: () => ({ libraryChatId: 'chat', documentRefs: [] }), enabled: () => false, allowed: () => false,
+    read: async () => assert.fail('The weekly task report needs no source documents'),
+    review: review as Parameters<typeof buildActionTools>[0]['review'], weekly,
+  }).find(({ info }) => info.id === 'actionItems.weeklyTasks')!;
+  const chat = { ...caller, tool: { context: { principal: { id: 'desktop-operator' }, run: { id: 'run' }, signal: new AbortController().signal } } } as ChatRunCaller;
+
+  const { output } = await tool.prepare({}, chat).apply();
+  assert.partialDeepStrictEqual(output, {
+    done: [], waiting: [{ id: 'waiting', title: 'Review agenda', status: 'waiting-on-you' }],
+    actionItems: [], actionItemsAvailable: false,
+  });
 });

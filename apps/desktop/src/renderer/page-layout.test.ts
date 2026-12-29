@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { channel } from 'node:diagnostics_channel';
 import { before, it } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { JSDOM } from 'jsdom';
 import { chromium } from 'playwright-core';
 
@@ -31,6 +32,9 @@ before(async () => {
     await documents.loadSlidesPage();
     await (await import('@difm/notes-office/react')).loadOfficePage();
     await (await import('@difm/learning/react')).loadLearningPage();
+    await import('@difm/views-design/react');
+    await import('@difm/secrets-vault/react');
+    await (await import('@difm/chat/react')).loadMemoryPage();
     await import('../../../../plugins/agent/difm-calendar/src/react/calendar-page.tsx');
   } finally {
     styles.unsubscribe(collect);
@@ -70,7 +74,8 @@ function layout(markup: string) {
 
 it('lets list, detail and install surfaces use the entire page content box', () => {
   const classes = ['difm-card difm-task-section', 'difm-examples', 'difm-pdfs-list', 'difm-deck-list',
-    'difm-page difm-inline-settings', 'jini-install-tab-card card', 'difm-file-viewer-text'];
+    'difm-page difm-inline-settings', 'jini-install-tab-card card', 'difm-file-viewer-text', 'difm-page difm-dashboard',
+    'difm-slide-embed', 'difm-card difm-memory-editor', 'difm-card difm-playground-form', 'difm-card difm-secret-card'];
   const { style } = layout(classes.map(name => `<section class="${name}"></section>`).join(''));
   for (const name of classes) {
     const surface = style('.' + name.replaceAll(' ', '.'));
@@ -171,4 +176,48 @@ it('applies one density-aware inline gutter to Slides, including in fullscreen',
   } finally {
     await browser.close();
   }
+});
+
+it('keyboard focus marks Library and dialog controls without outlining their containers', async (t) => {
+  const browser = await chromium.launch({ executablePath: process.env.DIFM_CHROMIUM_PATH || process.env.DIFM_TEST_CHROMIUM || chromium.executablePath() });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.setContent(`
+    <div class="difm-folders-workspace">
+      <div class="difm-folders-scroll" role="region" aria-label="Folders" tabindex="0">
+        <button class="difm-folders-tile-name">Open folder</button>
+      </div>
+      <div role="dialog" aria-label="Folder details" tabindex="-1"><button>Close</button></div>
+    </div>`);
+  await page.addStyleTag({ path: fileURLToPath(import.meta.resolve('@jini-ai/ui/styles/variables.css')) });
+  await page.addStyleTag({ content: sheets.join('\n') });
+
+  const folders = page.getByRole('region', { name: 'Folders' });
+  const open = page.getByRole('button', { name: 'Open folder' });
+  const dialog = page.getByRole('dialog');
+  const close = dialog.getByRole('button', { name: 'Close' });
+  const outline = (element: typeof open) => element.evaluate(node => getComputedStyle(node).outlineStyle);
+
+  const edge = () => folders.evaluate(node => getComputedStyle(node).borderBlockStartWidth);
+  assert.equal(await edge(), '0px');
+  await page.keyboard.press('Tab');
+  assert.ok(await folders.evaluate(node => node.matches(':focus-visible')));
+  assert.equal(await outline(folders), 'none');
+  assert.equal(await edge(), '2px');
+  await page.keyboard.press('Tab');
+  assert.ok(await open.evaluate(node => node.matches(':focus-visible')));
+  assert.equal(await outline(open), 'solid');
+
+  await dialog.focus();
+  assert.ok(await dialog.evaluate(node => node.matches(':focus-visible')));
+  assert.equal(await outline(dialog), 'none');
+  await page.keyboard.press('Tab');
+  assert.ok(await close.evaluate(node => node.matches(':focus-visible')));
+  assert.equal(await outline(close), 'solid');
+
+  await page.emulateMedia({ forcedColors: 'active' });
+  assert.equal(await edge(), '0px');
+  await folders.focus();
+  assert.equal(await outline(folders), 'none');
+  assert.equal(await edge(), '2px');
 });

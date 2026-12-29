@@ -88,10 +88,12 @@ function bindRuntime({ ports, active, changed, cutoff, canDispatch }: {
     if (!claim) return;
     const { run } = claim;
     if (run.status !== 'running') { changed(); return run; }
+    const handler = claim.schedule.job.handler;
+    ports.observeRun?.({ run, handler });
     const controller = new AbortController();
     const { work, outcome } = startExecution({ ports, run, controller, ...claim.schedule });
     const settled = outcome.then(({ status, summary, result }) => {
-      const finished = { ...run, status, summary: summary.slice(0, 500), finishedAt: now() };
+      let finished = { ...run, status, summary: summary.slice(0, 500), finishedAt: now() };
       try {
         store.atomic({ work: () => {
           result?.commit?.();
@@ -100,8 +102,10 @@ function bindRuntime({ ports, active, changed, cutoff, canDispatch }: {
         } });
       } catch (error) {
         reportError({ error });
-        store.finish({ run: { ...finished, status: 'failed', summary: 'Could not save the run result.' } });
+        finished = { ...finished, status: 'failed', summary: 'Could not save the run result.' };
+        store.finish({ run: finished });
       }
+      ports.observeRun?.({ run: finished, handler });
       ports.changed();
     }).catch((error: unknown) => reportError({ error }));
     active.set(schedule.id, { controller, settled });

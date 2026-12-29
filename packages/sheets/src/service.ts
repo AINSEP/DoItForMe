@@ -31,6 +31,12 @@ export function createSheets({ codec, analysis }: { codec: SheetCodec; analysis:
   return {
     open: codec.open,
     grid: codec.grid,
+    openWithGrid: async (input: Source) => {
+      if (codec.openWithGrid) return codec.openWithGrid(input);
+      const worksheets = await codec.open(input);
+      const grid = await codec.grid({ ...input, worksheets });
+      return { worksheets, grid };
+    },
     save: codec.save,
     inspect: async (input: Selection) => {
       const { table: data, ...source } = await table(input);

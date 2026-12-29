@@ -1,8 +1,9 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { debtAtBase } from '@jini-ai/devops/host-checks';
 import { compareDebt, exactRenames, snapshot } from './guard-ratchet.mjs';
-import { git, sourceFiles } from './guard-source.mjs';
+import { sourceFiles } from './guard-source.mjs';
 import { errorSource, scanErrors, scanErrorSource } from './guard-errors.mjs';
 
 const adoption = 'ae8f2edbe914b3012d7d821ec150999f2c5735a4';
@@ -26,9 +27,7 @@ function historicFindings(root) {
 }
 
 function snapshotAt(root, ref) {
-  const object = `${ref}:${baseline}`;
-  if (!git(root, ['ls-tree', '--name-only', ref, '--', baseline]).trim()) return;
-  return decode(git(root, ['show', object]));
+  return debtAtBase({ root, file: baseline }, { baseRef: ref, parse: decode });
 }
 
 function decode(text) {

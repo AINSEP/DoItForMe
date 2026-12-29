@@ -1,7 +1,41 @@
 import { CellValueType, type ICellData, type IWorkbookData, type IWorksheetData } from '@univerjs/core';
 import { checkSheetSize, sheetLimits } from '../limits.js';
-import type { SheetCell, SheetDocument, Worksheet } from '../ports.js';
+import type { SheetCell, SheetDocument, SheetValue, Worksheet } from '../ports.js';
 import { shareStyles } from './shared-styles.js';
+
+// Keep per-cell objects out of the worker messages. Grid snapshots already travel as one string.
+export type PackedWorksheet = Omit<Worksheet, 'cells'> & {
+  coordinates: Float64Array;
+  values: SheetValue[];
+  formulas: Record<number, string>;
+};
+
+export function packWorksheets(worksheets: Worksheet[]): PackedWorksheet[] {
+  return worksheets.map(({ cells, ...sheet }) => {
+    const coordinates = new Float64Array(cells.length * 2);
+    const values: SheetValue[] = [];
+    const formulas: Record<number, string> = {};
+    for (const [index, cell] of cells.entries()) {
+      coordinates[index * 2] = cell.row;
+      coordinates[index * 2 + 1] = cell.column;
+      values.push(cell.value);
+      if (cell.formula !== undefined) formulas[index] = cell.formula;
+    }
+    return { ...sheet, coordinates, values, formulas };
+  });
+}
+
+export function unpackWorksheets(worksheets: PackedWorksheet[]): Worksheet[] {
+  return worksheets.map(({ coordinates, values, formulas, ...sheet }) => ({
+    ...sheet,
+    cells: values.map((value, index) => ({
+      row: coordinates[index * 2]!,
+      column: coordinates[index * 2 + 1]!,
+      value,
+      formula: formulas[index],
+    })),
+  }));
+}
 
 export function idFor({ index }: { index: number }) { return `sheet-${index}`; }
 
@@ -144,30 +178,4 @@ export function captureWorkbook(grid: string, format: SheetDocument['format']): 
   });
   if (new Set(worksheets.map(({ name }) => name.toLowerCase())).size !== worksheets.length) throw new Error('Use unique names for worksheet tabs.');
   return { format, grid, worksheets };
-}
-
-
-type CellArea = { start: { row: number; column: number }; end: { row: number; column: number } };
-
-function formatGridCells(tab: Partial<IWorksheetData>, styles: Partial<IWorkbookData>['styles'], { start, end }: CellArea, pattern: string) {
-  const data = (tab.cellData ??= {});
-  tab.rowCount = Math.max(tab.rowCount ?? 0, end.row + 1);
-  tab.columnCount = Math.max(tab.columnCount ?? 0, end.column + 1);
-  for (let r = start.row; r <= end.row; r++) {
-    const row = (data[r] ??= {});
-    for (let c = start.column; c <= end.column; c++) {
-      const cell = row[c] ?? {};
-      const style = typeof cell.s === 'string' ? styles?.[cell.s] : cell.s;
-      row[c] = { ...cell, s: { ...style, n: { pattern } } };
-    }
-  }
-}
-
-export function applyNumberFormat(document: SheetDocument, name: string, range: CellArea, pattern: string) {
-  const grid = restoreWorkbook(document, 'Workbook');
-  const id = grid.sheetOrder?.find((value) => grid.sheets?.[value]?.name === name);
-  const tab = id && grid.sheets?.[id];
-  if (!tab) throw new Error('Choose an existing worksheet.');
-  formatGridCells(tab, grid.styles, range, pattern);
-  return { ...document, grid: JSON.stringify(shareStyles(grid)) };
 }

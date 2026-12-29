@@ -1,1 +1,1 @@
-export { controlScope, controlOption, controlOffset, controlInventory, controlReview, controlEndpoint, pluginControlRequest, type PluginControlRequest, type PluginControlConnection, type PluginControlInventory, type PluginControlReply } from '@difm/contracts';
+export { controlScope, controlOption, controlOffset, controlInventory, controlReview, controlEndpoint, pluginControlRequest, type PluginControlRequest, type PluginControlConnection, type PluginControlReply } from '@difm/contracts';

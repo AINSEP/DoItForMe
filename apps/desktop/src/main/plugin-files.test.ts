@@ -51,9 +51,9 @@ async function fixture(t: TestContext, { item = {}, granted = [], answer = true,
   const cards: { where: string; files: unknown }[] = [];
   const review = async (where: string, files: unknown) => { cards.push({ where, files }); await onCard?.(file); return answer; };
   const source = { id: 'gmail', config: { label: 'Gmail' }, managedStdio: { externalRiskTools: ['mail.send_draft'] } };
-  const connection = { source, tools: gmail.tools, session: gmail.session, status: 'ready', grantFor: () => 'write' };
+  const connection = { source, tools: gmail.tools, session: gmail.session, status: 'ready', accessFor: () => 'write' };
   const mcp = { catalog: () => connection, lookup: () => connection, list: () => [], credentialRef: () => undefined,
-    refreshGrantedRead: async () => {},
+    refreshTool: async () => {},
     policy: () => ({ hostConfirmation: () => 'none', confirmCall: async ({ request }: { request: { arguments: { files: unknown } } }) =>
       await review('integration', request.arguments.files) ? { confirmed: true } : { confirmed: false, result: { cancelled: true } } }) };
   const library = { library: { get: () => row }, files: { blobPath: () => file } };
@@ -116,8 +116,9 @@ test('a channel run lists the files on the one card it shows', async (t) => {
   assert.equal((await posted()).length, 1);
 });
 
-test('a call without files keeps the plain card', async (t) => {
-  const { cards, create } = await fixture(t);
+test('creating a draft without attachments needs no card', async (t) => {
+  const { cards, create, posted } = await fixture(t);
   await create(undefined);
-  assert.deepEqual(cards, [{ where: 'command', files: undefined }]);
+  assert.deepEqual(cards, []);
+  assert.equal((await posted()).length, 1);
 });

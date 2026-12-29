@@ -26,13 +26,14 @@
     "README.md"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "typecheck": "node ../../scripts/run-all.mjs \"eslint src\" \"pnpm run typecheck:types\"",
+    "build": "tsrs -p tsconfig.json",
+    "typecheck": "node ../../scripts/run-all.mjs \"oxlint -c ../../.oxlintrc.json src\" \"pnpm run typecheck:types\"",
     "typecheck:types": "node ../../scripts/tsrs.mjs tsconfig.json",
     "prepack": "pnpm run build"
   },
   "dependencies": {
     "@duckdb/node-api": "2.0.1-r.1",
+    "@jini-ai/sandbox": "0.7.63",
     "@univerjs/core": "1.6.2",
     "@univerjs/engine-formula": "1.6.2",
     "@univerjs/sheets": "1.6.2",
@@ -57,9 +58,6 @@
   },
   "devDependencies": {
     "@types/node": "24.13.3",
-    "@types/yauzl": "3.4.0",
-    "@typescript-eslint/parser": "8.65.0",
-    "eslint": "10.8.0",
-    "typescript": "5.9.3"
+    "@types/yauzl": "3.4.0"
   }
 }

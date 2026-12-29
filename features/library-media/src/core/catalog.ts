@@ -81,7 +81,7 @@ export const libraryEs = {
   'Library item is unavailable.': 'El elemento de la biblioteca no está disponible.',
   'Choose a regular file.': 'Elige un archivo normal.',
   'Files can be up to {size} MB.': 'Los archivos pueden tener hasta {size} MB.',
-  'Import up to 20 files at a time.': 'Importa hasta 20 archivos a la vez.',
+  'Import up to 40 files at a time.': 'Importa hasta 40 archivos a la vez.',
   'Choose a new filename. That file already exists.': 'Elige otro nombre. Ya existe un archivo con ese nombre.',
   'Could not save the Library file.': 'No se pudo guardar el archivo de la biblioteca.',
   'Open in Office': 'Abrir en Office',

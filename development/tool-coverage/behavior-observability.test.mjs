@@ -40,6 +40,11 @@ test('the assistant can read local diagnostics, run the self-test and clear trac
   Object.keys(observabilityCommandExamples), async () => {
     const fixture = await createFixture();
     try {
+      // The trace provider can hold a child span until its parent run settles.
+      await fixture.turn(async ({ call }) => {
+        const update = await call('execute_delegated_tool', { toolId: 'app.checkUpdates', input: {} });
+        assert.equal(update.latest, '99.10.2');
+      });
       await fixture.turn(async ({ call, callRaw, approve }) => {
         const invoke = (toolId, input = {}) => call('execute_delegated_tool', { toolId, input });
         const checks = await invoke(selfTest);
@@ -51,8 +56,21 @@ test('the assistant can read local diagnostics, run the self-test and clear trac
           const answer = await readTraceResult(callRaw, id, input);
           assert.equal(typeof answer, 'object', id);
         }
+        const outbound = await readTraceResult(callRaw, 'observability_read_timings', { kinds: ['http.outbound'] });
+        assert.ok(outbound.rows.some(({ name, count }) => name.startsWith('GET ') && count >= 1));
+        assert.ok(outbound.rows.every(({ name }) => !name.includes('/releases')));
         const [result] = await Promise.all([invoke(clear), approve([])]);
         assert.equal(typeof result.removed, 'number');
+      });
+      await fixture.page.evaluate(() => { window.location.hash = '#/observability'; });
+      await fixture.page.getByRole('button', { name: 'Run observability self-test' }).waitFor();
+      await fixture.page.evaluate(() => { window.location.hash = '#/chat'; });
+      await fixture.page.waitForURL('**/#/chat');
+      await fixture.page.waitForFunction(async () => {
+        const response = await fetch('/api/observability/page-paints');
+        if (!response.ok) throw new Error('Could not read page measurements: ' + response.status);
+        const { rows } = await response.json();
+        return rows.some(({ page }) => page === '/observability');
       });
       await fixture.page.evaluate(() => { window.location.hash = '#/observability'; });
       await fixture.page.getByRole('button', { name: 'Run observability self-test' }).click();

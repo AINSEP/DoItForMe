@@ -6,22 +6,22 @@ import { pathToFileURL } from 'node:url';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import { CommandRefusal, jsonOutput } from '@difm/commands';
 import { z } from 'zod';
-import { computerUseChannels, type ComputerProviderApp, type ComputerUseCapabilities, type ComputerUseProvider, type ComputerUseProviderOption, type ComputerUseState } from '../../contracts/computer-use.ts';
+import { createSqliteComputerAudit, createSqliteComputerSettings } from '@jini-ai/computer-use/sqlite';
+import { computerUseChannels, type ComputerProviderApp, type ComputerUseCapabilities, type ComputerUseDriver, type ComputerUseProviderOption, type ComputerUseState } from '../../contracts/computer-use.ts';
 import type { LoginFill, LoginTarget } from '../../contracts/logins.ts';
 import { PLUGIN_CHANNELS } from '../../contracts/plugins.ts';
 import {
-  pluginIdleMs, createComputerAudit, openComputerMcp, appSummary, bindComputerCall, type ComputerControls,
-  type ComputerSession,
+  pluginIdleMs, openComputerMcp, appSummary, bindComputerCall, type ComputerControls,
+  type ComputerSession, mayGrantComputerApp, computerCommandId, computerToolEntries, computerTools, type ComputerTool,
 } from '../composition/bridges/extensions-adapters.ts';
 import { createComputerRunLock } from './run-lock.ts';
 import { command, type CommandCaller, type DesktopRegistry } from '../commands/service.ts';
 import type { ActionModes } from '../action-modes/wiring.ts';
 import type { PluginPackages } from '../composition/bridges/extensions-adapters.ts';
-import { mayGrantComputerApp, computerCommandId, computerToolEntries, computerTools, type ComputerTool } from '@difm/extensions';
 
 type ProviderEntry = ComputerUseProviderOption & {
   capabilities: ComputerUseCapabilities;
-  create(ports: { env: NodeJS.ProcessEnv; command?: string }): ComputerUseProvider;
+  create(ports: { env: NodeJS.ProcessEnv; command?: string }): ComputerUseDriver;
 };
 const request = z.discriminatedUnion('type', [
   z.strictObject({ type: z.enum(['state', 'apps', 'stop', 'audit']) }),
@@ -42,7 +42,7 @@ type SessionPorts = {
 
 class ComputerUseHost {
   readonly ports: SessionPorts;
-  readonly audit: ReturnType<typeof createComputerAudit>;
+  readonly audit: ReturnType<typeof createSqliteComputerAudit>;
   readonly call: ReturnType<typeof bindComputerCall>;
   readonly persist: (provider: string) => void;
   readonly runs = createComputerRunLock();
@@ -59,12 +59,10 @@ class ComputerUseHost {
   constructor(ports: SessionPorts) {
     this.ports = ports;
     const { db, pluginId, providers, controls, changed } = ports;
-    this.audit = createComputerAudit(db);
-    db.exec('CREATE TABLE IF NOT EXISTS computer_use_settings (plugin TEXT PRIMARY KEY, provider TEXT NOT NULL) STRICT');
-    const saved = db.prepare('SELECT provider FROM computer_use_settings WHERE plugin = ?').get(pluginId)?.provider;
-    this.selected = ports.providerModule.chooseProvider(providers, saved);
-    const persist = db.prepare('INSERT INTO computer_use_settings VALUES (?, ?) ON CONFLICT(plugin) DO UPDATE SET provider = excluded.provider');
-    this.persist = (provider) => { persist.run(pluginId, provider); };
+    this.audit = createSqliteComputerAudit(db);
+    const settings = createSqliteComputerSettings(db, pluginId);
+    this.selected = ports.providerModule.chooseProvider(providers, settings.load());
+    this.persist = (provider) => { settings.save(provider); };
     this.call = bindComputerCall({ sessionOf: () => this.session, assertEnabled: () => this.assertEnabled(),
       stop: (message) => this.stop(message), audit: this.audit, controls, changed });
   }
@@ -102,7 +100,14 @@ class ComputerUseHost {
   }
 
   async provider(entry: ProviderEntry) {
-    return entry.create({ env: this.ports.providerModule.driverEnv(this.ports.env, await this.ports.readPath()), command: this.ports.modes.runtimes.driver() });
+    const driver = entry.create({ env: this.ports.providerModule.driverEnv(this.ports.env, await this.ports.readPath()), command: this.ports.modes.runtimes.driver() });
+    // Keep sign-in screens human-only when Jini permits ordinary button clicks.
+    return { ...driver, snapshot: async (...args: Parameters<ComputerUseDriver['snapshot']>) => {
+      const snapshot = await driver.snapshot(...args);
+      return { ...snapshot, elements: snapshot.elements.map((element) =>
+        /\b(?:sign[ -]?in|log[ -]?in)\b/iu.test([element.label, element.description].join(' ').normalize('NFKC'))
+          ? { ...element, protected: true } : element) };
+    } };
   }
 
   async listApps() {
@@ -130,7 +135,7 @@ class ComputerUseHost {
     const controls = this.prepareStart(apps);
     const controller = new AbortController();
     this.starting = controller;
-    let provider: ComputerUseProvider | undefined;
+    let provider: ComputerUseDriver | undefined;
     let dispose: (() => void) | undefined;
     try {
       provider = await this.provider(this.selected);
@@ -154,7 +159,7 @@ class ComputerUseHost {
     } finally { if (this.starting === controller) this.starting = undefined; }
   }
 
-  async confirmGrants(provider: ComputerUseProvider, apps: string[], signal: AbortSignal) {
+  async confirmGrants(provider: ComputerUseDriver, apps: string[], signal: AbortSignal) {
     const available = new Map((await provider.listApps(signal)).filter(mayGrantComputerApp).map((app) => [app.id, app]));
     return new Map(apps.map((id) => {
       const app = available.get(id);
@@ -310,7 +315,7 @@ export async function wireComputerUse({ db, packages, userData, registry, ipcMai
   db: DatabaseSync; packages: PluginPackages; userData: string; registry: DesktopRegistry; ipcMain: Pick<IpcMain, 'handle'>;
   assertSender: (input: { event: IpcMainInvokeEvent }) => void; publishChange: (input: { channel: string }) => void;
   env: NodeJS.ProcessEnv; readPath: () => Promise<string | undefined>; controls?: ComputerControls; modes: ActionModes;
-  providerOverride?: ComputerUseProvider; approveActive: ActiveChatApproval;
+  providerOverride?: ComputerUseDriver; approveActive: ActiveChatApproval;
 }) {
   const plugin = packages.listBundled().find(({ contributions }) => contributions?.computerUse);
   const declaration = plugin?.contributions?.computerUse;

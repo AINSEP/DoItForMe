@@ -114,7 +114,7 @@ export function bindExtensionActions(app: DifmBridge | undefined): import('@difm
     skills: skills && bindSkillReviewActions(skills),
     secrets: secrets && { list: secrets.list },
     mcp: mcp && { list: mcp.list, runAdd: mcp.add, runCheck: mcp.check, runCredential: mcp.credential,
-      runGrant: mcp.grant, runRemove: mcp.remove,
+      runRemove: mcp.remove,
       runSignIn: async (input: { id: string }) => { await invoke('integration.signIn', input); },
       runSearch: (input) => invoke('connector.search', input) },
     plugins: plugins && bindPackageActions(plugins),
@@ -182,7 +182,7 @@ export function trashControls(bridge: DifmBridge['trash']) {
   const existing = trashActions.get(bridge);
   if (existing) return existing;
   const bound = { readItems: bridge.list, readRetention: bridge.retention, readAudit: bridge.audit,
-    runRestore: bridge.restore, runPurge: bridge.purge, runEmpty: bridge.empty, runRetention: bridge.setRetention, onChanged: bridge.onChanged };
+    runRestore: bridge.restore, runPurge: bridge.purge, runRetention: bridge.setRetention, onChanged: bridge.onChanged };
   trashActions.set(bridge, bound);
   return bound;
 }
