@@ -499,6 +499,42 @@ test('Custom pages create, preview, revise, rename, undo, pin, render and trash 
     assert.equal(storedPage(decoy.id).draft.spec.title, title + ' backup');
   }));
 
+test('A scripted assistant edits a static custom page and can trash it after a reload',
+  ['page.create', 'page.update', 'page.rename', 'page.manage', 'page.list', 'view.get'],
+  async () => {
+    const title = 'Fixture application tracker';
+    const renamedTitle = 'Fixture application review';
+    const { spec } = pageDraft(title, 'Application status: draft');
+    const page = await fixture.turn(async (turn) => {
+      const { act } = commands(turn);
+      const created = await act('page.create', { spec });
+      const edited = await act('page.update', { id: created.id, revision: created.revision,
+        patches: [{ op: 'putNode', node: { ...spec.nodes[0], props: { text: 'Application status: reviewed' } } }] });
+      const renamed = await act('page.rename', { id: edited.id, revision: edited.revision, title: renamedTitle });
+      const saved = await act('page.manage', { id: renamed.id, revision: renamed.revision, action: 'save' });
+      return act('page.manage', { id: saved.id, action: 'open' });
+    });
+    await waitForRecordHref(fixture, page.route);
+    const content = fixture.page.getByText('Application status: reviewed', { exact: true });
+    await content.waitFor();
+    await fixture.page.reload();
+    await content.waitFor();
+    await fixture.turn(async (turn) => {
+      const { act, read } = commands(turn);
+      const saved = (await read('page.list')).find(({ id }) => id === page.id);
+      assert.equal(saved?.title, renamedTitle);
+      const persisted = await read('view.get', { id: page.id, revision: saved.revision });
+      assert.equal(persisted.spec.nodes[0].props.text, 'Application status: reviewed');
+      assert.deepEqual(persisted.bindings, []);
+      const pending = act('page.manage', { id: page.id, revision: saved.revision, action: 'trash', trashed: true });
+      await turn.approve(['Move page to Trash?', renamedTitle]);
+      await pending;
+      assert.equal(trash('view', page.id), page.id);
+      assert.ok(!(await read('page.list')).some(({ id }) => id === page.id));
+      assert.equal((await read('page.list', { trashed: true })).find(({ id }) => id === page.id)?.title, renamedTitle);
+    });
+  });
+
 async function assertPluginSidebarFollowsState(act, route, id) {
   const link = fixture.page.locator('#difm-sidebar a[href="#/' + route + '"]');
   await link.waitFor({ state: 'visible' });
