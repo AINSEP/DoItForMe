@@ -58,7 +58,7 @@ export function createNodeSheetCodec(_input: Record<string, never>): SheetCodec 
 }
 
 export type { FWorksheet as NativeWorksheet } from '@univerjs/sheets/facade';
-export { withSheetEngine } from './calculate.js';
+export { calculateWorkbook, withSheetEngine } from './calculate.js';
 export { exportCsv } from './csv.js';
 export { exportXlsx } from './xlsx.js';
 

@@ -1,8 +1,8 @@
 # Saved spreadsheet compatibility
 
-Main pinned `@jini-ai/office` 0.7.62. The prior review is in [Sheet commands on Jini](../sheets-jini-2026-12-26.md). The app now uses `@jini-ai/office/spreadsheets/univer-calc` for recalculation. The duplicate calculator was removed. The editor test engine still drives the native test fixtures.
+Main pinned `@jini-ai/office` 0.7.62. The prior review is in [Sheet commands on Jini](../sheets-jini-2026-12-26.md). The reader, writer, grid adapter, and calculator stay in the app.
 
-The native saved-sheet suite verifies open, edit, save, reopen, and export from the existing saved format. The added fixture starts with the saved Budget workbook and gives Notes and Summary different hiding levels. It verifies the changed cell and both dependent formula results, then checks the saved grid, the exported style and merge, both tab hiding levels, and the hidden row and column. The app continues to use the existing saved representation and export path.
+The comparison fixture starts with the saved Budget workbook and gives Notes and Summary different hiding levels. It opens, edits, saves, reopens, and exports the workbook, then checks both dependent formula results, the saved grid, the exported style and merge, both tab hiding levels, and the hidden row and column. The candidate calculator passed that fixture. The boundary case below changes the value that would be saved.
 
 ## Retest of earlier gaps
 
@@ -37,3 +37,5 @@ Jini gap: `sheet.trash` needs action-specific risk for restoring a workbook. Ins
 Jini gap: `patchWorkbook` needs worksheet permission-point evaluation and host limits for dense sheet area, aggregate workbook size and chart coordinates. Add `SHEET_WORKSHEET_PROTECTION_POINT_PLUGIN` with `edit: false` and edit a different tab to exercise the missing permission-point handling. A chart referencing `IV1:IW1` also goes beyond the app's column limit.
 
 Jini gap: `patchWorkbook` needs to intern repeated cell formatting in the saved styles table. Apply an underline to `A5:A10` after editing `A5`. The six cells each carry their own style object.
+
+Jini gap: `calculateWorkbook` from `@jini-ai/office/spreadsheets/univer-calc` needs to honor host worksheet bounds when padding the calculation grid. Give it a worksheet with `rows: 1`, `columns: 256`, `A1` containing `=COLUMNS(1:1)`, and `IV1` containing a value. It returns 262 for A1, and the app calculator returns 256.
