@@ -56,10 +56,11 @@ function sizeReport(current, initial) {
   }
 }
 
-// Reviewed changes to these two frozen sources: hook injection, and the block dialog's settings fields.
+// Reviewed changes to these two frozen sources: hook injection, the block dialog's settings fields, and readable
+// block names with no move or remove on the page itself.
 // Continue checking their exact bytes.
 const frozenReviewed = new Map([
-  ['apps/desktop/src/renderer/views/CanvasEditor.tsx', '3188b567778b28ae6f1450515c6129bfe1fd33023777397a8d59610ff7301ef3'],
+  ['apps/desktop/src/renderer/views/CanvasEditor.tsx', '86bd96d996d4adb3b569bfeff38eb6f9b6832cdea63ee270cdc6d4980f48cfbc'],
   ['apps/desktop/src/renderer/views/ViewCanvas.tsx', 'a3e9f6d8807d429c16aefcd6a16c02bb5171a8056b83a24eb481cf96d78177e3'],
 ]);
 

@@ -12,11 +12,14 @@ import { StickyWindowRoute } from './composition/stickies.tsx';
 import { installBrowserBridge } from './web/browser-bridge.ts';
 import { installTooltips } from './components/tooltips.ts';
 import { applyFirstPaintAppearance } from './appearance.ts';
+import { startTheming } from './theme/theming.ts';
 import { BrowserConfirmations } from './web/BrowserConfirmations.tsx';
 import { createNavModel, DIFM_PANELS, HOME_PANEL_ID } from '@difm/contracts';
 import { loadCalendarPage } from './composition/calendar-loader.ts';
 import remixIcons from '@jini-ai/ui/remixicon.css?inline';
+import '@jini-ai/theming/react.css';
 import './styles.css';
+import '@jini-ai/theming/shell.css';
 import './diagnostics/recovery.css';
 import { ShellErrorBoundary } from './diagnostics/boundaries.tsx';
 import { rendererRecovery } from './diagnostics/port.ts';
@@ -56,6 +59,9 @@ if (!root) throw new Error('Missing #root element.');
 const model = createNavModel({ panels: DIFM_PANELS.filter(({ id }) => id !== 'calendar' || loadCalendarPage), defaultPanelId: HOME_PANEL_ID });
 
 const bridge = readBridge({ win: window });
+// The theme sheets go after the app's own, so this runs once those are in the page.
+const watchDisplay = bridge?.appData.onDisplayChanged;
+startTheming({ live: !sticky, onChange: watchDisplay && ((listener) => watchDisplay({ listener })) });
 if (!sticky && bridge) recordWorkspacePage();
 
 // Caught render errors go to the app boundary as fixed metadata, not React's raw console dump.

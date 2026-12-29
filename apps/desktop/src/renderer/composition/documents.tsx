@@ -16,7 +16,7 @@ import { importMessage } from '../shared/library-ui.ts';
 import { usePageHash } from '../shared/page-hash.ts';
 import { EmptyState, PageHeading } from '../shared/PageLayout.tsx';
 import { DialogX } from '../shared/WorkspaceDialog.tsx';
-import { signatureFontStacks, signatureInitialsFont, signatureInk } from '../theme/difm-theme.ts';
+import { signatureFontStacks, signatureInitialsFont, signatureInk } from '../theme/signature.ts';
 import { PageDialog } from '../views/PageDialog.tsx';
 import { slideAssets } from './documents-export.ts';
 import { RecordBacklinks } from './notes-task-links.tsx';

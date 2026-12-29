@@ -5,7 +5,10 @@ import { createHttpClient, EgressRefusedError } from '@jini-ai/platform/http/gua
 import { BlockList, isIP } from 'node:net';
 import { webSource } from './web-source.ts';
 
-type NodePorts = Pick<GuardedHttpRequired, 'dns' | 'clock' | 'transport'>;
+import type { ObservabilityPort } from '@jini-ai/core/contracts/observability';
+import { trackFetch } from '@jini-ai/observability';
+
+type NodePorts = Pick<GuardedHttpRequired, 'dns' | 'clock' | 'transport'> & { observability?: ObservabilityPort };
 type WebLog = (entry: { origin: string; status?: number }) => void;
 
 const timeoutMs = 12_000;
@@ -67,11 +70,13 @@ function secureUrl(value: string, base?: URL): URL {
   return url;
 }
 
-function guardedClient({ dns, clock, transport, maxBytes, log, probe, secure }: NodePorts & {
+function guardedClient({ dns, clock, transport, maxBytes, log, probe, secure, observability }: NodePorts & {
   maxBytes: number; log?: WebLog; probe: boolean; secure?: boolean;
 }) {
   const { openPinned } = transport;
   if (!openPinned) throw new Error('Public web requests require a streaming HTTP transport.');
+  const open = (_url: string, { input }: { input: Parameters<typeof openPinned>[0]; method: string }) => openPinned.call(transport, input);
+  const openObserved = observability ? trackFetch({ fetch: open, observability }) : open;
   return createHttpClient({
     clock,
     dns: { resolve: async (input) => {
@@ -86,7 +91,7 @@ function guardedClient({ dns, clock, transport, maxBytes, log, probe, secure }: 
         const url = publicUrl(input.request.url);
         assertRoutable(input.peer.ip);
         log?.({ origin: url.origin });
-        const response = await openPinned.call(transport, input);
+        const response = await openObserved(url.href, { input, method: input.request.method });
         try {
           log?.({ origin: url.origin, status: response.status });
           if (!probe && redirectStatuses.has(response.status) && response.headers.location) {

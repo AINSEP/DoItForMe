@@ -348,5 +348,15 @@
     "file": "features/extensions/src/core/approval-cards.ts",
     "from": "jini gap: the classifier misses unannotated wire payments. remove this check once jini covers them.",
     "to": "wire payments have always used the federation card, including when the classifier needs a host hint."
+  },
+  {
+    "file": "apps/desktop/src/renderer/appearance.ts",
+    "from": "@file sets the initial theme and interface font. display settings from the profile database take over once the app loads. the root's data-font selects the --font-sans stack.",
+    "to": "@file sets the initial light or dark scheme and interface font. display settings from the profile database take over once the app loads. the root's data-font selects the --font-sans stack. the theme itself is painted by theme/theming.ts."
+  },
+  {
+    "file": "apps/desktop/src/renderer/theme/accent-ink.test.ts",
+    "from": "the attributes and variables the app puts on <html> when it installs the theme.",
+    "to": "the attributes and theme sheets the app puts in the page for the default theme."
   }
 ]

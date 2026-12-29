@@ -46,7 +46,7 @@ async function fixture(context: TestContext, observability = false, outsidePageL
       req.once('error', reject);
       req.end(method === 'POST' ? JSON.stringify(body) : undefined);
     });
-  return { local, origin, send, cookie: () => cookie };
+  return { local, origin, send, diagnostics, cookie: () => cookie };
 }
 
 test('loopback POST and WebSocket upgrades enforce browser boundaries before credentials', async (context) => {
@@ -125,4 +125,14 @@ test('opting in admits only the page, never an asset, a bridge route, an upgrade
   local.update('locked');
   assert.equal(await send(outsideLoad, '/', 'GET'), 403);
   assert.equal(await send({ ...outsideLoad, ...auth }, '/', 'GET'), 403);
+});
+
+test('a real workspace document request is visible in server request timings', async (context) => {
+  const { local, send, cookie, diagnostics } = await fixture(context, true);
+  local.update('locked');
+  const navigation = { 'Sec-Fetch-Mode': 'navigate', 'Sec-Fetch-Dest': 'document', 'Sec-Fetch-Site': 'none' };
+  assert.equal(await send(navigation, '/' + new URL(local.launchUrl()).search, 'GET'), 303);
+  assert.equal(await send({ ...navigation, Cookie: cookie()?.split(';')[0] }, '/', 'GET'), 200);
+  const report = await diagnostics.localObservability!.reader.readTimings({ kinds: ['http.request'] });
+  assert.ok(report.rows.some(({ name, failed }) => name.includes('http.renderer.document') && failed === 0), JSON.stringify(report));
 });
