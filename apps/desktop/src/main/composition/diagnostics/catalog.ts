@@ -1,4 +1,4 @@
-import { CredentialChanged, credentialChanged } from '@difm/secrets-vault';
+import { CredentialCardClosed, credentialCardClosed, CredentialChanged, credentialChanged } from '@difm/secrets-vault';
 import { ToolInputError } from '@jini-ai/core';
 import { CommandApprovalError, CommandRefusal } from '@difm/commands';
 import { McpSourceUnreadableError } from '@difm/extensions';
@@ -30,6 +30,7 @@ const approvalCodes = {
 } as const satisfies Record<CommandApprovalError['status'], string>;
 
 const codes = {
+  DIFM_CREDENTIAL_CARD_CLOSED: sentence(409, credentialCardClosed),
   DIFM_VAULT_CHANGED: sentence(409, credentialChanged),
   DIFM_MCP_SOURCE_UNREADABLE: sentence(500, { message: 'A saved MCP server could not be read, so the list did not load.', action: 'Share the error ID so the saved entry can be repaired.' }),
   DIFM_INPUT: sentence(400, { message: 'The action received invalid input.', action: 'Check the fields and try again.' }),
@@ -71,6 +72,7 @@ export function approvalAdvice(status: CommandApprovalError['status']): string |
 export const catalog = createErrorCatalog({
   sentences: [defineErrorSentences({ domain: 'DIFM', codes })],
   scopes: [defineErrorScope({ scope, bindings: [
+    { error: CredentialCardClosed, code: 'DIFM_CREDENTIAL_CARD_CLOSED', text },
     { error: CredentialChanged, code: 'DIFM_VAULT_CHANGED', text },
     { error: McpSourceUnreadableError, code: 'DIFM_MCP_SOURCE_UNREADABLE', text },
     { error: CommandRefusal, codes: ['DIFM_INPUT', 'DIFM_UNAVAILABLE', 'DIFM_HUMAN_REQUIRED', 'DIFM_BUSY', 'DIFM_CHANGED'],

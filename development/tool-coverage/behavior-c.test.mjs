@@ -66,6 +66,7 @@ test('Docs lists, opens, renames, duplicates, and trashes a handoff without touc
     assert.equal(opened.route, entry.route);
     await waitForRecordHref(fixture, '#/office-docs?id=' + original.officeId);
     assert.ok(officeRow(original.officeId).opened > 0);
+    assert.match(JSON.stringify(await get('doc.read', {})), /Deliver the blue proof/u);
 
     const renamed = await invoke('doc.rename', { ...target, revision: entry.revision, title: 'Studio handoff final' });
     assert.equal(officeRow(original.officeId).title, 'Studio handoff final');

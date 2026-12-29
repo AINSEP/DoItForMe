@@ -51,7 +51,7 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'schedule.previewRecipe': 'Stage a chosen recipe with its field values. Keep the returned previewId for creation.',
   'schedule.createFromRecipe': 'Save a reviewed recipe. Pass the preview ID from schedule.previewRecipe.',
   'schedule.propose': 'Stage a custom schedule for review. Use zero tokens for model-free jobs and a positive budget for prompt runs.',
-  'schedule.create': 'For reminders pass { text, at } at the top level, with an ISO datetime including an offset. For prompt jobs pass { input: { name, timing, job, limits, enabled, catchUp } }. Use schedule.context for engines and delivery.',
+  'schedule.create': 'For reminders pass { text, at } at the top level, with an ISO datetime including an offset. For prompt jobs pass { input: { name, timing, job, limits, enabled, catchUp } }. For a one-time prompt, timing.at accepts an ISO datetime with offset or epoch milliseconds. Use schedule.context for engines and delivery.',
   'schedule.update': 'Revise a specific schedule. Supply the complete input with its ID.',
   'schedule.setPaused': 'Suspend or resume future runs while retaining the schedule. Resuming requires approval.',
   'schedule.run': 'Request an immediate run with approval. Set wait to get the result when available.',

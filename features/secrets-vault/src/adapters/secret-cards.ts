@@ -9,7 +9,8 @@ import { parseUIResource } from '@jini-ai/protocol/mcp-ui';
 import { defineSecretCardTool } from '@jini-ai/ui/mcp-ui/secret-card';
 import type { VaultDiagnostics, secretAnswer } from '@difm/contracts';
 import type { z } from 'zod';
-import { closedCardMessage, createLateCards, type CardRequest } from './secret-card-late.ts';
+import { CredentialCardClosed } from '../core/vault-failure.ts';
+import { createLateCards, type CardRequest } from './secret-card-late.ts';
 import { guardedCardOutcomes, memoryCardOutcomes, type CardOutcome, type CardOutcomes } from './secret-card-outcomes.ts';
 
 export const credentialSaveId = 'credential_save';
@@ -150,7 +151,7 @@ export function createSecretCards({ outcomes = memoryCardOutcomes(), now = Date.
     answer: async (input: z.infer<typeof secretAnswer>) => {
       const card = surfaces.open.get(input.id);
       if (!card) return surfaces.late.answer(input);
-      if (card.submitted) throw new Error(closedCardMessage);
+      if (card.submitted) throw new CredentialCardClosed();
       const { id, value, fields } = input;
       const result = surfaceExchanges.deliver({
         exchangeId: id, principalId: credentialPrincipalId,

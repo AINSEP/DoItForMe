@@ -324,6 +324,14 @@ test('Memory proposes for review, recalls only accepted entries, pins and trashe
     assert.deepEqual(await search(), [{ text: decoyText, kind: 'preference', pinned: false }]);
   }));
 
+test('A memory proposal with only text defaults to an everywhere fact', ['memory.propose'], () => fixture.turn(async (turn) => {
+  const { act } = commands(turn);
+  const text = 'The studio rehearsal room is upstairs.';
+  const proposal = await act('memory.propose', { text });
+  assert.equal(proposal.scope, 'everywhere');
+  assert.equal(db('SELECT kind FROM memory_entries WHERE text=?', [text]).kind, 'fact');
+}));
+
 test('Memory summary publishes a strict read command with usage guidance', ['memory.summary'], () => fixture.turn(async ({ call, callRaw }) => {
   const toolId = 'memory.summary';
   const description = await call('describe_tool', { id: toolId });
@@ -658,6 +666,7 @@ test('Plugin reads and controls stop at the missing account connection without c
     assert.equal(await browser((id) => window.difm.plugins.controlSettings({ type: 'get', id }), id), null);
     await browser((target) => window.difm.actionModes.request({ action: 'permission', mode: 'plugin', target, allowed: true }), id);
     await assert.rejects(read('plugin.callRead', request), /DIFM_HUMAN_REQUIRED/u);
+    await assert.rejects(read('plugin.callRead', { pluginId: id, tool: request.tool }), /DIFM_HUMAN_REQUIRED/u);
     const control = await act('plugin.control', { id, tool: 'turn_on', arguments: { entity_id: 'light.fixture_lamp' } })
       .then((value) => ({ value }), (error) => ({ error }));
     if ('error' in control) assert.match(control.error.message, /DIFM_HUMAN_REQUIRED/u);

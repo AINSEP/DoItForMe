@@ -190,14 +190,17 @@ test('an approved card sends the request once', async (t) => {
 
 for (const command of ['plugin.callRead', 'plugin.control'] as const) {
   test(`an installed plugin's tool through ${command} shows a card before it deletes, pays, transfers or sends`, async (t) => {
-    for (const tool of [...dangerous, 'update_note']) {
-      const { mcp, registry, caller, cards, sent } = await fixture(t, { run: 'chat', pluginId: 'acme' });
+    const descriptors = [...tools, described('remove_account')];
+    for (const tool of [...dangerous, 'remove_account', 'update_note']) {
+      const { mcp, registry, caller, cards, sent } = await fixture(t, { run: 'chat', pluginId: 'acme', descriptors });
       const plugin = { id: 'acme', name: 'Acme', bundled: false, enabled: true, mcpServers: [{ name: 'server' }] };
       registerPluginInvocationCommands({ registry: registry as never, mcp, canWrite: () => true,
         packages: { get: () => plugin, listRecords: () => [plugin] } as never,
         call: (() => assert.fail('an installed plugin never runs as a bundled one')) as never,
         credentials: {} as never, scoped: {} as never });
-      const call = registry.invoke(command, { id: 'acme', tool, arguments: {} }, caller);
+      // The alias must reach the same delete card as id on an installed plugin.
+      const target = tool === 'remove_account' ? { pluginId: 'acme' } : { id: 'acme' };
+      const call = registry.invoke(command, { ...target, tool, arguments: {} }, caller);
       if (tool === 'update_note') {
         await call;
         assert.deepEqual([cards, sent], [[], ['update_note']]);
