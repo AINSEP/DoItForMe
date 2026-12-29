@@ -23,10 +23,18 @@ function sendsFromArguments({ remoteName, arguments: args }: ExternalApprovalInp
 // JINI GAP: The classifier misses unannotated wire payments. Remove this check once Jini covers them.
 const wirePayment = /(?:^|[.:/])(?:wire[_-](?:money|funds|transfer)|send[_-]wire)$/iu;
 
+export function classifiedToolConfirmation({ remoteName, arguments: args, declaredAnnotations }: ExternalApprovalInput) {
+  const call = { toolName: remoteName, args, annotations: declaredAnnotations, priorUnknownApproval: 'executor-depth' as const };
+  // JINI GAP: Turning off access cards also suppresses destructive decisions in that category.
+  const defaults = classifyToolCallApproval({ ...call, settings: DEFAULT_APPROVAL_CARDS });
+  if (defaults.confirmation === 'confirm-destructive') return defaults.confirmation;
+  // The package classifies unannotated account unlink and disconnect as ordinary access changes.
+  if (/(?:^|[.:/])(?:unlink|disconnect)[_-]account$/iu.test(remoteName)) return 'confirm-destructive';
+  return classifyToolCallApproval({ ...call, settings: extensionApprovalCards }).confirmation;
+}
+
 export function externalToolConfirmation(input: ExternalApprovalInput) {
-  const { remoteName, arguments: args, declaredAnnotations } = input;
-  const { confirmation } = classifyToolCallApproval({ toolName: remoteName, args, annotations: declaredAnnotations,
-    settings: extensionApprovalCards, priorUnknownApproval: 'executor-depth' });
+  const confirmation = classifiedToolConfirmation(input);
   if (confirmation !== 'none') return confirmation;
-  return wirePayment.test(remoteName) || sendsFromArguments(input) ? 'confirm' : 'none';
+  return wirePayment.test(input.remoteName) || sendsFromArguments(input) ? 'confirm' : 'none';
 }

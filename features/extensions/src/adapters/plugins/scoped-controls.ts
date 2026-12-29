@@ -2,8 +2,7 @@ import { type ExtensionReporter } from '../../core/tool-failure.ts';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { CommandRefusal } from '@difm/commands';
-import { classifyToolCallApproval } from '@jini-ai/core';
-import { extensionApprovalCards } from '../../core/approval-cards.ts';
+import { classifiedToolConfirmation } from '../../core/approval-cards.ts';
 import { controlInventory, controlReview, type PluginControlRequest } from '@difm/contracts';
 import type { ConfirmExternal } from '../ports.ts';
 import type { VaultScopedWrites } from '../ports.ts';
@@ -86,8 +85,8 @@ async function connectedSession(ports: Ports, id: string) {
 }
 
 function controlApproval(store: PluginControlStore, connectionId: string, input: Control, review: z.infer<typeof controlReview>) {
-  const risk = classifyToolCallApproval({ toolName: input.tool, args: input.arguments, settings: extensionApprovalCards });
-  if (risk.confirmation !== 'none') return 'each';
+  const confirmation = classifiedToolConfirmation({ remoteName: input.tool, arguments: input.arguments, declaredAnnotations: undefined });
+  if (confirmation !== 'none') return confirmation;
   // A script or scene can contain protected actions that the plugin cannot inspect.
   if (!review.askFirst) return 'none';
   if (input.reviewEveryCall) return 'each';
@@ -95,11 +94,11 @@ function controlApproval(store: PluginControlStore, connectionId: string, input:
 }
 
 function reviewControl(confirm: ConfirmExternal, context: ApprovalContext, {
-  label, tool, args, firstUse, review: { resource, collection, destination },
-}: { label: string; tool: string; args: Args; firstUse: boolean; review: z.infer<typeof controlReview> }) {
+  label, tool, args, firstUse, destructive, review: { resource, collection, destination },
+}: { label: string; tool: string; args: Args; firstUse: boolean; destructive: boolean; review: z.infer<typeof controlReview> }) {
   const approve = confirm({ label, confirmation: firstUse ? 'Allow the first run of this target? It can do anything it was set up to do. Later runs will not ask.'
     : 'Apply this exact control request to the target?' });
-  return approve({ context, request: { remoteName: tool, arguments: {
+  return approve({ context, request: { remoteName: tool, destructive, arguments: {
     target: resource.label, destination, ...(collection && { collection: collection.label }), ...(resource.detail && { note: resource.detail }), arguments: args,
   } } });
 }
@@ -118,7 +117,7 @@ async function runScopedControl(ports: Ports, confirm: ConfirmExternal, input: C
   const approvalMode = controlApproval(store, connectionId, input, review);
   if (approvalMode !== 'none') {
     const approval = await reviewControl(confirm, context, {
-      label: ports.packages.get({ id }).name, tool: controls.tools[tool]!, args, firstUse: approvalMode === 'first', review,
+      label: ports.packages.get({ id }).name, tool: controls.tools[tool]!, args, firstUse: approvalMode === 'first', destructive: approvalMode === 'confirm-destructive', review,
     });
     if (!approval.confirmed) return { status: 'declined' };
   }

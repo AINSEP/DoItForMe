@@ -1,11 +1,11 @@
 import { revisionBinding, CommandRefusal } from '@difm/commands';
-import { classifyToolCallApproval, ToolInputError, type ToolExecutionContext, type ToolExecutionOptions } from '@jini-ai/core';
+import { ToolInputError, type ToolExecutionContext, type ToolExecutionOptions } from '@jini-ai/core';
 import { buildFederatedMcpRegistrations, defaultFederationMessages, federatedToolId, type FederationDeps, type McpSessionPort, type RemoteToolResult } from '@jini-ai/mcp/federation';
 import { z } from 'zod';
 import { mcpToolInput, type PhoneScope } from '@difm/contracts';
 import { chatRun, command, jsonOutput, type CommandCaller } from './commands.ts';
 import type { ActionRouter } from '../adapters/action-modes/router.ts';
-import { extensionApprovalCards, externalToolConfirmation } from '../core/approval-cards.ts';
+import { classifiedToolConfirmation, extensionApprovalCards, externalToolConfirmation } from '../core/approval-cards.ts';
 import { mcpLimits } from '../core/mcp-limits.ts';
 import type { ExternalMcp } from '../adapters/external-mcp.ts';
 import { chooseFiles, confirmFiles, fileMetadata, filesPreview, type ChosenFiles, type PluginFiles } from './plugin-files.ts';
@@ -150,8 +150,8 @@ function externalRisk(mcp: ExternalMcp) {
     riskFor: (input: z.output<typeof callInput>) => {
       const { connection, descriptor, access } = target(mcp, input);
       // Additional argument-sensitive cards belong to federation, where it can show the exact live call.
-      const { confirmation } = classifyToolCallApproval({ toolName: input.tool, args: input.arguments, annotations: descriptor.annotations,
-        settings: extensionApprovalCards, priorUnknownApproval: 'executor-depth' });
+      const confirmation = classifiedToolConfirmation({ remoteName: input.tool, arguments: input.arguments, declaredAnnotations: descriptor.annotations });
+      if (confirmation === 'confirm-destructive') return 'destructive' as const;
       if (confirmation !== 'none' || (connection.source.managedStdio && input.arguments['files'] !== undefined)) return 'external' as const;
       if (access === 'read') return 'read' as const;
       return 'local-reversible' as const;

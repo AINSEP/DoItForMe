@@ -11,6 +11,9 @@ import { buildExternalMcpTools } from './external-mcp-tools.ts';
 import { permitsBackgroundTab, backgroundBrowserAccess } from './background-browser.ts';
 
 const dangerous = ['delete_record', 'pay_invoice', 'transfer_money', 'send_message'];
+const accessDeletions = ['remove_account', 'revoke_api_key', 'remove_credentials', 'unlink_account',
+  'disconnect_account', 'remove_bank_account', 'remove_password', 'remove_api_key'];
+const accessChanges = ['grant_access', 'connect_account', 'login'];
 const described = (name: string, readOnlyHint?: boolean): RemoteToolDescriptor => ({
   name, description: name, inputSchema: { type: 'object', properties: {} },
   ...(readOnlyHint === undefined ? {} : { annotations: { readOnlyHint } }),
@@ -29,18 +32,19 @@ const scopes: Record<Run, Record<string, unknown>> = {
   'guarded task': { libraryChatId: 'chat', task: { id: 'task', attemptId: 'attempt' }, externalWritesNeedApproval: true },
 };
 
-async function fixture(t: TestContext, { run, answer = false, pluginId }: { run: Run; answer?: boolean; pluginId?: string }) {
+async function fixture(t: TestContext, { run, answer = false, pluginId, descriptors = tools }: { run: Run; answer?: boolean; pluginId?: string; descriptors?: RemoteToolDescriptor[] }) {
   const db = new DatabaseSync(':memory:');
   const store = createExternalMcpStore({ db });
   const sent: string[] = [];
   const cards: string[] = [];
   const receipts: string[] = [];
-  let advertised = tools;
+  const destructiveCards: string[] = [];
+  let advertised = descriptors;
   const mcp = createExternalMcp({ store, pluginEnabled: () => true,
     connect: async () => ({ listTools: async () => advertised, close: async () => {},
       callTool: async ({ name }) => { sent.push(name); return { content: [] }; } }),
     adapter: { authorize: async () => {}, bearerFor: () => undefined, forget: () => {}, cancel: () => {}, close: async () => {}, requiresWrite: () => false,
-      policy: () => ({ confirmCall: async ({ request }) => { cards.push(request.remoteName); return answer ? { confirmed: true } : { confirmed: false, result: { cancelled: true } }; } }) } });
+      policy: () => ({ confirmCall: async ({ request }) => { cards.push(request.remoteName); if (request.destructive) destructiveCards.push(request.remoteName); return answer ? { confirmed: true } : { confirmed: false, result: { cancelled: true } }; } }) } });
   t.after(async () => { await mcp.close(); db.close(); });
   const id = pluginId ? mcp.pluginServerId({ pluginId, server: 'server' }) : 'owner';
   store.add({ id, pluginId, config: { transport: 'http', label: 'Outside', url: 'https://example.com/mcp' } });
@@ -60,7 +64,7 @@ async function fixture(t: TestContext, { run, answer = false, pluginId }: { run:
     mcp.disconnectPlugin({ id: pluginId });
     advertised = [tool, ...tools.filter(({ name }) => name !== tool.name)];
   };
-  return { mcp, registry, caller, call, cards, sent, receipts, id, reconnectWith };
+  return { mcp, registry, caller, call, cards, destructiveCards, sent, receipts, id, reconnectWith };
 }
 
 const effects = [
@@ -79,6 +83,25 @@ for (const run of ['chat', 'scheduled'] as const) {
     assert.deepEqual(cards, effects.map(({ tool }) => tool));
     assert.deepEqual(sent, []);
   });
+}
+
+for (const run of ['chat', 'scheduled'] as const) {
+  for (const annotated of [false, true]) {
+    test(`access-related deletions ask in ${run} with destructive hint ${annotated}`, async (t) => {
+      const deletions = accessDeletions.map((name) => ({ ...described(name), ...(annotated && { annotations: { destructiveHint: true } }) }));
+      const { id, call, cards, destructiveCards, sent } = await fixture(t, {
+        run, descriptors: [...deletions, ...accessChanges.map((name) => described(name))],
+      });
+      for (const tool of accessDeletions) {
+        if (run === 'chat') await assert.rejects(call(tool), CommandApprovalError, tool);
+        else assert.deepEqual(await call(tool), { federated: { connectionId: id, tool }, ran: false, cancelled: true }, tool);
+      }
+      for (const tool of accessChanges) await call(tool);
+      assert.deepEqual(cards, accessDeletions);
+      if (run === 'scheduled') assert.deepEqual(destructiveCards, accessDeletions);
+      assert.deepEqual(sent, accessChanges);
+    });
+  }
 }
 
 test('each accepted federation card sends exactly one payment', async (t) => {
@@ -193,7 +216,8 @@ test('a plugin script asks on first use, a known deletion asks and ordinary cont
   const sent: string[] = [];
   const approvals = new Set<string>();
   const controls = { server: 'home', inventoryTool: 'inventory', reviewTool: 'review',
-    tools: { run_script: 'Start script', turn_on: 'Turn on', delete_record: 'Delete record' } };
+    tools: { run_script: 'Start script', turn_on: 'Turn on', delete_record: 'Delete record',
+      ...Object.fromEntries([...accessDeletions, ...accessChanges].map((name) => [name, name])) } };
   const plugin = { id: 'home-assistant', name: 'Home', bundled: true, enabled: true, root: '/plugin', mcpServers: [{ name: 'home', localEntry: 'server.mjs' }], contributions: { scopedControls: controls } };
   const scoped = bindScopedControls({
     store: { get: () => ({ connectionId: 'c', endpoint: 'http://home.test', revision: 1 }), approved: (_: string, target: string) => approvals.has(target), approve: (_: string, target: string) => { approvals.add(target); } } as never,
@@ -217,6 +241,10 @@ test('a plugin script asks on first use, a known deletion asks and ordinary cont
   assert.deepEqual(await run('delete_record', 'record'), { status: 'declined' });
   await run('turn_on', 'other-lamp', true);
   assert.deepEqual([cards, sent], [[...dangerous, 'record'], ['lamp', 'other-lamp']]);
+  for (const tool of accessDeletions) assert.deepEqual(await run(tool, tool), { status: 'declined' }, tool);
+  for (const tool of accessChanges) assert.deepEqual(await run(tool, tool), { status: 'accepted' }, tool);
+  assert.deepEqual(cards, [...dangerous, 'record', ...accessDeletions]);
+  assert.deepEqual(sent, ['lamp', 'other-lamp', ...accessChanges]);
 });
 
 test('a bundled metered lookup asks in chat and a free lookup runs without a card', async (t) => {
