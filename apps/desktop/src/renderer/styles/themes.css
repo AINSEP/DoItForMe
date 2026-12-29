@@ -1,12 +1,12 @@
 /*
  * DIFM's own names: fonts, type scale, spacing, sizes, motion, and the color roles pages use.
  * The colors, radii and elevation are NOT defined here. They come from Jini's `--jini-*` contract
- * (palette: theme/difm-theme.ts, extras: difm-theme.css), imported first in styles.css.
+ * (palette: the chosen theme's theme.css, extras: difm-theme.css), imported first in styles.css.
  *
  * Fonts: the sans family is ONE variable, --font-sans. `data-font` on <html> picks Inter (default)
  * or Geist, so the whole app flips live (the Jini theme's font stacks point at it).
  * Themes: `data-theme="light|dark"` (resolved, never "system") is set by Jini's theme hook and
- * mirrored onto `data-color-scheme` by theme/difm-theme.ts.
+ * also on `data-color-scheme`, set by the theme painter (theme/theming.ts).
  */
 @import '@fontsource-variable/inter';
 @import '@fontsource-variable/geist';

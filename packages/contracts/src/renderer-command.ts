@@ -218,6 +218,13 @@ type RendererCommands = {
   'goal.claimContinuation': [z.input<typeof goalClaimInput>, { won: false } | { won: true; prompt: string }];
   'secrets.set_redact_in_chat': [z.input<typeof secretRedact>, { id: string; redactInChat: boolean; revision?: number }];
   'logins.set_redact_in_chat': [z.input<typeof loginRedact>, LoginRedactResult];
+  // Jini's theming commands. Their shapes belong to @jini-ai/theming, which validates each call.
+  'appearance.get': [Record<string, never>, unknown];
+  'appearance.set': [object, unknown];
+  'appearance.export': [Record<string, never>, unknown];
+  'appearance.import': [object, unknown];
+  'appearance.remove': [{ id: string }, unknown];
+  'appearance.assets': [{ id: string }, unknown];
   'work.setBrowserAccess': [{ kind: 'task' | 'schedule'; id: string; browserAccess: BrowserAccess }, { kind: 'task' | 'schedule'; id: string; browserAccess: BrowserAccess }];
 } & DeckEditOperations;
 
@@ -388,6 +395,12 @@ export const rendererCommandId = z.enum({
   'goal.claimContinuation': 'goal.claimContinuation',
   'secrets.set_redact_in_chat': 'secrets.set_redact_in_chat',
   'logins.set_redact_in_chat': 'logins.set_redact_in_chat',
+  'appearance.get': 'appearance.get',
+  'appearance.set': 'appearance.set',
+  'appearance.export': 'appearance.export',
+  'appearance.import': 'appearance.import',
+  'appearance.remove': 'appearance.remove',
+  'appearance.assets': 'appearance.assets',
   'work.setBrowserAccess': 'work.setBrowserAccess',
 } satisfies { [Id in keyof RendererCommands]: Id });
 

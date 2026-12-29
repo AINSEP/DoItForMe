@@ -162,7 +162,7 @@ function attachGrid({ parent, grid, snapshot, title, change, selected, retained,
     active?.setDark(isDark());
     active?.setLocale(document.documentElement.lang);
   });
-  appearance.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'lang'] });
+  appearance.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-jini-theme', 'lang'] });
   setReady(false);
   return () => {
     resize.disconnect();

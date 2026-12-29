@@ -5,7 +5,7 @@ type Watch = (root: Root, changed: () => void) => () => void;
 
 const observeTheme: Watch = (root, changed) => {
   const observer = new MutationObserver(changed);
-  observer.observe(root as HTMLElement, { attributes: true, attributeFilter: ['data-theme', 'data-color-scheme', 'style'] });
+  observer.observe(root as HTMLElement, { attributes: true, attributeFilter: ['data-theme', 'data-color-scheme', 'data-jini-theme', 'style'] });
   return () => observer.disconnect();
 };
 

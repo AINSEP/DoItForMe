@@ -36,6 +36,7 @@ import { createDiagnostics } from './diagnostics/index.ts';
 import { startSelfLearning } from '../learning/engine.ts';
 import { bindObservabilityTools } from './diagnostics/observability-tools.ts';
 import { bindDiagnosticsCommands } from './diagnostics/commands.ts';
+import { withAppearance } from '../appearance/commands.ts';
 import type { WebContents } from 'electron';
 
 export type { ServicePorts } from './ports.ts';
@@ -64,7 +65,7 @@ export async function startServices(input: ServicePorts): Promise<CompositionSer
   const selection = createAgentSelectionStore({ userData, values });
   const library = await slices.libraryMedia.startDesktopLibrary({ db, file, userData, changed: libraryDocumentChanged({ publishChange }),
     report: diagnostics.record, readWord, readExcerpt: bindHostFileReader(word, diagnostics.record), vision: bindScanVision({ current: selection.read, chat: () => ready, userData, report: diagnostics.record }) }).then(startupMilestone('libraryReady', startupPhase));
-  const { commands, registry } = bindCommands(integrations, diagnostics, ports);
+  const { commands, registry } = await withAppearance(bindCommands(integrations, diagnostics, ports), { userData, values, changed: () => publishChange({ channel: APP_DATA_CHANNELS.changed }) });
   const navigate = (href: string) => commands.navigate({ page: href.slice(2) });
   const workspace = await prepareWorkspace({ ports, integrations, library, commands, registry, values, selection }).then(startupMilestone('workspaceReady', startupPhase));
   const { pluginTools, views, readyRuntime, inventory, chats, conversations, runs, historyReady, pdf, memory, learning: selfLearning, notes,
