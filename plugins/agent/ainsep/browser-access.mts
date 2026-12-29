@@ -58,6 +58,56 @@ function targetWords(value: unknown) {
     : '';
 }
 
+function list(value: unknown): unknown[] {
+  return Array.isArray(value) ? value : [];
+}
+
+function* treeNodes(nodes: unknown): Generator<unknown> {
+  for (const node of list(nodes)) {
+    yield node;
+    yield* treeNodes(object(node)['children']);
+  }
+}
+
+function* replyControls(name: string, reply: Record<string, unknown>): Generator<unknown> {
+  switch (name) {
+    case 'browser_snapshot':
+      for (const frame of list(reply['frames'])) yield* list(object(frame)['elements']);
+      break;
+    case 'browser_read_page':
+      yield* treeNodes(reply['tree']);
+      for (const frame of list(reply['frames'])) yield* treeNodes(object(frame)['tree']);
+      break;
+    case 'browser_find':
+      yield reply['best'];
+      yield* list(reply['matches']);
+      break;
+    case 'browser_element':
+      yield reply['element'];
+      break;
+    case 'browser_wait':
+      yield reply;
+      break;
+  }
+  yield* list(object(reply['changes'])['controls']);
+}
+
+function batchReplies(args: Record<string, unknown>, reply: Record<string, unknown>) {
+  const steps = list(args['steps']);
+  return list(reply['entries']).flatMap((value, index) => {
+    const entry = object(value);
+    const step = object(steps[index]);
+    const name = step['name'];
+    if (typeof name !== 'string' || name !== entry['name'] || name === 'browser_batch' || !entry['result']) return [];
+    return [{ name, input: step['arguments'], result: entry['result'] }];
+  });
+}
+
+function forgetsTab(name: string, args: Record<string, unknown>) {
+  return ['browser_navigate', 'browser_history', 'browser_release_tab'].includes(name) ||
+    (name === 'browser_tab' && args['action'] === 'close');
+}
+
 export function browserAccessPolicy(access?: Access) {
   const snapshots = new Map<unknown, Map<unknown, Record<string, unknown>>>();
   const lookupRefs = new Map<unknown, Map<unknown, Record<string, unknown>>>();
@@ -107,9 +157,23 @@ export function browserAccessPolicy(access?: Access) {
     if (name === 'browser_tab') return access === 'full' || args['action'] === 'close';
     return true;
   }
-  function succeeded(name: string, input: unknown, result: unknown) {
-    const args = object(input);
-    const reply = object(result);
+  function rememberControls(name: string, args: Record<string, unknown>, reply: Record<string, unknown>) {
+    const tab = args['tabId'] ?? reply['tabId'];
+    if (!Number.isSafeInteger(tab)) return;
+    const store = name === 'browser_snapshot' ? snapshots : lookupRefs;
+    // A cursor continues the current snapshot and earlier pages' refs remain usable.
+    const fresh = name === 'browser_snapshot' && typeof args['cursor'] !== 'string';
+    const elements = (fresh ? undefined : store.get(tab)) ?? new Map<unknown, Record<string, unknown>>();
+    for (const node of replyControls(name, reply)) {
+      if (!node) continue;
+      const element = object(node);
+      const ref = element['ref'] ?? (name === 'browser_element' ? args['ref'] : undefined);
+      if (typeof ref === 'string') elements.set(ref, { ...elements.get(ref), ...element });
+    }
+    if (fresh || elements.size) store.set(tab, elements);
+  }
+
+  function updateProfile(name: string, reply: Record<string, unknown>) {
     if (name === 'list_connected_browsers' || name === 'select_browser' || name === 'switch_browser') {
       const selected = name === 'list_connected_browsers' ? object(reply['selected']) : reply;
       if (typeof selected['browser'] === 'string' && typeof selected['profile'] === 'string') {
@@ -118,37 +182,26 @@ export function browserAccessPolicy(access?: Access) {
         profile = next;
       }
     }
-    const tab = args['tabId'];
-    if (name === 'browser_snapshot' && !access) {
-      // A cursor continues the current snapshot and earlier pages' refs remain usable.
-      const prior = typeof args['cursor'] === 'string' ? snapshots.get(tab) : undefined;
-      const elements = prior ?? new Map<unknown, Record<string, unknown>>();
-      for (const frame of Array.isArray(reply['frames']) ? reply['frames'] : []) {
-        const nodes = object(frame)['elements'];
-        for (const node of Array.isArray(nodes) ? nodes : []) {
-          const element = object(node);
-          if (typeof element['ref'] === 'string') elements.set(element['ref'], element);
-        }
-      }
-      snapshots.set(tab, elements);
+  }
+
+  function succeeded(name: string, input: unknown, result: unknown) {
+    const args = object(input);
+    const reply = object(result);
+    if (name === 'browser_batch') {
+      for (const step of batchReplies(args, reply)) succeeded(step.name, step.input, step.result);
+      return;
     }
-    if (!access && (name === 'browser_find' || name === 'browser_element')) {
-      const matches = Array.isArray(reply['matches']) ? reply['matches'] : [];
-      // Element reads return metadata, with the ref supplied only in the request.
-      const nodes = name === 'browser_find' ? [reply['best'], ...matches] : [reply['element']];
-      const elements = lookupRefs.get(tab) ?? new Map<unknown, Record<string, unknown>>();
-      for (const node of nodes) {
-        const element = object(node);
-        const ref = name === 'browser_element' ? args['ref'] : element['ref'];
-        if (node && typeof ref === 'string') elements.set(ref, { ...elements.get(ref), ...element });
-      }
-      lookupRefs.set(tab, elements);
-    }
-    if (name === 'browser_navigate' || name === 'browser_history' || name === 'browser_release_tab' ||
-      (name === 'browser_tab' && args['action'] === 'close')) {
+    updateProfile(name, reply);
+    const tab = args['tabId'] ?? reply['tabId'];
+    if (forgetsTab(name, args)) {
       snapshots.delete(tab);
       lookupRefs.delete(tab);
     }
+    if (!access) rememberControls(name, args, reply);
+    updateOpened(name, args, reply, tab);
+  }
+
+  function updateOpened(name: string, args: Record<string, unknown>, reply: Record<string, unknown>, tab: unknown) {
     if (name === 'browser_snapshot' && opened.has(tab)) opened.set(tab, ordinaryRefs(reply));
     if (controls.has(name) || name === 'browser_navigate' || name === 'browser_history') opened.get(tab)?.clear();
     if (name === 'browser_open' || (name === 'browser_tab' && args['action'] === 'open')) {

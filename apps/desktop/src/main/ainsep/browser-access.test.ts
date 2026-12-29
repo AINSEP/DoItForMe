@@ -45,3 +45,64 @@ test('changing profiles discards read-only tab ownership and None denies everyth
   assert.equal(browser.allows('browser_tab', { action: 'close', tabId: 7 }), false);
   assert.equal(browserAccessPolicy('none').allows('browser_list_tabs', {}), false);
 });
+
+const tabId = 7;
+const ref = '00000000-0000-4000-8000-000000000001:1';
+const sources = [
+  ['browser_snapshot', (label: string) => ({ frames: [{ elements: [{ ref, label }] }] })],
+  ['browser_find', (label: string) => ({ tabId, matches: [{ ref, label }], best: { ref, label } })],
+  ['browser_element', (label: string) => ({ tabId, element: { label } })],
+  ['browser_read_page', (name: string) => ({ tabId, nodeCount: 1, tree: [{ ref, name, role: 'button' }], frames: [], frameId: 0 })],
+  ['browser_read_page', (name: string) => ({
+    tabId, tree: [{ name: 'Intro', role: 'text' }],
+    frames: [{ tree: [{ role: 'group', children: [{ ref, name, role: 'button' }] }] }],
+  })],
+  ['browser_wait', (label: string) => ({ tabId, conditionMet: true, until: 'visible', ref, label })],
+  ['browser_type', (label: string) => ({ tabId, changes: { controls: [{ ref, label, role: 'button' }] } })],
+] as const;
+
+const targets = [
+  ['Delete draft', 'Delete'],
+  ['Pay invoice', 'Spend money'],
+  ['Send message', 'Send or publish'],
+  ['Learn more', undefined],
+] as const;
+
+for (const [index, [name, result]] of sources.entries()) {
+  for (const [target, action] of targets) {
+    test(name + ' reply ' + index + ' records ' + target + ' for the next click', () => {
+      for (const batched of [false, true]) {
+        const browser = browserAccessPolicy();
+        const input = { tabId, ...(name === 'browser_element' && { ref }) };
+        const click = { tabId, ref };
+        const steps = [{ name, arguments: input }];
+        if (batched) browser.succeeded('browser_batch', { steps }, { complete: true, entries: [{ name, result: result(target) }] });
+        else browser.succeeded(name, input, result(target));
+
+        const expected = action ? { target, action } : undefined;
+        assert.deepEqual(browser.approvalTarget('browser_click', click), expected);
+        assert.deepEqual(browser.approvalTarget('browser_batch', { steps: [...steps, { name: 'browser_click', arguments: click }] }), expected);
+        assert.equal(browser.approvalTarget('browser_click', { tabId: 8, ref }), undefined);
+        browser.succeeded('browser_navigate', { tabId }, { tabId, dispatched: true });
+        assert.equal(browser.approvalTarget('browser_click', click), undefined);
+      }
+    });
+  }
+}
+
+test('a page cursor adds refs and batch navigation forgets earlier refs in step order', () => {
+  const browser = browserAccessPolicy();
+  const nextRef = ref.replace(':1', ':2');
+  const read = { name: 'browser_read_page', arguments: { tabId } };
+  const navigate = { name: 'browser_navigate', arguments: { tabId } };
+  browser.succeeded(read.name, read.arguments, { tabId, tree: [{ ref, name: 'Delete draft' }] });
+  const next = { tabId, tree: [{ ref: nextRef, name: 'Send message' }] };
+  browser.succeeded(read.name, { tabId, cursor: 'next' }, next);
+  assert.equal(browser.approvalTarget('browser_click', { tabId, ref })?.target, 'Delete draft');
+  assert.equal(browser.approvalTarget('browser_click', { tabId, ref: nextRef })?.target, 'Send message');
+  browser.succeeded('browser_batch', { steps: [navigate, read] }, {
+    complete: true, entries: [{ name: navigate.name, result: { dispatched: true } }, { name: read.name, result: next }],
+  });
+  assert.equal(browser.approvalTarget('browser_click', { tabId, ref }), undefined);
+  assert.equal(browser.approvalTarget('browser_click', { tabId, ref: nextRef })?.target, 'Send message');
+});
