@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { hostname, tmpdir, totalmem, userInfo } from 'node:os';
 import { DatabaseSync } from 'node:sqlite';
 import { join } from 'node:path';
@@ -10,6 +10,9 @@ import { createChatDatabase } from '../../chat-database.ts';
 import { createDiagnostics } from './index.ts';
 import { createObservabilityRoutes } from './observability-routes.ts';
 import { observabilityPath } from '../../../contracts/observability.ts';
+import { bindEventLinkVault } from '../bridges/vault-event-links.ts';
+import { bindMessagingVault } from '../bridges/vault-messaging.ts';
+import { transcribeRecording } from '../bridges/library-transcription.ts';
 
 test('local observability finds a masked server error by its reference and passes its self-test', async () => {
   const userData = await mkdtemp(join(tmpdir(), 'difm-observability-'));
@@ -39,6 +42,45 @@ async function localDiagnostics(t: TestContext) {
   });
   return { userData, diagnostics, reader: diagnostics.localObservability!.reader };
 }
+
+test('channel and event link saves appear in the trace database timings', async (t) => {
+  const { diagnostics, reader, userData } = await localDiagnostics(t);
+  const channel = bindMessagingVault({ userData, id: 'fixture', binding: 'fixture', diagnostics });
+  const link = bindEventLinkVault({ userData, diagnostics });
+  const account = { id: 'account', label: 'Fixture channel' };
+  const credential = 'private-fixture-credential';
+  const insertCount = async () => (await reader.readTimings({ kinds: ['db.query'] })).rows
+    .filter(({ name }) => name.includes('insert')).reduce((count, row) => count + row.count, 0);
+  try {
+    const before = await insertCount();
+    await diagnostics.dispatch('messaging.save', () => channel.save({ account, credential }));
+    assert.equal(await channel.open({ account }), credential);
+    const afterChannel = await insertCount();
+    assert.ok(afterChannel > before);
+    await diagnostics.dispatch('event-link.create', () => link.create('fixture', 'standard'));
+    assert.deepEqual(await link.status('fixture'), { unseen: true, overlap: false });
+    assert.ok(await insertCount() > afterChannel);
+    assert.doesNotMatch(JSON.stringify(await reader.readTimings({ kinds: ['db.query'] })), /private-fixture-credential/u);
+  } finally {
+    link.close();
+    channel.close();
+  }
+});
+
+test('a library recording upload records only outbound service metadata', async (t) => {
+  const { diagnostics, reader, userData } = await localDiagnostics(t);
+  const file = join(userData, 'recording');
+  const content = 'synthetic recording';
+  await writeFile(file, content);
+  const fetch = diagnostics.observeFetch(async () =>
+    Response.json({ results: { channels: [{}], utterances: [{ start: 1, end: 2, transcript: 'Hello' }] } }));
+  const result = await transcribeRecording({ path: file, item: { id: 'item', mime: 'audio/x-m4a', size: Buffer.byteLength(content) },
+    credential: 'private-fixture-credential', signal: new AbortController().signal, fetch });
+  assert.equal(result.segments.length, 1);
+  const summary = await reader.readTimings({ kinds: ['http.outbound'] });
+  assert.ok(summary.rows.some(({ name, count }) => name.startsWith('POST ') && count === 1), JSON.stringify(summary));
+  assert.doesNotMatch(JSON.stringify(summary), /private-fixture-credential|synthetic recording/u);
+});
 
 test('app database and chat history actions appear in the trace database timings', async (t) => {
   const { diagnostics, userData, reader } = await localDiagnostics(t);
