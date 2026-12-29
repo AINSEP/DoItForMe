@@ -1,0 +1,37 @@
+# Saved spreadsheet compatibility
+
+Main pinned `@jini-ai/office` 0.7.62. The prior review is in [Sheet commands on Jini](../sheets-jini-2026-12-26.md). The app now uses `@jini-ai/office/spreadsheets/univer-calc` for recalculation. The duplicate calculator was removed. The editor test engine still drives the native test fixtures.
+
+The native saved-sheet suite verifies open, edit, save, reopen, and export from the existing saved format. The added fixture starts with the saved Budget workbook and gives Notes and Summary different hiding levels. It verifies the changed cell and both dependent formula results, then checks the saved grid, the exported style and merge, both tab hiding levels, and the hidden row and column. The app continues to use the existing saved representation and export path.
+
+## Retest of earlier gaps
+
+| Earlier finding | Result on 0.7.62 |
+| --- | --- |
+| Broken references on deletion | `patchWorkbook` with `allowBrokenReferences: true` changes the Budget-dependent formula to `=#REF!*2`. Main already passes the option. |
+| Owned editing and append identity | An owned `sheet.add_rows` with `inPlace: true` returns the supplied workbook and reuses the existing cell array. Main already uses this option. |
+| Tab identity, order, and visibility | `convertSavedGrid` with `difmLayout`, `difmStylesOmitted`, `difmOrigin`, and the original XLSX retained the saved IDs and recovered `veryHidden`. `encodeWorkbook` retained both hiding levels, styles, merges, and hidden axes in the complete Budget fixture. The encoder binds `sheet-N` to the source worksheet and writes the saved order. |
+| External formula references | Renaming Budget with the formula `=[Book.xlsx]Budget!A1+Budget!A1` keeps the external qualifier and tab name and updates the local reference. Main has a regression for this. |
+| Worksheet and range protection | Scoped native rules refuse changes inside protected areas and accept unrelated changes. Main uses those rules and still guards saved permission points. |
+| Undo | `spreadsheetToolDescription('sheet.undo')` and the registered tool have a description. Main uses it. |
+| Catalog and result saving | `buildSpreadsheetTools` delegates list, open, create, rename and duplicate to the host catalog. `sheet.trash` has delete risk and approval copy. `sheet.saveResult` passes the source revision match to the host. |
+| Workbook limits and merging | `patchWorkbook` accepts `sheetLimits` and checks whether a capture hides populated cells under merges. The app still checks its dense editor bounds, total workbook limits, and chart position. |
+| Styles and editor text | Formatting still writes inline styles per cell. Number-like text still uses grid cell type 4. The app keeps style sharing and converts ordinary forced strings for display. |
+
+Jini gap: `createNodeSheetCodec().save` needs to enforce the configured CSV cell length and the host's parser bounds on the source and the edited result. Save a CSV whose first cell contains `'a'.repeat(32768)`, pass `limits: { cellChars: 32767 }`, and edit the adjacent cell. The pinned codec writes the copy. The app refuses the input.
+
+Jini gap: The published `createNodeSheetCodec` and `encodeWorkbook` require a `WorkbookFileProcessor`. A compatible published processor entry point for the pinned version is missing. A fresh XLSX export without a saved grid or template calls the injected `writeXlsx`. XLSX imports call the injected `readXlsx`. The file-codec replacement would still need the app's reader and writer or a published processor.
+
+Jini gap: `encodeWorkbook` needs an explicit representation for clearing imported merges and hidden axes on an incomplete saved layout. Set row 4 and column C hidden in the original Budget sheet, remove both flags and the complete-layout marker from its saved grid, then convert and export with the template. Both axes are still hidden.
+
+Jini gap: The published editor entry point needs its optional preset dependencies declared for consumer installation and a plain-text mode for ordinary number-like text. Import `@jini-ai/office/spreadsheets/univer` in the pinned clean install to reproduce the missing sort preset. Independently, write `"0042"` and format that cell to materialize its grid data. The cell uses type 4, which has a visible apostrophe in the editor.
+
+Jini gap: `buildSpreadsheetTools` needs a preview for `sheet.add_rows` and an option to preserve the app's one-based numeric `keyColumns` inputs. Inspect its published schema. It accepts column letters, reports one-based skipped rows, and has no preview field.
+
+Jini gap: `sheet.query` in `buildSpreadsheetTools` needs a post-query source authorization hook and SQL descriptions that can match the host's configured dialect. Revoke the source after `load` while an injected query is pending. The tool returns the result directly from `host.sheets.query`. `sheet.saveResult` already hands the revision to the host for its save-time check.
+
+Jini gap: `sheet.trash` needs action-specific risk for restoring a workbook. Inspect the tool's descriptor and run it with `trashed: false`. The same delete risk applies to either boolean. The app's shared catalog remains in use.
+
+Jini gap: `patchWorkbook` needs worksheet permission-point evaluation and host limits for dense sheet area, aggregate workbook size and chart coordinates. Add `SHEET_WORKSHEET_PROTECTION_POINT_PLUGIN` with `edit: false` and edit a different tab to exercise the missing permission-point handling. A chart referencing `IV1:IW1` also goes beyond the app's column limit.
+
+Jini gap: `patchWorkbook` needs to intern repeated cell formatting in the saved styles table. Apply an underline to `A5:A10` after editing `A5`. The six cells each carry their own style object.

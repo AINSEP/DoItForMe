@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import type { WorkbookContent } from '@difm/contracts';
-import { restoreWorkbook } from '@difm/sheets/node';
+import { createNodeSheetCodec, restoreWorkbook } from '@difm/sheets/node';
 import { bindEditorStore } from '../adapters/views/embedded-store.ts';
 import { exportWorkbook, patchWorkbook } from '../adapters/views/embedded-sheets.ts';
 
@@ -22,8 +22,8 @@ function reopen(content: WorkbookContent, patch: Parameters<typeof patchWorkbook
   });
 }
 
-async function exported(content: WorkbookContent) {
-  const { bytes } = await exportWorkbook(content, 'xlsx');
+async function exported(content: WorkbookContent, original?: Uint8Array) {
+  const { bytes } = await exportWorkbook(content, 'xlsx', undefined, original);
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.load(Buffer.from(bytes as Uint8Array));
   return workbook;
@@ -68,4 +68,41 @@ test('a new style on a saved sheet keeps its file origins and shows text without
   const cell = restoreWorkbook(styled.workbook, 'Workbook').sheets!['sheet-0']!.cellData![4]![0]!;
   assert.deepEqual([cell.v, cell.t], ['0042', 1]);
   assert.equal((await exported(styled)).getWorksheet('Budget').getCell('A5').font.underline, true);
+});
+
+test('recalculation round-trips an imported workbook with both hiding levels and hidden axes', async () => {
+  const fixture = JSON.parse(saved) as WorkbookContent;
+  const source = await exported(fixture);
+  source.getWorksheet('Notes').state = 'veryHidden';
+  source.getWorksheet('Summary').state = 'hidden';
+  source.getWorksheet('Budget').getRow(4).hidden = true;
+  source.getWorksheet('Budget').getColumn(3).hidden = true;
+  const bytes = new Uint8Array(await source.xlsx.writeBuffer());
+  const codec = createNodeSheetCodec({});
+  const worksheets = await codec.open({ bytes, format: 'xlsx' });
+  const grid = await codec.grid({ bytes, format: 'xlsx', worksheets });
+  assert.ok(grid);
+  // Use the serialized representation the editor opens from a saved revision.
+  const imported = JSON.parse(JSON.stringify({
+    ...fixture, workbook: { ...fixture.workbook, grid, worksheets },
+  })) as WorkbookContent;
+
+  const reopened = await reopen(imported, { op: 'sheet.set_range', sheet: 'Budget', range: 'B3', values: [[350]] });
+  const expected = structuredClone(imported);
+  expected.workbook.worksheets[0]!.cells.find(({ row, column }) => row === 2 && column === 1)!.value = 350;
+  expected.workbook.worksheets[0]!.cells.find(({ row, column }) => row === 3 && column === 1)!.value = 1550;
+  expected.workbook.worksheets[2]!.cells.find(({ row, column }) => row === 0 && column === 1)!.value = 3100;
+  assert.deepEqual(reopened, expected);
+  const file = await exported(reopened, bytes);
+  assert.deepEqual(file.worksheets.map(({ name, state }) => [name, state]),
+    [['Budget', 'visible'], ['Notes', 'veryHidden'], ['Summary', 'hidden']]);
+  const budget = file.getWorksheet('Budget');
+  assert.equal(budget.getRow(4).hidden, true);
+  assert.equal(budget.getColumn(3).hidden, true);
+  assert.equal(budget.getCell('B3').value, 350);
+  assert.deepEqual(budget.getCell('B4').value, { formula: 'SUM(B2:B3)', result: 1550 });
+  assert.equal(budget.getCell('C3').value, '1e3');
+  assert.deepEqual(budget.getCell('A1').style, source.getWorksheet('Budget').getCell('A1').style);
+  assert.equal(file.getWorksheet('Summary').getCell('B2').isMerged, true);
+  assert.deepEqual(file.getWorksheet('Summary').getCell('B1').value, { formula: 'Budget!B4*2', result: 3100 });
 });

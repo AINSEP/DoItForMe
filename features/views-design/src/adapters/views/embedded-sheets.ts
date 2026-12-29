@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { assertNothingNewlyHidden, assertVisible, checkGridSize, checkSheetSize, mergedRanges, sheetLimits, type Worksheet } from '@difm/sheets';
-import { calculateWorkbook, captureWorkbook, exportCsv, exportXlsx, restoreWorkbook, shareStyles } from '@difm/sheets/node';
+import { calculateWorkbook } from '@jini-ai/office/spreadsheets/univer-calc';
+import { captureWorkbook, exportCsv, exportXlsx, restoreWorkbook, shareStyles } from '@difm/sheets/node';
 import { type EmbeddedPatch, type WorkbookContent } from '@difm/contracts';
 import { bounds, patchWorkbook as patchJiniWorkbook, readRange as readJiniRange } from '@jini-ai/office/spreadsheets';
 
