@@ -91,7 +91,8 @@ export async function createFixture(directory, label = 'fixture', { withCompanio
     try { await browser?.close(); }
     finally {
       try { await host?.stop(); }
-      finally { await clean(root); await rm(root, { recursive: true, force: true }); }
+      // bug#8913: a host child can still write into root/data after stop(), so retry the ENOTEMPTY removal.
+      finally { await clean(root); await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); }
     }
   }
   try {
