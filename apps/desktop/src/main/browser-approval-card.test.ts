@@ -87,3 +87,30 @@ test('a tool card keeps a script under Details and adds no list of argument name
   cards.answer(approvalAnswer.parse({ conversationId: turn.threadId, answer: { [SURFACE_EXCHANGE_ID_PARAM]: id, decision: 'cancel' } }));
   assert.equal((await result).approved, false);
 });
+
+const approvalCases = [
+  { toolName: 'table_operation', input: { operation: 'delete', id: 'row-1' }, asks: true },
+  { toolName: 'generate_media', input: { prompt: 'A blue square' }, asks: true },
+  { toolName: 'send_message', input: { recipient: 'test-recipient', body: 'Hello' }, asks: true },
+  { toolName: 'get_table', input: { operation: 'delete' }, asks: false },
+  { toolName: 'table_operation', input: { operation: 'update', id: 'row-1', title: 'Revised' }, asks: false },
+  { toolName: 'generate_media_sitemap', input: {}, asks: false },
+];
+
+for (const { toolName, input, asks } of approvalCases) {
+  test(`CLI approval wiring ${asks ? 'opens a card' : 'runs directly'} for ${toolName} ${JSON.stringify(input)}`, async () => {
+    const cards: unknown[] = [];
+    const { ports } = createCliApprovals({
+      restricted: () => false,
+      ask: async (proposal, runId) => {
+        assert.equal(runId, 'run');
+        cards.push({ id: proposal.descriptor.id, input: proposal.input });
+        return false;
+      },
+    });
+    const decision = await ports.personalToolApproval.approve({ callId: 'call', serverName: 'test', toolName, input },
+      { conversationId: 'chat', principalId: 'owner', turnId: 'run', signal: new AbortController().signal });
+    assert.equal(decision.approved, !asks);
+    assert.deepEqual(cards, asks ? [{ id: `mcp__test__${toolName}`, input }] : []);
+  });
+}
