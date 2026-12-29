@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { hostname, tmpdir, totalmem, userInfo } from 'node:os';
+import { DatabaseSync } from 'node:sqlite';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { createInMemoryEventLog } from '@jini-ai/daemon';
@@ -105,4 +106,31 @@ test('the local trace keeps an app error for 59 days and expires it after 60 day
   } finally {
     await reopened.closeTraces();
   }
+});
+
+test('a launch stores hardware and runtime facts locally without personal identifiers', async (t) => {
+  const { diagnostics, reader, userData } = await localDiagnostics(t);
+  const { launches } = await reader.readLaunches!();
+  assert.equal(launches.length, 1);
+  const launch = launches[0]!;
+  assert.equal(launch.appVersion, 'test');
+  assert.equal(launch.os, process.platform);
+  assert.match(launch.osVersion, /^\d+(?:\.\d+)*$/u);
+  assert.equal(launch.arch, process.arch);
+  assert.ok(launch.cpuModel === null || launch.cpuModel.length > 0);
+  assert.ok(launch.computerModel === null || launch.computerModel.length > 0);
+  assert.equal(launch.memoryBytes, totalmem());
+  assert.equal(launch.nodeVersion, process.versions.node);
+  assert.equal(launch.electronVersion, process.versions.electron ?? null);
+  assert.equal(launch.status, 'running');
+  assert.deepEqual(await diagnostics.localObservability!.exportStatus(), []);
+
+  const db = new DatabaseSync(join(userData, 'traces', 'Do%20It%20For%20Me.sqlite'), { readOnly: true });
+  try {
+    const row = db.prepare('SELECT * FROM launches WHERE launch_id = ?').get(launch.launchId);
+    assert.ok(row);
+    assert.ok(Object.keys(row).every((key) => !/host.?name|computer.?name|user.?name|serial/iu.test(key)));
+    assert.ok(!Object.values(row).includes(hostname()));
+    assert.ok(!Object.values(row).includes(userInfo().username));
+  } finally { db.close(); }
 });
