@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { blockId, classifyBlock, extractComments, normalizeText, scanRationale } from '@jini-ai/devops/host-checks';
+import { classifyBlock, extractComments, normalizeText, scanRationale } from '@jini-ai/devops/host-checks';
 import { code, finding, git, readSource, sourceFiles } from './guard-source.mjs';
 
 export { normalizeText };
@@ -89,8 +89,10 @@ function reviewRewordings(root, base, working, baseFiles) {
     const live = texts(current.get(file));
     const { added, removed } = rationaleChanges(previous.get(file), current.get(file));
     if (live.has(to) && !live.has(from) && (trusted.has(entryKey(entry)) || (removed.has(from) && added.has(to)))) {
-      if (!accepted.has(file)) accepted.set(file, new Set());
-      accepted.get(file).add(blockId(from));
+      const messages = accepted.get(file) ?? new Set();
+      // Review applies to the exact rationale text. The shared finding key is a shortened hash.
+      messages.add(`Preserve this rationale in maintained source: ${from}`);
+      accepted.set(file, messages);
     } else {
       stale.push(finding('why/stale-rewording', rewordingsFile, entryKey(entry), {
         message: `Remove or correct the stale rewording for ${file}: "${from}" → "${to}"`,
@@ -116,7 +118,7 @@ export function scanWhy(root, base, workingFiles) {
       if (selected.has(moves[i + 2])) selected.add(moves[i + 1]);
     }
   }
-  const candidates = workingFiles ? changed.filter((file) => selected.has(file)) : changed;
+  const candidates = changed.filter((file) => !workingFiles || selected.has(file));
   if (!candidates.length) return stale;
   const baseCorpus = committedCorpus(root, base, candidates);
   const corpus = workingFiles
@@ -125,6 +127,6 @@ export function scanWhy(root, base, workingFiles) {
   const lost = scanRationale({
     changedBase: [...baseCorpus].map(([path, text]) => ({ path, text })),
     current: [...corpus].map(([path, text]) => ({ path, text })),
-  }).filter(({ file, key }) => !accepted.get(file)?.has(key));
+  }).filter(({ file, message }) => !accepted.get(file)?.has(message));
   return [...stale, ...lost];
 }
