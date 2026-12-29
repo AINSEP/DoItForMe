@@ -1,3 +1,4 @@
+import type { ObservabilityPort } from '@jini-ai/core/contracts/observability';
 import type { CommandRunBinding } from '../desktop-chat-main.ts';
 import { buildWorkspaceSectionTool } from '@difm/chat/tools';
 import { buildChatRenderTool } from '../chat-render-tool.ts';
@@ -30,13 +31,13 @@ export type RunCommandResources = {
   schedules: ReturnType<typeof slices.schedules.startSchedules>;
 };
 
-type Resources = RunCommandResources & { autoPlugins: ReturnType<typeof slices.extensions.bindAutoPlugins> };
+type Resources = RunCommandResources & { observability?: ObservabilityPort; autoPlugins: ReturnType<typeof slices.extensions.bindAutoPlugins> };
 
-export function bindRunCommands({ integrations, workspace, library, credentialRequests, communication, schedules, autoPlugins }: Resources): CommandRunBinding {
+export function bindRunCommands({ integrations, workspace, library, credentialRequests, communication, schedules, autoPlugins, observability }: Resources): CommandRunBinding {
   const { commands: { registry }, tasks, packages, skills, mcp, confirm, cards, secrets } = integrations;
   const { pluginTools, views, notes, memory } = workspace;
   const { messaging, phoneArtifacts, report } = communication;
-  const read = bindPublicWeb(createNodeGuardedHttpPorts({}));
+  const read = bindPublicWeb({ ...createNodeGuardedHttpPorts({}), observability });
   return ({ scopeOf, stop, externalWritesAllowed }) => {
     const pages = bindChatPages({ scopeOf, library, views: { ...views, openPage: (route) => integrations.commands.navigate({ page: route.slice(2) }) } });
     const { chatForRun, allowedImage } = pages;

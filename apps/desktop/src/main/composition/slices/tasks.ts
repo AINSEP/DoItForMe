@@ -1,3 +1,4 @@
+import type { DatabaseDiagnostics } from '../../desktop-database.ts';
 import { mountEventLinkSettings } from '../bridges/task-event-settings.ts';
 import { bindTaskEventLinks } from '../bridges/task-event-links.ts';
 import { bindEventLinkVault } from '../bridges/vault-event-links.ts';
@@ -31,10 +32,10 @@ export function taskCommands({ tasks, packages, scopeOf, stop }: Pick<Parameters
 
 export { bindTasks as bindCommands };
 
-export function openEventLinks({ userData, ipc, registry, nativeReveal, ...ports }: Omit<Parameters<typeof bindTaskEventLinks>[0], 'secrets'> & {
-  userData: string; nativeReveal: boolean; ipc: Parameters<typeof mountEventLinkSettings>[0]['ipc']; registry: Parameters<typeof mountEventLinkSettings>[0]['registry'];
+export function openEventLinks({ userData, ipc, registry, nativeReveal, diagnostics, ...ports }: Omit<Parameters<typeof bindTaskEventLinks>[0], 'secrets'> & {
+  userData: string; nativeReveal: boolean; diagnostics?: DatabaseDiagnostics; ipc: Parameters<typeof mountEventLinkSettings>[0]['ipc']; registry: Parameters<typeof mountEventLinkSettings>[0]['registry'];
 }) {
-  const vault = bindEventLinkVault({ userData });
+  const vault = bindEventLinkVault({ userData, diagnostics });
   try {
     const runtime = bindTaskEventLinks({ ...ports, secrets: vault.keys });
     mountEventLinkSettings({ ipc, registry, tasks: ports.tasks, runtime, vault, changed: ports.changed, nativeReveal });

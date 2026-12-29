@@ -1,8 +1,9 @@
 import { bindFeedWatch } from './feed-watch.ts';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import { createScheduler, nextOccurrence, runChatRetention, type Job, type JobContext, type JobResult, type Schedule } from '@difm/scheduler';
+import { createScheduler, nextOccurrence, runChatRetention, type Job, type JobContext, type JobResult, type RuntimePorts, type Schedule } from '@difm/scheduler';
 import { createSqliteSchedulerStore } from '@difm/scheduler/sqlite';
+import type { ObservabilitySignalSink } from '@jini-ai/core/contracts/observability-module';
 import { createSystemClock } from '@jini-ai/platform/system';
 import type { TaskService } from '../tasks/service.ts';
 import { bindScheduleRecipes } from './recipes/service.ts';
@@ -25,7 +26,7 @@ type Ports = {
   skills?: Parameters<typeof bindScheduledPrompt>[0]['skills'];
   createDocument?: Parameters<typeof bindScheduledPrompt>[0]['createDocument'];
   engines: () => ScheduleEngine[];
-  changed: () => void; report?: ChatFailureReporter;
+  changed: () => void; report?: ChatFailureReporter; jobSignals?: ObservabilitySignalSink;
   createDelivery: () => ScheduleDeliveryPort; deliveryTargets: () => ScheduleContext['deliveryTargets'];
   /** For approval cards. */
   channelName?: (id: string) => string | undefined; locale?: () => string;
@@ -209,6 +210,16 @@ export type DesktopSchedules = Omit<ReturnType<typeof createScheduler>, 'save' |
     primeFeed: ReturnType<typeof bindFeedWatch>['prime'];
   };
 
+function observeScheduledRuns(sink: ObservabilitySignalSink): NonNullable<RuntimePorts['observeRun']> {
+  return ({ run, handler }) => {
+    const { id, status, startedAt, finishedAt } = run;
+    if (status === 'skipped') return;
+    sink.record({ kind: 'job_run', at: finishedAt ?? startedAt, jobId: id, name: handler,
+      queue: 'schedule', state: status === 'limited' ? 'failed' : status, attempt: 1, maxAttempts: null,
+      enqueuedAt: run.slotAt, startedAt, endedAt: finishedAt, errorCode: status === 'limited' ? 'limited' : null });
+  };
+}
+
 export function createDesktopSchedules(ports: Ports): DesktopSchedules {
   const { db, tasks, trash } = ports;
   const changed = bindNotifications({ publish: ports.changed });
@@ -220,6 +231,7 @@ export function createDesktopSchedules(ports: Ports): DesktopSchedules {
   const delivery = ports.createDelivery();
   const scheduler = createScheduler({ ports: {
     store: createSqliteSchedulerStore({ db }), now, newId: randomUUID, run: bindJobs({ ...ports, watch, feedWatch }), changed,
+    ...(ports.jobSignals ? { observeRun: observeScheduledRuns(ports.jobSignals) } : {}),
     settle: ({ run, schedule, result }) => {
       const desktop = schedule as DesktopSchedule;
       const route = desktop.delivery;

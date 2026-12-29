@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import type { VaultContext, VaultMeta, VaultQuery } from '@jini-ai/core/contracts/vault';
 import { createDesktopVault } from '@difm/secrets-vault/adapters';
 import { rememberSecret } from '../../../contracts/redaction.ts';
-import { openDesktopDatabase } from '../../desktop-database.ts';
+import { openDesktopDatabase, type DatabaseDiagnostics } from '../../desktop-database.ts';
 import { sqliteClient } from '../../sqlite-client.ts';
 
 const scope = { workspaceId: 'desktop', kind: 'vendor', ownerKey: 'task-event-links', principalId: null, binding: 'task-event-links' } as const;
@@ -17,8 +17,8 @@ function authorized(context: VaultContext | VaultQuery) {
     && context.principalId === null && 'binding' in context && context.binding === scope.binding;
 }
 
-function openVault(userData: string) {
-  const storage = openDesktopDatabase({ userData, name: 'app.db' });
+function openVault(userData: string, diagnostics?: DatabaseDiagnostics) {
+  const storage = openDesktopDatabase({ userData, name: 'app.db' }, { diagnostics });
   try {
     const vault = createDesktopVault({ ...storage, userData, sqliteClient, authorize: async ({ context }) => {
       if (!authorized(context)) throw new Error('Event link credential scope is unavailable.');
@@ -105,8 +105,8 @@ function bindSecretChanges(store: ReturnType<typeof bindCredentialStore>, now: (
   };
 }
 
-export function bindEventLinkVault({ userData, now = Date.now }: { userData: string; now?: () => number }) {
-  const { vault, close } = openVault(userData);
+export function bindEventLinkVault({ userData, now = Date.now, diagnostics }: { userData: string; now?: () => number; diagnostics?: DatabaseDiagnostics }) {
+  const { vault, close } = openVault(userData, diagnostics);
   const store = bindCredentialStore(vault);
   return {
     ...bindSecretChanges(store, now), close,

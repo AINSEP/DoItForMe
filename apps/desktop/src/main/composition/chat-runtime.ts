@@ -12,7 +12,7 @@ import { databaseSearchGuidance } from '../search/database-search.ts';
 import { collectTurnGuidance, type CalendarTurnRouting } from './turn-guidance.ts';
 
 type ChatStagePorts = RunCommandResources & { ports: ServicePorts; calendarRouting?: CalendarTurnRouting;
-  diagnostics: Pick<Diagnostics, 'reporter' | 'dispatch' | 'bindToolLookup' | 'traceEvents' | 'startupSpanSink'> };
+  diagnostics: Pick<Diagnostics, 'reporter' | 'dispatch' | 'bindToolLookup' | 'traceEvents' | 'startupSpanSink' | 'queryObservability'> };
 
 export function stageChat(resources: ChatStagePorts) {
   const { ports, integrations, workspace } = resources;
@@ -31,7 +31,7 @@ export function stageChat(resources: ChatStagePorts) {
       bindActivity: bindChatActivity({ activity, registry: commands.registry, reporter: resources.diagnostics.reporter, observeEvalEvent }),
       agentPluginGuidance: bindTurnGuidance({ auto: autoPlugins, activity }),
       fastApi, skills, browser, endComputerRun: computer.endRun, postWrite, autoPlugins, featureGuidance: { prompt: filesGuidance + ' ' + databaseSearchGuidance, keywords: filesKeywords },
-      bindCommands: bindRunCommands({ ...resources, autoPlugins }),
+      bindCommands: bindRunCommands({ ...resources, autoPlugins, observability: resources.diagnostics.queryObservability }),
     });
   });
   return { ready, startChat };
