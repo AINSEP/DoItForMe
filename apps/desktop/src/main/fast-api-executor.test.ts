@@ -1,5 +1,6 @@
+import { redactCardNumbers } from '@jini-ai/core/redaction';
 import assert from 'node:assert/strict';
-import { createServer } from 'node:http';
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { test, type TestContext } from 'node:test';
 import { providerTurnAdapters, runProviderToolTurn } from '@jini-ai/agent-runtime/providers/tool-turn';
@@ -14,8 +15,16 @@ const chunk = (delta: object, finish: string | null = null) =>
 const toolCall = { tool_calls: [{ index: 0, id: 'call', type: 'function', function: { name: 'notes_delete', arguments: '{"id":"a' } }] };
 
 /** A provider on loopback, so the real adapter's own transport reads the reply. */
-async function answer(t: TestContext, frames: string[], { drop = false } = {}) {
-  const server = createServer((_, response) => {
+async function answer(t: TestContext, frames: string[], { drop = false, next }: {
+  drop?: boolean;
+  next?: (request: IncomingMessage, response: ServerResponse) => Promise<void>;
+} = {}) {
+  let requests = 0;
+  const server = createServer(async (request, response) => {
+    if (++requests > 1 && next) {
+      await next(request, response);
+      return;
+    }
     response.writeHead(200, { 'Content-Type': 'text/event-stream' });
     for (const frame of frames) response.write(frame);
     if (drop) setTimeout(() => response.destroy(), 20);
@@ -27,14 +36,14 @@ async function answer(t: TestContext, frames: string[], { drop = false } = {}) {
 }
 
 /** The real provider turn, run lifecycle and chat projection; only the network is replaced. */
-async function turn(baseUrl: string) {
+async function turn(baseUrl: string, toolResult = 'done') {
   const lifecycle = createRunLifecycle({ eventLog: createInMemoryEventLog({}) });
   const commands: string[] = [];
-  const run = bindFastApiRuntime({ z, fastApiLabel, providerTurnAdapters, runProviderToolTurn, redactSecrets, rememberSecret })({
+  const run = bindFastApiRuntime({ z, fastApiLabel, providerTurnAdapters, runProviderToolTurn, redactSecrets, redactCardNumbers, rememberSecret })({
     lifecycle, keys: { resolve: async () => ({ protocol: 'openai', model: 'test-model', apiKey: 'test-key-value', baseUrl }) },
     bridge: { daemonUrl: 'http://127.0.0.1:1', credential: async () => 'test-run-bearer' } as never,
-    catalog: () => [{ name: 'notes_delete', operation: { schema: { type: 'object', properties: {} } } }] as never,
-    executeCommand: (_, { name }) => { commands.push(name); return Promise.resolve({ content: 'done' }); },
+    catalog: () => [{ id: 'notes_delete', wireName: 'notes_delete', inputSchema: { type: 'object', properties: { id: { type: 'string' } } } }],
+    executeCommand: (_, { name }) => { commands.push(name); return Promise.resolve({ content: toolResult }); },
   });
   const { run: status } = await lifecycle.start({ contextRef: 'test' }, { agentId: 'fast-api' });
   const runId = status.id;
@@ -69,4 +78,25 @@ test('a connection dropped mid-reply fails the run instead of saving the part as
 test('a finished reply has no cut-off notice', async (t) => {
   const { state, reply } = await turn(await answer(t, [chunk({ content: 'All of it.' }), chunk({}, 'stop'), 'data: [DONE]\n\n']));
   assert.deepEqual([state, reply.status, reply.content, reply.cutOff], ['succeeded', 'succeeded', 'All of it.', undefined]);
+});
+
+test('the assistant receives a tool result with its record UUID intact and its payment card masked', async (t) => {
+  const id = '99509236-6604-4346-bfb9-1018cd24c66b';
+  const testCard = '4111 1111 1111 1111';
+  const received: unknown[] = [];
+  const url = await answer(t, [chunk(toolCall), chunk({}, 'tool_calls'), 'data: [DONE]\n\n'], {
+    next: async (request, response) => {
+      const chunks: Buffer[] = [];
+      for await (const data of request) chunks.push(Buffer.from(data));
+      const body = z.object({ messages: z.array(z.object({ role: z.string(), content: z.unknown() })) });
+      received.push(...body.parse(JSON.parse(Buffer.concat(chunks).toString())).messages
+        .filter(({ role }) => role === 'tool').map(({ content }) => content));
+      response.writeHead(200, { 'Content-Type': 'text/event-stream' });
+      response.end(chunk({ content: 'Done.' }, 'stop') + 'data: [DONE]\n\n');
+    },
+  });
+  const { state, commands } = await turn(url, `Record ${id}, card ${testCard}`);
+  assert.equal(state, 'succeeded');
+  assert.deepEqual(commands, ['notes_delete']);
+  assert.deepEqual(received, [`Record ${id}, card [REDACTED:credit_card]`]);
 });
