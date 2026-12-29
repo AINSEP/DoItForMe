@@ -32,11 +32,15 @@ async function assertGone(when) {
 async function startDrag() {
   await page.mouse.up();
   await page.setViewportSize(viewport);
-  await show('#/home');
-  await page.locator(rowSelector).nth(4).waitFor();
-  const from = await page.locator(rowSelector).nth(2).boundingBox();
-  const to = await page.locator(rowSelector).nth(4).boundingBox();
-  await page.mouse.move(from.x + from.width / 3, from.y + from.height / 2);
+  await show('#/chat');
+  // The hash changes before the sidebar commits the route and reveals the active link.
+  await page.locator('#difm-sidebar:not(.is-rail) a[href="#/chat"][aria-current="page"]').waitFor();
+  const source = page.locator(rowSelector).nth(2);
+  const destination = page.locator(rowSelector).nth(4);
+  await destination.waitFor();
+  // Wait for the source to settle, then move to a point that actually hits the row.
+  await source.locator('a').hover();
+  const to = await destination.boundingBox();
   await page.mouse.down();
   await page.mouse.move(to.x + to.width / 3, to.y + to.height / 2, { steps: 8 });
   await page.locator('.jini-sortable-preview').waitFor();
