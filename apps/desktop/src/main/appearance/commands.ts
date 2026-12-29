@@ -38,7 +38,8 @@ function registerTools(registry: DesktopRegistry, appearance: AppearanceService)
       input: z.record(z.string(), z.unknown()), output: jsonOutput,
       // Jini's set schema is a oneOf of two object shapes; tool schemas also need the top-level type.
       inputSchema: { type: 'object', ...z.record(z.string(), z.unknown()).parse(inputSchema) },
-      example: toolExamples[id] ?? {}, usageNotes: 'Read appearance.get first for the theme IDs.',
+      example: toolExamples[id] ?? {},
+      usageNotes: 'Read appearance.get first for the theme IDs. Token patches (`tokens`) are not available yet.',
       risk: sideEffects === 'none' ? 'read' : 'local-reversible',
       apply: (args, caller) => execute(id, args, caller),
     }));

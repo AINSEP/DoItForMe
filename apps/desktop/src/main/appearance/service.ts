@@ -17,7 +17,9 @@ export async function createDesktopAppearance({ userData, values, changed }: {
   const manifest: unknown = JSON.parse(themeFile('manifest.json'));
   const base = createAppearance(await createAppearanceFileStore({ directory: userData }),
     { themes: builtInThemes({ manifest, css: themeFile('theme.css') }) });
-  const withMode = (state: AppearanceState): AppearanceState =>
+  // Editing theme tokens is left out until Jini's editor can be trusted to save into the chosen
+  // color scheme (its override mode stays on the first one). Without `tokenOverrides` Jini's page hides it.
+  const withMode = ({ tokenOverrides: _leftOut, ...state }: AppearanceState): AppearanceState =>
     ({ ...state, mode: (values.read({ key: 'theme' }) ?? 'system') as ColorMode });
   const publish = (state: AppearanceState) => {
     changed();
@@ -27,9 +29,9 @@ export async function createDesktopAppearance({ userData, values, changed }: {
     ...base,
     get: async () => withMode(await base.get()),
     set: async (input, call) => {
+      if ('tokens' in input) throw new Error('Editing theme tokens is not available yet.');
       const state = await base.set(input, call);
-      // A token override names the scheme it edits; only a plain settings patch changes the app's mode.
-      if ('mode' in input && !('themeId' in input) && input.mode) values.setAll({ entries: [['theme', input.mode]] });
+      if ('mode' in input && input.mode) values.setAll({ entries: [['theme', input.mode]] });
       return publish(state);
     },
     importTheme: async (input, call) => publish(await base.importTheme(input, call)),
