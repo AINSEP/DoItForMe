@@ -69,13 +69,16 @@ function grantFor({ tool, grants }: { tool: RemoteToolDescriptor; grants: Return
 
 type ReadEligibility = (input: { source: Source; tool: RemoteToolDescriptor }) => boolean;
 
-/** A read grant is usable only when the server explicitly declares a read,
- * and Jini's card rule must not name it as an action that needs the owner. */
-function accessOf({ source, tool, args = {}, canRead }: {
-  source: Source; tool: RemoteToolDescriptor; args?: Record<string, unknown>; canRead: ReadEligibility;
-}): McpToolAccess {
-  return tool.annotations?.readOnlyHint === true && canRead({ source, tool })
-    && classifyPersonalToolCall({ toolName: tool.name, args, annotations: tool.annotations }).confirmation === 'none' ? 'read' : 'write';
+type AccessInput = { source: Source; tool: RemoteToolDescriptor; args?: Record<string, unknown>; canRead: ReadEligibility };
+
+function readGrantEligible({ source, tool, args = {}, canRead }: AccessInput) {
+  return canRead({ source, tool })
+    && classifyPersonalToolCall({ toolName: tool.name, args, annotations: tool.annotations }).confirmation === 'none';
+}
+
+/** A cardless view also requires an explicit read hint, which older saved read grants did not require. */
+function accessOf(input: AccessInput): McpToolAccess {
+  return input.tool.annotations?.readOnlyHint === true && readGrantEligible(input) ? 'read' : 'write';
 }
 
 function toView({ source, read, canRead, store }: { source: Source; read: ReadConnection; canRead: ReadEligibility; store: ExternalMcpStore }): McpSourceView {
@@ -296,7 +299,7 @@ export function createExternalMcp(ports: McpPorts, { newId = randomUUID } = {}) 
     const accessFor = (tool: RemoteToolDescriptor, args?: Record<string, unknown>) => accessOf({ source, tool, args, canRead });
     return { ...connection, source, accessFor, grantFor: (tool: RemoteToolDescriptor, args?: Record<string, unknown>) => {
       const grant = grantFor({ tool, grants });
-      return grant === 'read' && accessFor(tool, args) !== 'read' ? null : grant;
+      return grant === 'read' && !readGrantEligible({ source, tool, args, canRead }) ? null : grant;
     } };
   };
   const refreshTool = bindToolRefresh({ catalog, check });
@@ -307,7 +310,7 @@ export function createExternalMcp(ports: McpPorts, { newId = randomUUID } = {}) 
       return Boolean(source && adapter?.configured?.(source));
     },
     ...bindCredentialControls({ credentials, find, read, disconnect }),
-    grant: bindGrant({ read, store, find, canRead: ({ source, tool }) => accessOf({ source, tool, canRead }) === 'read' }),
+    grant: bindGrant({ read, store, find, canRead: ({ source, tool }) => readGrantEligible({ source, tool, canRead }) }),
     disconnectPlugin: ({ id }: { id: string }) => {
       adapter?.cancel({ pluginId: id });
       for (const source of store.list()) if (source.pluginId === id) disconnect(source.id);

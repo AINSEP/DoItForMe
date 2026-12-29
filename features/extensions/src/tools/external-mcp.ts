@@ -1,10 +1,11 @@
 import { revisionBinding, CommandRefusal } from '@difm/commands';
-import { ToolInputError, type ToolExecutionContext, type ToolExecutionOptions } from '@jini-ai/core';
-import { buildFederatedMcpRegistrations, classifyPersonalToolCall, defaultFederationMessages, federatedToolId, type FederationDeps, type McpSessionPort, type RemoteToolResult } from '@jini-ai/mcp/federation';
+import { classifyToolCallApproval, ToolInputError, type ToolExecutionContext, type ToolExecutionOptions } from '@jini-ai/core';
+import { buildFederatedMcpRegistrations, defaultFederationMessages, federatedToolId, type FederationDeps, type McpSessionPort, type RemoteToolResult } from '@jini-ai/mcp/federation';
 import { z } from 'zod';
 import { mcpToolInput, type PhoneScope } from '@difm/contracts';
 import { chatRun, command, jsonOutput, type CommandCaller } from './commands.ts';
 import type { ActionRouter } from '../adapters/action-modes/router.ts';
+import { extensionApprovalCards } from '../core/approval-cards.ts';
 import { mcpLimits } from '../core/mcp-limits.ts';
 import type { ExternalMcp } from '../adapters/external-mcp.ts';
 import { chooseFiles, confirmFiles, fileMetadata, filesPreview, type ChosenFiles, type PluginFiles } from './plugin-files.ts';
@@ -53,16 +54,17 @@ function assertWriteAllowed({ connection, tool, args, externalWritesAllowed }: {
   connection: Connection; tool: string; args: Record<string, unknown>; externalWritesAllowed: () => boolean;
 }) {
   const descriptor = connection.tools.find(({ name }) => name === tool);
-  if (descriptor && connection.accessFor(descriptor, args) === 'write' && !externalWritesAllowed()) {
+  if (descriptor && connection.grantFor(descriptor, args) === 'write' && !externalWritesAllowed()) {
     throw new ToolInputError({ message: 'This run cannot change things in external services.' });
   }
 }
 
-function approvalPolicy({ mcp, connection, phone }: { mcp: ExternalMcp; connection: Connection; phone?: PhoneScope }): Pick<FederationDeps, 'hostConfirmation' | 'confirmCall'> {
+function approvalPolicy({ mcp, connection, phone }: { mcp: ExternalMcp; connection: Connection; phone?: PhoneScope }): Pick<FederationDeps, 'hostConfirmation' | 'confirmCall' | 'readApprovalCards'> {
   const policy = mcp.policy(connection.source);
-  return { ...policy, confirmCall: phone?.confirm ?? policy?.confirmCall,
+  return { ...policy, confirmCall: phone?.confirm ?? policy?.confirmCall, readApprovalCards: () => extensionApprovalCards,
     hostConfirmation: ({ remoteName, arguments: args, declaredAnnotations }) =>
-      classifyPersonalToolCall({ toolName: remoteName, args, annotations: declaredAnnotations }).confirmation };
+      classifyToolCallApproval({ toolName: remoteName, args, annotations: declaredAnnotations,
+        settings: extensionApprovalCards, priorUnknownApproval: 'executor-depth' }).confirmation };
 }
 
 type ExternalToolCall = {
@@ -75,7 +77,7 @@ function bindExternalSession({ mcp, input, connection, externalWritesAllowed, co
 }): Connection['session'] {
   const { id } = input;
   const credential = mcp.credentialRef({ id });
-  const { session, tools, source, accessFor } = connection;
+  const { session, tools, source, grantFor } = connection;
   return { ...session, listTools: () => session.listTools(), close: (options) => session.close(options),
     callTool: (required, options) => {
       // Everything but the run's own liveness: a credential card can be answered after the run ended.
@@ -97,11 +99,11 @@ function bindExternalSession({ mcp, input, connection, externalWritesAllowed, co
         check();
         const signal = phone ? AbortSignal.any([phone.signal, context.signal]) : options?.signal;
         if (!receipt) return session.callTool({ ...call, ...metadata }, { ...options, signal });
-        const action = descriptor && accessFor(descriptor, input.arguments) === 'read' ? 'Read external tool' : 'Call external tool';
+        const action = descriptor && grantFor(descriptor, input.arguments) === 'read' ? 'Read external tool' : 'Call external tool';
         return host.callTaskExternal({ connection, required: { ...call, ...metadata }, receipt, action }, { ...options, signal });
       };
       return credentialCall ? credentialCall({ call: required, source, schema: descriptor?.inputSchema,
-        readOnly: Boolean(descriptor && accessFor(descriptor, input.arguments) === 'read'), mcp, context, options: executionOptions, check, checkTarget, send }) : send(required);
+        readOnly: Boolean(descriptor && grantFor(descriptor, input.arguments) === 'read'), mcp, context, options: executionOptions, check, checkTarget, send }) : send(required);
     },
   };
 }
@@ -112,7 +114,7 @@ function externalTarget({ mcp, input, externalWritesAllowed, host }: ExternalToo
   if (!connection) throw new ToolInputError({ message: 'This MCP server is unavailable. Check Connectors.' });
   assertAdvertised({ mcp, connection, tool, args });
   const selected = connection.tools.find(({ name }) => name === tool);
-  const risk = selected && connection.accessFor(selected, args);
+  const risk = selected && connection.grantFor(selected, args);
   if (risk) host.observeRisk(risk);
   assertWriteAllowed({ connection, tool, args, externalWritesAllowed });
   return { connection, risk };
@@ -121,11 +123,11 @@ function externalTarget({ mcp, input, externalWritesAllowed, host }: ExternalToo
 function resolveExternalTool(ports: ExternalToolCall) {
   const { mcp, input: { id, tool, arguments: args }, credentialCall, phone, background, chosen, delegated } = ports;
   const { connection, risk } = externalTarget(ports);
-  const { tools, source, accessFor, grantFor } = connection;
+  const { tools, source, grantFor } = connection;
   const names = tools.filter((entry) => grantFor(entry, args)).map(({ name }) => name);
   const config = { ...mcpLimits, connectionId: id, label: source.config.label, allowedToolNames: names,
     writeAllowedToolNames: tools.filter((entry) => grantFor(entry, args) === 'write').map(({ name }) => name),
-    readOnlyRemoteNames: new Set(tools.filter((entry) => accessFor(entry, args) === 'read').map(({ name }) => name)) };
+    readOnlyRemoteNames: new Set(tools.filter((entry) => grantFor(entry, args) === 'read').map(({ name }) => name)) };
   const policy = approvalPolicy({ mcp, connection, phone });
   const { registrations } = buildFederatedMcpRegistrations({
     session: bindExternalSession({ ...ports, connection, risk, credentialCall: phone || background ? undefined : credentialCall }),
@@ -146,17 +148,19 @@ function target(mcp: ExternalMcp, { id, tool, arguments: args }: z.output<typeof
   const connection = mcp.catalog({ id });
   const descriptor = connection?.tools.find(({ name }) => name === tool);
   if (!connection || !descriptor) throw new ToolInputError({ message: 'This MCP tool is not advertised. Check Connectors.' });
-  const access = connection.accessFor(descriptor, args);
+  const grant = connection.grantFor(descriptor, args);
+  const access = grant ?? connection.accessFor(descriptor, args);
   const { session } = connection;
   if (session && !sessionIds.has(session)) sessionIds.set(session, ++sessionCount);
-  return { connection, descriptor, access, revision: JSON.stringify([session && sessionIds.get(session), access, connection.grantFor(descriptor, args), descriptor, mcp.credentialRef({ id })]) };
+  return { connection, descriptor, access, revision: JSON.stringify([session && sessionIds.get(session), access, grant, descriptor, mcp.credentialRef({ id })]) };
 }
 
 function externalRisk(mcp: ExternalMcp) {
   return {
     riskFor: (input: z.output<typeof callInput>) => {
       const { connection, descriptor, access } = target(mcp, input);
-      const { confirmation } = classifyPersonalToolCall({ toolName: input.tool, args: input.arguments, annotations: descriptor.annotations });
+      const { confirmation } = classifyToolCallApproval({ toolName: input.tool, args: input.arguments, annotations: descriptor.annotations,
+        settings: extensionApprovalCards, priorUnknownApproval: 'executor-depth' });
       if (confirmation !== 'none' || (connection.source.managedStdio && input.arguments['files'] !== undefined)) return 'external' as const;
       if (access === 'read') return 'read' as const;
       return 'local-reversible' as const;

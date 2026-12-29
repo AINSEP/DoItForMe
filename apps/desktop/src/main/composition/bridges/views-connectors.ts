@@ -9,7 +9,7 @@ export function readOnlyTool(mcp: ExternalMcp, { id, tool }: ViewConnector, args
   const connection = mcp.lookup({ id });
   const descriptor = connection?.tools.find(({ name }) => name === tool);
   // A view runs without a card, so it only ever calls a tool that reads with these arguments.
-  if (!connection || !descriptor || connection.grantFor(descriptor, args) !== 'read') {
+  if (!connection || !descriptor || connection.grantFor(descriptor, args) !== 'read' || connection.accessFor(descriptor, args) !== 'read') {
     throw new Error('A view can only use a connected MCP tool with an explicit read grant.');
   }
   return { connection, descriptor };

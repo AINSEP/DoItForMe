@@ -2,6 +2,8 @@ import { type ExtensionReporter } from '../../core/tool-failure.ts';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { CommandRefusal } from '@difm/commands';
+import { classifyToolCallApproval } from '@jini-ai/core';
+import { extensionApprovalCards } from '../../core/approval-cards.ts';
 import { controlInventory, controlReview, type PluginControlRequest } from '@difm/contracts';
 import type { ConfirmExternal } from '../ports.ts';
 import type { VaultScopedWrites } from '../ports.ts';
@@ -89,16 +91,20 @@ function assertGrant(store: PluginControlStore, connectionId: string, { resource
   throw new Error('This target has no control grant. Change its grant in the plugin Settings tab.');
 }
 
-/** A target whose effect the plugin cannot describe shows a card until it has run once with approval. */
-function needsFirstReview(store: PluginControlStore, connectionId: string, { reviewEveryCall }: Control, { askFirst, resource }: z.infer<typeof controlReview>) {
-  return Boolean(askFirst) && !reviewEveryCall && !store.approved(connectionId, resource.id);
+function controlApproval(store: PluginControlStore, connectionId: string, input: Control, review: z.infer<typeof controlReview>) {
+  const risk = classifyToolCallApproval({ toolName: input.tool, args: input.arguments, settings: extensionApprovalCards });
+  if (risk.confirmation !== 'none') return 'each';
+  // A script or scene can contain protected actions that the plugin cannot inspect.
+  if (!review.askFirst) return 'none';
+  if (input.reviewEveryCall) return 'each';
+  return store.approved(connectionId, review.resource.id) ? 'none' : 'first';
 }
 
 function reviewControl(confirm: ConfirmExternal, context: ApprovalContext, {
-  label, tool, args, reviewEveryCall, review: { resource, collection, destination },
-}: { label: string; tool: string; args: Args; reviewEveryCall?: boolean; review: z.infer<typeof controlReview> }) {
-  const approve = confirm({ label, confirmation: reviewEveryCall ? 'Apply this exact control request to the target?'
-    : 'Allow the first run of this target? It can do anything it was set up to do. Later runs will not ask.' });
+  label, tool, args, firstUse, review: { resource, collection, destination },
+}: { label: string; tool: string; args: Args; firstUse: boolean; review: z.infer<typeof controlReview> }) {
+  const approve = confirm({ label, confirmation: firstUse ? 'Allow the first run of this target? It can do anything it was set up to do. Later runs will not ask.'
+    : 'Apply this exact control request to the target?' });
   return approve({ context, request: { remoteName: tool, arguments: {
     target: resource.label, destination, ...(collection && { collection: collection.label }), ...(resource.detail && { note: resource.detail }), arguments: args,
   } } });
@@ -111,15 +117,15 @@ async function runScopedControl(ports: Ports, confirm: ConfirmExternal, input: C
   if (!Object.hasOwn(controls.tools, tool)) throw new Error('This plugin control is unavailable.');
   const { signal } = context;
   const review = controlReview.parse(await call(controls.reviewTool, { tool, arguments: args }, signal));
-  const { resource, fingerprint } = review;
+  const { fingerprint } = review;
   const { store } = ports;
   const { connectionId } = saved;
   assertCurrent();
   assertGrant(store, connectionId, review);
-  const firstUse = needsFirstReview(store, connectionId, input, review);
-  if (input.reviewEveryCall || firstUse) {
+  const approvalMode = controlApproval(store, connectionId, input, review);
+  if (approvalMode !== 'none') {
     const approval = await reviewControl(confirm, context, {
-      label: ports.packages.get({ id }).name, tool: controls.tools[tool]!, args, reviewEveryCall: input.reviewEveryCall, review,
+      label: ports.packages.get({ id }).name, tool: controls.tools[tool]!, args, firstUse: approvalMode === 'first', review,
     });
     if (!approval.confirmed) return { status: 'declined' };
   }
@@ -130,7 +136,7 @@ async function runScopedControl(ports: Ports, confirm: ConfirmExternal, input: C
       if (!canWrite()) throw new Error('Plugin controls are unavailable in this run.');
       assertCurrent();
       assertGrant(store, connectionId, review);
-      if (firstUse) store.approve(connectionId, resource.id);
+      if (approvalMode === 'first') store.approve(connectionId, review.resource.id);
       dispatched = true;
     });
   } catch (error) {

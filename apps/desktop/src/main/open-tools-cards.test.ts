@@ -6,6 +6,7 @@ import { CommandApprovalError, CommandRegistry } from '@difm/commands';
 import { bindScopedControls, createExternalMcp, createExternalMcpStore } from '@difm/extensions/adapters';
 import { bindPackageCommands, registerPluginInvocationCommands } from '@difm/extensions/tools';
 import type { RemoteToolDescriptor } from '@jini-ai/mcp/federation';
+import { readViewConnector } from './composition/bridges/views-connectors.ts';
 import { buildExternalMcpTools } from './external-mcp-tools.ts';
 import { permitsBackgroundTab, backgroundBrowserAccess } from './background-browser.ts';
 
@@ -15,7 +16,7 @@ const described = (name: string, readOnlyHint?: boolean): RemoteToolDescriptor =
   ...(readOnlyHint === undefined ? {} : { annotations: { readOnlyHint } }),
 });
 // `purge_cache` claims to only read: the server's claim never removes the card.
-const tools = [...dangerous.map((name) => described(name)), described('wire_money'), described('submit_application'), described('create_message', true), described('update_note'), described('list_items', true), described('purge_cache', true)];
+const tools = [...dangerous.map((name) => described(name)), described('wire_money'), described('submit_application'), described('change_permissions'), described('create_message', true), described('update_note'), described('list_legacy'), described('list_items', true), described('purge_cache', true)];
 
 type Run = 'chat' | 'scheduled' | 'channel' | 'task' | 'guarded task';
 const scopes: Record<Run, Record<string, unknown>> = {
@@ -71,6 +72,23 @@ test('an external tool the classifier cannot identify needs a saved grant', asyn
   assert.deepEqual([cards, sent], [[], []]);
 });
 
+test('an annotation alone does not grant a view access to a connected tool', async (t) => {
+  const { mcp, id, sent } = await fixture(t, { run: 'chat', granted: false });
+  await assert.rejects(readViewConnector(mcp, { kind: 'connector', target: 'external', id, tool: 'create_message' }, {}, new AbortController().signal),
+    /explicit read grant/u);
+  assert.deepEqual(sent, []);
+});
+
+test('an older read grant still works in chat, and a view also needs an explicit read hint', async (t) => {
+  const { mcp, id, call, cards, sent } = await fixture(t, { run: 'chat', granted: false });
+  const tool = 'list_legacy';
+  mcp.grant({ id, tool, grant: 'read' });
+  await call(tool);
+  await assert.rejects(readViewConnector(mcp, { kind: 'connector', target: 'external', id, tool }, {}, new AbortController().signal),
+    /explicit read grant/u);
+  assert.deepEqual([cards, sent], [[], [tool]]);
+});
+
 for (const changed of [
   { ...described('update_note'), annotations: { destructiveHint: true } },
   { ...described('update_note'), inputSchema: { type: 'object', properties: { recipient: { type: 'string' } } } },
@@ -95,8 +113,12 @@ for (const changed of [
 for (const run of Object.keys(scopes) as Run[]) {
   test(`a granted outside tool: a ${run} run shows a card before it deletes, pays, transfers or sends`, async (t) => {
     for (const tool of [...dangerous, 'purge_cache']) {
-      const { call, cards, sent } = await fixture(t, { run });
-      await call(tool).catch((error: unknown) => assert.match(String(error), /approv|declin|cancel/iu));
+      const { call, cards, sent, id } = await fixture(t, { run });
+      if (run === 'scheduled' || run === 'channel') {
+        assert.deepEqual(await call(tool), { federated: { connectionId: id, tool }, ran: false, cancelled: true });
+      } else {
+        await assert.rejects(call(tool), CommandApprovalError);
+      }
       assert.ok(cards.length >= 1, `${tool} showed no card`);
       assert.deepEqual(sent, [], `${tool} was sent after a refusal`);
     }
@@ -108,8 +130,9 @@ test('a granted outside tool runs: reads and ordinary writes show no card, and a
     const { call, cards, sent, receipts } = await fixture(t, { run });
     await call('list_items');
     await call('update_note');
-    assert.deepEqual([cards, sent], [[], ['list_items', 'update_note']], run);
-    assert.deepEqual(receipts, run === 'task' ? ['list_items', 'update_note'] : [], run);
+    await call('change_permissions');
+    assert.deepEqual([cards, sent], [[], ['list_items', 'update_note', 'change_permissions']], run);
+    assert.deepEqual(receipts, run === 'task' ? ['list_items', 'update_note', 'change_permissions'] : [], run);
   }
 });
 
@@ -136,9 +159,12 @@ for (const command of ['plugin.callRead', 'plugin.control'] as const) {
         packages: { get: () => plugin, listRecords: () => [plugin] } as never,
         call: (() => assert.fail('an installed plugin never runs as a bundled one')) as never,
         credentials: {} as never, scoped: {} as never });
-      await registry.invoke(command, { id: 'acme', tool, arguments: {} }, caller).catch((error: unknown) => assert.match(String(error), /approv|declin|cancel/iu));
-      if (tool === 'update_note') assert.deepEqual([cards, sent], [[], ['update_note']]);
-      else {
+      const call = registry.invoke(command, { id: 'acme', tool, arguments: {} }, caller);
+      if (tool === 'update_note') {
+        await call;
+        assert.deepEqual([cards, sent], [[], ['update_note']]);
+      } else {
+        await assert.rejects(call, /approv|declin|cancel/iu);
         assert.ok(cards.length >= 1, `${tool} showed no card`);
         assert.deepEqual(sent, [], `${tool} was sent after a refusal`);
       }
@@ -150,7 +176,8 @@ test('a plugin control needs a target grant and a granted script still asks on i
   const cards: string[] = [];
   const sent: string[] = [];
   const approvals = new Set<string>();
-  const controls = { server: 'home', inventoryTool: 'inventory', reviewTool: 'review', tools: { run_script: 'Start script', turn_on: 'Turn on' } };
+  const controls = { server: 'home', inventoryTool: 'inventory', reviewTool: 'review',
+    tools: { run_script: 'Start script', turn_on: 'Turn on', delete_record: 'Delete record' } };
   const plugin = { id: 'home-assistant', name: 'Home', bundled: true, enabled: true, root: '/plugin', mcpServers: [{ name: 'home', localEntry: 'server.mjs' }], contributions: { scopedControls: controls } };
   const scoped = bindScopedControls({
     store: { get: () => ({ connectionId: 'c', endpoint: 'http://home.test', revision: 1 }), granted: (_: string, scope: { id: string }) => scope.id !== 'ungranted', approved: (_: string, target: string) => approvals.has(target), approve: (_: string, target: string) => { approvals.add(target); } } as never,
@@ -163,13 +190,40 @@ test('a plugin control needs a target grant and a granted script still asks on i
     }) as never,
     confirm: () => async ({ request }) => { cards.push((request.arguments as { target: string }).target); return { confirmed: false, result: { cancelled: true } }; },
   });
-  const run = (tool: string, target: string) => scoped.control({ id: plugin.id, tool, arguments: { target }, canWrite: () => true },
+  const run = (tool: string, target: string, reviewEveryCall = false) => scoped.control({
+    id: plugin.id, tool, arguments: { target }, canWrite: () => true, reviewEveryCall,
+  },
     { run: { id: 'run' }, signal: new AbortController().signal } as never);
   await assert.rejects(run('turn_on', 'ungranted'), /no control grant/u);
   for (const target of dangerous) assert.deepEqual(await run('run_script', target), { status: 'declined' });
   assert.deepEqual([cards, sent], [dangerous, []]);
   await run('turn_on', 'lamp');
   assert.deepEqual([cards, sent], [dangerous, ['lamp']]);
+  assert.deepEqual(await run('delete_record', 'record'), { status: 'declined' });
+  await run('turn_on', 'other-lamp', true);
+  assert.deepEqual([cards, sent], [[...dangerous, 'record'], ['lamp', 'other-lamp']]);
+});
+
+test('a bundled metered lookup asks in chat and a free lookup runs without a card', async (t) => {
+  const { mcp, registry, caller, cards } = await fixture(t, { run: 'chat' });
+  const tool = 'search';
+  const calls: unknown[] = [];
+  const plugin = { id: 'lookup-plugin', name: 'Lookup', bundled: true, enabled: true, root: 'lookup',
+    mcpServers: [{ name: 'server', localEntry: 'server.mjs' }], contributions: {
+      chatTools: { [tool]: 'Search' }, chatToolCredentials: { [tool]: { target: 'token', argument: 'mode', value: 'metered' } },
+    } };
+  registerPluginInvocationCommands({ registry: registry as never, mcp, canWrite: () => true,
+    packages: { get: () => plugin, listRecords: () => [plugin] } as never,
+    call: (async ({ args }: { args: unknown }) => { calls.push(args); return { ok: true }; }) as never,
+    credentials: { pluginRefs: { get: () => 'credential' } as never, secrets: { resolve: async () => 'token' } as never },
+    scoped: {} as never });
+  const read = (mode: string) => registry.invoke('plugin.callRead', { id: plugin.id, tool, arguments: { mode } }, caller);
+  await assert.rejects(read('metered'), CommandApprovalError);
+  assert.deepEqual(calls, []);
+  assert.deepEqual(cards, [tool]);
+  assert.deepEqual(await read('free'), { ok: true });
+  assert.deepEqual(calls, [{ mode: 'free' }]);
+  assert.deepEqual(cards, [tool]);
 });
 
 test('the browsing a channel message or a phone call gained cannot click, type or submit', () => {
