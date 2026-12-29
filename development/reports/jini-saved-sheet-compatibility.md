@@ -1,6 +1,6 @@
 # Saved spreadsheet compatibility
 
-Main pinned `@jini-ai/office` 0.7.62. The prior review is in [Sheet commands on Jini](../sheets-jini-2026-12-26.md). The reader, writer, grid adapter, and calculator stay in the app.
+The branch point pinned `@jini-ai/office` 0.7.62. The merged main pins 0.7.63. The spreadsheet and file-processor distributions match across both versions. The 0.7.63 converter kept the saved tab IDs, and its calculator reproduced the formula boundary difference below. The prior review is in [Sheet commands on Jini](../sheets-jini-2026-12-26.md). The reader, writer, grid adapter, and calculator stay in the app.
 
 The comparison fixture starts with the saved Budget workbook and gives Notes and Summary different hiding levels. It opens, edits, saves, reopens, and exports the workbook, then checks both dependent formula results, the saved grid, the exported style and merge, both tab hiding levels, and the hidden row and column. The candidate calculator passed that fixture. The boundary case below changes the value that would be saved.
 
