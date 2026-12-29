@@ -43,3 +43,4 @@ export { bindSkillGroups, selectedSkillGroup } from './skills/groups.ts';
 export { migrateSkillGroups } from './skills/group-migration.ts';
 export { skillGroupTrashKind } from './skills/group-storage.ts';
 export { bindSkillAccess } from './skills/access.ts';
+export { bindPluginAudit, migratePluginAudit } from './plugins/post-write-audit.ts';
