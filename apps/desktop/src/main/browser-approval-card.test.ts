@@ -1,10 +1,15 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test, type TestContext } from 'node:test';
+import { DatabaseSync } from 'node:sqlite';
+import { registerTrashCommands } from '@difm/admin/tools';
+import { CommandApprovalError } from '@difm/commands';
 import { createCliApprovals, createChatApprovalCards } from '@difm/chat/adapters';
-import { approvalAnswer } from '@difm/contracts';
+import { approvalAnswer, type ApprovalProposal, type TrashItem } from '@difm/contracts';
 import { SURFACE_EXCHANGE_ID_PARAM } from '@jini-ai/core';
 import { parseUIResource } from '@jini-ai/protocol/mcp-ui';
-import { chromium, type Frame, type Page } from 'playwright-core';
+import { chromium, type Frame, type Locator, type Page } from 'playwright-core';
+import { migrateAppStorage } from './app-storage-migrations.ts';
+import { createDesktopCommands } from './commands/service.ts';
 
 /** The chat's half of the card's protocol: answer the handshake and give the frame the height it reports. */
 async function showAsChatDoes(page: Page, markup: string, startHeight: string) {
@@ -27,26 +32,34 @@ async function showAsChatDoes(page: Page, markup: string, startHeight: string) {
 
 const frameHeight = (page: Page) => page.locator('iframe').evaluate((frame) => frame.getBoundingClientRect().height);
 
-// Opening Details grows the frame and shows every argument of the call, including those with no open row.
-async function assertDetailsShowEveryArgument(page: Page, card: Frame, script: string) {
-  const closed = await frameHeight(page);
-  await card.locator('.mcpui-technical-details > summary').click();
-  await page.waitForFunction((height) => document.querySelector('iframe')!.getBoundingClientRect().height > height, closed);
-  // Nothing under Details is left to scroll for: the frame grew by all of it.
+async function waitForCardContent(card: Frame) {
   await card.waitForFunction(() => {
     const pane = document.querySelector('.mcpui-confirmation-content')!;
     return pane.scrollHeight <= pane.clientHeight;
   });
-  const disclosed = card.locator('.mcpui-technical-details .mcpui-detail-group > .mcpui-detail-row');
-  assert.deepEqual((await disclosed.allInnerTexts()).map((row) => row.replace(/\s+/gu, ' ').trim()),
-    ['Script ' + script.replace(/\s+/gu, ' '), 'Tab ID 7', 'Timeout ms 30000', 'Coordinate 10, 20']);
-  for (const row of await disclosed.locator('dd').all()) {
+}
+
+async function assertValuesInView(values: Locator) {
+  for (const row of await values.all()) {
     await row.scrollIntoViewIfNeeded();
     assert.ok(await row.evaluate((value) => {
       const box = value.getBoundingClientRect();
       return value.contains(document.elementFromPoint(box.x + 2, box.y + box.height / 2));
     }), 'each argument can be scrolled into view');
   }
+}
+
+// Opening Details grows the frame and shows every argument of the call, including those with no open row.
+async function assertDetailsShowEveryArgument(page: Page, card: Frame, script: string) {
+  const closed = await frameHeight(page);
+  await card.locator('.mcpui-technical-details > summary').click();
+  await page.waitForFunction((height) => document.querySelector('iframe')!.getBoundingClientRect().height > height, closed);
+  // Nothing under Details is left to scroll for: the frame grew by all of it.
+  await waitForCardContent(card);
+  const disclosed = card.locator('.mcpui-technical-details .mcpui-detail-group > .mcpui-detail-row');
+  assert.deepEqual((await disclosed.allInnerTexts()).map((row) => row.replace(/\s+/gu, ' ').trim()),
+    ['Script ' + script.replace(/\s+/gu, ' '), 'Tab ID 7', 'Timeout ms 30000', 'Coordinate 10, 20']);
+  await assertValuesInView(disclosed.locator('dd'));
 }
 
 test('a tool card keeps a script under Details and adds no list of argument names', async (context) => {
@@ -114,3 +127,86 @@ for (const { toolName, input, asks } of approvalCases) {
     assert.deepEqual(cards, asks ? [{ id: `mcp__test__${toolName}`, input }] : []);
   });
 }
+
+function deleteCardTurn(context: TestContext) {
+  const cards = createChatApprovalCards();
+  let resolveOpened: (value: unknown) => void = () => {};
+  const opened = new Promise<unknown>((resolve) => { resolveOpened = resolve; });
+  const lifetime = new AbortController();
+  context.after(() => lifetime.abort());
+  const turn = { owner: 'app', threadId: 'delete-review-chat', runId: 'delete-review-run', messageId: 'delete-review-reply',
+    lifetime: lifetime.signal, terminal: false, approvalOpened: resolveOpened, approvalClosed: () => {} };
+  return {
+    signal: lifetime.signal, runId: turn.runId, opened,
+    ask: (proposal: ApprovalProposal) => cards.ask({ turn, proposal, record: () => {} }),
+    decline: (id: string) => cards.answer(approvalAnswer.parse({
+      conversationId: turn.threadId, answer: { [SURFACE_EXCHANGE_ID_PARAM]: id, decision: 'cancel' },
+    })),
+  };
+}
+
+async function checkDeleteCard(context: TestContext, value: unknown, expected: string[]) {
+  const resource = parseUIResource({ value })?.resource;
+  const [, asked] = (resource?._meta?.['mcpui.dev/ui-preferred-frame-size'] ?? []) as string[];
+  assert.ok(resource?.text);
+  assert.ok(asked);
+  const id = new RegExp(`"${SURFACE_EXCHANGE_ID_PARAM}":"([a-f0-9-]+)"`, 'u').exec(resource.text)?.[1];
+  assert.ok(id);
+  const browser = await chromium.launch({ executablePath: process.env.DIFM_CHROMIUM_PATH || process.env.DIFM_TEST_CHROMIUM || chromium.executablePath() });
+  context.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 640, height: 900 } });
+  const frame = await showAsChatDoes(page, resource.text, asked);
+  await assertDeleteDetails(page, frame, expected);
+  return id;
+}
+
+async function assertDeleteDetails(page: Page, card: Frame, expected: string[]) {
+  await waitForCardContent(card);
+  const closed = await frameHeight(page);
+  await card.locator('.mcpui-technical-details > summary').click();
+  await page.waitForFunction((height) => document.querySelector('iframe')!.getBoundingClientRect().height > height, closed);
+  await waitForCardContent(card);
+  const pane = card.locator('.mcpui-confirmation-content');
+  const more = pane.locator('dd details:not([open]) > summary');
+  while (await more.count()) await more.first().click();
+  await waitForCardContent(card);
+  for (const text of expected) await pane.getByText(text, { exact: true }).first().waitFor();
+  await assertValuesInView(pane.locator('.mcpui-details dd:not(:has(dd))'));
+}
+
+test('a command-line delete review grows to show the full command and folder', { timeout: 45_000 }, async (context) => {
+  const review = deleteCardTurn(context);
+  const { ports } = createCliApprovals({ restricted: () => false, ask: review.ask });
+  const command = Array.from({ length: 9 }, (_, i) => `rm -- "synthetic draft ${i}.txt"`).join('\n');
+  const cwd = '/synthetic/review/' + 'long-folder-name/'.repeat(14);
+  const pending = ports.nativeDeleteApproval.requestApproval(
+    { mode: 'raw-command', command, cwd, reason: 'Synthetic review' },
+    { turnId: review.runId, signal: review.signal, workspaceRoot: '/synthetic/review' },
+  );
+  review.decline(await checkDeleteCard(context, await review.opened, [command, cwd]));
+  assert.deepEqual(await pending, { approved: false });
+});
+
+test('a permanent delete review grows to show the full item title', { timeout: 45_000 }, async (context) => {
+  const review = deleteCardTurn(context);
+  const db = new DatabaseSync(':memory:');
+  context.after(() => db.close());
+  await migrateAppStorage({ db, file: ':memory:' });
+  const desktop = createDesktopCommands({ db, changed: () => {}, approve: ({ proposal }) => {
+    assert.ok(proposal);
+    return review.ask(proposal);
+  } });
+  const id = '00000000-0000-4000-8000-000000000001';
+  const title = 'Synthetic archived draft '.repeat(14).trim();
+  const entry: TrashItem = { id, title, kind: 'Note', recordId: 'synthetic-note', slug: null, deletedAt: 10,
+    deletedBy: { actor: 'user' }, purgeAt: null, daysLeft: null };
+  registerTrashCommands({ registry: desktop.registry, trash: { list: () => [entry], purge: () => assert.fail('Never purge the test item') } as never,
+    values: { read: () => 'en', set: () => {} }, changed: () => {}, cleanup: async () => {}, assistantItem: (item) => item });
+  const pending = desktop.registry.invoke('trash.purge', { ids: [id] }, {
+    actor: 'agent', origin: 'ai-run', scope: 'chat', turn: review.runId, signal: review.signal,
+  });
+  const refused = assert.rejects(pending, CommandApprovalError);
+  const value = await Promise.race([review.opened, refused.then(() => assert.fail('The delete did not open an approval'))]);
+  review.decline(await checkDeleteCard(context, value, [title, id]));
+  await refused;
+});

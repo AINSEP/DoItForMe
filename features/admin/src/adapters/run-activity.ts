@@ -68,9 +68,6 @@ type LiveRun = {
   agent: string; text: string; sawText: boolean; overflow: boolean; step: boolean; pending: Map<string, number>; tools: Map<string, string>;
 };
 const maxReplyChars = 1_000_000;
-// Codex exec reports every agent_message whole, so each text_delta is its own message.
-const wholeMessageAgents = new Set(['codex']);
-
 function newLines(text: string, at: 'start' | 'end') {
   return (at === 'start' ? /^\n*/u : /\n*$/u).exec(text)![0].length;
 }
@@ -82,7 +79,8 @@ function newLines(text: string, at: 'start' | 'end') {
  *  streamed chunk ("I", "isn't en") is split from the rest of the sentence. */
 function stepSeparator(run: LiveRun, delta: string) {
   if (!delta) return '';
-  const boundary = run.step || wholeMessageAgents.has(run.agent);
+  // Only a step breaks the text here: a delta may be a single token, and Jini already puts the break between Codex messages.
+  const boundary = run.step;
   run.step = false;
   if (!boundary || !run.text) return '';
   return '\n'.repeat(Math.max(0, 2 - newLines(run.text, 'end') - newLines(delta, 'start')));

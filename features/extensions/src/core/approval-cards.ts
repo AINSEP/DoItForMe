@@ -20,8 +20,10 @@ function sendsFromArguments({ remoteName, arguments: args }: ExternalApprovalInp
   return false;
 }
 
+// JINI GAP: The classifier misses unannotated wire payments. Remove this check once Jini covers them.
+export const wirePayment = /(?:^|[.:/])(?:wire[_-](?:money|funds|transfer)|send[_-]wire)$/iu;
 // Wire payments have always used the federation card, including when the classifier needs a host hint.
-export const usesFederatedWireCard = (remoteName: string) => /(?:^|[.:/])(?:wire[_-](?:money|funds|transfer)|send[_-]wire)$/iu.test(remoteName);
+export const usesFederatedWireCard = (remoteName: string) => wirePayment.test(remoteName);
 
 export function classifiedToolConfirmation({ remoteName, arguments: args, declaredAnnotations }: ExternalApprovalInput) {
   const call = { toolName: remoteName, args, annotations: declaredAnnotations, priorUnknownApproval: 'executor-depth' as const };

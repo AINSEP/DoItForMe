@@ -50,7 +50,13 @@ async function assertGroups(turn) {
     }
   }
   assert.deepEqual(missing, []);
-  assert((await turn.call('execute_delegated_tool', { toolId: 'schedule.overview', input: {} })).schedules);
+  const invoke = (toolId, input = {}) => turn.call('execute_delegated_tool', { toolId, input });
+  assert(Array.isArray((await invoke('schedule.overview')).schedules));
+  assert(Array.isArray((await invoke('calendar.today')).rows));
+  for (const id of ['email', 'web-search', 'weather', 'home-assistant']) {
+    const plugin = await invoke('plugin.describe', { id });
+    assert.equal(plugin.id, id);
+  }
 }
 
 test('A phone run keeps every tool group', ['schedule.overview'], async () => {

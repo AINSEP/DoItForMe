@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { approvalRows, mcpToolInput, type ApprovalSubject, type PhoneScope } from '@difm/contracts';
 import { chatRun, command, jsonOutput, type CommandCaller } from './commands.ts';
 import type { ActionRouter } from '../adapters/action-modes/router.ts';
-import { classifiedToolConfirmation, extensionApprovalCards, externalToolConfirmation, usesFederatedWireCard } from '../core/approval-cards.ts';
+import { classifiedToolConfirmation, extensionApprovalCards, externalToolConfirmation, usesFederatedWireCard, wirePayment } from '../core/approval-cards.ts';
 import { mcpLimits } from '../core/mcp-limits.ts';
 import type { ExternalMcp } from '../adapters/external-mcp.ts';
 import { chooseFiles, confirmFiles, fileMetadata, filesPreview, type ChosenFiles, type PluginFiles } from './plugin-files.ts';
@@ -115,7 +115,7 @@ function externalTarget({ mcp, input, externalWritesAllowed, host }: ExternalToo
 function externalSubject({ mcp, input: { id, tool, arguments: args }, chosen }: ExternalToolCall, connection: Connection): ApprovalSubject {
   const descriptor = connection.tools.find(({ name }) => name === tool);
   const risk = classifyPersonalToolCall({ toolName: tool, args, annotations: descriptor?.annotations });
-  return { toolId: 'integration.call', title: 'Call an external integration', spends: risk.spends || risk.unreadable || usesFederatedWireCard(tool),
+  return { toolId: 'integration.call', title: 'Call an external integration', spends: risk.spends || risk.unreadable || wirePayment.test(tool),
     target: { server: id, tool, config: connection.source.config, arguments: args, files: chosen?.listed },
     revision: JSON.stringify([descriptor, descriptor && connection.accessFor(descriptor, args), mcp.credentialRef({ id })]),
     rows: [{ label: 'Integration', value: connection.source.config.label }, { label: 'Action', value: tool },

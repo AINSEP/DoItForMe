@@ -2,6 +2,7 @@ import { lazy, type ComponentProps } from 'react';
 import { useT } from '@jini-ai/ui';
 import { formatSize, libraryError, useLibraryAction, useLibraryQuery, ViewerSheet } from '@difm/library-media/react';
 import { loadPdfFile, loadPdfsPage, loadSlidesPage, type DocumentsUi } from '@difm/documents/react';
+import type { ChartSource } from '@difm/contracts';
 import { pageContextMarks } from './page-context.ts';
 import { clearAssistantObject, selectAssistantObject } from '../assistant-context.ts';
 import { deliverDownload, dropLibraryFiles, invoke, pickPdfFiles } from '../bridge.ts';
@@ -18,8 +19,12 @@ import { EmptyState, PageHeading } from '../shared/PageLayout.tsx';
 import { DialogX } from '../shared/WorkspaceDialog.tsx';
 import { signatureFontStacks, signatureInitialsFont, signatureInk } from '../theme/signature.ts';
 import { PageDialog } from '../views/PageDialog.tsx';
-import { slideAssets } from './documents-export.ts';
 import { RecordBacklinks } from './notes-task-links.tsx';
+
+export const slideAssets = {
+  image: (reference: string) => invoke('deck.image', { reference }),
+  chart: (source: ChartSource) => invoke('deck.chart', { source }),
+};
 
 export const documentsUi: DocumentsUi = {
   ViewerSheet, bindPdfViewer: ({ bridge }) => ({

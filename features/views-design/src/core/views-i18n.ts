@@ -135,7 +135,6 @@ export const viewsEs = {
   'Add entry': 'Añadir entrada',
   'Remove': 'Quitar',
   'Names must be filled in and different.': 'Los nombres no pueden estar vacíos ni repetirse.',
-  'Clear {field}': 'Borrar {field}',
   'Clear': 'Borrar',
   'Other properties of {field}': 'Otras propiedades de {field}',
   'Edit title and fields': 'Editar título y campos',
