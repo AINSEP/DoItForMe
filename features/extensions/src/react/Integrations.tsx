@@ -8,7 +8,8 @@ import './integrations.css';
 export function movedIntegrationHash(hash: string) {
   const [path, query] = hash.split('?');
   const tab = new URLSearchParams(query).get('tab');
-  return path === '#/integrations' && (tab === 'external-mcp' || tab === 'always-allow') ? `#/connectors?tab=${tab}` : undefined;
+  // Always allow only listed per-tool grants; its old links open External MCP.
+  return path === '#/integrations' && (tab === 'external-mcp' || tab === 'always-allow') ? '#/connectors?tab=external-mcp' : undefined;
 }
 
 function useMovedTabRedirect() {

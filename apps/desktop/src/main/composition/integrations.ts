@@ -53,8 +53,7 @@ export async function createDesktopIntegrations({ env, approve, approveActive, .
     credentials: { refs: mcpRefs, secrets: vaultStatusUse(secrets) }, pluginRefs, store: mcpStore, approve: review, approveActive, t, report: ports.diagnostics?.record });
   const modes = await createActionModes({ ...ports, db, packages, dialog, t, approveActive, integration: (id, name) => {
     const connection = mcp.catalog({ id });
-    const tool = connection?.tools.find((descriptor) => descriptor.name === name);
-    return Boolean(tool && connection?.grantFor(tool));
+    return Boolean(connection?.tools.some((descriptor) => descriptor.name === name));
   } });
   let browser: BrowserCompanion | undefined;
   let notifyPluginTools = () => {};

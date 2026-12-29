@@ -1,15 +1,16 @@
 import { revisionBinding, CommandRefusal } from '@difm/commands';
 import { ToolInputError, type ToolExecutionContext, type ToolExecutionOptions } from '@jini-ai/core';
-import { buildFederatedMcpRegistrations, classifyPersonalToolCall, defaultFederationMessages, federatedToolId, type FederationDeps, type McpSessionPort, type RemoteToolResult } from '@jini-ai/mcp/federation';
+import { buildFederatedMcpRegistrations, defaultFederationMessages, federatedToolId, type FederationDeps, type McpSessionPort, type RemoteToolResult } from '@jini-ai/mcp/federation';
 import { z } from 'zod';
-import { mcpGrantInput, type PhoneScope } from '@difm/contracts';
+import { mcpToolInput, type PhoneScope } from '@difm/contracts';
 import { chatRun, command, jsonOutput, type CommandCaller } from './commands.ts';
 import type { ActionRouter } from '../adapters/action-modes/router.ts';
+import { classifiedToolConfirmation, extensionApprovalCards, externalToolConfirmation } from '../core/approval-cards.ts';
 import { mcpLimits } from '../core/mcp-limits.ts';
 import type { ExternalMcp } from '../adapters/external-mcp.ts';
 import { chooseFiles, confirmFiles, fileMetadata, filesPreview, type ChosenFiles, type PluginFiles } from './plugin-files.ts';
 
-const callInput = mcpGrantInput.omit({ grant: true }).extend({ arguments: z.record(z.string(), z.unknown()) });
+const callInput = mcpToolInput.extend({ arguments: z.record(z.string(), z.unknown()) });
 export type ExternalWriteGate = (input: { runId: string }) => boolean;
 type McpToolPorts = { mcp: ExternalMcp; externalWritesAllowed?: ExternalWriteGate; credentialCall?: CredentialCall; taskRead?: TaskRead; host: ExternalToolHost;
   files?: PluginFiles;
@@ -29,34 +30,32 @@ type CredentialCall = (input: {
 }) => Promise<RemoteToolResult>;
 type ExternalToolHost = {
   observeRisk(risk: 'read' | 'write'): void;
-  taskReadAllowed(input: { connection: Pick<Connection, 'grantFor'>; tool: Connection['tools'][number] }): boolean;
-  callTaskExternalRead(input: { connection: Connection; required: Call[0]; receipt: ObservedRead }, options?: Call[1]): Promise<RemoteToolResult>;
+  callTaskExternal(input: { connection: Connection; required: Call[0]; receipt: ObservedRead; action: string }, options?: Call[1]): Promise<RemoteToolResult>;
 };
 
-function assertGrant({ mcp, connection, tool }: { mcp: ExternalMcp; connection: Connection; tool: string }) {
+function assertAdvertised({ mcp, connection, tool }: { mcp: ExternalMcp; connection: Connection; tool: string }) {
   const current = mcp.lookup({ id: connection.source.id });
   const advertised = current?.tools.find(({ name }) => name === tool);
   const original = connection.tools.find(({ name }) => name === tool);
-  const grant = advertised && current?.grantFor(advertised);
-  if (!original || !grant || grant !== connection.grantFor(original) || current?.session !== connection.session) {
-    throw new ToolInputError({ message: 'This tool is unavailable or has no current grant. Check Connectors.' });
+  const shape = (entry: Connection['tools'][number]) => JSON.stringify([entry.name, entry.inputSchema, entry.annotations]);
+  if (!original || !advertised || current?.session !== connection.session || shape(advertised) !== shape(original)) {
+    throw new ToolInputError({ message: 'This tool is unavailable or changed. Check Connectors.' });
   }
 }
 
-function assertWriteAllowed({ connection, tool, externalWritesAllowed }: {
-  connection: Connection; tool: string; externalWritesAllowed: () => boolean;
+function assertWriteAllowed({ connection, tool, args, externalWritesAllowed }: {
+  connection: Connection; tool: string; args: Record<string, unknown>; externalWritesAllowed: () => boolean;
 }) {
   const descriptor = connection.tools.find(({ name }) => name === tool);
-  if (descriptor && connection.grantFor(descriptor) === 'write' && !externalWritesAllowed()) {
-    throw new ToolInputError({ message: 'An enabled task plugin requires external tools to stay read-only.' });
+  if (descriptor && connection.accessFor(descriptor, args) === 'write' && !externalWritesAllowed()) {
+    throw new ToolInputError({ message: 'This run cannot change things in external services.' });
   }
 }
 
-function approvalPolicy({ mcp, connection, phone }: { mcp: ExternalMcp; connection: Connection; phone?: PhoneScope }): Pick<FederationDeps, 'hostConfirmation' | 'confirmCall'> {
+function approvalPolicy({ mcp, connection, phone }: { mcp: ExternalMcp; connection: Connection; phone?: PhoneScope }): Pick<FederationDeps, 'hostConfirmation' | 'confirmCall' | 'readApprovalCards'> {
   const policy = mcp.policy(connection.source);
-  return { ...policy, confirmCall: phone?.confirm ?? policy?.confirmCall,
-    hostConfirmation: ({ remoteName, arguments: args, declaredAnnotations }) =>
-      classifyPersonalToolCall({ toolName: remoteName, args, annotations: declaredAnnotations }).confirmation };
+  return { ...policy, confirmCall: phone?.confirm ?? policy?.confirmCall, readApprovalCards: () => extensionApprovalCards,
+    hostConfirmation: externalToolConfirmation };
 }
 
 type ExternalToolCall = {
@@ -69,14 +68,14 @@ function bindExternalSession({ mcp, input, connection, externalWritesAllowed, co
 }): Connection['session'] {
   const { id } = input;
   const credential = mcp.credentialRef({ id });
-  const { session, tools, source, grantFor } = connection;
+  const { session, tools, source, accessFor } = connection;
   return { ...session, listTools: () => session.listTools(), close: (options) => session.close(options),
     callTool: (required, options) => {
       // Everything but the run's own liveness: a credential card can be answered after the run ended.
       const checkTarget = () => {
         phone?.check();
-        assertGrant({ mcp, connection, tool: required.name });
-        assertWriteAllowed({ connection, tool: required.name, externalWritesAllowed });
+        assertAdvertised({ mcp, connection, tool: required.name });
+        assertWriteAllowed({ connection, tool: required.name, args: input.arguments, externalWritesAllowed });
         if (risk === 'write' && mcp.credentialRef({ id }) !== credential) {
           throw new ToolInputError({ message: 'The integration credential changed. Review a new request.' });
         }
@@ -85,44 +84,41 @@ function bindExternalSession({ mcp, input, connection, externalWritesAllowed, co
         context.signal.throwIfAborted();
         checkTarget();
       };
-      if (receipt) { check(); return host.callTaskExternalRead({ connection, required, receipt }, options); }
       const descriptor = tools.find(({ name }) => name === required.name);
       const send = async (call: typeof required) => {
         const metadata = chosen && await fileMetadata(chosen);
         check();
         const signal = phone ? AbortSignal.any([phone.signal, context.signal]) : options?.signal;
-        return session.callTool({ ...call, ...metadata }, { ...options, signal });
+        if (!receipt) return session.callTool({ ...call, ...metadata }, { ...options, signal });
+        const action = descriptor && accessFor(descriptor, input.arguments) === 'read' ? 'Read external tool' : 'Call external tool';
+        return host.callTaskExternal({ connection, required: { ...call, ...metadata }, receipt, action }, { ...options, signal });
       };
       return credentialCall ? credentialCall({ call: required, source, schema: descriptor?.inputSchema,
-        readOnly: Boolean(descriptor && grantFor(descriptor) === 'read'), mcp, context, options: executionOptions, check, checkTarget, send }) : send(required);
+        readOnly: Boolean(descriptor && accessFor(descriptor, input.arguments) === 'read'), mcp, context, options: executionOptions, check, checkTarget, send }) : send(required);
     },
   };
 }
 
-function externalTarget({ mcp, input, externalWritesAllowed, phone, host }: ExternalToolCall) {
-  const { id, tool } = input;
+function externalTarget({ mcp, input, externalWritesAllowed, host }: ExternalToolCall) {
+  const { id, tool, arguments: args } = input;
   const connection = mcp.lookup({ id });
   if (!connection) throw new ToolInputError({ message: 'This MCP server is unavailable. Check Connectors.' });
-  assertGrant({ mcp, connection, tool });
+  assertAdvertised({ mcp, connection, tool });
   const selected = connection.tools.find(({ name }) => name === tool);
-  const risk = selected && connection.grantFor(selected);
+  const risk = selected && connection.accessFor(selected, args);
   if (risk) host.observeRisk(risk);
-  assertWriteAllowed({ connection, tool, externalWritesAllowed });
-  const read = Boolean(selected && host.taskReadAllowed({ connection, tool: selected }));
-  if (phone && risk === 'read' && !read) {
-    throw new ToolInputError({ message: 'Phone runs require an explicitly read-only tool with a read grant, or a write grant.' });
-  }
-  return { connection, risk, read };
+  assertWriteAllowed({ connection, tool, args, externalWritesAllowed });
+  return { connection, risk };
 }
 
 function resolveExternalTool(ports: ExternalToolCall) {
-  const { mcp, input: { id, tool }, credentialCall, phone, background, chosen, delegated } = ports;
+  const { mcp, input: { id, tool, arguments: args }, credentialCall, phone, background, chosen, delegated } = ports;
   const { connection, risk } = externalTarget(ports);
-  const { tools, source, grantFor } = connection;
-  const config = { ...mcpLimits, connectionId: id, label: source.config.label,
-    allowedToolNames: tools.filter((tool) => grantFor(tool)).map(({ name }) => name),
-    writeAllowedToolNames: tools.filter((tool) => grantFor(tool) === 'write').map(({ name }) => name),
-    readOnlyRemoteNames: new Set(tools.filter((tool) => grantFor(tool) === 'read').map(({ name }) => name)) };
+  const { tools, source, accessFor } = connection;
+  const names = tools.map(({ name }) => name);
+  const config = { ...mcpLimits, connectionId: id, label: source.config.label, allowedToolNames: names,
+    writeAllowedToolNames: names,
+    readOnlyRemoteNames: new Set(tools.filter((entry) => accessFor(entry, args) === 'read').map(({ name }) => name)) };
   const policy = approvalPolicy({ mcp, connection, phone });
   const { registrations } = buildFederatedMcpRegistrations({
     session: bindExternalSession({ ...ports, connection, risk, credentialCall: phone || background ? undefined : credentialCall }),
@@ -132,35 +128,33 @@ function resolveExternalTool(ports: ExternalToolCall) {
     }, messages: defaultFederationMessages, errorCode: 'EXTERNAL_MCP_REFUSED' },
   });
   const registration = registrations.find(({ descriptor }) => descriptor.id === federatedToolId({ connectionId: id, remoteName: tool }));
-  if (!registration) throw new ToolInputError({ message: 'This MCP tool could not be admitted with its current grant.' });
+  if (!registration) throw new ToolInputError({ message: 'This MCP tool could not be admitted.' });
   return registration;
 }
 
 const sessionIds = new WeakMap<object, number>();
 let sessionCount = 0;
 
-function target(mcp: ExternalMcp, { id, tool }: z.output<typeof callInput>) {
+function target(mcp: ExternalMcp, { id, tool, arguments: args }: z.output<typeof callInput>) {
   const connection = mcp.catalog({ id });
-  const noGrant = () => new ToolInputError({ message: 'This MCP tool has no current grant.' });
-  if (!connection) throw noGrant();
-  const descriptor = connection.tools.find(({ name }) => name === tool);
-  if (!descriptor) throw noGrant();
-  const grant = connection.grantFor(descriptor);
-  if (!grant || (grant === 'write' && !connection.session && !connection.source.pluginId)) throw noGrant();
+  const descriptor = connection?.tools.find(({ name }) => name === tool);
+  if (!connection || !descriptor) throw new ToolInputError({ message: 'This MCP tool is not advertised. Check Connectors.' });
+  const access = connection.accessFor(descriptor, args);
   const { session } = connection;
   if (session && !sessionIds.has(session)) sessionIds.set(session, ++sessionCount);
-  return { grant, revision: JSON.stringify([session && sessionIds.get(session), grant, descriptor, mcp.credentialRef({ id })]) };
+  return { connection, descriptor, access, revision: JSON.stringify([session && sessionIds.get(session), access, descriptor, mcp.credentialRef({ id })]) };
 }
 
 function externalRisk(mcp: ExternalMcp) {
   return {
     riskFor: (input: z.output<typeof callInput>) => {
-      if (target(mcp, input).grant === 'read') return 'read' as const;
-      const connection = mcp.catalog({ id: input.id });
-      const tool = connection?.tools.find(({ name }) => name === input.tool);
-      if (connection?.source.managedStdio && input.arguments['files'] !== undefined) return 'external' as const;
-      const { confirmation } = classifyPersonalToolCall({ toolName: input.tool, args: input.arguments, annotations: tool?.annotations });
-      return confirmation === 'none' ? 'local-reversible' as const : 'external' as const;
+      const { connection, descriptor, access } = target(mcp, input);
+      // Additional argument-sensitive cards belong to federation, where it can show the exact live call.
+      const confirmation = classifiedToolConfirmation({ remoteName: input.tool, arguments: input.arguments, declaredAnnotations: descriptor.annotations });
+      if (confirmation === 'confirm-destructive') return 'destructive' as const;
+      if (confirmation !== 'none' || (connection.source.managedStdio && input.arguments['files'] !== undefined)) return 'external' as const;
+      if (access === 'read') return 'read' as const;
+      return 'local-reversible' as const;
     },
     approvalCopy: { title: 'Call an external integration', summary: 'Allow this integration to run the requested action.', actionVerb: 'Allow request' },
   };
@@ -168,14 +162,14 @@ function externalRisk(mcp: ExternalMcp) {
 
 function listCommand({ mcp }: McpToolPorts) {
   return command({
-    id: 'integration.listTools', description: 'List advertised tools and input schemas from connected and saved external MCP integrations.\nUse when: Finding the exact server id, tool name, grant status ("read", "write", or null), and inputSchema before calling integration.call.\nDon\'t use when: Inspecting connection setup or offline failures — use integration.list instead; calling a remote tool — use integration.call instead.\nArguments: None (empty object {}).\nReturns: Object { sources: [{ id, label, status, stale, verifiedAt?, tools: [{ name, description, inputSchema, grant }] }] }.\nSide effects: None (read-only).\nFails when: Throws CommandRefusal with code INPUT on unexpected arguments, or UNAVAILABLE if disabled.\nKeywords: list integration tools, external mcp schemas, advertised remote tools. Examples: "Which external integration tools can I call right now?"; "Show the arguments for my connected MCP tools".',
+    id: 'integration.listTools', description: 'List advertised tools and input schemas from connected and saved external MCP integrations.\nUse when: Finding the exact server id, tool name, access ("read" or "write"), and inputSchema before calling integration.call.\nDon\'t use when: Inspecting connection setup or offline failures — use integration.list instead; calling a remote tool — use integration.call instead.\nArguments: None (empty object {}).\nReturns: Object { sources: [{ id, label, status, stale, verifiedAt?, tools: [{ name, description, inputSchema, access }] }] }.\nSide effects: None (read-only).\nFails when: Throws CommandRefusal with code INPUT on unexpected arguments, or UNAVAILABLE if disabled.\nKeywords: list integration tools, external mcp schemas, advertised remote tools. Examples: "Which external integration tools can I call right now?"; "Show the arguments for my connected MCP tools".',
     input: z.strictObject({}), inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     risk: 'read', background: true, output: jsonOutput,
     apply: () => ({ sources: mcp.list().flatMap(({ label, id }) => {
       const connection = mcp.catalog({ id });
       if (!connection?.tools.length) return [];
       const tools = connection.tools.map((tool) => ({ name: tool.name, description: tool.description,
-        inputSchema: tool.inputSchema, grant: connection.grantFor(tool) }));
+        inputSchema: tool.inputSchema, access: connection.accessFor(tool) }));
       return [{ id, label, status: connection.status, stale: connection.status !== 'ready', verifiedAt: connection.verifiedAt, tools }];
     }) }),
   });
@@ -191,7 +185,8 @@ async function callIntegration({ mcp, externalWritesAllowed = () => true, taskRe
   const receipt = taskRead?.({ runId });
   const phone = phoneScope?.({ runId });
   const background = backgroundScope?.({ runId }) === true;
-  await mcp.refreshGrantedRead({ id: input.id, name: input.tool, explicit: Boolean(receipt || phone), signal });
+  // Reconnect verifies the descriptor cached when this command determined its risk.
+  await mcp.refreshTool({ id: input.id, name: input.tool, signal });
   // What the card listed is what gets compared; a delegated run lists the files on its own card.
   const chosen = shown ?? await chooseFiles({ mcp, files, input, runId });
   const registration = resolveExternalTool({ mcp, input, context, options, credentialCall, host,
@@ -204,7 +199,7 @@ function callCommand(ports: McpToolPorts & { router?: Pick<ActionRouter, 'perfor
   const id = 'integration.call';
   const shown = new WeakMap<object, ChosenFiles>();
   const definition = command({
-    id, description: 'Invoke one granted tool on a connected external MCP integration.\nUse when: Executing a specific read or write tool exposed by an external MCP server after reading its server id, tool name, and inputSchema from integration.listTools.\nDon\'t use when: Listing available granted tools or schemas — use integration.listTools instead; managing integration permissions or connections — use integration.grant or integration.check instead.\nArguments: id (required server identifier from integration.listTools), tool (required remote tool name from integration.listTools), arguments (required object matching the remote tool’s inputSchema).\nReturns: Remote MCP tool result payload.\nSide effects: Read-granted tools run as read-only (refreshes granted read session if needed); write-granted tools may change external systems. Spending money, deleting, sending, and posting or publishing require owner approval.\nFails when: Throws ToolInputError if the server is unavailable, the tool has no current grant, external writes are disallowed by a task plugin, phone runs lack explicit read-only metadata, credential changed, or principal is unauthorized; CommandRefusal with code INPUT if arguments are invalid or connection/grant changed; CHANGED if approval state drifted; CommandApprovalError if declined/cancelled; EXTERNAL_MCP_REFUSED on federation refusal; BUSY while undoing; or UNAVAILABLE if disabled.\nKeywords: call integration tool, run external mcp, invoke connected service. Examples: "Call the list_issues tool on my GitHub integration"; "Run that connected MCP integration action".',
+    id, description: 'Invoke one advertised tool on a connected external MCP integration.\nUse when: Executing a specific tool exposed by an external MCP server after reading its server id, tool name, and inputSchema from integration.listTools.\nDon\'t use when: Listing available tools or schemas — use integration.listTools instead; checking a connection — use integration.check instead.\nArguments: id (required server identifier from integration.listTools), tool (required remote tool name from integration.listTools), arguments (required object matching the remote tool’s inputSchema).\nReturns: Remote MCP tool result payload.\nSide effects: A tool may change external systems; a disconnected server is reconnected first. Spending money, deleting, sending, and posting or publishing require owner approval.\nFails when: Throws ToolInputError if the server is unavailable, the tool is no longer advertised or changed, this run cannot change external services, credential changed, or principal is unauthorized; CommandRefusal with code INPUT if arguments are invalid or connection or tool changed; CHANGED if approval state drifted; CommandApprovalError if declined/cancelled; EXTERNAL_MCP_REFUSED on federation refusal; BUSY while undoing; or UNAVAILABLE if disabled.\nKeywords: call integration tool, run external mcp, invoke connected service. Examples: "Call the list_issues tool on my GitHub integration"; "Run that connected MCP integration action".',
     input: callInput, inputSchema: z.toJSONSchema(callInput), output: jsonOutput, risk: 'external', background: true, ...externalRisk(mcp),
     approvalBinding: revisionBinding('1', id, callInput, (input) => target(mcp, input).revision),
     handlesApproval: delegatesApproval,
@@ -226,7 +221,7 @@ function callCommand(ports: McpToolPorts & { router?: Pick<ActionRouter, 'perfor
     const request = callInput.parse(input);
     const expected = target(mcp, request).revision;
     return { ...prepared, apply: async (reviewedTargets?: Parameters<typeof prepared.apply>[0]) => {
-      if (target(mcp, request).revision !== expected) throw new CommandRefusal('INPUT', 'The external connection or grant changed.');
+      if (target(mcp, request).revision !== expected) throw new CommandRefusal('INPUT', 'The external connection or tool changed.');
       return prepared.apply(reviewedTargets);
     } };
   } };

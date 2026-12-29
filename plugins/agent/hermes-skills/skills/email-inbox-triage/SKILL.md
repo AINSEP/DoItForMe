@@ -13,7 +13,7 @@ metadata:
 
 # Email Inbox Triage
 
-Use inbox excerpts and threads supplied in chat. For live mail, discover the user’s granted Gmail or other mail integration via `integration.listTools`. Ask for threads when the integration is unavailable. Keep draft wording and dispositions in chat until explicitly approved.
+Use inbox excerpts and threads supplied in chat. For live mail, discover the user’s connected Gmail or other mail integration via `integration.listTools`. Ask for threads when the integration is unavailable. Keep draft wording and dispositions in chat until explicitly approved.
 
 Turn a mailbox into a bounded queue of decisions. This skill owns thread-aware prioritization and reply policy; connector skills (`himalaya`, `google-workspace`) own provider commands.
 

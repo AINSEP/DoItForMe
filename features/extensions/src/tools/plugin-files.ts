@@ -29,7 +29,7 @@ export async function chooseFiles({ mcp, files, input, runId }: { mcp: ExternalM
   if (!connection || !tool) return undefined;
   const ids = fileIds.safeParse(input.arguments['files']);
   if (!ids.success) throw new ToolInputError({ message: `Choose 1 to ${maxMessageAttachments} different Library files. Nothing was sent.` });
-  if (!files || connection.grantFor(tool) !== 'write') throw new ToolInputError({ message: 'Files cannot go with this tool. Nothing was sent.' });
+  if (!files) throw new ToolInputError({ message: 'Files cannot go with this tool. Nothing was sent.' });
   return files({ ids: ids.data, runId });
 }
 
@@ -43,7 +43,12 @@ export function confirmFiles(policy: Pick<FederationDeps, 'hostConfirmation' | '
   chosen: ChosenFiles; delegated: boolean;
 }): Pick<FederationDeps, 'hostConfirmation' | 'confirmCall'> {
   const confirmCall = policy?.confirmCall;
-  return { ...policy, ...(delegated ? { hostConfirmation: () => 'confirm' as const } : {}),
+  const hostConfirmation = policy?.hostConfirmation;
+  return { ...policy, ...(delegated ? { hostConfirmation: (input) => {
+    // A file card adds confirmation while preserving the danger style of a protected call.
+    const required = hostConfirmation?.(input);
+    return required === 'confirm-destructive' ? required : 'confirm';
+  } } : {}),
     ...(confirmCall ? { confirmCall: ({ context, request }) => confirmCall({ context,
       request: { ...request, arguments: { ...request.arguments, files: chosen.listed } } }) } : {}) };
 }

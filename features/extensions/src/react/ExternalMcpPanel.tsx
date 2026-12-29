@@ -145,13 +145,13 @@ function McpSourceHeader({ ui, source, bridge, busy, run }: { source: McpSourceV
   </header>;
 }
 
-function McpSource({ ui, source, bridge, busy, run, grantsOnly }: { source: McpSourceView; bridge: IntegrationActions; busy: boolean; run: Run; grantsOnly: boolean } & { ui: ExtensionUi }) {
+function McpSource({ ui, source, bridge, busy, run }: { source: McpSourceView; bridge: IntegrationActions; busy: boolean; run: Run } & { ui: ExtensionUi }) {
   const ports = { ui, source, bridge, busy, run };
   return <article className="difm-card difm-mcp-source">
     <McpSourceHeader {...ports} />
-    {!grantsOnly && source.status !== 'disabled' && !source.pluginOAuth && <McpCredentialForm ui={ui}
+    {source.status !== 'disabled' && !source.pluginOAuth && <McpCredentialForm ui={ui}
       key={JSON.stringify(source.credential)} source={source} bridge={bridge} busy={busy} run={run} />}
-    <McpTools {...ports} />
+    <McpTools ui={ui} source={source} />
   </article>;
 }
 
@@ -177,17 +177,10 @@ function useMcpSources({ bridge }: { bridge: IntegrationActions | undefined }) {
   return { sources, busy, notice, run };
 }
 
-function visibleSources({ sources, grantsOnly }: { sources: readonly McpSourceView[] | undefined; grantsOnly: boolean }) {
-  if (!grantsOnly) return sources;
-  return sources?.map((source) => ({ ...source, tools: source.tools.filter(({ grant }) => grant !== null) }))
-    .filter(({ tools }) => tools.length);
-}
-
-function NoMcpSources({ ui, grantsOnly }: { grantsOnly: boolean } & { ui: ExtensionUi }) {
+function NoMcpSources({ ui }: { ui: ExtensionUi }) {
   const { useT } = ui;
   const t = useT();
-  return <div className="difm-card"><ui.EmptyState title={grantsOnly ? t('No tools are always allowed') : t('No MCP servers configured')}
-    hint={grantsOnly ? t('Use External MCP to manage connections and choose which tools to grant.') : undefined} /></div>;
+  return <div className="difm-card"><ui.EmptyState title={t('No MCP servers configured')} /></div>;
 }
 
 function McpCatalogStatus({ ui, loaded, busy, notice, retry }: { loaded: boolean; busy: boolean; notice: string; retry: () => void } & { ui: ExtensionUi }) {
@@ -200,16 +193,15 @@ function McpCatalogStatus({ ui, loaded, busy, notice, retry }: { loaded: boolean
   </>;
 }
 
-export function ExternalMcpPanel({ ui, useMcpSourcesHook = useMcpSources, bridge, grantsOnly }: { bridge: IntegrationActions | undefined; grantsOnly: boolean } & { ui: ExtensionUi; useMcpSourcesHook?: typeof useMcpSources }) {
+export function ExternalMcpPanel({ ui, useMcpSourcesHook = useMcpSources, bridge }: { bridge: IntegrationActions | undefined } & { ui: ExtensionUi; useMcpSourcesHook?: typeof useMcpSources }) {
   const { useT } = ui;
   const t = useT();
   const { sources, busy, notice, run } = useMcpSourcesHook({ bridge });
   if (!bridge) return <div className="difm-card"><ui.EmptyState title={t('Open Do It For Me in the desktop app to manage MCP servers')} /></div>;
-  const rows = visibleSources({ sources, grantsOnly });
   return <div className="difm-mcp-layout" aria-busy={busy}>
     <McpCatalogStatus ui={ui} loaded={sources !== undefined} busy={busy} notice={notice} retry={() => run(async () => {})} />
-    {rows?.length === 0 && <NoMcpSources ui={ui} grantsOnly={grantsOnly} />}
-    {rows?.map((source) => <McpSource ui={ui} key={source.id} source={source} bridge={bridge} run={run} busy={busy} grantsOnly={grantsOnly} />)}
-    {!grantsOnly && <AddMcpSource ui={ui} bridge={bridge} run={run} busy={busy} />}
+    {sources?.length === 0 && <NoMcpSources ui={ui} />}
+    {sources?.map((source) => <McpSource ui={ui} key={source.id} source={source} bridge={bridge} run={run} busy={busy} />)}
+    <AddMcpSource ui={ui} bridge={bridge} run={run} busy={busy} />
   </div>;
 }

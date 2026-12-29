@@ -76,7 +76,7 @@ function PluginMcpServers({ ui, plugin, bridge, run, busy }: RowPorts & { ui: Ex
   return <div className="difm-plugin-servers">
     <strong>{t('MCP servers')}</strong>
     {servers.map((server) => <PluginServer ui={ui} key={server.name} server={server} plugin={plugin} busy={busy} run={run} bridge={bridge} />)}
-    <small>{plugin.enabled ? t('Manage per-tool grants in Integrations after connecting.') : t('Enable this plugin to connect its servers.')}</small>
+    <small>{plugin.enabled ? t('Its tools are ready to use once connected.') : t('Enable this plugin to connect its servers.')}</small>
   </div>;
 }
 

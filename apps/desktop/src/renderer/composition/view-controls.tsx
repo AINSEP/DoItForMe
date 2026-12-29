@@ -37,10 +37,10 @@ function usePickerDecks(enabled: boolean) {
   return useDeckList(enabled ? readBridge({ win: window })?.decks : undefined);
 }
 
-/** Only tools the person granted read access in Connectors can feed a view. */
+/** Only read-only tools can feed a view: it refreshes without a card. */
 async function listTools(): Promise<DataTool[]> {
   const servers = await readBridge({ win: window })?.mcp?.list() ?? [];
-  return servers.flatMap(({ id, label, tools }) => tools.filter(({ grant }) => grant === 'read')
+  return servers.flatMap(({ id, label, tools }) => tools.filter(({ access }) => access === 'read')
     .map(({ name }) => ({ id, tool: name, label: `${label}: ${name}` })));
 }
 

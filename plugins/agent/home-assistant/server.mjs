@@ -57,7 +57,7 @@ serve({
   list_devices: read('List Home Assistant devices, optionally by room.', { ...area, ...paging }, listDevices),
   list_entities: read('List Home Assistant entities with their devices and rooms.', { ...entityFilters, ...paging }, listEntities),
   get_states: read('Read current Home Assistant state for matching entities.', { ...entityFilters, ...paging, state: str(undefined, 80) }, getStates),
-  control_inventory: read('List valid grant targets for plugin settings.', { offset }, (snapshot, { offset = 0 }) => grantOptions(snapshot, offset)),
+  control_inventory: read('List control targets. The app uses this to check a new connection.', { offset }, (snapshot, { offset = 0 }) => grantOptions(snapshot, offset)),
   review_control: tool('Resolve an exact control target for host grant and approval checks.',
     object({ tool: str(/^[a-z_]+$/u, 64), arguments: record }, ['tool', 'arguments']),
     async (request, { tool, arguments: args }) => (await planControl(request, tool, controlArgs(tool, args))).review),

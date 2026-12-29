@@ -17,7 +17,14 @@ export const inboxStatuses: readonly TaskStatus[] = ['waiting-on-you', 'ready-to
 const label = z.string().trim().min(1).max(120);
 const date = z.iso.date();
 
-export const taskTypeDefinition = z.strictObject({
+// Older plugin manifests and saved task types can still contain the retired flag.
+const withoutRetiredExternalToolFlag = (value: unknown) => {
+  if (!value || typeof value !== 'object' || !Object.hasOwn(value, 'readOnlyExternalTools')) return value;
+  const { readOnlyExternalTools: _retired, ...definition } = value as Record<string, unknown>;
+  return definition;
+};
+
+export const taskTypeDefinition = z.preprocess(withoutRetiredExternalToolFlag, z.strictObject({
   id: pluginId, name: label, plural: label,
   fields: z.array(z.strictObject({ key: pluginId, label, required: z.boolean().optional(), multiline: z.boolean().optional() })).max(30),
   statuses: z.partialRecord(taskStatus, label).default({}),
@@ -27,10 +34,9 @@ export const taskTypeDefinition = z.strictObject({
   })).max(30).default([]),
   humanStatuses: z.array(taskStatus).max(taskStatuses.length).default([]),
   artifacts: z.array(label).max(30).default([]),
-  readOnlyExternalTools: z.boolean().default(false),
   rules: z.array(z.string().trim().min(1).max(400)).max(30).default([]),
 }).refine(({ fields, steps }) => [fields, steps].every((entries) => new Set(entries.map(({ key }) => key)).size === entries.length),
-  'Field and step keys must be unique.');
+  'Field and step keys must be unique.'));
 export type TaskTypeDefinition = z.infer<typeof taskTypeDefinition>;
 export type TaskType = TaskTypeDefinition & { pluginId: string };
 export type ListedTaskType = TaskType & { installed: boolean; enabled: boolean; trackerImport?: true; i18n?: PluginCatalogs };
