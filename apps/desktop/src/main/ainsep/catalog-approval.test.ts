@@ -182,7 +182,7 @@ test('AINSEP asks only for an action with a visible spending, deletion, sending,
   assertApprovalCard(cards.at(-1), 'browser_click', 'Send message');
 
   for (const [name, args, asks] of cases) {
-    const before = cards.length;
+    const before: number = cards.length;
     assert.equal((await call('browser_find', { query: 'draft' })).status, 'completed');
     assert.equal((await call('browser_element', { ref: 'inspected-pay' })).status, 'completed');
     assert.equal((await call('browser_snapshot', {})).status, 'completed');
