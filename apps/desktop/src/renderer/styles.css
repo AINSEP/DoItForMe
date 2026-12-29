@@ -34,8 +34,9 @@
   border-radius: var(--r-md); box-shadow: var(--shadow-md);
 }
 .difm-browser-reconnect { display: flex; align-items: center; gap: var(--space-3); }
-/* Jini's notes screen names the same controls its own way. */
-.difm-button, :where(.jini-office-notes-page, .jini-office-note-editor, .jini-office-office-form) .jini-office-button {
+/* Jini's notes screen names the same controls its own way. A kit Button wearing .difm-button keeps this look
+   too: the second selector outranks the kit's variant colors. */
+.difm-button, .difm-button.jini-btn-secondary, :where(.jini-office-notes-page, .jini-office-note-editor, .jini-office-office-form) .jini-office-button {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1-5);
   inline-size: fit-content; max-inline-size: 100%; /* size to content, never stretch in flex/grid parents; .is-block opts in */
   min-height: var(--control-size); padding: 0 var(--space-3);

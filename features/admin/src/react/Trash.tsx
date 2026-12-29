@@ -162,9 +162,9 @@ function TrashToolbar({ ui, refreshing, load, items, actions }: {
     <div className="difm-trash-actions">
       <button type="button" className="difm-button" disabled={busy || refreshing} onClick={() => void load()}>{refreshing ? t('Refreshing…') : t('Refresh')}</button>
       <button type="button" className="difm-button" disabled={disabled} onClick={() => void act('restore')}>{t('Restore')}</button>
-      <Button className="difm-button difm-trash-danger" disabled={disabled}
+      <Button variant="secondary" className="difm-button difm-trash-danger" disabled={disabled}
         onPress={() => setReview({ items: items.filter(({ id }) => ids.has(id)), empty: false })}>{t('Delete permanently')}</Button>
-      <Button className="difm-button difm-trash-danger" disabled={busy || !items.length}
+      <Button variant="secondary" className="difm-button difm-trash-danger" disabled={busy || !items.length}
         onPress={() => setReview({ items, empty: true })}>{t('Empty Trash')}</Button>
     </div>
     {review && <ConfirmDialog open title={t(review.empty ? 'Empty the Trash?' : 'Delete permanently?')}
