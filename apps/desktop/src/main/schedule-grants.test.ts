@@ -179,6 +179,31 @@ test('removing a grant stops it during a run, and a new job or delivery target e
   assert.equal(await sends(['Monday']), 1);
 });
 
+const accessing = (browserAccess: 'read-only' | 'full' | 'none'): DesktopScheduleInput => ({ ...prompt,
+  job: { kind: 'agent', handler: 'run-prompt', input: { engine: 'codex', prompt: 'Send the report', browserAccess } } });
+
+test('storing the default browser access keeps the grant and its use, and any other access ends it', async (context) => {
+  const { sends, allow, schedules, id } = await fixture(context);
+  schedules.approvals.setContentChanges({ id, allow: false });
+  await sends(['Monday']);
+  allow();
+  schedules.save({ id, input: { ...accessing('read-only'), name: 'Renamed' } });
+  assert.equal(schedules.approvals.list(id).grants.length, 1);
+  assert.equal(await sends(['Monday']), 0);
+  assert.equal(await sends(['Tuesday']), 1);
+  assert.ok(schedules.approvals.list(id).requests[0]?.replacesGrantId);
+  schedules.save({ id, input: accessing('full') });
+  assert.equal(schedules.approvals.list(id).grants.length, 0);
+});
+
+test('a schedule stored without a browser access value loses its grant when saved with none', async (context) => {
+  const { sends, allow, schedules, id } = await fixture(context);
+  await sends(['Monday']);
+  allow();
+  schedules.save({ id, input: accessing('none') });
+  assert.equal(schedules.approvals.list(id).grants.length, 0);
+});
+
 test('allowing text changes does not let a schedule add a file to a previously approved text send', async (context) => {
   const { sends, allow, chat, run } = await fixture(context);
   assert.equal(await sends(['Monday']), 1);
