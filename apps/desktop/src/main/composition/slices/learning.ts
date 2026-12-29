@@ -1,15 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import { redactSecrets, fastApiId, type AgentSelection, type DesktopAgentSummary } from '@difm/contracts';
-import { groundedInTypedMessage, pickReviewModel, userWords, type ReviewExchange } from '@difm/learning';
-import { createLearningService, createLearningStore, createReviewer, migrateLearning, type EngineModels, type LearningMemory, type Reviewer, type SettledTurn } from '@difm/learning/adapters';
+import { type AgentSelection, type DesktopAgentSummary } from '@difm/contracts';
+import { groundedInTypedMessage, pickReviewModel } from '@difm/learning';
+import { createLearningService, createLearningStore, createReviewer, migrateLearning, engineModels, readExchange, typedTurnMessage, type Message, type LearningMemory, type Reviewer, type SettledTurn } from '@difm/learning/adapters';
 import { buildLearningCommands } from '@difm/learning/tools';
 import { sqliteKernel } from '@jini-ai/db/kernel/sqlite';
 import { sqliteClient } from '../../sqlite-client.ts';
 import type { DesktopRegistry } from '../../commands/service.ts';
 import type { MemoryProposalPolicy } from '@difm/chat/tools';
 
-type Message = { id: string; role: string; content: string; runId?: string; runStatus?: string; attachments?: readonly unknown[] };
 export type LearningEngine = {
   /** Runs one cheap review turn on the same engine and returns the reply text. */
   run: (input: { agentId: string; model: string | null; reasoning: string | null; prompt: string }) => Promise<string>;
@@ -23,33 +22,6 @@ const reviewNotice = '[difm] Learning review failed.';
 const tidyNotice = '[difm] Skill tidy-up failed.';
 function logLearning(notice: string, error: unknown) {
   console.warn(notice, error instanceof Error ? error.message : 'error');
-}
-
-const clip = (text: string) => redactSecrets({ input: text }).slice(0, 4_000);
-
-export function readExchange(messages: readonly Message[], turn: Pick<SettledTurn, 'messageId' | 'runId'>): (ReviewExchange & { successfulTurns: number; userMessageId: string }) | undefined {
-  const index = messages.findIndex((message) => message.role === 'assistant' && (message.id === turn.messageId || message.runId === turn.runId));
-  const reply = messages[index];
-  if (!reply) return undefined;
-  const before = messages.slice(0, index);
-  const user = before.findLast(({ role }) => role === 'user');
-  if (!user) return undefined;
-  const previous = before.slice(0, before.lastIndexOf(user)).findLast(({ role }) => role === 'assistant');
-  return { userMessageId: user.id, user: clip(user.content), assistant: clip(reply.content), ...(previous ? { previousAssistant: clip(previous.content) } : {}),
-    successfulTurns: messages.filter(({ role, runStatus }) => role === 'assistant' && runStatus === 'succeeded').length };
-}
-
-/** This turn's message when the person typed it, with nothing pasted or attached. */
-export function typedTurnMessage(messages: readonly Message[], typed: (id: string) => boolean) {
-  const message = messages.findLast(({ role }) => role === 'user');
-  if (!message || message.attachments?.length) return undefined;
-  return userWords({ messages: [message], typed }).held ? undefined : message.content;
-}
-
-export function engineModels(agents: readonly DesktopAgentSummary[], agentId: string, selection: AgentSelection | null): EngineModels | undefined {
-  const agent = agents.find(({ id }) => id === agentId);
-  if (!agent?.available) return undefined;
-  return { models: agent.models, reasoningOptions: (agent.reasoningOptions ?? []).map(({ id }) => id), selectedModel: selection?.agentId === agentId ? selection.model ?? null : null, fastApiOnly: agentId === fastApiId };
 }
 
 export async function bindLearning({ db, file, memory, registry, loadMessages, changed, now = Date.now, newId = randomUUID }: {
