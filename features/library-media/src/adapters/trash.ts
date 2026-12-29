@@ -23,9 +23,16 @@ export function bindLibraryTrash({ register, db, library, changed }: {
   const pending = db.prepare('SELECT sha256, revision FROM trash_library_cleanup');
   const done = db.prepare('DELETE FROM trash_library_cleanup WHERE sha256 = ? AND revision = ?');
   return async () => {
+    const failures: unknown[] = [];
     for (const blob of pending.all() as { sha256: string; revision: number }[]) {
-      await library.cleanUnreferenced(blob);
-      done.run(blob.sha256, blob.revision);
+      try {
+        await library.cleanUnreferenced(blob);
+        done.run(blob.sha256, blob.revision);
+      } catch (error) {
+        failures.push(error);
+      }
     }
+    if (failures.length === 1) throw failures[0];
+    if (failures.length > 1) throw new AggregateError(failures, 'Some purged Library files could not be cleaned up.');
   };
 }
