@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { debtAtBase } from './debt-base.mjs';
+import { debtAtBase } from '@jini-ai/devops/host-checks';
 import { git } from './guard-source.mjs';
 
 export const baselineFile = 'development/quality/guard-baseline.json';
