@@ -83,3 +83,26 @@ test('the app run log feeds tool, token and reported cost totals into local obse
   assert.equal(row!.costUsd, 0.002);
   assert.doesNotMatch(JSON.stringify(rows), /private tool output/u);
 });
+
+test('the local trace keeps an app error for 59 days and expires it after 60 days', async (t) => {
+  const day = 24 * 60 * 60 * 1_000;
+  const now = Date.now();
+  t.mock.timers.enable({ apis: ['Date'], now: now - 61 * day });
+  const { diagnostics, userData, reader } = await localDiagnostics(t);
+  const old = diagnostics.record({ operation: 'diagnostics.retention_fixture', error: new Error('Old fixture') });
+  t.mock.timers.setTime(now - 59 * day);
+  const recent = diagnostics.record({ operation: 'diagnostics.retention_fixture', error: new Error('Recent fixture') });
+  assert.ok((await reader.readError!(old)).row);
+  assert.ok((await reader.readError!(recent)).row);
+  await diagnostics.closeTraces();
+
+  t.mock.timers.setTime(now);
+  const reopened = await createDiagnostics({ userData, version: 'test', role: 'site-server' });
+  try {
+    const trace = reopened.localObservability!.reader;
+    assert.equal((await trace.readError!(old)).row, null);
+    assert.equal((await trace.readError!(recent)).row?.message, 'Recent fixture');
+  } finally {
+    await reopened.closeTraces();
+  }
+});
