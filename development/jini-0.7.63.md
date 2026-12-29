@@ -1,0 +1,9 @@
+# Jini 0.7.63
+
+- All 140 workspace dependency pins use 0.7.63 from the public npm registry. The release required no app API adaptation. The desktop observability tab style override was already on main and still applies. There are no package-manager patches or dependency overrides for Jini to remove.
+- The desktop chat run tests send seven shell requests through the app's policy, executor and approval wiring using both live CLI protocol fixtures. `git log --oneline`, `cd x && ls`, `mkdir x`, `npm run build` and `node script.js` pass without a card. `rm file` and `rm -r dir` each raise one deletion card and are declined by the fixture. All 30 tests in the run-kind suite passed.
+- The built-in Approval cards tab in `@jini-ai/chat/react` takes a host's `ChatApprovalCardsPort` through the `approvalCards` prop. `@jini-ai/core/settings` exports the user settings contract, defaults and reader. The default category set includes access, so adoption would need to respect the app's narrower approval policy.
+- JINI GAP: Export a typed way for the host to open an existing dialog by id with prefilled values. The inspected dialog components use component-level open state. The new `ToolItem.dialog` slot keeps a toolbar dialog mounted across overflow moves.
+- JINI GAP: Provide an approval card for payment tools such as `wire_money` without annotations or a recognized payment name. For that input with an amount and currency, the published personal-tool classifier returned `confirmation: 'none'` and `spends: false`. A generic spending-card mechanism exists for recognized spending calls.
+
+The protocol fixtures exercise card routing and the decisions returned to the CLI. A live desktop turn with an authenticated CLI and disposable files is needed to verify the rendered card and resulting filesystem behavior.
