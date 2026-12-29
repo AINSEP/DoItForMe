@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { mcpToolInput, type PhoneScope } from '@difm/contracts';
 import { chatRun, command, jsonOutput, type CommandCaller } from './commands.ts';
 import type { ActionRouter } from '../adapters/action-modes/router.ts';
-import { classifiedToolConfirmation, extensionApprovalCards, externalToolConfirmation } from '../core/approval-cards.ts';
+import { classifiedToolConfirmation, extensionApprovalCards, externalToolConfirmation, usesFederatedWireCard } from '../core/approval-cards.ts';
 import { mcpLimits } from '../core/mcp-limits.ts';
 import type { ExternalMcp } from '../adapters/external-mcp.ts';
 import { chooseFiles, confirmFiles, fileMetadata, filesPreview, type ChosenFiles, type PluginFiles } from './plugin-files.ts';
@@ -152,7 +152,9 @@ function externalRisk(mcp: ExternalMcp) {
       // Additional argument-sensitive cards belong to federation, where it can show the exact live call.
       const confirmation = classifiedToolConfirmation({ remoteName: input.tool, arguments: input.arguments, declaredAnnotations: descriptor.annotations });
       if (confirmation === 'confirm-destructive') return 'destructive' as const;
-      if (confirmation !== 'none' || (connection.source.managedStdio && input.arguments['files'] !== undefined)) return 'external' as const;
+      if (connection.source.managedStdio && input.arguments['files'] !== undefined) return 'external' as const;
+      // Jini now recognizes wire payments. Federation still owns their original, fresh per-call card.
+      if (confirmation !== 'none' && !usesFederatedWireCard(input.tool)) return 'external' as const;
       if (access === 'read') return 'read' as const;
       return 'local-reversible' as const;
     },

@@ -343,5 +343,10 @@
     "file": "apps/desktop/src/main/external-writes.test.ts",
     "from": "apply to jobs (readonlyexternaltools) is enabled by default. its rule must not reach plain chat.",
     "to": "the default task type's legacy read-only declaration cannot spill over into chat or add a blanket approval."
+  },
+  {
+    "file": "features/extensions/src/core/approval-cards.ts",
+    "from": "jini gap: the classifier misses unannotated wire payments. remove this check once jini covers them.",
+    "to": "wire payments have always used the federation card, including when the classifier needs a host hint."
   }
 ]
