@@ -13,7 +13,7 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'task.get': 'Inspect one task before editing its steps or drafts. Use the task ID from task.list.',
   'task.open': 'Show the user a task or filtered board. Use task.get for the underlying details.',
   'task.create': 'Pass title alone for a To-do. Use due: "YYYY-MM-DD" for a date and fields["due-date"] with an offset timestamp for a date plus time. For a batch extracted from a source, use actionItems.propose.',
-  'task.update': 'Pass id from task.list and put custom fields, including due-date, under fields. Field values are strings. Use task.setStep for individual step changes.',
+  'task.update': 'Pass id from task.list. For To-dos, use due for a date and priority for low, normal, or high. Put custom fields and due date-time values under fields as strings. Use task.setStep for individual step changes.',
   'task.confirmStatus': 'Request approval for a status listed in task.types humanStatuses. Only the owner can record Submitted.',
   'task.setStep': 'Update one workflow step using its key from task.get. Respect human gates.',
   'task.delete': 'Request approval to move a task to Trash. Use task.update to change its status instead.',
@@ -205,7 +205,7 @@ export const commandUsage: Readonly<Record<string, string>> = {
 
   'app.search': 'Search every area at once when the user has not said where something is. Open a result by its href; use an area\'s own search for filters or more pages.',
   'memory.search': 'Recall up to six accepted memories by keyword. Use the returned IDs for memory changes.',
-  'memory.propose': 'Pass one concise statement in text. Optional kind is fact, preference, or instruction. Use scope: "this-chat" for the current chat or omit scope for everywhere.',
+  'memory.propose': 'Pass one concise statement in text. Optional kind is fact, preference, or instruction. Use scope: "this-chat" for the current chat, and omit scope or pass "everywhere" or "global" for all chats.',
   'memory.edit': 'Revise an existing memory using its ID from memory.search. Use memory.propose for new information.',
   'memory.delete': 'Move a saved memory to Trash using its memory.search ID. Requires approval. Use learning.undo to reverse a learning entry.',
   'memory.pin': 'Pin or unpin an accepted memory without editing the text. Use the ID from memory.search.',

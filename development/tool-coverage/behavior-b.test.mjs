@@ -256,6 +256,17 @@ test('Find, open, edit, undo and trash a specific to-do without touching its nei
     }, { workspace: { page: 'tasks', recordId: picked.id } });
   });
 
+test('Task updates accept the same date and priority shortcuts as creation', ['task.update'], () => fixture.turn(async (turn) => {
+  const invoke = (toolId, input) => turn.call('execute_delegated_tool', { toolId, input });
+  const task = await invoke('task.create', { title: 'Fixture stamp pickup', fields: { notes: 'Use the counter' }, priority: 'normal' });
+  await invoke('task.update', { id: task.id, due: '2030-05-12', priority: 'high' });
+  await assert.rejects(invoke('task.update', { id: task.id, due: '2030-05-13', fields: { 'due-date': '2030-05-14' } }), /Supply one value for due-date/u);
+  const result = await invoke('task.get', { id: task.id });
+  assert.equal(result.task.fields['due-date'], '2030-05-12');
+  assert.equal(result.task.fields.priority, 'high');
+  assert.equal(result.task.fields.notes, 'Use the counter');
+}));
+
 test('Set, read, filter and clear prerequisites through the existing task commands',
   ['task.create', 'task.update', 'task.get', 'task.list', 'task.run'],
   () => fixture.turn(async (turn) => {

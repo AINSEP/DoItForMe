@@ -26,8 +26,12 @@ export const taskDependency = z.strictObject({
   externalContent: z.unknown().optional(),
 });
 export type TaskDependency = z.infer<typeof taskDependency>;
-export const taskCreateInput = taskValues.partial().required({ title: true }).extend({ typeId: pluginId.default(todoTypeId), due: z.iso.date().optional(), priority: taskPriority.optional(), dependencyIds });
-export const taskUpdateInput = taskValues.partial().extend({ ...taskIdInput.shape, dependencyIds });
+const taskFieldShortcuts = {
+  due: z.iso.date().optional().describe('Date-only due date (YYYY-MM-DD). For a timestamp, use fields["due-date"].'),
+  priority: taskPriority.optional().describe('To-do priority. Supply it here or in fields.priority.'),
+};
+export const taskCreateInput = taskValues.partial().required({ title: true }).extend({ typeId: pluginId.default(todoTypeId), ...taskFieldShortcuts, dependencyIds });
+export const taskUpdateInput = taskValues.partial().extend({ ...taskIdInput.shape, ...taskFieldShortcuts, dependencyIds });
 export const stepInput = taskIdInput.extend({ key: pluginId, state: stepState, notes: text.nullable().optional(), retry: z.boolean().optional() });
 export const draftInput = taskIdInput.extend({ kind: label, content: text, fileRef: text.optional() });
 export const eventInput = taskIdInput.extend({ message: text, evidence: text.optional() });

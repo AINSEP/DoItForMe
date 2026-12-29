@@ -332,6 +332,14 @@ test('A memory proposal with only text defaults to an everywhere fact', ['memory
   assert.equal(db('SELECT kind FROM memory_entries WHERE text=?', [text]).kind, 'fact');
 }));
 
+test('A memory proposal accepts global as an explicit everywhere scope', ['memory.propose'], () => fixture.turn(async (turn) => {
+  const { act } = commands(turn);
+  const text = 'The studio keeps spare notebooks at reception.';
+  const proposal = await act('memory.propose', { text, kind: 'fact', scope: 'global' });
+  assert.equal(proposal.scope, 'everywhere');
+  assert.equal(db('SELECT kind FROM memory_entries WHERE text=?', [text]).kind, 'fact');
+}));
+
 test('Memory summary publishes a strict read command with usage guidance', ['memory.summary'], () => fixture.turn(async ({ call, callRaw }) => {
   const toolId = 'memory.summary';
   const description = await call('describe_tool', { id: toolId });
