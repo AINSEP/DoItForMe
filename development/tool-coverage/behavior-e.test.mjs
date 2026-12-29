@@ -666,13 +666,14 @@ test('Plugin reads and controls stop at the missing account connection without c
     assert.deepEqual(pluginRow('page-builder'), decoy);
   }));
 
-test('Plugin control settings report no connection, and disconnecting one that is not connected changes nothing',
-  ['plugin.controlSettings.get', 'plugin.controlSettings.disconnect'], () => fixture.turn(async (turn) => {
+test('Plugin inventory and disconnect both require a saved connection',
+  ['plugin.controlSettings.get', 'plugin.controlSettings.inventory', 'plugin.controlSettings.disconnect'], () => fixture.turn(async (turn) => {
     const { act, read } = commands(turn);
     const id = 'home-assistant';
     assert.equal(await read('plugin.controlSettings.get', { type: 'get', id }), null);
-    const request = { type: 'disconnect', id, connectionId: '00000000-0000-4000-8000-000000000001' };
-    await assert.rejects(act('plugin.controlSettings.disconnect', request), /DIFM_HUMAN_REQUIRED/u);
+    const connectionId = '00000000-0000-4000-8000-000000000001';
+    await assert.rejects(read('plugin.controlSettings.inventory', { type: 'inventory', id, connectionId, offset: 0 }), /DIFM_HUMAN_REQUIRED/u);
+    await assert.rejects(act('plugin.controlSettings.disconnect', { type: 'disconnect', id, connectionId }), /DIFM_HUMAN_REQUIRED/u);
     assert.equal(await read('plugin.controlSettings.get', { type: 'get', id }), null);
   }));
 
