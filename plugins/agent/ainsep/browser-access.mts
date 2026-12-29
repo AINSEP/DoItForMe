@@ -147,7 +147,9 @@ function appendArtifactText(artifact: ControlArtifact, reply: Record<string, unk
 function parseArtifact(text: string, bytes: number) {
   if (Buffer.byteLength(text) !== bytes) return;
   try { return object(JSON.parse(text)); }
-  catch { return; }
+  catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
+  }
 }
 
 function mergeControls(elements: Map<unknown, Record<string, unknown>>, name: string, args: Record<string, unknown>, reply: Record<string, unknown>) {
