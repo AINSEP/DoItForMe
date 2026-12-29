@@ -33,6 +33,7 @@ before(async () => {
     await (await import('@difm/notes-office/react')).loadOfficePage();
     await (await import('@difm/learning/react')).loadLearningPage();
     await import('@difm/views-design/react');
+    await import('@difm/secrets-vault/react');
     await (await import('@difm/chat/react')).loadMemoryPage();
     await import('../../../../plugins/agent/difm-calendar/src/react/calendar-page.tsx');
   } finally {
@@ -74,7 +75,7 @@ function layout(markup: string) {
 it('lets list, detail and install surfaces use the entire page content box', () => {
   const classes = ['difm-card difm-task-section', 'difm-examples', 'difm-pdfs-list', 'difm-deck-list',
     'difm-page difm-inline-settings', 'jini-install-tab-card card', 'difm-file-viewer-text', 'difm-page difm-dashboard',
-    'difm-slide-embed', 'difm-card difm-memory-editor', 'difm-card difm-playground-form'];
+    'difm-slide-embed', 'difm-card difm-memory-editor', 'difm-card difm-playground-form', 'difm-card difm-secret-card'];
   const { style } = layout(classes.map(name => `<section class="${name}"></section>`).join(''));
   for (const name of classes) {
     const surface = style('.' + name.replaceAll(' ', '.'));
