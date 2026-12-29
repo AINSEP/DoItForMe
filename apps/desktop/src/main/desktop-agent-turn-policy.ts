@@ -162,7 +162,7 @@ function chatOverlay({ agentId, scope, scopedMcp, guidance, currentContext, memo
 }
 
 function resumedChatOverlay(scopedMcp: boolean, clarification: string, currentContext: (string | boolean)[], routing: TurnGuidance) {
-  return [clarification, routing.trash, scopedMcp && routing.pdfSigning, ...currentContext].filter(Boolean).join('\n\n');
+  return [clarification, routing.trash, scopedMcp && routing.approvals, scopedMcp && routing.pdfSigning, ...currentContext].filter(Boolean).join('\n\n');
 }
 
 export function usesDesktopBrowser(agent: { id: string; model?: string }) {
