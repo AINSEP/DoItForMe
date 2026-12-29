@@ -31,8 +31,7 @@ export function createDesktopSheets({ library, api }: { library: Pick<DocumentLi
   const saveFile = (input: DocumentSave) => library.save(input);
   const open = async ({ id }: { id: string }) => {
     const source = await load({ item: itemById(id) });
-    const worksheets = await api.open(source);
-    const grid = await api.grid({ ...source, worksheets });
+    const { worksheets, grid } = await api.openWithGrid(source);
     return { format: source.format, worksheets, ...(grid ? { grid } : {}) };
   };
   const save = async ({ id, edits, authorize, chatId }: {

@@ -70,6 +70,7 @@ async function newWorkbook() {
 type Workbook = Awaited<ReturnType<typeof newWorkbook>>;
 
 async function workbookFrom({ bytes }: { bytes: Uint8Array }) {
+  if (bytes.byteLength > sheetLimits.bytes) throw new Error('Open a spreadsheet up to 12 MB.');
   await checkArchive({ bytes });
   const workbook = await newWorkbook();
   await workbook.xlsx.load(new Uint8Array(bytes).buffer);
@@ -92,7 +93,15 @@ export async function readXlsx({ bytes }: { bytes: Uint8Array }) {
 }
 
 export async function readXlsxGrid({ bytes, worksheets }: { bytes: Uint8Array; worksheets: ReturnType<typeof readSheets> }) {
-  return seedGrid(await workbookFrom({ bytes }), worksheets);
+  const workbook = await workbookFrom({ bytes });
+  readSheets({ workbook });
+  return seedGrid(workbook, worksheets);
+}
+
+export async function readXlsxWithGrid({ bytes }: { bytes: Uint8Array }) {
+  const workbook = await workbookFrom({ bytes });
+  const worksheets = readSheets({ workbook });
+  return { worksheets, grid: seedGrid(workbook, worksheets) };
 }
 
 function formulaForCopy({ value, formula }: { value: CellValue; formula: string }) {
@@ -135,11 +144,14 @@ export async function saveXlsx({ bytes, edits }: { bytes: Uint8Array; edits: She
 }
 
 export async function exportXlsx(sheets: ReturnType<typeof readSheets>, original?: Uint8Array, grid?: string) {
+  if (sheets.length > sheetLimits.sheets) throw new Error(`Export a workbook with up to ${sheetLimits.sheets} worksheets.`);
   const workbook = original ? await workbookFrom({ bytes: original }) : await newWorkbook();
+  if (original) readSheets({ workbook });
   const names = new Set(sheets.map(({ name }) => name));
   for (const existing of workbook.worksheets) if (!names.has(existing.name)) workbook.removeWorksheet(existing.id);
   const layout = readLayout(grid);
   for (const sheet of sheets) putWorksheet(workbook, sheet, layout);
+  readSheets({ workbook });
   workbook.calcProperties.fullCalcOnLoad = true;
   const bytes = new Uint8Array(await workbook.xlsx.writeBuffer());
   if (bytes.length > sheetLimits.bytes) throw new Error('The XLSX export exceeds the file size limit.');
