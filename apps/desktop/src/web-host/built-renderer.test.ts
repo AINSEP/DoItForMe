@@ -7,6 +7,7 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test, { type TestContext } from 'node:test';
+import { gunzipSync, gzipSync } from 'node:zlib';
 import { webBridge } from '../contracts/web-transport.ts';
 
 // The built pages must be served without Vite ever being loaded into the app process.
@@ -23,7 +24,7 @@ async function builtApp(t: TestContext) {
   t.after(() => rm(appRoot, { recursive: true, force: true }));
   const folder = path.join(appRoot, 'dist', 'renderer');
   await mkdir(path.join(folder, 'assets'), { recursive: true });
-  await mkdir(path.join(folder, '.vite'));
+  await mkdir(path.join(folder, '.vite', 'gzip', 'assets'), { recursive: true });
   await writeFile(path.join(folder, '.vite', 'manifest.json'), JSON.stringify({
     'index.html': { file: 'assets/app-Ha5hed42.js', css: ['assets/app-S7yled42.css'], assets: ['assets/face-F0nted42.woff2'] },
     'help.html': { file: 'assets/help-HtMled42.html' },
@@ -31,8 +32,9 @@ async function builtApp(t: TestContext) {
   await writeFile(path.join(appRoot, 'dist', 'secret.txt'), 'outside');
   await writeFile(path.join(folder, 'index.html'), builtPage);
   const files = { 'app.js': 'text/javascript; charset=utf-8', 'app.css': 'text/css; charset=utf-8', 'face.woff2': 'font/woff2', 'mark.svg': 'image/svg+xml' };
-  const builtFiles = ['app-Ha5hed42.js', 'app-S7yled42.css', 'face-F0nted42.woff2', 'help-HtMled42.html', 'other-Ha5hed42.js'];
+  const builtFiles = ['app-Ha5hed42.js', 'app-S7yled42.css', 'face-F0nted42.woff2', 'photo-P1ctur3s.png', 'help-HtMled42.html', 'other-Ha5hed42.js'];
   for (const name of [...Object.keys(files), ...builtFiles]) await writeFile(path.join(folder, 'assets', name), 'inside ' + name);
+  for (const name of builtFiles) await writeFile(path.join(folder, '.vite', 'gzip', 'assets', name + '.gz'), gzipSync('inside ' + name));
   await symlink(path.join(appRoot, 'dist', 'secret.txt'), path.join(folder, 'assets', 'link.txt'));
   await symlink(path.join(appRoot, 'dist'), path.join(folder, 'assets', 'linked-folder'));
   await symlink(path.join(folder, 'index.html'), path.join(folder, 'assets', 'page.html'));
@@ -50,10 +52,11 @@ async function host(t: TestContext) {
   t.after(() => { server.close(); });
   await once(server, 'listening');
   // http.request sends the path as written; fetch would normalize `..` away.
-  const get = async (target: string) => {
-    const [res] = await once(request({ host: '127.0.0.1', port: (server.address() as AddressInfo).port, path: target }).end(), 'response');
-    const chunks: Buffer[] = await res.toArray();
-    return { status: res.statusCode as number, headers: res.headers as IncomingHttpHeaders, body: Buffer.concat(chunks).toString() };
+  const get = async (target: string, acceptEncoding?: string) => {
+    const headers = acceptEncoding === undefined ? undefined : { 'Accept-Encoding': acceptEncoding };
+    const [res] = await once(request({ host: '127.0.0.1', port: (server.address() as AddressInfo).port, path: target, headers }).end(), 'response');
+    const bytes = Buffer.concat(await res.toArray());
+    return { status: res.statusCode as number, headers: res.headers as IncomingHttpHeaders, body: bytes.toString(), bytes };
   };
   return { get, files, renderer };
 }
@@ -95,10 +98,42 @@ test('only manifest-listed hashed assets get an immutable private cache', async 
   }
 });
 
+test('built text files negotiate gzip and vary on accept-encoding', async (t) => {
+  const { get } = await host(t);
+  for (const name of ['app-Ha5hed42.js', 'app-S7yled42.css', 'help-HtMled42.html']) {
+    const url = '/assets/' + name;
+    const plain = await get(url);
+    const zipped = await get(url, 'br, gzip');
+    assert.equal(plain.headers['content-encoding'], undefined);
+    assert.equal(zipped.headers['content-encoding'], 'gzip');
+    assert.equal(plain.headers.vary, 'Accept-Encoding');
+    assert.equal(zipped.headers.vary, 'Accept-Encoding');
+    assert.equal(zipped.headers['cache-control'], plain.headers['cache-control']);
+    assert.equal(plain.body, 'inside ' + name);
+    assert.deepEqual(gunzipSync(zipped.bytes), plain.bytes);
+  }
+  const declined = await get('/assets/app-Ha5hed42.js', 'gzip;q=0');
+  assert.equal(declined.headers['content-encoding'], undefined);
+  assert.equal(declined.body, 'inside app-Ha5hed42.js');
+});
+
+test('already compressed media keeps its original representation', async (t) => {
+  const { get } = await host(t);
+  for (const name of ['face-F0nted42.woff2', 'photo-P1ctur3s.png']) {
+    const url = '/assets/' + name;
+    const plain = await get(url);
+    const acceptsGzip = await get(url, 'gzip');
+    assert.equal(acceptsGzip.status, 200);
+    assert.equal(acceptsGzip.headers['content-encoding'], undefined);
+    assert.equal(acceptsGzip.headers.vary, undefined);
+    assert.deepEqual(acceptsGzip.bytes, plain.bytes);
+  }
+});
+
 test('nothing outside the built folder and no raw page is served', async (t) => {
   const { get } = await host(t);
   const refused = ['/..%2fsecret.txt', '/assets/..%2f..%2fsecret.txt', '/../secret.txt', '/%2e%2e/secret.txt',
-    '/assets/link.txt', '/assets/linked-folder/secret.txt', '/index%2ehtml', '/./index.html', '//index.html', '/assets/page.html', '/.vite/manifest.json'];
+    '/assets/link.txt', '/assets/linked-folder/secret.txt', '/index%2ehtml', '/./index.html', '//index.html', '/assets/page.html', '/.vite/manifest.json', '/.vite/gzip/assets/app-Ha5hed42.js.gz'];
   for (const target of refused) {
     const answer = await get(target);
     assert.equal(answer.status, 404, target);

@@ -56,6 +56,13 @@ async function assetFile({ folder, url }: { folder: string; url: string }) {
   }
 }
 
+async function openAssetVariant(folder: string, name: string, encoding: 'br' | 'gzip') {
+  if (encoding !== 'gzip') return undefined;
+  const url = '/' + name.split('/').map(encodeURIComponent).join('/') + '.gz';
+  const compressed = await assetFile({ folder: path.join(folder, '.vite', 'gzip'), url });
+  return compressed ? open(compressed.file) : undefined;
+}
+
 async function serveAsset({ folder, builtFiles, req, res }: {
   folder: string; builtFiles: ReadonlySet<string>; req: IncomingMessage; res: ServerResponse;
 }) {
@@ -65,10 +72,13 @@ async function serveAsset({ folder, builtFiles, req, res }: {
   // Only cache the build's own URL. An alias can point to different bytes on the next build.
   const contentHash = asset.canonical && builtFiles.has(asset.name) ? /-([\w-]{8})\.[^.]+$/u.exec(name)?.[1] : undefined;
   const contentType = contentTypes[path.extname(name).toLowerCase()] ?? 'application/octet-stream';
+  const openCompressed = /^text\/(?:javascript|css|html);/u.test(contentType)
+    ? (encoding: 'br' | 'gzip') => openAssetVariant(folder, asset.name, encoding)
+    : undefined;
   await sendFileResponse({
     request: req, response: res, file: await open(asset.file), contentType,
     contentSecurityPolicy: "frame-ancestors 'none'",
-  }, { builtFile: { name, contentHash } });
+  }, { builtFile: { name, contentHash, openCompressed } });
 }
 
 /** Serves the `vite build` output, without Vite in the app process. */
