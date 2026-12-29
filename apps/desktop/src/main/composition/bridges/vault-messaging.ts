@@ -1,13 +1,13 @@
 import { rememberSecret } from '../../../contracts/redaction.ts';
 import type { Account, ChannelVault } from '@difm/messaging-notify';
 import type { VaultContext } from '@jini-ai/core/contracts/vault';
-import { openDesktopDatabase } from '../../desktop-database.ts';
+import { openDesktopDatabase, type DatabaseDiagnostics } from '../../desktop-database.ts';
 import { createDesktopVault } from '@difm/secrets-vault/adapters';
 import { sqliteClient } from '../../sqlite-client.ts';
 
-function openMessagingVault({ userData, scope }: { userData: string; scope: VaultContext }) {
+function openMessagingVault({ userData, scope, diagnostics }: { userData: string; scope: VaultContext; diagnostics?: DatabaseDiagnostics }) {
   // A separate handle to app.db keeps the vault's async transactions separate from synchronous app writers.
-  const storage = openDesktopDatabase({ userData, name: 'app.db' });
+  const storage = openDesktopDatabase({ userData, name: 'app.db' }, { diagnostics });
   try {
     const vault = createDesktopVault({ ...storage, userData, sqliteClient, authorize: async ({ context }) => {
       if (context.workspaceId !== scope.workspaceId || context.kind !== scope.kind || context.ownerKey !== scope.ownerKey ||
@@ -22,10 +22,12 @@ function openMessagingVault({ userData, scope }: { userData: string; scope: Vaul
   }
 }
 
-export function bindMessagingVault({ userData, id: provider, binding }: { userData: string; id: string; binding: string }): ChannelVault & { close: () => void; last4: () => string | null } {
+export function bindMessagingVault({ userData, id: provider, binding, diagnostics }: {
+  userData: string; id: string; binding: string; diagnostics?: DatabaseDiagnostics;
+}): ChannelVault & { close: () => void; last4: () => string | null } {
   const scope = { workspaceId: 'desktop', kind: 'vendor', ownerKey: `messaging:${provider}`, principalId: null, binding } as const satisfies VaultContext;
   const vaultId = ({ id }: Pick<Account, 'id'>) => `${provider}:${id}`;
-  const { db, vault } = openMessagingVault({ userData, scope });
+  const { db, vault } = openMessagingVault({ userData, scope, diagnostics });
   const find = db.prepare(`SELECT id, label, revision, last4, token_length AS tokenLength FROM secrets_vault WHERE workspace_id = ? AND kind = ?
     AND owner_key = ? AND principal_id IS NULL AND binding = ? AND provider = ? LIMIT 1`);
   const current = () => find.get(scope.workspaceId, scope.kind, scope.ownerKey, scope.binding, provider) as
