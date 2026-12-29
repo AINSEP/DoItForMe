@@ -50,6 +50,7 @@ function AllowControls({ ui, initial, busy, allow, children }: {
     <div className="difm-schedule-options">
       <label>{t('Times per run')}<input type="number" min={1} max={maxGrantCalls} value={calls} disabled={busy} aria-invalid={!valid}
         onChange={(event) => setCalls(event.currentTarget.value)}
+        // Enter here allows the request; it must not save the schedule around it.
         onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); if (valid && !busy) allow(count); } }} /></label>
       {!valid && <small>{t('Enter a whole number from 1 to {max}.', { max: maxGrantCalls })}</small>}
     </div>

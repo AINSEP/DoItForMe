@@ -13,7 +13,8 @@ import { createDesktopAppearance } from './service.ts';
 
 const principal = { id: 'desktop-operator', roles: ['owner'] };
 const policy: ToolPolicy = { authorize: ({ principal: caller }) => caller.id === principal.id ? 'allow' : 'deny' };
-const toolExamples: Record<string, Record<string, unknown>> = {
+/** Jini's appearance tools, registered in a loop: the parity check reads their command IDs from these keys. */
+export const appearanceCommandExamples: Record<string, Record<string, unknown>> = {
   'appearance.get': {}, 'appearance.set': { theme: 'classic' }, 'appearance.export': {},
   'appearance.import': { name: 'Rose', css: ':root { --primary: #c4356a; }' },
 };
@@ -38,7 +39,7 @@ function registerTools(registry: DesktopRegistry, appearance: AppearanceService)
       input: z.record(z.string(), z.unknown()), output: jsonOutput,
       // Jini's set schema is a oneOf of two object shapes; tool schemas also need the top-level type.
       inputSchema: { type: 'object', ...z.record(z.string(), z.unknown()).parse(inputSchema) },
-      example: toolExamples[id] ?? {},
+      example: appearanceCommandExamples[id] ?? {},
       usageNotes: 'Read appearance.get first for the theme IDs. Token patches (`tokens`) are not available yet.',
       risk: sideEffects === 'none' ? 'read' : 'local-reversible',
       apply: (args, caller) => execute(id, args, caller),

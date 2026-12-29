@@ -185,7 +185,7 @@
 
 /*
  * COLOR ROLES. DIFM's own names for the colors pages use. Every value comes from Jini's `--jini-*`
- * contract (palette in theme/difm-theme.ts, extras in difm-theme.css), so light, dark and any future
+ * contract (palette in themes/difm/theme.css, extras in difm-theme.css), so light, dark and any future
  * theme flip together. Layers, back to front: --bg (window, sidebar) < --surface (panels, cards) <
  * --surface-2 (hover, inputs, chips) < --surface-3 (pressed, selected).
  */

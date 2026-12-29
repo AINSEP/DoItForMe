@@ -9,14 +9,16 @@ import type { AppearanceState, ColorMode } from '@jini-ai/theming';
 import { builtInThemes } from '../../themes/registry.ts';
 import type { AppValues } from '../app-values.ts';
 
-const themeFile = (name: string) => readFileSync(new URL(`../../themes/difm/${name}`, import.meta.url), 'utf8');
+// Each file is named in full so the build and the boundary guard can see what is read.
+const manifestFile = new URL('../../themes/difm/manifest.json', import.meta.url);
+const styleFile = new URL('../../themes/difm/theme.css', import.meta.url);
 
 export async function createDesktopAppearance({ userData, values, changed }: {
   userData: string; values: Pick<AppValues, 'read' | 'setAll'>; changed: () => void;
 }): Promise<AppearanceService> {
-  const manifest: unknown = JSON.parse(themeFile('manifest.json'));
+  const manifest: unknown = JSON.parse(readFileSync(manifestFile, 'utf8'));
   const base = createAppearance(await createAppearanceFileStore({ directory: userData }),
-    { themes: builtInThemes({ manifest, css: themeFile('theme.css') }) });
+    { themes: builtInThemes({ manifest, css: readFileSync(styleFile, 'utf8') }) });
   // Editing theme tokens is left out until Jini's editor can be trusted to save into the chosen
   // color scheme (its override mode stays on the first one). Without `tokenOverrides` Jini's page hides it.
   const withMode = ({ tokenOverrides: _leftOut, ...state }: AppearanceState): AppearanceState =>

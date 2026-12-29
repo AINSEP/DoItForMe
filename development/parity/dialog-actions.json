@@ -411,6 +411,18 @@
         "recording.discard"
       ],
       "plugin": "meetings"
+    },
+    "dialog apps/desktop/src/renderer/components/SettingsMenu.tsx#SettingsMenu": {
+      "tools": ["settings.set", "app.checkUpdates"],
+      "note": "Quick settings popover: color scheme, font, language and the update check."
+    },
+    "dialog features/admin/src/react/Trash.tsx#TrashToolbar": {
+      "tools": ["trash.purge", "trash.empty"],
+      "note": "The owner reviews the listed items before deleting them. In chat the same delete asks for approval."
+    },
+    "dialog features/messaging-notify/src/react/notifications/NotificationBell.tsx#InboxPanel": {
+      "tools": ["notification.inbox", "notification.read", "notification.open"],
+      "note": "Notification bell popover."
     }
   }
 }

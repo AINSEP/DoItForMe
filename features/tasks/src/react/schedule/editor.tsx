@@ -253,7 +253,7 @@ function ScheduleEditorForm({ children, afterForm, onSubmit, submitLabel, submit
   children: ReactNode; afterForm: ReactNode; onSubmit: FormEventHandler<HTMLFormElement>; submitLabel: string; submitDisabled: boolean;
 }) {
   const formId = useId();
-  return <div className="difm-dialog-layout">
+  return <>
     <div className="difm-dialog-body">
       <form id={formId} onSubmit={onSubmit}>{children}</form>
       {afterForm}
@@ -261,7 +261,7 @@ function ScheduleEditorForm({ children, afterForm, onSubmit, submitLabel, submit
     <footer className="difm-dialog-footer">
       <button className="difm-button is-primary" type="submit" form={formId} disabled={submitDisabled}>{submitLabel}</button>
     </footer>
-  </div>;
+  </>;
 }
 
 export function ScheduleEditor({ ui, initial, context, busy, error, onSave, onClose, approvals }: {
@@ -288,7 +288,7 @@ export function ScheduleEditor({ ui, initial, context, busy, error, onSave, onCl
   };
   const t = useT();
   return <WorkspaceDialog title={t(initial ? 'Edit schedule' : 'New schedule')} pending={busy} iconClose onClose={onClose}>
-    <ScheduleEditorForm onSubmit={(event) => {
+    <div className="difm-dialog-layout"><ScheduleEditorForm onSubmit={(event) => {
       event.preventDefault();
       if (busy) return;
       const form = new FormData(event.currentTarget);
@@ -308,6 +308,6 @@ export function ScheduleEditor({ ui, initial, context, busy, error, onSave, onCl
           <LimitsAndOptions ui={ui} initial={initial} />
         </Disclosure>
       </fieldset>
-    </ScheduleEditorForm>
+    </ScheduleEditorForm></div>
   </WorkspaceDialog>;
 }

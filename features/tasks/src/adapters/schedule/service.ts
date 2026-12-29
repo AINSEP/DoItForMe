@@ -192,6 +192,7 @@ function bindScheduleSave(scheduler: ReturnType<typeof createScheduler>, validat
       : requested;
     const input = { ...required.input, job, severity: required.input.severity ?? existing?.severity };
     const saved = scheduler.save({ ...required, input });
+    // A grant ends with the job or the delivery target it was given for.
     if (existing) approvals.carry(existing.id, existing, saved as DesktopSchedule);
     return saved;
   };
