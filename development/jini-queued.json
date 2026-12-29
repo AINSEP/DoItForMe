@@ -42,10 +42,6 @@
       "jini": "JINI GAP: @jini-ai/agent-plugins/email 0.7.61 returns \"uidValidity:uid\" text cursors, and the app's channel host stores numbers. Its sender name and default subject come only from the saved credential, so existing accounts would send without \"Do It For Me\""
     },
     {
-      "path": "plugins/agent/gmail",
-      "jini": "@jini-ai/agent-plugins/gmail; 0.7.61 drafts take files. The swap is in PR #368, which lists what still blocks it"
-    },
-    {
       "path": "plugins/agent/google-calendar",
       "jini": "JINI GAP: @jini-ai/agent-plugins/calendar 0.7.61 has a remote calendar server, but it takes one access token from the environment, has no proxy_list/proxy_call for the app's OAuth proxy, and names its tools calendar_*_remote_* instead of calendar.*"
     },
