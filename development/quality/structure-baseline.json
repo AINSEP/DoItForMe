@@ -91,13 +91,6 @@
     },
     {
       "rule": "structure/app-main-prepare",
-      "file": "apps/desktop/src/main/plugins/post-write.ts",
-      "key": "prepare",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "structure/app-main-prepare",
       "file": "apps/desktop/src/main/plugins/task-contributions.ts",
       "key": "prepare",
       "related": [],

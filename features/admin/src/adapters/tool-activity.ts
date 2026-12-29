@@ -1,3 +1,4 @@
+import { auditRetentionRows } from './command-operations.ts';
 import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
 import type { ToolDescriptor } from '@jini-ai/core';
@@ -87,8 +88,11 @@ function pruneToolActivity(db: DatabaseSync) {
   db.exec(`CREATE INDEX IF NOT EXISTS tool_attempts_retention ON tool_attempts(retained_from)
     WHERE retained_from IS NOT NULL AND risk = 'read' AND approval = 'not-required' AND outcome = 'completed'`);
   const cutoff = Date.now() - 90 * 24 * 60 * 60 * 1000;
-  db.prepare(`DELETE FROM tool_attempts WHERE retained_from < ? AND risk = 'read'
-    AND approval = 'not-required' AND outcome = 'completed' AND login_site IS NULL`).run(cutoff);
+  const eligible = `retained_from IS NOT NULL AND risk = 'read'
+    AND approval = 'not-required' AND outcome = 'completed' AND login_site IS NULL`;
+  db.prepare(`DELETE FROM tool_attempts WHERE ${eligible} AND seq NOT IN (
+    SELECT seq FROM tool_attempts WHERE ${eligible} AND retained_from >= ?
+    ORDER BY retained_from DESC, seq DESC LIMIT ?)`).run(cutoff, auditRetentionRows);
 }
 
 /** One row per attempt, with the requested phase persisted before any command can execute. */

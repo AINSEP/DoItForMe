@@ -7,7 +7,7 @@ import { openChatMemory } from '../composition/bridges/chat-adapters.ts';
 import { sqliteTransaction } from '../sqlite-client.ts';
 import { learningDdl, createLearningService, createLearningStore, createReviewer } from '@difm/learning/adapters';
 import { groundedInTypedMessage } from '@difm/learning';
-import { typedTurnMessage } from '../composition/slices/learning.ts';
+import { typedTurnMessage } from '@difm/learning/adapters';
 
 function setup() {
   const db = new DatabaseSync(':memory:');

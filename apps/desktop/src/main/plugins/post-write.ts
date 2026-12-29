@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto';
 import { constants } from 'node:fs';
 import { open, realpath } from 'node:fs/promises';
 import path from 'node:path';
-import type { DatabaseSync } from 'node:sqlite';
 import type { SurfaceEmitter } from '@jini-ai/core';
 import type { RunLifecycle } from '@jini-ai/daemon';
 import { z } from 'zod';
@@ -10,21 +9,12 @@ import { dataViewComponentId } from '../../contracts/chat-ui.ts';
 import { emitChatSurface } from '../chat-render-tool.ts';
 import type { ChatFailureReporter, CommandCaller, CommandContributionRegistry } from '@difm/contracts';
 import {
-  type LocalPluginMcp, fields, maxText, textFields, type PluginRecord, type PluginPackages,
+  type bindPluginAudit, type LocalPluginMcp, fields, maxText, textFields, type PluginRecord, type PluginPackages,
 } from '../composition/bridges/extensions-adapters.ts';
 
 type Ports = { packages: PluginPackages; call: LocalPluginMcp };
 const finding = z.strictObject({ id: z.string().regex(/^[a-z0-9-]{1,60}$/u), description: z.string().max(160) });
 const findings = z.strictObject({ findings: z.array(finding).max(24), configurationIssue: z.boolean() });
-
-export function bindPluginAudit(db: DatabaseSync) {
-  db.exec(`CREATE TABLE IF NOT EXISTS command_advisories (
-    plugin TEXT NOT NULL, run_id TEXT NOT NULL, operation TEXT NOT NULL, findings TEXT NOT NULL, at INTEGER NOT NULL
-  ) STRICT`);
-  const log = db.prepare('INSERT INTO command_advisories VALUES (?, ?, ?, ?, ?)');
-  return ({ plugin, runId, operation, ids }: { plugin: string; runId: string; operation: string; ids: string[] }) =>
-    { log.run(plugin, runId, operation, JSON.stringify(ids), Date.now()); };
-}
 
 type Inspect = { runId: string; operation: string; input: unknown; cwd?: string; signal?: AbortSignal };
 
