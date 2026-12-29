@@ -1826,6 +1826,11 @@
       "note": "Only a person removes an allowed request.",
       "assistedBy": ["schedule.run", "navigation.open"]
     },
+    "ipc difm:schedules:request/dismiss-approval": {
+      "reason": "human-decision",
+      "note": "Dismisses a request from the schedule's approval controls.",
+      "assistedBy": ["schedule.run", "navigation.open"]
+    },
     "ipc difm:schedules:request/approval-content": {
       "reason": "human-decision",
       "note": "Only a person changes whether content may change without asking again.",

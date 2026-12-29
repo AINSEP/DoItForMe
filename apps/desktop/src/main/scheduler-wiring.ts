@@ -27,7 +27,7 @@ export function registerScheduleIpc({ ipcMain, schedules, assertSender, commands
     if (action === 'save') return registry.invoke(request.id ? 'schedule.update' : 'schedule.create', request.id ? input : { input: request.input }, caller);
     // recipes and previewRecipe already match their command names.
     const changes = { 'retry-delivery': 'retryDelivery', 'open-run': 'openRun', pause: 'setPaused',
-      'allow-approval': 'allowApproval', 'remove-approval': 'removeApproval', 'approval-content': 'setApprovalContent' } as const;
+      'allow-approval': 'allowApproval', 'remove-approval': 'removeApproval', 'dismiss-approval': 'dismissApproval', 'approval-content': 'setApprovalContent' } as const;
     return registry.invoke('schedule.' + (action in changes ? changes[action as keyof typeof changes] : action), input, caller);
   });
 }

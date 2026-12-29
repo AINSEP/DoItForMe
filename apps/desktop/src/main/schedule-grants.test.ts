@@ -136,6 +136,14 @@ test('with the content setting off, changed content asks again until the person 
   schedules.approvals.setContentChanges({ id, allow: false });
   assert.equal(await sends(['Monday']), 0);
   assert.equal(await sends(['Tuesday']), 1);
+  const { grants: [grant], requests: [request] } = schedules.approvals.list(id);
+  assert.ok(grant && request);
+  assert.equal(request.replacesGrantId, grant.id);
+  assert.deepEqual(schedules.approvals.dismiss({ id, requestId: request.id }), {
+    allowContentChanges: false, grants: [grant], requests: [],
+  });
+  assert.equal(await sends(['Monday']), 0);
+  assert.equal(await sends(['Tuesday']), 1);
   allow();
   assert.equal(await sends(['Tuesday']), 0);
 });
@@ -147,6 +155,7 @@ test('a payment always asks and cannot be allowed', async (context) => {
   const [request] = schedules.approvals.list(id).requests;
   assert.equal(request!.spends, true);
   assert.throws(() => schedules.approvals.allow({ id, requestId: request!.id, maxCallsPerRun: 1 }), /cannot be allowed/u);
+  assert.deepEqual(schedules.approvals.dismiss({ id, requestId: request!.id }).requests, []);
 });
 
 test('removing a grant stops it during a run, and a new job or delivery target ends it', async (context) => {
@@ -190,6 +199,7 @@ test('allow refuses an overwritten request and the current request can be approv
   assert.equal(shown?.rows.find(({ label }) => label === 'Message')?.value, 'Monday');
   assert.equal(await sends(['Tuesday']), 1);
   assert.throws(() => schedules.approvals.allow({ id, requestId: shown!.id, maxCallsPerRun: 1 }), /request changed/u);
+  assert.throws(() => schedules.approvals.dismiss({ id, requestId: shown!.id }), /request changed/u);
   const { grants, requests: [current] } = schedules.approvals.list(id);
   assert.deepEqual(grants, []);
   assert.equal(current?.rows.find(({ label }) => label === 'Message')?.value, 'Tuesday');

@@ -11,7 +11,6 @@ export interface TrashControls {
   runRetention: TrashBridge['setRetention'];
   runRestore: TrashBridge['restore'];
   runPurge: TrashBridge['purge'];
-  runEmpty: TrashBridge['empty'];
   onChanged: TrashBridge['onChanged'];
 }
 
@@ -114,7 +113,8 @@ function AuditDialog({ ui, item, bridge, close }: { item: TrashItem; bridge: Tra
   </dialog>;
 }
 
-type Action = 'restore' | 'purge' | 'empty';
+type Action = 'restore' | 'purge';
+type PurgeReview = { items: TrashItem[]; empty: boolean };
 
 export function useTrashActions(bridge: TrashControls | undefined, items: TrashItem[], load: () => Promise<void>) {
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
@@ -128,13 +128,13 @@ export function useTrashActions(bridge: TrashControls | undefined, items: TrashI
     setSelected(ids);
   };
   const selectAll = () => setSelected(ids.size === items.length ? new Set() : new Set(items.map(({ id }) => id)));
-  const act = async (action: Action) => {
-    if (!bridge) return;
+  const act = async (action: Action, targets = [...ids]) => {
+    if (!bridge || busy || !targets.length) return;
     setStatus(undefined);
     setFailure('');
     setBusy(true);
     try {
-      const result: TrashResult = action === 'empty' ? await bridge.runEmpty() : await (action === 'restore' ? bridge.runRestore : bridge.runPurge)({ ids: [...ids] });
+      const result: TrashResult = await (action === 'restore' ? bridge.runRestore : bridge.runPurge)({ ids: targets });
       if (result.completed.length) setStatus({ action, count: result.completed.length });
       if (result.failed.length) setFailure(result.failed.map(({ id, message }) => {
         const title = items.find((item) => item.id === id)?.title;
@@ -148,21 +148,34 @@ export function useTrashActions(bridge: TrashControls | undefined, items: TrashI
   return { ids, toggle, selectAll, act, busy, status, failure };
 }
 
-function TrashToolbar({ ui, refreshing, load, count, actions }: {
-  refreshing: boolean; load: () => Promise<void>; count: number; actions: ReturnType<typeof useTrashActions>;
+function TrashToolbar({ ui, refreshing, load, items, actions }: {
+  refreshing: boolean; load: () => Promise<void>; items: TrashItem[]; actions: ReturnType<typeof useTrashActions>;
 } & { ui: AdminUi }) {
-  const { useFormats } = ui;
+  const { useFormats, Button, ConfirmDialog } = ui;
   const { t, number } = useFormats();
   const { ids, busy, act } = actions;
+  const [review, setReview] = useState<PurgeReview>();
   const disabled = busy || !ids.size;
+  const close = () => setReview(undefined);
   return <div className="difm-trash-toolbar">
     <span aria-live="polite">{t('{count} selected', { count: number(ids.size) })}</span>
     <div className="difm-trash-actions">
       <button type="button" className="difm-button" disabled={busy || refreshing} onClick={() => void load()}>{refreshing ? t('Refreshing…') : t('Refresh')}</button>
       <button type="button" className="difm-button" disabled={disabled} onClick={() => void act('restore')}>{t('Restore')}</button>
-      <button type="button" className="difm-button difm-trash-danger" disabled={disabled} onClick={() => void act('purge')}>{t('Delete permanently')}</button>
-      <button type="button" className="difm-button difm-trash-danger" disabled={busy || !count} onClick={() => void act('empty')}>{t('Empty Trash')}</button>
+      <Button className="difm-button difm-trash-danger" disabled={disabled}
+        onPress={() => setReview({ items: items.filter(({ id }) => ids.has(id)), empty: false })}>{t('Delete permanently')}</Button>
+      <Button className="difm-button difm-trash-danger" disabled={busy || !items.length}
+        onPress={() => setReview({ items, empty: true })}>{t('Empty Trash')}</Button>
     </div>
+    {review && <ConfirmDialog open title={t(review.empty ? 'Empty the Trash?' : 'Delete permanently?')}
+      body={<p>{review.items.length === 1 ? t('Permanently delete “{title}”.', { title: review.items[0]!.title })
+        : t('Permanently delete these {count} items from Trash.', { count: number(review.items.length) })}</p>}
+      confirmLabel={t('Delete permanently')} cancelLabel={t('Cancel')} tone="danger" consequence={t('Cannot be undone.')}
+      agentMayConfirm={false} pending={busy} onCancel={close} onConfirm={async () => {
+        // Delete the reviewed items even if new items arrive while the dialog is open.
+        await act('purge', review.items.map(({ id }) => id));
+        close();
+      }} />}
   </div>;
 }
 
@@ -200,7 +213,7 @@ export function Trash({ ui, bridge, useData, useActions }: { bridge?: TrashContr
   const alert = actions.failure || error;
   return <section className="difm-trash">
     <PageHeading title={t('Trash')} description={retentionDescription(data?.retention, t)} />
-    <TrashToolbar ui={ui} refreshing={refreshing} load={load} count={items.length} actions={actions} />
+    <TrashToolbar ui={ui} refreshing={refreshing} load={load} items={items} actions={actions} />
     {alert && <p role="alert" className="difm-trash-error">{t(alert)}</p>}
     {actions.status && <p role="status">{t(actionStatus(actions.status), { count: number(actions.status.count) })}</p>}
     <TrashRows ui={ui} data={data} error={error} actions={actions} selectAudit={setAudit} />

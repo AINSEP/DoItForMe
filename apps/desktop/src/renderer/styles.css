@@ -239,7 +239,7 @@
 :root[data-theme='light'] .difm-past-chats-list li:hover { background: var(--hover-bg); }
 :root[data-theme='light'] :is(.difm-icon-button[aria-pressed='true'], .difm-icon-button[aria-expanded='true']):not(.difm-chat-head-actions *) { background: transparent; color: var(--fg); box-shadow: inset 0 0 0 var(--border-width) var(--accent); }
 
-/* Temporary: remove when Jini's observability tab fix ships. The tabs wrap instead of scrolling the
-   first one off, and the second row keeps clear of the divider. Two classes, because Jini's sheet loads later. */
-.jini-obs .jini-obs-tabs { flex-wrap: wrap; }
-.jini-obs .jini-obs-tabs--second { padding-block-start: var(--jini-space-4); }
+/* Temporary while the pinned Jini observability stylesheet uses a scrolling tab strip. */
+.jini-obs .jini-obs-tabs { flex-wrap: wrap; overflow: visible; }
+.jini-obs .jini-obs-bar-row > .jini-obs-tabs[role='tablist'] { padding-inline-end: 0; -webkit-mask-image: none; mask-image: none; }
+.jini-obs .jini-obs-tabs.jini-obs-tabs--second[role='tablist'] { margin-block-start: var(--space-4); }

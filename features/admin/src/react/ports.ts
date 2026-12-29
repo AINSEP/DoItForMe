@@ -7,6 +7,9 @@ type Children = { children: ReactNode };
 type IconButtonProps = Omit<ComponentPropsWithRef<'button'>, 'type' | 'title' | 'aria-label'> & { label: string; icon: string };
 
 export type AdminUi = {
+  Button: ComponentType<Children & { className?: string; disabled?: boolean; onPress: () => void }>;
+  ConfirmDialog: ComponentType<{ open: boolean; title: string; body: ReactNode; confirmLabel: string; cancelLabel: string;
+    tone: 'danger'; consequence: string; agentMayConfirm: false; pending: boolean; onCancel: () => void; onConfirm: () => Promise<void> }>;
   useT: () => Translate;
   useI18n: () => I18nContextValue;
   useFormats: () => {
