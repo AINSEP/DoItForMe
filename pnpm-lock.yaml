@@ -248,42 +248,6 @@ importers:
       '@difm/views-design':
         specifier: workspace:*
         version: link:../../features/views-design
-      '@dnd-kit/core':
-        specifier: 6.3.1
-        version: 6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@dnd-kit/sortable':
-        specifier: 10.0.0
-        version: 10.0.0(@dnd-kit/core@6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
-      '@dnd-kit/utilities':
-        specifier: 3.2.2
-        version: 3.2.2(react@19.3.1)
-      '@fontsource-variable/geist':
-        specifier: 5.3.0
-        version: 5.3.0
-      '@fontsource-variable/geist-mono':
-        specifier: 5.3.0
-        version: 5.3.0
-      '@fontsource-variable/inter':
-        specifier: 5.3.0
-        version: 5.3.0
-      '@fullcalendar/core':
-        specifier: 6.1.22
-        version: 6.1.22
-      '@fullcalendar/daygrid':
-        specifier: 6.1.22
-        version: 6.1.22(@fullcalendar/core@6.1.22)
-      '@fullcalendar/interaction':
-        specifier: 6.1.22
-        version: 6.1.22(@fullcalendar/core@6.1.22)
-      '@fullcalendar/list':
-        specifier: 6.1.22
-        version: 6.1.22(@fullcalendar/core@6.1.22)
-      '@fullcalendar/react':
-        specifier: 6.1.22
-        version: 6.1.22(@fullcalendar/core@6.1.22)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@fullcalendar/timegrid':
-        specifier: 6.1.22
-        version: 6.1.22(@fullcalendar/core@6.1.22)
       '@jini-ai/agent-plugins':
         specifier: 0.7.63
         version: 0.7.63(@jini-ai/core@0.7.63)(imapflow@1.7.8)(mailparser@3.15.2)(nodemailer@10.6.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -353,6 +317,9 @@ importers:
       '@jini-ai/registry':
         specifier: 0.7.63
         version: 0.7.63
+      '@jini-ai/theming':
+        specifier: 0.7.63
+        version: 0.7.63(react@19.3.1)
       '@jini-ai/ui':
         specifier: 0.7.63
         version: 0.7.63(@dnd-kit/core@6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@dnd-kit/sortable@10.0.0(@dnd-kit/core@6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1))(@dnd-kit/utilities@3.2.2(react@19.3.1))(@mcp-ui/client@7.1.1(@cfworker/json-schema@4.1.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.7)
@@ -365,6 +332,88 @@ importers:
       '@mcp-ui/client':
         specifier: 7.1.1
         version: 7.1.1(@cfworker/json-schema@4.1.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      csv-parse:
+        specifier: 7.0.3
+        version: 7.0.3
+      fflate:
+        specifier: 0.8.2
+        version: 0.8.2
+      html2canvas-pro:
+        specifier: 2.6.6
+        version: 2.6.6
+      jsdom:
+        specifier: 29.1.1
+        version: 29.1.1(@noble/hashes@1.8.0)
+      parse5:
+        specifier: 8.0.1
+        version: 8.0.1
+      pdf-lib:
+        specifier: 1.17.1
+        version: 1.17.1
+      playwright-core:
+        specifier: 1.65.2
+        version: 1.65.2
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: 19.3.1
+        version: 19.3.1(react@19.3.1)
+      word-extractor:
+        specifier: 1.0.4
+        version: 1.0.4
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@dnd-kit/core':
+        specifier: 6.3.1
+        version: 6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@dnd-kit/sortable':
+        specifier: 10.0.0
+        version: 10.0.0(@dnd-kit/core@6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
+      '@dnd-kit/utilities':
+        specifier: 3.2.2
+        version: 3.2.2(react@19.3.1)
+      '@fontsource-variable/geist':
+        specifier: 5.3.0
+        version: 5.3.0
+      '@fontsource-variable/geist-mono':
+        specifier: 5.3.0
+        version: 5.3.0
+      '@fontsource-variable/inter':
+        specifier: 5.3.0
+        version: 5.3.0
+      '@fullcalendar/core':
+        specifier: 6.1.22
+        version: 6.1.22
+      '@fullcalendar/daygrid':
+        specifier: 6.1.22
+        version: 6.1.22(@fullcalendar/core@6.1.22)
+      '@fullcalendar/interaction':
+        specifier: 6.1.22
+        version: 6.1.22(@fullcalendar/core@6.1.22)
+      '@fullcalendar/list':
+        specifier: 6.1.22
+        version: 6.1.22(@fullcalendar/core@6.1.22)
+      '@fullcalendar/react':
+        specifier: 6.1.22
+        version: 6.1.22(@fullcalendar/core@6.1.22)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@fullcalendar/timegrid':
+        specifier: 6.1.22
+        version: 6.1.22(@fullcalendar/core@6.1.22)
+      '@jini-ai/admin':
+        specifier: 0.7.63
+        version: 0.7.63(@jini-ai/agentic@0.7.63(@jini-ai/core@0.7.63)(react@19.3.1))(@jini-ai/core@0.7.63)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@jini-ai/plugin-catalog':
+        specifier: 0.7.63
+        version: 0.7.63
+      '@msgpack/msgpack':
+        specifier: ^3.1.3
+        version: 3.1.3
       '@tiptap/core':
         specifier: 3.35.1
         version: 3.35.1(@tiptap/pm@3.35.1)
@@ -440,58 +489,6 @@ importers:
       '@tiptap/suggestion':
         specifier: 3.35.1
         version: 3.35.1(@floating-ui/dom@1.8.0)(@tiptap/core@3.35.1(@tiptap/pm@3.35.1))(@tiptap/pm@3.35.1)
-      csv-parse:
-        specifier: 7.0.3
-        version: 7.0.3
-      fflate:
-        specifier: 0.8.2
-        version: 0.8.2
-      html2canvas-pro:
-        specifier: 2.6.6
-        version: 2.6.6
-      jsdom:
-        specifier: 29.1.1
-        version: 29.1.1(@noble/hashes@1.8.0)
-      katex:
-        specifier: 0.18.10
-        version: 0.18.10
-      lowlight:
-        specifier: 3.3.0
-        version: 3.3.0
-      parse5:
-        specifier: 8.0.1
-        version: 8.0.1
-      pdf-lib:
-        specifier: 1.17.1
-        version: 1.17.1
-      playwright-core:
-        specifier: 1.65.2
-        version: 1.65.2
-      react:
-        specifier: 19.3.1
-        version: 19.3.1
-      react-dom:
-        specifier: 19.3.1
-        version: 19.3.1(react@19.3.1)
-      word-extractor:
-        specifier: 1.0.4
-        version: 1.0.4
-      yaml:
-        specifier: ^2.9.1
-        version: 2.9.1
-      zod:
-        specifier: 4.6.7
-        version: 4.6.7
-    devDependencies:
-      '@jini-ai/admin':
-        specifier: 0.7.63
-        version: 0.7.63(@jini-ai/agentic@0.7.63(@jini-ai/core@0.7.63)(react@19.3.1))(@jini-ai/core@0.7.63)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@jini-ai/plugin-catalog':
-        specifier: 0.7.63
-        version: 0.7.63
-      '@msgpack/msgpack':
-        specifier: ^3.1.3
-        version: 3.1.3
       '@types/busboy':
         specifier: ^1.5.5
         version: 1.5.5
@@ -540,6 +537,12 @@ importers:
       eslint-plugin-sonarjs:
         specifier: 4.2.3
         version: 4.2.3(eslint@10.8.0(jiti@2.7.0))
+      katex:
+        specifier: 0.18.10
+        version: 0.18.10
+      lowlight:
+        specifier: 3.3.0
+        version: 3.3.0
       open:
         specifier: ^11.0.4
         version: 11.0.4
@@ -601,6 +604,9 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
+      '@jini-ai/agent-runtime':
+        specifier: 0.7.63
+        version: 0.7.63(kysely@0.29.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tsx@4.23.0)(typescript@5.9.3)
       '@types/jsdom':
         specifier: 28.0.3
         version: 28.0.3
@@ -676,9 +682,6 @@ importers:
       react-dom:
         specifier: 19.3.1
         version: 19.3.1(react@19.3.1)
-      recharts:
-        specifier: 3.8.1
-        version: 3.8.1(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react-is@19.3.1)(react@19.3.1)(redux@5.0.1)
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -695,6 +698,9 @@ importers:
       jsdom:
         specifier: 29.1.1
         version: 29.1.1(@noble/hashes@1.8.0)
+      recharts:
+        specifier: 3.8.1
+        version: 3.8.1(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react-is@19.3.1)(react@19.3.1)(redux@5.0.1)
 
   features/documents:
     dependencies:
@@ -1055,15 +1061,6 @@ importers:
       '@difm/storage':
         specifier: workspace:*
         version: link:../../packages/storage
-      '@dnd-kit/core':
-        specifier: 6.3.1
-        version: 6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@dnd-kit/sortable':
-        specifier: 10.0.0
-        version: 10.0.0(@dnd-kit/core@6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
-      '@dnd-kit/utilities':
-        specifier: 3.2.2
-        version: 3.2.2(react@19.3.1)
       '@jini-ai/canvas':
         specifier: 0.7.63
         version: 0.7.63(c02495aab0ec49dfa526859aa2e774b0)
@@ -1079,6 +1076,31 @@ importers:
       '@jini-ai/ui':
         specifier: 0.7.63
         version: 0.7.63(@dnd-kit/core@6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@dnd-kit/sortable@10.0.0(@dnd-kit/core@6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1))(@dnd-kit/utilities@3.2.2(react@19.3.1))(@mcp-ui/client@7.1.1(@cfworker/json-schema@4.1.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.7)
+      mammoth:
+        specifier: 1.13.1
+        version: 1.13.1
+      react:
+        specifier: ^19.0.0
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.0.0
+        version: 19.3.1(react@19.3.1)
+      yauzl:
+        specifier: 3.4.0
+        version: 3.4.0
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@dnd-kit/core':
+        specifier: 6.3.1
+        version: 6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@dnd-kit/sortable':
+        specifier: 10.0.0
+        version: 10.0.0(@dnd-kit/core@6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
+      '@dnd-kit/utilities':
+        specifier: 3.2.2
+        version: 3.2.2(react@19.3.1)
       '@tiptap/core':
         specifier: 3.35.1
         version: 3.35.1(@tiptap/pm@3.35.1)
@@ -1103,22 +1125,6 @@ importers:
       '@tiptap/starter-kit':
         specifier: 3.35.1
         version: 3.35.1
-      mammoth:
-        specifier: 1.13.1
-        version: 1.13.1
-      react:
-        specifier: ^19.0.0
-        version: 19.3.1
-      react-dom:
-        specifier: ^19.0.0
-        version: 19.3.1(react@19.3.1)
-      yauzl:
-        specifier: 3.4.0
-        version: 3.4.0
-      zod:
-        specifier: 4.6.7
-        version: 4.6.7
-    devDependencies:
       '@types/node':
         specifier: ^24.13.3
         version: 24.13.3
@@ -1274,6 +1280,37 @@ importers:
       '@jini-ai/protocol':
         specifier: 0.7.63
         version: 0.7.63
+      '@univerjs/core':
+        specifier: 1.6.2
+        version: 1.6.2(react@19.3.1)(rxjs@7.8.2)
+      csv-parse:
+        specifier: 7.0.3
+        version: 7.0.3
+      html-to-docx:
+        specifier: ^2.0.0
+        version: 2.0.0
+      html-to-pdfmake:
+        specifier: ^2.6.0
+        version: 2.6.0
+      jsdom:
+        specifier: 29.1.1
+        version: 29.1.1(@noble/hashes@1.8.0)
+      mammoth:
+        specifier: ^1.13.0
+        version: 1.13.1
+      marked:
+        specifier: ^17.0.6
+        version: 17.0.6
+      pdfmake:
+        specifier: ^0.2.20
+        version: 0.2.23
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
       '@tiptap/core':
         specifier: 3.35.1
         version: 3.35.1(@tiptap/pm@3.35.1)
@@ -1349,43 +1386,6 @@ importers:
       '@tiptap/suggestion':
         specifier: 3.35.1
         version: 3.35.1(@floating-ui/dom@1.8.0)(@tiptap/core@3.35.1(@tiptap/pm@3.35.1))(@tiptap/pm@3.35.1)
-      '@univerjs/core':
-        specifier: 1.6.2
-        version: 1.6.2(react@19.3.1)(rxjs@7.8.2)
-      csv-parse:
-        specifier: 7.0.3
-        version: 7.0.3
-      html-to-docx:
-        specifier: ^2.0.0
-        version: 2.0.0
-      html-to-pdfmake:
-        specifier: ^2.6.0
-        version: 2.6.0
-      jsdom:
-        specifier: 29.1.1
-        version: 29.1.1(@noble/hashes@1.8.0)
-      katex:
-        specifier: 0.18.10
-        version: 0.18.10
-      lowlight:
-        specifier: 3.3.0
-        version: 3.3.0
-      mammoth:
-        specifier: ^1.13.0
-        version: 1.13.1
-      marked:
-        specifier: ^17.0.6
-        version: 17.0.6
-      pdfmake:
-        specifier: ^0.2.20
-        version: 0.2.23
-      react:
-        specifier: 19.3.1
-        version: 19.3.1
-      zod:
-        specifier: 4.6.7
-        version: 4.6.7
-    devDependencies:
       '@types/jsdom':
         specifier: 28.0.3
         version: 28.0.3
@@ -1398,6 +1398,12 @@ importers:
       '@types/react-dom':
         specifier: ^19.2.4
         version: 19.3.0(@types/react@19.3.3)
+      katex:
+        specifier: 0.18.10
+        version: 0.18.10
+      lowlight:
+        specifier: 3.3.0
+        version: 3.3.0
       react-dom:
         specifier: 19.3.1
         version: 19.3.1(react@19.3.1)
@@ -1556,6 +1562,9 @@ importers:
       '@duckdb/node-api':
         specifier: 2.0.1-r.1
         version: 2.0.1-r.1
+      '@jini-ai/sandbox':
+        specifier: 0.7.63
+        version: 0.7.63
       '@univerjs/core':
         specifier: 1.6.2
         version: 1.6.2(react@19.3.1)(rxjs@7.8.2)
@@ -1727,6 +1736,9 @@ packages:
     peerDependencies:
       zod: ^3.25.18 || ^4.0.0
 
+  '@asamuzakjp/css-color@3.2.0':
+    resolution: {integrity: sha512-K1A6z8tS3XsmCMM86xoWdn7Fkdn9m6RSVtocUrJYIwZnFVkng/PvkEoWtOWmP+Scc6saYWHWZYbndEEXxl24jw==}
+
   '@asamuzakjp/css-color@5.1.11':
     resolution: {integrity: sha512-KVw6qIiCTUQhByfTd78h2yD1/00waTmm9uy/R7Ck/ctUyAPj+AEDLkQIdJW0T8+qGgj3j5bpNKK7Q3G+LedJWg==}
     engines: {node: ^20.19.0 || ^22.12.0 || >=24.0.0}
@@ -1765,9 +1777,20 @@ packages:
   '@cfworker/json-schema@4.1.8':
     resolution: {integrity: sha512-VwbbNDbsYFimYnp9xSdm37HwWj8EAomlWWdPB37wzxUF6CREMB5jXvJB2+/EwLiOVmbyotefzWekLWCwVhMM8Q==}
 
+  '@csstools/color-helpers@5.1.0':
+    resolution: {integrity: sha512-S11EXWJyy0Mz5SYvRmY8nJYTFFd1LCNV+7cXyAgQtOOuzb4EsgfqDufL+9esx72/eLhsRdGZwaldu/h+E4t4BA==}
+    engines: {node: '>=18'}
+
   '@csstools/color-helpers@6.1.3':
     resolution: {integrity: sha512-c6CpX5G1pvuOKTXiRFJ54Lzc8zQrZ3qUjp44QC5DJNt1OmA1vmfUxOMCcKdDqsvffVDG0/MHnY63J+Mn0nmdUg==}
     engines: {node: '>=20.19.0'}
+
+  '@csstools/css-calc@2.1.4':
+    resolution: {integrity: sha512-3N8oaj+0juUw/1H3YwmDDJXCgTB1gKU6Hc/bB502u9zR0q2vd786XJH9QfrKIEgFlZmhZiq6epXl4rHqhzsIgQ==}
+    engines: {node: '>=18'}
+    peerDependencies:
+      '@csstools/css-parser-algorithms': ^3.0.5
+      '@csstools/css-tokenizer': ^3.0.4
 
   '@csstools/css-calc@3.4.4':
     resolution: {integrity: sha512-Jwo1Z8DUsZ8xVOLBdLMfhjJFvWD6pqaUTlBNQZ+qIB2i9g7yG8kd/UBJj2c9J9Twr+u87cjy9BjkmfvMbyOk3Q==}
@@ -1776,12 +1799,25 @@ packages:
       '@csstools/css-parser-algorithms': ^4.0.3
       '@csstools/css-tokenizer': ^4.0.3
 
+  '@csstools/css-color-parser@3.1.0':
+    resolution: {integrity: sha512-nbtKwh3a6xNVIp/VRuXV64yTKnb1IjTAEEh3irzS+HkKjAOYLTGNb9pmVNntZ8iVBHcWDA2Dof0QtPgFI1BaTA==}
+    engines: {node: '>=18'}
+    peerDependencies:
+      '@csstools/css-parser-algorithms': ^3.0.5
+      '@csstools/css-tokenizer': ^3.0.4
+
   '@csstools/css-color-parser@4.2.8':
     resolution: {integrity: sha512-JLsKBee9dmnA3L+H+vYK4lQ6n5CoY3yEnh33zdlMutRfrTxtqt+hFeoZ1maHRt5vLw67huDLpOkDb3rl9A51MQ==}
     engines: {node: '>=20.19.0'}
     peerDependencies:
       '@csstools/css-parser-algorithms': ^4.0.3
       '@csstools/css-tokenizer': ^4.0.3
+
+  '@csstools/css-parser-algorithms@3.0.5':
+    resolution: {integrity: sha512-DaDeUkXZKjdGhgYaHNJTV9pV7Y9B3b644jCLs9Upc3VeNGg6LWARAT6O+Q+/COo+2gg/bM5rhpMAtf70WqfBdQ==}
+    engines: {node: '>=18'}
+    peerDependencies:
+      '@csstools/css-tokenizer': ^3.0.4
 
   '@csstools/css-parser-algorithms@4.0.3':
     resolution: {integrity: sha512-EpCfUDaJtwohPHC7egoXxPGT/R1/WyyAhw87MKB/7BPPZvZU+IcEqo4er5FpLnby2Gvwt9Lpxy+WNEDyFjoXtA==}
@@ -1796,6 +1832,10 @@ packages:
     peerDependenciesMeta:
       css-tree:
         optional: true
+
+  '@csstools/css-tokenizer@3.0.4':
+    resolution: {integrity: sha512-Vd/9EVDiu6PPJt9yAh6roZP6El1xHrdvIVGjyBsHR0RYwNHgL7FJPyIIW4fANJNG6FtyZfvlRPpFI4ZM/lubvw==}
+    engines: {node: '>=18'}
 
   '@csstools/css-tokenizer@4.0.3':
     resolution: {integrity: sha512-gdkFe/Z4KU1q8Y5S3GYScXGcOnO56dgWwIs5+97Ij1VIKISItOIUlCXUq4VLbdnRclF+SSQ49sLsn3KeV111AA==}
@@ -3045,6 +3085,22 @@ packages:
       minisearch:
         optional: true
 
+  '@jini-ai/sandbox@0.7.63':
+    resolution: {integrity: sha512-Pgs3O2Vxn2XA4JEfWywgN5pYzoPqzYbxBn9jBoigmR7wfFcpzar/lgc42bj8ZKdFrN4M2dzXwmUtza7VfpxNfA==}
+    peerDependencies:
+      '@e2b/code-interpreter': ^2.0.0
+    peerDependenciesMeta:
+      '@e2b/code-interpreter':
+        optional: true
+
+  '@jini-ai/theming@0.7.63':
+    resolution: {integrity: sha512-NWkyv/jd57sij1VYYAicqhG27+i5I+Tjw33ZD9fGvKbERqW2tVrpJt1O9SdND47KqUMHT4Xz2u5oshRnHPRc3g==}
+    peerDependencies:
+      react: ^18.3.0 || ^19.0.0
+    peerDependenciesMeta:
+      react:
+        optional: true
+
   '@jini-ai/ui-kit@0.7.63':
     resolution: {integrity: sha512-tzpgNoYjRRcn5cNG2h+jp3Z9+hlWWQMEJ+nhEWH4DwinPe1b+qmzizeTqR97ew5+wO/tFKGT6ZzsLnVyGU+xEw==}
     peerDependencies:
@@ -3089,6 +3145,21 @@ packages:
         optional: true
       react:
         optional: true
+
+  '@jitl/quickjs-ffi-types@0.32.0':
+    resolution: {integrity: sha512-v9T+GQpmk43VDJ7d72sf0Nexhk+ArvtUihW27dy7lqAl0zBObFKtSBBIm5RBjwIhE8VwsPPm9PNuvPvNqLWUEg==}
+
+  '@jitl/quickjs-wasmfile-debug-asyncify@0.32.0':
+    resolution: {integrity: sha512-EX8zbXwGqCgAE764M+qvkHtyXDi/FUoMBea0JnES7vCM3P7a2+EOZOjGv85wtZ2sJhI1oJ+nekmqpOODFDY+hw==}
+
+  '@jitl/quickjs-wasmfile-debug-sync@0.32.0':
+    resolution: {integrity: sha512-LeYWrPGC1uNCTBWvibo3ZLJj0CSVNYUXvJpXMCmuQ5Sap2cCACc3uvGvYV4homHHBAzfw5akoTqMMS4YFRtw+Q==}
+
+  '@jitl/quickjs-wasmfile-release-asyncify@0.32.0':
+    resolution: {integrity: sha512-3oSwPfja12ICz4aIblB58cuY8JlEq5Txt8Cut4VLo+LH47QN+mzCnSgnbB03hWzg1LBcc+VyyI9UOag7a1NF+Q==}
+
+  '@jitl/quickjs-wasmfile-release-sync@0.32.0':
+    resolution: {integrity: sha512-BKNDI/TPBfGlLNGYpLrhcDGXmIk4xHm4MRAisOBnOzpXVn9HZWsfmMAc9WMBrAHjvvds6HOikKeaOBKdPdpVrg==}
 
   '@jridgewell/resolve-uri@3.1.3':
     resolution: {integrity: sha512-lhTtjtoEArWBjismtfS761S9Hlyn+nIZqOZVYoZ1Xn82PMNMVnk+jj/NhC4fAXGTs7ydONcJiR5vyQBTMDu27g==}
@@ -6817,6 +6888,9 @@ packages:
   lowlight@3.3.0:
     resolution: {integrity: sha512-0JNhgFoPvP6U6lE/UdVsSq99tn6DhjjpAj5MxG49ewd2mOBVtwWYIT8ClyABhq198aXXODMU6Ox8DrGy/CpTZQ==}
 
+  lru-cache@10.4.3:
+    resolution: {integrity: sha512-JNAzZcXrCt42VGLuYz0zfAzDfAvJWW6AfYlDBQyDV5DClI2m5sAmK+OIO7s59XfsRsWHp02jAJrRadPRGTt6SQ==}
+
   lru-cache@11.5.4:
     resolution: {integrity: sha512-B8nJCTi8JuSaDBg0tBdnImV6j5O2CXaqKfdj24ZTCFbyivN8KZ2Z+RL3aHjwJAfLutD9cNnObG4SIgW4gMufiw==}
     engines: {node: 20 || >=22}
@@ -7464,6 +7538,13 @@ packages:
   quick-lru@5.1.1:
     resolution: {integrity: sha512-WuyALRjWPDGtt/wzJiadO5AXY+8hZ80hVpe6MyivgraREW751X3SbhRvG3eLKOYN+8VEvqLcf3wdnt44Z4S4SA==}
     engines: {node: '>=10'}
+
+  quickjs-emscripten-core@0.32.0:
+    resolution: {integrity: sha512-QFnPfjFey8EqknSrSxe1hZrf1/8z7/6s1QzGOmKo6++02r7QRRX7ZoyNaZh7JuVjWsVW87KnQrbZqnHkOAzUyg==}
+
+  quickjs-emscripten@0.32.0:
+    resolution: {integrity: sha512-So0Sqw869y/S2oE3Nuc0uT3Dhqgvsj8FSrwBdsuTosVsG8ME5/OcudU1GxsrIFdFABgy17GHnTVO9TYV/bLQcA==}
+    engines: {node: '>=16.0.0'}
 
   range-parser@1.3.0:
     resolution: {integrity: sha512-hek2mFQpPuI4E1BBKrSto+BU3e3x4xuarsbiwr3+lf7p44juvFMV0XFWQAP3xUyqXA4RrXLIoaSUGbSt056ZMw==}
@@ -8566,6 +8647,14 @@ snapshots:
       '@protobuf-ts/protoc': 2.11.1
       zod: 4.6.7
 
+  '@asamuzakjp/css-color@3.2.0':
+    dependencies:
+      '@csstools/css-calc': 2.1.4(@csstools/css-parser-algorithms@3.0.5(@csstools/css-tokenizer@3.0.4))(@csstools/css-tokenizer@3.0.4)
+      '@csstools/css-color-parser': 3.1.0(@csstools/css-parser-algorithms@3.0.5(@csstools/css-tokenizer@3.0.4))(@csstools/css-tokenizer@3.0.4)
+      '@csstools/css-parser-algorithms': 3.0.5(@csstools/css-tokenizer@3.0.4)
+      '@csstools/css-tokenizer': 3.0.4
+      lru-cache: 10.4.3
+
   '@asamuzakjp/css-color@5.1.11':
     dependencies:
       '@asamuzakjp/generational-cache': 1.0.1
@@ -8610,12 +8699,26 @@ snapshots:
 
   '@cfworker/json-schema@4.1.8': {}
 
+  '@csstools/color-helpers@5.1.0': {}
+
   '@csstools/color-helpers@6.1.3': {}
+
+  '@csstools/css-calc@2.1.4(@csstools/css-parser-algorithms@3.0.5(@csstools/css-tokenizer@3.0.4))(@csstools/css-tokenizer@3.0.4)':
+    dependencies:
+      '@csstools/css-parser-algorithms': 3.0.5(@csstools/css-tokenizer@3.0.4)
+      '@csstools/css-tokenizer': 3.0.4
 
   '@csstools/css-calc@3.4.4(@csstools/css-parser-algorithms@4.0.3(@csstools/css-tokenizer@4.0.3))(@csstools/css-tokenizer@4.0.3)':
     dependencies:
       '@csstools/css-parser-algorithms': 4.0.3(@csstools/css-tokenizer@4.0.3)
       '@csstools/css-tokenizer': 4.0.3
+
+  '@csstools/css-color-parser@3.1.0(@csstools/css-parser-algorithms@3.0.5(@csstools/css-tokenizer@3.0.4))(@csstools/css-tokenizer@3.0.4)':
+    dependencies:
+      '@csstools/color-helpers': 5.1.0
+      '@csstools/css-calc': 2.1.4(@csstools/css-parser-algorithms@3.0.5(@csstools/css-tokenizer@3.0.4))(@csstools/css-tokenizer@3.0.4)
+      '@csstools/css-parser-algorithms': 3.0.5(@csstools/css-tokenizer@3.0.4)
+      '@csstools/css-tokenizer': 3.0.4
 
   '@csstools/css-color-parser@4.2.8(@csstools/css-parser-algorithms@4.0.3(@csstools/css-tokenizer@4.0.3))(@csstools/css-tokenizer@4.0.3)':
     dependencies:
@@ -8624,6 +8727,10 @@ snapshots:
       '@csstools/css-parser-algorithms': 4.0.3(@csstools/css-tokenizer@4.0.3)
       '@csstools/css-tokenizer': 4.0.3
 
+  '@csstools/css-parser-algorithms@3.0.5(@csstools/css-tokenizer@3.0.4)':
+    dependencies:
+      '@csstools/css-tokenizer': 3.0.4
+
   '@csstools/css-parser-algorithms@4.0.3(@csstools/css-tokenizer@4.0.3)':
     dependencies:
       '@csstools/css-tokenizer': 4.0.3
@@ -8631,6 +8738,8 @@ snapshots:
   '@csstools/css-syntax-patches-for-csstree@1.1.17(css-tree@3.2.1)':
     optionalDependencies:
       css-tree: 3.2.1
+
+  '@csstools/css-tokenizer@3.0.4': {}
 
   '@csstools/css-tokenizer@4.0.3': {}
 
@@ -9622,6 +9731,18 @@ snapshots:
       '@jini-ai/core': 0.7.63
       '@jini-ai/protocol': 0.7.63
 
+  '@jini-ai/sandbox@0.7.63':
+    dependencies:
+      quickjs-emscripten: 0.32.0
+
+  '@jini-ai/theming@0.7.63(react@19.3.1)':
+    dependencies:
+      '@asamuzakjp/css-color': 3.2.0
+      '@jini-ai/core': 0.7.63
+      fflate: 0.8.2
+    optionalDependencies:
+      react: 19.3.1
+
   '@jini-ai/ui-kit@0.7.63(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@jini-ai/core': 0.7.63
@@ -9662,6 +9783,24 @@ snapshots:
     optionalDependencies:
       electron: 45.8.2
       react: 19.3.1
+
+  '@jitl/quickjs-ffi-types@0.32.0': {}
+
+  '@jitl/quickjs-wasmfile-debug-asyncify@0.32.0':
+    dependencies:
+      '@jitl/quickjs-ffi-types': 0.32.0
+
+  '@jitl/quickjs-wasmfile-debug-sync@0.32.0':
+    dependencies:
+      '@jitl/quickjs-ffi-types': 0.32.0
+
+  '@jitl/quickjs-wasmfile-release-asyncify@0.32.0':
+    dependencies:
+      '@jitl/quickjs-ffi-types': 0.32.0
+
+  '@jitl/quickjs-wasmfile-release-sync@0.32.0':
+    dependencies:
+      '@jitl/quickjs-ffi-types': 0.32.0
 
   '@jridgewell/resolve-uri@3.1.3': {}
 
@@ -13716,6 +13855,8 @@ snapshots:
       devlop: 1.1.0
       highlight.js: 11.11.2
 
+  lru-cache@10.4.3: {}
+
   lru-cache@11.5.4: {}
 
   lru-cache@6.0.0:
@@ -14541,6 +14682,18 @@ snapshots:
   quick-format-unescaped@4.0.4: {}
 
   quick-lru@5.1.1: {}
+
+  quickjs-emscripten-core@0.32.0:
+    dependencies:
+      '@jitl/quickjs-ffi-types': 0.32.0
+
+  quickjs-emscripten@0.32.0:
+    dependencies:
+      '@jitl/quickjs-wasmfile-debug-asyncify': 0.32.0
+      '@jitl/quickjs-wasmfile-debug-sync': 0.32.0
+      '@jitl/quickjs-wasmfile-release-asyncify': 0.32.0
+      '@jitl/quickjs-wasmfile-release-sync': 0.32.0
+      quickjs-emscripten-core: 0.32.0
 
   range-parser@1.3.0: {}
 

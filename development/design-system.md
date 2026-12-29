@@ -3,7 +3,7 @@
 Everything visual is drawn from tokens. No hard-coded hex, rgba, px font sizes or font families outside the theme files (a lint rule enforces this).
 
 ## Where the tokens live
-- `apps/desktop/src/renderer/theme/difm-theme.ts`: the palette, applied through `applyAdminTheme`.
+- `apps/desktop/src/themes/difm/theme.css`: the default theme's palette, painted by `apps/desktop/src/renderer/theme/theming.ts`.
 - `apps/desktop/src/renderer/styles/difm-theme.css`: `--jini-*` roles per colour scheme (light / dark).
 - `apps/desktop/src/renderer/styles/themes.css`: maps DIFM names onto `--jini-*`: `--fg`, `--muted`, `--accent`, `--accent-dim`, `--accent-text`, `--surface*`, `--border*`, `--space-*`, `--r-*`, `--text-*`, `--shadow-*`.
 - Shared Jini CSS (`@jini-ai/ui/styles/variables.css`, `admin-widgets.css`) and its classes (`.jini-seg-control`, `.jini-seg-btn`): reuse before inventing.
@@ -18,7 +18,7 @@ Everything visual is drawn from tokens. No hard-coded hex, rgba, px font sizes o
 - No purple (`#5b34e5`, `#6d4aff`, `#4b25c9`, `#a996ff`) anywhere.
 
 ## Adding a colour
-1. Add the role to `--jini-*` for both schemes in `styles/difm-theme.css` (and the palette in `theme/difm-theme.ts` if it is brand-level).
+1. Add the role to `--jini-*` for both schemes in `styles/difm-theme.css` (and `themes/difm/theme.css` if it is brand-level).
 2. Expose it as a DIFM name in `styles/themes.css`.
 3. Use the DIFM name in components. Check contrast in light AND dark.
 

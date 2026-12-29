@@ -1,10 +1,10 @@
 import path from 'node:path';
 import ts from 'typescript';
+import { defaultErrorCopyPolicy } from '@jini-ai/devops/host-checks/ast';
 import { code, finding, fingerprint, locate, nonproduction, parseSource, readSource, symbolAt } from './guard-source.mjs';
 
-const vague = /^(?:something went wrong|unknown error|(?:an? )?(?:unexpected|unknown) error (?:has )?occurred|(?:the )?(?:request|operation|action) failed|(?:the )?local difm request failed)[.!…]?$/iu;
-const copyKeys = new Set(['error', 'message', 'detail', 'reason']);
-const copySinks = /^(?:set(?:Error|Failure|Status)\w*|fail|error|warn)$/u;
+const { isVagueCopy, isCopyProperty, isCopySink } = defaultErrorCopyPolicy;
+const appVagueCopy = /^(?:the )?local difm request failed[.!…]?$/iu;
 // These catalogs and reporters already supply reviewed copy. Resolve their bindings just as
 // for the shared contract, so a new or shadowing function with a familiar name gains no trust.
 const catalogs = new Map([
@@ -108,8 +108,8 @@ function printedCopy(node, caught, trustedCopy) {
     const source = calleeLabel(node.expression.expression);
     if (source === 'Error' || source === 'TypeError' || source === 'RangeError') return node.expression.arguments?.[0];
   }
-  if (ts.isPropertyAssignment(node) && copyKeys.has(node.name.getText().replace(/^['"]|['"]$/gu, ''))) return node.initializer;
-  if (ts.isCallExpression(node) && copySinks.test(calleeLabel(node.expression))) {
+  if (ts.isPropertyAssignment(node) && isCopyProperty(node.name.getText().replace(/^['"]|['"]$/gu, ''))) return node.initializer;
+  if (ts.isCallExpression(node) && isCopySink(calleeLabel(node.expression))) {
     return node.arguments.find((value) => !sourcedCopy(value, caught, trustedCopy));
   }
 }
@@ -129,6 +129,10 @@ function promiseCatch(node) {
   if (handler && (ts.isArrowFunction(handler) || ts.isFunctionExpression(handler))) return handler;
 }
 
+function vagueCopy(text) {
+  return isVagueCopy(text) || appVagueCopy.test(text);
+}
+
 export function scanErrorSource(file, source) {
   const ast = parseSource(file, source);
   const rows = [];
@@ -139,7 +143,7 @@ export function scanErrorSource(file, source) {
     rows.push(finding(`errors/${rule}`, file, key, { ...locate(ast, node.getStart(ast)), message }));
   };
   walk(ast, (node) => {
-    if ((ts.isStringLiteralLike(node) || ts.isJsxText(node)) && vague.test(node.text.trim())) {
+    if ((ts.isStringLiteralLike(node) || ts.isJsxText(node)) && vagueCopy(node.text.trim())) {
       emit('specific-copy', node, 'Name what failed and give the caller a next step.');
     }
     if (ts.isCatchClause(node)) inspectCatch({ node, body: node.block, names: identifierNames(node.variableDeclaration?.name), emit, trustedCopy });

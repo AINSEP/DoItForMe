@@ -100,6 +100,15 @@ test('Office edits the selected document and exports the accepted revision to ac
     assert.match(xml, /Original sample paragraph[\s\S]*Added coverage milestone/u);
   }));
 
+test('A blank document accepts an explicitly empty Markdown body', ['doc.create'], () => fixture.turn(async (turn) => {
+  const { invoke, get } = subject(turn);
+  const title = 'Coverage blank handoff';
+  const doc = await invoke('doc.create', { title, markdown: '' });
+  assert.equal(doc.title, title);
+  const result = await get('doc.read', { officeId: doc.officeId });
+  assert.equal(result.text.trim(), '');
+}));
+
 test('Signing persists one empty field and hands that exact synthetic PDF to the human',
   ['pdf.signing_state', 'pdf.add_field', 'pdf.start_signing'], async () => {
     const pdf = await PDFDocument.create();

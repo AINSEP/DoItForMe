@@ -4,7 +4,7 @@ import { useTaskRoute } from './route.ts';
 import { TaskListPage, taskPageSize } from './TaskListPage.tsx';
 import type { TaskLibrary } from '../ui.ts';
 import { useCallback, useEffect, useId, useState } from 'react';
-import type { ListedTaskType, TasksBridge } from '@difm/contracts';
+import { todoTypeId, type ListedTaskType, type TasksBridge } from '@difm/contracts';
 import { TaskControls, TaskResults } from './TaskBoard.tsx';
 import type { PhoneRunsBridge } from '@difm/contracts';
 import { taskHash } from '@difm/contracts';
@@ -48,9 +48,10 @@ function TaskPageHeader({ ui, type, canCreate, stickies, onNew, onReferences }: 
   const { IconButton, PageHeading, usePluginText, useT } = ui;
   const t = useT();
   const typeText = usePluginText(type?.i18n);
+  const newLabel = type && type.id !== todoTypeId ? t('New {item}', { item: typeText(type.name) }) : t('New task');
   return <PageHeading title={type ? typeText(type.plural) : t('All Tasks')} actions={!stickies && <>
     <IconButton className="difm-button" icon="book-open-line" label={t('Reference data')} onClick={onReferences} />
-    {canCreate && <IconButton className="difm-button is-primary" icon="add-line" label={t('New task')} onClick={onNew} />}
+    {canCreate && <IconButton className="difm-button is-primary" icon="add-line" label={newLabel} onClick={onNew} />}
   </>} />;
 }
 

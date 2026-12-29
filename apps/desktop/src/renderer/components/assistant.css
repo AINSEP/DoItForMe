@@ -149,7 +149,7 @@
 .difm-chat[data-view='dock'] > :first-child { min-inline-size: min(360px, 100%); }
 @media (max-width: 759px) {
   .difm-chat-history-backdrop { display: block; position: absolute; inset: 0; z-index: 5; padding: 0; border: 0; background: var(--overlay-scrim); cursor: pointer; }
-  .difm-chat-history { position: absolute; inset-block: 0; inset-inline-end: 0; z-index: 6; flex: none; inline-size: min(320px, 92%); border-inline-start: 1px solid var(--border-strong); box-shadow: var(--shadow-lg); }
+  .difm-chat-history { position: absolute; inset-block: 0; inset-inline-end: 0; z-index: 6; flex: none; inline-size: min(320px, 92%); border-inline-start: 1px solid var(--border-strong); background: linear-gradient(var(--surface), var(--surface)), var(--jini-bg); box-shadow: var(--shadow-lg); }
 }
 
 /* Question and approval cards: Jini's reference.css lays them out; this gives them DIFM's surface and buttons. */

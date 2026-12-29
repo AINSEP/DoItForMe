@@ -222,10 +222,16 @@ async function runScheduleTurn({ page, host, root, work }) {
   await mkdir(dir);
   await runTurn({ page, host, root, work: async ({ call, approve }) => {
     const invoke = (toolId, input) => call('execute_delegated_tool', { toolId, input });
-    const saved = await invoke('schedule.create', { input: { name: 'Coverage run', enabled: true, catchUp: false, limits: { timeMs: 120_000, tokens: 10_000, costMicros: 0 },
-      job: { kind: 'agent', handler: 'run-prompt', input: { engine: 'claude', prompt: 'tool-coverage fixture ' + marker } },
-      timing: { kind: 'once', at: Date.now() + 3_600_000 } } });
-    await Promise.all([invoke('schedule.run', { id: saved.id }), approve([])]);
+    const input = { name: 'Coverage run', enabled: true, catchUp: false, limits: { timeMs: 120_000, tokens: 10_000, costMicros: 0 },
+      job: { kind: 'agent', handler: 'run-prompt', input: { engine: 'claude', prompt: 'Initial fixture prompt' } },
+      timing: { kind: 'once', at: Date.now() + 3_600_000 }, timezone: 'UTC' };
+    const saved = await invoke('schedule.create', { input });
+    const prompt = 'tool-coverage fixture ' + marker;
+    const edited = { ...input, job: { ...input.job, input: { ...input.job.input, prompt } } };
+    await invoke('schedule.update', { id: saved.id, input: edited });
+    const { schedules } = await invoke('schedule.list', {});
+    assert.equal(schedules.find(({ id }) => id === saved.id)?.input.job.input.prompt, prompt);
+    await Promise.all([invoke('schedule.run', { id: saved.id }), approve(['Run the schedule now'])]);
   } });
   return connectTurn({ dir, root, host, work });
 }

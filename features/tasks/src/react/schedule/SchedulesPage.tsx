@@ -298,8 +298,8 @@ function ScheduleWorkspaceError({ ui, error, visible }: { ui: TaskUi; error: str
 }
 
 /** Only a saved prompt schedule runs an engine that can ask for approval. */
-function editorApprovals({ ui, bridge, initial }: { ui: TaskUi; bridge: SchedulesBridge; initial?: DesktopSchedule }) {
-  return initial?.job.handler === 'run-prompt' && <ScheduleApprovals ui={ui} bridge={bridge} id={initial.id} />;
+function editorApprovals({ ui, bridge, initial, busy }: { ui: TaskUi; bridge: SchedulesBridge; initial?: DesktopSchedule; busy: boolean }) {
+  return initial?.job.handler === 'run-prompt' && <ScheduleApprovals ui={ui} bridge={bridge} id={initial.id} disabled={busy} />;
 }
 
 function SchedulesWorkspace({ ui, useScheduleWorkspaceHook = useScheduleWorkspace, useRecipePickerHook = useRecipePicker, bridge }: { bridge: SchedulesBridge } & {
@@ -324,7 +324,7 @@ function SchedulesWorkspace({ ui, useScheduleWorkspaceHook = useScheduleWorkspac
     <WorkspaceRecipePicker ui={ui} picker={picker} context={context} error={error} busy={busy} />
     <ScheduleWorkspaceError ui={ui} error={error} visible={!picker.entries && !editor} />
     {editor && <ScheduleEditor ui={ui} key={initial?.id ?? 'new'} initial={initial} context={context} busy={busy} error={error} onSave={save} onClose={close}
-      approvals={editorApprovals({ ui, bridge, initial })} />}
+      approvals={editorApprovals({ ui, bridge, initial, busy })} />}
     <ScheduleViewTabs ui={ui} watches={false} />
     <div className="difm-schedules-layout">
       <div className="difm-schedule-section">

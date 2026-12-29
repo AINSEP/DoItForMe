@@ -12,7 +12,7 @@ import { bindScheduledPrompt, scheduledSkill, templateFor, type ScheduledEngine 
 import { bindScheduleWatch, initializeWatchStorage } from './watch.ts';
 import { upgradeDesktopSchedules } from './upgrades.ts';
 import { equivalentSchedule } from './equivalent.ts';
-import { bindScheduleApprovals, grantBasis } from './approvals.ts';
+import { bindScheduleApprovals } from './approvals.ts';
 
 import { fastApiId, feedWatchJobInput, redactSecrets, type ChatFailureReporter } from '@difm/contracts';
 import { chatRetentionInput, reminderInput, scheduledPromptInput, watchInput, type DesktopScheduleInput,
@@ -180,11 +180,6 @@ function bindScheduleCreation(scheduler: ReturnType<typeof createScheduler>, sav
   return { create, equivalent };
 }
 
-// A grant ends with the job or the delivery target it was given for.
-function endStaleGrants(approvals: ReturnType<typeof bindScheduleApprovals>, existing: DesktopSchedule | undefined, input: DesktopScheduleInput) {
-  if (existing && grantBasis(existing) !== grantBasis(input)) approvals.end(existing.id);
-}
-
 function bindScheduleSave(scheduler: ReturnType<typeof createScheduler>, validate: (request: { input: DesktopScheduleInput }) => void,
   approvals: ReturnType<typeof bindScheduleApprovals>) {
   return (required: { id?: string; input: DesktopScheduleInput }) => {
@@ -197,7 +192,8 @@ function bindScheduleSave(scheduler: ReturnType<typeof createScheduler>, validat
       : requested;
     const input = { ...required.input, job, severity: required.input.severity ?? existing?.severity };
     const saved = scheduler.save({ ...required, input });
-    endStaleGrants(approvals, existing, input);
+    // A grant ends with the job or the delivery target it was given for.
+    if (existing) approvals.carry(existing.id, existing, saved as DesktopSchedule);
     return saved;
   };
 }

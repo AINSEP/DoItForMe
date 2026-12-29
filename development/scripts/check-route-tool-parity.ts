@@ -1,3 +1,4 @@
+import { appearanceCommandExamples } from '../../apps/desktop/src/main/appearance/commands.ts';
 import { observabilityCommandExamples } from '../../apps/desktop/src/main/composition/diagnostics/observability-tools.ts';
 import { connectorContentTabs, customPanel, DIFM_PANELS, integrationContentTabs, libraryRouteAliases, readWorkspaceContext, sectionsFor, taskTypePanels, viewPanels, viewsPanel } from '@difm/contracts';
 /** Desktop adaptation of Tovu's route/tool parity gate. Reads app contracts without starting a profile. */
@@ -110,7 +111,7 @@ function commandIds() {
       if (property.name && ts.isStringLiteralLike(property.name)) commands.add(property.name.text);
     }
   });
-  for (const id of [...Object.keys(observabilityCommandExamples), ...jiniSheetCommandIds]) commands.add(id);
+  for (const id of [...Object.keys(observabilityCommandExamples), ...Object.keys(appearanceCommandExamples), ...jiniSheetCommandIds]) commands.add(id);
   return { commands, hidden };
 }
 

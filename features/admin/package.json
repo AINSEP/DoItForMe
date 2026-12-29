@@ -51,6 +51,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@jini-ai/agent-runtime": "0.7.63",
     "@types/jsdom": "28.0.3",
     "@types/node": "^24.13.3",
     "@types/react": "^19.2.18",

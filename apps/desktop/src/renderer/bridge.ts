@@ -182,7 +182,7 @@ export function trashControls(bridge: DifmBridge['trash']) {
   const existing = trashActions.get(bridge);
   if (existing) return existing;
   const bound = { readItems: bridge.list, readRetention: bridge.retention, readAudit: bridge.audit,
-    runRestore: bridge.restore, runPurge: bridge.purge, runEmpty: bridge.empty, runRetention: bridge.setRetention, onChanged: bridge.onChanged };
+    runRestore: bridge.restore, runPurge: bridge.purge, runRetention: bridge.setRetention, onChanged: bridge.onChanged };
   trashActions.set(bridge, bound);
   return bound;
 }

@@ -256,6 +256,40 @@ test('Find, open, edit, undo and trash a specific to-do without touching its nei
     }, { workspace: { page: 'tasks', recordId: picked.id } });
   });
 
+test('Task list finds a timestamp deadline entered through the task editor bridge', ['task.list'], async () => {
+  const task = await fixture.page.evaluate(() => window.difm.tasks.create({
+    title: 'Fixture dated delivery', fields: { 'due-date': '2030-05-12T02:00:00Z' },
+  }));
+  await fixture.turn(async (turn) => {
+    const { get } = mcp(turn);
+    const filter = { query: task.title, timeZone: 'America/Los_Angeles' };
+    const due = await get('task.list', { ...filter, due: '2030-05-11' });
+    assert.equal(due.total, 1);
+    assert.deepEqual(due.rows.map(({ id }) => id), [task.id]);
+    assert.equal((await get('task.list', { ...filter, due: 'none' })).total, 0);
+  });
+});
+
+test('Task creation reports conflicting date inputs before saving', ['task.create'], () => fixture.turn(async (turn) => {
+  const { get, invoke } = mcp(turn);
+  const title = 'Fixture conflicted delivery';
+  await assert.rejects(invoke('task.create', { title, due: '2030-05-12', fields: { 'due-date': '2030-05-14' } }),
+    /DIFM_INPUT.*Supply one value for due-date/u);
+  assert.equal((await get('task.list', { query: title })).total, 0);
+}));
+
+test('Task updates accept the same date and priority shortcuts as creation', ['task.update'], () => fixture.turn(async (turn) => {
+  const { get, invoke } = mcp(turn);
+  const task = await invoke('task.create', { title: 'Fixture stamp pickup', fields: { notes: 'Use the counter' }, priority: 'normal' });
+  await invoke('task.update', { id: task.id, due: '2030-05-12', priority: 'high' });
+  await assert.rejects(invoke('task.update', { id: task.id, due: '2030-05-13', fields: { 'due-date': '2030-05-14' } }),
+    /DIFM_INPUT.*Supply one value for due-date/u);
+  const result = await get('task.get', { id: task.id });
+  assert.equal(result.task.fields['due-date'], '2030-05-12');
+  assert.equal(result.task.fields.priority, 'high');
+  assert.equal(result.task.fields.notes, 'Use the counter');
+}));
+
 test('Set, read, filter and clear prerequisites through the existing task commands',
   ['task.create', 'task.update', 'task.get', 'task.list', 'task.run'],
   () => fixture.turn(async (turn) => {

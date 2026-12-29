@@ -13,39 +13,44 @@ import { routeOfUrl, visitRoute } from '../../evals/lib/route-url.mjs';
 
 const test = coverageTests(process.env.DIFM_COVERAGE_EVIDENCE);
 let fixture;
+
+// Observe a copy of the real AG-UI responses. The fixture still consumes the original stream.
+function recordFrames() {
+  const fetchOriginal = window.fetch;
+  window.coverageFrames = [];
+  window.fetch = async (...args) => {
+    if (args[0] === '/__difm/ag-ui' && window.coverageSkill) {
+      const input = JSON.parse(args[1].body);
+      input.messages.at(-1).content = '/skill ' + window.coverageSkill + ' ' + input.messages.at(-1).content;
+      args[1] = { ...args[1], body: JSON.stringify(input) };
+    }
+    const response = await fetchOriginal(...args);
+    if (args[0] === '/__difm/ag-ui' && response.ok) {
+      void (async () => {
+        const reader = response.clone().body.pipeThrough(new TextDecoderStream()).getReader();
+        let buffer = '';
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) return;
+          buffer += value;
+          let end;
+          while ((end = buffer.indexOf('\n\n')) !== -1) {
+            const item = buffer.slice(0, end).split('\n').find((line) => line.startsWith('data: '));
+            buffer = buffer.slice(end + 2);
+            if (item) window.coverageFrames.push(JSON.parse(item.slice(6)));
+          }
+        }
+      })();
+    }
+    return response;
+  };
+}
+
 before(async () => {
   fixture = await createFixture();
-  // Observe a copy of the real AG-UI responses. The fixture still consumes the original stream.
-  await fixture.page.evaluate(() => {
-    const fetchOriginal = window.fetch;
-    window.coverageFrames = [];
-    window.fetch = async (...args) => {
-      if (args[0] === '/__difm/ag-ui' && window.coverageSkill) {
-        const input = JSON.parse(args[1].body);
-        input.messages.at(-1).content = '/skill ' + window.coverageSkill + ' ' + input.messages.at(-1).content;
-        args[1] = { ...args[1], body: JSON.stringify(input) };
-      }
-      const response = await fetchOriginal(...args);
-      if (args[0] === '/__difm/ag-ui' && response.ok) {
-        void (async () => {
-          const reader = response.clone().body.pipeThrough(new TextDecoderStream()).getReader();
-          let buffer = '';
-          while (true) {
-            const { value, done } = await reader.read();
-            if (done) return;
-            buffer += value;
-            let end;
-            while ((end = buffer.indexOf('\n\n')) !== -1) {
-              const item = buffer.slice(0, end).split('\n').find((line) => line.startsWith('data: '));
-              buffer = buffer.slice(end + 2);
-              if (item) window.coverageFrames.push(JSON.parse(item.slice(6)));
-            }
-          }
-        })();
-      }
-      return response;
-    };
-  });
+  // A test may reload the shared page, so every new document installs the observer again.
+  await fixture.page.addInitScript(recordFrames);
+  await fixture.page.evaluate(recordFrames);
 });
 after(async () => { await fixture?.close(); });
 
@@ -333,6 +338,14 @@ test('A memory proposal with only text defaults to an everywhere fact', ['memory
   assert.equal(db('SELECT kind FROM memory_entries WHERE text=?', [text]).kind, 'fact');
 }));
 
+test('A memory proposal accepts global as an explicit everywhere scope', ['memory.propose'], () => fixture.turn(async (turn) => {
+  const { act } = commands(turn);
+  const text = 'The studio keeps spare notebooks at reception.';
+  const proposal = await act('memory.propose', { text, kind: 'fact', scope: 'global' });
+  assert.equal(proposal.scope, 'everywhere');
+  assert.equal(db('SELECT kind FROM memory_entries WHERE text=?', [text]).kind, 'fact');
+}));
+
 test('Memory summary publishes a strict read command with usage guidance', ['memory.summary'], () => fixture.turn(async ({ call, callRaw }) => {
   const toolId = 'memory.summary';
   const description = await call('describe_tool', { id: toolId });
@@ -499,6 +512,42 @@ test('Custom pages create, preview, revise, rename, undo, pin, render and trash 
     assert.equal((await read('page.list', { trashed: true })).find(({ id }) => id === first.id).title, 'Updated rehearsal');
     assert.equal(storedPage(decoy.id).draft.spec.title, title + ' backup');
   }));
+
+test('A scripted assistant edits a static custom page and can trash it after a reload',
+  ['page.create', 'page.update', 'page.rename', 'page.manage', 'page.list', 'view.get'],
+  async () => {
+    const title = 'Fixture application tracker';
+    const renamedTitle = 'Fixture application review';
+    const { spec } = pageDraft(title, 'Application status: draft');
+    const page = await fixture.turn(async (turn) => {
+      const { act } = commands(turn);
+      const created = await act('page.create', { spec });
+      const edited = await act('page.update', { id: created.id, revision: created.revision,
+        patches: [{ op: 'putNode', node: { ...spec.nodes[0], props: { text: 'Application status: reviewed' } } }] });
+      const renamed = await act('page.rename', { id: edited.id, revision: edited.revision, title: renamedTitle });
+      const saved = await act('page.manage', { id: renamed.id, revision: renamed.revision, action: 'save' });
+      return act('page.manage', { id: saved.id, action: 'open' });
+    });
+    await waitForRecordHref(fixture, page.route);
+    const content = fixture.page.getByText('Application status: reviewed', { exact: true });
+    await content.waitFor();
+    await fixture.page.reload();
+    await content.waitFor();
+    await fixture.turn(async (turn) => {
+      const { act, read } = commands(turn);
+      const saved = (await read('page.list')).find(({ id }) => id === page.id);
+      assert.equal(saved?.title, renamedTitle);
+      const persisted = await read('view.get', { id: page.id, revision: saved.revision });
+      assert.equal(persisted.spec.nodes[0].props.text, 'Application status: reviewed');
+      assert.deepEqual(persisted.bindings, []);
+      const pending = act('page.manage', { id: page.id, revision: saved.revision, action: 'trash', trashed: true });
+      await turn.approve(['Move page to Trash?', renamedTitle]);
+      await pending;
+      assert.equal(trash('view', page.id), page.id);
+      assert.ok(!(await read('page.list')).some(({ id }) => id === page.id));
+      assert.equal((await read('page.list', { trashed: true })).find(({ id }) => id === page.id)?.title, renamedTitle);
+    });
+  });
 
 async function assertPluginSidebarFollowsState(act, route, id) {
   const link = fixture.page.locator('#difm-sidebar a[href="/' + route + '"]');

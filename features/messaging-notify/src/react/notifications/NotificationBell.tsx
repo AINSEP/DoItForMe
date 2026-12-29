@@ -83,7 +83,7 @@ function InboxPanel({ ui, id, snapshot, error, act, dismiss }: {
   id: string; snapshot: NotificationInbox | undefined; error: string; act: (request: BellAction) => void; dismiss: () => void;
 }) {
   const t = ui.useT();
-  return <section className="difm-notification-inbox" id={id} aria-label={t('Notification inbox')}>
+  return <section className="difm-notification-inbox" role="dialog" id={id} aria-label={t('Notification inbox')}>
     <header><h2>{t('Recent notifications')}</h2><div className="difm-notification-header-actions">
       {Boolean(snapshot?.unread) && <button type="button" className="difm-button"
         onClick={() => act({ action: 'read' })}>{t('Mark all read')}</button>}

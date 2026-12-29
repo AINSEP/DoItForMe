@@ -1,4 +1,4 @@
-import { StaleInverseError } from '@difm/commands';
+import { CommandRefusal, StaleInverseError } from '@difm/commands';
 import { isDeepStrictEqual } from 'node:util';
 import type { DatabaseSync } from 'node:sqlite';
 import type { z } from 'zod';
@@ -115,11 +115,11 @@ function documentDerived({ input }: { input: Create }) {
   return Boolean(input.sourceUrl || input.evidence || sourceFields.some((key) => input.fields?.[key]));
 }
 
-function createFields(fields: Task['fields'], due: Create['due'], priority: Create['priority']) {
+function taskFieldChanges(fields: Task['fields'], due: Create['due'], priority: Create['priority']) {
   const next = { ...fields };
   for (const [key, value] of [['due-date', due], ['priority', priority]] as const) {
     if (value === undefined) continue;
-    if (next[key] !== undefined && next[key] !== value) throw new Error(`Supply one value for ${key}.`);
+    if (next[key] !== undefined && next[key] !== value) throw new CommandRefusal('INPUT', `Supply one value for ${key}.`);
     next[key] = value;
   }
   return next;
@@ -137,7 +137,7 @@ type WritePorts = {
 
 function newTask({ input, id, at }: { input: Create; id: string; at: string }): Task {
   const { typeId, title, fields = {}, due, priority, status = 'new', sourceUrl = null, reason = null, evidence = null } = input;
-  return { id, typeId, title, fields: createFields(fields, due, priority),
+  return { id, typeId, title, fields: taskFieldChanges(fields, due, priority),
     status, sourceUrl, reason, evidence, browserAccess: defaultBrowserAccess, createdAt: at, updatedAt: at };
 }
 
@@ -185,8 +185,9 @@ export function bindTaskWrites(ports: WritePorts) {
       const previous = records.get(input);
       const type = actor === 'agent' ? types.requireEnabled({ id: previous.typeId }) : types.get({ id: previous.typeId });
       const at = new Date(Math.max(Date.parse(now()), Date.parse(previous.updatedAt) + 1)).toISOString();
-      const { dependencyIds, ...changes } = input;
-      const task: Task = { ...previous, ...changes, fields: { ...previous.fields, ...changes.fields }, updatedAt: at };
+      const { dependencyIds, due, priority, fields = {}, ...changes } = input;
+      const task: Task = { ...previous, ...changes,
+        fields: { ...previous.fields, ...taskFieldChanges(fields, due, priority) }, updatedAt: at };
       if (!dependenciesOnly(input)) {
         validate({ task, type, actor, previous, reviewedStatus });
         ensureReadiness({ task, type, actor, readSteps });

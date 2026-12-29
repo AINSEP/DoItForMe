@@ -345,6 +345,21 @@
     "to": "the default task type's legacy read-only declaration cannot spill over into chat or add a blanket approval."
   },
   {
+    "file": "apps/desktop/src/renderer/appearance.ts",
+    "from": "@file sets the initial theme and interface font. display settings from the profile database take over once the app loads. the root's data-font selects the --font-sans stack.",
+    "to": "@file sets the initial light or dark scheme and interface font. display settings from the profile database take over once the app loads. the root's data-font selects the --font-sans stack. the theme itself is painted by theme/theming.ts."
+  },
+  {
+    "file": "apps/desktop/src/renderer/theme/accent-ink.test.ts",
+    "from": "the attributes and variables the app puts on <html> when it installs the theme.",
+    "to": "the attributes and theme sheets the app puts in the page for the default theme."
+  },
+  {
+    "file": "features/admin/src/adapters/run-activity.ts",
+    "from": "codex exec reports every agent_message whole, so each text_delta is its own message.",
+    "to": "only a step breaks the text here: a delta may be a single token, and jini already puts the break between codex messages."
+  },
+  {
     "file": "apps/desktop/src/main/commands/navigation.ts",
     "from": "the app writes its links as `#/page?name=value`. a record key in one goes through the authorized lookup like any item.",
     "to": "the app writes its links as `/page?name=value`. a record key in one goes through the authorized lookup like any item."
