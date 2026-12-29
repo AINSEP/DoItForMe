@@ -353,5 +353,10 @@
     "file": "apps/desktop/src/renderer/theme/accent-ink.test.ts",
     "from": "the attributes and variables the app puts on <html> when it installs the theme.",
     "to": "the attributes and theme sheets the app puts in the page for the default theme."
+  },
+  {
+    "file": "features/admin/src/adapters/run-activity.ts",
+    "from": "codex exec reports every agent_message whole, so each text_delta is its own message.",
+    "to": "only a step breaks the text here: a delta may be a single token, and jini already puts the break between codex messages."
   }
 ]
