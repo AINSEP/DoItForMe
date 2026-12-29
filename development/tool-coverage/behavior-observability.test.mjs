@@ -40,6 +40,11 @@ test('the assistant can read local diagnostics, run the self-test and clear trac
   Object.keys(observabilityCommandExamples), async () => {
     const fixture = await createFixture();
     try {
+      // The trace provider can hold a child span until its parent run settles.
+      await fixture.turn(async ({ call }) => {
+        const update = await call('execute_delegated_tool', { toolId: 'app.checkUpdates', input: {} });
+        assert.equal(update.latest, '99.10.2');
+      });
       await fixture.turn(async ({ call, callRaw, approve }) => {
         const invoke = (toolId, input = {}) => call('execute_delegated_tool', { toolId, input });
         const checks = await invoke(selfTest);
@@ -51,8 +56,6 @@ test('the assistant can read local diagnostics, run the self-test and clear trac
           const answer = await readTraceResult(callRaw, id, input);
           assert.equal(typeof answer, 'object', id);
         }
-        const update = await invoke('app.checkUpdates');
-        assert.equal(update.latest, '99.10.2');
         const outbound = await readTraceResult(callRaw, 'observability_read_timings', { kinds: ['http.outbound'] });
         assert.ok(outbound.rows.some(({ name, count }) => name.startsWith('GET ') && count >= 1));
         assert.ok(outbound.rows.every(({ name }) => !name.includes('/releases')));
