@@ -20,10 +20,11 @@ const prompt: DesktopScheduleInput = {
 
 /** The real message command, its real confirmation and the app's relay rule. Only the chat card and channel are stubs. */
 function messaging() {
-  const channel = { name: 'Telegram', account: 'bot', peer: { id: 'pairing-1', chatId: 'chat-1' }, attaches: false, revision: 'send-1' };
+  const channel = { name: 'Telegram', account: 'bot', peer: { id: 'pairing-1', chatId: 'chat-1' }, attaches: true, revision: 'send-1' };
   const sent: string[] = [];
+  const attached: string[] = [];
   const cards: string[] = [];
-  const send = async (scope: Parameters<typeof allowedBySchedule>[0], text: string) => {
+  const send = async (scope: Parameters<typeof allowedBySchedule>[0], text: string, files?: string[]) => {
     const confirm = bindExternalConfirmation({ reviewInWindow: async () => false,
       approve: ({ proposal }) => {
         if (allowedBySchedule(scope, proposal)) return Promise.resolve(true);
@@ -31,13 +32,22 @@ function messaging() {
         return Promise.resolve(false);
       } })({ label: 'external message', confirmation: 'Send?' });
     const [command] = bindMessageTools({
-      messaging: { target: () => channel, send: async (input: { text: string }) => { sent.push(input.text); return { status: 'sent', messageId: 'm' }; } },
-      approveSend: confirm, approveFileSend: confirm, externalWritesAllowed: () => true, files: {},
+      messaging: {
+        target: () => channel,
+        send: async (input: { text: string }) => { sent.push(input.text); return { status: 'sent', messageId: 'm' }; },
+        attach: async ({ attachment }: { attachment: { name: string } }) => {
+          attached.push(attachment.name);
+          return { kind: 'sent' };
+        },
+      },
+      approveSend: confirm, approveFileSend: confirm, externalWritesAllowed: () => true,
+      files: { granted: () => [], item: () => ({ name: 'report.pdf', mime: 'application/pdf', size: 1, shared: true }),
+        read: async () => Uint8Array.of(1) },
     } as unknown as Parameters<typeof bindMessageTools>[0]);
     const caller = { actor: 'agent', tool: { context: { principal: { id: 'desktop-operator' }, run: { id: 'run' }, signal: new AbortController().signal } } };
-    await command!.prepare({ channel: 'telegram', text }, caller as never).apply();
+    await command!.prepare({ channel: 'telegram', text, files }, caller as never).apply();
   };
-  return { channel, sent, cards, send };
+  return { channel, sent, attached, cards, send };
 }
 
 async function fixture(context: { after: (close: () => unknown) => void }) {
@@ -158,4 +168,16 @@ test('removing a grant stops it during a run, and a new job or delivery target e
   schedules.save({ id, input: { ...prompt, job: { kind: 'agent', handler: 'run-prompt', input: { engine: 'codex', prompt: 'Send something else' } } } });
   assert.equal(schedules.approvals.list(id).grants.length, 0);
   assert.equal(await sends(['Monday']), 1);
+});
+
+test('allowing text changes does not let a schedule add a file to a previously approved text send', async (context) => {
+  const { sends, allow, chat, run } = await fixture(context);
+  assert.equal(await sends(['Monday']), 1);
+  assert.equal(allow().allowContentChanges, true);
+  await run('scheduled', async (approve) => {
+    await chat.send({ scheduled: true, scheduleApproval: approve }, 'Tuesday', ['report']);
+  });
+  assert.deepEqual(chat.cards, ['Monday', 'Tuesday']);
+  assert.deepEqual(chat.sent, []);
+  assert.deepEqual(chat.attached, []);
 });

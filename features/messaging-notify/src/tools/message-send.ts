@@ -41,14 +41,14 @@ export function approvalArguments({ target, text, prepared }: { target: Target; 
   return { channel: target.name, account: target.account, recipient: target.peer.chatId, text, ...(listed.length ? { files: listed } : {}) };
 }
 
-/** A schedule grant holds the channel and recipient fixed. The text and files are the content. */
+/** Only text may vary. Sending a new file or changing its bytes needs separate approval. */
 export function messageSubject(toolId: 'messaging.send' | 'messaging.draft.send', { channel, target, text, prepared }: {
   channel: string; target: Target; text: string; prepared: readonly PreparedFile[];
 }): ApprovalSubject {
   const files = listFiles(prepared);
   return { toolId, title: toolId === 'messaging.send' ? 'Send this message?' : 'Send this draft?',
-    target: { channel, pairing: target.peer.id, recipient: target.peer.chatId, account: target.account },
-    revision: target.revision, content: { text, files },
+    target: { channel, pairing: target.peer.id, recipient: target.peer.chatId, account: target.account, files: prepared },
+    revision: target.revision, content: { text },
     rows: [{ label: 'Channel', value: target.name }, { label: 'Account', value: target.account }, { label: 'Message', value: text },
       ...files.map((value) => ({ label: 'File', value: String(value) }))] };
 }
