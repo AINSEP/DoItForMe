@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { command, jsonOutput, type TaskCommandSink as DesktopRegistry } from './shared.ts';
 import type { ApprovalPreview } from '@difm/commands';
 import { isFeedWatch, registerWatchCommands } from './watch.ts';
-import { defaultBrowserAccess, scheduleAction, scheduleInput, reminderInput, type DesktopSchedule, type DesktopScheduleInput } from '@difm/contracts';
+import { defaultBrowserAccess, scheduleApprovalActions, scheduleAction, scheduleInput, reminderInput, type DesktopSchedule, type DesktopScheduleInput } from '@difm/contracts';
 import type { createDesktopSchedules } from '../adapters/schedule/service.ts';
 
 type Ports = { registry: DesktopRegistry; navigate: (input: { page: string }) => void; watchTrashPreview: (title: string) => ApprovalPreview };
@@ -102,6 +102,19 @@ function checkScheduleAccess({ input, previous }: { input: DesktopScheduleInput;
   }
 }
 
+// Only a person allows, lists and removes grants: every one of these is hidden from the assistant.
+function registerScheduleApprovals(registry: DesktopRegistry, schedules: Schedules) {
+  const [approvals, allow, remove, content] = scheduleApprovalActions;
+  registry.register(command({ output: jsonOutput, id: 'schedule.approvals', description: 'Read what a schedule may do without asking, and what its runs asked for.\nUse when: The owner opens the schedule editor.\nDon\'t use when: acting as the assistant — only a person reads this; ask the owner to open the schedule in Work → Scheduled Jobs.\nArguments: id (schedule UUID).\nReturns: The content setting, allowed requests and requests waiting for a decision.\nSide effects: None (read-only).\nFails when: The assistant calls it, or the schedule is unavailable.\nKeywords: schedule approvals, allowed actions. Examples: "Show what this schedule may do by itself".',
+    input: approvals.omit({ action: true }), risk: 'read', uiOnly: true, apply: ({ id }) => schedules.approvals.list(id) }));
+  registry.register(command({ output: jsonOutput, id: 'schedule.allowApproval', description: 'Allow one request on a schedule\'s own runs, up to a number of calls per run.\nUse when: The owner presses Allow in the schedule editor.\nDon\'t use when: acting as the assistant — the assistant can never grant itself approval; run the schedule once so the request appears, then ask the owner to allow it.\nArguments: id (schedule UUID), requestId (from schedule.approvals), maxCallsPerRun (1 to 20).\nReturns: The updated approvals.\nSide effects: Scheduled runs stop asking for this request.\nFails when: The assistant calls it, or the request is gone or spends money.\nKeywords: allow scheduled action, preapprove. Examples: "Let the morning schedule send this without asking".',
+    input: allow.omit({ action: true }), risk: 'local-reversible', uiOnly: true, apply: (input) => schedules.approvals.allow(input) }));
+  registry.register(command({ output: jsonOutput, id: 'schedule.removeApproval', description: 'Remove one allowed request from a schedule.\nUse when: The owner presses Remove in the schedule editor.\nDon\'t use when: acting as the assistant — ask the owner to remove it in the schedule editor, or pause the schedule with schedule.setPaused.\nArguments: id (schedule UUID), grantId (from schedule.approvals).\nReturns: The updated approvals.\nSide effects: Scheduled runs ask again for this request.\nFails when: The assistant calls it.\nKeywords: revoke approval, remove allowed action. Examples: "Stop letting that schedule send by itself".',
+    input: remove.omit({ action: true }), risk: 'local-reversible', uiOnly: true, apply: (input) => schedules.approvals.remove(input) }));
+  registry.register(command({ output: jsonOutput, id: 'schedule.setApprovalContent', description: 'Choose whether allowed requests may change their content without asking again.\nUse when: The owner changes the setting in the schedule editor.\nDon\'t use when: acting as the assistant — only a person changes what a schedule may do by itself.\nArguments: id (schedule UUID), allow (boolean, on by default).\nReturns: The updated approvals.\nSide effects: Saves the setting for this schedule.\nFails when: The assistant calls it, or the schedule is unavailable.\nKeywords: content changes, ask again. Examples: "Ask me again when the message text changes".',
+    input: content.omit({ action: true }), risk: 'local-reversible', uiOnly: true, apply: (input) => schedules.approvals.setContentChanges(input) }));
+}
+
 function registerScheduleCreate(registry: DesktopRegistry, schedules: Schedules) {
   registry.register(command({ output: jsonOutput, id: 'schedule.create', description: 'Create a new one-time reminder or scheduled prompt/automation job (or update an equivalent match).\nUse when: Saving a one-time desktop reminder directly (pass text and at) or creating a one-time/recurring prompt job with input (use schedule.context for engines and delivery routes).\nDon\'t use when: Editing an existing schedule by ID — use schedule.update instead; creating a recipe-based schedule — use schedule.previewRecipe and schedule.createFromRecipe instead; monitoring an RSS/web feed — use watch.create instead; widening browser access — use work.setBrowserAccess instead.\nArguments: Either reminder shorthand { text, at (ISO datetime with offset or epoch ms), optional name, optional severity ("critical"|"high"|"normal"|"low") } OR { input } with name, job, limits, enabled, catchUp, and timing. Use timing.kind and its fields for recurring jobs. For a one-time prompt, set timing.at to ISO datetime with offset or epoch ms and omit timing.kind to default to once. For clock times use 24-hour HH:mm. limits requires timeMs, tokens (positive for prompts, 0 for model-free jobs), and costMicros (0). timezone defaults to the workspace. Set delivery for reminders; severity is optional.\nReturns: Saved DesktopSchedule record with its id and schedule fields.\nSide effects: Saves the schedule locally and enables scheduling immediately. Does not grant wider browser access or run a recipe.\nFails when: Throws CommandRefusal with code INPUT on invalid arguments, missing timing.at for a one-time prompt, or an attempt to widen browser access; BUSY while undoing; UNAVAILABLE if disabled.\nKeywords: set reminder, schedule prompt, create recurring job, alarm. Examples: "Remind me tomorrow at 9am to water the herbs"; "Run a daily morning summary prompt at 8am".',
     input: scheduleCreate, example: { text: 'Water the herbs', at: '2030-05-12T09:00:00-07:00' },
@@ -187,6 +200,7 @@ export function registerScheduleCatalog(schedules: Schedules, ports: Ports) {
   registerScheduleCreate(ports.registry, schedules);
   registerScheduleUpdate(ports.registry, schedules);
   registerScheduleChanges(ports.registry, schedules);
+  registerScheduleApprovals(ports.registry, schedules);
   registerScheduleProposalReview(ports.registry, schedules);
   registerRecipeCatalog(ports.registry, schedules);
 }

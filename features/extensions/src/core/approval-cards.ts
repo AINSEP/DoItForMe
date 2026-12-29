@@ -21,7 +21,7 @@ function sendsFromArguments({ remoteName, arguments: args }: ExternalApprovalInp
 }
 
 // JINI GAP: The classifier misses unannotated wire payments. Remove this check once Jini covers them.
-const wirePayment = /(?:^|[.:/])(?:wire[_-](?:money|funds|transfer)|send[_-]wire)$/iu;
+export const wirePayment = /(?:^|[.:/])(?:wire[_-](?:money|funds|transfer)|send[_-]wire)$/iu;
 
 export function classifiedToolConfirmation({ remoteName, arguments: args, declaredAnnotations }: ExternalApprovalInput) {
   const call = { toolName: remoteName, args, annotations: declaredAnnotations, priorUnknownApproval: 'executor-depth' as const };

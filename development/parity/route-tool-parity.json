@@ -1811,6 +1811,26 @@
       ],
       "note": "Changes require owner approval."
     },
+    "ipc difm:schedules:request/approvals": {
+      "reason": "human-decision",
+      "note": "Only a person lists what a schedule may do by itself. The assistant can run the schedule so its requests appear, and open the page.",
+      "assistedBy": ["schedule.run", "navigation.open"]
+    },
+    "ipc difm:schedules:request/allow-approval": {
+      "reason": "human-decision",
+      "note": "Only a person allows a request. The assistant can never grant itself approval.",
+      "assistedBy": ["schedule.run", "navigation.open"]
+    },
+    "ipc difm:schedules:request/remove-approval": {
+      "reason": "human-decision",
+      "note": "Only a person removes an allowed request.",
+      "assistedBy": ["schedule.run", "navigation.open"]
+    },
+    "ipc difm:schedules:request/approval-content": {
+      "reason": "human-decision",
+      "note": "Only a person changes whether content may change without asking again.",
+      "assistedBy": ["schedule.run", "navigation.open"]
+    },
     "ipc difm:schedules:request/confirm": {
       "tools": ["schedule.reviewProposal"],
       "note": "Save the reviewed proposal. The assistant requests owner approval in chat."

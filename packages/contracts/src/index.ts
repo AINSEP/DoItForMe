@@ -111,6 +111,7 @@ export * from './task-watches.ts';
 export * from './action-queue.ts';
 export * from './action-items.ts';
 export * from './task-run-types.ts';
+export * from './schedule-approvals.js';
 export * from './task-schedules.ts';
 export * from './task-schedule-values.ts';
 export type { TasksBridge } from './task-bridge.ts';
