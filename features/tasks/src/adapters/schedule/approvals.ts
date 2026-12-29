@@ -80,11 +80,17 @@ function bindGate({ queries, ask, find }: {
   };
 }
 
+/** A pending row can be overwritten while its previous content is still on screen. */
+function requestId({ id, asked_input, title, rows, spends }: Stored) {
+  return digest([id, asked_input, title, rows, spends]);
+}
+
 function bindViews({ db, changed, find, queries }: Pick<Ports, 'db' | 'changed' | 'find'> & { queries: ReturnType<typeof approvalQueries> }) {
   const requests = db.prepare(`SELECT * FROM scheduler_approvals WHERE schedule_id = ?
     AND (max_calls IS NULL OR asked_input != approved_input) ORDER BY asked_at DESC`);
+  const pending = (id: string) => requests.all(id) as Stored[];
   const grant = db.prepare(`UPDATE scheduler_approvals SET approved_input = asked_input, approved_rows = rows, max_calls = ?
-    WHERE id = ? AND schedule_id = ? AND spends = 0`);
+    WHERE id = ? AND schedule_id = ? AND spends = 0 AND asked_input = ?`);
   const revoke = db.prepare('DELETE FROM scheduler_approvals WHERE id = ? AND schedule_id = ?');
   const saveSetting = db.prepare(`INSERT INTO scheduler_approval_settings VALUES (?, ?)
     ON CONFLICT (schedule_id) DO UPDATE SET allow_content_changes = excluded.allow_content_changes`);
@@ -96,15 +102,17 @@ function bindViews({ db, changed, find, queries }: Pick<Ports, 'db' | 'changed' 
     return {
       allowContentChanges: queries.allowsContent(id),
       grants: queries.grants(id).map((row) => ({ id: row.id, title: row.title, rows: JSON.parse(row.approved_rows), maxCallsPerRun: row.max_calls! })),
-      requests: (requests.all(id) as Stored[]).map((row) => ({ id: row.id, title: row.title, rows: JSON.parse(row.rows), spends: row.spends === 1 })),
+      requests: pending(id).map((row) => ({ id: requestId(row), title: row.title, rows: JSON.parse(row.rows), spends: row.spends === 1 })),
     };
   };
   const updated = (id: string) => { changed(); return list(id); };
   return {
     list,
-    allow: ({ id, requestId, maxCallsPerRun }: { id: string; requestId: string; maxCallsPerRun: number }) => {
+    allow: ({ id, requestId: shown, maxCallsPerRun }: { id: string; requestId: string; maxCallsPerRun: number }) => {
       assertSchedule(id);
-      if (!grant.run(maxCallsPerRun, requestId, id).changes) throw new CommandRefusal('INPUT', 'This request cannot be allowed.');
+      const row = pending(id).find((current) => requestId(current) === shown);
+      if (!row) throw new CommandRefusal('CHANGED', 'This request changed. Review the current request before allowing it.');
+      if (!grant.run(maxCallsPerRun, row.id, id, row.asked_input).changes) throw new CommandRefusal('INPUT', 'This request cannot be allowed.');
       return updated(id);
     },
     remove: ({ id, grantId }: { id: string; grantId: string }) => { assertSchedule(id); revoke.run(grantId, id); return updated(id); },

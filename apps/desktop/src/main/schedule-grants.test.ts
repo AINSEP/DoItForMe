@@ -181,3 +181,19 @@ test('allowing text changes does not let a schedule add a file to a previously a
   assert.deepEqual(chat.sent, []);
   assert.deepEqual(chat.attached, []);
 });
+
+test('allow refuses an overwritten request and the current request can be approved separately', async (context) => {
+  const { sends, schedules, id } = await fixture(context);
+  schedules.approvals.setContentChanges({ id, allow: false });
+  assert.equal(await sends(['Monday']), 1);
+  const [shown] = schedules.approvals.list(id).requests;
+  assert.equal(shown?.rows.find(({ label }) => label === 'Message')?.value, 'Monday');
+  assert.equal(await sends(['Tuesday']), 1);
+  assert.throws(() => schedules.approvals.allow({ id, requestId: shown!.id, maxCallsPerRun: 1 }), /request changed/u);
+  const { grants, requests: [current] } = schedules.approvals.list(id);
+  assert.deepEqual(grants, []);
+  assert.equal(current?.rows.find(({ label }) => label === 'Message')?.value, 'Tuesday');
+  schedules.approvals.allow({ id, requestId: current!.id, maxCallsPerRun: 1 });
+  assert.equal(await sends(['Monday']), 1);
+  assert.equal(await sends(['Tuesday']), 0);
+});

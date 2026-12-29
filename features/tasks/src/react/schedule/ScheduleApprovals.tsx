@@ -13,9 +13,15 @@ function useApprovals({ ui, bridge, id }: Props) {
     setBusy(true);
     setError('');
     void ui.requestSchedule<ScheduleApprovalView>(bridge, request).then(setView)
-      .catch((error: unknown) => setError(operationError({ error, fallback: 'The task operation could not finish.' })))
+      .catch(async (error: unknown) => {
+        // Refresh the card even if the request changed before this editor subscribed.
+        if (request.action === 'allow-approval') {
+          await ui.requestSchedule<ScheduleApprovalView>(bridge, { action: 'approvals', id }).then(setView, () => undefined);
+        }
+        setError(operationError({ error, fallback: 'The task operation could not finish.' }));
+      })
       .finally(() => setBusy(false));
-  }, [bridge, ui]);
+  }, [bridge, id, ui]);
   useEffect(() => {
     const load = () => run({ action: 'approvals', id });
     load();

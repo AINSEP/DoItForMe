@@ -23,7 +23,7 @@ export const maxGrantCalls = 20;
 const scheduleId = z.uuid();
 export const scheduleApprovalActions = [
   z.strictObject({ action: z.literal('approvals'), id: scheduleId }),
-  z.strictObject({ action: z.literal('allow-approval'), id: scheduleId, requestId: z.uuid(), maxCallsPerRun: z.number().int().min(1).max(maxGrantCalls) }),
+  z.strictObject({ action: z.literal('allow-approval'), id: scheduleId, requestId: z.string().regex(/^[a-f0-9]{64}$/u), maxCallsPerRun: z.number().int().min(1).max(maxGrantCalls) }),
   z.strictObject({ action: z.literal('remove-approval'), id: scheduleId, grantId: z.uuid() }),
   z.strictObject({ action: z.literal('approval-content'), id: scheduleId, allow: z.boolean() }),
 ] as const;
