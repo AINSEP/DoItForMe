@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { chatRun, maxMessageAttachments, pluginId, type ChatRunCaller, type MessageDraftView } from '@difm/contracts';
 import { CommandRefusal, defineCommand, jsonOutput } from '@difm/commands';
 import type { MessageDrafts, StoredDraft } from '../adapters/messaging/drafts.ts';
-import { unapprovedSendStatus, approvalArguments, messageText, sendTarget, sendWithFiles, type SendPorts } from './message-send.ts';
+import { unapprovedSendStatus, approvalArguments, messageText, sendTarget, sendWithFiles, messageSubject, type SendPorts } from './message-send.ts';
 import { prepareMessageFiles, type PreparedFile } from './message-files.ts';
 
 const command = defineCommand<ChatRunCaller>();
@@ -88,6 +88,7 @@ function bindDraftSend(ports: DraftPorts) {
     const approve = prepared.length ? ports.approveFileSend : ports.approveSend;
     const approval = await approve({ context: { run, signal, onApprovalStateChange: options?.onApprovalStateChange }, request: {
       remoteName: 'message.send', arguments: { ...approvalArguments({ target, text: draft.text, prepared }), draft: id, revision }, destructive: true,
+      approvalSubject: messageSubject('messaging.draft.send', { channel: draft.channel, target, text: draft.text, prepared }),
     } });
     if (!approval.confirmed) return { status: unapprovedSendStatus(approval.result) };
     if (!canSend()) return { status: 'not_sent' };

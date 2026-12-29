@@ -103,7 +103,7 @@ function openChannel<Audio extends NoteAudio>({ db, openVault, openPlugin, taskA
   const receiver = webhook ? bindWebhookListener({ id, config: webhook, active: connected,
     receive: messaging.webhook, signal, report, openListener }) : bindPolling({ messaging, enabled: connected, signal, report });
   return { view: { id, name, i18n: channel.i18n, ...labels }, enabled, receiver, messaging, events, voice, last4: vault.last4, close: vault.close,
-    attaches: Boolean(attachments),
+    attaches: Boolean(attachments), revision: JSON.stringify(config),
     notifications: bindMessagingNotifications({ db, messaging, now, channel: id, legacyEvents: legacyAccounts, enabled }) };
 }
 
@@ -187,7 +187,7 @@ export function startDesktopMessaging<Audio extends NoteAudio>(ports: Ports<Audi
       const channel = find(id);
       const peer = channel?.messaging.pairing();
       const account = channel?.messaging.status().account;
-      if (channel && peer && account) return { name: channel.view.name, peer, account: account.label, attaches: channel.attaches };
+      if (channel && peer && account) return { name: channel.view.name, peer, account: account.label, attaches: channel.attaches, revision: channel.revision };
     },
     send: bindChannelSend(find, ports.report),
     drafts: createMessageDrafts({ db }),

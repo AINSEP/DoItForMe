@@ -2,7 +2,7 @@ import { browserAccessLabel, RecipeTag, savedRecipeTitle } from './RecipePicker.
 import type { TaskUi } from '../ui.ts';
 import { BrowserAccessField } from './BrowserAccessField.tsx';
 import { browserAccessInput, fastApiId } from '@difm/contracts';
-import { useState } from 'react';
+import { useId, useState, type FormEventHandler, type ReactNode } from 'react';
 import type { DesktopScheduleInput, ScheduleContext, ScheduleDelivery } from '@difm/contracts';
 import { notificationSeverity } from '@difm/contracts';
 import { notificationSeverityLabels } from '@difm/contracts';
@@ -249,11 +249,28 @@ function InitialRecipeTag({ initial, ui, titles }: { initial?: DesktopScheduleIn
   return initial?.recipe ? <RecipeTag t={t} title={savedRecipeTitle(initial.recipe, titles)} /> : null;
 }
 
-export function ScheduleEditor({ ui, initial, context, busy, error, onSave, onClose }: {
+function ScheduleEditorForm({ children, afterForm, onSubmit, submitLabel, submitDisabled }: {
+  children: ReactNode; afterForm: ReactNode; onSubmit: FormEventHandler<HTMLFormElement>; submitLabel: string; submitDisabled: boolean;
+}) {
+  const formId = useId();
+  return <>
+    <div className="difm-dialog-body">
+      <form id={formId} onSubmit={onSubmit}>{children}</form>
+      {afterForm}
+    </div>
+    <footer className="difm-dialog-footer">
+      <button className="difm-button is-primary" type="submit" form={formId} disabled={submitDisabled}>{submitLabel}</button>
+    </footer>
+  </>;
+}
+
+export function ScheduleEditor({ ui, initial, context, busy, error, onSave, onClose, approvals }: {
   initial?: DesktopScheduleInput; context: ScheduleContext; busy: boolean; error: string;
   onSave: (input: DesktopScheduleInput) => void; onClose: () => void;
+  /** Saved by their own buttons, apart from the schedule. */
+  approvals?: ReactNode;
 } & { ui: TaskUi }) {
-  const { DialogForm, Disclosure, WorkspaceDialog, useT } = ui;
+  const { Disclosure, WorkspaceDialog, useT } = ui;
   const [timed, setTimed] = useState(() => initialCadence(initial));
   const [mode, setMode] = useState<CadenceMode>(() => {
     const kind = initial?.timing.kind;
@@ -271,13 +288,14 @@ export function ScheduleEditor({ ui, initial, context, busy, error, onSave, onCl
   };
   const t = useT();
   return <WorkspaceDialog title={t(initial ? 'Edit schedule' : 'New schedule')} pending={busy} iconClose onClose={onClose}>
-    <DialogForm onSubmit={(event) => {
+    <div className="difm-dialog-layout"><ScheduleEditorForm onSubmit={(event) => {
       event.preventDefault();
       if (busy) return;
       const form = new FormData(event.currentTarget);
       const delivery = deliveryFrom({ form, handler, targets: context.deliveryTargets, saved: initial?.delivery });
       onSave({ ...readForm({ form, cadence: readCadence({ form, mode, timed }), handler, delivery }), recipe: initial?.recipe });
-    }} actions={<button className="difm-button is-primary" type="submit" disabled={busy || (mode === 'timed' && !timed.time)}>{t(initial ? 'Save changes' : 'Create schedule')}</button>}>
+    }} submitLabel={t(initial ? 'Save changes' : 'Create schedule')} submitDisabled={busy || (mode === 'timed' && !timed.time)}
+      afterForm={<>{error && <p role="alert">{error}</p>}{approvals}</>}>
       <InitialRecipeTag initial={initial} ui={ui} titles={context.recipeTitles} />
       <fieldset className="difm-schedule-form" disabled={busy}>
         <label>{t('Name')}<input name="name" required maxLength={120} data-jini-autofocus defaultValue={initial?.name} /></label>
@@ -290,7 +308,6 @@ export function ScheduleEditor({ ui, initial, context, busy, error, onSave, onCl
           <LimitsAndOptions ui={ui} initial={initial} />
         </Disclosure>
       </fieldset>
-      {error && <p role="alert">{error}</p>}
-    </DialogForm>
+    </ScheduleEditorForm></div>
   </WorkspaceDialog>;
 }

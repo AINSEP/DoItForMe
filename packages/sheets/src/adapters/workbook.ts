@@ -1,7 +1,41 @@
 import { CellValueType, type ICellData, type IWorkbookData, type IWorksheetData } from '@univerjs/core';
 import { checkSheetSize, sheetLimits } from '../limits.js';
-import type { SheetCell, SheetDocument, Worksheet } from '../ports.js';
+import type { SheetCell, SheetDocument, SheetValue, Worksheet } from '../ports.js';
 import { shareStyles } from './shared-styles.js';
+
+// Keep per-cell objects out of the worker messages. Grid snapshots already travel as one string.
+export type PackedWorksheet = Omit<Worksheet, 'cells'> & {
+  coordinates: Float64Array;
+  values: SheetValue[];
+  formulas: Record<number, string>;
+};
+
+export function packWorksheets(worksheets: Worksheet[]): PackedWorksheet[] {
+  return worksheets.map(({ cells, ...sheet }) => {
+    const coordinates = new Float64Array(cells.length * 2);
+    const values: SheetValue[] = [];
+    const formulas: Record<number, string> = {};
+    for (const [index, cell] of cells.entries()) {
+      coordinates[index * 2] = cell.row;
+      coordinates[index * 2 + 1] = cell.column;
+      values.push(cell.value);
+      if (cell.formula !== undefined) formulas[index] = cell.formula;
+    }
+    return { ...sheet, coordinates, values, formulas };
+  });
+}
+
+export function unpackWorksheets(worksheets: PackedWorksheet[]): Worksheet[] {
+  return worksheets.map(({ coordinates, values, formulas, ...sheet }) => ({
+    ...sheet,
+    cells: values.map((value, index) => ({
+      row: coordinates[index * 2]!,
+      column: coordinates[index * 2 + 1]!,
+      value,
+      formula: formulas[index],
+    })),
+  }));
+}
 
 export function idFor({ index }: { index: number }) { return `sheet-${index}`; }
 

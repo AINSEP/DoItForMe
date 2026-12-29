@@ -3,7 +3,7 @@ import { webBridge } from '../../contracts/web-transport.ts';
 import type { createBrowserEvents } from './browser-events.ts';
 import { downloadFile } from './browser-files.ts';
 
-type Request = { channel: string; input?: unknown; files?: File[]; video?: boolean };
+type Request = { channel: string; input?: unknown; files?: File[]; video?: boolean; keepalive?: boolean };
 
 function requestBody({ input, files }: Request) {
   if (!files?.length) return new Uint8Array(encode({ input }, { ignoreUndefined: true }));
@@ -38,6 +38,7 @@ export function createBrowserRpc({ token, events }: { token: string; events: Ret
     if (!(body instanceof FormData)) headers.set('Content-Type', webBridge.binaryType);
     const response = await request(webBridge.rpc + '/' + input.channel, {
       method: 'POST', headers, body, mode: 'same-origin', credentials: 'same-origin', redirect: 'error', cache: 'no-store',
+      keepalive: input.keepalive ?? false,
     });
     return decodeResponse<T>({ response, ...(input.video ? { video: true } : {}) });
   };

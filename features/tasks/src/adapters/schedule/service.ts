@@ -1,8 +1,9 @@
 import { bindFeedWatch } from './feed-watch.ts';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import { createScheduler, nextOccurrence, runChatRetention, type Job, type JobContext, type JobResult, type Schedule } from '@difm/scheduler';
+import { createScheduler, nextOccurrence, runChatRetention, type Job, type JobContext, type JobResult, type RuntimePorts, type Schedule } from '@difm/scheduler';
 import { createSqliteSchedulerStore } from '@difm/scheduler/sqlite';
+import type { ObservabilitySignalSink } from '@jini-ai/core/contracts/observability-module';
 import { createSystemClock } from '@jini-ai/platform/system';
 import type { TaskService } from '../tasks/service.ts';
 import { bindScheduleRecipes } from './recipes/service.ts';
@@ -11,6 +12,7 @@ import { bindScheduledPrompt, scheduledSkill, templateFor, type ScheduledEngine 
 import { bindScheduleWatch, initializeWatchStorage } from './watch.ts';
 import { upgradeDesktopSchedules } from './upgrades.ts';
 import { equivalentSchedule } from './equivalent.ts';
+import { bindScheduleApprovals } from './approvals.ts';
 
 import { fastApiId, feedWatchJobInput, redactSecrets, type ChatFailureReporter } from '@difm/contracts';
 import { chatRetentionInput, reminderInput, scheduledPromptInput, watchInput, type DesktopScheduleInput,
@@ -25,7 +27,7 @@ type Ports = {
   skills?: Parameters<typeof bindScheduledPrompt>[0]['skills'];
   createDocument?: Parameters<typeof bindScheduledPrompt>[0]['createDocument'];
   engines: () => ScheduleEngine[];
-  changed: () => void; report?: ChatFailureReporter;
+  changed: () => void; report?: ChatFailureReporter; jobSignals?: ObservabilitySignalSink;
   createDelivery: () => ScheduleDeliveryPort; deliveryTargets: () => ScheduleContext['deliveryTargets'];
   /** For approval cards. */
   channelName?: (id: string) => string | undefined; locale?: () => string;
@@ -58,8 +60,9 @@ async function runWatch({ watch, input, context }: {
     } };
 }
 
-function bindJobs({ chats, historyReady, tasks, runEngine, watch, feedWatch, skills, createDocument, report }: Ports & { watch: ReturnType<typeof bindScheduleWatch>; feedWatch: ReturnType<typeof bindFeedWatch> }) {
-  const agent = bindScheduledPrompt({ tasks, runEngine, watch, skills, createDocument });
+function bindJobs({ chats, historyReady, tasks, runEngine, watch, feedWatch, approvals, skills, createDocument, report }: Ports & { watch: ReturnType<typeof bindScheduleWatch>; feedWatch: ReturnType<typeof bindFeedWatch>;
+  approvals: ReturnType<typeof bindScheduleApprovals> }) {
+  const agent = bindScheduledPrompt({ tasks, runEngine, watch, skills, createDocument, approvals });
   const run = async ({ job, context: original }: { job: Job; context: JobContext }): Promise<JobResult> => {
     const context = { ...original, record: ({ text }: { text: string }) => original.record({ text: redactSecrets({ input: text }) }) };
     if (job.handler === 'reminder') {
@@ -111,7 +114,7 @@ function validateScheduleJob({ input, tasks, watch, engines, skills, createDocum
   templateFor({ tasks, templateId, artifactKind });
 }
 
-function bindScheduleTrash({ db, trash, changed, remove }: Pick<Ports, 'db' | 'trash' | 'changed'> & { remove: (input: { id: string }) => void }) {
+function bindScheduleTrash({ db, trash, changed, remove, purge }: Pick<Ports, 'db' | 'trash' | 'changed'> & { remove: (input: { id: string }) => void; purge: (id: string) => void }) {
   const resumePaused = db.prepare("UPDATE scheduler_schedules SET deleted = 0, input = json_set(input, '$.enabled', json('false')) WHERE id = ?");
   const running = db.prepare("SELECT 1 FROM scheduler_runs WHERE schedule_id = ? AND status = 'running'");
   const removeRunEntries = db.prepare('DELETE FROM scheduler_run_entries WHERE run_id IN (SELECT id FROM scheduler_runs WHERE schedule_id = ?)');
@@ -130,6 +133,7 @@ function bindScheduleTrash({ db, trash, changed, remove }: Pick<Ports, 'db' | 't
       removeLatest.run(id);
       removeSeen.run(id);
       removeUpgrade.run(id);
+      purge(id);
     },
   });
   const legacy = db.prepare(`SELECT id FROM scheduler_schedules WHERE deleted = 1 AND ${trash.live}`);
@@ -176,7 +180,8 @@ function bindScheduleCreation(scheduler: ReturnType<typeof createScheduler>, sav
   return { create, equivalent };
 }
 
-function bindScheduleSave(scheduler: ReturnType<typeof createScheduler>, validate: (request: { input: DesktopScheduleInput }) => void) {
+function bindScheduleSave(scheduler: ReturnType<typeof createScheduler>, validate: (request: { input: DesktopScheduleInput }) => void,
+  approvals: ReturnType<typeof bindScheduleApprovals>) {
   return (required: { id?: string; input: DesktopScheduleInput }) => {
     validate(required);
     const existing = required.id ? scheduler.list().find(({ id }) => id === required.id) as DesktopSchedule | undefined : undefined;
@@ -186,7 +191,10 @@ function bindScheduleSave(scheduler: ReturnType<typeof createScheduler>, validat
       ? { ...requested, input: { ...requested.input, browserAccess: requested.input.browserAccess ?? prior.input.browserAccess } }
       : requested;
     const input = { ...required.input, job, severity: required.input.severity ?? existing?.severity };
-    return scheduler.save({ ...required, input });
+    const saved = scheduler.save({ ...required, input });
+    // A grant ends with the job or the delivery target it was given for.
+    if (existing) approvals.carry(existing.id, existing, saved as DesktopSchedule);
+    return saved;
   };
 }
 
@@ -200,6 +208,7 @@ export type DesktopSchedules = Omit<ReturnType<typeof createScheduler>, 'save' |
     moveToTrash: ScheduleTrashPort['move'];
     report?: ChatFailureReporter;
     deliveryTargets: Ports['deliveryTargets'];
+    approvals: ReturnType<typeof bindScheduleApprovals>;
     channelName?: Ports['channelName'];
     locale?: Ports['locale'];
     deliveryRevision: ScheduleDeliveryPort['revision'];
@@ -208,6 +217,16 @@ export type DesktopSchedules = Omit<ReturnType<typeof createScheduler>, 'save' |
     readFeed: ReturnType<typeof bindFeedWatch>['read'];
     primeFeed: ReturnType<typeof bindFeedWatch>['prime'];
   };
+
+function observeScheduledRuns(sink: ObservabilitySignalSink): NonNullable<RuntimePorts['observeRun']> {
+  return ({ run, handler }) => {
+    const { id, status, startedAt, finishedAt } = run;
+    if (status === 'skipped') return;
+    sink.record({ kind: 'job_run', at: finishedAt ?? startedAt, jobId: id, name: handler,
+      queue: 'schedule', state: status === 'limited' ? 'failed' : status, attempt: 1, maxAttempts: null,
+      enqueuedAt: run.slotAt, startedAt, endedAt: finishedAt, errorCode: status === 'limited' ? 'limited' : null });
+  };
+}
 
 export function createDesktopSchedules(ports: Ports): DesktopSchedules {
   const { db, tasks, trash } = ports;
@@ -218,8 +237,11 @@ export function createDesktopSchedules(ports: Ports): DesktopSchedules {
   const watch = bindScheduleWatch({ ...ports, read: ports.readWeb });
   const feedWatch = bindFeedWatch(db, ports.packages, ports.feedReader ?? ports.readWeb);
   const delivery = ports.createDelivery();
+  const approvals = bindScheduleApprovals({ db, now, changed,
+    find: (id): DesktopSchedule | undefined => scheduler.list().find((item) => item.id === id) as DesktopSchedule | undefined });
   const scheduler = createScheduler({ ports: {
-    store: createSqliteSchedulerStore({ db }), now, newId: randomUUID, run: bindJobs({ ...ports, watch, feedWatch }), changed,
+    store: createSqliteSchedulerStore({ db }), now, newId: randomUUID, run: bindJobs({ ...ports, watch, feedWatch, approvals }), changed,
+    ...(ports.jobSignals ? { observeRun: observeScheduledRuns(ports.jobSignals) } : {}),
     settle: ({ run, schedule, result }) => {
       const desktop = schedule as DesktopSchedule;
       const route = desktop.delivery;
@@ -231,7 +253,7 @@ export function createDesktopSchedules(ports: Ports): DesktopSchedules {
     after: ({ ms, fire }) => { const timer = setTimeout(fire, ms); timer.unref(); return () => clearTimeout(timer); },
     reportError: ({ error }) => { ports.report?.({ operation: 'schedule.settle', error }); },
   } });
-  bindScheduleTrash({ db, trash, changed, remove: scheduler.remove });
+  bindScheduleTrash({ db, trash, changed, remove: scheduler.remove, purge: approvals.purge });
   const validate = ({ input }: { input: DesktopScheduleInput }) => {
     nextOccurrence({ ...input, after: now() });
     validateScheduleJob({ input, tasks, watch, engines: ports.engines, skills: ports.skills, createDocument: ports.createDocument });
@@ -240,7 +262,7 @@ export function createDesktopSchedules(ports: Ports): DesktopSchedules {
       throw new Error('Choose a paired delivery channel.');
     }
   };
-  const save = bindScheduleSave(scheduler, validate);
+  const save = bindScheduleSave(scheduler, validate, approvals);
   const creation = bindScheduleCreation(scheduler, save);
   const proposals: ReturnType<typeof bindScheduleProposals> = bindScheduleProposals({ now, newId: randomUUID, changed, validate, save: creation.create,
     validateConfirmation: (proposal) => recipes.validate(proposal) });
@@ -253,6 +275,6 @@ export function createDesktopSchedules(ports: Ports): DesktopSchedules {
     return scheduler.pause({ id, paused });
   };
   const history = (input: Parameters<typeof scheduler.history>[0]) => scheduler.history(input).map((run) => ({ ...run, delivery: delivery.status(run) }));
-  return { ...scheduler, ...workspace, ...creation, moveToTrash: trash.move, report: ports.report, save, proposals, recipes, pause, history, deliveryTargets: ports.deliveryTargets, channelName: ports.channelName, locale: ports.locale,
+  return { ...scheduler, ...workspace, ...creation, moveToTrash: trash.move, report: ports.report, save, approvals, proposals, recipes, pause, history, deliveryTargets: ports.deliveryTargets, channelName: ports.channelName, locale: ports.locale,
     retryDelivery: delivery.retry, deliveryRevision: delivery.revision, deliveryPreview: delivery.preview, readFeed: feedWatch.read, primeFeed: feedWatch.prime };
 }

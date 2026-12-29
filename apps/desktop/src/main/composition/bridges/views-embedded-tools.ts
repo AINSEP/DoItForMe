@@ -22,7 +22,7 @@ type Ports = {
   scopeForRun: (runId: string) => DesktopRunScope | undefined;
 };
 
-type DocumentPorts = { editors: EmbeddedEditors; store: ViewStore; officeSession: OfficeSession<AbortSignal> } & Pick<EmbeddedSources, 'library' | 'files'>;
+type DocumentPorts = { observability?: import('@jini-ai/core/contracts/observability').ObservabilityPort; editors: EmbeddedEditors; store: ViewStore; officeSession: OfficeSession<AbortSignal> } & Pick<EmbeddedSources, 'library' | 'files'>;
 
 function requireSource(ports: DocumentPorts, caller: CommandCaller, reference: string) {
   return caller.actor === 'user'
@@ -32,7 +32,7 @@ function requireSource(ports: DocumentPorts, caller: CommandCaller, reference: s
 
 export function registerDocumentCommands(registry: DesktopRegistry, ports: DocumentPorts) {
   const saveExports: Parameters<typeof exportChatDocument>[0]['saveExports'] = (files, options) => saveOfficeExports(ports, files, options);
-  const readImage = bindPublicImage(createNodeGuardedHttpPorts({}));
+  const readImage = bindPublicImage({ ...createNodeGuardedHttpPorts({}), observability: ports.observability });
   const imageEditor = { ...ports, patchDocument, readImage };
   for (const item of documentCatalog<CommandCaller>({
     importFiles: (input, caller) => importOfficeFiles(ports, input, caller.actor, caller.chatScope, (reference) => requireSource(ports, caller, reference)),

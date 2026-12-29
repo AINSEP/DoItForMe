@@ -114,6 +114,22 @@ function laterSteps(client: SqliteClient) {
   ];
 }
 
+/** What a person allowed for each schedule. */
+function scheduleSteps(client: SqliteClient) {
+  return [
+    schemaStep(client, {
+      id: '0009_schedule_approvals',
+      checksum: '8b3e8d1d3d1b9c9f08b622060335f6560c28151a2f7d88cd992b6b6aa5b9bd76',
+      ddl: `CREATE TABLE IF NOT EXISTS scheduler_approvals (
+        id TEXT PRIMARY KEY, schedule_id TEXT NOT NULL, identity TEXT NOT NULL, tool_id TEXT NOT NULL, title TEXT NOT NULL,
+        rows TEXT NOT NULL, spends INTEGER NOT NULL, asked_at INTEGER NOT NULL, asked_input TEXT NOT NULL,
+        approved_input TEXT, approved_rows TEXT, max_calls INTEGER, UNIQUE (schedule_id, identity)
+      ) STRICT;
+      CREATE TABLE IF NOT EXISTS scheduler_approval_settings (schedule_id TEXT PRIMARY KEY, allow_content_changes INTEGER NOT NULL) STRICT;`,
+    }),
+  ];
+}
+
 function auditSteps(client: SqliteClient) {
   return [
     schemaStep(client, {
@@ -137,7 +153,7 @@ export function migrateAppStorage({ db, file }: { db: DatabaseSync; file: string
   const client = sqliteClient({ db, file });
   // Borrow the host connection. No caller can use these stores until the migration resolves.
   return migrate({ kernel: sqliteKernel({ source: client }), ledgerTable: 'difm_app_storage_migrations',
-    steps: [...earlySteps(client), ...laterSteps(client), ...auditSteps(client)] }, { appName: 'Do It For Me', atomicity: 'batch', historyCheck: 'ordered-prefix' });
+    steps: [...earlySteps(client), ...laterSteps(client), ...auditSteps(client), ...scheduleSteps(client)] }, { appName: 'Do It For Me', atomicity: 'batch', historyCheck: 'ordered-prefix' });
 }
 
 /** Startup owns the connection until the migrations succeed. */

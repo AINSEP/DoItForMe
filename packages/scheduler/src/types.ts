@@ -35,6 +35,7 @@ export type RuntimePorts = {
   after: (input: { ms: number; fire: () => void }) => () => void;
   run: (input: { job: Job; context: JobContext }) => Promise<JobResult>;
   settle?: (input: { run: Run; schedule: Schedule; result: JobResult | undefined }) => void;
+  observeRun?: (input: { run: Run; handler: string }) => void;
   changed: () => void;
   reportError: (input: { error: unknown }) => void;
 };

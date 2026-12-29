@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { compareDebt } from '@jini-ai/devops/host-checks';
 import { resolvedBase } from './lib/guard-ratchet.mjs';
 import { git } from './lib/guard-source.mjs';
 
@@ -25,20 +26,14 @@ function findingKey(cwd, { filename, code, message, labels }, cache) {
 }
 
 function newFindings(baseline, current, checkout) {
-  const remaining = new Map();
-  const oldSource = new Map();
-  const newSource = new Map();
-  for (const finding of baseline) {
-    const key = findingKey(checkout, finding, oldSource);
-    remaining.set(key, (remaining.get(key) ?? 0) + 1);
-  }
-  return current.filter((finding) => {
-    const key = findingKey(root, finding, newSource);
-    const count = remaining.get(key) ?? 0;
-    if (!count) return true;
-    remaining.set(key, count - 1);
-    return false;
-  });
+  const rows = (cwd, diagnostics) => {
+    const sources = new Map();
+    return diagnostics.map((finding) => ({
+      ...finding, rule: finding.code, file: finding.filename,
+      key: findingKey(cwd, finding, sources), related: [], value: 1,
+    }));
+  };
+  return compareDebt({ actual: rows(root, current), proposed: [], trusted: rows(checkout, baseline) }).regressions;
 }
 
 function main() {

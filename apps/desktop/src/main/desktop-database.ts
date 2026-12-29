@@ -3,6 +3,8 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { observeNativeSqlite, type NativeSqliteObservability } from '@jini-ai/core/contracts/storage';
 
+export type DatabaseDiagnostics = { queryObservability?: NativeSqliteObservability };
+
 const nativeHandles = new WeakMap<DatabaseSync, DatabaseSync>();
 
 /** Node's online backup accepts only the connection itself, never an observed wrapper of it. */
@@ -21,7 +23,7 @@ function timedQueries(db: DatabaseSync, observability?: NativeSqliteObservabilit
 }
 
 export function openDesktopDatabase({ userData, name }: { userData: string; name: 'app.db' | 'chats.db' },
-  { Database = DatabaseSync, diagnostics }: { Database?: typeof DatabaseSync; diagnostics?: { queryObservability?: NativeSqliteObservability } } = {}) {
+  { Database = DatabaseSync, diagnostics }: { Database?: typeof DatabaseSync; diagnostics?: DatabaseDiagnostics } = {}) {
   mkdirSync(userData, { recursive: true, mode: 0o700 });
   const file = path.join(userData, name);
   const db = new Database(file);

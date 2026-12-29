@@ -87,7 +87,9 @@
   .difm-confirm-row { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .difm-confirm-row > dd { grid-column: 1; }
 }
-.difm-dialog :is(.jini-dialog-close, .jini-confirm-dialog-actions > button) {
+/* A kit confirm dialog opened on its own has no .difm-dialog around it. Drop .jini-confirm-dialog from these
+   rules once Jini ships box styles for .jini-btn. */
+:is(.difm-dialog, .jini-confirm-dialog) :is(.jini-dialog-close, .jini-confirm-dialog-actions > button) {
   min-block-size: var(--control-size);
   padding: var(--space-1) var(--space-3);
   border: 1px solid var(--border-strong);
@@ -97,16 +99,16 @@
   font-weight: var(--weight-medium);
   cursor: pointer;
 }
-.difm-dialog :is(.jini-dialog-close, .jini-confirm-dialog-actions > button):hover:not(:disabled) { background: var(--surface-2); }
-.difm-dialog .jini-confirm-dialog-actions > button:last-child {
+:is(.difm-dialog, .jini-confirm-dialog) :is(.jini-dialog-close, .jini-confirm-dialog-actions > button):hover:not(:disabled) { background: var(--surface-2); }
+:is(.difm-dialog, .jini-confirm-dialog) .jini-confirm-dialog-actions > button:last-child {
   background: var(--accent);
   border-color: transparent;
   color: var(--accent-ink);
 }
-.difm-dialog .jini-confirm-dialog-actions > button:last-child:hover:not(:disabled) { background: var(--accent-hover); }
-.difm-dialog .jini-confirm-dialog-actions > button.jini-btn-danger { background: var(--danger-fill); color: var(--danger-fill-ink); }
-.difm-dialog .jini-confirm-dialog-actions > button.jini-btn-danger:hover:not(:disabled) { background: var(--danger-fill-hover); }
-.difm-dialog :is(.jini-dialog-close, .jini-confirm-dialog-actions > button):disabled { opacity: .5; cursor: default; }
+:is(.difm-dialog, .jini-confirm-dialog) .jini-confirm-dialog-actions > button:last-child:hover:not(:disabled) { background: var(--accent-hover); }
+:is(.difm-dialog, .jini-confirm-dialog) .jini-confirm-dialog-actions > button.jini-btn-danger { background: var(--danger-fill); color: var(--danger-fill-ink); }
+:is(.difm-dialog, .jini-confirm-dialog) .jini-confirm-dialog-actions > button.jini-btn-danger:hover:not(:disabled) { background: var(--danger-fill-hover); }
+:is(.difm-dialog, .jini-confirm-dialog) :is(.jini-dialog-close, .jini-confirm-dialog-actions > button):disabled { opacity: .5; cursor: default; }
 .difm-dialog-body [role='alert'] { color: var(--difm-danger); }
 .difm-dialog-body :where(label) { color: var(--fg-2); font-weight: var(--weight-medium); }
 .difm-dialog-body :where(input:not([type='checkbox'], [type='radio'], [type='file']), select, textarea) { min-inline-size: 0; max-inline-size: 100%; }

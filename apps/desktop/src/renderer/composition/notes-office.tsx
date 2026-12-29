@@ -2,7 +2,7 @@ import { lazy, useMemo, type ComponentProps, type ReactNode } from 'react';
 import { Backlinks as Links, NoteEditor as Editor, TaskArtifactDraft as Draft, type NotesUi } from '@jini-ai/office/notes/react';
 import { useI18n, useT } from '@jini-ai/ui';
 import { noteDraft, type NoteLink, type NotesMutation, type NotesOperations, type OfficeCatalogPort, type OfficeCommand, type OfficeDocumentsSlot, type OfficeReply, type OfficeKind } from '@difm/contracts';
-import { NoteTextEditor, loadNotesPage, loadOfficePage, loadOfficeFile, type OfficeUi } from '@difm/notes-office/react';
+import { loadNoteTextEditor, loadNotesPage, loadOfficePage, loadOfficeFile, type OfficeUi } from '@difm/notes-office/react';
 import type { LibraryBridge } from '../../contracts/library.ts';
 import type { ViewsBridge } from '../../contracts/views.ts';
 import { pageEntity, pageTab } from '../shared/page-context-marks.ts';
@@ -40,6 +40,8 @@ function mutateNote(input: NotesMutation) {
 async function runOffice<T extends OfficeCommand>(command: T): Promise<OfficeReply<T>> {
   return await invoke('view.office', { type: 'office', command }) as OfficeReply<T>;
 }
+
+const NoteTextEditor = lazy(loadNoteTextEditor);
 
 const notesUi = {
   useT, useI18n, useNotesRead, useImageSource, useRecordId, notesError, copySource, linkHref,

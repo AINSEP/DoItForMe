@@ -26,3 +26,4 @@ export { bindEventLinkSettings } from './event-links/settings.ts';
 export { registerTasksTrash } from './workspace-trash.ts';
 
 export { bindScheduleRunCursor } from './schedule/run-cursor.ts';
+export { bindScheduleApprovals } from './schedule/approvals.ts';

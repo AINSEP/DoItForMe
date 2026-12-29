@@ -7,8 +7,10 @@ import { createObservabilityServer, createStartupStepRecorder } from '@jini-ai/o
 import { openDefaultLocalTrace } from '@jini-ai/provider-plugins/observability-sqlite-trace/default';
 import { createSqliteStorageProbe, openSqliteTraceDatabase, openSqliteTraceReadConnection } from '@jini-ai/provider-plugins/observability-sqlite-trace/load';
 
+const traceRetention = { maxAgeMs: 60 * 24 * 60 * 60 * 1_000, maxBytes: 250 * 1024 * 1024 };
+
 const openStore: ObservabilityStoreOpener = (input, options) => openDefaultLocalTrace(input, {
-  ...options, open: openSqliteTraceDatabase, openReader: openSqliteTraceReadConnection,
+  ...options, retention: traceRetention, open: openSqliteTraceDatabase, openReader: openSqliteTraceReadConnection,
 });
 
 export function startObservability({ userData, version, role, exactSecrets }: {
@@ -16,7 +18,7 @@ export function startObservability({ userData, version, role, exactSecrets }: {
 }) {
   let probe: StorageProbe | undefined;
   const server = createObservabilityServer({ appName: 'Do It For Me', dataDir: userData, openStore }, {
-    role, store: { appVersion: version, capture: 'metadata', exactSecrets,
+    role, store: { appVersion: version, capture: 'metadata', recordAiCost: true, exactSecrets,
       onFailure: () => console.warn('[difm] Could not write local observability data.') },
     warnings: { storage: { read: () => probe?.read() ?? [] } },
   });

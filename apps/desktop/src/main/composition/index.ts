@@ -36,6 +36,7 @@ import { createDiagnostics } from './diagnostics/index.ts';
 import { startSelfLearning } from '../learning/engine.ts';
 import { bindObservabilityTools } from './diagnostics/observability-tools.ts';
 import { bindDiagnosticsCommands } from './diagnostics/commands.ts';
+import { withAppearance } from '../appearance/commands.ts';
 import type { WebContents } from 'electron';
 
 export type { ServicePorts } from './ports.ts';
@@ -56,7 +57,7 @@ const startupMilestone = (phase: string, record: ServicePorts['startupPhase']) =
 /** Composition root shared by Electron and the loopback web host. */
 export async function startServices(input: ServicePorts): Promise<CompositionServices> {
   const diagnostics = input.diagnostics ?? await createDiagnostics({ userData: input.userData, version: input.appVersion });
-  const ports = { ...input, diagnostics, ipcMain: dispatchIpc({ ipcMain: input.ipcMain, dispatch: diagnostics.dispatch }) };
+  const ports = { ...input, diagnostics, fetch: diagnostics.observeFetch(input.fetch), ipcMain: dispatchIpc({ ipcMain: input.ipcMain, dispatch: diagnostics.dispatch }) };
   const { userData, publishChange, word, ipcMain, logger, startupPhase } = ports;
   const approval = slices.chat.bindChatApproval(ports);
   const integrations = await createDesktopIntegrations({ ...ports, approve: approval.request, approveActive: approval.approveActive }).then(startupMilestone('integrationsReady', startupPhase));
@@ -64,7 +65,7 @@ export async function startServices(input: ServicePorts): Promise<CompositionSer
   const selection = createAgentSelectionStore({ userData, values });
   const library = await slices.libraryMedia.startDesktopLibrary({ db, file, userData, changed: libraryDocumentChanged({ publishChange }),
     report: diagnostics.record, readWord, readExcerpt: bindHostFileReader(word, diagnostics.record), vision: bindScanVision({ current: selection.read, chat: () => ready, userData, report: diagnostics.record }) }).then(startupMilestone('libraryReady', startupPhase));
-  const { commands, registry } = bindCommands(integrations, diagnostics, ports);
+  const { commands, registry } = await withAppearance(bindCommands(integrations, diagnostics, ports), { userData, values, changed: () => publishChange({ channel: APP_DATA_CHANNELS.changed }) });
   const navigate = (href: string) => commands.navigate({ page: href.slice(2) });
   const workspace = await prepareWorkspace({ ports, integrations, library, commands, registry, values, selection }).then(startupMilestone('workspaceReady', startupPhase));
   const { pluginTools, views, readyRuntime, inventory, chats, conversations, runs, historyReady, pdf, memory, learning: selfLearning, notes,
@@ -73,13 +74,13 @@ export async function startServices(input: ServicePorts): Promise<CompositionSer
     library, history: historyReady, selection, chat: () => ready, assertSender, registry, navigate });
   const { incoming, phone, audio, messaging } = communication;
   const pluginsUpdated = () => { pluginsChanged(); views.refreshPageAccess(); publishChange({ channel: viewChannels.changed }); };
-  const { apiKeys, credentialRequests, pluginSetup } = bindWorkspaceCredentials({ ...integrations, registry, messaging, pluginsChanged: pluginsUpdated, report: diagnostics.record,
+  const { apiKeys, credentialRequests, pluginSetup } = bindWorkspaceCredentials({ ...integrations, registry, messaging, pluginsChanged: pluginsUpdated, report: diagnostics.record, observability: diagnostics.queryObservability,
     health: [{ id: 'computer-use', check: (plugin) => plugin.contributions?.computerUse ? computer.setupIssue() : undefined }] });
   const notifications = slices.messagingNotify.wireDesktopNotifications({ ...ports, db, messaging, assertSender, registry, t: integrations.t, tasks });
   const schedules = slices.schedules.startSchedules({ db, chats, historyReady, tasks, skills, createDocument: views.editors.createDocument, protectedChats: runs.protectedChats,
     trash, packages, recipeToolAvailable: bindRecipeToolAvailability(mcp), call: mcp.callPlugin, notifications, feedReader: ports.feedReader, deliveryTargets: messaging.deliveryTargets, channelName: messaging.channelName, locale: integrations.locale, background: ports.background?.(values), engines: inventory.available, runEngine: bindScheduledEngine({ chat: () => ready, report: diagnostics.record }),
-    report: diagnostics.record, changed: () => publishChange({ channel: scheduleChangedChannel }) }, { registry, t: integrations.t, schedulePower: ports.schedulePower });
-  slices.libraryMedia.registerTranscriptionCommands({ registry, ...library, ...pluginTools, fixture: ports.transcriptionFixture, locale: integrations.locale });
+    report: diagnostics.record, observability: diagnostics.queryObservability, jobSignals: diagnostics.localObservability?.recorder, changed: () => publishChange({ channel: scheduleChangedChannel }) }, { registry, t: integrations.t, schedulePower: ports.schedulePower });
+  slices.libraryMedia.registerTranscriptionCommands({ registry, ...library, ...pluginTools, fetch: ports.fetch, fixture: ports.transcriptionFixture, locale: integrations.locale });
   const { binding: calendar, routing: calendarRouting } = await slices.calendar.bindCalendar({ ports, assertSender, commands, integrations, schedules });
   const { references, recording } = await slices.meeting.wireRecording({ ...ports, registry, commands, assertSender, library, notes, chats, trash });
   const { ready, startChat } = stageChat({ ports, integrations, workspace, communication, library, credentialRequests, schedules, diagnostics, calendarRouting });

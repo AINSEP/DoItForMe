@@ -71,3 +71,21 @@ system browser and a task-local virtual display. The instrumented chat-stop
 fixture included the stopped turn in the next engine prompt. It passed in tool
 coverage and reproduced under instrumentation on both the branch and the
 original main commit. The coverage command exited 1 for that assertion.
+
+## App-side follow-up
+
+The combined branch's production web entry dropped from 4,782,868 to
+3,811,386 bytes minified (20.3%). The served gzip variant dropped from
+1,409,361 to 1,121,776 bytes (20.4%).
+
+The Vite manifest places chart rendering, CSV parsing and the note editor
+behind dynamic imports. The slide export entry loads only for exports.
+Slide previews keep their shared rendering dependencies. The full document
+editor already loaded on demand. Jini's shared translations and the code
+used by previews continue to load where their callers need them.
+
+The production browser regression opens a saved chart and a formatted
+note directly and again after reload. It checks the rendered plot, the
+saved formatting and the persisted Spanish locale. The chart data tests
+exercise pasted CSV, blank cells and invalid values. The chart rendering
+tests exercise pie and donut labels and tooltips.

@@ -2,14 +2,15 @@ import { taskReadiness } from '../../core/readiness.ts';
 import { taskDependencyCopy } from '../../core/tasks-i18n.ts';
 import type { ScheduleSkills } from './ports.ts';
 import type { JobContext, JobResult } from '@difm/scheduler';
-import { defaultBrowserAccess, redactSecrets, type BrowserAccess } from '@difm/contracts';
+import { defaultBrowserAccess, redactSecrets, type ApprovalSubject, type BrowserAccess } from '@difm/contracts';
 import type { z } from 'zod';
 import type { scheduledPromptInput } from '@difm/contracts';
 import type { TaskService } from '../tasks/service.ts';
 import type { bindScheduleWatch } from './watch.ts';
 
 type Input = z.output<typeof scheduledPromptInput>;
-export type ScheduledEngine = (input: { engine: string; model?: string; prompt: string; context: JobContext; browserAccess: BrowserAccess }) => Promise<string>;
+export type ScheduledEngine = (input: { engine: string; model?: string; prompt: string; context: JobContext; browserAccess: BrowserAccess;
+  approve?: (subject: ApprovalSubject) => boolean }) => Promise<string>;
 
 export function templateFor({ tasks, templateId, artifactKind }: { tasks: TaskService } & Pick<Input, 'templateId' | 'artifactKind'>) {
   if (!templateId) return;
@@ -70,7 +71,8 @@ export function scheduledSkill(skills: ScheduleSkills | undefined, name: string)
 }
 
 type PromptPorts = { tasks: TaskService; watch: ReturnType<typeof bindScheduleWatch>; runEngine: ScheduledEngine;
-  skills?: ScheduleSkills; createDocument?: (title: string, markdown: string) => { id: string } };
+  skills?: ScheduleSkills; createDocument?: (title: string, markdown: string) => { id: string };
+  approvals?: { forRun(context: JobContext): (subject: ApprovalSubject) => boolean } };
 
 function preparePrompt({ input, template, records, skills, tasks }: {
   input: Input; template: ReturnType<typeof templateFor>; records: string[]; skills?: ScheduleSkills; tasks: TaskService;
@@ -102,6 +104,11 @@ function draftSummary(documentTitle: string | undefined, template: ReturnType<ty
   return template ? 'Draft saved for review in Tasks → Needs you.' : 'Prompt output saved in the run log.';
 }
 
+/** What this run may do on its own: its browser access and the requests a person allowed. */
+function runPermissions({ approvals }: PromptPorts, { browserAccess = defaultBrowserAccess }: Input, context: JobContext) {
+  return { browserAccess, approve: approvals?.forRun(context) };
+}
+
 export function bindScheduledPrompt(ports: PromptPorts) {
   return async ({ input, context }: { input: Input; context: JobContext }): Promise<JobResult> => {
     const { engine, model, templateId, artifactKind, documentTitle } = input;
@@ -112,7 +119,7 @@ export function bindScheduledPrompt(ports: PromptPorts) {
     context.check();
     recheckTemplate(ports.tasks, template);
     const { prompt, selected } = preparePrompt({ input, template, records: source?.items ?? [], skills: ports.skills, tasks: ports.tasks });
-    const result = await ports.runEngine({ engine, model, prompt, context, browserAccess: input.browserAccess ?? defaultBrowserAccess });
+    const result = await ports.runEngine({ engine, model, prompt, context, ...runPermissions(ports, input, context) });
     context.check();
     const text = draftText({ result, source });
     if (!text) throw new Error('The engine returned no draft.');
