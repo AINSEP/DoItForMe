@@ -130,8 +130,8 @@ function CatalogList({ bridge, ui }: { bridge: ViewsBridge; ui: CustomPageUi }) 
 function CatalogAction({ entry, bridge, ui }: { entry: CatalogMatch; bridge: ViewsBridge; ui: CustomPageUi }) {
   const { t, PluginPageAccess } = ui;
   if (!entry.compatible) return <span>{t('Requires a newer host')}</span>;
-  if (entry.kind === 'template') return <a className="difm-button" href={`#/custom?template=${encodeURIComponent(entry.qualifiedId)}`}>{t('Preview template')}</a>;
-  if (entry.enabled && entry.trust === 'stub') return <a className="difm-button" href={`#/plugin/${entry.pluginId}/${entry.routeKey}`}>{t('Open stub')}</a>;
+  if (entry.kind === 'template') return <a className="difm-button" href={`/custom?template=${encodeURIComponent(entry.qualifiedId)}`}>{t('Preview template')}</a>;
+  if (entry.enabled && entry.trust === 'stub') return <a className="difm-button" href={`/plugin/${entry.pluginId}/${entry.routeKey}`}>{t('Open stub')}</a>;
   return <PluginPageAccess page={entry} bridge={bridge} />;
 }
 
@@ -178,7 +178,7 @@ function TemplateReviewPanel({ bridge, contribution, ui }: { bridge: ViewsBridge
     finally { setBusy(false); }
   };
   return <section className="difm-template-catalog" aria-label={t('Template review')}>
-    <a href="#/custom?catalog=1">{t('Back to template catalog')}</a>
+    <a href="/custom?catalog=1">{t('Back to template catalog')}</a>
     {error && <p role="alert">{t(error)}</p>}
     {error && !review && <button type="button" className="difm-button" onClick={retry}>{t('Retry')}</button>}
     {!review && !error && <p role="status">{t('Loading template…')}</p>}
@@ -202,8 +202,8 @@ export function CustomPage({ bridge, pages, error, retry, ui }: { bridge: ViewsB
     {dialog === 'new' && <NewPage ui={ui} close={() => setDialog(undefined)} />}
     {dialog === 'import' && <ImportPage bridge={bridge} close={() => setDialog(undefined)} />}
     <nav className="difm-view-controls" aria-label={t('Custom pages')}>
-      <a href="#/custom" className="difm-button" aria-current={!catalog && !contribution ? 'page' : undefined}>{t('Saved pages')}</a>
-      <a href="#/custom?catalog=1" className="difm-button" aria-current={catalog || contribution ? 'page' : undefined}>{t('Template catalog')}</a>
+      <a href="/custom" className="difm-button" aria-current={!catalog && !contribution ? 'page' : undefined}>{t('Saved pages')}</a>
+      <a href="/custom?catalog=1" className="difm-button" aria-current={catalog || contribution ? 'page' : undefined}>{t('Template catalog')}</a>
     </nav>
     <CustomContent ui={ui} bridge={bridge} pages={pages} error={error} retry={retry} catalog={catalog} contribution={contribution} />
   </section>;

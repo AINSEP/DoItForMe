@@ -1,3 +1,4 @@
+import { installRouteLinks } from '@difm/contracts/route-location';
 import { useT } from '@jini-ai/ui';
 import { StrictMode, useSyncExternalStore } from 'react';
 import { I18nProvider } from '@jini-ai/ui';
@@ -38,6 +39,8 @@ function BrowserReconnect({ status }: { status: NonNullable<typeof browserReload
   </aside>;
 }
 
+// Before React mounts, so the first render already reads the final address.
+installRouteLinks();
 Object.assign(window, { difmHarness });
 applyFirstPaintAppearance();
 installTooltips();

@@ -34,7 +34,7 @@ export function taskHash({ id, typeId, status, inbox, layout, typePage, panel, o
   const values = { view: inbox ? needsYouView : undefined, task: id, type: scopedType ? undefined : typeId, status,
     layout: board, panel: visiblePanel, sticky: visiblePanel === 'stickies' ? stickyId : undefined, offset: offsetParam(offset, board) };
   const query = new QueryParams(Object.entries(values).filter((entry): entry is [string, string] => Boolean(entry[1]))).toString();
-  return '#/' + route + (query ? '?' + query : '');
+  return '/' + route + (query ? '?' + query : '');
 }
 
 function taskLocationFromQuery(params: QueryParams, inbox: boolean, typePage: boolean) {
@@ -47,7 +47,7 @@ function taskLocationFromQuery(params: QueryParams, inbox: boolean, typePage: bo
 }
 
 export function readTaskLocation(hash: string): TaskLocation | undefined {
-  const [path = '', query] = hash.replace(/^#\/?/u, '').split('?', 2);
+  const [path = '', query] = hash.replace(/^#?\/?/u, '').split('?', 2);
   const [route = '', record] = path.split('/', 2);
   const params = new QueryParams(query);
   // `work-inbox` is the old Inbox page's route: links saved before it became the Needs you tab still open there.

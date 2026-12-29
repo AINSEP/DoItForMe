@@ -1,3 +1,4 @@
+import { openRoute, readRoute, subscribeRoute } from '@difm/contracts/route-location';
 import type { ExtensionUi } from './ui.ts';
 import { useEffect, useId } from 'react';
 import { integrationContentTabs } from '@difm/contracts';
@@ -9,18 +10,17 @@ export function movedIntegrationHash(hash: string) {
   const [path, query] = hash.split('?');
   const tab = new URLSearchParams(query).get('tab');
   // Always allow only listed per-tool grants; its old links open External MCP.
-  return path === '#/integrations' && (tab === 'external-mcp' || tab === 'always-allow') ? '#/connectors?tab=external-mcp' : undefined;
+  return path === '/integrations' && (tab === 'external-mcp' || tab === 'always-allow') ? '/connectors?tab=external-mcp' : undefined;
 }
 
 function useMovedTabRedirect() {
   useEffect(() => {
     const redirect = () => {
-      const moved = movedIntegrationHash(location.hash);
-      if (moved) location.replace(moved);
+      const moved = movedIntegrationHash(readRoute());
+      if (moved) openRoute(moved, { replace: true });
     };
     redirect();
-    window.addEventListener('hashchange', redirect);
-    return () => window.removeEventListener('hashchange', redirect);
+    return subscribeRoute(redirect);
   }, []);
 }
 

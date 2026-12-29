@@ -1,3 +1,4 @@
+import { openRoute } from '@difm/contracts/route-location';
 import { operationError } from '@difm/contracts';
 import type { EventLinksUiBridge } from '../../core/event-links/settings.ts';
 import { EventLinksPanel } from './EventLinksPanel.tsx';
@@ -245,12 +246,12 @@ function ScheduleSidebar({ ui, bridge, workspace, act }: {
   const t = useT();
   const { tab, filter, setFilter, revision, context, busy, run } = workspace;
   const open = (cursor: number) => run<{ path: string }>({
-    request: { action: 'open-run', cursor }, done: ({ path }) => { location.hash = path; },
+    request: { action: 'open-run', cursor }, done: ({ path }) => { openRoute(path); },
   });
   return <aside className="difm-schedule-sidebar" aria-label={t('Schedule details')}>
     <nav className="difm-tab-bar" aria-label={t('Schedule details')}>
-      <a href="#/schedules?tab=history" aria-current={tab === 'history' ? 'page' : undefined}>{t('Run history')}</a>
-      <a href="#/schedules?tab=settings" aria-current={tab === 'settings' ? 'page' : undefined}>{t('Settings')}</a>
+      <a href="/schedules?tab=history" aria-current={tab === 'history' ? 'page' : undefined}>{t('Run history')}</a>
+      <a href="/schedules?tab=settings" aria-current={tab === 'settings' ? 'page' : undefined}>{t('Settings')}</a>
     </nav>
     {tab === 'history' ? <ScheduleHistoryPanel ui={ui} key={filter?.id ?? 'all'} bridge={bridge} filter={filter} revision={revision}
       showAll={() => setFilter(undefined)} open={open} /> :

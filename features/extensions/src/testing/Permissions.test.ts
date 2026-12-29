@@ -19,7 +19,7 @@ function makeUi(list: () => Promise<unknown>) {
 }
 
 async function mount(test: TestContext, { values, list = async () => connections }: { values: string[]; list?: () => Promise<unknown> }) {
-  const dom = new JSDOM('<main></main>', { url: 'http://localhost/#/settings' });
+  const dom = new JSDOM('<main></main>', { url: 'http://localhost/settings' });
   const { window } = dom;
   const { document } = window;
   const globals = { React, window, document, HTMLElement: window.HTMLElement, Element: window.Element,

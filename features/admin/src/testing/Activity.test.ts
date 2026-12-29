@@ -18,7 +18,7 @@ const row = { cursor: 1, at: '2026-01-01T00:00:00Z', runId: 'run', principal: 'd
   source: 'command', risk: 'read', approval: 'not-required', outcome: 'completed', durationMs: 1, digest: 'abc' };
 
 it('offers the loaded tools and people by readable name and sends the exact stored value', async (test) => {
-  const dom = new JSDOM('<main></main>', { url: 'http://localhost/#/activity' });
+  const dom = new JSDOM('<main></main>', { url: 'http://localhost/activity' });
   const { window } = dom;
   const { document } = window;
   const globals = { React, window, document, HTMLElement: window.HTMLElement, Element: window.Element, IS_REACT_ACT_ENVIRONMENT: true };

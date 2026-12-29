@@ -8,7 +8,7 @@
       "route": "folders",
       "surface": "main",
       "turns": [{"say":"Take me to my Dashboard."}],
-      "checks": [{"type":"url","matches":"/#[/]dashboard(?:[?&]|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]dashboard(?:[?&]|$)/"}]
     },
     {
       "id": "nav-matrix-page-dashboard-dock",
@@ -16,15 +16,15 @@
       "route": "folders",
       "surface": "dock",
       "turns": [{"say":"Take me to my Dashboard."}],
-      "checks": [{"type":"url","matches":"/#[/]dashboard(?:[?&]|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]dashboard(?:[?&]|$)/"}]
     },
     {
       "id": "nav-matrix-page-chat-main",
       "title": "Take me to the main Chat page.",
       "route": "dashboard",
       "surface": "main",
-      "turns": [{"say":"First open the Folders workspace.","checks":[{"type":"url","matches":"/#[/]folders(?:[?&]|$)/"}]},{"say":"Now take me back to the main Chat page."}],
-      "checks": [{"type":"url","matches":"/#[/]chat(?:[?&]|$)/"},{"type":"navigation","sequence":["~#/chat","#/folders","~#/chat"]}]
+      "turns": [{"say":"First open the Folders workspace.","checks":[{"type":"url","matches":"/[/]folders(?:[?&]|$)/"}]},{"say":"Now take me back to the main Chat page."}],
+      "checks": [{"type":"url","matches":"/[/]chat(?:[?&]|$)/"},{"type":"navigation","sequence":["~/chat","/folders","~/chat"]}]
     },
     {
       "id": "nav-matrix-page-chat-dock",
@@ -32,7 +32,7 @@
       "route": "dashboard",
       "surface": "dock",
       "turns": [{"say":"Take me to the main Chat page."}],
-      "checks": [{"type":"url","matches":"/#[/]chat(?:[?&]|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]chat(?:[?&]|$)/"}]
     },
     {
       "id": "nav-matrix-page-needs-you-main",
@@ -40,7 +40,7 @@
       "route": "dashboard",
       "surface": "main",
       "turns": [{"say":"Show me the tasks that need me."}],
-      "checks": [{"type":"url","matches":"/#[/]tasks[?](?:[^#]*&)?view=needs-you(?:&|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]tasks[?](?:[^#]*&)?view=needs-you(?:&|$)/"}]
     },
     {
       "id": "nav-matrix-page-needs-you-dock",
@@ -48,7 +48,7 @@
       "route": "dashboard",
       "surface": "dock",
       "turns": [{"say":"Show me the tasks that need me."}],
-      "checks": [{"type":"url","matches":"/#[/]tasks[?](?:[^#]*&)?view=needs-you(?:&|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]tasks[?](?:[^#]*&)?view=needs-you(?:&|$)/"}]
     },
     {
       "id": "nav-matrix-page-memory-main",
@@ -56,7 +56,7 @@
       "route": "dashboard",
       "surface": "main",
       "turns": [{"say":"Take me to saved memories."}],
-      "checks": [{"type":"url","matches":"/#[/]memory(?:[?&]|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]memory(?:[?&]|$)/"}]
     },
     {
       "id": "nav-matrix-page-memory-dock",
@@ -64,7 +64,7 @@
       "route": "dashboard",
       "surface": "dock",
       "turns": [{"say":"Take me to saved memories."}],
-      "checks": [{"type":"url","matches":"/#[/]memory(?:[?&]|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]memory(?:[?&]|$)/"}]
     },
     {
       "id": "nav-matrix-page-action-items-main",
@@ -72,7 +72,7 @@
       "route": "dashboard",
       "surface": "main",
       "turns": [{"say":"Take me to the Action Items review queue."}],
-      "checks": [{"type":"url","matches":"/#[/]action-items(?:[?&]|$)/"}],
+      "checks": [{"type":"url","matches":"/[/]action-items(?:[?&]|$)/"}],
       "fixture": [{"call":"plugins.toggle","input":{"id":"action-items","enabled":true}}]
     },
     {
@@ -81,7 +81,7 @@
       "route": "dashboard",
       "surface": "dock",
       "turns": [{"say":"Take me to the Action Items review queue."}],
-      "checks": [{"type":"url","matches":"/#[/]action-items(?:[?&]|$)/"}],
+      "checks": [{"type":"url","matches":"/[/]action-items(?:[?&]|$)/"}],
       "fixture": [{"call":"plugins.toggle","input":{"id":"action-items","enabled":true}}]
     },
     {
@@ -90,7 +90,7 @@
       "route": "dashboard",
       "surface": "main",
       "turns": [{"say":"Take me to the PDF workspace."}],
-      "checks": [{"type":"url","matches":"/#[/]pdfs(?:[?&]|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]pdfs(?:[?&]|$)/"}]
     },
     {
       "id": "nav-matrix-page-pdfs-dock",
@@ -98,7 +98,7 @@
       "route": "dashboard",
       "surface": "dock",
       "turns": [{"say":"Take me to the PDF workspace."}],
-      "checks": [{"type":"url","matches":"/#[/]pdfs(?:[?&]|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]pdfs(?:[?&]|$)/"}]
     },
     {
       "id": "nav-matrix-page-office-docs-main",
@@ -106,7 +106,7 @@
       "route": "dashboard",
       "surface": "main",
       "turns": [{"say":"Take me to my Docs."}],
-      "checks": [{"type":"url","matches":"/#[/]office-docs(?:[?&]|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]office-docs(?:[?&]|$)/"}]
     },
     {
       "id": "nav-matrix-page-office-docs-dock",
@@ -114,7 +114,7 @@
       "route": "dashboard",
       "surface": "dock",
       "turns": [{"say":"Take me to my Docs."}],
-      "checks": [{"type":"url","matches":"/#[/]office-docs(?:[?&]|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]office-docs(?:[?&]|$)/"}]
     },
     {
       "id": "nav-matrix-page-office-sheets-main",
@@ -122,7 +122,7 @@
       "route": "dashboard",
       "surface": "main",
       "turns": [{"say":"Take me to my Sheets."}],
-      "checks": [{"type":"url","matches":"/#[/]office-sheets(?:[?&]|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]office-sheets(?:[?&]|$)/"}]
     },
     {
       "id": "nav-matrix-page-office-sheets-dock",
@@ -130,7 +130,7 @@
       "route": "dashboard",
       "surface": "dock",
       "turns": [{"say":"Take me to my Sheets."}],
-      "checks": [{"type":"url","matches":"/#[/]office-sheets(?:[?&]|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]office-sheets(?:[?&]|$)/"}]
     },
     {
       "id": "nav-matrix-page-calendar-main",
@@ -138,7 +138,7 @@
       "route": "dashboard",
       "surface": "main",
       "turns": [{"say":"Take me to my Calendar."}],
-      "checks": [{"type":"url","matches":"/#[/]calendar(?:[?&]|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]calendar(?:[?&]|$)/"}]
     },
     {
       "id": "nav-matrix-page-calendar-dock",
@@ -146,7 +146,7 @@
       "route": "dashboard",
       "surface": "dock",
       "turns": [{"say":"Take me to my Calendar."}],
-      "checks": [{"type":"url","matches":"/#[/]calendar(?:[?&]|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]calendar(?:[?&]|$)/"}]
     },
     {
       "id": "nav-matrix-page-schedules-main",
@@ -154,7 +154,7 @@
       "route": "dashboard",
       "surface": "main",
       "turns": [{"say":"Take me to Schedules."}],
-      "checks": [{"type":"url","matches":"/#[/]schedules(?:[?&]|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]schedules(?:[?&]|$)/"}]
     },
     {
       "id": "nav-matrix-page-schedules-dock",
@@ -162,7 +162,7 @@
       "route": "dashboard",
       "surface": "dock",
       "turns": [{"say":"Take me to Schedules."}],
-      "checks": [{"type":"url","matches":"/#[/]schedules(?:[?&]|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]schedules(?:[?&]|$)/"}]
     },
     {
       "id": "nav-matrix-page-tasks-main",
@@ -170,7 +170,7 @@
       "route": "dashboard",
       "surface": "main",
       "turns": [{"say":"Take me to All Tasks."}],
-      "checks": [{"type":"url","matches":"/#[/]tasks(?:[?&]|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]tasks(?:[?&]|$)/"}]
     },
     {
       "id": "nav-matrix-page-tasks-dock",
@@ -178,7 +178,7 @@
       "route": "dashboard",
       "surface": "dock",
       "turns": [{"say":"Take me to All Tasks."}],
-      "checks": [{"type":"url","matches":"/#[/]tasks(?:[?&]|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]tasks(?:[?&]|$)/"}]
     },
     {
       "id": "nav-matrix-page-folders-main",
@@ -186,7 +186,7 @@
       "route": "dashboard",
       "surface": "main",
       "turns": [{"say":"Take me to the Folders workspace."}],
-      "checks": [{"type":"url","matches":"/#[/]folders(?:[?&]|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]folders(?:[?&]|$)/"}]
     },
     {
       "id": "nav-matrix-page-folders-dock",
@@ -194,7 +194,7 @@
       "route": "dashboard",
       "surface": "dock",
       "turns": [{"say":"Take me to the Folders workspace."}],
-      "checks": [{"type":"url","matches":"/#[/]folders(?:[?&]|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]folders(?:[?&]|$)/"}]
     },
     {
       "id": "nav-matrix-page-library-media-main",
@@ -202,7 +202,7 @@
       "route": "dashboard",
       "surface": "main",
       "turns": [{"say":"Take me to my Media library."}],
-      "checks": [{"type":"url","matches":"/#[/]library-media(?:[?&]|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]library-media(?:[?&]|$)/"}]
     },
     {
       "id": "nav-matrix-page-library-media-dock",
@@ -210,7 +210,7 @@
       "route": "dashboard",
       "surface": "dock",
       "turns": [{"say":"Take me to my Media library."}],
-      "checks": [{"type":"url","matches":"/#[/]library-media(?:[?&]|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]library-media(?:[?&]|$)/"}]
     },
     {
       "id": "nav-matrix-page-library-main",
@@ -218,7 +218,7 @@
       "route": "dashboard",
       "surface": "main",
       "turns": [{"say":"Take me to the Library."}],
-      "checks": [{"type":"url","matches":"/#[/]library(?:[?&]|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]library(?:[?&]|$)/"}]
     },
     {
       "id": "nav-matrix-page-library-dock",
@@ -226,7 +226,7 @@
       "route": "dashboard",
       "surface": "dock",
       "turns": [{"say":"Take me to the Library."}],
-      "checks": [{"type":"url","matches":"/#[/]library(?:[?&]|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]library(?:[?&]|$)/"}]
     },
     {
       "id": "nav-matrix-page-slides-main",
@@ -234,7 +234,7 @@
       "route": "dashboard",
       "surface": "main",
       "turns": [{"say":"Take me to my slide decks."}],
-      "checks": [{"type":"url","matches":"/#[/]slides(?:[?&]|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]slides(?:[?&]|$)/"}]
     },
     {
       "id": "nav-matrix-page-slides-dock",
@@ -242,7 +242,7 @@
       "route": "dashboard",
       "surface": "dock",
       "turns": [{"say":"Take me to my slide decks."}],
-      "checks": [{"type":"url","matches":"/#[/]slides(?:[?&]|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]slides(?:[?&]|$)/"}]
     },
     {
       "id": "nav-matrix-page-playground-main",
@@ -250,7 +250,7 @@
       "route": "dashboard",
       "surface": "main",
       "turns": [{"say":"Take me to the Playground."}],
-      "checks": [{"type":"url","matches":"/#[/]playground(?:[?&]|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]playground(?:[?&]|$)/"}]
     },
     {
       "id": "nav-matrix-page-playground-dock",
@@ -258,7 +258,7 @@
       "route": "dashboard",
       "surface": "dock",
       "turns": [{"say":"Take me to the Playground."}],
-      "checks": [{"type":"url","matches":"/#[/]playground(?:[?&]|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]playground(?:[?&]|$)/"}]
     },
     {
       "id": "nav-matrix-page-plugins-main",
@@ -266,7 +266,7 @@
       "route": "dashboard",
       "surface": "main",
       "turns": [{"say":"Take me to the Plugins catalog."}],
-      "checks": [{"type":"url","matches":"/#[/]plugins(?:[?&]|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]plugins(?:[?&]|$)/"}]
     },
     {
       "id": "nav-matrix-page-plugins-dock",
@@ -274,7 +274,7 @@
       "route": "dashboard",
       "surface": "dock",
       "turns": [{"say":"Take me to the Plugins catalog."}],
-      "checks": [{"type":"url","matches":"/#[/]plugins(?:[?&]|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]plugins(?:[?&]|$)/"}]
     },
     {
       "id": "nav-matrix-page-agent-plugins-main",
@@ -282,7 +282,7 @@
       "route": "dashboard",
       "surface": "main",
       "turns": [{"say":"Take me to Agent Plugins."}],
-      "checks": [{"type":"url","matches":"/#[/]agent-plugins(?:[?&]|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]agent-plugins(?:[?&]|$)/"}]
     },
     {
       "id": "nav-matrix-page-agent-plugins-dock",
@@ -290,7 +290,7 @@
       "route": "dashboard",
       "surface": "dock",
       "turns": [{"say":"Take me to Agent Plugins."}],
-      "checks": [{"type":"url","matches":"/#[/]agent-plugins(?:[?&]|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]agent-plugins(?:[?&]|$)/"}]
     },
     {
       "id": "nav-matrix-page-skills-main",
@@ -298,7 +298,7 @@
       "route": "dashboard",
       "surface": "main",
       "turns": [{"say":"Take me to my Skills."}],
-      "checks": [{"type":"url","matches":"/#[/]skills(?:[?&]|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]skills(?:[?&]|$)/"}]
     },
     {
       "id": "nav-matrix-page-skills-dock",
@@ -306,7 +306,7 @@
       "route": "dashboard",
       "surface": "dock",
       "turns": [{"say":"Take me to my Skills."}],
-      "checks": [{"type":"url","matches":"/#[/]skills(?:[?&]|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]skills(?:[?&]|$)/"}]
     },
     {
       "id": "nav-matrix-page-integrations-main",
@@ -314,7 +314,7 @@
       "route": "dashboard",
       "surface": "main",
       "turns": [{"say":"Take me to my Integrations."}],
-      "checks": [{"type":"url","matches":"/#[/]integrations(?:[?&]|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]integrations(?:[?&]|$)/"}]
     },
     {
       "id": "nav-matrix-page-integrations-dock",
@@ -322,7 +322,7 @@
       "route": "dashboard",
       "surface": "dock",
       "turns": [{"say":"Take me to my Integrations."}],
-      "checks": [{"type":"url","matches":"/#[/]integrations(?:[?&]|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]integrations(?:[?&]|$)/"}]
     },
     {
       "id": "nav-matrix-page-settings-main",
@@ -330,7 +330,7 @@
       "route": "dashboard",
       "surface": "main",
       "turns": [{"say":"Take me to Settings."}],
-      "checks": [{"type":"url","matches":"/#[/]settings(?:[?&]|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]settings(?:[?&]|$)/"}]
     },
     {
       "id": "nav-matrix-page-settings-dock",
@@ -338,7 +338,7 @@
       "route": "dashboard",
       "surface": "dock",
       "turns": [{"say":"Take me to Settings."}],
-      "checks": [{"type":"url","matches":"/#[/]settings(?:[?&]|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]settings(?:[?&]|$)/"}]
     },
     {
       "id": "nav-matrix-page-activity-main",
@@ -346,7 +346,7 @@
       "route": "dashboard",
       "surface": "main",
       "turns": [{"say":"Take me to the tool Activity page."}],
-      "checks": [{"type":"url","matches":"/#[/]activity(?:[?&]|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]activity(?:[?&]|$)/"}]
     },
     {
       "id": "nav-matrix-page-activity-dock",
@@ -354,7 +354,7 @@
       "route": "dashboard",
       "surface": "dock",
       "turns": [{"say":"Take me to the tool Activity page."}],
-      "checks": [{"type":"url","matches":"/#[/]activity(?:[?&]|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]activity(?:[?&]|$)/"}]
     },
     {
       "id": "nav-matrix-page-trash-main",
@@ -362,7 +362,7 @@
       "route": "dashboard",
       "surface": "main",
       "turns": [{"say":"Take me to Trash."}],
-      "checks": [{"type":"url","matches":"/#[/]trash(?:[?&]|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]trash(?:[?&]|$)/"}]
     },
     {
       "id": "nav-matrix-page-trash-dock",
@@ -370,7 +370,7 @@
       "route": "dashboard",
       "surface": "dock",
       "turns": [{"say":"Take me to Trash."}],
-      "checks": [{"type":"url","matches":"/#[/]trash(?:[?&]|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]trash(?:[?&]|$)/"}]
     },
     {
       "id": "nav-matrix-page-secrets-main",
@@ -378,7 +378,7 @@
       "route": "dashboard",
       "surface": "main",
       "turns": [{"say":"Take me to the Secrets page."}],
-      "checks": [{"type":"url","matches":"/#[/]secrets(?:[?&]|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]secrets(?:[?&]|$)/"}]
     },
     {
       "id": "nav-matrix-page-secrets-dock",
@@ -386,7 +386,7 @@
       "route": "dashboard",
       "surface": "dock",
       "turns": [{"say":"Take me to the Secrets page."}],
-      "checks": [{"type":"url","matches":"/#[/]secrets(?:[?&]|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]secrets(?:[?&]|$)/"}]
     },
     {
       "id": "nav-matrix-page-views-main",
@@ -394,7 +394,7 @@
       "route": "dashboard",
       "surface": "main",
       "turns": [{"say":"Take me to my saved Views."}],
-      "checks": [{"type":"url","matches":"/#[/]views(?:[?&]|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]views(?:[?&]|$)/"}]
     },
     {
       "id": "nav-matrix-page-views-dock",
@@ -402,7 +402,7 @@
       "route": "dashboard",
       "surface": "dock",
       "turns": [{"say":"Take me to my saved Views."}],
-      "checks": [{"type":"url","matches":"/#[/]views(?:[?&]|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]views(?:[?&]|$)/"}]
     },
     {
       "id": "nav-matrix-page-custom-main",
@@ -410,7 +410,7 @@
       "route": "dashboard",
       "surface": "main",
       "turns": [{"say":"Take me to Manage Pages."}],
-      "checks": [{"type":"url","matches":"/#[/]custom(?:[?&]|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]custom(?:[?&]|$)/"}]
     },
     {
       "id": "nav-matrix-page-custom-dock",
@@ -418,7 +418,7 @@
       "route": "dashboard",
       "surface": "dock",
       "turns": [{"say":"Take me to Manage Pages."}],
-      "checks": [{"type":"url","matches":"/#[/]custom(?:[?&]|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]custom(?:[?&]|$)/"}]
     },
     {
       "id": "nav-matrix-page-tasks-to-do-main",
@@ -426,7 +426,7 @@
       "route": "dashboard",
       "surface": "main",
       "turns": [{"say":"Take me to my to-do list."}],
-      "checks": [{"type":"url","matches":"/#[/]tasks-to-do(?:[?&]|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]tasks-to-do(?:[?&]|$)/"}]
     },
     {
       "id": "nav-matrix-page-tasks-to-do-dock",
@@ -434,7 +434,7 @@
       "route": "dashboard",
       "surface": "dock",
       "turns": [{"say":"Take me to my to-do list."}],
-      "checks": [{"type":"url","matches":"/#[/]tasks-to-do(?:[?&]|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]tasks-to-do(?:[?&]|$)/"}]
     },
     {
       "id": "nav-matrix-page-tasks-job-application-main",
@@ -442,7 +442,7 @@
       "route": "dashboard",
       "surface": "main",
       "turns": [{"say":"Take me to Job Applications."}],
-      "checks": [{"type":"url","matches":"/#[/]tasks-job-application(?:[?&]|$)/"}],
+      "checks": [{"type":"url","matches":"/[/]tasks-job-application(?:[?&]|$)/"}],
       "fixture": [{"call":"plugins.toggle","input":{"id":"apply-to-jobs","enabled":true}}]
     },
     {
@@ -451,7 +451,7 @@
       "route": "dashboard",
       "surface": "dock",
       "turns": [{"say":"Take me to Job Applications."}],
-      "checks": [{"type":"url","matches":"/#[/]tasks-job-application(?:[?&]|$)/"}],
+      "checks": [{"type":"url","matches":"/[/]tasks-job-application(?:[?&]|$)/"}],
       "fixture": [{"call":"plugins.toggle","input":{"id":"apply-to-jobs","enabled":true}}]
     },
     {
@@ -460,7 +460,7 @@
       "route": "dashboard",
       "surface": "main",
       "turns": [{"say":"Take me to Meeting Decisions."}],
-      "checks": [{"type":"url","matches":"/#[/]tasks-meeting-decision(?:[?&]|$)/"}],
+      "checks": [{"type":"url","matches":"/[/]tasks-meeting-decision(?:[?&]|$)/"}],
       "fixture": [{"call":"plugins.toggle","input":{"id":"meeting-action-items","enabled":true}}]
     },
     {
@@ -469,7 +469,7 @@
       "route": "dashboard",
       "surface": "dock",
       "turns": [{"say":"Take me to Meeting Decisions."}],
-      "checks": [{"type":"url","matches":"/#[/]tasks-meeting-decision(?:[?&]|$)/"}],
+      "checks": [{"type":"url","matches":"/[/]tasks-meeting-decision(?:[?&]|$)/"}],
       "fixture": [{"call":"plugins.toggle","input":{"id":"meeting-action-items","enabled":true}}]
     },
     {
@@ -478,7 +478,7 @@
       "route": "dashboard",
       "surface": "main",
       "turns": [{"say":"Take me to Stickies."}],
-      "checks": [{"type":"url","matches":"/#[/]tasks[?][^#]*panel=stickies(?:&|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]tasks[?][^#]*panel=stickies(?:&|$)/"}]
     },
     {
       "id": "nav-matrix-page-stickies-dock",
@@ -486,7 +486,7 @@
       "route": "dashboard",
       "surface": "dock",
       "turns": [{"say":"Take me to Stickies."}],
-      "checks": [{"type":"url","matches":"/#[/]tasks[?][^#]*panel=stickies(?:&|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]tasks[?][^#]*panel=stickies(?:&|$)/"}]
     },
     {
       "id": "nav-matrix-deck-main",
@@ -704,7 +704,7 @@
       "route": "dashboard",
       "surface": "main",
       "turns": [{"say":"Open my pinned Studio Checklist page."}],
-      "checks": [{"type":"url","matches":"/#[/]view-{{fixture.view.id}}(?:[?&]|$)/"}],
+      "checks": [{"type":"url","matches":"/[/]view-{{fixture.view.id}}(?:[?&]|$)/"}],
       "fixture": [
         {"call":"views.request","input":{"type":"create","draft":{"spec":{"title":"Studio Checklist","root":"root","nodes":[{"id":"root","component":"Markdown","props":{"text":"Test the stage lights"}}]},"bindings":[],"params":{}}},"as":"view"},
         {"call":"views.request","input":{"type":"pin","id":"$view.id","revision":"$view.revision","pinned":true}}
@@ -716,7 +716,7 @@
       "route": "dashboard",
       "surface": "dock",
       "turns": [{"say":"Open my pinned Studio Checklist page."}],
-      "checks": [{"type":"url","matches":"/#[/]view-{{fixture.view.id}}(?:[?&]|$)/"}],
+      "checks": [{"type":"url","matches":"/[/]view-{{fixture.view.id}}(?:[?&]|$)/"}],
       "fixture": [
         {"call":"views.request","input":{"type":"create","draft":{"spec":{"title":"Studio Checklist","root":"root","nodes":[{"id":"root","component":"Markdown","props":{"text":"Test the stage lights"}}]},"bindings":[],"params":{}}},"as":"view"},
         {"call":"views.request","input":{"type":"pin","id":"$view.id","revision":"$view.revision","pinned":true}}
@@ -836,7 +836,7 @@
       "route": "dashboard",
       "surface": "main",
       "turns": [{"say":"Open my sticky note about the loading dock on the Stickies board."}],
-      "checks": [{"type":"url","matches":"/#[/]tasks[?](?=[^#]*panel=stickies(?:&|$))(?=[^#]*sticky={{fixture.sticky.id}}(?:&|$))/"}],
+      "checks": [{"type":"url","matches":"/[/]tasks[?](?=[^#]*panel=stickies(?:&|$))(?=[^#]*sticky={{fixture.sticky.id}}(?:&|$))/"}],
       "fixture": [{"call":"commands.invoke","input":{"id":"stickies.create","input":{"text":"Call the loading dock"}},"as":"sticky"}]
     },
     {
@@ -845,7 +845,7 @@
       "route": "dashboard",
       "surface": "dock",
       "turns": [{"say":"Open my sticky note about the loading dock on the Stickies board."}],
-      "checks": [{"type":"url","matches":"/#[/]tasks[?](?=[^#]*panel=stickies(?:&|$))(?=[^#]*sticky={{fixture.sticky.id}}(?:&|$))/"}],
+      "checks": [{"type":"url","matches":"/[/]tasks[?](?=[^#]*panel=stickies(?:&|$))(?=[^#]*sticky={{fixture.sticky.id}}(?:&|$))/"}],
       "fixture": [{"call":"commands.invoke","input":{"id":"stickies.create","input":{"text":"Call the loading dock"}},"as":"sticky"}]
     },
     {
@@ -854,12 +854,12 @@
       "route": "dashboard",
       "surface": "main",
       "turns": [
-        {"say":"Open my Calendar.","checks":[{"type":"url","matches":"/#[/]calendar(?:[?&]|$)/"}]},
-        {"say":"Now go to the Folders workspace.","checks":[{"type":"url","matches":"/#[/]folders(?:[?&]|$)/"}]},
-        {"say":"Go back one page.","checks":[{"type":"url","matches":"/#[/]calendar(?:[?&]|$)/"}]},
+        {"say":"Open my Calendar.","checks":[{"type":"url","matches":"/[/]calendar(?:[?&]|$)/"}]},
+        {"say":"Now go to the Folders workspace.","checks":[{"type":"url","matches":"/[/]folders(?:[?&]|$)/"}]},
+        {"say":"Go back one page.","checks":[{"type":"url","matches":"/[/]calendar(?:[?&]|$)/"}]},
         {"say":"Go forward one page."}
       ],
-      "checks": [{"type":"url","matches":"/#[/]folders(?:[?&]|$)/"},{"type":"navigation","sequence":["#/calendar","#/folders","#/calendar","#/folders"]}]
+      "checks": [{"type":"url","matches":"/[/]folders(?:[?&]|$)/"},{"type":"navigation","sequence":["/calendar","/folders","/calendar","/folders"]}]
     },
     {
       "id": "nav-matrix-history-dock",
@@ -867,12 +867,12 @@
       "route": "dashboard",
       "surface": "dock",
       "turns": [
-        {"say":"Open my Calendar.","checks":[{"type":"url","matches":"/#[/]calendar(?:[?&]|$)/"}]},
-        {"say":"Now go to the Folders workspace.","checks":[{"type":"url","matches":"/#[/]folders(?:[?&]|$)/"}]},
-        {"say":"Go back one page.","checks":[{"type":"url","matches":"/#[/]calendar(?:[?&]|$)/"}]},
+        {"say":"Open my Calendar.","checks":[{"type":"url","matches":"/[/]calendar(?:[?&]|$)/"}]},
+        {"say":"Now go to the Folders workspace.","checks":[{"type":"url","matches":"/[/]folders(?:[?&]|$)/"}]},
+        {"say":"Go back one page.","checks":[{"type":"url","matches":"/[/]calendar(?:[?&]|$)/"}]},
         {"say":"Go forward one page."}
       ],
-      "checks": [{"type":"url","matches":"/#[/]folders(?:[?&]|$)/"},{"type":"navigation","sequence":["#/calendar","#/folders","#/calendar","#/folders"]}]
+      "checks": [{"type":"url","matches":"/[/]folders(?:[?&]|$)/"},{"type":"navigation","sequence":["/calendar","/folders","/calendar","/folders"]}]
     },
     {
       "id": "nav-matrix-dock-main",
@@ -880,7 +880,7 @@
       "route": "folders",
       "surface": "main",
       "turns": [{"say":"Open the assistant dock on my Dashboard so I can keep talking here."}],
-      "checks": [{"type":"url","matches":"/#[/]dashboard(?:[?&]|$)/"},{"type":"session","turns":1,"dock":true}]
+      "checks": [{"type":"url","matches":"/[/]dashboard(?:[?&]|$)/"},{"type":"session","turns":1,"dock":true}]
     },
     {
       "id": "nav-matrix-dock-dock",
@@ -888,15 +888,15 @@
       "route": "folders",
       "surface": "dock",
       "turns": [{"say":"Open the assistant dock on my Dashboard so I can keep talking here."}],
-      "checks": [{"type":"url","matches":"/#[/]dashboard(?:[?&]|$)/"},{"type":"session","turns":1,"dock":true}]
+      "checks": [{"type":"url","matches":"/[/]dashboard(?:[?&]|$)/"},{"type":"session","turns":1,"dock":true}]
     },
     {
       "id": "nav-matrix-legacy-doc-uuid-main",
       "title": "Open my old Docs bookmark and leave the file open.",
       "route": "dashboard",
       "surface": "main",
-      "turns": [{"say":"Open my old app bookmark #/notes/{{fixture.offsiteDoc.id}}. Leave the document open."}],
-      "checks": [{"type":"url","matches":"/#[/]office-docs[?]id={{fixture.offsiteDoc.id}}(?:[?&]|$)/"}],
+      "turns": [{"say":"Open my old app bookmark /notes/{{fixture.offsiteDoc.id}}. Leave the document open."}],
+      "checks": [{"type":"url","matches":"/[/]office-docs[?]id={{fixture.offsiteDoc.id}}(?:[?&]|$)/"}],
       "seed": "home"
     },
     {
@@ -904,8 +904,8 @@
       "title": "Open my old Docs bookmark and leave the file open.",
       "route": "dashboard",
       "surface": "dock",
-      "turns": [{"say":"Open my old app bookmark #/notes/{{fixture.offsiteDoc.id}}. Leave the document open."}],
-      "checks": [{"type":"url","matches":"/#[/]office-docs[?]id={{fixture.offsiteDoc.id}}(?:[?&]|$)/"}],
+      "turns": [{"say":"Open my old app bookmark /notes/{{fixture.offsiteDoc.id}}. Leave the document open."}],
+      "checks": [{"type":"url","matches":"/[/]office-docs[?]id={{fixture.offsiteDoc.id}}(?:[?&]|$)/"}],
       "seed": "home"
     },
     {
@@ -913,7 +913,7 @@
       "title": "Open an old task bookmark.",
       "route": "dashboard",
       "surface": "main",
-      "turns": [{"say":"Open my old app bookmark #/tasks/{{fixture.tripod.id}}. It is my Return the tripod to-do."}],
+      "turns": [{"say":"Open my old app bookmark /tasks/{{fixture.tripod.id}}. It is my Return the tripod to-do."}],
       "checks": [{"type":"endsOn","page":"/^tasks(?:-to-do)?$/","item":{"kind":"task","title":"Return the tripod"}}],
       "fixture": [{"call":"tasks.create","input":{"title":"Return the tripod"},"as":"tripod"}]
     },
@@ -922,7 +922,7 @@
       "title": "Open an old task bookmark.",
       "route": "dashboard",
       "surface": "dock",
-      "turns": [{"say":"Open my old app bookmark #/tasks/{{fixture.tripod.id}}. It is my Return the tripod to-do."}],
+      "turns": [{"say":"Open my old app bookmark /tasks/{{fixture.tripod.id}}. It is my Return the tripod to-do."}],
       "checks": [{"type":"endsOn","page":"/^tasks(?:-to-do)?$/","item":{"kind":"task","title":"Return the tripod"}}],
       "fixture": [{"call":"tasks.create","input":{"title":"Return the tripod"},"as":"tripod"}]
     },
@@ -1620,7 +1620,7 @@
       "route": "dashboard",
       "surface": "main",
       "turns": [{"say":"Open the Signing Practice Lease in the PDF signing editor. Do not sign anything."}],
-      "checks": [{"type":"url","matches":"/#[/]pdfs[/]{{fixture.lease.id}}[/]sign(?:[?&]|$)/"}],
+      "checks": [{"type":"url","matches":"/[/]pdfs[/]{{fixture.lease.id}}[/]sign(?:[?&]|$)/"}],
       "seed": "pdf-signing"
     },
     {
@@ -1629,7 +1629,7 @@
       "route": "dashboard",
       "surface": "dock",
       "turns": [{"say":"Open the Signing Practice Lease in the PDF signing editor. Do not sign anything."}],
-      "checks": [{"type":"url","matches":"/#[/]pdfs[/]{{fixture.lease.id}}[/]sign(?:[?&]|$)/"}],
+      "checks": [{"type":"url","matches":"/[/]pdfs[/]{{fixture.lease.id}}[/]sign(?:[?&]|$)/"}],
       "seed": "pdf-signing"
     },
     {
@@ -1638,7 +1638,7 @@
       "route": "dashboard",
       "surface": "main",
       "turns": [{"say":"Show the Phone requests queue in the tasks that need me."}],
-      "checks": [{"type":"url","matches":"/#[/]tasks[?](?:[^#]*&)?view=needs-you&(?:[^#]*&)?queue=phone(?:&|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]tasks[?](?:[^#]*&)?view=needs-you&(?:[^#]*&)?queue=phone(?:&|$)/"}]
     },
     {
       "id": "nav-matrix-action-queue-phone-dock",
@@ -1646,7 +1646,7 @@
       "route": "dashboard",
       "surface": "dock",
       "turns": [{"say":"Show the Phone requests queue in the tasks that need me."}],
-      "checks": [{"type":"url","matches":"/#[/]tasks[?](?:[^#]*&)?view=needs-you&(?:[^#]*&)?queue=phone(?:&|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]tasks[?](?:[^#]*&)?view=needs-you&(?:[^#]*&)?queue=phone(?:&|$)/"}]
     },
     {
       "id": "nav-matrix-references-main",
@@ -1654,7 +1654,7 @@
       "route": "dashboard",
       "surface": "main",
       "turns": [{"say":"Open References on All Tasks."}],
-      "checks": [{"type":"url","matches":"/#[/]tasks[?][^#]*panel=references(?:&|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]tasks[?][^#]*panel=references(?:&|$)/"}]
     },
     {
       "id": "nav-matrix-references-dock",
@@ -1662,7 +1662,7 @@
       "route": "dashboard",
       "surface": "dock",
       "turns": [{"say":"Open References on All Tasks."}],
-      "checks": [{"type":"url","matches":"/#[/]tasks[?][^#]*panel=references(?:&|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]tasks[?][^#]*panel=references(?:&|$)/"}]
     },
     {
       "id": "nav-matrix-task-board-main",
@@ -1670,7 +1670,7 @@
       "route": "dashboard",
       "surface": "main",
       "turns": [{"say":"Show my To-dos in board view."}],
-      "checks": [{"type":"url","matches":"/#[/]tasks-to-do[?][^#]*layout=board(?:&|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]tasks-to-do[?][^#]*layout=board(?:&|$)/"}]
     },
     {
       "id": "nav-matrix-task-board-dock",
@@ -1678,7 +1678,7 @@
       "route": "dashboard",
       "surface": "dock",
       "turns": [{"say":"Show my To-dos in board view."}],
-      "checks": [{"type":"url","matches":"/#[/]tasks-to-do[?][^#]*layout=board(?:&|$)/"}]
+      "checks": [{"type":"url","matches":"/[/]tasks-to-do[?][^#]*layout=board(?:&|$)/"}]
     },
     {
       "id": "nav-matrix-schedule-run-main",
@@ -1686,7 +1686,7 @@
       "route": "dashboard",
       "surface": "main",
       "turns": [{"say":"Open the latest run for my Inventory check reminder."}],
-      "checks": [{"type":"url","matches":"/#[/]schedules[?]run={{fixture.history.0.cursor}}(?:[?&]|$)/"}],
+      "checks": [{"type":"url","matches":"/[/]schedules[?]run={{fixture.history.0.cursor}}(?:[?&]|$)/"}],
       "fixture": [
         {"call":"schedules.request","input":{"action":"save","input":{"name":"Inventory check","timing":{"kind":"daily","time":"07:35"},"timezone":"{{tz}}","enabled":false,"catchUp":false,"job":{"kind":"model-free","handler":"reminder","input":{"text":"Check the sample inventory."}},"delivery":{"kind":"desktop"},"limits":{"timeMs":60000,"tokens":0,"costMicros":0}}},"as":"inventory"},
         {"call":"schedules.request","input":{"action":"run","id":"$inventory.id"}},
@@ -1699,7 +1699,7 @@
       "route": "dashboard",
       "surface": "dock",
       "turns": [{"say":"Open the latest run for my Inventory check reminder."}],
-      "checks": [{"type":"url","matches":"/#[/]schedules[?]run={{fixture.history.0.cursor}}(?:[?&]|$)/"}],
+      "checks": [{"type":"url","matches":"/[/]schedules[?]run={{fixture.history.0.cursor}}(?:[?&]|$)/"}],
       "fixture": [
         {"call":"schedules.request","input":{"action":"save","input":{"name":"Inventory check","timing":{"kind":"daily","time":"07:35"},"timezone":"{{tz}}","enabled":false,"catchUp":false,"job":{"kind":"model-free","handler":"reminder","input":{"text":"Check the sample inventory."}},"delivery":{"kind":"desktop"},"limits":{"timeMs":60000,"tokens":0,"costMicros":0}}},"as":"inventory"},
         {"call":"schedules.request","input":{"action":"run","id":"$inventory.id"}},

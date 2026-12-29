@@ -11,7 +11,7 @@ const entry = { id: 'one', groupId: 'one', kind: 'memory', action: 'added', targ
   sourceConversationId: null, sourceMessageId: null, createdAt: 0, decidedAt: null, undoOf: null, canUndo: true };
 
 async function mount(test: TestContext, hash: string) {
-  const { window } = new JSDOM('<main></main>', { url: 'http://localhost/' + hash, pretendToBeVisual: true });
+  const { window } = new JSDOM('<main></main>', { url: 'http://localhost' + hash, pretendToBeVisual: true });
   const reads: FeedInput[] = [];
   const invoke = async ({ operation, input }: { operation?: string; name?: string; id?: string; input: FeedInput }) => {
     if (!('offset' in input)) return undefined;
@@ -39,18 +39,18 @@ async function mount(test: TestContext, hash: string) {
     return found;
   };
   const press = async (name: string) => { await act(async () => button(name).click()); await settle(); };
-  const go = async (next: string) => { await act(async () => { window.location.hash = next; }); await settle(); };
+  const go = async (next: string) => { await act(async () => { window.history.pushState(null, '', next); window.dispatchEvent(new window.PopStateEvent('popstate')); }); await settle(); };
   const shown = () => host.querySelector('[role="group"] [aria-pressed="true"]')?.textContent;
   return { window, host, press, go, settle, shown, last: () => reads.at(-1)! };
 }
 
 test('a click, the assistant, a reload and Back agree on the Learning tab', async (context) => {
-  const page = await mount(context, '#/learning?tab=feed');
+  const page = await mount(context, '/learning?tab=feed');
   assert.equal(page.shown(), 'Feed', 'a reload keeps the tab in the address');
   await page.press('Tidy-up');
-  assert.equal(page.window.location.hash, '#/learning?tab=tidy-up');
+  assert.equal(page.window.location.pathname + page.window.location.search, '/learning?tab=tidy-up');
   assert.equal(page.last().kind, 'curator');
-  await page.go('#/learning?tab=needs-review');
+  await page.go('/learning?tab=needs-review');
   assert.equal(page.shown(), 'Needs review', 'an address change from the assistant switches the page');
   assert.equal(page.last().status, 'pending');
   await act(async () => page.window.history.back());
@@ -59,18 +59,18 @@ test('a click, the assistant, a reload and Back agree on the Learning tab', asyn
 });
 
 test('a tab change from the address resets paging and the open entry', async (context) => {
-  const page = await mount(context, '#/learning?tab=feed');
+  const page = await mount(context, '/learning?tab=feed');
   await page.press('Next');
   assert.equal(page.last().offset, 30);
   await act(async () => page.host.querySelector<HTMLButtonElement>('.difm-learning-row')!.click());
   assert.ok(page.host.querySelector('.difm-learning-row[aria-expanded="true"]'));
-  await page.go('#/learning?tab=needs-review');
+  await page.go('/learning?tab=needs-review');
   assert.equal(page.last().offset, 0);
   assert.equal(page.host.querySelector('.difm-learning-row[aria-expanded="true"]'), null);
 });
 
 test('an entry unfolds under its own row, one at a time, and folds away again', async (context) => {
-  const page = await mount(context, '#/learning?tab=feed');
+  const page = await mount(context, '/learning?tab=feed');
   const rows = () => [...page.host.querySelectorAll<HTMLButtonElement>('.difm-learning-row')];
   const press = async (button: HTMLButtonElement) => { await act(async () => button.click()); await page.settle(); };
   const open = () => rows().map((row) => row.getAttribute('aria-expanded'));
@@ -93,5 +93,5 @@ test('an entry unfolds under its own row, one at a time, and folds away again', 
 });
 
 test('the tidy-up tab is a section the assistant can choose', () => {
-  assert.equal(readWorkspaceContext('#/learning?tab=tidy-up')?.section, 'tidy-up');
+  assert.equal(readWorkspaceContext('/learning?tab=tidy-up')?.section, 'tidy-up');
 });

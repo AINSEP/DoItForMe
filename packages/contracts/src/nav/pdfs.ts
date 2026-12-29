@@ -13,15 +13,15 @@ export const pdfsPanel: DifmPanel = {
 /** The PDFs page keeps its list and its drop zone on separate tabs. */
 export const pdfsTabs = ['list', 'add'] as const;
 export type PdfsTab = typeof pdfsTabs[number];
-export const pdfsTabHash = (tab: PdfsTab) => `#/${PDFS_PANEL_ID}?tab=${tab}`;
+export const pdfsTabHash = (tab: PdfsTab) => `/${PDFS_PANEL_ID}?tab=${tab}`;
 
 export function pdfsTabFromHash(hash: string): PdfsTab {
   return /[?&]tab=add(?:&|$)/u.test(hash) ? 'add' : 'list';
 }
 
-export const pdfsHash = (id?: string) => id ? `#/${PDFS_PANEL_ID}/${id}` : `#/${PDFS_PANEL_ID}`;
+export const pdfsHash = (id?: string) => id ? `/${PDFS_PANEL_ID}/${id}` : `/${PDFS_PANEL_ID}`;
 
 export function pdfIdFromHash(hash: string) {
-  const [route, record] = hash.replace(/^#\/?/u, '').split('?')[0]!.split('/');
+  const [route, record] = hash.replace(/^#?\/?/u, '').split('?')[0]!.split('/');
   return route === PDFS_PANEL_ID ? z.uuid().safeParse(record).data : undefined;
 }

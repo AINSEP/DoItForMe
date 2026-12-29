@@ -63,10 +63,10 @@ test('chat saves directly to Downloads, preserves an existing file, reveals and 
 test('files.back uses history with the right Viewer fallback and still supports explicit folder navigation', async () => {
   const { registry, calls } = filesFixture(async () => assert.fail('Navigation must not download a file.'));
   await registry.invoke('files.back', { fromViewer: true, fallback: 'pdfs' }, caller);
-  assert.deepEqual(calls, ['history:#/pdfs']);
+  assert.deepEqual(calls, ['history:/pdfs']);
   await registry.invoke('files.back', { folderId: null }, caller);
-  assert.deepEqual(calls, ['history:#/pdfs', '#/folders']);
-  const fallback = '#/folders?' + new URLSearchParams({ folder: id, item: key });
+  assert.deepEqual(calls, ['history:/pdfs', '/folders']);
+  const fallback = '/folders?' + new URLSearchParams({ folder: id, item: key });
   await registry.invoke('files.open', { key, target: 'viewer' }, caller);
   assert.deepEqual(await registry.invoke('files.back', {}, caller), { fallback, history: true });
   assert.deepEqual(calls.slice(2), [fallback + '&tab=viewer', 'history:' + fallback]);

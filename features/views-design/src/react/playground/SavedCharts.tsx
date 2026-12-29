@@ -1,3 +1,4 @@
+import { openRoute } from '@difm/contracts/route-location';
 import { operationError } from '@difm/contracts';
 import { useState } from 'react';
 import type { CanvasCommands, ChartStore, PlaygroundUi } from './ports.ts';
@@ -64,7 +65,7 @@ export function useChartActions(bridge: ChartStore, refresh: () => void) {
       refresh();
       if (input.action === 'trash') setTrashed(id);
       if (input.action === 'restore') setTrashed('');
-      if (input.action === 'pin') location.hash = viewHash(id);
+      if (input.action === 'pin') openRoute(viewHash(id));
       return true;
     } catch (error) {
       if (error !== undefined) setError(true);
@@ -112,7 +113,7 @@ function useOpenOnCanvas(canvas: CanvasCommands) {
   const [failed, setFailed] = useState('');
   const open = (id: string) => {
     setFailed('');
-    void canvas.open({ id }).then(() => { location.hash = canvasHash; })
+    void canvas.open({ id }).then(() => { openRoute(canvasHash); })
       .catch((error: unknown) => setFailed(operationError({ error, fallback: viewFailureCopy.chartOpen })));
   };
   return { open, failed };

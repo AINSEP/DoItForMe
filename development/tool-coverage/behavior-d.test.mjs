@@ -117,7 +117,7 @@ for (const surface of ['main', 'dock']) test('Slides exports by ID without leavi
     assert.equal(page.url(), original);
     assert(await chat.isVisible());
     assert.equal(file.revision, deck.revision);
-    assert.equal(file.path, '#/library/' + file.libraryId);
+    assert.equal(file.path, '/library/' + file.libraryId);
     const pptx = unzipSync(await libraryBytes(file.libraryId, title + '.pptx',
       'application/vnd.openxmlformats-officedocument.presentationml.presentation'));
     assert.match(strFromU8(pptx['ppt/slides/slide1.xml']), new RegExp('>Saved ' + surface + '<', 'u'));
@@ -175,19 +175,19 @@ test('Slides edits a saved briefing by stable IDs, restores a removal, presents 
     assert.deepEqual(await read(decoy.id), backup);
 
     const opened = await get('deck.open', { id: current.id });
-    assert.equal(opened.route, '#/slides/harbor-departure');
+    assert.equal(opened.route, '/slides/harbor-departure');
     assert.equal(row('SELECT id FROM office_slide_decks WHERE slug = ?', opened.slug).id, current.id);
     assert.equal((await get('deck.open', { id: 'Harbor departure' })).id, current.id);
     assert.equal((await get('deck.open', { id: 'slides/harbor-departure' })).id, current.id);
-    await fixture.page.waitForURL('**/' + opened.route);
+    await fixture.page.waitForURL('**' + opened.route);
     assert.deepEqual(await get('deck.save'), { ...version(current), title: 'Harbor departure', saved: true });
     const presented = await get('deck.present', { slideId: schedule, mode: 'audience' });
-    expectRecordHref(fixture, presented.route, '#/slides/' + current.id + '/present/audience/' + schedule);
-    await waitForRecordHref(fixture, '#/slides/' + current.id + '/present/audience/' + schedule);
+    expectRecordHref(fixture, presented.route, '/slides/' + current.id + '/present/audience/' + schedule);
+    await waitForRecordHref(fixture, '/slides/' + current.id + '/present/audience/' + schedule);
 
     const file = await invoke('deck.export', { format: 'pptx' });
     assert.equal(file.revision, current.revision);
-    assert.equal(file.path, '#/library/' + file.libraryId);
+    assert.equal(file.path, '/library/' + file.libraryId);
     const pptx = unzipSync(await libraryBytes(file.libraryId, 'Harbor departure.pptx',
       'application/vnd.openxmlformats-officedocument.presentationml.presentation'));
     assert.match(strFromU8(pptx['ppt/slides/slide1.xml']), />Budget</u);
@@ -495,7 +495,7 @@ test('Views samples list the built-in samples and load fresh editable copies, sa
     const draft = await invoke('view.samples.load', { sample: 'tasks-this-week' });
     const again = await invoke('view.samples.load', { sample: 'tasks-this-week' });
     assert.notEqual(again.id, draft.id, 'each load makes a new copy');
-    assert.deepEqual({ title: draft.title, saved: draft.saved, route: draft.route }, { title: 'Tasks due this week', saved: false, route: `#/views?tab=new&view=${draft.id}` });
+    assert.deepEqual({ title: draft.title, saved: draft.saved, route: draft.route }, { title: 'Tasks due this week', saved: false, route: `/views?tab=new&view=${draft.id}` });
     assert.equal(row('SELECT saved FROM editable_views WHERE id = ?', draft.id).saved, 0);
     assert.equal(JSON.parse(row('SELECT draft FROM editable_views WHERE id = ?', draft.id).draft).spec.title, 'Tasks due this week');
     const kept = await invoke('view.samples.load', { sample: 'tasks-this-week', save: true });

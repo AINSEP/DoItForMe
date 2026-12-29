@@ -10,6 +10,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { PDFDocument } from 'pdf-lib';
 import { createFixture, waitForRecordHref } from './fixture.mjs';
 import { coverageTests } from './record.mjs';
+import { routeOfUrl, visitRoute } from '../../evals/lib/route-url.mjs';
 
 const test = coverageTests(process.env.DIFM_COVERAGE_EVIDENCE);
 let fixture;
@@ -41,7 +42,7 @@ async function eventually(sample, verify, timeout = 8_000) {
 }
 
 function route(hash) {
-  return fixture.page.waitForURL((url) => url.hash === hash);
+  return fixture.page.waitForURL((url) => routeOfUrl(url.href) === hash);
 }
 
 async function turnEvents(work, context) {
@@ -134,7 +135,7 @@ test('Track the real Calendar view, switch its panel, and reschedule only the se
     const task = await invoke('task.create', { title: 'Calendar primary fitting', due: date });
     const event = await invoke('calendar.create', { title: 'Calendar pickup', start: date, end: next, timeZone: 'UTC' });
     await invoke('calendar.open', { date, id: 'event:' + event.eventId });
-    await waitForRecordHref(fixture, '#/calendar?' + new URLSearchParams({ date, event: 'event:' + event.eventId }));
+    await waitForRecordHref(fixture, '/calendar?' + new URLSearchParams({ date, event: 'event:' + event.eventId }));
     await eventually(() => get('calendar.context'), (value) => assert.equal(value.selected, 'event:' + event.eventId));
     await invoke('calendar.navigate', { view: 'week', date });
     await eventually(() => get('calendar.context'), (value) => {
@@ -294,29 +295,29 @@ test('Engine setup inventory finds only the explicitly requested synthetic CLI',
 test('Read live page context and navigate Dashboard and workspace history',
   ['dashboard.open', 'navigation.list', 'get_page_context', 'navigation.back', 'navigation.forward'],
   async () => {
-    await fixture.page.evaluate(() => { location.hash = '/calendar'; });
-    await route('#/calendar');
+    await visitRoute({ page: fixture.page, route: '/calendar' });
+    await route('/calendar');
     await fixture.turn(async (turn) => {
       const { invoke, get } = subject(turn);
       const catalog = await get('navigation.list');
       assert.ok(catalog.some(({ id, label, entityTypes }) => id === 'calendar' && label === 'Calendar' && entityTypes.includes('calendar-event')));
       assert.ok(catalog.some(({ id, label }) => id === 'dashboard' && label === 'Dashboard'));
       await invoke('dashboard.open');
-      await route('#/dashboard');
+      await route('/dashboard');
       const current = await get('get_page_context');
       assert.equal(current.live, true);
       assert.equal(current.page ?? current.workspace?.page, 'dashboard');
       await invoke('navigation.back');
-      await route('#/calendar');
+      await route('/calendar');
       await invoke('navigation.forward');
-      await route('#/dashboard');
+      await route('/dashboard');
     }, { workspace: { page: 'calendar' } });
   });
 
 test('Reload the current page view from the top bar command without leaving the page',
   ['navigation.reload'], async () => {
-    await fixture.page.evaluate(() => { location.hash = '/memory'; });
-    await route('#/memory');
+    await visitRoute({ page: fixture.page, route: '/memory' });
+    await route('/memory');
     const mark = () => fixture.page.evaluate(() => {
       const view = document.querySelector('.difm-page-body > :first-child');
       if (view instanceof HTMLElement) view.dataset.coverageMark = 'before-reload';
@@ -328,17 +329,17 @@ test('Reload the current page view from the top bar command without leaving the 
       await invoke('navigation.reload');
     }, { workspace: { page: 'memory' } });
     await eventually(() => fixture.page.evaluate(() => ({
-      hash: location.hash,
+      hash: location.pathname + location.search,
       view: Boolean(document.querySelector('.difm-page-body > :first-child')),
       stale: Boolean(document.querySelector('[data-coverage-mark="before-reload"]')),
       turning: Boolean(document.querySelector('.difm-page-reload .is-turning')),
-    })), (state) => assert.deepEqual(state, { hash: '#/memory', view: true, stale: false, turning: true }));
+    })), (state) => assert.deepEqual(state, { hash: '/memory', view: true, stale: false, turning: true }));
   });
 
 test('Read page examples and show them under the Memory heading like the lightbulb button',
   ['examples.list', 'examples.show'], async () => {
-    await fixture.page.evaluate(() => { location.hash = '/memory'; });
-    await route('#/memory');
+    await visitRoute({ page: fixture.page, route: '/memory' });
+    await route('/memory');
     const toggle = () => fixture.page.evaluate(() => document.querySelector('.difm-examples-toggle')?.getAttribute('aria-pressed') ?? 'missing');
     await fixture.turn(async (turn) => {
       const { invoke, get } = subject(turn);
@@ -364,14 +365,14 @@ test('Stickies is discoverable and both agent navigation commands open the exist
     const { invoke, get } = subject(turn);
     const catalog = await get('navigation.list');
     assert.ok(catalog.some(({ id, label, section }) => id === 'stickies' && label === 'Stickies' && section === 'Tasks'));
-    const href = '#/tasks?panel=stickies';
+    const href = '/tasks?panel=stickies';
     // The Stickies alias returns the task.open receipt, not the generic page selection receipt.
     assert.deepEqual(await invoke('navigation.open', { page: 'stickies' }), { href });
     await route(href);
     assert.equal((await get('get_page_context')).workspace.taskPanel, 'stickies');
     assert.equal((await get('page.context')).tab, 'stickies');
     await invoke('navigation.open', { page: 'tasks' });
-    await route('#/tasks');
+    await route('/tasks');
     assert.equal((await invoke('task.open', { panel: 'stickies' })).href, href);
     await route(href);
   }));
@@ -379,7 +380,7 @@ test('Stickies is discoverable and both agent navigation commands open the exist
 test('Open the Needs you tab on All Tasks, where the old Inbox tasks now live',
   ['task.open', 'navigation.open', 'task.list', 'get_page_context'], () => fixture.turn(async (turn) => {
     const { invoke, get } = subject(turn);
-    const href = '#/tasks?view=needs-you';
+    const href = '/tasks?view=needs-you';
     assert.equal((await invoke('task.open', { inbox: true })).href, href);
     await route(href);
     // navigation.open also reaches the tab by its name or the old Inbox name, through task.open.
@@ -393,8 +394,8 @@ test('Open the Needs you tab on All Tasks, where the old Inbox tasks now live',
 
 test('Select a real workspace section and request reload of the exact live page',
   ['navigation.selectSection', 'diagnostics.page.reload'], async () => {
-    await fixture.page.evaluate(() => { location.hash = '/settings'; });
-    await route('#/settings');
+    await visitRoute({ page: fixture.page, route: '/settings' });
+    await route('/settings');
     const events = await turnEvents(async (turn) => {
       const { invoke, get } = subject(turn);
       const options = await invoke('navigation.selectSection');
@@ -405,7 +406,7 @@ test('Select a real workspace section and request reload of the exact live page'
     }, { workspace: { page: 'settings' } });
     assert.deepEqual(events.filter(({ name }) => name === 'difm.workspace-section').map(({ value }) => value), ['notifications']);
     assert.deepEqual(events.filter(({ name }) => name === 'difm.diagnostics.page_reload').map(({ value }) => value), [{}]);
-    assert.equal(new URL(fixture.page.url()).hash, '#/settings');
+    assert.equal(routeOfUrl(fixture.page.url()), '/settings');
   });
 
 test('Dashboard opens the selected unfinished signing draft without signing either document',
@@ -431,7 +432,7 @@ test('Dashboard opens the selected unfinished signing draft without signing eith
       const { signing } = await get('dashboard.get');
       assert.ok(ids.every((id) => signing.items.some((item) => item.id === id)));
       await invoke('dashboard.openSigning', { id: ids[0] });
-      await waitForRecordHref(fixture, '#/pdfs/' + ids[0] + '/sign');
+      await waitForRecordHref(fixture, '/pdfs/' + ids[0] + '/sign');
       assert.equal(sqlite('SELECT count(*) AS n FROM pdf_signing_audit WHERE source_id IN (?, ?)', ids).n, 0);
       assert.equal(sqlite('SELECT count(*) AS n FROM pdf_signing_drafts WHERE source_id IN (?, ?)', ids).n, 2);
     });
@@ -1056,7 +1057,7 @@ test('Do not advertise generic daemon operations that the DIFM bridge does not s
 test('Lock and reopen local access from chat without exposing its bearer token',
   ['settings.local_access.get', 'settings.local_access.set'], async () => {
     const { page, host } = fixture;
-    await page.goto(host.url + '/#/settings?tab=local-access');
+    await page.goto(host.url + '/settings?tab=local-access');
     const lock = page.getByRole('button', { name: 'Lock local access' });
     await lock.waitFor();
     const anonymous = new WebSocket(host.url.replace('http:', 'ws:') + '/__difm/events');

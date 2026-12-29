@@ -9,7 +9,7 @@ type Session = Parameters<typeof import('./AssistantHeader.tsx').AssistantHeader
 const mark = (key: string) => `«${key}»`;
 
 async function mount(test: TestContext) {
-  const dom = new JSDOM('<main></main>', { url: 'http://localhost/#/chat' });
+  const dom = new JSDOM('<main></main>', { url: 'http://localhost/chat' });
   const { window } = dom;
   const { document } = window;
   const globals = { React, window, document, HTMLElement: window.HTMLElement, Element: window.Element,

@@ -110,7 +110,7 @@ async function reopenSignedCopy(invoke, signedCopy) {
   assert.equal(opened.id, signedCopy.id);
   assert.equal(opened.name, signedCopy.name);
   assert.equal(opened.signed, true);
-  await waitForRecordHref(fixture, '#/pdfs/' + signedCopy.id);
+  await waitForRecordHref(fixture, '/pdfs/' + signedCopy.id);
 }
 
 test('PDF autofill asks for unknown values and artwork, reopens the signed copy, and can start a fresh draft',
@@ -139,7 +139,7 @@ test('PDF autofill asks for unknown values and artwork, reopens the signed copy,
 
       const adopted = invoke('pdf.create_signature', { id, revision });
       await answerSigningChoice(adopted, 'Create your signature once', { choice: 'create' });
-      await waitForRecordHref(fixture, '#/pdfs/' + id);
+      await waitForRecordHref(fixture, '/pdfs/' + id);
       const dialog = fixture.page.getByRole('dialog', { name: 'Create your signature once' });
       await dialog.getByLabel('Full name').fill('Sam Rivera');
       await dialog.getByRole('button', { name: 'Save signature and continue' }).click();
@@ -227,10 +227,10 @@ test('Find, open, edit, undo and trash a specific to-do without touching its nei
       assert.equal(saved.task.fields['due-date'], due);
       assert.equal(saved.task.fields.priority, 'high');
       const backup = await invoke('task.open', task(spare.id));
-      expectRecordHref(fixture, backup.href, '#/tasks?task=' + spare.id);
+      expectRecordHref(fixture, backup.href, '/tasks?task=' + spare.id);
       const opened = await invoke('task.open', task(picked.id));
-      expectRecordHref(fixture, opened.href, '#/tasks?task=' + picked.id);
-      await waitForRecordHref(fixture, '#/tasks?task=' + picked.id);
+      expectRecordHref(fixture, opened.href, '/tasks?task=' + picked.id);
+      await waitForRecordHref(fixture, '/tasks?task=' + picked.id);
     });
     await fixture.turn(async (turn) => {
       const { get, invoke, approved } = mcp(turn);
@@ -348,7 +348,7 @@ test('Save scoped answers and a domain note, then import only a reviewed tracker
     assert.equal(imported.rows[0].fields.company, 'Coverage Press');
     assert.deepEqual((await get('task.get', task(spare.id))).task, { ...spare, slug: 'coverage-tracker-existing' });
     const { href } = await invoke('task.open', task(spare.id));
-    expectRecordHref(fixture, href, '#/tasks?task=' + spare.id);
+    expectRecordHref(fixture, href, '/tasks?task=' + spare.id);
   }));
 
 test('Start a real task review at the human step, refresh it and reject just that attempt',
@@ -454,14 +454,14 @@ test('Queue exact quotes from a shared source, inspect the evidence, create one 
         assert.equal(evidence.id, picked.id);
         assert.equal(evidence.sourceTitle, title);
         assert.equal(evidence.quote, quotes[0]);
-        await waitForRecordHref(fixture, '#/action-items?item=' + picked.id + '&view=evidence');
+        await waitForRecordHref(fixture, '/action-items?item=' + picked.id + '&view=evidence');
         const done = await invoke('task.create', { title: 'Coverage print minutes circulated', status: 'done' });
         const day = done.updatedAt.slice(0, 10);
         const weekly = await get('actionItems.weeklyTasks', { since: day, until: day });
         assert(weekly.done.some(({ id, title, status }) => id === done.id && title === done.title && status === 'done'));
         assert.deepEqual(weekly.actionItems.find(({ id }) => id === picked.id), {
           id: picked.id, title: picked.title, status: 'pending-review', owner: items[0].owner, dueDate: null,
-          path: picked.href, source: { ...source, title, path: '#/notes/' + note.id },
+          path: picked.href, source: { ...source, title, path: '/notes/' + note.id },
         });
         const reviewed = await approved('actionItems.decide', { id: picked.id, approve: true },
           ['Create To-do', picked.title, quotes[0]], () => assert.equal(pending(picked.id).state, 'pending'));
@@ -542,8 +542,8 @@ test('Stage, save, reschedule, run, open and trash one reminder, and pin only th
       assert.deepEqual(await get('schedule.history', { id: spare.id }), []);
       const opened = await invoke('schedule.openRun', { cursor: history[0].cursor });
       assert.equal(opened.run.id, run.id);
-      expectRecordHref(fixture, opened.path, '#/schedules?run=' + history[0].cursor);
-      await waitForRecordHref(fixture, '#/schedules?run=' + history[0].cursor);
+      expectRecordHref(fixture, opened.path, '/schedules?run=' + history[0].cursor);
+      await waitForRecordHref(fixture, '/schedules?run=' + history[0].cursor);
       await approved('schedule.delete', { id: chosen.id }, ['Move schedule to Trash?']);
       assert.equal(scheduleRow(chosen.id).deleted, 1);
       assert.equal(row('SELECT record_id FROM trash_items WHERE record_id=?', chosen.id).record_id, chosen.id);

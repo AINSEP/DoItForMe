@@ -7,7 +7,7 @@ import { bindWindowDrain } from './window.ts';
 
 const bytes = Buffer.from([9, 8, 7, 6]);
 const clip = { mime: 'audio/webm', base64: bytes.toString('base64') } as const;
-const file = { reference: 'LIB:fixture', name: 'recording.webm', path: '#/library/fixture' };
+const file = { reference: 'LIB:fixture', name: 'recording.webm', path: '/library/fixture' };
 
 function fixture() {
   const client = {};

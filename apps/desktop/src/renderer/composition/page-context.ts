@@ -1,3 +1,4 @@
+import { readRoute, subscribeRoute } from '@difm/contracts/route-location';
 import { currentRouteHash } from '../shared/route-address.ts';
 import {
   assistantContext, contextEntity, dashboardPage, dashboardSummary, folderTreeLayout, libraryFilters,
@@ -57,7 +58,7 @@ function readEntities(root: ParentNode) {
 }
 
 function routeForHash(hash: string) {
-  const [path, raw] = hash.replace(/^#\/?/u, '').split('?', 2);
+  const [path, raw] = hash.replace(/^#?\/?/u, '').split('?', 2);
   const query = new URLSearchParams(raw);
   const params = new URLSearchParams();
   for (const key of ['id', 'task', 'phoneRun', 'view', 'chart', 'run', 'date', 'event', 'tab', 'type', 'status', 'layout', 'panel', 'sticky', 'offset', 'queue', 'folder', 'item']) {
@@ -65,7 +66,7 @@ function routeForHash(hash: string) {
     if (value && /^[\w:-]{1,80}$/u.test(value)) params.set(key, value);
   }
   const search = params.toString().replaceAll('%3A', ':');
-  return '#/' + (path || 'chat') + (search ? '?' + search : '');
+  return '/' + (path || 'chat') + (search ? '?' + search : '');
 }
 
 function readDashboard(root: ParentNode) {
@@ -107,17 +108,18 @@ function captureWorkspace(assistant: AssistantContext, hash: string, root: Paren
 let previousWorkspace: PageContextSnapshot | undefined;
 
 export function rememberWorkspaceBeforeChat(assistantAt: (hash: string) => AssistantContext) {
-  const remember = (event: HashChangeEvent) => {
-    const previous = new URL(event.oldURL).hash;
-    const next = routeForHash(new URL(event.newURL).hash);
+  let last = readRoute();
+  // Runs inside the navigation, so the previous page is still on screen.
+  return subscribeRoute(() => {
+    const previous = last;
+    last = readRoute();
+    const next = routeForHash(last);
     const page = readWorkspaceContext(routeForHash(previous))?.page;
-    if (!next.startsWith('#/chat?') && next !== '#/chat') return;
+    if (!next.startsWith('/chat?') && next !== '/chat') return;
     if (!page || page === 'chat') return;
     const root = document.querySelector('.difm-main[data-chat-page="false"] .difm-page-content');
     previousWorkspace = captureWorkspace(assistantAt(previous), previous, root ?? document.createDocumentFragment());
-  };
-  window.addEventListener('hashchange', remember);
-  return () => window.removeEventListener('hashchange', remember);
+  });
 }
 
 export function capturePageContext(assistant: AssistantContext, viewer?: ViewerContext): PageContextSnapshot {

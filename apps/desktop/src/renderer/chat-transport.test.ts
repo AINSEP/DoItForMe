@@ -11,9 +11,9 @@ import { acceptedInputUserEvent } from '@jini-ai/chat/core';
 import { createChatTransport } from './chat-transport.ts';
 
 it('listens before IPC start resolves and delivers only the matching AG-UI reply', async (test) => {
-  const dom = new JSDOM('', { url: 'http://localhost/#/chat' });
-  Object.assign(globalThis, { location: dom.window.location });
-  test.after(() => { Reflect.deleteProperty(globalThis, 'location'); dom.window.close(); });
+  const dom = new JSDOM('', { url: 'http://localhost/chat' });
+  Object.assign(globalThis, { window: dom.window, location: dom.window.location });
+  test.after(() => { Reflect.deleteProperty(globalThis, 'window'); Reflect.deleteProperty(globalThis, 'location'); dom.window.close(); });
   const seen: unknown[] = [];
   let receive: ((frame: ChatAgUiFrame) => void) | undefined;
   let runId: string | undefined;
@@ -61,9 +61,9 @@ it('listens before IPC start resolves and delivers only the matching AG-UI reply
 });
 
 it('sends the folders the person added with the message', async (test) => {
-  const dom = new JSDOM('', { url: 'http://localhost/#/chat' });
-  Object.assign(globalThis, { location: dom.window.location });
-  test.after(() => { Reflect.deleteProperty(globalThis, 'location'); dom.window.close(); });
+  const dom = new JSDOM('', { url: 'http://localhost/chat' });
+  Object.assign(globalThis, { window: dom.window, location: dom.window.location });
+  test.after(() => { Reflect.deleteProperty(globalThis, 'window'); Reflect.deleteProperty(globalThis, 'location'); dom.window.close(); });
   let sent: unknown;
   const bridge = { agUiIpc: { onEvent: () => () => {}, detach: async () => {},
     start: async ({ input }: { input: { forwardedProps?: unknown } }) => { sent = input.forwardedProps; throw new Error('stop here'); } } } as unknown as ChatBridge;
@@ -75,13 +75,13 @@ it('sends the folders the person added with the message', async (test) => {
 });
 
 for (const [origin, page, expected] of [
-  ['#/chat', 'calendar', 1],
-  ['#/chat?thread=active', 'calendar?date=2026-12-08&event=design-review', 1],
-  ['#/tasks', 'calendar', 0],
-  ['#/chat', 'schedules', 0],
+  ['/chat', 'calendar', 1],
+  ['/chat?thread=active', 'calendar?date=2026-12-08&event=design-review', 1],
+  ['/tasks', 'calendar', 0],
+  ['/chat', 'schedules', 0],
 ] as const) {
   it(`calendar.open dock policy from ${origin} to ${page}`, async (test) => {
-    const dom = new JSDOM('', { url: 'http://localhost/' + origin });
+    const dom = new JSDOM('', { url: 'http://localhost' + origin });
     const { window } = dom;
     Object.assign(globalThis, { window, location: window.location });
     test.after(() => {
@@ -90,8 +90,8 @@ for (const [origin, page, expected] of [
       window.close();
     });
     const opened: string[] = [];
-    window.addEventListener('difm.open-page', () => opened.push(window.location.hash));
-    const changed = new Promise<void>((resolve) => window.addEventListener('hashchange', () => resolve(), { once: true }));
+    window.addEventListener('difm.open-page', () => opened.push(window.location.pathname + window.location.search));
+    const changed = new Promise<void>((resolve) => window.addEventListener('jini:admin-navigate', () => resolve(), { once: true }));
     const bridge: ChatBridge = {
       agUiHttp: async ({ input: { threadId, runId } }) => {
         const frames = [
@@ -116,9 +116,10 @@ for (const [origin, page, expected] of [
         onEvent: (event) => seen.push(event), onDone: () => resolve(), onError: reject,
       }).catch(reject);
     });
-    assert.equal(window.location.hash, '#/' + page);
+    assert.equal(window.location.pathname + window.location.search, '/' + page);
     await changed;
-    assert.deepEqual(opened, expected ? ['#/' + page] : []);
+    await new Promise((resolve) => window.setTimeout(resolve, 0));
+    assert.deepEqual(opened, expected ? ['/' + page] : []);
     assert.deepEqual(seen, [{ kind: 'text', text: 'Still here' }]);
   });
 }
@@ -150,7 +151,7 @@ async function marked(prompt: string, conversationId: string, context: Record<st
 }
 
 async function mountComposer(test: TestContext, provenance = createDraftProvenance()) {
-  const dom = new JSDOM('<main></main>', { url: 'http://localhost/#/chat' });
+  const dom = new JSDOM('<main></main>', { url: 'http://localhost/chat' });
   const globals = { window: dom.window, document: dom.window.document, location: dom.window.location, IS_REACT_ACT_ENVIRONMENT: true };
   Object.assign(globalThis, globals);
   const { createRoot } = await import('react-dom/client');

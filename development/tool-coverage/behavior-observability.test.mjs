@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createFixture } from './fixture.mjs';
 import { coverageTests } from './record.mjs';
 import { observabilityCommandExamples } from '../../apps/desktop/src/main/composition/diagnostics/observability-tools.ts';
+import { visitRoute } from '../../evals/lib/route-url.mjs';
 
 const test = coverageTests(process.env.DIFM_COVERAGE_EVIDENCE);
 const clear = 'observability_clear_trace';
@@ -62,17 +63,17 @@ test('the assistant can read local diagnostics, run the self-test and clear trac
         const [result] = await Promise.all([invoke(clear), approve([])]);
         assert.equal(typeof result.removed, 'number');
       });
-      await fixture.page.evaluate(() => { window.location.hash = '#/observability'; });
+      await visitRoute({ page: fixture.page, route: '/observability' });
       await fixture.page.getByRole('button', { name: 'Run observability self-test' }).waitFor();
-      await fixture.page.evaluate(() => { window.location.hash = '#/chat'; });
-      await fixture.page.waitForURL('**/#/chat');
+      await visitRoute({ page: fixture.page, route: '/chat' });
+      await fixture.page.waitForURL('**/chat');
       await fixture.page.waitForFunction(async () => {
         const response = await fetch('/api/observability/page-paints');
         if (!response.ok) throw new Error('Could not read page measurements: ' + response.status);
         const { rows } = await response.json();
         return rows.some(({ page }) => page === '/observability');
       });
-      await fixture.page.evaluate(() => { window.location.hash = '#/observability'; });
+      await visitRoute({ page: fixture.page, route: '/observability' });
       await fixture.page.getByRole('button', { name: 'Run observability self-test' }).click();
       await fixture.page.getByText(/Observability self-test passed/u).waitFor();
       await fixture.page.getByRole('button', { name: 'Clear recorded data' }).click();

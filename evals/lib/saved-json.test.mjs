@@ -26,6 +26,6 @@ test('no private value reaches attempts.json, result.json or browser-records.jso
 test('console text loses secrets and this home folder, and free text is redacted before it is cut', () => {
   const line = redactText(`${os.homedir()}/run ${PRIVATE.email}`);
   assert.equal(line, '~/run [REDACTED:email]');
-  assert.equal(safeDiagnostic('route #/tasks / file /Users/janeroe/a.txt'), 'route #/tasks / file [REDACTED:path]');
+  assert.equal(safeDiagnostic('route /tasks / file /Users/janeroe/a.txt'), 'route /tasks / file [REDACTED:path]');
   assert.doesNotMatch(safeDiagnostic(`${'x '.repeat(30)}${PRIVATE.email}`, 70), /jane/u);
 });

@@ -1,3 +1,4 @@
+import { openRoute } from '@difm/contracts/route-location';
 import { useT } from '@jini-ai/ui';
 import { StickiesBoard, StickySearch, StickyWindow } from '@difm/notes-office/react';
 import type { ComponentProps, ComponentPropsWithRef } from 'react';
@@ -17,7 +18,7 @@ function StickyButton({ className, label, icon, ...props }: ComponentPropsWithRe
 
 const editorUi = { useT, useNotesRead, IconButton: StickyButton, describeFailure: (error: unknown) => taskError({ error }) };
 const boardUi = { ...editorUi, invoke, EmptyState, WorkspaceConfirmation, useTaskAction,
-  draftControl: stickyDraftControl, navigate: (hash: string) => { window.location.hash = hash; } };
+  draftControl: stickyDraftControl, navigate: (hash: string) => { openRoute(hash); } };
 const events = () => readBridge({ win: window })?.notes;
 
 export function StickiesRoute({ focusId }: { focusId?: string }) {

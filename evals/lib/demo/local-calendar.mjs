@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { routeHashWithRecordIds } from '../route-slugs.mjs';
+import { routeOfUrl } from '../route-url.mjs';
 
-export const routeHash = (page) => new URL(page.url()).hash;
+export const routeHash = (page) => routeOfUrl(page.url());
 export const routeParams = (page, dataDir) => new URLSearchParams(routeHashWithRecordIds(dataDir, routeHash(page)).split('?')[1]);
 
 // This matches the local Calendar details and local SQL row. The Google fixture is never involved.
@@ -11,7 +12,7 @@ export async function localCalendarDetail({ page, dataDir, row, start, end, time
   assert.equal(row.time_zone, timeZone);
   assert.equal(Date.parse(row.start), Date.parse(start), 'exact stored start instant');
   assert.equal(Date.parse(row.end), Date.parse(end), 'exact stored end instant');
-  assert.match(routeHash(page), /^#\/calendar\?/u);
+  assert.match(routeHash(page), /^\/calendar\?/u);
   const params = routeParams(page, dataDir);
   assert.equal(params.get('event')?.replace(/^event:/u, ''), row.id);
   assert.equal(params.get('date'), date);

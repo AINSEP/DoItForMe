@@ -36,12 +36,12 @@ function bindRecords({ db, chatDb }: { db: DatabaseSync; chatDb: DatabaseSync })
     runs: (now: number, limit: number) => {
       const rows = runs.all(now - dayMs, now, limit) as (SummaryRow & { at: number; cursor: number; detail: string })[];
       return { count: rows[0]?.total ?? 0, items: rows.map(({ id, title, at, cursor, detail }): DashboardItem =>
-        ({ id, title: safeText(title, 240), at, cursor, detail: safeText(detail, 400), kind: 'schedule-run', href: '#/schedules?run=' + cursor })) };
+        ({ id, title: safeText(title, 240), at, cursor, detail: safeText(detail, 400), kind: 'schedule-run', href: '/schedules?run=' + cursor })) };
     },
     signing: (limit: number) => {
       const rows = signing.all(limit) as SummaryRow[];
       return { count: rows[0]?.total ?? 0, items: rows.map(({ id, title }): DashboardItem =>
-        ({ id, title: safeText(title, 240), kind: 'pdf-signing', href: `#/pdfs/${id}/sign` })) };
+        ({ id, title: safeText(title, 240), kind: 'pdf-signing', href: `/pdfs/${id}/sign` })) };
     },
     phone: (now: number, limit: number) => {
       const rows = phone.all(now, limit) as (SummaryRow & { at: number })[];

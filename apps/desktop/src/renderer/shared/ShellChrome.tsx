@@ -1,3 +1,4 @@
+import { assetHref } from '@difm/contracts/route-location';
 import { useCallback, useEffect, useSyncExternalStore, type ReactNode, type Ref } from 'react';
 import { useT } from '@jini-ai/ui';
 import { reportRendererFailure } from '@difm/chat/react';
@@ -14,7 +15,7 @@ export const chatApprovalNoticeId = 'difm-chat-approval-slot';
 export function SidebarBrand({ version, useTranslate = useT }: { version: string | null; useTranslate?: typeof useT }) {
   const t = useTranslate();
   return <div className="difm-sidebar-brand" title={[t('Do It For Me'), version].filter(Boolean).join(' ')}>
-    <img src="./logo-mark.svg" alt="" width="28" height="28" />
+    <img src={assetHref('logo-mark.svg')} alt="" width="28" height="28" />
     <span><strong>{t('Do It For Me')}</strong>{version && <small>{version}</small>}</span>
   </div>;
 }

@@ -11,7 +11,7 @@ const folders = [archive, current];
 function file(index: number, name: string, options: Partial<FileEntry> = {}): FileEntry {
   return {
     key: 'library:' + id(index), id: id(index), type: 'library', name, kind: 'Text', preview: 'text', folderId: current.id,
-    href: '#/files', app: '#/files', can: { rename: true, duplicate: true, delete: true }, ...options,
+    href: '/files', app: '/files', can: { rename: true, duplicate: true, delete: true }, ...options,
   };
 }
 

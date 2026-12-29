@@ -30,7 +30,7 @@ type ReceiptView = { event: LearningEvent; busy: boolean; failure: boolean; undo
 function SkillReceipt({ event, busy, failure, undone, onUndo, useTranslate }: ReceiptView) {
   const t = useTranslate();
   const name = event.targetKey.replace(/^[a-z-]+:/u, '');
-  const open = <a href="#/learning">{t('Open Learning')}</a>;
+  const open = <a href="/learning">{t('Open Learning')}</a>;
   if (undone || event.status === 'undone') return <p role="status">{t('Skill change undone')}: {name}</p>;
   if (event.status !== 'applied') return null;
   return <p>
@@ -64,7 +64,7 @@ function ReceiptItem({ event, useTranslate }: { event: LearningEvent; useTransla
 function MemoryReceipt({ event, busy, failure, undone, onUndo, useTranslate }: ReceiptView) {
   const t = useTranslate();
   if (event.action === 'blocked' && event.riskReasons.includes('credentials')) {
-    return <p role="status">{t('Store credentials in')} <a href="#/secrets">{t('Secrets')}</a>.</p>;
+    return <p role="status">{t('Store credentials in')} <a href="/secrets">{t('Secrets')}</a>.</p>;
   }
   if (event.action !== 'added') return null;
   if (undone || event.status === 'undone') return <p role="status">{t('Memory save undone')}</p>;

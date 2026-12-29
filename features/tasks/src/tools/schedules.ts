@@ -38,14 +38,14 @@ function registerScheduleReads(registry: DesktopRegistry, schedules: Schedules) 
 
 function registerScheduleNavigation({ registry, navigate }: Pick<Ports, 'registry' | 'navigate'>, schedules: Schedules) {
   const openRun = scheduleAction.options[12];
-  registry.register(command({ output: jsonOutput, id: 'schedule.openRun', description: 'Open a specific schedule run in the Schedules view by its numeric cursor.\nUse when: Navigating the user directly to a past schedule run\'s detail view using a cursor obtained from schedule.history.\nDon\'t use when: Reading run history without navigating — use schedule.history instead; running a schedule now — use schedule.run instead.\nArguments: Required cursor (positive integer run cursor from schedule.history).\nReturns: Object with path ("#/schedules?run=<cursor>") and run (the matching ScheduleHistory entry).\nSide effects: Navigates the workspace to the run view when invoked by an agent. Does not re-run the schedule or retry delivery.\nFails when: Throws CommandRefusal with code INPUT if cursor is invalid or the schedule run is unavailable; BUSY while undoing; UNAVAILABLE if disabled.\nKeywords: open schedule run, inspect past run, view run output. Examples: "Open the details of yesterday\'s briefing run"; "Show me that failed schedule run".',
+  registry.register(command({ output: jsonOutput, id: 'schedule.openRun', description: 'Open a specific schedule run in the Schedules view by its numeric cursor.\nUse when: Navigating the user directly to a past schedule run\'s detail view using a cursor obtained from schedule.history.\nDon\'t use when: Reading run history without navigating — use schedule.history instead; running a schedule now — use schedule.run instead.\nArguments: Required cursor (positive integer run cursor from schedule.history).\nReturns: Object with path ("/schedules?run=<cursor>") and run (the matching ScheduleHistory entry).\nSide effects: Navigates the workspace to the run view when invoked by an agent. Does not re-run the schedule or retry delivery.\nFails when: Throws CommandRefusal with code INPUT if cursor is invalid or the schedule run is unavailable; BUSY while undoing; UNAVAILABLE if disabled.\nKeywords: open schedule run, inspect past run, view run output. Examples: "Open the details of yesterday\'s briefing run"; "Show me that failed schedule run".',
     input: openRun.omit({ action: true }),
     risk: 'local-reversible', background: true, apply: ({ cursor }, caller) => {
       const [run] = schedules.history({ before: cursor + 1, limit: 1 });
       if (run?.cursor !== cursor) throw new CommandRefusal('INPUT', 'This schedule run is unavailable.');
       const page = 'schedules?run=' + cursor;
       if (caller.actor === 'agent') navigate({ page });
-      return { path: '#/' + page, run };
+      return { path: '/' + page, run };
     } }));
 }
 

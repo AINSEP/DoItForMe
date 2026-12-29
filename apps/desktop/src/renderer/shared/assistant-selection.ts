@@ -1,3 +1,4 @@
+import { readRoute } from '@difm/contracts/route-location';
 import { assistantContext, type AssistantObject } from '@difm/contracts';
 
 const selectionKey = 'difm.assistant-selection';
@@ -29,15 +30,15 @@ function persistSelection(selection: Selection) {
   inSession(() => sessionStorage.setItem(selectionKey, JSON.stringify({ hash: selection.hash, object: restorable })));
 }
 
-export function readAssistantObject(hash = location.hash) {
+export function readAssistantObject(hash = readRoute()) {
   if (active === undefined) active = savedSelection();
   return active?.hash === hash ? active.object : undefined;
 }
 
 export function selectAssistantObject(object: AssistantObject) {
   object = { ...object, title: object.title.trim().slice(0, 160) || object.kind };
-  if (active?.hash === location.hash && JSON.stringify(active.object) === JSON.stringify(object)) return;
-  active = { hash: location.hash, object };
+  if (active?.hash === readRoute() && JSON.stringify(active.object) === JSON.stringify(object)) return;
+  active = { hash: readRoute(), object };
   persistSelection(active);
 }
 

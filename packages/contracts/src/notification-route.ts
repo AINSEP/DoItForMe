@@ -19,6 +19,6 @@ export type NotificationEntry<E> = { event: E; readAt: number | null; status: De
 export type NotificationTarget = { kind: 'task'; id: string } | { kind: 'schedule-run'; cursor: number } | { kind: 'inbox' };
 
 export function notificationHash({ target }: { target: Exclude<NotificationTarget, { kind: 'inbox' }> }) {
-  if (target.kind === 'task') return `#/tasks?task=${encodeURIComponent(target.id)}`;
-  return `#/schedules?run=${target.cursor}`;
+  if (target.kind === 'task') return `/tasks?task=${encodeURIComponent(target.id)}`;
+  return `/schedules?run=${target.cursor}`;
 }

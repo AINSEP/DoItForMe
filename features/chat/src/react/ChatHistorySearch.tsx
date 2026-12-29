@@ -1,3 +1,4 @@
+import { readRoute } from '@difm/contracts/route-location';
 import type { I18nContextValue } from '@jini-ai/ui';
 import { useEffect, useState } from 'react';
 import type { ChatSearchHit } from '@difm/contracts';
@@ -36,7 +37,7 @@ export function SearchResults({ result, blocked, reopen, useTranslate }: { resul
     {result.hits.map(({ conversationId, messageId, title, role, snippet, href }) => <li key={messageId}>
       <a href={href} aria-disabled={blocked} onClick={(event) => {
         if (blocked) event.preventDefault();
-        else if (location.hash === href && !focusMessage({ root: event.currentTarget.closest('.difm-chat'), message: messageId })) {
+        else if (readRoute() === href && !focusMessage({ root: event.currentTarget.closest('.difm-chat'), message: messageId })) {
           reopen(conversationId);
         }
       }}>

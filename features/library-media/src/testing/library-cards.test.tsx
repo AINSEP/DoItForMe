@@ -34,7 +34,7 @@ const items = [['a', 'Notes.txt', 'text/plain'], ['b', 'Chime.wav', 'audio/wav']
 function libraryProps(rename: () => Promise<void>) {
   const Nothing = () => null;
   return {
-    library: {}, actions: {}, usePageHash: () => '#/library', navigate: () => {}, pageEntity: () => ({}), pageLibraryFilters: () => ({}),
+    library: {}, actions: {}, usePageHash: () => '/library', navigate: () => {}, pageEntity: () => ({}), pageLibraryFilters: () => ({}),
     useFileDrop: () => ({ over: false, handlers: {} }), FileDropHint: Nothing, PageHeading: Nothing, EmptyState: Nothing, TabBar: Nothing,
     TabPanel: ({ children }: { children: ReactNode }) => <>{children}</>,
     cards: { IconButton, Dialog: Nothing, actions: { rename, trash: async () => {} } },

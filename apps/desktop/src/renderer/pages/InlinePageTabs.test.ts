@@ -13,7 +13,7 @@ const tabs = [
 ] as unknown as readonly [SettingsDialogTab, ...SettingsDialogTab[]];
 
 async function mount(test: TestContext) {
-  const dom = new JSDOM('<main></main>', { url: 'http://localhost/#/settings' });
+  const dom = new JSDOM('<main></main>', { url: 'http://localhost/settings' });
   const { window } = dom;
   const { document } = window;
   const globals = { React, window, document, HTMLElement: window.HTMLElement, Element: window.Element,

@@ -1,3 +1,4 @@
+import { readRoute } from '@difm/contracts/route-location';
 import type { AssistantContext } from '../contracts/assistant-context.ts';
 import { readViewerContext } from './composition/files.ts';
 import { capturePageContext } from './composition/page-context.ts';
@@ -10,7 +11,7 @@ import { readAssistantObject } from './shared/assistant-selection.ts';
 export { clearAssistantObject, focusAssistantDocument, selectAssistantObject } from './shared/assistant-selection.ts';
 
 export function assistantContextAt(hash: string): AssistantContext {
-  const page = hash.replace(/^#\/?/u, '').split('?')[0] ?? '';
+  const page = hash.replace(/^#?\/?/u, '').split('?')[0] ?? '';
   return { page, object: readAssistantObject(hash) };
 }
 
@@ -23,7 +24,7 @@ export function currentAssistantContext() {
   pageContext.workspace = withRecordAddress(pageContext.workspace, records);
   const workspace = pageContext.workspace && { ...pageContext.workspace, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone };
   return { activeViewId: currentViewId(), activeOfficeId: currentOfficeId(hash) ?? workspace?.viewer?.active?.officeId,
-    assistantContext: context, workspace, pageContext: { ...pageContext, ...(records.length && { route: location.hash }), routeRecords: records } };
+    assistantContext: context, workspace, pageContext: { ...pageContext, ...(records.length && { route: readRoute() }), routeRecords: records } };
 }
 
 function withRecordAddress(workspace: ReturnType<typeof capturePageContext>['workspace'], records: ReturnType<typeof currentRouteRecords>) {

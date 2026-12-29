@@ -82,7 +82,7 @@ const chatsDdl = `
  CREATE TABLE jini_event_log_entries (run_id TEXT NOT NULL, cursor INTEGER NOT NULL, event TEXT NOT NULL,
    data TEXT NOT NULL, recorded_at INTEGER NOT NULL, dedupe_key TEXT, PRIMARY KEY (run_id,cursor));`;
 
-const caseUrl = (hash) => 'http://localhost:14292/' + hash;
+const caseUrl = (hash) => 'http://localhost:14292' + hash;
 export async function fixture(t, scenario, schema, substitutions = {}) {
   const dataDir = await mkdtemp(path.join(tmpdir(), 'difm-outcome-check-'));
   const db = new DatabaseSync(path.join(dataDir, 'app.db'));
@@ -113,7 +113,7 @@ export async function fixture(t, scenario, schema, substitutions = {}) {
       return substitutions[name];
     }) };
   });
-  const run = async (checks, { step = 0, hash = '#/chat', routes = [], replies = [], approvals = [], display = [], stepOptions = {}, choiceShown = false } = {}) => {
+  const run = async (checks, { step = 0, hash = '/chat', routes = [], replies = [], approvals = [], display = [], stepOptions = {}, choiceShown = false } = {}) => {
     const { fixtureStep } = stepOptions;
     const page = {
       url: () => caseUrl(hash),

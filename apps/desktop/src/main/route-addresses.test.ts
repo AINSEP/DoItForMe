@@ -46,18 +46,18 @@ test('a title the assistant may not see never becomes a readable address', async
 const old = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const slug = 'q3-launch';
 const routeCases = [
-  ['#/slides/:key/present/full/:key', 'deck slide'], ['#/office-docs?id=:key', 'doc'],
-  ['#/notes/:key', 'note'], ['#/office-sheets?id=:key', 'sheet'], ['#/sheets/:key', 'library'],
-  ['#/pdfs/:key/sign', 'pdf'], ['#/view-:key', 'view'],
-  ['#/views?view=:key', 'view'], ['#/tasks?task=:key', 'task'], ['#/tasks-sales?task=:key', 'task'],
-  ['#/work-inbox?task=:key', 'task'], ['#/tasks?view=needs-you&task=:key', 'task'], ['#/tasks?view=needs-you&phoneRun=:key', 'phone'], ['#/tasks?panel=stickies&sticky=:key', 'sticky'],
-  ['#/folders?folder=:key&item=library%3A:key&tab=viewer', 'folder library'],
-  ['#/folders/:key', 'library'], ['#/files/:key', 'library'], ['#/files?item=office%3A:key', 'office'], ['#/library/:key', 'library'], ['#/library-media/:key', 'library'],
-  ['#/memory?id=:key', 'memory'], ['#/schedules?run=:key', 'run'],
-  ['#/chat?conversation=:key&message=:key&approval=:key', 'chat message approval'],
-  ['#/work-inbox?phoneRun=:key', 'phone'], ['#/dashboard?notification=:key', 'notification'],
-  ['#/calendar?date=2026-12-08&event=:key', 'event'], ['#/action-items?item=:key&view=details', 'action-item'],
-  ['#/playground?tab=saved&chart=:key', 'chart'], ['#/plugin/pack/home?tab=history', ''],
+  ['/slides/:key/present/full/:key', 'deck slide'], ['/office-docs?id=:key', 'doc'],
+  ['/notes/:key', 'note'], ['/office-sheets?id=:key', 'sheet'], ['/sheets/:key', 'library'],
+  ['/pdfs/:key/sign', 'pdf'], ['/view-:key', 'view'],
+  ['/views?view=:key', 'view'], ['/tasks?task=:key', 'task'], ['/tasks-sales?task=:key', 'task'],
+  ['/work-inbox?task=:key', 'task'], ['/tasks?view=needs-you&task=:key', 'task'], ['/tasks?view=needs-you&phoneRun=:key', 'phone'], ['/tasks?panel=stickies&sticky=:key', 'sticky'],
+  ['/folders?folder=:key&item=library%3A:key&tab=viewer', 'folder library'],
+  ['/folders/:key', 'library'], ['/files/:key', 'library'], ['/files?item=office%3A:key', 'office'], ['/library/:key', 'library'], ['/library-media/:key', 'library'],
+  ['/memory?id=:key', 'memory'], ['/schedules?run=:key', 'run'],
+  ['/chat?conversation=:key&message=:key&approval=:key', 'chat message approval'],
+  ['/work-inbox?phoneRun=:key', 'phone'], ['/dashboard?notification=:key', 'notification'],
+  ['/calendar?date=2026-12-08&event=:key', 'event'], ['/action-items?item=:key&view=details', 'action-item'],
+  ['/playground?tab=saved&chart=:key', 'chart'], ['/plugin/pack/home?tab=history', ''],
 ] as const;
 
 for (const [template, families] of routeCases) {
@@ -69,7 +69,7 @@ for (const [template, families] of routeCases) {
     equal(translated.hash, canonical);
     equal(translated.records.map(({ family }) => family).join(' '), families);
     equal(translateRouteHash(canonical, lookup, 'id').hash, legacy);
-    equal(hashFromWorkspaceLink('difm://' + legacy.slice(2)), legacy);
+    equal(hashFromWorkspaceLink('difm://' + legacy.slice(1)), legacy);
   });
 }
 
@@ -86,11 +86,11 @@ test('deck title, slide rename and presenter resolve through the host databases'
     db.prepare("INSERT INTO office_slide_decks(id,revision,draft,history,slug) VALUES (?,1,?,'[]','q3-launch-deck')").run(deckId, draft('First slide'));
     const addresses = await createRouteAddresses({ db, file: ':memory:', chatDb, chatFile: ':memory:' });
     deepStrictEqual({ ...addresses.lookup('deck', 'Q3 Launch Deck') }, { id: deckId, slug: 'q3-launch-deck' });
-    const legacy = '#/slides/' + deckId + '/present/audience/' + slideId;
-    equal(addresses.translate(legacy).canonical, '#/slides/q3-launch-deck/present/audience/first-slide');
+    const legacy = '/slides/' + deckId + '/present/audience/' + slideId;
+    equal(addresses.translate(legacy).canonical, '/slides/q3-launch-deck/present/audience/first-slide');
     db.prepare('UPDATE office_slide_decks SET draft = ? WHERE id = ?').run(draft('Revised'), deckId);
-    const oldAlias = addresses.translate('#/slides/q3-launch-deck/present/audience/first-slide');
-    equal(oldAlias.canonical, '#/slides/q3-launch-deck/present/audience/revised');
+    const oldAlias = addresses.translate('/slides/q3-launch-deck/present/audience/first-slide');
+    equal(oldAlias.canonical, '/slides/q3-launch-deck/present/audience/revised');
     equal(oldAlias.internal, legacy);
   } finally { db.close(); chatDb.close(); }
 });

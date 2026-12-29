@@ -6,7 +6,7 @@ import * as React from 'react';
 import { act } from 'react';
 
 it('searches skills by name or description and opens one for reading', async (test) => {
-  const { window } = new JSDOM('<main></main>', { url: 'http://localhost/#/skills', pretendToBeVisual: true });
+  const { window } = new JSDOM('<main></main>', { url: 'http://localhost/skills', pretendToBeVisual: true });
   Object.assign(globalThis, { React, window, document: window.document, location: window.location, HTMLElement: window.HTMLElement,
     Element: window.Element, Node: window.Node, MutationObserver: window.MutationObserver, getComputedStyle: window.getComputedStyle,
     ResizeObserver: class { observe() {} disconnect() {} }, requestAnimationFrame: window.requestAnimationFrame.bind(window),
@@ -53,7 +53,7 @@ it('searches skills by name or description and opens one for reading', async (te
 });
 
 it('puts search and Add a skill on one row, with no heading for groups until there is one', async (test) => {
-  const { window } = new JSDOM('<main></main>', { url: 'http://localhost/#/skills' });
+  const { window } = new JSDOM('<main></main>', { url: 'http://localhost/skills' });
   Object.assign(globalThis, { React, window, document: window.document, location: window.location, HTMLElement: window.HTMLElement,
     Element: window.Element, Node: window.Node, IS_REACT_ACT_ENVIRONMENT: true });
   const { createRoot } = await import('react-dom/client');

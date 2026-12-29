@@ -36,7 +36,7 @@ export function followExternalAnchor(event: MouseEvent, allowHash = false) {
   const anchor = clickedAnchor(event);
   if (!anchor) return;
   const raw = anchor.getAttribute('href') ?? '';
-  if (allowHash && raw.startsWith('#/')) return;
+  if (allowHash && /^#?\/(?!\/)/u.test(raw)) return;
   event.preventDefault();
   const url = externalLink(raw);
   if (!url) return;

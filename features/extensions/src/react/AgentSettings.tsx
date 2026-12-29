@@ -235,7 +235,7 @@ function ApiEngineSettings({ inventory, ui }: { inventory: Inventory; ui: AgentS
     </div>
     {failed && <p role="alert">{t('Could not open API keys.')}</p>}
     {models.length > 0 && <ul>{models.map(({ id, label }) => <li key={id}>{label}</li>)}</ul>}
-    {ui.openKeys && <a href="#/secrets">{t('Manage saved keys in Secrets')}</a>}
+    {ui.openKeys && <a href="/secrets">{t('Manage saved keys in Secrets')}</a>}
   </section>;
 }
 

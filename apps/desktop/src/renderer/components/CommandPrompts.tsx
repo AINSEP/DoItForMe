@@ -1,3 +1,4 @@
+import { openRoute } from '@difm/contracts/route-location';
 import { approvalTitle, browserAccessInput, browserAccessDetail, browserAccessOptions, type BrowserAccess } from '@difm/contracts';
 import { MeetingApproval, isMeetingApproval } from '../composition/meeting.tsx';
 import { useT } from '@jini-ai/ui';
@@ -15,9 +16,9 @@ import { reloadPage } from '../page-reload.ts';
 
 function applyNavigation(previous: string | null | undefined, navigation: CommandUiState['navigation']) {
   if (previous !== undefined && navigation && navigation.id !== previous) {
-    if ('page' in navigation) location.hash = '/' + navigation.page;
+    if ('page' in navigation) openRoute('/' + navigation.page);
     else if ('reload' in navigation) reloadPage();
-    else if (!stepPageHistory(navigation.direction) && navigation.fallbackPage) location.hash = '/' + navigation.fallbackPage;
+    else if (!stepPageHistory(navigation.direction) && navigation.fallbackPage) openRoute('/' + navigation.fallbackPage);
   }
   return navigation?.id ?? null;
 }

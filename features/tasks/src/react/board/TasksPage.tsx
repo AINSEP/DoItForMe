@@ -20,7 +20,7 @@ type Props = { chat?: InventoryBridge; phoneRuns?: PhoneRunsBridge; bridge: Task
 function useTasksView({ ui, bridge, inbox: inboxPage, typeId }: Props & { ui: TaskUi }) {
   const { invoke, replacePageHash, useTaskAction, useTaskQuery } = ui;
   const { location, open } = useTaskRoute({ ui, openTask: (input) => invoke('task.open', input) });
-  // All Tasks shows the Needs you tab when its route says so (#/tasks?view=needs-you).
+  // All Tasks shows the Needs you tab when its route says so (/tasks?view=needs-you).
   const inbox = inboxPage || Boolean(location.inbox);
   const navigation = useTaskAction();
   const change = (patch: Parameters<typeof open>[0]) => navigation.run({ work: async () => {
@@ -60,7 +60,7 @@ function TaskTypeNotice({ ui, types, type, inbox }: { types: readonly ListedTask
   const disabled = type && !type.enabled;
   if (inbox || (!disabled && types.length)) return null;
   return <p className="difm-task-notice">{disabled ? t('Enable this task type to create tasks or use its assistant tools.') : t('Install a task type to get started.')}
-    {' '}<a href="#/agent-plugins">{t('Agent Plugins')}</a></p>;
+    {' '}<a href="/agent-plugins">{t('Agent Plugins')}</a></p>;
 }
 
 function TaskView({ ui, useTasksViewHook = useTasksView, bridge, types, inbox: inboxPage, typeId, library, phoneRuns, chat }: Props & { ui: TaskUi; useTasksViewHook?: typeof useTasksView }) {

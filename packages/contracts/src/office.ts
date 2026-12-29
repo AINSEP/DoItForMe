@@ -27,7 +27,7 @@ export type OfficeItem = {
 export type OfficeReply<T extends OfficeCommand> = T extends { type: 'list' } ? OfficeItem[] : OfficeItem;
 
 export const officePanel = (kind: OfficeKind): 'office-docs' | 'office-sheets' => kind === 'Document' ? 'office-docs' : 'office-sheets';
-export const officeHref = ({ id, kind }: Pick<OfficeItem, 'id' | 'kind'>) => `#/${officePanel(kind)}?id=${id}`;
+export const officeHref = ({ id, kind }: Pick<OfficeItem, 'id' | 'kind'>) => `/${officePanel(kind)}?id=${id}`;
 export function officeFileKind(item: { name: string; mime: string }): OfficeKind | undefined {
   if (/\.docx$/iu.test(item.name)) return 'Document';
   if (/\.(csv|xlsx)$/iu.test(item.name) || item.mime === 'text/csv') return 'Spreadsheet';
@@ -63,15 +63,15 @@ export interface OfficeSession<Signal> {
 }
 
 export function currentOfficeId(hash: string) {
-  const [path, query] = hash.replace(/^#\/?/u, '').split('?');
+  const [path, query] = hash.replace(/^#?\/?/u, '').split('?');
   if (path !== 'office-docs' && path !== 'office-sheets') return undefined;
   return id.safeParse(new QueryParams(query).get('id')).data;
 }
 
 export function legacyOfficeRoute(hash: string) {
-  const [route] = hash.replace(/^#\/?/u, '').split('?');
-  if (route === 'sheets') return '#/office-sheets';
-  if (route === 'notes') return '#/office-docs';
+  const [route] = hash.replace(/^#?\/?/u, '').split('?');
+  if (route === 'sheets') return '/office-sheets';
+  if (route === 'notes') return '/office-docs';
   const match = /^notes\/([a-f0-9-]{36})$/iu.exec(route ?? '');
   const key = id.safeParse(match?.[1]).data;
   if (key) return officeHref({ id: key, kind: 'Document' });

@@ -23,7 +23,7 @@ export const openCalendar = z.strictObject({ view: calendarView.optional(), date
   .refine((input) => !input.id || input.date, 'Supply the date of the selected Calendar entry.');
 export function readCalendarHash(hash: string) {
   const [route, query] = hash.split('?', 2);
-  if (route !== '#/calendar') return;
+  if (route !== '/calendar') return;
   const params = new URLSearchParams(query);
   const day = date.safeParse(params.get('date')).data;
   const id = z.string().min(1).max(1024).safeParse(params.get('event')).data;

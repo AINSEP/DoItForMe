@@ -33,7 +33,7 @@ function rendererRoutes() {
   for (const panel of [...DIFM_PANELS, viewsPanel, customPanel]) {
     const path = panel.path ?? `/${panel.id}`;
     routes.add(`route ${path}`);
-    const context = readWorkspaceContext(`#${path}`);
+    const context = readWorkspaceContext(path);
     for (const tab of context ? sectionsFor(context.page) : []) routes.add(`route /${panel.id}?tab=${tab}`);
   }
   for (const [alias] of libraryRouteAliases) {

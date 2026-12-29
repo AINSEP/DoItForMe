@@ -11,6 +11,7 @@ import '@jini-ai/ui/sortable/style.css';
 import { useCallback, useLayoutEffect, useMemo, useRef, type MouseEvent, type RefObject } from 'react';
 import type { useInterfacePreferences } from '../hooks/use-interface-preferences.ts';
 import './sidebar-order.css';
+import { routeHref } from '@difm/contracts/route-location';
 import type { DisplaySettings } from '../../contracts/app-data.ts';
 import { itemLabel, openCalendarPage } from '../nav/page-targets.ts';
 import type { CalendarBridge } from '@difm/contracts/calendar';
@@ -148,7 +149,7 @@ function RailToggleOnEmptyClick({ hooks }: { hooks: SidebarHooks }) {
 
 function openCalendar(event: MouseEvent<HTMLDivElement>, calendar?: CalendarBridge) {
   if (!calendar || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
-  if (!(event.target instanceof Element) || !event.target.closest('a[href="#/calendar"]')) return;
+  if (!(event.target instanceof Element) || !event.target.closest(`a[href="${routeHref('/calendar')}"]`)) return;
   event.preventDefault();
   openCalendarPage(calendar);
 }
@@ -191,7 +192,7 @@ export function AppSidebar({ groups, activeId, preferences, calendar, viewingFil
   const togglePin = useCallback(() => setFilesPinned(!filesPinned), [filesPinned, setFilesPinned]);
   const useFilesRail = useMemo(() => filesRail(filesPinned, togglePin, hooks.useSidebar), [filesPinned, togglePin, hooks.useSidebar]);
   return (
-    <Sidebar activeId={activeId} base="#" label={t('Main navigation')} id="difm-sidebar" railStorageKey="difm.sidebar.rail"
+    <Sidebar activeId={activeId} base="" routeHref={routeHref} label={t('Main navigation')} id="difm-sidebar" railStorageKey="difm.sidebar.rail"
       railOverride={collapsed} onRailCollapsedChange={(value) => { if (!narrow && !filesPage) preferences.setCollapsed(value); }}>
       {filesPage ? <ToggleOnEmptyClick toggle={togglePin} useEmptyClickToggle={hooks.useSidebarEmptyClickToggle} /> : <RailToggleOnEmptyClick hooks={hooks} />}
       <SidebarBrand version={version} />

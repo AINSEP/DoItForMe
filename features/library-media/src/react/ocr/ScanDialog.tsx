@@ -55,7 +55,7 @@ function ScanSetup({ item, actions, action, show, state, useTHook = useT }: { it
     </OcrForm>}
     {active === 'extract' && <ExtractForm isPdf={isPdf} pageCount={pageCount} run={prepare} busy={action.busy}>
       {review && !sheetId && <button type="button" className="difm-button" onClick={() => show({ mode: 'review', review })}>{t('Open latest review')}</button>}
-      {sheetId && <a href={`#/library/${sheetId}`}>{t('Open saved Sheet')}</a>}
+      {sheetId && <a href={`/library/${sheetId}`}>{t('Open saved Sheet')}</a>}
     </ExtractForm>}
   </div>;
 }

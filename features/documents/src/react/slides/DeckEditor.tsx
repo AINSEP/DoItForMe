@@ -1,3 +1,4 @@
+import { openRoute } from '@difm/contracts/route-location';
 import type { DocumentsUi } from '../ports.js';
 import { useEffect, useRef, useState } from 'react';
 import type { WorkbookPickerPorts } from '../ports.js';
@@ -246,7 +247,7 @@ function DeckWorkspace({ ui, useSlideDropHook = useSlideDrop, useEditControlsHoo
   const style = useStylePanelHook();
   const present = (slideId: string, mode: 'presenter' | 'audience') => action.run(async () => {
     const { route } = await invoke('deck.present', { id: deck.id, revision: deck.revision, slideId, mode });
-    location.hash = route;
+    openRoute(route);
   });
   const content = visibleSlideContent(state);
   const disabled = action.pending || Boolean(state.draft);
@@ -271,7 +272,7 @@ function DeckWorkspace({ ui, useSlideDropHook = useSlideDrop, useEditControlsHoo
     {presentation && <Presenter ui={ui} deck={deck} bridge={bridge.decks}
       startIndex={Math.max(0, deck.slides.findIndex(({ id }) => id === presentation.slideId))}
       audience={presentation.mode === 'audience'} onMode={(slideId, mode) => void present(slideId, mode)}
-      onClose={() => { location.hash = slidesHash(deck.slug ?? deck.id); }} />}
+      onClose={() => { openRoute(slidesHash(deck.slug ?? deck.id)); }} />}
   </section>;
 }
 

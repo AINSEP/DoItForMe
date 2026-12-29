@@ -76,7 +76,7 @@ function meetingPorts({ ipcMain, publishChange, diagnostics, registry, commands,
           return { ...staged, info: { ...staged.info, mime, kind: 'other' } };
         },
       });
-      return { name: item.name, reference: libraryReference(item), path: `#/library/${item.id}` };
+      return { name: item.name, reference: libraryReference(item), path: `/library/${item.id}` };
     },
     exists: (file: RecordingFile) => Boolean(library.library.get({ id: file.reference.slice(4) })),
     trash: (file: RecordingFile, caller: ReturnType<typeof userCall>) => { trash.move('library', [file.reference.slice(4)], caller); },
@@ -85,9 +85,9 @@ function meetingPorts({ ipcMain, publishChange, diagnostics, registry, commands,
       if (!item || (item.source !== transcriptSource && (transcriptOnly || item.source !== recordingSource))) {
         throw new Error('This recording or transcript is unavailable.');
       }
-      return { name: item.name, reference, path: `#/library/${item.id}` };
+      return { name: item.name, reference, path: `/library/${item.id}` };
     },
-    open: ({ path }: RecordingFile) => { commands.navigate({ page: path.slice(2) }); },
+    open: ({ path }: RecordingFile) => { commands.navigate({ page: path.slice(1) }); },
     grant: references.add,
   };
 }

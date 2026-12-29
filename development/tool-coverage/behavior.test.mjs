@@ -89,7 +89,7 @@ test('Office edits the selected document and exports the accepted revision to ac
     assert.equal(result.files.length, 1);
     const [file] = result.files;
     assert.equal(file.name, title + '.docx');
-    assert.equal(file.path, '#/library/' + file.libraryId);
+    assert.equal(file.path, '/library/' + file.libraryId);
     const blob = sqlite('SELECT name, sha256, mime FROM library_items WHERE id=?', [file.libraryId]);
     assert.equal(blob.name, file.name);
     assert.equal(blob.mime, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
@@ -132,7 +132,7 @@ test('Signing persists one empty field and hands that exact synthetic PDF to the
       const opened = await invoke('pdf.start_signing', { id });
       assert.equal(opened.panel, 'sign');
       assert.equal(opened.guided, true);
-      await waitForRecordHref(fixture, '#/pdfs/' + id + '/sign');
+      await waitForRecordHref(fixture, '/pdfs/' + id + '/sign');
       assert.equal(sqlite('SELECT count(*) AS n FROM pdf_signing_audit WHERE source_id=?', [id]).n, 0);
     }, { workspace: { page: 'pdfs', recordId: id } });
   });
@@ -153,7 +153,7 @@ test('Inbox reads the exact saved proposal and returns a review link without dec
       assert.equal(result.items[0].id, chosen);
       assert.equal(result.items[0].title, 'Book the venue');
       assert.equal(result.items[0].quote, 'Call the venue');
-      expectRecordHref(fixture, result.items[0].href, '#/action-items?item=' + chosen);
+      expectRecordHref(fixture, result.items[0].href, '/action-items?item=' + chosen);
       assert.deepEqual({ ...sqlite('SELECT state, task_id FROM action_items WHERE id=?', [chosen]) }, { state: 'pending', task_id: null });
     });
   });
@@ -162,9 +162,9 @@ test('Navigation opens the requested workspace route and confirms it against the
   ['navigation.open'], () => fixture.turn(async (turn) => {
     const result = await subject(turn).invoke('navigation.open', { page: 'calendar' });
     assert.equal(result.ok, true);
-    assert.equal(result.href, '#/calendar');
+    assert.equal(result.href, '/calendar');
     assert.equal(result.selection, 'confirmed');
-    await fixture.page.waitForURL('**/#/calendar');
+    await fixture.page.waitForURL('**/calendar');
   }));
 
 test('Browser status selects connected AINSEP and does not confuse an absent companion with a live connection',

@@ -260,8 +260,8 @@ test('Phone inbox lists and opens the selected transcript and refuses a stale re
       assert.deepEqual(original.reviews.map(({ id, state }) => ({ id, state })), [{ id: review, state: 'pending' }]);
       const backup = await get('phone.detail', { id: decoy });
       const { href } = await invoke('phone.open', { id: selected });
-      expectRecordHref(fixture, href, `#/tasks?view=needs-you&phoneRun=${selected}`);
-      await waitForRecordHref(fixture, `#/tasks?view=needs-you&phoneRun=${selected}`);
+      expectRecordHref(fixture, href, `/tasks?view=needs-you&phoneRun=${selected}`);
+      await waitForRecordHref(fixture, `/tasks?view=needs-you&phoneRun=${selected}`);
       await assert.rejects(invoke('phone.decide', { id: selected, approvalId: review, decision: 'approve' }), /DIFM_UNAVAILABLE/u);
       assert.equal(await invoke('phone.stop', { id: selected }), false);
       assert.deepEqual(await get('phone.detail', { id: selected }), original);
@@ -495,7 +495,7 @@ test('Recording review shares only the selected transcript with the current chat
       await run(async ({ invoke }) => {
         const result = await approval(() => invoke('recording.prepareReview', { reference }),
           { title: 'Share transcript with this chat?', detail: name });
-        assert.deepEqual(result, { reference, name, path: '#/library/' + reference.slice(4) });
+        assert.deepEqual(result, { reference, name, path: '/library/' + reference.slice(4) });
         const currentChats = sql('chats.db', 'SELECT id FROM ai_chats', [], 'all').map(({ id }) => id).filter((id) => !priorChats.includes(id));
         assert.equal(currentChats.length, 1);
         const selectedRows = sql('chats.db', 'SELECT conversation_id, reference FROM desktop_chat_references WHERE reference = ? OR reference = ?',

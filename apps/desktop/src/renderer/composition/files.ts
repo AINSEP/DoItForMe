@@ -1,10 +1,11 @@
+import { openRoute } from '@difm/contracts/route-location';
 import { libraryFileHref } from '@difm/contracts/files';
 import { readViewerContext as readFilesContext } from '@difm/library-media/react';
 
 export { useViewerSession } from '@difm/library-media/react';
 
 export function openLibraryFile(id: string) {
-  location.hash = libraryFileHref(id);
+  openRoute(libraryFileHref(id));
 }
 
 function viewerSelection() {

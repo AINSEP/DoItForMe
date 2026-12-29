@@ -60,7 +60,7 @@ test('a click that already reached the app is never resubmitted, even with anoth
 test('dock uses the visible launcher by stable ID only when closed', async () => {
   let open = false;
   let clicks = 0;
-  const page = { url: () => 'http://localhost/#/tasks', waitForTimeout() {}, locator(selector) {
+  const page = { url: () => 'http://localhost/tasks', waitForTimeout() {}, locator(selector) {
     assert.match(selector, /:visible/u);
     return { first: () => ({ isVisible: async () => open, waitFor() {}, click() {
       assert.match(selector, /aria-controls="difm-assistant"/u);
