@@ -1,8 +1,9 @@
 # Browser startup script
 
 The production renderer built from `7dba2d8a` starts with `index-DGCax5XM.js`.
-It is 4,520,915 bytes minified and 1,342,794 bytes with gzip. The HTML also
-preloads the bundler runtime and loads a 430,763-byte stylesheet. The
+It is 4,520,915 bytes minified and the web build serves a 1,330,853-byte gzip
+copy. The decoded bytes match the baseline build. The HTML also preloads
+the bundler runtime and loads a 430,763-byte stylesheet. The
 estimates below assign generated source-map spans to their originating
 modules. They describe minified code and are approximate.
 
@@ -36,8 +37,10 @@ Potential follow-up splits that can preserve the first paint:
   parser callers keep the code they need. The build reported static imports
   that keep the document composition and export module in the entry graph.
 
-The bundle layout is unchanged. A browser run on a cold load and a reload is
-needed to measure the transfer and cache savings. Any future split needs a
+In a throwaway browser profile, the entry script transferred 1,331,153 bytes
+on cold navigation and zero bytes on repeat navigation and reload. The browser
+received the shell HTML with `no-store`. A run against a real workspace is
+needed to measure startup latency with saved state. Any future split needs a
 first-paint comparison on direct and restored routes, including saved charts
 and non-default locales.
 
@@ -45,3 +48,26 @@ The browser host uses `@jini-ai/http-kit/node-bridge` for immutable built assets
 and negotiated gzip copies of built text files. Its generated shell HTML stays
 `no-store`. The package accepts precompressed file handles and lacks a
 negotiated response for an in-memory HTML document assembled at startup.
+
+## Cloud verification
+
+| Check | Result |
+| --- | --- |
+| CI workflow guard, React hook guard, workspace build, gates and guard fixtures | Passed |
+| `pnpm test` | 2,228 passed |
+| `xvfb-run -a pnpm run tool-coverage` | 567 of 567 executable tools covered |
+| Focused HTTP tests | 13 passed |
+| `xvfb-run -a pnpm run coverage` | All floors passed. One instrumented fixture failed. |
+
+| Coverage metric | Measured | Floor |
+| --- | ---: | ---: |
+| Line | 48.26% | 47.8% |
+| Branch | 77.21% | 77.1% |
+| Function | 57.70% | 57.4% |
+
+Cloud setup could not run privileged system package installation, and the
+pinned browser download returned HTTP 403. The checks used the available
+system browser and a task-local virtual display. The instrumented chat-stop
+fixture included the stopped turn in the next engine prompt. It passed in tool
+coverage and reproduced under instrumentation on both the branch and the
+original main commit. The coverage command exited 1 for that assertion.
