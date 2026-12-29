@@ -517,7 +517,7 @@ export const journeys = {
     });
   },
   integrations: async ({ page, read, step }) => {
-    await step('Save a local test connection and inspect the Always allow inventory', async () => {
+    await step('Save a local test connection and find it under External MCP', async () => {
       await input(main(page), 'Name').fill(title('MCP connection'));
       await main(page).getByRole('combobox', { name: 'Transport' }).selectOption({ label: 'Streamable HTTP' });
       await main(page).getByPlaceholder('https://example.com/mcp').fill('http://127.0.0.1:1/mcp');
@@ -525,8 +525,6 @@ export const journeys = {
       await show(text(main(page), title('MCP connection')));
       const [row] = read("SELECT config FROM mcp_servers WHERE json_extract(config,'$.label')=?", [title('MCP connection')]);
       assert.equal(JSON.parse(row.config).transport, 'http');
-      await tab(main(page), 'Always allow').click();
-      await show(text(main(page), 'No tools are always allowed'));
       await tab(main(page), 'External MCP').click();
       await show(text(main(page), title('MCP connection')));
     });

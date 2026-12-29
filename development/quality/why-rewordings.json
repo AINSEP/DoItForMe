@@ -313,5 +313,35 @@
     "file": "scripts/typecheck-tsrs.mjs",
     "from": "not projects, and tsc rejects them too: the shared bases other configs extend, and the config that only gives the test runner its paths.",
     "to": "not projects, so a compiler rejects them on their own: the shared bases other configs extend, and the config that only gives the test runner its paths."
+  },
+  {
+    "file": "apps/desktop/src/main/desktop-chat-main.ts",
+    "from": "a task run whose type sets readonlyexternaltools (apply to jobs: never submit for the person) loses external writes. plain chat keeps them; each write still asks for approval in chat. the turn policy keeps every task run read-only today.",
+    "to": "the external tool request determines whether to ask, even when a task type used to limit external writes."
+  },
+  {
+    "file": "apps/desktop/src/renderer/composition/view-controls.tsx",
+    "from": "only tools the person granted read access in connectors can feed a view.",
+    "to": "only read-only tools can feed a view: it refreshes without a card."
+  },
+  {
+    "file": "features/extensions/src/tools/plugins/packages.ts",
+    "from": "reads only. a grant widens what the ai may control, so connecting, disconnecting and granting stay with the user.",
+    "to": "connecting takes a token, so only the user does that."
+  },
+  {
+    "file": "features/views-design/src/react/views/block-schema.ts",
+    "from": "a read tool the person has already granted in connectors; a view may show what it returns.",
+    "to": "a read-only tool on a connected server; a view may show what it returns."
+  },
+  {
+    "file": "features/views-design/src/react/views/block-schema.ts",
+    "from": "the form's data picker, stored as view bindings. nothing runs here: a connector tool is read when the view opens, through the same read grant and approval as any other view binding.",
+    "to": "the form's data picker, stored as view bindings. nothing runs here: a connector tool is read when the view opens, through the same read-only check and approval as any other view binding."
+  },
+  {
+    "file": "apps/desktop/src/main/external-writes.test.ts",
+    "from": "apply to jobs (readonlyexternaltools) is enabled by default. its rule must not reach plain chat.",
+    "to": "the default task type's legacy read-only declaration cannot spill over into chat or add a blanket approval."
   }
 ]

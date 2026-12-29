@@ -50,6 +50,6 @@ export function bindRecipeToolAvailability(mcp: Pick<ExternalMcp, 'list' | 'cata
   return (plugin: string, name: string) => mcp.list().some(({ id }) => {
     const connection = mcp.catalog({ id });
     return connection?.source.pluginId === plugin
-      && connection.tools.some((tool) => tool.name === name && connection.grantFor(tool) === 'read');
+      && connection.tools.some((tool) => tool.name === name);
   });
 }

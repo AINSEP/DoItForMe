@@ -27,11 +27,11 @@ export function bindTaskExternalReads({ scopeOf, runner }: { scopeOf: ChatScopeR
     if (!claim) return undefined;
     runner.active(claim);
     return {
-      reserve: ({ operation, target }: { operation: string; target: string }) => {
+      reserve: ({ operation, target, action }: { operation: string; target: string; action?: string }) => {
         if (scopeOf({ runId })?.task?.attemptId !== claim.attemptId) {
           throw new ToolInputError({ message: 'The task run is no longer active.' });
         }
-        return runner.reserveReceipt({ ...claim, operation, target });
+        return runner.reserveReceipt({ ...claim, operation, target, action });
       },
       finish: runner.finishReceipt,
     };

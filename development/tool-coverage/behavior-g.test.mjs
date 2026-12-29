@@ -941,7 +941,7 @@ test('Retry only the original delivery of a saved schedule run without rerunning
 async function startReceiptServer() {
   const receipts = [];
   const requests = [];
-  const tool = (name) => ({ name, description: 'Test fixture MCP tool on the loopback coverage server that records the called tool name and key and returns a text coverage receipt.\nUse when: Running behavior-g.test.mjs to verify integration.check, integration.grant, and integration.call against a local read-only MCP fixture.\nDon\'t use when: Expecting distinct tool behavior — both sibling tools read_receipt and other_receipt in this test server share this handler and return the same receipt format.\nArguments: key (required string echoed in the returned receipt text and recorded on the test server).\nReturns: MCP tool result with content [{ type: "text", text: "Coverage receipt for <key>" }].\nSide effects: Appends { name, key } to the test server\'s in-memory receipts array; makes no persistent changes (annotated readOnlyHint: true).\nFails when: The loopback test server responds with HTTP 405 on non-POST requests, HTTP 404 on unrecognized JSON-RPC methods, or fails if request JSON or params.arguments is missing.\nKeywords: coverage receipt fixture, loopback mcp test, read receipt stub. Examples: "Call read_receipt with key fixture-123 in the coverage test"; "Verify integration.call returns a coverage receipt from the loopback fixture".',
+  const tool = (name) => ({ name, description: 'Test fixture MCP tool on the loopback coverage server that records the called tool name and key and returns a text coverage receipt.\nUse when: Running behavior-g.test.mjs to verify integration.check and integration.call against a local read-only MCP fixture.\nDon\'t use when: Expecting distinct tool behavior — both sibling tools read_receipt and other_receipt in this test server share this handler and return the same receipt format.\nArguments: key (required string echoed in the returned receipt text and recorded on the test server).\nReturns: MCP tool result with content [{ type: "text", text: "Coverage receipt for <key>" }].\nSide effects: Appends { name, key } to the test server\'s in-memory receipts array; makes no persistent changes (annotated readOnlyHint: true).\nFails when: The loopback test server responds with HTTP 405 on non-POST requests, HTTP 404 on unrecognized JSON-RPC methods, or fails if request JSON or params.arguments is missing.\nKeywords: coverage receipt fixture, loopback mcp test, read receipt stub. Examples: "Call read_receipt with key fixture-123 in the coverage test"; "Verify integration.call returns a coverage receipt from the loopback fixture".',
     inputSchema: { type: 'object', properties: { key: { type: 'string' } }, required: ['key'] },
     annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false } });
   const server = createServer(async (request, response) => {
@@ -968,8 +968,8 @@ async function startReceiptServer() {
   return { receipts, requests, url: 'http://127.0.0.1:' + port + '/mcp', close: () => new Promise((resolve) => server.close(resolve)) };
 }
 
-test('Check a real loopback integration, grant one read, call only that tool and trash only that source',
-  ['integration.add', 'connector.search', 'integration.signIn', 'integration.list', 'integration.check', 'integration.grant', 'integration.listTools', 'integration.call', 'integration.remove'], async () => {
+test('Check a real loopback integration, call one tool without granting it and trash only that source',
+  ['integration.add', 'connector.search', 'integration.signIn', 'integration.list', 'integration.check', 'integration.listTools', 'integration.call', 'integration.remove'], async () => {
     const server = await startReceiptServer();
     try {
       const [target, decoy] = await fixture.page.evaluate(async (url) => {
@@ -991,16 +991,9 @@ test('Check a real loopback integration, grant one read, call only that tool and
         });
         const checked = await find(target);
         assert.equal(checked.status, 'ready');
-        assert.deepEqual(checked.tools.map(({ name, grant }) => [name, grant]), [['read_receipt', null], ['other_receipt', null]]);
-        const ungranted = (await get('integration.listTools')).sources.find(({ id }) => id === target).tools;
-        assert.deepEqual(ungranted.map(({ name, grant }) => [name, grant]), [['read_receipt', null], ['other_receipt', null]]);
-        const grant = { id: target, tool: 'read_receipt', grant: 'read' };
-        await approvalCall(invoke('integration.grant', grant), 'confirm', (card) => {
-          assert.ok(card.includes('read_receipt'));
-          assert.ok(!card.includes('other_receipt'));
-        });
+        assert.deepEqual(checked.tools.map(({ name, access }) => [name, access]), [['read_receipt', 'read'], ['other_receipt', 'read']]);
         const tools = (await get('integration.listTools')).sources.find(({ id }) => id === target).tools;
-        assert.deepEqual(tools.map(({ name, grant }) => [name, grant]), [['read_receipt', 'read'], ['other_receipt', null]]);
+        assert.deepEqual(tools.map(({ name, access }) => [name, access]), [['read_receipt', 'read'], ['other_receipt', 'read']]);
         const read = await approvalCall(invoke('integration.call', {
           id: target, tool: 'read_receipt', arguments: { key: 'fixture-123' },
         }), 'confirm', (card) => {

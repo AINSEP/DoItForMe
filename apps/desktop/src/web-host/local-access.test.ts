@@ -38,6 +38,7 @@ async function fixture(context: TestContext, observability = false, outsidePageL
         headers: Object.entries({ Host: origin.host, 'Content-Type': 'application/json', ...headers }).flatMap(([key, value]) => [value].flat().flatMap((item) => [key, item])) }, (res) => {
         cookie = res.headers['set-cookie']?.[0];
         res.resume();
+        assert.equal(res.headers['cache-control'], headers.Upgrade ? undefined : 'no-store');
         assert.equal(res.headers['access-control-allow-origin'], undefined);
         assert.equal(res.headers['access-control-allow-private-network'], undefined);
         resolve(res.statusCode ?? 0);
@@ -72,6 +73,7 @@ test('locked launches bootstrap the shell once without exposing a reusable URL',
   const navigation = { 'Sec-Fetch-Mode': 'navigate', 'Sec-Fetch-Dest': 'document', 'Sec-Fetch-Site': 'none' };
   const path = '/' + new URL(local.launchUrl()).search;
   assert.equal(await send(navigation, '/', 'GET'), 403);
+  assert.equal(await send({ 'Sec-Fetch-Site': 'same-origin' }, '/assets/app-Ha5hed42.js', 'GET'), 403);
   assert.equal(await send(navigation, path, 'GET'), 303);
   const issued = cookie();
   assert.ok(issued?.includes('HttpOnly; SameSite=Strict'));

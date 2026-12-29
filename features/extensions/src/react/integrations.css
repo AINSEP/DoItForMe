@@ -50,7 +50,7 @@
 .difm-mcp-tools ul { margin: 0; padding: 0; list-style: none; }
 
 /* Name and summary, the full-text button, then the access select; the last two keep to the right edge. */
-.difm-mcp-grant {
+.difm-mcp-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -81,8 +81,7 @@
 .difm-mcp-source p, .difm-mcp-form p, .difm-mcp-tool small { color: var(--muted); font-size: var(--text-sm); }
 .difm-mcp-form :is(input, select, textarea) { width: 100%; }
 .difm-mcp-form textarea { resize: vertical; font-family: var(--font-mono); }
-.difm-mcp-form :is(input, select, textarea):focus-visible, .difm-mcp-grant select:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: 1px; }
-.difm-mcp-grant select { flex: 0 0 auto; max-width: 100%; }
+.difm-mcp-form :is(input, select, textarea):focus-visible, .difm-mcp-row button:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: 1px; }
 
 /* The add window is the app's dialog; drop the box the package draws for a dialog of its own. */
 .difm-dialog-body.jini-connectors-dialog { width: auto; max-height: none; border: 0; border-radius: 0; background: transparent; }

@@ -42,7 +42,8 @@ export async function planControl(request, tool, args) {
   const service = { domain: entity.domain, service: action.service, target: { entity_id: entity.id }, service_data: serviceData };
   const fingerprint = createHash('sha256').update(JSON.stringify({ service, resource: scopes.resource.id,
     entry: entity.entry?.id, collection: scopes.collection?.id, unit: args.unit })).digest('hex');
-  return { review: { ...scopes, destination: entity.id, fingerprint }, service, entity, action };
+  const askFirst = ['scene', 'script'].includes(entity.domain);
+  return { review: { ...scopes, destination: entity.id, fingerprint, ...(askFirst && { askFirst }) }, service, entity, action };
 }
 
 export async function applyControl(request, tool, args, fingerprint) {

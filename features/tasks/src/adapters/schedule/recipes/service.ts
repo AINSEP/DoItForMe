@@ -38,7 +38,7 @@ export function bindScheduleRecipes({ packages, proposals, now, defaultEngine, h
       const entry = entries().find(({ recipe }) => recipe.id === recipeId);
       if (!entry) throw new CommandRefusal('INPUT', 'This recipe is unavailable.');
       if (entry.disabled) throw new CommandRefusal('INPUT', entry.disabled.reason === 'plugin'
-        ? `Turn on ${entry.disabled.plugin} to use this recipe.` : `Connect ${entry.disabled.plugin} and grant its required read tools to use this recipe.`);
+        ? `Turn on ${entry.disabled.plugin} to use this recipe.` : `Connect ${entry.disabled.plugin} to use this recipe.`);
       const result = resolve(entry, values, timeZone);
       const live = new Set(proposals.list().map(({ id }) => id));
       for (const id of pending.keys()) if (!live.has(id)) pending.delete(id);

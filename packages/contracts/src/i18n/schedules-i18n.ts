@@ -13,7 +13,7 @@ export const schedulesEs = {
   "Weekly review": "Revisión semanal",
   "Review what got done and what needs attention next week.": "Revisa qué se completó y qué requiere atención la próxima semana.",
   "Turn on {plugin} to use this recipe.": "Activa {plugin} para usar esta receta.",
-  "Connect {plugin} and grant its required read tools.": "Conecta {plugin} y concede acceso a las herramientas de lectura requeridas.",
+  "Connect {plugin} so the required read tools are available.": "Conecta {plugin} para que estén disponibles las herramientas de lectura requeridas.",
   "Once · {date} at {time}": "Una vez · {date} a las {time}",
   "Reads {host}": "Lee {host}",
   "Read-only browser": "Navegador de solo lectura",

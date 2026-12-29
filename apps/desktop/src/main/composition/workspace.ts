@@ -46,7 +46,7 @@ export async function prepareWorkspace({ ports, integrations, library, commands,
   const { userData, window, ipcMain, sender, publishChange } = ports;
   const { dialog } = integrations;
   registerSkillAccess({ registry, access: bindSkillAccess({ packages, userData, workDir: path.join(userData, 'chat-work') }) });
-  const pluginTools = { packages, call: mcp.callPlugin, credentials: { secrets: vaultReferenceUse(secrets), pluginRefs }, scoped, router: integrations.modes.router };
+  const pluginTools = { packages, mcp, call: mcp.callPlugin, credentials: { secrets: vaultReferenceUse(secrets), pluginRefs }, scoped, router: integrations.modes.router };
   const postWrite = slices.extensions.wirePostWrite({ db, registry, packages, call: mcp.callPlugin, report: ports.diagnostics?.record });
   const { readyRuntime, inventory } = slices.chat.wireAgentRuntime({ ...ports, values, fastApi });
   registerGeminiToolCommands({ registry, tools: async () => (await readyRuntime).geminiTools, evaluation: Boolean(ports.evalBrowser) });

@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { debtAtBase } from './debt-base.mjs';
+import { debtAtBase, findingBaseline } from '@jini-ai/devops/host-checks';
 import { git } from './guard-source.mjs';
+
+export { compareDebt, exactRenames } from '@jini-ai/devops/host-checks';
 
 export const baselineFile = 'development/quality/guard-baseline.json';
 export const adoptionSource = '6df266481b0312ff1a37fdefc1eada68ef1a415c';
@@ -26,22 +28,8 @@ export function resolvedBase(root, ref = process.env.DIFM_GUARD_BASE) {
   return base;
 }
 
-function identity({ rule, file, key, related }) {
-  return JSON.stringify([rule, file, key, related]);
-}
-
-function debtRow({ rule, file, key, related, value }) {
-  return { rule, file, key, related, value };
-}
-
-function compareRows(a, b) {
-  const left = identity(a);
-  const right = identity(b);
-  return left < right ? -1 : left > right ? 1 : b.value - a.value;
-}
-
 export function snapshot(findings, sizes) {
-  return { version, source: adoptionSource, findings: findings.map(debtRow).sort(compareRows), sizes };
+  return findingBaseline(adoptionSource, findings, sizes);
 }
 
 function validate(data, origin) {
@@ -65,43 +53,4 @@ export function trustedSnapshot(root, base) {
 export function workingSnapshot(root) {
   const file = path.join(root, baselineFile);
   return validate(JSON.parse(readFileSync(file, 'utf8')), 'working');
-}
-
-/** Only a byte-identical, one-to-one Git rename can relocate an allowance automatically. */
-export function exactRenames(root, base) {
-  const fields = git(root, ['diff', '--name-status', '-z', '--find-renames=100%', '--diff-filter=R', '-l0', base, '--']).split('\0');
-  const renames = new Map();
-  for (let i = 0; i < fields.length - 1; i += 3) {
-    if (fields[i] === 'R100') renames.set(fields[i + 1], fields[i + 2]);
-  }
-  return renames;
-}
-
-function rekey(row, renames) {
-  const related = row.related.map((file) => renames.get(file) ?? file);
-  return { ...row, file: renames.get(row.file) ?? row.file, related };
-}
-
-function excess(rows, ceiling) {
-  const available = new Map();
-  for (const row of [...ceiling].sort(compareRows)) {
-    const key = identity(row);
-    const values = available.get(key) ?? [];
-    values.push(row.value);
-    available.set(key, values);
-  }
-  return [...rows].sort(compareRows).filter((row) => {
-    const values = available.get(identity(row));
-    return !values?.length || row.value > values.shift();
-  });
-}
-
-export function compareDebt({ actual, proposed, trusted, renames = new Map() }) {
-  const ceiling = trusted.map((row) => rekey(row, renames));
-  return {
-    regressions: excess(actual, ceiling),
-    raised: excess(proposed, ceiling),
-    missing: excess(actual, proposed),
-    stale: excess(proposed, actual),
-  };
 }
