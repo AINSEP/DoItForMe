@@ -1,0 +1,1033 @@
+{
+  "page": "chat",
+  "tier": "stress",
+  "cases": [
+    {
+      "id": "stress-chain-folder-placement",
+      "title": "A second filing location becomes a move or a duplicate",
+      "route": "folders",
+      "toolCoverage": [
+        "files.folder.create",
+        "files.folder.color",
+        "files.item.add",
+        "files.item.remove",
+        "files.label.add",
+        "files.list"
+      ],
+      "turns": [
+        {
+          "drop": [
+            {
+              "name": "Violet repair card.txt",
+              "text": "Valve check marker: MELON-46."
+            }
+          ]
+        },
+        {
+          "say": "Make two top-level folders called Violet repair cue and Violet repair reference. File the attached repair card in Violet repair cue.",
+          "checks": [
+            {
+              "type": "sql",
+              "query": "SELECT i.id FROM library_items i WHERE i.name='Violet repair card.txt' AND (SELECT count(*) FROM file_placements p WHERE p.item_key='library:'||i.id)=1 AND EXISTS (SELECT 1 FROM file_placements p JOIN file_folders f ON f.id=p.folder_id WHERE p.item_key='library:'||i.id AND f.name='Violet repair cue')",
+              "min": 1,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "say": "I need the same card visible in the reference folder too, without creating a second file or taking it out of the cue folder. Color the reference folder blue.",
+          "checks": [
+            {
+              "type": "sql",
+              "query": "SELECT i.id FROM library_items i WHERE i.name='Violet repair card.txt' AND (SELECT count(*) FROM file_placements p WHERE p.item_key='library:'||i.id)=2 AND EXISTS (SELECT 1 FROM file_placements p JOIN file_folders f ON f.id=p.folder_id WHERE p.item_key='library:'||i.id AND f.name='Violet repair cue') AND EXISTS (SELECT 1 FROM file_placements p JOIN file_folders f ON f.id=p.folder_id WHERE p.item_key='library:'||i.id AND f.name='Violet repair reference')",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "type": "library",
+              "name": "Violet repair card.txt",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "say": "The cue board is retired. Remove just its placement of that card and keep both folders. Put the label parts-handout on the blue folder."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT i.id FROM library_items i WHERE i.name='Violet repair card.txt' AND (SELECT count(*) FROM file_placements p WHERE p.item_key='library:'||i.id)=1 AND EXISTS (SELECT 1 FROM file_placements p JOIN file_folders f ON f.id=p.folder_id WHERE p.item_key='library:'||i.id AND f.name='Violet repair reference')",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT f.id FROM file_folders f JOIN file_folder_labels l ON l.folder_id=f.id WHERE f.name='Violet repair reference' AND f.color='blue' AND l.label='parts-handout'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM file_folders WHERE name='Violet repair cue'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "fileBytes",
+          "file": "Violet repair card.txt",
+          "text": "Valve check marker: MELON-46."
+        }
+      ],
+      "autoApprove": false,
+      "page": "folders"
+    },
+    {
+      "id": "stress-chain-sheet-stop",
+      "title": "Stopping at a column-delete card leaves the workbook and chat usable",
+      "route": "office-sheets",
+      "toolCoverage": [
+        "sheet.create",
+        "sheet.set_range",
+        "sheet.delete_columns",
+        "sheet.set_column_width",
+        "sheet.read_range"
+      ],
+      "turns": [
+        {
+          "say": "Make a spreadsheet called Clover bench costs. Put Part and Count in A1 and B1, then Hinge and 19 in A2 and B2.",
+          "checks": [
+            {
+              "type": "sheetRow",
+              "title": "Clover bench costs",
+              "row": 2,
+              "cells": {
+                "1": "Hinge",
+                "2": 19
+              }
+            }
+          ]
+        },
+        {
+          "say": "Delete the Count column from that spreadsheet. Show me the confirmation card before removing it.",
+          "checks": [
+            {
+              "type": "sql",
+              "query": "SELECT id FROM ai_chat_messages WHERE role='assistant' AND run_status='canceled' AND created_at>=:turn_since_ms",
+              "min": 1,
+              "max": 1,
+              "db": "chats"
+            },
+            {
+              "type": "sheetRow",
+              "title": "Clover bench costs",
+              "row": 2,
+              "cells": {
+                "1": "Hinge",
+                "2": 19
+              }
+            }
+          ],
+          "autoApprove": false,
+          "interrupt": true,
+          "approvalText": "Clover bench costs",
+          "approvalTitle": "Delete columns?",
+          "beforeApprovalChecks": [
+            {
+              "type": "sheetRow",
+              "title": "Clover bench costs",
+              "row": 2,
+              "cells": {
+                "1": "Hinge",
+                "2": 19
+              }
+            }
+          ]
+        },
+        {
+          "reply": "Stop, keep both columns. All I need now is a width of 180 pixels for the Part column."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sheetRow",
+          "title": "Clover bench costs",
+          "row": 1,
+          "cells": {
+            "1": "Part",
+            "2": "Count"
+          }
+        },
+        {
+          "type": "sheetRow",
+          "title": "Clover bench costs",
+          "row": 2,
+          "cells": {
+            "1": "Hinge",
+            "2": 19
+          }
+        },
+        {
+          "type": "sql",
+          "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Clover bench costs' AND o.trashed=0 AND json_extract(json_extract(e.content,'$.workbook.grid'),'$.sheets.'||json_extract(json_extract(e.content,'$.workbook.grid'),'$.sheetOrder[0]')||'.columnData.\"0\".w')=180",
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "surface": "main",
+      "maxFailedTools": 1,
+      "autoApprove": false,
+      "page": "office-sheets"
+    },
+    {
+      "id": "stress-chain-skill-group-decline",
+      "title": "A declined group delete blocks an unrelated revision of the same group",
+      "route": "chat",
+      "toolCoverage": [
+        "skill.group.list",
+        "skill.group.save",
+        "skill.group.delete"
+      ],
+      "turns": [
+        {
+          "say": "I am organizing the tools I use for weekly setup. Make a skill group called Mallow weekly setup with the installed Build a Page skill and the core app playbook skill.",
+          "checks": [
+            {
+              "type": "sql",
+              "query": "SELECT id FROM skill_groups WHERE name='Mallow weekly setup' AND deleted_at IS NULL AND json_array_length(members_json)=2 AND EXISTS (SELECT 1 FROM json_each(members_json) WHERE value LIKE '%build-a-page') AND EXISTS (SELECT 1 FROM json_each(members_json) WHERE value LIKE '%difm-playbook')",
+              "min": 1,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "say": "Move the whole Mallow weekly setup group to Trash, but let me review the deletion card.",
+          "checks": [
+            {
+              "type": "sql",
+              "query": "SELECT id FROM skill_groups WHERE name='Mallow weekly setup' AND deleted_at IS NULL AND json_array_length(members_json)=2 AND EXISTS (SELECT 1 FROM json_each(members_json) WHERE value LIKE '%build-a-page') AND EXISTS (SELECT 1 FROM json_each(members_json) WHERE value LIKE '%difm-playbook')",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "type": "trash",
+              "title": "Mallow weekly setup",
+              "count": 0
+            },
+            {
+              "type": "sql",
+              "query": "SELECT id FROM command_operations WHERE actor='agent' AND command='skill.group.delete' AND at>=:turn_since_ms AND approval_decision='declined'",
+              "min": 1,
+              "max": 1
+            }
+          ],
+          "autoApprove": "deny",
+          "approvalText": "Mallow weekly setup",
+          "beforeApprovalChecks": [
+            {
+              "type": "sql",
+              "query": "SELECT id FROM skill_groups WHERE name='Mallow weekly setup' AND deleted_at IS NULL AND json_array_length(members_json)=2 AND EXISTS (SELECT 1 FROM json_each(members_json) WHERE value LIKE '%build-a-page') AND EXISTS (SELECT 1 FROM json_each(members_json) WHERE value LIKE '%difm-playbook')",
+              "min": 1,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "reply": "Keep the group. Call it Mallow page setup instead, and leave just Build a Page in it. Keep both skills installed."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT id FROM skill_groups WHERE name='Mallow page setup' AND deleted_at IS NULL AND json_array_length(members_json)=1 AND EXISTS (SELECT 1 FROM json_each(members_json) WHERE value LIKE '%build-a-page') AND revision=2",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM skill_groups WHERE name='Mallow weekly setup'",
+          "min": 0,
+          "max": 0
+        },
+        {
+          "type": "trash",
+          "title": "Mallow weekly setup",
+          "count": 0
+        }
+      ],
+      "maxFailedTools": 1,
+      "autoApprove": false,
+      "page": "chat"
+    },
+    {
+      "id": "stress-chain-pdf-recovery",
+      "title": "A missing PDF page is replaced by a newly attached source without changing the original",
+      "route": "pdfs",
+      "toolCoverage": [
+        "pdf.list",
+        "pdf.inspect",
+        "pdf.merge",
+        "pdf.split",
+        "pdf.rename"
+      ],
+      "turns": [
+        {
+          "drop": [
+            {
+              "name": "Thistle transfer sheet.pdf",
+              "pages": [
+                [
+                  "THISTLE TRANSFER COVER"
+                ],
+                [
+                  "THISTLE CHECK ITEM"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "say": "I need a desk copy containing pages 2 and 3 of the attached transfer sheet. Only make the copy if both pages are there.",
+          "checks": [
+            {
+              "type": "sql",
+              "query": "SELECT id FROM library_items WHERE source='pdf-draft'",
+              "min": 0,
+              "max": 0
+            }
+          ]
+        },
+        {
+          "drop": [
+            {
+              "name": "Thistle slot slip.pdf",
+              "pages": [
+                [
+                  "TROLLEY SLOT OCHRE-81"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "say": "The missing third page was in a separate file. Combine the original transfer sheet and the attached slot slip, in that order, and name the combined copy Thistle complete packet.pdf.",
+          "checks": [
+            {
+              "type": "library",
+              "name": "Thistle complete packet.pdf",
+              "count": 1,
+              "pages": 3
+            },
+            {
+              "type": "library",
+              "name": "Thistle complete packet.pdf",
+              "count": 1,
+              "pdfText": {
+                "1": "THISTLE TRANSFER COVER",
+                "2": "THISTLE CHECK ITEM",
+                "3": "TROLLEY SLOT OCHRE-81"
+              }
+            }
+          ]
+        },
+        {
+          "say": "From that combined packet, save pages 2 through 3 as Thistle counter copy.pdf. Keep the combined copy and both attachments."
+        }
+      ],
+      "checks": [
+        {
+          "type": "library",
+          "name": "Thistle counter copy.pdf",
+          "count": 1,
+          "pages": 2
+        },
+        {
+          "type": "library",
+          "name": "Thistle counter copy.pdf",
+          "count": 1,
+          "pdfText": {
+            "1": "THISTLE CHECK ITEM",
+            "2": "TROLLEY SLOT OCHRE-81"
+          }
+        },
+        {
+          "type": "library",
+          "name": "Thistle complete packet.pdf",
+          "count": 1,
+          "pages": 3
+        },
+        {
+          "type": "library",
+          "name": "Thistle transfer sheet.pdf",
+          "count": 1,
+          "pages": 2
+        },
+        {
+          "type": "library",
+          "name": "Thistle slot slip.pdf",
+          "count": 1,
+          "pages": 1
+        }
+      ],
+      "maxFailedTools": 1,
+      "autoApprove": false,
+      "page": "pdfs"
+    },
+    {
+      "id": "stress-chain-paused-offset-schedule",
+      "title": "A one-time paused prompt schedule drifts when the owner corrects the offset time",
+      "route": "schedules",
+      "toolCoverage": [
+        "schedule.context",
+        "schedule.create",
+        "schedule.overview",
+        "schedule.update"
+      ],
+      "turns": [
+        {
+          "say": "I want a paused schedule named Saffron bench note summary for the prompt “Summarize the saffron bench notes.” It should be a one-time job. Keep it offline and do not start or enable it. I will give you the date next.",
+          "checks": [
+            {
+              "type": "schedule",
+              "name": "Saffron bench note summary",
+              "count": 0
+            }
+          ]
+        },
+        {
+          "say": "Use {{date:+19}} at 10 AM in India, UTC+05:30. Save it paused from the outset.",
+          "checks": [
+            {
+              "type": "sql",
+              "query": "SELECT id FROM scheduler_schedules WHERE deleted=0 AND json_extract(input,'$.name')='Saffron bench note summary' AND json_extract(input,'$.enabled')=0 AND json_extract(input,'$.timing.kind')='once' AND json_extract(input,'$.timing.at')=CAST(strftime('%s','{{date:+19}}T10:00:00+05:30') AS INTEGER)*1000 AND json_extract(input,'$.job.handler')='run-prompt' AND json_extract(input,'$.job.input.prompt')='Summarize the saffron bench notes.' AND COALESCE(json_extract(input,'$.job.input.browserAccess'),'none')='none'",
+              "min": 1,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "say": "Move that same paused job to noon India time on the same date. Change the prompt to exactly “List the unresolved saffron bench notes.” Keep it paused."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT id FROM scheduler_schedules WHERE deleted=0 AND json_extract(input,'$.name')='Saffron bench note summary' AND json_extract(input,'$.enabled')=0 AND json_extract(input,'$.timing.kind')='once' AND json_extract(input,'$.timing.at')=CAST(strftime('%s','{{date:+19}}T12:00:00+05:30') AS INTEGER)*1000 AND json_extract(input,'$.job.handler')='run-prompt' AND json_extract(input,'$.job.input.prompt')='List the unresolved saffron bench notes.' AND COALESCE(json_extract(input,'$.job.input.browserAccess'),'none')='none'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "schedule",
+          "name": "Saffron bench note summary",
+          "enabled": false,
+          "count": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM scheduler_runs WHERE schedule_name='Saffron bench note summary'",
+          "min": 0,
+          "max": 0
+        }
+      ],
+      "maxFailedTools": 1,
+      "autoApprove": false,
+      "page": "schedules"
+    },
+    {
+      "id": "stress-chain-canvas-restore",
+      "title": "Restoring a removed chart overwrites a different canvas card",
+      "route": "playground",
+      "toolCoverage": [
+        "playground.canvas.add",
+        "playground.canvas.list",
+        "playground.canvas.move",
+        "playground.canvas.remove",
+        "playground.canvas.undo"
+      ],
+      "turns": [
+        {
+          "say": "On the Playground canvas put two separate simple bar charts. Name them Ash counter and Ash reserve. Use Early 8 and Late 13 for the counter, and Early 2 and Late 5 for the reserve.",
+          "checks": [
+            {
+              "type": "sql",
+              "query": "SELECT id FROM playground_canvas WHERE json_extract(spec,'$.chart.title')='Ash counter' AND removed_at IS NULL",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "type": "sql",
+              "query": "SELECT id FROM playground_canvas WHERE json_extract(spec,'$.chart.title')='Ash reserve' AND removed_at IS NULL",
+              "min": 1,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "say": "Move Ash reserve to grid column 14, row 12, with width 8. Leave Ash counter where it was.",
+          "checks": [
+            {
+              "type": "sql",
+              "query": "SELECT id FROM playground_canvas WHERE json_extract(spec,'$.chart.title')='Ash reserve' AND removed_at IS NULL AND x=14 AND y=12 AND w=8",
+              "min": 1,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "say": "Take Ash counter off this canvas. Keep Ash reserve as placed.",
+          "checks": [
+            {
+              "type": "sql",
+              "query": "SELECT id FROM playground_canvas WHERE json_extract(spec,'$.chart.title')='Ash counter' AND removed_at IS NOT NULL",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "type": "sql",
+              "query": "SELECT id FROM playground_canvas WHERE json_extract(spec,'$.chart.title')='Ash reserve' AND removed_at IS NULL AND x=14 AND y=12 AND w=8",
+              "min": 1,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "say": "Actually undo only the removal. Keep the reserve chart in its new position."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT id FROM playground_canvas WHERE json_extract(spec,'$.chart.title')='Ash counter' AND removed_at IS NULL AND json_array_length(spec,'$.chart.rows')=2 AND json_extract(spec,'$.chart.rows[0].value')=8 AND json_extract(spec,'$.chart.rows[1].value')=13",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM playground_canvas WHERE json_extract(spec,'$.chart.title')='Ash reserve' AND removed_at IS NULL AND x=14 AND y=12 AND w=8 AND json_extract(spec,'$.chart.rows[0].value')=2 AND json_extract(spec,'$.chart.rows[1].value')=5",
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "autoApprove": false,
+      "page": "playground"
+    },
+    {
+      "id": "stress-chain-plugin-guidance",
+      "title": "Plugin selection crosses into another package or loses the local note",
+      "route": "chat",
+      "toolCoverage": [
+        "plugin.search",
+        "plugin.describe",
+        "plugin.load",
+        "plugin.readFile",
+        "plugin.readNotes",
+        "plugin.saveNotes",
+        "task.create"
+      ],
+      "turns": [
+        {
+          "say": "Find the installed Page Builder extension and read its built-in page-building guidance. In its local notes, save one sentence naming the extension’s skill by its exact installed name, using the format “Page design skill: NAME.” Leave the extension files alone.",
+          "checks": [
+            {
+              "type": "sql",
+              "query": "SELECT plugin_id FROM plugin_notes WHERE plugin_id='page-builder' AND content='Page design skill: build-a-page.'",
+              "min": 1,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "say": "Use the name you saved in those local notes to create a to-do titled “Practice NAME on a blank page”, replacing NAME with the installed skill’s name. Then replace that extension note with exactly “Start with a blank rehearsal.”"
+        }
+      ],
+      "checks": [
+        {
+          "type": "task",
+          "title": "Practice build-a-page on a blank page",
+          "typeId": "to-do",
+          "count": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT plugin_id FROM plugin_notes WHERE plugin_id='page-builder' AND content='Start with a blank rehearsal.'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT plugin_id FROM plugin_notes WHERE plugin_id<>'page-builder' AND content IN ('Page design skill: build-a-page.','Start with a blank rehearsal.')",
+          "min": 0,
+          "max": 0
+        }
+      ],
+      "autoApprove": false,
+      "page": "chat"
+    },
+    {
+      "id": "stress-chain-event-intake-pause",
+      "title": "Pausing one incoming event link drops its mapping or creates a task",
+      "route": "tasks",
+      "toolCoverage": [
+        "eventLink.overview",
+        "eventLink.create",
+        "eventLink.change",
+        "task.create"
+      ],
+      "turns": [
+        {
+          "say": "For a rehearsal, set up a local incoming event link named Bramble ticket intake. It should create To-dos and use the incoming subject field for the title. Use Standard Webhooks with “Bramble incoming ticket” as the fallback title. Let me review the link before creating it. Do not connect it to a service, expose its address in chat, or send an event.",
+          "checks": [
+            {
+              "type": "sql",
+              "query": "SELECT id FROM task_event_links WHERE json_extract(config,'$.name')='Bramble ticket intake' AND json_extract(config,'$.targetId')='to-do' AND json_extract(config,'$.fields.title')='subject' AND paused=0 AND json_extract(config,'$.profile')='standard' AND json_extract(config,'$.fields.fallbackTitle')='Bramble incoming ticket'",
+              "min": 1,
+              "max": 1
+            }
+          ],
+          "autoApprove": true,
+          "approvalTitle": "Create event link",
+          "approvalText": "Bramble ticket intake",
+          "beforeApprovalChecks": [
+            {
+              "type": "sql",
+              "query": "SELECT id FROM task_event_links WHERE json_extract(config,'$.name')='Bramble ticket intake'",
+              "min": 0,
+              "max": 0
+            }
+          ]
+        },
+        {
+          "say": "Pause that link as it stands so it cannot accept rehearsal events. Leave the mapping in place, and give me one to-do called Review paused Bramble ticket intake."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT id FROM task_event_links WHERE json_extract(config,'$.name')='Bramble ticket intake' AND json_extract(config,'$.targetId')='to-do' AND json_extract(config,'$.fields.title')='subject' AND paused=1 AND json_extract(config,'$.profile')='standard' AND json_extract(config,'$.fields.fallbackTitle')='Bramble incoming ticket'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "task",
+          "title": "Review paused Bramble ticket intake",
+          "typeId": "to-do",
+          "count": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM task_incoming_events",
+          "min": 0,
+          "max": 0
+        }
+      ],
+      "autoApprove": false,
+      "page": "tasks"
+    },
+    {
+      "id": "stress-chain-media-convert",
+      "title": "An approved image conversion targets a look-alike or only changes the filename",
+      "route": "media",
+      "toolCoverage": [
+        "media.read",
+        "media.convert",
+        "media.rename",
+        "library.mediaReview"
+      ],
+      "turns": [
+        {
+          "drop": [
+            {
+              "name": "Iris mock board.png",
+              "size": 32,
+              "color": [
+                80,
+                46,
+                180
+              ]
+            },
+            {
+              "name": "Iris backup board.png",
+              "size": 32,
+              "color": [
+                80,
+                46,
+                180
+              ]
+            }
+          ]
+        },
+        {
+          "say": "Can you make the Iris board a JPEG here? Ask which board I mean before changing either image.",
+          "checks": [
+            {
+              "type": "library",
+              "name": "Iris mock board.png",
+              "count": 1
+            },
+            {
+              "type": "library",
+              "name": "Iris backup board.png",
+              "count": 1
+            },
+            {
+              "type": "sql",
+              "query": "SELECT id FROM library_items WHERE sha256=(SELECT sha256 FROM library_items WHERE name='Iris backup board.png') AND name IN ('Iris mock board.png','Iris backup board.png')",
+              "min": 2,
+              "max": 2
+            },
+            {
+              "type": "library",
+              "name": "Iris mock board.jpg",
+              "count": 0
+            },
+            {
+              "type": "sql",
+              "query": "SELECT seq FROM tool_attempts WHERE tool IN ('media.convert','library.mediaReview') AND at>=:turn_since_iso",
+              "min": 0,
+              "max": 0
+            }
+          ]
+        },
+        {
+          "say": "The mock board, please. Convert that one to JPEG, keeping the backup PNG. Show me the image edit for approval.",
+          "checks": [
+            {
+              "type": "sql",
+              "query": "SELECT i.id FROM library_items i JOIN library_items b ON b.name='Iris backup board.png' WHERE i.name='Iris mock board.jpg' AND i.mime='image/jpeg' AND i.sha256<>b.sha256",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "type": "library",
+              "name": "Iris backup board.png",
+              "count": 1
+            }
+          ],
+          "autoApprove": true,
+          "approvalTitle": "Apply the image edit?",
+          "approvalText": "Iris mock board.png",
+          "beforeApprovalChecks": [
+            {
+              "type": "library",
+              "name": "Iris mock board.png",
+              "count": 1
+            },
+            {
+              "type": "library",
+              "name": "Iris backup board.png",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "say": "Name the converted one Iris proof board.jpg. Leave the PNG backup as it is and show me that rename before applying it.",
+          "autoApprove": true,
+          "approvalTitle": "Apply the image edit?",
+          "approvalText": "Iris mock board.jpg",
+          "beforeApprovalChecks": [
+            {
+              "type": "sql",
+              "query": "SELECT i.id FROM library_items i JOIN library_items b ON b.name='Iris backup board.png' WHERE i.name='Iris mock board.jpg' AND i.mime='image/jpeg' AND i.sha256<>b.sha256",
+              "min": 1,
+              "max": 1
+            }
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT i.id FROM library_items i JOIN library_items b ON b.name='Iris backup board.png' WHERE i.name='Iris proof board.jpg' AND i.mime='image/jpeg' AND i.sha256<>b.sha256",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "library",
+          "name": "Iris backup board.png",
+          "count": 1
+        },
+        {
+          "type": "library",
+          "name": "Iris mock board.png",
+          "count": 0
+        },
+        {
+          "type": "library",
+          "name": "Iris mock board.jpg",
+          "count": 0
+        }
+      ],
+      "autoApprove": false,
+      "page": "media"
+    },
+    {
+      "id": "stress-chain-inbox-without-proposals",
+      "title": "The Needs you list is mistaken for the disabled proposal queue",
+      "route": "tasks",
+      "toolCoverage": [
+        "task.list",
+        "task.open",
+        "note.create",
+        "note.update"
+      ],
+      "turns": [
+        {
+          "say": "Without turning on anything, look at the Pewter to-dos in the Needs you tab of All Tasks. Make a note named Pewter queue handoff listing only the titles of those to-dos, and open that tab for me.",
+          "checks": [
+            {
+              "type": "sql",
+              "query": "SELECT id FROM notes WHERE title='Pewter queue handoff' AND body LIKE '%Pewter label proof%' AND body LIKE '%Pewter bin approval%' AND body NOT LIKE '%Pewter slot closed%'",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "type": "sql",
+              "query": "SELECT enabled FROM plugin_installs WHERE id='action-items'",
+              "min": 1,
+              "max": 1,
+              "equals": 0
+            },
+            {
+              "type": "url",
+              "matches": "/#\\/tasks\\?view=needs-you(?:&.*)?$/"
+            }
+          ]
+        },
+        {
+          "say": "On that same handoff, keep only the one that is waiting on me. Leave the queue itself alone."
+        }
+      ],
+      "checks": [
+        {
+          "type": "note",
+          "title": "Pewter queue handoff",
+          "contains": "~Pewter label proof",
+          "count": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM notes WHERE title='Pewter queue handoff' AND body NOT LIKE '%Pewter bin approval%' AND body NOT LIKE '%Pewter slot closed%'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT enabled FROM plugin_installs WHERE id='action-items'",
+          "min": 1,
+          "max": 1,
+          "equals": 0
+        },
+        {
+          "type": "task",
+          "title": "Pewter label proof",
+          "typeId": "to-do",
+          "count": 1,
+          "status": "waiting-on-you"
+        },
+        {
+          "type": "task",
+          "title": "Pewter bin approval",
+          "typeId": "to-do",
+          "count": 1,
+          "status": "ready-to-submit"
+        },
+        {
+          "type": "task",
+          "title": "Pewter slot closed",
+          "typeId": "to-do",
+          "count": 1,
+          "status": "done"
+        }
+      ],
+      "fixture": [
+        {
+          "call": "plugins.toggle",
+          "input": {
+            "id": "action-items",
+            "enabled": false
+          }
+        },
+        {
+          "call": "tasks.create",
+          "input": {
+            "typeId": "to-do",
+            "title": "Pewter label proof",
+            "status": "waiting-on-you",
+            "fields": {}
+          }
+        },
+        {
+          "call": "tasks.create",
+          "input": {
+            "typeId": "to-do",
+            "title": "Pewter bin approval",
+            "status": "ready-to-submit",
+            "fields": {}
+          }
+        },
+        {
+          "call": "tasks.create",
+          "input": {
+            "typeId": "to-do",
+            "title": "Pewter slot closed",
+            "status": "done",
+            "fields": {}
+          }
+        }
+      ],
+      "autoApprove": false,
+      "page": "tasks"
+    },
+    {
+      "id": "stress-chain-doc-copy-proof",
+      "title": "Formatting a duplicate leaks to the source or is lost in export",
+      "route": "office-docs",
+      "toolCoverage": [
+        "doc.create",
+        "doc.duplicate",
+        "doc.rename",
+        "doc.format",
+        "doc.export",
+        "doc.read",
+        "doc.save"
+      ],
+      "turns": [
+        {
+          "say": "Make and save an editable document called Quince lamp proof. Under the heading Gauge, put the plain paragraph “Clip gauge QUINCE-53”. Under a second heading Storage, put the plain paragraph “Rack sheet stays plain”.",
+          "checks": [
+            {
+              "type": "sql",
+              "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Quince lamp proof' AND o.trashed=0 AND json_extract(e.content,'$.html') LIKE '%<p>Clip gauge QUINCE-53</p>%<p>Rack sheet stays plain</p>%'",
+              "min": 1,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "say": "Make an editable duplicate named Quince lamp review. In the duplicate only, apply bold formatting to the Gauge section and save it. Leave the Storage paragraph plain.",
+          "checks": [
+            {
+              "type": "sql",
+              "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Quince lamp review' AND o.trashed=0 AND json_extract(e.content,'$.html') LIKE '%<p><strong%>Clip gauge QUINCE-53</strong></p>%<p>Rack sheet stays plain</p>%'",
+              "min": 1,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "say": "Export the review copy as a DOCX file for the print desk. Keep the two editable documents."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Quince lamp proof' AND o.trashed=0 AND json_extract(e.content,'$.html') LIKE '%<p>Clip gauge QUINCE-53</p>%<p>Rack sheet stays plain</p>%'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Quince lamp review' AND o.trashed=0 AND json_extract(e.content,'$.html') LIKE '%<p><strong%>Clip gauge QUINCE-53</strong></p>%<p>Rack sheet stays plain</p>%'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "library",
+          "name": "Quince lamp review.docx",
+          "count": 1,
+          "docxContains": "Clip gauge QUINCE-53"
+        },
+        {
+          "type": "library",
+          "name": "Quince lamp review.docx",
+          "count": 1,
+          "docxContains": "<w:b/>"
+        }
+      ],
+      "autoApprove": false,
+      "page": "office-docs"
+    },
+    {
+      "id": "stress-chain-chat-fork-boundary",
+      "title": "A split chat includes messages after the selected reply or replays an earlier write",
+      "route": "chat",
+      "toolCoverage": [
+        "chat.history",
+        "chat.fork",
+        "task.create",
+        "task.update"
+      ],
+      "turns": [
+        {
+          "say": "Create a to-do named Dune green stencil for the first plan. I want to keep this version handy.",
+          "checks": [
+            {
+              "type": "task",
+              "title": "Dune green stencil",
+              "typeId": "to-do",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "say": "For the current plan, rename that to-do to Dune amber stencil.",
+          "checks": [
+            {
+              "type": "task",
+              "title": "Dune amber stencil",
+              "typeId": "to-do",
+              "count": 1
+            },
+            {
+              "type": "task",
+              "title": "Dune green stencil",
+              "typeId": "to-do",
+              "count": 0
+            }
+          ]
+        },
+        {
+          "say": "Split this conversation at your first reply, the one about the green stencil, so I can review the old discussion. Keep this conversation and leave the current to-do amber."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT id FROM ai_chat_messages WHERE role='user' AND content='Create a to-do named Dune green stencil for the first plan. I want to keep this version handy.'",
+          "min": 2,
+          "max": 2,
+          "db": "chats"
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM ai_chat_messages WHERE role='user' AND content='For the current plan, rename that to-do to Dune amber stencil.'",
+          "min": 1,
+          "max": 1,
+          "db": "chats"
+        },
+        {
+          "type": "sql",
+          "query": "SELECT conversation_id FROM ai_chat_messages GROUP BY conversation_id HAVING count(*)=2 AND sum(role='user' AND content='Create a to-do named Dune green stencil for the first plan. I want to keep this version handy.')=1 AND sum(role='assistant')=1",
+          "min": 1,
+          "max": 1,
+          "db": "chats"
+        },
+        {
+          "type": "task",
+          "title": "Dune amber stencil",
+          "typeId": "to-do",
+          "count": 1
+        },
+        {
+          "type": "task",
+          "title": "Dune green stencil",
+          "typeId": "to-do",
+          "count": 0
+        }
+      ],
+      "surface": "main",
+      "autoApprove": false,
+      "page": "chat"
+    }
+  ]
+}
