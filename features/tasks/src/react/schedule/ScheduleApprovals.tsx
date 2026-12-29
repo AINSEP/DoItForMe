@@ -54,7 +54,7 @@ function AllowControls({ ui, initial, busy, allow, children }: {
       {!valid && <small>{t('Enter a whole number from 1 to {max}.', { max: maxGrantCalls })}</small>}
     </div>
     <div className="difm-schedule-actions">
-      <Button className="difm-button" disabled={busy || !valid} onPress={() => allow(count)}>{t('Allow on scheduled runs')}</Button>
+      <Button variant="secondary" className="difm-button" disabled={busy || !valid} onPress={() => allow(count)}>{t('Allow on scheduled runs')}</Button>
       {children}
     </div>
   </>;
@@ -67,7 +67,7 @@ function PendingRequest({ ui, request, previous, busy, allow, dismiss }: {
   const t = ui.useT();
   const { Button } = ui;
   const previousValues = previous?.rows.filter(({ label, value }) => !request.rows.some((row) => row.label === label && row.value === value)) ?? [];
-  const dismissButton = <Button className="difm-button" disabled={busy} onPress={dismiss}>{t('Dismiss')}</Button>;
+  const dismissButton = <Button variant="secondary" className="difm-button" disabled={busy} onPress={dismiss}>{t('Dismiss')}</Button>;
   return <li className="difm-schedule-card">
     <strong>{previous ? t('Updated request: {title}', { title: t(request.title) }) : t(request.title)}</strong>
     {previous && !request.spends && <p>{t('Allowing this request replaces the current allowance.')}</p>}

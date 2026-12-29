@@ -151,7 +151,7 @@ function AddBlock({ add, useT }: { add: (component: ViewComponent) => void; useT
     <label>{t('Component')} <select value={component} onChange={(event) => select(componentName.parse(event.currentTarget.value))}>
       {componentName.options.map((name) => <option key={name} value={name}>{t(componentLabels[name] ?? name)}</option>)}
     </select></label>
-    <Button className="difm-button" onPress={() => add(component)}>{t('Add component')}</Button>
+    <Button variant="secondary" className="difm-button" onPress={() => add(component)}>{t('Add component')}</Button>
   </div>;
 }
 
@@ -168,11 +168,11 @@ function BlockToolbar({ draft, node, choose, run, useT }: {
     if (run((next) => moveBlock(next, node.id, offset))) choose({ active: node.id });
   };
   return <div className="difm-view-controls difm-block-toolbar" role="group" aria-label={t('Edit {id}', { id: label })}>
-    <Button className="difm-button" onPress={() => choose({ active: node.id, dialog: node })}>{label}</Button>
+    <Button variant="secondary" className="difm-button" onPress={() => choose({ active: node.id, dialog: node })}>{label}</Button>
     {parent && <>
-      <Button className="difm-button" disabled={index <= 0} onPress={() => move(-1)}>{t('Move block up')}</Button>
-      <Button className="difm-button" disabled={index >= siblings.length - 1} onPress={() => move(1)}>{t('Move block down')}</Button>
-      <Button className="difm-button" onPress={() => {
+      <Button variant="secondary" className="difm-button" disabled={index <= 0} onPress={() => move(-1)}>{t('Move block up')}</Button>
+      <Button variant="secondary" className="difm-button" disabled={index >= siblings.length - 1} onPress={() => move(1)}>{t('Move block down')}</Button>
+      <Button variant="secondary" className="difm-button" onPress={() => {
         if (run((next) => { removeBlock(next, node); })) choose({ active: parent.id });
       }}>{t('Remove block')}</Button>
     </>}
