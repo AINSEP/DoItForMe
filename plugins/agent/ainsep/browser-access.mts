@@ -167,6 +167,7 @@ export function browserAccessPolicy(access?: Access) {
     for (const node of replyControls(name, reply)) {
       if (!node) continue;
       const element = object(node);
+      // Element reads return metadata, with the ref supplied only in the request.
       const ref = element['ref'] ?? (name === 'browser_element' ? args['ref'] : undefined);
       if (typeof ref === 'string') elements.set(ref, { ...elements.get(ref), ...element });
     }
