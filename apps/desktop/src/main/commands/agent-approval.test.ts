@@ -153,24 +153,36 @@ test('approval decisions persist separately from the initiator and preserve exis
   assert.deepEqual(observed, [{ pending: true }, { pending: false, decision: 'expired' }]);
 });
 
-test('the operation ledger skips status polling and ages only eligible new records', async (t) => {
+test('the operation ledger skips status polling and preserves every existing row', async (t) => {
   const db = new DatabaseSync(':memory:');
   await migrateAppStorage({ db, file: ':memory:' });
   t.after(() => db.close());
-  const desktop = createDesktopCommands({ db, changed: () => {} });
-  desktop.registry.register(command({ id: 'skill.status', description: 'Read skill status.', risk: 'read',
-    input: z.strictObject({}), output: z.null(), apply: () => null }));
-  assert.equal(await desktop.registry.invoke('skill.status', {}, person), null);
+  // The age-stamped and legacy rows below reproduce both sides of the former retention policy.
+
+  // Only inserts by this version get a retention timestamp. Startup has no live undo history.
   db.exec(`INSERT INTO command_operations
     (id, command, actor, scope, turn, risk, at, state, approval_decision, retained_from) VALUES
     ('legacy', 'skill.status', 'user', 'test', 'one', 'read', 0, 'applied', NULL, NULL),
     ('old', 'sample.audit', 'user', 'test', 'two', 'local-reversible', 0, 'applied', NULL, 0),
     ('pending', 'sample.audit', 'user', 'test', 'three', 'local-reversible', 0, 'started', NULL, 0),
     ('approved', 'sample.audit', 'user', 'test', 'four', 'local-reversible', 0, 'applied', 'approved', 0)`);
+  const rows = db.prepare('SELECT * FROM command_operations ORDER BY id');
+  const existing = rows.all();
+  const desktop = createDesktopCommands({ db, changed: () => {} });
+  for (const id of ['skill.status', 'browser.control_status', 'secrets.cardStatus', 'messaging.receipt']) {
+    desktop.registry.register(command({ id, description: 'Read status.', risk: 'read',
+      input: z.strictObject({}), output: z.null(), apply: () => null }));
+    assert.equal(await desktop.registry.invoke(id, {}, person), null);
+  }
+  assert.deepEqual(rows.all(), existing);
+  desktop.registry.register(command({ id: 'sample.read', description: 'Read a sample.', risk: 'read',
+    input: z.strictObject({}), output: z.null(), apply: () => null }));
+  assert.equal(await desktop.registry.invoke('sample.read', {}, person), null);
   desktop.close();
   createDesktopCommands({ db, changed: () => {} }).close();
-  assert.deepEqual(db.prepare('SELECT id FROM command_operations ORDER BY id').all().map(({ id }) => id),
-    ['approved', 'legacy', 'pending']);
+  assert.deepEqual(rows.all().filter(({ command }) => command !== 'sample.read'), existing);
+  const reads = db.prepare("SELECT state, retained_from FROM command_operations WHERE command = 'sample.read'").all();
+  assert.deepEqual(reads.map((row) => ({ ...row })), [{ state: 'applied', retained_from: null }]);
 });
 
 test('draft approval records local risk and asks a person even on a new agent transport', async () => {

@@ -31,7 +31,7 @@ test('commands that only move the view are recorded as reads and stay out of the
   assert.deepEqual(changes.map((row) => row.tool).sort(), ['examples.show', 'files.view']);
 });
 
-test('startup caps eligible audit rows without counting or removing legacy and protected rows', async (t) => {
+test('startup caps eligible tool attempts and preserves all command operations', async (t) => {
   const db = new DatabaseSync(':memory:');
   t.after(() => db.close());
   await migrateAppStorage({ db, file: ':memory:' });
@@ -49,12 +49,14 @@ test('startup caps eligible audit rows without counting or removing legacy and p
     (id, at, run_id, principal, agent, tool, source, risk, approval, outcome, digest, retained_from)
     SELECT i, 'old', 'run', 'operator', 'test', 'sample.read', 'native', 'read',
       CASE i WHEN 3 THEN 'approved' ELSE 'not-required' END, 'completed', 'digest', retained_from FROM seed`).run(now);
+  const commandRows = db.prepare('SELECT * FROM command_operations ORDER BY CAST(id AS INTEGER)');
+  const commandsBeforeStartup = commandRows.all();
   createDesktopCommands({ db, changed: () => {} }).close();
   createToolActivity(db);
-  for (const table of ['command_operations', 'tool_attempts']) {
-    const ids = db.prepare(`SELECT id FROM ${table} ORDER BY CAST(id AS INTEGER)`).all().map(({ id }) => id);
-    assert.equal(ids.length, 10_002);
-    assert.deepEqual(ids.slice(0, 3), ['1', '3', '5']);
-    assert.equal(ids.at(-1), '10004');
-  }
+  assert.equal(commandsBeforeStartup.length, 10_004);
+  assert.deepEqual(commandRows.all(), commandsBeforeStartup);
+  const ids = db.prepare('SELECT id FROM tool_attempts ORDER BY CAST(id AS INTEGER)').all().map(({ id }) => id);
+  assert.equal(ids.length, 10_002);
+  assert.deepEqual(ids.slice(0, 3), ['1', '3', '5']);
+  assert.equal(ids.at(-1), '10004');
 });

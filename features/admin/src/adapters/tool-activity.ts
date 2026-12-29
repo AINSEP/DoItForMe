@@ -1,4 +1,3 @@
-import { auditRetentionRows } from './command-operations.ts';
 import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
 import type { ToolDescriptor } from '@jini-ai/core';
@@ -7,6 +6,7 @@ import type { ActivityBridge, ActivityQuery, ActivityRow } from '@difm/contracts
 import { redactData, redactSecrets } from '@difm/contracts';
 
 const pageSize = 50;
+const auditRetentionRows = 10_000;
 export const localOperator = 'desktop-operator';
 
 export function isBrowserTool(name: string) {
