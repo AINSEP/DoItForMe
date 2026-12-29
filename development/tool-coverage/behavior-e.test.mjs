@@ -324,6 +324,14 @@ test('Memory proposes for review, recalls only accepted entries, pins and trashe
     assert.deepEqual(await search(), [{ text: decoyText, kind: 'preference', pinned: false }]);
   }));
 
+test('A memory proposal with only text defaults to an everywhere fact', ['memory.propose'], () => fixture.turn(async (turn) => {
+  const { act } = commands(turn);
+  const text = 'The studio rehearsal room is upstairs.';
+  const proposal = await act('memory.propose', { text });
+  assert.equal(proposal.scope, 'everywhere');
+  assert.equal(db('SELECT kind FROM memory_entries WHERE text=?', [text]).kind, 'fact');
+}));
+
 test('Memory summary publishes a strict read command with usage guidance', ['memory.summary'], () => fixture.turn(async ({ call, callRaw }) => {
   const toolId = 'memory.summary';
   const description = await call('describe_tool', { id: toolId });

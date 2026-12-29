@@ -334,6 +334,7 @@ test('Views discovers a table, places and inspects live data, edits and undoes i
         assert.deepEqual(original.bindings, draft.bindings);
         assert.deepEqual(original.params, draft.params);
         assert.equal(original.saved, false);
+        assert.deepEqual(await get('view.get', { route: target.route }), original);
         const byTitle = row('SELECT draft, saved FROM editable_views WHERE id = ?', target.id);
         assert.deepEqual(JSON.parse(byTitle.draft), draft);
         assert.equal(byTitle.saved, 0);

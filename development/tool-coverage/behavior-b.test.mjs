@@ -220,6 +220,8 @@ test('Find, open, edit, undo and trash a specific to-do without touching its nei
       const found = await get('task.list', { query: title, typeId: 'to-do', status: 'open' });
       assert.equal(found.total, 2);
       assert.deepEqual(found.rows.map(({ id }) => id).sort(), [picked.id, spare.id].sort());
+      const upcoming = await get('task.list', { query: title, due: 'next-7-days' });
+      assert.deepEqual(upcoming.rows.map(({ id }) => id), [picked.id]);
       const saved = await get('task.get', task(picked.id));
       assert.equal(saved.task.title, title);
       assert.equal(saved.task.fields['due-date'], due);
