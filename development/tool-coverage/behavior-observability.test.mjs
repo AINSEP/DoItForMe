@@ -51,6 +51,11 @@ test('the assistant can read local diagnostics, run the self-test and clear trac
           const answer = await readTraceResult(callRaw, id, input);
           assert.equal(typeof answer, 'object', id);
         }
+        const update = await invoke('app.checkUpdates');
+        assert.equal(update.latest, '99.10.2');
+        const outbound = await readTraceResult(callRaw, 'observability_read_timings', { kinds: ['http.outbound'] });
+        assert.ok(outbound.rows.some(({ name, count }) => name.startsWith('GET ') && count >= 1));
+        assert.ok(outbound.rows.every(({ name }) => !name.includes('/releases')));
         const [result] = await Promise.all([invoke(clear), approve([])]);
         assert.equal(typeof result.removed, 'number');
       });

@@ -56,7 +56,7 @@ const startupMilestone = (phase: string, record: ServicePorts['startupPhase']) =
 /** Composition root shared by Electron and the loopback web host. */
 export async function startServices(input: ServicePorts): Promise<CompositionServices> {
   const diagnostics = input.diagnostics ?? await createDiagnostics({ userData: input.userData, version: input.appVersion });
-  const ports = { ...input, diagnostics, ipcMain: dispatchIpc({ ipcMain: input.ipcMain, dispatch: diagnostics.dispatch }) };
+  const ports = { ...input, diagnostics, fetch: diagnostics.observeFetch(input.fetch), ipcMain: dispatchIpc({ ipcMain: input.ipcMain, dispatch: diagnostics.dispatch }) };
   const { userData, publishChange, word, ipcMain, logger, startupPhase } = ports;
   const approval = slices.chat.bindChatApproval(ports);
   const integrations = await createDesktopIntegrations({ ...ports, approve: approval.request, approveActive: approval.approveActive }).then(startupMilestone('integrationsReady', startupPhase));
