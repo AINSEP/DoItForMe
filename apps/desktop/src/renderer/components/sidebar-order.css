@@ -29,11 +29,12 @@
 
 .difm-sidebar-scroll { position: relative; }
 
-/* How many learned items wait for review. */
-.cms-nav:not(.is-rail) .difm-sidebar-scroll a.cms-item[data-count] {
-  --difm-learning-count: attr(data-count);
+/* Reserve room for the sortable row menu beside badges. */
+.cms-nav:not(.is-rail) .difm-sidebar-scroll .jini-sortable-item a.cms-item:is([data-count], .is-soon) {
   padding-inline-end: calc(var(--jini-ui-sortable-menu-inset) + 24px + var(--space-1));
 }
+/* How many learned items wait for review. */
+.cms-nav:not(.is-rail) .difm-sidebar-scroll a.cms-item[data-count] { --difm-learning-count: attr(data-count); }
 .cms-nav:not(.is-rail) .difm-sidebar-scroll a.cms-item[data-count] > span:not(.soon)::after {
   content: ' ' var(--difm-learning-count);
   color: var(--muted);

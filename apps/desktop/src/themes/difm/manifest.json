@@ -1,0 +1,10 @@
+{
+  "name": "DoItForMe",
+  "description": "Inter, white panels and a yellow accent.",
+  "schemes": ["light", "dark"],
+  "fonts": [],
+  "preview": {
+    "light": { "bg": "#ffffff", "surface": "#f6f6f8", "text": "#0e0e11", "accent": "#ffc629", "border": "#e3e3e8" },
+    "dark": { "bg": "#0a0a0c", "surface": "#18181c", "text": "#ededf0", "accent": "#ffc629", "border": "#212126" }
+  }
+}
