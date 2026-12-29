@@ -115,12 +115,9 @@ function registerOverlayRemoval({ registry, packages }: Ports) {
 
 // Connecting takes a token, so only the user does that.
 function registerControlReads(registry: DesktopRegistry, scoped: ScopedControls) {
-  const [get, , , inventory] = pluginControlRequest.options;
+  const [get] = pluginControlRequest.options;
   registry.register(command({ output: jsonOutput, id: 'plugin.controlSettings.get', input: get, risk: 'read',
     description: 'Read the saved connection of a plugin with scoped controls (such as Home Assistant): its endpoint and connection id, never the token.\nUse when: the user asks whether the plugin is connected or which address it uses.\nDon\'t use when: connecting — the user enters the token in the plugin Settings tab; disconnecting — use plugin.controlSettings.disconnect.\nArguments: { type: "get", id: the plugin id from plugin.searchLocal }.\nReturns: { connectionId, endpoint }, or null when not connected.\nSide effects: none.\nFails when: the plugin has no control settings.\nKeywords: plugin connection, endpoint, connected. Examples: "Is Home Assistant connected?"; "What address does the plugin use?".',
-    apply: (request) => scoped.settings(request) }));
-  registry.register(command({ output: jsonOutput, id: 'plugin.controlSettings.inventory', input: inventory, risk: 'read',
-    description: 'List one page of the devices and collections a connected plugin can control, and whether the user granted each one.\nUse when: the user asks which devices exist or which ones the AI is allowed to control.\nDon\'t use when: granting or revoking access — the user does that in the plugin Settings tab.\nArguments: { type: "inventory", id: plugin id, connectionId: from plugin.controlSettings.get, offset: 0 or the previous nextOffset }.\nReturns: { options: [{ kind, id, label, detail?, granted }], nextOffset }.\nSide effects: asks the plugin for its device list; changes nothing.\nFails when: the plugin is disabled, not connected, or the connection changed.\nKeywords: device inventory, granted devices, controllable devices. Examples: "Which devices can you control?"; "Is the kitchen light granted?".',
     apply: (request) => scoped.settings(request) }));
 }
 
@@ -151,10 +148,10 @@ export function bindPackageCommands(ports: Ports & { setup: PluginSetup }) {
     registerControlDisconnect(ports, scoped);
     for (const input of pluginControlRequest.options) {
       const type = input.shape.type.value;
-      if (type === 'get' || type === 'disconnect' || type === 'inventory') continue;
+      if (type === 'get' || type === 'disconnect') continue;
       registry.register(command({ output: jsonOutput, id: 'plugin.controlSettings.' + type, input, uiOnly: true,
-        description: 'Connect a scoped plugin with its endpoint and token, or manage its existing control grants.\nUse when: Called by the desktop UI to connect a plugin or update a control grant.\nDon\'t use when: Acting as the chat assistant — this command is UI-only; use integration.list or plugin.list instead.\nArguments: Discriminated pluginControlRequest object with type matching the command suffix and the fields required for that control action.\nReturns: PluginControlReply object for the requested control action.\nSide effects: Connects a scoped plugin credential or updates a control grant.\nFails when: Throws CommandRefusal with code HUMAN_REQUIRED if called by the agent, INPUT on invalid request fields, BUSY while undoing on writes, or UNAVAILABLE if disabled.\nKeywords: plugin connection settings, plugin token. Examples: "Connect a scoped plugin"; "Disconnect a scoped plugin connection".',
-        risk: type === 'grant' ? 'local-reversible' : 'secret',
+        description: 'Connect a scoped plugin with its endpoint and token.\nUse when: Called by the desktop UI to connect a plugin’s scoped control settings.\nDon\'t use when: Acting as the chat assistant — this command is UI-only; use integration.list or plugin.list instead.\nArguments: Discriminated pluginControlRequest object with type matching the command suffix and the fields required for that control action.\nReturns: PluginControlReply object for the requested control action.\nSide effects: Depending on type, connects a scoped plugin credential and notifies listeners (secret).\nFails when: Throws CommandRefusal with code HUMAN_REQUIRED if called by the agent, INPUT on invalid request fields, BUSY while undoing on writes, or UNAVAILABLE if disabled.\nKeywords: plugin connection settings, plugin token. Examples: "Connect a scoped plugin"; "Disconnect a scoped plugin connection".',
+        risk: 'secret',
         apply: async (request) => {
           const result = await scoped.settings(request);
           if (type === 'connect') ports.changed();

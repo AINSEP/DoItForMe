@@ -43,7 +43,12 @@ export function confirmFiles(policy: Pick<FederationDeps, 'hostConfirmation' | '
   chosen: ChosenFiles; delegated: boolean;
 }): Pick<FederationDeps, 'hostConfirmation' | 'confirmCall'> {
   const confirmCall = policy?.confirmCall;
-  return { ...policy, ...(delegated ? { hostConfirmation: () => 'confirm' as const } : {}),
+  const hostConfirmation = policy?.hostConfirmation;
+  return { ...policy, ...(delegated ? { hostConfirmation: (input) => {
+    // A file card adds confirmation while preserving the danger style of a protected call.
+    const required = hostConfirmation?.(input);
+    return required === 'confirm-destructive' ? required : 'confirm';
+  } } : {}),
     ...(confirmCall ? { confirmCall: ({ context, request }) => confirmCall({ context,
       request: { ...request, arguments: { ...request.arguments, files: chosen.listed } } }) } : {}) };
 }

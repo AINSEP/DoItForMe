@@ -11,4 +11,4 @@ Show all-day events separately from timed events. Keep the listed event IDs and 
 
 Use `assistant_render_ui` with a `difm.data-view`. Show a table with start, end, title, and location. Include the planning date and zone. Show suggested blocks in a separate table or card. State which events or calendars are missing if a lookup or page fails.
 
-For a focus block draft, use `calendar.propose_event` through `invoke_plugin_tool` as described in `find-a-meeting-time`. Any explicit request to create or update a block follows the same per-call native confirmation flow.
+For a focus block draft, use `calendar.propose_event` through `invoke_plugin_tool` as described in `find-a-meeting-time`. Use the same event tools to create or update a block. If the request notifies guests, wait for the host confirmation.

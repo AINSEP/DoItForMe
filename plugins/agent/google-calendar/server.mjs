@@ -39,15 +39,15 @@ const tools = {
     run: proposeEvent,
   },
   'calendar.create_event': {
-    description: 'Create a reviewed event using its draft event ID. Requires native approval on every call.',
+    description: 'Create a reviewed event using its draft event ID. Notifies guests only when requested.',
     annotations: { ...write, destructiveHint: false },
     inputSchema: object({ ...draftFields, eventId: { type: 'string', description: 'The eventId returned by calendar.propose_event.' } },
       ['calendarId', 'eventId', 'title', 'start', 'end', 'sendUpdates']),
     run: createEvent,
   },
   'calendar.update_event': {
-    description: 'Edit one existing event, selected by calendar ID, event ID and current ETag, with its current title and start. Requires native approval every time.',
-    annotations: { ...write, destructiveHint: true },
+    description: 'Edit one existing event, selected by calendar ID, event ID and current ETag, with its current title and start. Notifies guests only when requested.',
+    annotations: write,
     inputSchema: object({ calendarId, eventId: { type: 'string' }, etag: { type: 'string', description: 'Exact ETag from the latest event listing.' },
       currentTitle: { type: 'string', title: 'Event being changed', maxLength: 1024, description: 'Exact title from the latest event listing.' },
       currentStart: { type: 'string', title: 'Its current start', description: 'Start from the latest event listing.' },

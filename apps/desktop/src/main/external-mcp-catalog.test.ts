@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { test, type TestContext } from 'node:test';
 import type { RemoteToolDescriptor } from '@jini-ai/mcp/federation';
@@ -37,9 +36,6 @@ test('external discovery preserves catalog order and full descriptions and reads
   assert.deepEqual(mcp.list()[0]?.tools.map(({ name }) => name), tools.map(({ name }) => name));
   assert.equal(mcp.list()[0]?.tools[0]?.description, tools[0]?.description);
   assert.equal(mcp.catalog(source)?.accessFor(selected), 'read');
-  assert.equal(mcp.catalog(source)?.grantFor(selected), null);
-  mcp.grant({ ...source, tool: selected.name, grant: 'read' });
-  assert.equal(mcp.catalog(source)?.grantFor(selected), 'read');
 });
 
 test('external discovery excludes every copy of a duplicate and retains other tools', async (t) => {
@@ -83,10 +79,11 @@ test('lists the address of an owner-added HTTP server and signs in to it only on
   assert.deepEqual(signedIn, [source.id]);
 });
 
-test('the connector list reads existing server and credential records in place', async (t) => {
+test('the connector list reads existing settings and leaves retired grant records in place', async (t) => {
   const db = new DatabaseSync(':memory:');
   t.after(() => db.close());
   db.exec('CREATE TABLE secrets_vault (id TEXT PRIMARY KEY) STRICT');
+  db.exec('CREATE TABLE mcp_grants (server_id TEXT, tool TEXT, mode TEXT, fingerprint TEXT) STRICT');
   createExternalMcpStore({ db });
   bindMcpCredentials({ db });
   const { id, config } = source;
@@ -96,8 +93,7 @@ test('the connector list reads existing server and credential records in place',
   db.prepare('INSERT INTO secrets_vault VALUES (?)').run('fixture-reference');
   db.prepare('INSERT INTO mcp_secret_refs VALUES (?, ?, NULL)').run(id, 'fixture-reference');
   db.prepare('INSERT INTO mcp_tool_catalogs VALUES (?, ?, ?)').run(id, JSON.stringify([tool(0), second]), verifiedAt);
-  const fingerprint = createHash('sha256').update(JSON.stringify([second.name, second.inputSchema, second.annotations])).digest('hex');
-  db.prepare('INSERT INTO mcp_grants VALUES (?, ?, ?, ?)').run(id, second.name, 'read', fingerprint);
+  db.prepare('INSERT INTO mcp_grants VALUES (?, ?, ?, ?)').run(id, second.name, 'write', 'saved-fingerprint');
 
   const mcp = createExternalMcp({
     store: createExternalMcpStore({ db }),
@@ -113,5 +109,6 @@ test('the connector list reads existing server and credential records in place',
   assert.deepEqual(saved.credential, { id: 'fixture-reference' });
   assert.equal(saved.verifiedAt, verifiedAt);
   assert.deepEqual(saved.tools.map(({ name, access }) => [name, access]), [[tool(0).name, 'read'], [second.name, 'read']]);
-  assert.deepEqual(saved.tools.map(({ name, grant }) => [name, grant]), [[tool(0).name, null], [second.name, 'read']]);
+  assert.deepEqual({ ...db.prepare('SELECT * FROM mcp_grants').get() },
+    { server_id: id, tool: second.name, mode: 'write', fingerprint: 'saved-fingerprint' });
 });

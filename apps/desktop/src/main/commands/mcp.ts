@@ -168,7 +168,6 @@ const desktopKeywords = { get_page_context: 'current workspace route tab visible
   'computer.state': 'computer control status state enabled driver provider granted apps turned on',
   'computer.available_apps': 'which apps can be granted app picker grantable desktop apps computer control',
   'plugin.controlSettings.disconnect': 'disconnect home assistant forget plugin token sign out',
-  'plugin.controlSettings.inventory': 'device inventory controllable devices collections granted access plugin',
   'plugin.controlSettings.get': 'plugin connection settings endpoint connected home assistant control settings',
   'workspace.setup.read': 'setup progress onboarding finished first-run setup status',
   'workspace.setup.complete': 'finish setup complete onboarding skip first-run setup mark done',

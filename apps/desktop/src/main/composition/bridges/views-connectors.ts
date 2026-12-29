@@ -2,6 +2,7 @@ import { mcpLimits } from '@difm/extensions';
 import { viewFailureCopy, type ViewFailure, type ViewConnector } from '@difm/views-design';
 import type { ViewDraft } from '@difm/contracts';
 import { type ExternalMcp } from './extensions-adapters.ts';
+import { taskReadAllowed } from '../../task-runner-external.ts';
 
 type Args = ViewDraft['params'];
 
@@ -9,8 +10,8 @@ export function readOnlyTool(mcp: ExternalMcp, { id, tool }: ViewConnector, args
   const connection = mcp.lookup({ id });
   const descriptor = connection?.tools.find(({ name }) => name === tool);
   // A view runs without a card, so it only ever calls a tool that reads with these arguments.
-  if (!connection || !descriptor || connection.grantFor(descriptor, args) !== 'read' || connection.accessFor(descriptor, args) !== 'read') {
-    throw new Error('A view can only use a connected MCP tool with an explicit read grant.');
+  if (!connection || !descriptor || !taskReadAllowed({ connection: { accessFor: (entry: typeof descriptor) => connection.accessFor(entry, args) }, tool: descriptor })) {
+    throw new Error('A view can only use a connected, explicitly read-only MCP tool.');
   }
   return { connection, descriptor };
 }
@@ -24,7 +25,7 @@ export async function readViewConnector(mcp: ExternalMcp, source: ViewConnector,
   });
   if (result.isError) throw new Error('The MCP tool could not complete the read.');
   const current = mcp.lookup({ id: source.id });
-  if (!current || current.session !== connection.session || current.grantFor(descriptor, args) !== 'read') {
+  if (!current || current.session !== connection.session || current.accessFor(descriptor, args) !== 'read') {
     throw new Error('The MCP tool changed during refresh.');
   }
   const data = result.structuredContent ?? result.content;
