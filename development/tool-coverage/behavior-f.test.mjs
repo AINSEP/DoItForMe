@@ -118,6 +118,23 @@ async function secretCard(request, title, answer, inspect) {
   return pending;
 }
 
+test('An expired credential card returns an actionable HTTP conflict', [], async () => {
+  const id = randomUUID();
+  assert.deepEqual(await fixture.page.evaluate((id) => window.difm.secrets.cardStatus({ id }), id), { status: 'expired' });
+  const response = fixture.page.waitForResponse((response) => response.url().endsWith('/difm:secrets:answer'));
+  const failure = await fixture.page.evaluate(async (id) => {
+    try {
+      await window.difm.secrets.answer({ id, value: 'synthetic-value' });
+      return null;
+    } catch (error) {
+      return { code: error.code, message: error.message };
+    }
+  }, id);
+  assert.equal((await response).status(), 409);
+  assert.equal(failure?.code, 'DIFM_CREDENTIAL_CARD_CLOSED');
+  assert.match(failure?.message ?? '', /Credential card has closed/u);
+});
+
 test('Audio reports a changed playback preference without exposing credential references', ['audio.read'], async () => {
   const readUi = () => fixture.page.evaluate(() => window.difm.audio.read());
   const initial = await readUi();

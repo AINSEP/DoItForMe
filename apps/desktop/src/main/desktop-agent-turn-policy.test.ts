@@ -18,6 +18,7 @@ test('fresh and resumed desktop turns retain Trash and choice-card guidance', as
     assert.match(instructions, /If the answer would change the result or the action is hard to reverse, use assistant_ask_choice.*Change nothing until the user answers\. Never ask for what you can look up\./u);
     assert.match(instructions, /deck\.open only when asked.*deck\.export by ID and saved revision.*current conversation.*Markdown link/u);
     assert.match(instructions, /A clarification is not approval/u);
+    assert.match(instructions, /browser\.control_status.*open the source in the connected browser.*inspect the page or video frames/u);
   }
   const [skill, reference] = await Promise.all([
     readFile(new URL('../../../../plugins/agent/difm-playbook/skills/difm-playbook/SKILL.md', import.meta.url), 'utf8'),
