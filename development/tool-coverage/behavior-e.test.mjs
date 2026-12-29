@@ -499,6 +499,15 @@ test('Custom pages create, preview, revise, rename, undo, pin, render and trash 
     assert.equal(storedPage(decoy.id).draft.spec.title, title + ' backup');
   }));
 
+async function assertPluginSidebarFollowsState(act, route, id) {
+  const link = fixture.page.locator('#difm-sidebar a[href="#/' + route + '"]');
+  await link.waitFor({ state: 'visible' });
+  await act('plugin.enable', { id, enabled: false });
+  await link.waitFor({ state: 'detached' });
+  await act('plugin.enable', { id, enabled: true });
+  await link.waitFor({ state: 'visible' });
+}
+
 test('Catalog separates a template review from a plugin page, whose grant is approved in chat',
   ['template.search', 'template.install', 'template.commit', 'page.pluginAccess', 'chat.pendingApproval', 'chat.openPendingApproval', 'chat.retryApproval'],
   () => fixture.turn(async (turn) => {
@@ -552,6 +561,7 @@ test('Catalog separates a template review from a plugin page, whose grant is app
     assert.equal(installed.title, 'Budget Tracker');
     assert.equal(installed.route, '#/view-' + installed.id);
     assert.equal(storedPage(installed.id).pinned, 1);
+    await assertPluginSidebarFollowsState(act, result.page, simulator.qualifiedId.split('/')[0]);
   }, { workspace: { page: 'dashboard' } }));
 
 test('Published live controls find, highlight, click, fill and scroll only the addressed calendar field',

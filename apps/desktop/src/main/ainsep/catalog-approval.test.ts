@@ -102,6 +102,21 @@ const cases = [
   ['browser_future', { label: 'Publish' }, true],
 ] as const;
 
+const partialBatch = {
+  complete: false,
+  entries: [{ name: 'browser_find', result: { tabId: 9, matches: [{ ref: 'partial-send', label: 'Send message' }] } }],
+  failedTool: 'browser_click',
+  error: 'Stale or unknown element reference.',
+  errorDetails: { code: 'STALE_REFERENCE' },
+};
+
+function approvalReply(name: string, args: Record<string, unknown>) {
+  if (name === 'browser_batch' && args['continueOnError'] === false) {
+    return { isError: true, content: [{ type: 'text' as const, text: partialBatch.error }], structuredContent: partialBatch };
+  }
+  return { content: [], structuredContent: approvalReadResult(name, args) };
+}
+
 function approvalReadResult(name: string, args: Record<string, unknown>) {
   switch (name) {
     case 'browser_snapshot':
@@ -144,7 +159,7 @@ test('AINSEP asks only for an action with a visible spending, deletion, sending,
     limits: { maxTools: 50, maxResultBytes: 32_000, connectTimeoutMs: 1000, callTimeoutMs: 1000 },
     session: {
       listTools: async () => tools, close: async () => {},
-      callTool: async ({ name, arguments: args }) => ({ content: [], structuredContent: approvalReadResult(name, args) }),
+      callTool: async ({ name, arguments: args }) => approvalReply(name, args),
     },
     confirmCall: (profile, permits, target) => confirmThroughChat(async (proposal) => {
       cards.push(proposal);
@@ -156,8 +171,18 @@ test('AINSEP asks only for an action with a visible spending, deletion, sending,
     assert.ok(toolId, name);
     return catalog.executor.execute({ principal, run, toolId, input: name === 'browser_batch' ? args : { tabId: 7, ...args } });
   };
+  const partial = await call('browser_batch', { continueOnError: false, steps: [
+    { name: 'browser_find', arguments: { tabId: 9, query: 'Send message' } },
+    { name: 'browser_click', arguments: { tabId: 9, ref: 'unknown' } },
+  ] });
+  assert.match(JSON.stringify(partial), /"remoteReportedError":true/u);
+  assert.equal(cards.length, 0);
+  assert.equal((await call('browser_click', { tabId: 9, ref: 'partial-send' })).status, 'completed');
+  assert.equal(cards.length, 1);
+  assertApprovalCard(cards.at(-1), 'browser_click', 'Send message');
+
   for (const [name, args, asks] of cases) {
-    const before = cards.length;
+    const before: number = cards.length;
     assert.equal((await call('browser_find', { query: 'draft' })).status, 'completed');
     assert.equal((await call('browser_element', { ref: 'inspected-pay' })).status, 'completed');
     assert.equal((await call('browser_snapshot', {})).status, 'completed');
