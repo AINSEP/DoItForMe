@@ -8,6 +8,8 @@ import { createInMemoryEventLog } from '@jini-ai/daemon';
 import { openDesktopDatabase } from '../../desktop-database.ts';
 import { createChatDatabase } from '../../chat-database.ts';
 import { createDiagnostics } from './index.ts';
+import { createObservabilityRoutes } from './observability-routes.ts';
+import { observabilityPath } from '../../../contracts/observability.ts';
 
 test('local observability finds a masked server error by its reference and passes its self-test', async () => {
   const userData = await mkdtemp(join(tmpdir(), 'difm-observability-'));
@@ -133,4 +135,29 @@ test('a launch stores hardware and runtime facts locally without personal identi
     assert.ok(!Object.values(row).includes(hostname()));
     assert.ok(!Object.values(row).includes(userInfo().username));
   } finally { db.close(); }
+});
+
+test('the local observability routes filter launches and timings by build and architecture', async (t) => {
+  const { diagnostics } = await localDiagnostics(t);
+  assert.equal(await diagnostics.dispatch('trace.filters', () => 'ready'), 'ready');
+  const origin = 'https://difm.local';
+  const serve = createObservabilityRoutes(diagnostics, origin);
+  const query = async (endpoint: string, version: string, arch: string) => {
+    const url = new URL(observabilityPath + endpoint, origin);
+    url.search = new URLSearchParams({ appVersion: version, arch, nameContains: 'trace.filters' }).toString();
+    const response = await serve(new Request(url), () => true);
+    assert.equal(response.status, 200);
+    return response.json();
+  };
+
+  const matching = await query('/timings/launches', 'test', process.arch);
+  assert.equal(matching.launches.length, 1);
+  assert.equal(matching.launches[0].arch, process.arch);
+  assert.equal(matching.launches[0].appVersion, 'test');
+  const timings = await query('/timings', 'test', process.arch);
+  assert.equal(timings.rows[0]?.name, 'trace.filters');
+  for (const [version, arch] of [['other-build', process.arch], ['test', 'other-arch']] as const) {
+    assert.deepEqual((await query('/timings/launches', version, arch)).launches, []);
+    assert.deepEqual((await query('/timings', version, arch)).rows, []);
+  }
 });
