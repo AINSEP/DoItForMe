@@ -15,3 +15,7 @@ Both revisions passed the Linux x64 unpacked build and package command, the ASAR
 | Branch minus main | −78,579,078 (−18.75%) |
 
 The 1,525 packaged non-renderer application and workspace JavaScript files had no matching package references. The 125 emitted JavaScript files in the packaged agent plugins and browser companion also had no matches. All 39 moved packages were absent as standalone ASAR dependencies. No dependency needed to move back.
+
+## Chromium fallback
+
+The first coverage run hit six browser launch failures in the page layout, segmented hover and workbook limit test files. These tests use Playwright's default launch path, so the `DIFM_CHROMIUM_PATH` override alone did not reach them. The local Playwright cache paths for Chromium and Chromium Headless Shell now point to installed Debian Chromium. All three test files passed unchanged when rerun with that fallback.
