@@ -220,7 +220,7 @@ async function runScheduleTurn({ page, host, root, work }) {
     const invoke = (toolId, input) => call('execute_delegated_tool', { toolId, input });
     const input = { name: 'Coverage run', enabled: true, catchUp: false, limits: { timeMs: 120_000, tokens: 10_000, costMicros: 0 },
       job: { kind: 'agent', handler: 'run-prompt', input: { engine: 'claude', prompt: 'Initial fixture prompt' } },
-      timing: { kind: 'once', at: Date.now() + 3_600_000 } };
+      timing: { kind: 'once', at: Date.now() + 3_600_000 }, timezone: 'UTC' };
     const saved = await invoke('schedule.create', { input });
     const prompt = 'tool-coverage fixture ' + marker;
     const edited = { ...input, job: { ...input.job, input: { ...input.job.input, prompt } } };

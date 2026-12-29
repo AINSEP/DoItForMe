@@ -12,39 +12,44 @@ import { coverageTests } from './record.mjs';
 
 const test = coverageTests(process.env.DIFM_COVERAGE_EVIDENCE);
 let fixture;
+
+// Observe a copy of the real AG-UI responses. The fixture still consumes the original stream.
+function recordFrames() {
+  const fetchOriginal = window.fetch;
+  window.coverageFrames = [];
+  window.fetch = async (...args) => {
+    if (args[0] === '/__difm/ag-ui' && window.coverageSkill) {
+      const input = JSON.parse(args[1].body);
+      input.messages.at(-1).content = '/skill ' + window.coverageSkill + ' ' + input.messages.at(-1).content;
+      args[1] = { ...args[1], body: JSON.stringify(input) };
+    }
+    const response = await fetchOriginal(...args);
+    if (args[0] === '/__difm/ag-ui' && response.ok) {
+      void (async () => {
+        const reader = response.clone().body.pipeThrough(new TextDecoderStream()).getReader();
+        let buffer = '';
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) return;
+          buffer += value;
+          let end;
+          while ((end = buffer.indexOf('\n\n')) !== -1) {
+            const item = buffer.slice(0, end).split('\n').find((line) => line.startsWith('data: '));
+            buffer = buffer.slice(end + 2);
+            if (item) window.coverageFrames.push(JSON.parse(item.slice(6)));
+          }
+        }
+      })();
+    }
+    return response;
+  };
+}
+
 before(async () => {
   fixture = await createFixture();
-  // Observe a copy of the real AG-UI responses. The fixture still consumes the original stream.
-  await fixture.page.evaluate(() => {
-    const fetchOriginal = window.fetch;
-    window.coverageFrames = [];
-    window.fetch = async (...args) => {
-      if (args[0] === '/__difm/ag-ui' && window.coverageSkill) {
-        const input = JSON.parse(args[1].body);
-        input.messages.at(-1).content = '/skill ' + window.coverageSkill + ' ' + input.messages.at(-1).content;
-        args[1] = { ...args[1], body: JSON.stringify(input) };
-      }
-      const response = await fetchOriginal(...args);
-      if (args[0] === '/__difm/ag-ui' && response.ok) {
-        void (async () => {
-          const reader = response.clone().body.pipeThrough(new TextDecoderStream()).getReader();
-          let buffer = '';
-          while (true) {
-            const { value, done } = await reader.read();
-            if (done) return;
-            buffer += value;
-            let end;
-            while ((end = buffer.indexOf('\n\n')) !== -1) {
-              const item = buffer.slice(0, end).split('\n').find((line) => line.startsWith('data: '));
-              buffer = buffer.slice(end + 2);
-              if (item) window.coverageFrames.push(JSON.parse(item.slice(6)));
-            }
-          }
-        })();
-      }
-      return response;
-    };
-  });
+  // A test may reload the shared page, so every new document installs the observer again.
+  await fixture.page.addInitScript(recordFrames);
+  await fixture.page.evaluate(recordFrames);
 });
 after(async () => { await fixture?.close(); });
 
