@@ -343,5 +343,10 @@
     "file": "apps/desktop/src/main/external-writes.test.ts",
     "from": "apply to jobs (readonlyexternaltools) is enabled by default. its rule must not reach plain chat.",
     "to": "the default task type's legacy read-only declaration cannot spill over into chat or add a blanket approval."
+  },
+  {
+    "file": "features/admin/src/adapters/run-activity.ts",
+    "from": "codex exec reports every agent_message whole, so each text_delta is its own message.",
+    "to": "only a step breaks the text here: a delta may be a single token, and jini already puts the break between codex messages."
   }
 ]
