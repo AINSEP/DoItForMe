@@ -169,7 +169,7 @@ export function createHttpServer(ports: Ports, { makeServer = createServer } = {
       .catch((error: unknown) => sendFailure({ res, error, operation }));
     const tracked = localObservability && !isObservabilityRoute(req.url) && trackNodeRequest({
       incoming: req, out: res, observability: localObservability.recorder.observability,
-    }, { fallbackRoute: () => operation });
+    }, { fallbackRoute: () => '/' + operation });
     void (tracked ? tracked.run(work) : work());
   });
   server.on('upgrade', (req, socket, head) => {

@@ -72,12 +72,12 @@ export async function startServices(input: ServicePorts): Promise<CompositionSer
   const communication = slices.messagingNotify.wireChannelRuns({ ports, integrations, values, conversations, db: chats.db,
     library, history: historyReady, selection, chat: () => ready, assertSender, registry, navigate });
   const { incoming, phone, audio, messaging } = communication;
-  const { apiKeys, credentialRequests, pluginSetup } = bindWorkspaceCredentials({ ...integrations, registry, messaging, report: diagnostics.record,
+  const { apiKeys, credentialRequests, pluginSetup } = bindWorkspaceCredentials({ ...integrations, registry, messaging, report: diagnostics.record, observability: diagnostics.queryObservability,
     health: [{ id: 'computer-use', check: (plugin) => plugin.contributions?.computerUse ? computer.setupIssue() : undefined }] });
   const notifications = slices.messagingNotify.wireDesktopNotifications({ ...ports, db, messaging, assertSender, registry, t: integrations.t, tasks });
   const schedules = slices.schedules.startSchedules({ db, chats, historyReady, tasks, skills, createDocument: views.editors.createDocument, protectedChats: runs.protectedChats,
     trash, packages, recipeToolAvailable: bindRecipeToolAvailability(mcp), call: mcp.callPlugin, notifications, feedReader: ports.feedReader, deliveryTargets: messaging.deliveryTargets, channelName: messaging.channelName, locale: integrations.locale, background: ports.background?.(values), engines: inventory.available, runEngine: bindScheduledEngine({ chat: () => ready, report: diagnostics.record }),
-    report: diagnostics.record, changed: () => publishChange({ channel: scheduleChangedChannel }) }, { registry, t: integrations.t, schedulePower: ports.schedulePower });
+    report: diagnostics.record, observability: diagnostics.queryObservability, jobSignals: diagnostics.localObservability?.recorder, changed: () => publishChange({ channel: scheduleChangedChannel }) }, { registry, t: integrations.t, schedulePower: ports.schedulePower });
   slices.libraryMedia.registerTranscriptionCommands({ registry, ...library, ...pluginTools, fixture: ports.transcriptionFixture, locale: integrations.locale });
   const { binding: calendar, routing: calendarRouting } = await slices.calendar.bindCalendar({ ports, assertSender, commands, integrations, schedules });
   const { references, recording } = await slices.meeting.wireRecording({ ...ports, registry, commands, assertSender, library, notes, chats, trash });

@@ -55,6 +55,16 @@ test('the assistant can read local diagnostics, run the self-test and clear trac
         assert.equal(typeof result.removed, 'number');
       });
       await fixture.page.evaluate(() => { window.location.hash = '#/observability'; });
+      await fixture.page.getByRole('button', { name: 'Run observability self-test' }).waitFor();
+      await fixture.page.evaluate(() => { window.location.hash = '#/chat'; });
+      await fixture.page.waitForURL('**/#/chat');
+      await fixture.page.waitForFunction(async () => {
+        const response = await fetch('/api/observability/page-paints');
+        if (!response.ok) throw new Error('Could not read page measurements: ' + response.status);
+        const { rows } = await response.json();
+        return rows.some(({ page }) => page === '/observability');
+      });
+      await fixture.page.evaluate(() => { window.location.hash = '#/observability'; });
       await fixture.page.getByRole('button', { name: 'Run observability self-test' }).click();
       await fixture.page.getByText(/Observability self-test passed/u).waitFor();
       await fixture.page.getByRole('button', { name: 'Clear recorded data' }).click();

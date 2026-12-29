@@ -16,7 +16,7 @@ export function startObservability({ userData, version, role, exactSecrets }: {
 }) {
   let probe: StorageProbe | undefined;
   const server = createObservabilityServer({ appName: 'Do It For Me', dataDir: userData, openStore }, {
-    role, store: { appVersion: version, capture: 'metadata', exactSecrets,
+    role, store: { appVersion: version, capture: 'metadata', recordAiCost: true, exactSecrets,
       onFailure: () => console.warn('[difm] Could not write local observability data.') },
     warnings: { storage: { read: () => probe?.read() ?? [] } },
   });

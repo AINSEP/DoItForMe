@@ -894,6 +894,12 @@ test('Retry only the original delivery of a saved schedule run without rerunning
         (card) => assert.match(card, /Run the schedule now/u));
       assert.equal(run.status, 'succeeded');
       await eventually(() => receipt(run.id), (row) => assert.equal(row?.status, 'delivered'));
+      const { rows } = await get('observability_read_jobs', {});
+      const observed = rows.find(({ jobId }) => jobId === run.id);
+      assert.equal(observed?.name, 'reminder');
+      assert.equal(observed?.state, 'succeeded');
+      assert.equal(observed?.startedAt, run.startedAt);
+      assert.equal(observed?.endedAt, run.finishedAt);
       // Simulate an exhausted transport for the real receipt in the throwaway profile.
       assert.equal(sqlite("UPDATE notifications_fenced_outbox SET status = 'failed', attempts = 3 WHERE idempotency_key = ?",
         [receiptKey(run.id)], 'run').changes, 1);

@@ -16,8 +16,8 @@ import { mountChatCommands, mountChatStreams } from '../transport/chat.ts';
 import { createCheckedIpc, type AssertSender } from '../transport/handle-ipc.ts';
 import type { ServicePorts } from '../ports.ts';
 
-export function openChatHistory({ userData, packages, report }: Parameters<typeof createChatDatabase>[0]) {
-  const chats = createChatDatabase({ userData, packages, report });
+export function openChatHistory({ userData, packages, report, diagnostics }: Parameters<typeof createChatDatabase>[0]) {
+  const chats = createChatDatabase({ userData, packages, report, diagnostics });
   const { conversations } = chats;
   const runs = createChatRunStore({ db: chats.db, saveMessage: conversations.saveMessage, ...chats.sessions, report });
   const historyReady = chats.eventLog.then(async (eventLog) => {
