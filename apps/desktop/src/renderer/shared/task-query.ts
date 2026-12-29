@@ -1,13 +1,13 @@
 import { operationError } from '@difm/contracts';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { TasksBridge } from '../../contracts/tasks.ts';
 
 export function useTaskQuery<T>({ bridge, read }: { bridge: Pick<TasksBridge, 'onChanged'> | undefined; read: () => Promise<T> | undefined }) {
   const [result, setResult] = useState<{ read: typeof read; data: T }>();
   const [error, setError] = useState('');
   const [revision, setRevision] = useState(0);
-  const refresh = () => setRevision((previous) => previous + 1);
-  useEffect(() => bridge?.onChanged({ listener: refresh }), [bridge]);
+  const refresh = useCallback(() => setRevision((previous) => previous + 1), []);
+  useEffect(() => bridge?.onChanged({ listener: refresh }), [bridge, refresh]);
   useEffect(() => {
     let current = true;
     void read()?.then((value) => {
