@@ -171,8 +171,8 @@
   },
   {
     "file": "features/chat/src/react/ChatSkillFeedback.tsx",
-    "from": "a compact \u201cthis reply worked\u201d control for the composer footer. marking a run successful asks the assistant to look for a reusable skill; the result shows in the icon and its tooltip.",
-    "to": "a compact \u201cthis reply worked\u201d control beside that reply's copy button. marking a run successful asks the assistant to look for a reusable skill; the result shows in the icon and its tooltip."
+    "from": "a compact “this reply worked” control for the composer footer. marking a run successful asks the assistant to look for a reusable skill; the result shows in the icon and its tooltip.",
+    "to": "a compact “this reply worked” control beside that reply's copy button. marking a run successful asks the assistant to look for a reusable skill; the result shows in the icon and its tooltip."
   },
   {
     "file": "features/extensions/src/adapters/playwright.ts",
@@ -317,7 +317,7 @@
   {
     "file": "apps/desktop/src/main/desktop-chat-main.ts",
     "from": "a task run whose type sets readonlyexternaltools (apply to jobs: never submit for the person) loses external writes. plain chat keeps them; each write still asks for approval in chat. the turn policy keeps every task run read-only today.",
-    "to": "false for a task run whose type sets readonlyexternaltools (apply to jobs: never submit for the person). such a run may still call anything, but every call that is not a read shows a card first."
+    "to": "the external tool request determines whether to ask, even when a task type used to limit external writes."
   },
   {
     "file": "apps/desktop/src/renderer/composition/view-controls.tsx",
@@ -338,5 +338,10 @@
     "file": "features/views-design/src/react/views/block-schema.ts",
     "from": "the form's data picker, stored as view bindings. nothing runs here: a connector tool is read when the view opens, through the same read grant and approval as any other view binding.",
     "to": "the form's data picker, stored as view bindings. nothing runs here: a connector tool is read when the view opens, through the same read-only check and approval as any other view binding."
+  },
+  {
+    "file": "apps/desktop/src/main/external-writes.test.ts",
+    "from": "apply to jobs (readonlyexternaltools) is enabled by default. its rule must not reach plain chat.",
+    "to": "the default task type's legacy read-only declaration cannot spill over into chat or add a blanket approval."
   }
 ]

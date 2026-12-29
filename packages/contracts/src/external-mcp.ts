@@ -17,6 +17,8 @@ export const mcpSourceInput = z.discriminatedUnion('transport', [
 
 export const mcpSourceId = z.strictObject({ id: identifier });
 export const mcpToolInput = mcpSourceId.extend({ tool: z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$/) });
+export const mcpGrantInput = mcpToolInput.extend({ grant: z.enum(['read', 'write']).nullable() });
+export type McpGrantInput = z.infer<typeof mcpGrantInput>;
 export const mcpCredentialInput = mcpSourceId.extend({
   credentialId: secretId.nullable(),
   envName: vaultStdioEnvName,
@@ -50,7 +52,7 @@ export type McpSourceView = {
   readonly toolsStale?: boolean;
   readonly pluginOAuth?: true;
   readonly credential?: { id: string; envName?: string };
-  readonly tools: readonly { name: string; description: string; access: McpToolAccess }[];
+  readonly tools: readonly { name: string; description: string; access: McpToolAccess; grant?: McpGrantInput['grant'] }[];
 };
 
 export const MCP_CHANNELS = {
@@ -58,6 +60,7 @@ export const MCP_CHANNELS = {
   add: 'difm:mcp:add',
   check: 'difm:mcp:check',
   credential: 'difm:mcp:credential',
+  grant: 'difm:mcp:grant',
   remove: 'difm:mcp:remove',
 } as const;
 
@@ -66,5 +69,6 @@ export interface ExternalMcpBridge {
   add: (input: McpSourceInput) => Promise<void>;
   check: (input: { id: string }) => Promise<void>;
   credential: (input: McpCredentialInput) => Promise<void>;
+  grant: (input: McpGrantInput) => Promise<void>;
   remove: (input: { id: string }) => Promise<void>;
 }

@@ -29,7 +29,11 @@ export const pluginControlRequest = z.discriminatedUnion('type', [
   id.extend({ type: z.literal('get') }),
   id.extend({ type: z.literal('connect'), connectionId: z.uuid().nullable(), endpoint: controlEndpoint, token: secretValue }),
   connected.extend({ type: z.literal('disconnect') }),
+  connected.extend({ type: z.literal('inventory'), offset: controlOffset }),
+  connected.extend({ type: z.literal('grant'), scope: scopeKey, granted: z.boolean() }),
 ]);
 export type PluginControlRequest = z.infer<typeof pluginControlRequest>;
 export type PluginControlConnection = { connectionId: string; endpoint: string };
-export type PluginControlReply<R extends PluginControlRequest> = R extends { type: 'connect' } ? PluginControlConnection : R extends { type: 'get' } ? PluginControlConnection | null : void;
+export type PluginControlInventory = { options: (z.infer<typeof controlOption> & { granted: boolean })[]; nextOffset: number | null };
+export type PluginControlReply<R extends PluginControlRequest> = R extends { type: 'inventory' } ? PluginControlInventory
+  : R extends { type: 'connect' } ? PluginControlConnection : R extends { type: 'get' } ? PluginControlConnection | null : void;

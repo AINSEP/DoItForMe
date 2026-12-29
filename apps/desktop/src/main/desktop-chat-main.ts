@@ -56,18 +56,7 @@ type DesktopRuntime = Awaited<ReturnType<typeof createDesktopAgentRuntime>>;
 
 const taskGuidance = ' For task work, call task.types first. Read the relevant skills and use commands to save records and drafts.';
 
-/**
- * False for a task run whose type sets readOnlyExternalTools (Apply to Jobs: never submit for the person).
- * Such a run may still call anything, but every call that is not a read shows a card first.
- */
-export function allowExternalWrites({ tasks }: { tasks: Pick<TaskService, 'detail' | 'types'> }) {
-  return ({ task }: Pick<DesktopRunScope, 'task'> = {}) => {
-    if (!task) return true;
-    const { typeId } = tasks.detail({ id: task.id }).task;
-    return !tasks.types.get({ id: typeId }).readOnlyExternalTools;
-  };
-}
-
+// The external tool request determines whether to ask, even when a task type used to limit external writes.
 function runAllowsExternalWrites(scope: DesktopRunScope | null) {
   scope?.phone?.check();
   return Boolean(scope && (scope.externalWritesAllowed || scope.scheduled || scope.channelMessage || scope.phone || scope.task));
@@ -309,7 +298,6 @@ function startHost({ routing, registry, bindCommands, runtime, workDir, appVersi
   browser?: BrowserCompanion; endComputerRun?: (runId: string) => void; fastApi?: FastApiKeys; skills?: SkillLearningStore; bindActivity: BindChatActivity; agentPluginGuidance?: AgentPluginGuidance; postWrite?: PostWrite;
   autoPlugins?: DesktopAutoPlugins; featureGuidance?: FeatureGuidance; startup: ChatStartup; ainsep: Ainsep; bindFastApiExecutor?: Awaited<ReturnType<typeof loadFastApiExecutor>>; evalBrowser?: EvalBrowser; observeToolCatalog?: ObserveToolCatalog;
 }) {
-  const writesWithoutCard = allowExternalWrites({ tasks });
   let lifecycle: RunLifecycle | undefined;
   const { audit, activityLog, report, gapToolId, setUnavailable } = bindActivity({ eventLog,
     observeStartup: startup.observe, forgetStartup: startup.forget,
@@ -330,7 +318,7 @@ function startHost({ routing, registry, bindCommands, runtime, workDir, appVersi
     conversations: { ...conversations, listToolGaps: async (input, options) =>
       [...gaps.entries, ...await conversations.listToolGaps(input, options)].slice(0, options?.limit ?? 100) },
     mcp: hostMcpPorts(runtime, workDir, Boolean(evalBrowser), requireGeminiTools),
-    turn: bindDesktopTurnPolicy({ routing, cliAccess, readPath: runtime.readPath, readLoginEnv: runtime.readLoginEnv, taskTurnPlan: taskRuns.plan, toolIds, evalBrowser, memoryDigest: memory.digest, allowExternalWrites: writesWithoutCard,
+    turn: bindDesktopTurnPolicy({ routing, cliAccess, readPath: runtime.readPath, readLoginEnv: runtime.readLoginEnv, taskTurnPlan: taskRuns.plan, toolIds, evalBrowser, memoryDigest: memory.digest,
       browserAvailability: desktopBrowserAvailability({ ainsep, browser, runtime }),
       agentPluginGuidance, skillInventory: () => describeLearnedSkills({ skills }),
       skillInstructions: (selection) => selectedSkillInstructions(packages, selection),

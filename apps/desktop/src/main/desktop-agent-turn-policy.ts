@@ -346,11 +346,11 @@ function assertEvalEngine(evalBrowser: EvalBrowser | undefined, agentId: string,
   if (evalBrowser?.ainsep && agentId === 'antigravity') throw new Error('AINSEP fixture runs require Claude Code or Codex. Gemini cannot enforce per-run browser isolation.');
 }
 
-export function bindDesktopTurnPolicy({ routing, readPath, taskTurnPlan, toolIds = [renderUiToolId], isPdfShared, pluginGuidance = () => '', skillInventory = () => '', memoryDigest = () => '', allowExternalWrites = () => true, skillInstructions, agentPluginGuidance, evalBrowser, browserAvailability, cliAccess, readLoginEnv }: {
+export function bindDesktopTurnPolicy({ routing, readPath, taskTurnPlan, toolIds = [renderUiToolId], isPdfShared, pluginGuidance = () => '', skillInventory = () => '', memoryDigest = () => '', skillInstructions, agentPluginGuidance, evalBrowser, browserAvailability, cliAccess, readLoginEnv }: {
   routing: TurnGuidance; readPath: () => string | undefined; taskTurnPlan: TaskTurnPlanner; toolIds?: readonly string[]; agentPluginGuidance?: AgentPluginGuidance;
   isPdfShared?: (input: { id: string }) => boolean;
   skillInventory?: () => string;
-  pluginGuidance?: (scope: DesktopRunScope) => string; allowExternalWrites?: (scope: Pick<DesktopRunScope, 'task'>) => boolean;
+  pluginGuidance?: (scope: DesktopRunScope) => string;
   memoryDigest?: (input: { query: string; conversationId?: string }) => string;
   evalBrowser?: EvalBrowser;
   browserAvailability?: BrowserAvailability;
@@ -366,9 +366,7 @@ export function bindDesktopTurnPolicy({ routing, readPath, taskTurnPlan, toolIds
     snapshotScope: ({ scope }) => scope?.task || isTextScope(scope) ? {
       ...scope, browserControl: 'none',
       browserAccess: backgroundBrowserAccess(scope),
-      // A task run acts like any other; its type may still ask for a card before anything that is not a read.
-      ...(scope.task ? { externalWritesAllowed: true, externalWritesNeedApproval: !allowExternalWrites({ task: scope.task }) }
-        : { externalWritesAllowed: false }),
+      externalWritesAllowed: Boolean(scope.task),
     } : ({
       ...scope,
       externalWritesAllowed: true, browserControl: 'none',

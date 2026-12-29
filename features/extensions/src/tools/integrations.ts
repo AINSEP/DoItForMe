@@ -1,5 +1,5 @@
 import { revisionBinding, CommandRefusal, namedReview, trashReview } from '@difm/commands';
-import { mcpCredentialInput, mcpSourceId, mcpSourceInput, redactSecrets, type McpSourceInput, type VaultActor } from '@difm/contracts';
+import { mcpCredentialInput, mcpGrantInput, mcpSourceId, mcpSourceInput, redactSecrets, type McpSourceInput, type VaultActor } from '@difm/contracts';
 import { z } from 'zod';
 import { emptyInput, jsonOutput, command, type CommandCaller, type DesktopRegistry } from './commands.ts';
 import type { ExternalMcp } from '../adapters/external-mcp.ts';
@@ -47,6 +47,9 @@ export function bindIntegrationCommands({ registry, mcp, trash }: { registry: De
   registry.register(command({ output: jsonOutput, id: 'integration.signIn', description: signInDescription,
     input: mcpSourceId, example: { id: 'Example' }, risk: 'external', approvalCopy: { title: 'Sign in to this server?', summary: 'Opens the server’s sign-in page in your browser, then reconnects.', actionVerb: 'Sign in' },
     approvalBinding: revisionBinding('1', 'integration.signIn', mcpSourceId, revision), apply: mcp.signIn }));
+  registry.register(command({ output: jsonOutput, id: 'integration.grant', input: mcpGrantInput, risk: 'local-reversible', uiOnly: true,
+    description: 'Grant or revoke access to one external tool.\nUse when: The person changes a tool grant.\nDon\'t use when: Acting as the assistant; this is a user action.\nArguments: id (server identifier), tool (advertised tool name), grant (read, write, or null to revoke).\nReturns: Null on success.\nSide effects: Saves the tool grant in the current integration store.\nFails when: The caller is the assistant, or the specified grant is invalid for this tool.\nKeywords: grant, revoke, integration permission. Examples: Grant read access to a connected lookup.',
+    apply: mcp.grant }));
   const source = ({ id }: { id: string }) => mcp.list().find((item) => item.id === id);
   registry.register(command({ output: jsonOutput, id: 'integration.remove', description: 'Move a user-configured external integration to Trash, or disconnect and remove a plugin-managed account.\nUse when: Removing an external MCP server integration or disconnecting a plugin-managed integration account.\nDon\'t use when: uninstalling a plugin package — use plugin.remove instead.\nArguments: id (required integration identifier from integration.list).\nReturns: Undefined/null on success.\nSide effects: User-configured integrations move to Trash and disconnect; plugin-managed accounts are disconnected and removed for good. Assistant calls ask the owner for approval first.\nFails when: Throws CommandRefusal with code INPUT if id is invalid or the integration is unavailable, CHANGED if integration state changed during approval, CommandApprovalError if declined/cancelled, BUSY while undoing, or UNAVAILABLE if disabled.\nKeywords: remove integration, delete mcp server, disconnect plugin account. Examples: "Remove my custom MCP integration"; "Disconnect this plugin-managed integration".',
     input: mcpSourceId, risk: 'local-reversible', riskFor: (input, { actor }) => actor === 'agent' || source(input)?.pluginManaged ? 'destructive' : 'local-reversible',

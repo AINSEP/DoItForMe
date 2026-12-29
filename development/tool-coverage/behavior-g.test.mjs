@@ -968,7 +968,7 @@ async function startReceiptServer() {
   return { receipts, requests, url: 'http://127.0.0.1:' + port + '/mcp', close: () => new Promise((resolve) => server.close(resolve)) };
 }
 
-test('Check a real loopback integration, call one tool without granting it and trash only that source',
+test('Check a real loopback integration, grant and call one tool and trash only that source',
   ['integration.add', 'connector.search', 'integration.signIn', 'integration.list', 'integration.check', 'integration.listTools', 'integration.call', 'integration.remove'], async () => {
     const server = await startReceiptServer();
     try {
@@ -992,7 +992,10 @@ test('Check a real loopback integration, call one tool without granting it and t
         const checked = await find(target);
         assert.equal(checked.status, 'ready');
         assert.deepEqual(checked.tools.map(({ name, access }) => [name, access]), [['read_receipt', 'read'], ['other_receipt', 'read']]);
+        assert.deepEqual(checked.tools.map(({ name, grant }) => [name, grant]), [['read_receipt', null], ['other_receipt', null]]);
+        await fixture.page.evaluate((id) => window.difm.mcp.grant({ id, tool: 'read_receipt', grant: 'read' }), target);
         const tools = (await get('integration.listTools')).sources.find(({ id }) => id === target).tools;
+        assert.deepEqual(tools.map(({ name, grant }) => [name, grant]), [['read_receipt', 'read'], ['other_receipt', null]]);
         assert.deepEqual(tools.map(({ name, access }) => [name, access]), [['read_receipt', 'read'], ['other_receipt', 'read']]);
         const read = await approvalCall(invoke('integration.call', {
           id: target, tool: 'read_receipt', arguments: { key: 'fixture-123' },

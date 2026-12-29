@@ -22,7 +22,7 @@ export function registerExternalMcpIpc({ ipcMain, mcp, assertSender, registry, t
       throw failure ? new Error(refusalMessage(failure.error), { cause: error }) : error;
     }
   });
-  for (const action of ['add', 'check', 'remove', 'credential'] as const) {
+  for (const action of ['add', 'check', 'grant', 'remove', 'credential'] as const) {
     ipc.handleIpc(MCP_CHANNELS[action], async (input) => {
       await registry.invoke('integration.' + action, input, userCall());
     });

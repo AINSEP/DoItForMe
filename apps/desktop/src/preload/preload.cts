@@ -364,6 +364,7 @@ const bridge: DifmBridge = {
     add: (input) => ipcRenderer.invoke('difm:mcp:add', input),
     check: (input) => ipcRenderer.invoke('difm:mcp:check', input),
     credential: (input) => ipcRenderer.invoke('difm:mcp:credential', input),
+    grant: (input) => ipcRenderer.invoke('difm:mcp:grant', input),
     remove: (input) => ipcRenderer.invoke('difm:mcp:remove', input),
   },
   chat: {

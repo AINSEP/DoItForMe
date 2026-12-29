@@ -51,7 +51,7 @@ async function fixture(t: TestContext, { item = {}, granted = [], answer = true,
   const cards: { where: string; files: unknown }[] = [];
   const review = async (where: string, files: unknown) => { cards.push({ where, files }); await onCard?.(file); return answer; };
   const source = { id: 'gmail', config: { label: 'Gmail' }, managedStdio: { externalRiskTools: ['mail.send_draft'] } };
-  const connection = { source, tools: gmail.tools, session: gmail.session, status: 'ready', accessFor: () => 'write' };
+  const connection = { source, tools: gmail.tools, session: gmail.session, status: 'ready', accessFor: () => 'write', grantFor: () => 'write' };
   const mcp = { catalog: () => connection, lookup: () => connection, list: () => [], credentialRef: () => undefined,
     refreshTool: async () => {},
     policy: () => ({ hostConfirmation: () => 'none', confirmCall: async ({ request }: { request: { arguments: { files: unknown } } }) =>

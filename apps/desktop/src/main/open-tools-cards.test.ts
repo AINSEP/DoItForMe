@@ -15,7 +15,7 @@ const described = (name: string, readOnlyHint?: boolean): RemoteToolDescriptor =
   ...(readOnlyHint === undefined ? {} : { annotations: { readOnlyHint } }),
 });
 // `purge_cache` claims to only read: the server's claim never removes the card.
-const tools = [...dangerous.map((name) => described(name)), described('update_note'), described('list_items', true), described('purge_cache', true)];
+const tools = [...dangerous.map((name) => described(name)), described('wire_money'), described('submit_application'), described('create_message', true), described('update_note'), described('list_items', true), described('purge_cache', true)];
 
 type Run = 'chat' | 'scheduled' | 'channel' | 'task' | 'guarded task';
 const scopes: Record<Run, Record<string, unknown>> = {
@@ -26,7 +26,7 @@ const scopes: Record<Run, Record<string, unknown>> = {
   'guarded task': { libraryChatId: 'chat', task: { id: 'task', attemptId: 'attempt' }, externalWritesNeedApproval: true },
 };
 
-async function fixture(t: TestContext, { run, answer = false, pluginId }: { run: Run; answer?: boolean; pluginId?: string }) {
+async function fixture(t: TestContext, { run, answer = false, pluginId, granted = true }: { run: Run; answer?: boolean; pluginId?: string; granted?: boolean }) {
   const db = new DatabaseSync(':memory:');
   const store = createExternalMcpStore({ db });
   const sent: string[] = [];
@@ -41,6 +41,9 @@ async function fixture(t: TestContext, { run, answer = false, pluginId }: { run:
   const id = pluginId ? mcp.pluginServerId({ pluginId, server: 'server' }) : 'owner';
   store.add({ id, pluginId, config: { transport: 'http', label: 'Outside', url: 'https://example.com/mcp' } });
   await mcp.check({ id });
+  if (granted) {
+    for (const tool of mcp.list()[0]!.tools) mcp.grant({ id, tool: tool.name, grant: tool.access });
+  }
   let operation = 0;
   const registry = new CommandRegistry({ newId: () => `operation-${++operation}`, now: () => 0, log: () => {},
     approve: async (proposal) => { cards.push(String((proposal.payload as { tool?: string }).tool)); return answer; } });
@@ -54,8 +57,16 @@ async function fixture(t: TestContext, { run, answer = false, pluginId }: { run:
   return { mcp, registry, caller, call, cards, sent, receipts, id };
 }
 
+test('an external tool the classifier cannot identify needs a saved grant', async (t) => {
+  const { call, cards, sent } = await fixture(t, { run: 'scheduled', granted: false });
+  for (const tool of ['wire_money', 'create_message']) {
+    await assert.rejects(call(tool), /no current grant/u);
+  }
+  assert.deepEqual([cards, sent], [[], []]);
+});
+
 for (const run of Object.keys(scopes) as Run[]) {
-  test(`an ungranted outside tool: a ${run} run shows a card before it deletes, pays, transfers or sends`, async (t) => {
+  test(`a granted outside tool: a ${run} run shows a card before it deletes, pays, transfers or sends`, async (t) => {
     for (const tool of [...dangerous, 'purge_cache']) {
       const { call, cards, sent } = await fixture(t, { run });
       await call(tool).catch((error: unknown) => assert.match(String(error), /approv|declin|cancel/iu));
@@ -65,7 +76,7 @@ for (const run of Object.keys(scopes) as Run[]) {
   });
 }
 
-test('an ungranted outside tool runs: reads and ordinary writes show no card, and a task run records them', async (t) => {
+test('a granted outside tool runs: reads and ordinary writes show no card, and a task run records them', async (t) => {
   for (const run of ['chat', 'scheduled', 'task'] as const) {
     const { call, cards, sent, receipts } = await fixture(t, { run });
     await call('list_items');
@@ -75,11 +86,12 @@ test('an ungranted outside tool runs: reads and ordinary writes show no card, an
   }
 });
 
-test('a task type that may only read shows a card before an ordinary write, and none before a read', async (t) => {
+test('a task type with a legacy read-only declaration asks only for a protected action', async (t) => {
   const { call, cards, sent } = await fixture(t, { run: 'guarded task' });
   await call('list_items');
-  await assert.rejects(call('update_note'));
-  assert.deepEqual([cards, sent], [['update_note'], ['list_items']]);
+  await call('update_note');
+  await assert.rejects(call('submit_application'), /approv|declin|cancel/iu);
+  assert.deepEqual([cards, sent], [['submit_application'], ['list_items', 'update_note']]);
 });
 
 test('an approved card sends the request once', async (t) => {
@@ -107,14 +119,14 @@ for (const command of ['plugin.callRead', 'plugin.control'] as const) {
   });
 }
 
-test('an ungranted plugin control: a script shows the existing card on its first run; a light does not', async () => {
+test('a plugin control needs a target grant and a granted script still asks on its first run', async () => {
   const cards: string[] = [];
   const sent: string[] = [];
   const approvals = new Set<string>();
   const controls = { server: 'home', inventoryTool: 'inventory', reviewTool: 'review', tools: { run_script: 'Start script', turn_on: 'Turn on' } };
   const plugin = { id: 'home-assistant', name: 'Home', bundled: true, enabled: true, root: '/plugin', mcpServers: [{ name: 'home', localEntry: 'server.mjs' }], contributions: { scopedControls: controls } };
   const scoped = bindScopedControls({
-    store: { get: () => ({ connectionId: 'c', endpoint: 'http://home.test', revision: 1 }), approved: (_: string, target: string) => approvals.has(target), approve: (_: string, target: string) => { approvals.add(target); } } as never,
+    store: { get: () => ({ connectionId: 'c', endpoint: 'http://home.test', revision: 1 }), granted: (_: string, scope: { id: string }) => scope.id !== 'ungranted', approved: (_: string, target: string) => approvals.has(target), approve: (_: string, target: string) => { approvals.add(target); } } as never,
     packages: { get: () => plugin } as never, secrets: { resolve: async () => 'token' } as never,
     call: (async ({ tool, args, beforeCall }: { tool: string; args: { tool?: string; arguments: { target: string } }; beforeCall?: () => void }) => {
       beforeCall?.();
@@ -126,6 +138,7 @@ test('an ungranted plugin control: a script shows the existing card on its first
   });
   const run = (tool: string, target: string) => scoped.control({ id: plugin.id, tool, arguments: { target }, canWrite: () => true },
     { run: { id: 'run' }, signal: new AbortController().signal } as never);
+  await assert.rejects(run('turn_on', 'ungranted'), /no control grant/u);
   for (const target of dangerous) assert.deepEqual(await run('run_script', target), { status: 'declined' });
   assert.deepEqual([cards, sent], [dangerous, []]);
   await run('turn_on', 'lamp');

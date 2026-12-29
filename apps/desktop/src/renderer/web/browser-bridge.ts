@@ -146,6 +146,7 @@ function buildIntegrations(transport: BrowserTransport): Pick<DifmBridge, 'plugi
       add: (input) => call({ channel: MCP_CHANNELS.add, input }),
       check: (input) => call({ channel: MCP_CHANNELS.check, input }),
       credential: (input) => call({ channel: MCP_CHANNELS.credential, input }),
+      grant: (input) => call({ channel: MCP_CHANNELS.grant, input }),
       remove: (input) => call({ channel: MCP_CHANNELS.remove, input }),
     },
     apiKeys: {
