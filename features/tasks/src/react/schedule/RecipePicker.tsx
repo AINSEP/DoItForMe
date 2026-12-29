@@ -19,7 +19,7 @@ export function RecipeTag({ t, title }: { t: Translate; title: string }) {
 }
 
 function disabledLabel(t: Translate, disabled: NonNullable<RecipeCatalogEntry['disabled']>) {
-  return t(disabled.reason === 'plugin' ? 'Turn on {plugin} to use this recipe.' : 'Connect {plugin} and grant its required read tools.',
+  return t(disabled.reason === 'plugin' ? 'Turn on {plugin} to use this recipe.' : 'Connect {plugin} so the required read tools are available.',
     { plugin: disabled.plugin });
 }
 

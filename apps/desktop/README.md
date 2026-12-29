@@ -28,7 +28,7 @@ then choose it in the Local CLI picker. Use **Rescan PATH** after installing an 
 assistant starts a fresh text turn and saves the agent and model selection between launches.
 
 - `src/main/composition/index.ts` wires the shared Jini assistant host and local services, binding each feature listed in `src/main/composition/manifest.ts`.
-  The user-data directory holds `chats.db` for transcripts and run state, and `app.db` for local settings, MCP grants, saved charts, plugin layers, and task records. The app preserves legacy JSON chat files after import.
+  The user-data directory holds `chats.db` for transcripts and run state, and `app.db` for local settings, saved charts, plugin layers, and task records. The app preserves legacy JSON chat files after import.
 - `src/preload/preload.cts` exposes the bridge in `src/contracts/bridge.ts` over Electron IPC.
   `src/web-host` serves the same registered handlers over authenticated loopback HTTP and WebSocket.
 - `packages/contracts/src/nav/panels.ts`: the built-in pages as data (`DIFM_PANELS`). `src/renderer/components/AppSidebar.tsx` renders them with `Sidebar` from `@jini-ai/admin/react`. Installed task types contribute panels from `app.db`.
@@ -57,4 +57,4 @@ appear in the library as drafts for review and export.
 4. Use **Reference data** to add confirmed profile facts, saved answers, and ATS notes. Ask Codex or Claude in Chat to screen a posting and save a draft.
 5. Check the **Needs you** tab on **Tasks → All Tasks** for tasks that need you. Review drafts and handle submission yourself. Edit the task to record confirmed submission and its evidence.
 
-While Apply to Jobs is enabled, desktop assistant runs can read granted external MCP tools. External MCP writes are paused. Upload a newer ZIP in **Add a plugin** to review an upstream revision.
+Apply to Jobs task runs ask before any external tool call that is not a read. Upload a newer ZIP in **Add a plugin** to review an upstream revision.

@@ -33,7 +33,7 @@ const pageSections: Partial<Record<keyof typeof pageNames, readonly string[]>> =
   views: ['new', 'saved', 'samples'],
   schedules: ['history', 'settings', 'watches'],
   secrets: ['saved', 'passwords'],
-  connectors: ['add', 'external-mcp', 'always-allow', ...connectorContentTabs.map(({ id }) => id)],
+  connectors: ['add', 'external-mcp', ...connectorContentTabs.map(({ id }) => id)],
   integrations: integrationContentTabs.map(({ id }) => id),
   // 'execution-byok' is the AI agent tab showing its BYOK side.
   settings: ['execution', 'execution-byok', 'action-modes', 'notifications', 'messaging', 'voice', 'local-access', 'privacy', 'language', 'interface', 'workspace', 'about'],

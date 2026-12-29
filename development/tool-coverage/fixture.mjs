@@ -34,7 +34,9 @@ async function clean(root) {
 
 async function writeCli(bin, root, name, script) {
   const engine = join(import.meta.dirname, script);
-  const wrapper = `#!${process.execPath}\nrequire('node:child_process').spawn(${JSON.stringify(process.execPath)}, [${JSON.stringify(engine)}, ${JSON.stringify(root)}, ...process.argv.slice(2)], {stdio: 'inherit'}).on('exit', code => {process.exitCode = code ?? 1});\n`;
+  const quote = (value) => "'" + value.replaceAll("'", "'\\''") + "'";
+  // Stop observes the CLI process exiting. Keep its streams on that process.
+  const wrapper = '#!/bin/sh\nexec ' + [process.execPath, engine, root].map(quote).join(' ') + ' "$@"\n';
   await writeFile(join(bin, name), wrapper, { mode: 0o700 });
 }
 
@@ -91,7 +93,8 @@ export async function createFixture(directory, label = 'fixture', { withCompanio
     try { await browser?.close(); }
     finally {
       try { await host?.stop(); }
-      finally { await clean(root); await rm(root, { recursive: true, force: true }); }
+      // bug#8913: a host child can still write into root/data after stop(), so retry the ENOTEMPTY removal.
+      finally { await clean(root); await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); }
     }
   }
   try {

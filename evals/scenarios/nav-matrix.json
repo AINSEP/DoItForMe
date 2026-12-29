@@ -1236,7 +1236,7 @@
       "route": "dashboard",
       "surface": "main",
       "turns": [{"say":"Show me the Always Allow tab in Integrations."}],
-      "checks": [{"type":"endsOn","page":"integrations","tab":"always-allow"}]
+      "checks": [{"type":"endsOn","page":"integrations","tab":"external-mcp"}]
     },
     {
       "id": "nav-matrix-integrations-tab-always-allow-dock",
@@ -1244,7 +1244,7 @@
       "route": "dashboard",
       "surface": "dock",
       "turns": [{"say":"Show me the Always Allow tab in Integrations."}],
-      "checks": [{"type":"endsOn","page":"integrations","tab":"always-allow"}]
+      "checks": [{"type":"endsOn","page":"integrations","tab":"external-mcp"}]
     },
     {
       "id": "nav-matrix-integrations-tab-mcp-server-main",

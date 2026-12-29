@@ -54,6 +54,7 @@ export type RunWorkspaceState = FileGrantScope & Pick<ChatContextSlot, 'assistan
 /** The live command context, excluding engine planning, resume and plugin turn state. */
 export type CommandRunContext = RunWorkspaceState & ChatContextSlot & ChatDocumentSlot<SlideDeck, DeckExportFormat> & {
   externalWritesAllowed: boolean;
+  /** Every external call that is not a read shows a card in this run. */
   approveInChat?: AskChatApproval;
   browserChat?: true;
   browserFixture?: true;

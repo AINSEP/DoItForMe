@@ -16,14 +16,15 @@ export const mcpSourceInput = z.discriminatedUnion('transport', [
 ]);
 
 export const mcpSourceId = z.strictObject({ id: identifier });
-export const mcpGrantInput = mcpSourceId.extend({ tool: z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$/), grant: z.enum(['read', 'write']).nullable() });
+export const mcpToolInput = mcpSourceId.extend({ tool: z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$/) });
 export const mcpCredentialInput = mcpSourceId.extend({
   credentialId: secretId.nullable(),
   envName: vaultStdioEnvName,
 });
 export type McpCredentialInput = z.infer<typeof mcpCredentialInput>;
 export type McpSourceInput = z.infer<typeof mcpSourceInput>;
-export type McpGrantInput = z.infer<typeof mcpGrantInput>;
+/** Whether a call to an advertised tool only reads. It decides receipts and unattended reads, never whether the tool may run. */
+export type McpToolAccess = 'read' | 'write';
 
 /** Why the last connection check failed, as a fixed reason (never the server's own text, which may echo secrets). */
 export type McpFailure = {
@@ -49,7 +50,7 @@ export type McpSourceView = {
   readonly toolsStale?: boolean;
   readonly pluginOAuth?: true;
   readonly credential?: { id: string; envName?: string };
-  readonly tools: readonly { name: string; description: string; readEligible: boolean; grant: McpGrantInput['grant'] }[];
+  readonly tools: readonly { name: string; description: string; access: McpToolAccess }[];
 };
 
 export const MCP_CHANNELS = {
@@ -57,7 +58,6 @@ export const MCP_CHANNELS = {
   add: 'difm:mcp:add',
   check: 'difm:mcp:check',
   credential: 'difm:mcp:credential',
-  grant: 'difm:mcp:grant',
   remove: 'difm:mcp:remove',
 } as const;
 
@@ -66,6 +66,5 @@ export interface ExternalMcpBridge {
   add: (input: McpSourceInput) => Promise<void>;
   check: (input: { id: string }) => Promise<void>;
   credential: (input: McpCredentialInput) => Promise<void>;
-  grant: (input: McpGrantInput) => Promise<void>;
   remove: (input: { id: string }) => Promise<void>;
 }

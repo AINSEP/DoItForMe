@@ -1,1 +1,1 @@
-export { mcpSourceInput, mcpSourceId, mcpGrantInput, mcpCredentialInput, type McpCredentialInput, type McpSourceInput, type McpGrantInput, type McpSourceView, MCP_CHANNELS, type ExternalMcpBridge } from '@difm/contracts';
+export { mcpSourceInput, mcpSourceId, mcpToolInput, mcpCredentialInput, type McpCredentialInput, type McpSourceInput, type McpToolAccess, type McpSourceView, MCP_CHANNELS, type ExternalMcpBridge } from '@difm/contracts';

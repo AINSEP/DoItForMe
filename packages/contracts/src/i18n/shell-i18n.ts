@@ -70,7 +70,6 @@ export const shellEs = {
   'Import from Hermes': 'Importar desde Hermes',
   'Add a skill': 'Añadir una habilidad',
   'External MCP': 'MCP externo',
-  'Always allow': 'Permitir siempre',
   'MCP Server': 'Servidor MCP',
   'Webhooks': 'Webhooks',
   'Sheets': 'Hojas de cálculo',

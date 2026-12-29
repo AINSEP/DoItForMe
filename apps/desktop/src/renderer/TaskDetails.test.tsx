@@ -17,7 +17,7 @@ const detail: TaskDetail = {
 };
 const type: ListedTaskType = {
   id: 'to-do', pluginId: 'to-do', name: 'Task', plural: 'Tasks', fields: [], steps: [],
-  statuses: {}, humanStatuses: [], artifacts: [], readOnlyExternalTools: false, rules: [],
+  statuses: {}, humanStatuses: [], artifacts: [], rules: [],
   installed: true, enabled: false,
 };
 

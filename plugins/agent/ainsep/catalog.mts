@@ -46,7 +46,8 @@ export async function prepareBrowserCatalog({ session, runId, isEnabled, maySend
       if (!maySend(input.arguments)) throw new ToolInputError({ message: 'Enter credentials and other secrets directly in the browser.' });
       if (!policy.allows(input.name, input.arguments)) throw new ToolInputError({ message: 'This action is outside the browser access approved for this run.' });
       const result = await session.callTool(input, options);
-      if (!result.isError) policy.succeeded(input.name, input.arguments, result.structuredContent);
+      // An unsuccessful batch can still contain the receipts of completed steps.
+      if (!result.isError || input.name === 'browser_batch') policy.succeeded(input.name, input.arguments, result.structuredContent);
       return result;
     } },
     tools, nativeToolIds: new Set(),

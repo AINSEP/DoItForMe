@@ -346,11 +346,11 @@ function assertEvalEngine(evalBrowser: EvalBrowser | undefined, agentId: string,
   if (evalBrowser?.ainsep && agentId === 'antigravity') throw new Error('AINSEP fixture runs require Claude Code or Codex. Gemini cannot enforce per-run browser isolation.');
 }
 
-export function bindDesktopTurnPolicy({ routing, readPath, taskTurnPlan, toolIds = [renderUiToolId], isPdfShared, pluginGuidance = () => '', skillInventory = () => '', memoryDigest = () => '', allowExternalWrites = () => true, skillInstructions, agentPluginGuidance, evalBrowser, browserAvailability, cliAccess, readLoginEnv }: {
+export function bindDesktopTurnPolicy({ routing, readPath, taskTurnPlan, toolIds = [renderUiToolId], isPdfShared, pluginGuidance = () => '', skillInventory = () => '', memoryDigest = () => '', skillInstructions, agentPluginGuidance, evalBrowser, browserAvailability, cliAccess, readLoginEnv }: {
   routing: TurnGuidance; readPath: () => string | undefined; taskTurnPlan: TaskTurnPlanner; toolIds?: readonly string[]; agentPluginGuidance?: AgentPluginGuidance;
   isPdfShared?: (input: { id: string }) => boolean;
   skillInventory?: () => string;
-  pluginGuidance?: (scope: DesktopRunScope) => string; allowExternalWrites?: (scope: Pick<DesktopRunScope, 'task'>) => boolean;
+  pluginGuidance?: (scope: DesktopRunScope) => string;
   memoryDigest?: (input: { query: string; conversationId?: string }) => string;
   evalBrowser?: EvalBrowser;
   browserAvailability?: BrowserAvailability;
@@ -364,11 +364,12 @@ export function bindDesktopTurnPolicy({ routing, readPath, taskTurnPlan, toolIds
   const chatPlan = bindChatPlan({ toolIds, pluginGuidance, skillInventory, evalBrowser, routing, cliAccess: access });
   return {
     snapshotScope: ({ scope }) => scope?.task || isTextScope(scope) ? {
-      ...scope, externalWritesAllowed: false, browserControl: 'none',
+      ...scope, browserControl: 'none',
       browserAccess: backgroundBrowserAccess(scope),
+      externalWritesAllowed: Boolean(scope.task),
     } : ({
       ...scope,
-      externalWritesAllowed: allowExternalWrites({}), browserControl: 'none',
+      externalWritesAllowed: true, browserControl: 'none',
       ...sharedPdfIds({ scope, isPdfShared }),
     }),
     readSignals: () => null,

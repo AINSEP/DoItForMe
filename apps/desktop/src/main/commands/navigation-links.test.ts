@@ -40,7 +40,7 @@ const links = [
   '#/views?tab=new', '#/views?tab=saved', '#/views?tab=new&view=' + id, '#/views?view=' + id,
   '#/playground?tab=canvas', '#/playground?tab=manual', '#/playground?tab=saved', '#/playground?tab=saved&chart=' + id,
   '#/schedules?tab=history', '#/schedules?tab=settings', '#/schedules?tab=watches', '#/schedules?run=12',
-  '#/settings?tab=voice', '#/settings?tab=execution', '#/connectors?tab=external-mcp', '#/connectors?tab=always-allow',
+  '#/settings?tab=voice', '#/settings?tab=execution', '#/connectors?tab=external-mcp',
   '#/plugins?tab=add', '#/agent-plugins?tab=add', '#/office-docs?id=' + id,
 ];
 

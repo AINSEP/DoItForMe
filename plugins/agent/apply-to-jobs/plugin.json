@@ -138,7 +138,6 @@
           "statuses": {
             "follow-up": "Interview"
           },
-          "readOnlyExternalTools": true,
           "humanStatuses": [
             "submitted",
             "follow-up",

@@ -73,7 +73,7 @@ function remapDependencies(ports: Ports, draft: ViewDraft, references: ImportCho
   for (const { source } of draft.bindings) {
     if (source.kind === 'connector' && source.target === 'external') {
       source.id = references[connectionKey(source)] ?? '';
-      if (!ports.connector(source)) throw new Error(`Choose a connection that grants read access to ${source.tool}.`);
+      if (!ports.connector(source)) throw new Error(`Choose a connection with a read-only ${source.tool} tool.`);
     }
   }
   return draft;
