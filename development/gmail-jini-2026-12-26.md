@@ -54,3 +54,15 @@ rationale entry for the old Library selector and missing pinned browser files. R
 made the focused guard test pass. The pinned Chromium download returned HTTP 403, so browser retries used
 system Chromium 156. Tool coverage used a workspace-local Xvfb. The privileged headless dependency and
 FFmpeg installation commands could not run in this environment. FFmpeg was already installed.
+
+## Merged 2026-12-30 (Jini 0.7.63)
+
+This section replaces "What changes for a user", "Safeguards" and "Needs Jini" above where they differ.
+
+- The three send-approval and draft-file gaps are closed in `@jini-ai/agent-plugins` 0.7.63.
+- `mail.create_draft` and `mail.update_draft` take up to three Library files again, under the same rules and file card.
+  A draft with attachments can be rewritten; the attachments are kept.
+- `mail.attach_file` raises the file card. Main removed saved tool grants, so nothing has to be allowed again.
+- Unchanged: draft deletion is filtered out, and a draft with an HTML version is sent from Gmail.
+- Not run: a real Gmail account or AI evals. By size arithmetic (not run), a draft of more than about 20,000 non-Latin
+  characters can exceed the 64 KiB result limit; a send would then be refused because the text differs.
