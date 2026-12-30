@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { classifyBlock, extractComments, normalizeText } from '@jini-ai/devops/host-checks';
+import { classifyBlock, extractComments, normalizeText, scanRationale } from '@jini-ai/devops/host-checks';
 import { code, finding, git, readSource, sourceFiles } from './guard-source.mjs';
 
 export { normalizeText };
@@ -89,8 +89,10 @@ function reviewRewordings(root, base, working, baseFiles) {
     const live = texts(current.get(file));
     const { added, removed } = rationaleChanges(previous.get(file), current.get(file));
     if (live.has(to) && !live.has(from) && (trusted.has(entryKey(entry)) || (removed.has(from) && added.has(to)))) {
-      if (!accepted.has(file)) accepted.set(file, new Set());
-      accepted.get(file).add(from);
+      const messages = accepted.get(file) ?? new Set();
+      // Review applies to the exact rationale text. The shared finding key is a shortened hash.
+      messages.add(`Preserve this rationale in maintained source: ${from}`);
+      accepted.set(file, messages);
     } else {
       stale.push(finding('why/stale-rewording', rewordingsFile, entryKey(entry), {
         message: `Remove or correct the stale rewording for ${file}: "${from}" → "${to}"`,
@@ -116,15 +118,15 @@ export function scanWhy(root, base, workingFiles) {
       if (selected.has(moves[i + 2])) selected.add(moves[i + 1]);
     }
   }
-  const removed = [...committedCorpus(root, base, workingFiles ? changed.filter((file) => selected.has(file)) : changed)].flatMap(([file, source]) =>
-    rationale(source).map((row) => ({ ...row, file })));
-  if (!removed.length) return stale;
+  const candidates = changed.filter((file) => !workingFiles || selected.has(file));
+  if (!candidates.length) return stale;
+  const baseCorpus = committedCorpus(root, base, candidates);
   const corpus = workingFiles
     ? new Map(workingFiles.filter((file) => code.test(file)).map((file) => [file, readSource(root, file)]))
     : committedCorpus(root, 'HEAD', sourceFiles(root, 'HEAD').filter((file) => code.test(file)));
-  const surviving = new Set([...corpus.values()].flatMap((source) => rationale(source).map(({ normalized }) => normalized)));
-  const lost = removed.filter(({ file, normalized }) => !surviving.has(normalized) && !accepted.get(file)?.has(normalized))
-    .map(({ file, id, line, normalized }) =>
-      finding('why/lost-rationale', file, id, { line, message: `Preserve this rationale in maintained source: ${normalized}` }));
+  const lost = scanRationale({
+    changedBase: [...baseCorpus].map(([path, text]) => ({ path, text })),
+    current: [...corpus].map(([path, text]) => ({ path, text })),
+  }).filter(({ file, message }) => !accepted.get(file)?.has(message));
   return [...stale, ...lost];
 }

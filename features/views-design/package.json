@@ -48,6 +48,23 @@
     "@jini-ai/file-processor": "0.7.63",
     "@jini-ai/office": "0.7.63",
     "@jini-ai/protocol": "0.7.63",
+    "@univerjs/core": "1.6.2",
+    "csv-parse": "7.0.3",
+    "html-to-docx": "^2.0.0",
+    "html-to-pdfmake": "^2.6.0",
+    "jsdom": "29.1.1",
+    "mammoth": "^1.13.0",
+    "marked": "^17.0.6",
+    "pdfmake": "^0.2.20",
+    "react": "19.3.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24.13.3",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.4",
+    "@types/jsdom": "28.0.3",
+    "react-dom": "19.3.1",
     "@tiptap/core": "3.35.1",
     "@tiptap/extension-audio": "3.35.1",
     "@tiptap/extension-code-block-lowlight": "3.35.1",
@@ -73,24 +90,7 @@
     "@tiptap/react": "3.35.1",
     "@tiptap/starter-kit": "3.35.1",
     "@tiptap/suggestion": "3.35.1",
-    "@univerjs/core": "1.6.2",
-    "csv-parse": "7.0.3",
-    "html-to-docx": "^2.0.0",
-    "html-to-pdfmake": "^2.6.0",
-    "jsdom": "29.1.1",
     "katex": "0.18.10",
-    "lowlight": "3.3.0",
-    "mammoth": "^1.13.0",
-    "marked": "^17.0.6",
-    "pdfmake": "^0.2.20",
-    "react": "19.3.1",
-    "zod": "4.6.7"
-  },
-  "devDependencies": {
-    "@types/node": "^24.13.3",
-    "@types/react": "^19.2.18",
-    "@types/react-dom": "^19.2.4",
-    "@types/jsdom": "28.0.3",
-    "react-dom": "19.3.1"
+    "lowlight": "3.3.0"
   }
 }

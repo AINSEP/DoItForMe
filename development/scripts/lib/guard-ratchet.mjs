@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { debtAtBase, findingBaseline } from '@jini-ai/devops/host-checks';
-import { git } from './guard-source.mjs';
+import { debtAtBase, findingBaseline, readFindingRows, resolveTrustedDebtBase } from '@jini-ai/devops/host-checks';
 
 export { compareDebt, exactRenames } from '@jini-ai/devops/host-checks';
 
@@ -10,22 +9,17 @@ export const adoptionSource = '6df266481b0312ff1a37fdefc1eada68ef1a415c';
 const version = 1;
 
 export function resolvedBase(root, ref = process.env.DIFM_GUARD_BASE) {
-  if (git(root, ['rev-parse', '--is-shallow-repository']).trim() !== 'false') {
-    throw new Error('Guard history is shallow. Fetch full history and the trusted integration base.');
-  }
-  if (/^0+$/u.test(ref ?? '')) {
-    const first = process.env.DIFM_GUARD_FIRST_COMMIT;
-    if (!/^[a-f0-9]{40}$/u.test(first ?? '')) throw new Error('A zero base requires trusted DIFM_GUARD_FIRST_COMMIT.');
-    ref = `${first}^`;
-  }
   if (!ref) throw new Error('Set DIFM_GUARD_BASE to the trusted integration base from Cloud metadata.');
-  const base = git(root, ['rev-parse', '--verify', '--end-of-options', `${ref}^{commit}`]).trim();
-  try {
-    git(root, ['merge-base', '--is-ancestor', base, 'HEAD']);
-  } catch {
-    throw new Error(`Trusted guard base ${base} is not an ancestor of this checkout. Integrate the approved base before running gates.`);
+  const first = process.env.DIFM_GUARD_FIRST_COMMIT;
+  if (/^0+$/u.test(ref) && !/^[a-f0-9]{40}$/u.test(first ?? '')) {
+    throw new Error('A zero base requires trusted DIFM_GUARD_FIRST_COMMIT.');
   }
-  return base;
+  try {
+    return resolveTrustedDebtBase(root, ref, first);
+  } catch (error) {
+    if (error.status !== 1 || !error.message.includes('merge-base --is-ancestor')) throw error;
+    throw new Error('The trusted guard base is not an ancestor of this checkout. Integrate the approved base before running gates.', { cause: error });
+  }
 }
 
 export function snapshot(findings, sizes) {
@@ -37,12 +31,7 @@ function validate(data, origin) {
       !data.sizes || typeof data.sizes !== 'object' || Array.isArray(data.sizes)) {
     throw new Error(`Missing or invalid ${origin} guard baseline. Follow the Cloud adoption runbook.`);
   }
-  for (const { rule, file, key, related, value } of data.findings) {
-    if (![rule, file, key].every((part) => typeof part === 'string') || !Array.isArray(related) ||
-        !related.every((part) => typeof part === 'string') || !Number.isSafeInteger(value) || value < 1) {
-      throw new Error(`Invalid finding in ${origin} guard baseline.`);
-    }
-  }
+  readFindingRows(data.findings);
   return data;
 }
 

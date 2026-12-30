@@ -3,10 +3,7 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { taskStatuses, todoTypeId, type ListedTaskType, type Task, type TaskDependency, type TaskStatus, type TasksBridge } from '@difm/contracts';
 import { TaskDependencies } from './TaskDependencies.tsx';
 import { displayStatus } from './TaskBoard.tsx';
-import { z } from 'zod';
-
-const dueDay = z.iso.date();
-const dueTime = z.iso.datetime({ offset: true, local: true });
+import { dueDay, dueTime } from '../../core/query.ts';
 
 type EditorProps = { bridge: TasksBridge; types: readonly ListedTaskType[]; task?: Task | undefined; onClose: () => void; onSave: (id: string) => void;
   /** Opens the editor with this field in view and focused instead of the title. */
