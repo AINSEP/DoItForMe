@@ -175,7 +175,7 @@ it('supplies the time to background, scheduled, phone and resumed turns', async 
     const turn = await plannedTurn(scope);
     assert.ok(turn.prompt.startsWith(evening + '\n\n'), JSON.stringify(scope) + ' got ' + turn.prompt);
     assert.ok(turn.system?.includes('calendar.create'), 'Missing calendar guidance for ' + JSON.stringify(scope));
-    assert.doesNotMatch(turn.system, /Current workspace time:/u);
+    assert.doesNotMatch(String(turn.system), /Current workspace time:/u);
   }
   const resumed = await plannedTurn({ resumeSessionId: 'earlier' });
   assert.equal(resumed.system, undefined);
