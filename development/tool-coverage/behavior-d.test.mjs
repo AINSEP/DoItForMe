@@ -581,10 +581,10 @@ test('an exported PowerPoint file opens again as an editable deck', ['deck.impor
   assert.match(slide.content.html, />Carried over</u);
 }));
 
-async function verifyDirectAndRestored(hash, visible) {
+async function verifyDirectAndRestored(route, visible) {
   const { page, host } = fixture;
   await page.goto('about:blank');
-  await page.goto(host.url + '/' + hash);
+  await page.goto(host.url + route);
   await visible(page);
   await page.reload();
   await visible(page);
@@ -600,12 +600,12 @@ test('Direct and restored routes show saved charts and rich-text notes in Spanis
   const saved = await invoke('visualization.saveCard', { cardId: card.id, name: title });
   const note = await invoke('note.create', { title: 'Harbor sample note', body: 'A **formatted sample** note.' });
   await bridge({ page, call: 'appData.saveDisplay', input: { locale: 'es' }, confirmDialogs: false });
-  await verifyDirectAndRestored('#/playground?tab=saved&chart=' + saved.id, async () => {
+  await verifyDirectAndRestored('/playground?tab=saved&chart=' + saved.id, async () => {
     const plot = page.getByRole('figure', { name: title }).locator('svg.recharts-surface');
     await plot.waitFor({ state: 'visible' });
     await page.getByRole('button', { name: 'Abrir en el lienzo' }).waitFor({ state: 'visible' });
   });
-  await verifyDirectAndRestored('#/office-docs?id=' + note.id, async () => {
+  await verifyDirectAndRestored('/office-docs?id=' + note.id, async () => {
     const editor = page.locator('[contenteditable="true"]').filter({ hasText: 'formatted sample' });
     const formatted = editor.locator('strong');
     await formatted.waitFor({ state: 'visible' });
