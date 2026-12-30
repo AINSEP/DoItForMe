@@ -19,7 +19,8 @@ async function mount(t: TestContext, initial: ViewDraft, sources: BlockSources =
   const saved: ViewDraft[] = [];
   const revisions: (number | undefined)[] = [];
   const ui: ComponentProps<typeof ViewEditor>['ui'] = {
-    t: (text) => text, useDeckList: () => ({ error: '' }), useBlockSources: () => sources,
+    // Fills placeholders as the app's translator does.
+    t: (text, values) => text.replace(/\{(\w+)\}/g, (kept, name: string) => String(values?.[name] ?? kept)), useDeckList: () => ({ error: '' }), useBlockSources: () => sources,
     WorkspaceDialog: ({ children }) => <div>{children}</div>,
     DialogForm: ({ onSubmit, actions, children }) => <form onSubmit={onSubmit}>{children}{actions}</form>,
   };

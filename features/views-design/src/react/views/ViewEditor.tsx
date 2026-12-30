@@ -128,7 +128,7 @@ function NodeFields({ draft, index, sources, t, edit }: { draft: ViewDraft; inde
       const { label: _label, ...rest } = node;
       change({ ...rest, ...(event.currentTarget.value && { label: event.currentTarget.value }) });
     }} /></label>
-    {node.id !== draft.spec.root && <div className="difm-view-controls difm-block-toolbar" role="group" aria-label={t('Edit {id}').replace('{id}', name(node))}>
+    {node.id !== draft.spec.root && <div className="difm-view-controls difm-block-toolbar" role="group" aria-label={t('Edit {id}', { id: name(node) })}>
       <CanvasParentControl document={parentDocument(draft, node.id, name)} node={shown} catalog={containerCatalog} translate={blockWords(t)} apply={arrange} />
       <CanvasNodeControls document={document} node={shown} translate={blockWords(t)} apply={arrange} />
     </div>}
