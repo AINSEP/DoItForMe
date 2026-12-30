@@ -22,12 +22,11 @@ function findingKey(cwd, { filename, code, message, labels }, cache) {
   if (!cache.has(filename)) cache.set(filename, readFileSync(path.join(cwd, filename)));
   const span = labels[0]?.span;
   const anchor = span ? cache.get(filename).subarray(span.offset, span.offset + span.length).toString() : '';
-  return JSON.stringify([filename, code, sortedNames(message), labels.map(({ label }) => label), anchor.trim()]);
-}
-
-// Oxlint lists missing dependencies in an order that changes when unrelated lines of the file change.
-function sortedNames(message) {
-  return message.replace(/'[^']+'(?:(?:, and |, | and )'[^']+')+/gu, (list) => list.match(/'[^']+'/gu).sort().join(', '));
+  // Oxlint lists missing dependencies in an order that changes when unrelated lines of the file change, and points at
+  // the first one listed. Such a finding is told apart by its names; findings with the same key are still counted.
+  const list = /'[^']+'(?:(?:, and |, | and )'[^']+')+/u;
+  const named = message.replace(list, (names) => names.match(/'[^']+'/gu).sort().join(', '));
+  return JSON.stringify([filename, code, named, labels.map(({ label }) => label), list.test(message) ? '' : anchor.trim()]);
 }
 
 function newFindings(baseline, current, checkout) {
