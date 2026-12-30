@@ -15,19 +15,38 @@ type Call = { id: string; tool: string; arguments: Record<string, unknown> };
 
 type Connection = NonNullable<ReturnType<ExternalMcp['catalog']>>;
 
+// Jini's Gmail tools name one file as `fileId` when attaching and each draft file as `{ fileId, fileName }`.
+function gmailFileIds(input: Call): unknown {
+  const { fileId, files } = input.arguments;
+  if (input.tool === 'mail.attach_file') return fileId === undefined ? undefined : [fileId];
+  return Array.isArray(files) ? files.map((file) => (file as { fileId?: unknown } | null)?.fileId) : files;
+}
+
+// Gmail's attach tool names its one file as `fileId`.
 /** Only a bundled plugin that declares a `files` argument is ever handed file bytes. */
-function takesFiles(connection: Connection, name: string) {
-  const tool = connection.tools.find((entry) => entry.name === name);
-  const schema = tool?.inputSchema as { properties?: { files?: unknown } } | undefined;
-  return connection.source.managedStdio && schema?.properties?.files ? tool : undefined;
+function declaredFileIds(gmail: boolean, inputSchema: unknown, input: Call) {
+  const properties = (inputSchema as { properties?: { files?: unknown; fileId?: unknown } } | undefined)?.properties;
+  if (!properties?.files && !(gmail && properties?.fileId)) return undefined;
+  return gmail ? gmailFileIds(input) : input.arguments['files'];
+}
+
+function chosenIds(connection: Connection, input: Call) {
+  const tool = connection.tools.find((entry) => entry.name === input.tool);
+  if (!connection.source.managedStdio || !tool) return undefined;
+  const ids = declaredFileIds(connection.source.pluginId === 'gmail', tool.inputSchema, input);
+  return ids === undefined ? undefined : { tool, ids };
+}
+
+/** Whether Library bytes would leave with this call, so it needs the card that names them. */
+export function carriesFiles(connection: Connection, input: Call) {
+  return Boolean(connection.source.managedStdio) && (input.arguments['files'] !== undefined || chosenIds(connection, input) !== undefined);
 }
 
 export async function chooseFiles({ mcp, files, input, runId }: { mcp: ExternalMcp; files?: PluginFiles; input: Call; runId: string }) {
-  if (input.arguments['files'] === undefined) return undefined;
   const connection = mcp.catalog({ id: input.id });
-  const tool = connection && takesFiles(connection, input.tool);
-  if (!connection || !tool) return undefined;
-  const ids = fileIds.safeParse(input.arguments['files']);
+  const chosen = connection && chosenIds(connection, input);
+  if (!connection || !chosen) return undefined;
+  const ids = fileIds.safeParse(chosen.ids);
   if (!ids.success) throw new ToolInputError({ message: `Choose 1 to ${maxMessageAttachments} different Library files. Nothing was sent.` });
   if (!files) throw new ToolInputError({ message: 'Files cannot go with this tool. Nothing was sent.' });
   return files({ ids: ids.data, runId });
