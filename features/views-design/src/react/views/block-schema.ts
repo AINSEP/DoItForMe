@@ -1,6 +1,6 @@
 import { schemaProblems, type JsonSchema, type SchemaBindingDetails, type SchemaBindingPort, type SchemaDataOption, type SchemaForNode, type SchemaProblem } from '@jini-ai/canvas/settings-form';
 import { z } from 'zod';
-import { viewCatalog, type ViewBinding, type ViewComponent, type ViewDraft, type WidgetEntry } from '@difm/contracts';
+import { taskDue, viewCatalog, viewTaskQuery, type ViewBinding, type ViewComponent, type ViewDraft, type WidgetEntry } from '@difm/contracts';
 import type { Translate } from '../types.ts';
 
 /** A read-only tool on a connected server; a view may show what it returns. */
@@ -147,12 +147,42 @@ function bindingDetails(binding: ViewBinding, t: Translate) {
     ...(source.kind !== 'literal' && source.args && { arguments: source.args }) };
 }
 
+/** Queries whose argument types DIFM knows. `offered` shows while unset; a saved argument is always drawn. */
+const queryArgs: Partial<Record<string, { rules: z.ZodType; offered: readonly string[] }>> = {
+  'tasks.list': { rules: viewTaskQuery, offered: ['status', 'due', 'readiness', 'sort', 'query', 'fields', 'limit'] },
+};
+
+/** A due date is a word or a date, both typed as text. A saved range keeps the rules' own shape. */
+const dueText = (t: Translate) => ({ type: 'string', title: heading('due'),
+  description: t('{words}, or a date (YYYY-MM-DD)', { words: taskDue.options[1].options.join(', ') }) });
+
+/** A connected server's tool takes whatever it takes, so only a known query gets typed fields. */
+function argumentsSchema({ source }: ViewBinding, t: Translate): JsonSchema {
+  const known = source.kind === 'query' ? queryArgs[source.command] : undefined;
+  if (!known || source.kind !== 'query') return { type: 'object', additionalProperties: true };
+  const { properties = {}, ...rules } = titled(z.toJSONSchema(known.rules, { io: 'input', unrepresentable: 'any' }) as Node);
+  const fields = Object.entries(properties).flatMap(([key, rule]) => {
+    const value: unknown = source.args?.[key];
+    if (value === undefined && !known.offered.includes(key)) return [];
+    // The rules' descriptions are written for the assistant. A page-setting reference stands in for the value,
+    // so it is not held to the value's type.
+    const { description: _description, ...shown } = rule as Node & { description?: string };
+    const referenced = typeof value === 'object' && value !== null && '$param' in value;
+    if (referenced) return [[key, { title: heading(key) }] as const];
+    return [[key, key === 'due' && typeof value !== 'object' ? dueText(t) : shown] as const];
+  });
+  return { ...rules, properties: Object.fromEntries(fields) } as JsonSchema;
+}
+
+/** The calendar's rows take no arguments, so it offers none. */
+const takesNothing = ({ source }: ViewBinding) => source.kind === 'query' && source.command === 'calendar.today';
+
 function detailsSchema(binding: ViewBinding, t: Translate): JsonSchema {
   return record({
     refresh: { title: t('Refresh'), ...record({ mode: { enum: Object.values(refreshNames(t)), title: t('When') },
       ...(binding.refresh.mode === 'interval' && { seconds: { type: 'integer', minimum: 30, maximum: 86_400, title: t('Every (seconds)') } }) }) },
     selector: { ...text, title: t('Selector') },
-    ...(takesArguments(binding) && { arguments: { type: 'object', additionalProperties: true, title: t('Arguments') } }),
+    ...(takesArguments(binding) && !takesNothing(binding) && { arguments: { ...argumentsSchema(binding, t), title: t('Arguments') } }),
   });
 }
 
