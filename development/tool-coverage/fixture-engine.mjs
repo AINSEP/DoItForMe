@@ -49,8 +49,7 @@ const succeed = (sessionId, result) => send({ type: 'result', subtype: 'success'
   usage: { input_tokens: 1, output_tokens: 1 }, stop_reason: 'end_turn' });
 
 /** A chat typed in the page: a long answer that never ends by itself, or an ordinary next one. */
-async function chatTurn(kind, prompt) {
-  const sessionId = randomUUID();
+async function chatTurn(sessionId, kind, prompt) {
   send({ type: 'system', subtype: 'init', session_id: sessionId });
   if (kind === 'long answer') {
     textReply(sessionId, 'Long answer, part one of many. ' + 'The harbour goes on and on. '.repeat(8));
@@ -71,6 +70,9 @@ function answerControl({ request_id, request }) {
 
 async function run() {
   let servers;
+  // Like the CLI, one process is one session and answers every turn until its input closes. A process that
+  // stops answering but stays alive leaves the next turn waiting on it.
+  const sessionId = randomUUID();
   log({ start: args.filter((arg) => arg.startsWith('--')) });
   process.on('exit', (code) => log({ exit: code }));
   for (const signal of ['SIGTERM', 'SIGINT', 'SIGHUP']) process.once(signal, () => { log({ signal }); process.kill(process.pid, signal); });
@@ -85,11 +87,10 @@ async function run() {
     const prompt = [frame.message.content].flat().map((part) => part.text ?? part).join('\n');
     // The newest request comes last; anything before it is quoted history.
     const typed = [...prompt.matchAll(/tool-coverage (fixture|long answer|next question)/gu)].at(-1)?.[1];
-    if (typed && typed !== 'fixture') { await chatTurn(typed, prompt); break; }
+    if (typed && typed !== 'fixture') { await chatTurn(sessionId, typed, prompt); continue; }
     const request = /tool-coverage fixture ([a-f0-9-]{36})/u.exec(JSON.stringify(frame.message.content));
     assert(request, 'Expected a tool coverage fixture turn');
     const dir = join(root, request[1]);
-    const sessionId = randomUUID();
     send({ type: 'system', subtype: 'init', session_id: sessionId });
     try {
       const rpc = await connect(servers);
@@ -117,7 +118,6 @@ async function run() {
     const text = 'Synthetic tool coverage fixture finished.';
     textReply(sessionId, text);
     succeed(sessionId, text);
-    break;
   }
 }
 
