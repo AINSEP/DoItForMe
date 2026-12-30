@@ -50,10 +50,19 @@ async function call({ name, arguments: input = {}, _meta: meta } = {}) {
     if (!Object.hasOwn(properties, key) || !valid(value, properties[key])) throw new CallError('An argument does not match the Gmail tool schema.');
   }
   // OWNER-DECIDE: Jini can send a formatted draft once its note is approved. The app has never sent one from chat.
-  if (name === 'mail.send_draft' && input.htmlVersion) {
-    throw new CallError('This draft has an HTML version. Review and send it from Gmail.');
-  }
-  return tool.handler({ args: input, ctx: { fetchImpl: globalThis.fetch } });
+  if (name === 'mail.send_draft' && input.htmlVersion) throw new CallError(htmlDraft);
+  return withoutHtmlSend(await tool.handler({ args: input, ctx: { fetchImpl: globalThis.fetch } }));
+}
+
+const htmlDraft = 'This draft has an HTML version. Review and send it in Gmail.';
+
+// A send review for a formatted draft would raise a card for a send that is always refused.
+// The reviewed fields stay readable: read and attach results carry the text nowhere else.
+function withoutHtmlSend(result) {
+  const data = result.structuredContent;
+  if (!data?.sendReview?.htmlVersion) return result;
+  const { htmlVersion, ...shown } = data.sendReview;
+  return { ...result, structuredContent: { ...shown, ...data, sendReview: null, sendReviewUnavailable: htmlDraft } };
 }
 
 const protocols = new Set(['2024-11-05', '2025-03-26', '2025-06-18', '2025-11-25']);

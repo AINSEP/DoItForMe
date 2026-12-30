@@ -64,5 +64,6 @@ This section replaces "What changes for a user", "Safeguards" and "Needs Jini" a
   A draft with attachments can be rewritten; the attachments are kept.
 - `mail.attach_file` raises the file card. Main removed saved tool grants, so nothing has to be allowed again.
 - Unchanged: draft deletion is filtered out, and a draft with an HTML version is sent from Gmail.
-- Not run: a real Gmail account or AI evals. By size arithmetic (not run), a draft of more than about 20,000 non-Latin
-  characters can exceed the 64 KiB result limit; a send would then be refused because the text differs.
+- Not run: a real Gmail account or AI evals.
+- A draft with an HTML version now returns no send review. The Gmail result limit is 256 KiB (was 64 KiB); tests run a
+  48,000-character Japanese body and a newline-only one through it.

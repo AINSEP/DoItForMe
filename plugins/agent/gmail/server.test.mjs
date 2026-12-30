@@ -94,13 +94,24 @@ test('a send that differs from the draft is refused', async (t) => {
   assert.equal(result.structuredContent?.sent, true, result.content[0]?.text);
 });
 
-test('a draft with an HTML version is still sent from Gmail only', async (t) => {
+test('a draft with an HTML version offers no send review and is sent from Gmail only', async (t) => {
   const html = { mimeType: 'text/html', body: { size: 12, data: Buffer.from('<p>Hello</p>').toString('base64url') } };
   const payload = { mimeType: 'multipart/alternative', parts: [textPart, html] };
-  const { result: read } = await call(t, 'mail.read_draft', { draftId: 'draft1' }, { payload });
-  const { htmlVersion } = read.structuredContent.sendReview;
-  const { result, writes } = await call(t, 'mail.send_draft', { ...review, htmlVersion }, { payload });
-  assertRefused(result, /send it from Gmail/);
+  const version = { draftId: 'draft1', messageId: 'message1' };
+  for (const [name, args, options] of [
+    ['mail.read_draft', { draftId: 'draft1' }, {}],
+    ['mail.create_draft', { to: ['you@example.com'], subject: 'Report', body: 'Hello' }, {}],
+    ['mail.update_draft', { ...version, to: ['you@example.com'], body: 'Hello' }, {}],
+    ['mail.attach_file', { ...version, fileId: 'a', fileName: 'report.pdf' },
+      { meta: [{ name: 'report.pdf', mime: 'application/pdf', base64: Buffer.from('%PDF').toString('base64') }] }],
+  ]) {
+    const { result } = await call(t, name, args, { payload, wire: 'Content-Type: text/plain\r\n\r\nHello\r\n', ...options });
+    const data = result.structuredContent;
+    assert.deepEqual([data.sendReview, data.sendReviewUnavailable, data.body],
+      [null, 'This draft has an HTML version. Review and send it in Gmail.', 'Hello'], name);
+  }
+  const { result, writes } = await call(t, 'mail.send_draft', { ...review, htmlVersion: 'An HTML version is included.' }, { payload });
+  assertRefused(result, /send it in Gmail/);
   assert.deepEqual(writes, []);
   const unshown = await call(t, 'mail.send_draft', review, { payload });
   assertRefused(unshown.result, /HTML note differs/);

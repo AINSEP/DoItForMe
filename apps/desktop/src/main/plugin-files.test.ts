@@ -161,10 +161,14 @@ test('a declined draft with a file saves nothing', async (t) => {
   assert.deepEqual(await posted(), []);
 });
 
-test('the review of a long draft in another script reaches the assistant whole', async (t) => {
-  const { create } = await fixture(t);
-  const body = '報'.repeat(8000);
-  const result = JSON.stringify(await create(body));
-  assert.ok(result.includes(body), 'the whole body to approve is returned');
-  assert.ok(!result.includes('NOTE: truncated'));
-});
+// The longest body the tool takes, in the two shapes that grow most on the way back.
+for (const [shape, body] of [['another script', '報'.repeat(48_000)], ['newlines', '\n'.repeat(47_999) + '.']] as const) {
+  test(`the review of the longest draft in ${shape} reaches the assistant whole`, async (t) => {
+    const { create } = await fixture(t);
+    const result = JSON.stringify(await create(body));
+    // The body is JSON inside the wrapped text, and that text is stringified again here.
+    const twice = JSON.stringify(JSON.stringify(body).slice(1, -1)).slice(1, -1);
+    assert.ok(!result.includes('NOTE: truncated'));
+    assert.ok(result.includes(twice), 'the whole body to approve is returned');
+  });
+}
