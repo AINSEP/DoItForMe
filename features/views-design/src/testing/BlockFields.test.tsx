@@ -58,3 +58,19 @@ test('a link button takes its address in a field', async (t) => {
   await button.type('Url', 'https://example.com/');
   assert.deepEqual(button.state.props['action'], { command: 'link.open', args: { url: 'https://example.com/' } });
 });
+
+test('a query’s arguments are typed by its own rules, and a tool’s stay open', async () => {
+  const { dataPort } = await import('../react/views/block-schema.js');
+  const argumentsOf = (source: Extract<ViewDraft['bindings'][number]['source'], { kind: 'query' | 'connector' }>) => {
+    const port = dataPort({ node: 'table', component: 'DataTable', params: {}, t: (text) => text, listTools: async () => [], change() {},
+      bindings: [{ node: 'table', slot: 'rows', source, refresh: { mode: 'onOpen' } }] });
+    const details = port.detailsSchema!({ path: ['rows'] } as Parameters<NonNullable<typeof port.detailsSchema>>[0]);
+    return (details as { properties: { arguments?: { properties?: Record<string, { type?: string }>; additionalProperties?: boolean } } }).properties.arguments;
+  };
+  const tasks = argumentsOf({ kind: 'query', command: 'tasks.list', args: { format: 'table', limit: { $param: 'count' } } })!.properties!;
+  assert.deepEqual(Object.keys(tasks).sort(), ['due', 'fields', 'format', 'limit', 'query', 'readiness', 'sort', 'status']);
+  assert.equal(tasks['due']!.type, 'string');
+  assert.equal(tasks['limit']!.type, undefined);
+  assert.equal(argumentsOf({ kind: 'query', command: 'calendar.today', args: {} }), undefined);
+  assert.equal(argumentsOf({ kind: 'connector', target: 'external', id: 'crm', tool: 'count', args: {} })!.additionalProperties, true);
+});
