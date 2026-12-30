@@ -161,7 +161,7 @@ function argumentsSchema({ source }: ViewBinding, t: Translate): JsonSchema {
   const known = source.kind === 'query' ? queryArgs[source.command] : undefined;
   if (!known || source.kind !== 'query') return { type: 'object', additionalProperties: true };
   const { properties = {}, ...rules } = titled(z.toJSONSchema(known.rules, { io: 'input', unrepresentable: 'any' }) as Node);
-  const fields = Object.entries(properties).flatMap(([key, rule]) => {
+  const fields = Object.entries(properties).flatMap(([key, rule]): (readonly [string, unknown])[] => {
     const value: unknown = source.args?.[key];
     if (value === undefined && !known.offered.includes(key)) return [];
     // The rules' descriptions are written for the assistant. A page-setting reference stands in for the value,
