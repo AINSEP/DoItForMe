@@ -1,7 +1,8 @@
 import type { DocumentsUi } from '../ports.js';
-import { useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type SignaturePad from 'signature_pad';
 import type { PdfSignatureImage } from '@difm/pdf';
-import { maxSignatureImageLength } from '@difm/contracts';
+import { maxSignatureImageLength, operationError } from '@difm/contracts';
 
 function png(canvas: HTMLCanvasElement): PdfSignatureImage {
   const data = canvas.toDataURL('image/png').split(',')[1]!;
@@ -50,60 +51,65 @@ function croppedInk(canvas: HTMLCanvasElement) {
   return png(crop);
 }
 
-function drawInk(ui: DocumentsUi, event: PointerEvent<HTMLCanvasElement>, start: boolean) {
-  const { signatureInk } = ui;
-  const canvas = event.currentTarget;
-  const bounds = canvas.getBoundingClientRect();
-  const x = (event.clientX - bounds.left) * canvas.width / bounds.width;
-  const y = (event.clientY - bounds.top) * canvas.height / bounds.height;
-  const context = canvas.getContext('2d')!;
-  context.strokeStyle = signatureInk;
-  context.lineCap = 'round';
-  context.lineJoin = 'round';
-  context.lineWidth = 4;
-  if (start) {
-    context.beginPath();
-    context.moveTo(x, y);
-  } else {
-    context.lineTo(x, y);
-    context.stroke();
-  }
+function scaleInk(canvas: HTMLCanvasElement) {
+  const { width, height } = canvas.getBoundingClientRect();
+  if (width && height) canvas.getContext('2d')?.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
 }
 
-export function SigningPad({ ui, label, saved, change }: { label: string; saved?: PdfSignatureImage; change: (image?: PdfSignatureImage) => void } & { ui: DocumentsUi }) {
-  const { useT } = ui;
-  const t = useT();
+function useSignatureInk(ink: string, change: (image?: PdfSignatureImage) => void) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const pointer = useRef<number>(null);
+  const pad = useRef<SignaturePad>(null);
+  const update = useRef(change);
+  update.current = change;
   const [error, setError] = useState('');
   const [stroke, setStroke] = useState(false);
-  const finish = (event: PointerEvent<HTMLCanvasElement>) => {
-    if (pointer.current !== event.pointerId) return;
-    pointer.current = null;
-    try { change(croppedInk(event.currentTarget)); }
-    catch (error) { change(); setError((error as Error).message); }
+  useEffect(() => {
+    let mounted = true;
+    const surface = canvas.current;
+    if (!surface) return;
+    const begin = () => { scaleInk(surface); setStroke(true); setError(''); };
+    const end = () => {
+      try { update.current(croppedInk(surface)); }
+      catch (error) { update.current(); setError(operationError({ error, fallback: 'Could not add the signature.' })); }
+    };
+    void import('signature_pad').then(({ default: Draw }) => {
+      if (!mounted) return;
+      // Equal widths preserve uniform ink whether the pointer provides pressure or only position.
+      const surfacePad = new Draw(surface, { penColor: ink, minWidth: 1.25, maxWidth: 1.25, minDistance: 1, throttle: 0 });
+      pad.current = surfacePad;
+      surfacePad.addEventListener('beginStroke', begin);
+      surfacePad.addEventListener('endStroke', end);
+    }).catch((error: unknown) => {
+      if (mounted) setError(operationError({ error, fallback: 'Could not open the signature pad.' }));
+    });
+    return () => {
+      mounted = false;
+      pad.current?.removeEventListener('beginStroke', begin);
+      pad.current?.removeEventListener('endStroke', end);
+      pad.current?.off();
+      pad.current = null;
+    };
+  }, [ink]);
+  const clear = () => {
+    pad.current?.clear();
+    setError('');
+    change();
   };
+  return { canvas, stroke, error, clear };
+}
+
+export function SigningPad({ ui, label, saved, change, useSignatureInkHook = useSignatureInk }: {
+  label: string; saved?: PdfSignatureImage; change: (image?: PdfSignatureImage) => void;
+  ui: DocumentsUi; useSignatureInkHook?: typeof useSignatureInk;
+}) {
+  const t = ui.useT();
+  const { canvas, stroke, error, clear } = useSignatureInkHook(ui.signatureInk, change);
   return <fieldset className="difm-sign-art">
     <legend>{label}</legend>
-    <canvas ref={canvas} width={640} height={168} aria-label={label}
-      onPointerDown={(event) => {
-        if (pointer.current !== null || event.button !== 0) return;
-        setError('');
-        setStroke(true);
-        pointer.current = event.pointerId;
-        event.currentTarget.setPointerCapture(event.pointerId);
-        drawInk(ui, event, true);
-      }}
-      onPointerMove={(event) => { if (pointer.current === event.pointerId) drawInk(ui, event, false); }}
-      onPointerUp={finish} onPointerCancel={finish} onLostPointerCapture={finish} />
-    <button type="button" onClick={() => {
-      const surface = canvas.current!;
-      surface.getContext('2d')!.clearRect(0, 0, surface.width, surface.height);
-      setError('');
-      change();
-    }}>{t('Clear')} {label.toLowerCase()}</button>
+    <canvas ref={canvas} width={640} height={168} aria-label={label} />
+    <button type="button" onClick={clear}>{t('Clear')} {label.toLowerCase()}</button>
     {saved && !stroke && <img src={pngUrl(saved)} alt={label + t(' preview')} />}
-    {error && <p role="alert">{error}</p>}
+    {error && <p role="alert">{t(error)}</p>}
   </fieldset>;
 }
 
@@ -121,10 +127,6 @@ async function normalizeImage(file: File) {
   } finally { bitmap.close(); }
 }
 
-function catalogImageFailure(error: unknown) {
-  return error instanceof Error ? error.message : 'Could not open the image.';
-}
-
 export function SigningUpload({ ui, label, image, change, pending }: {
   label: string; image?: PdfSignatureImage; change: (image?: PdfSignatureImage) => void; pending: (pending: boolean) => void;
 } & { ui: DocumentsUi }) {
@@ -138,7 +140,7 @@ export function SigningUpload({ ui, label, image, change, pending }: {
     setBusy(true);
     pending(true);
     try { change(await normalizeImage(file)); }
-    catch (error) { setError(catalogImageFailure(error)); }
+    catch (error) { setError(operationError({ error, fallback: 'Could not open the image.' })); }
     finally { setBusy(false); pending(false); }
   };
   return <div className="difm-sign-art">
@@ -148,6 +150,6 @@ export function SigningUpload({ ui, label, image, change, pending }: {
         if (file) void choose(file);
       }} /></label>
     {image && <img src={pngUrl(image)} alt={label + t(' preview')} />}
-    {error && <p role="alert">{error}</p>}
+    {error && <p role="alert">{t(error)}</p>}
   </div>;
 }

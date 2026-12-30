@@ -1,5 +1,5 @@
 import { CommandRefusal } from '@difm/commands';
-import { describeFailure, type ExtensionReporter } from '../failures.ts';
+import { describeFailure, reportSignInFailure, type ExtensionReporter } from '../../core/tool-failure.ts';
 import { randomBytes } from 'node:crypto';
 import type { McpOAuthVault } from '@difm/mcp-oauth';
 import { createOAuthSession } from '../mcp-oauth-session.ts';
@@ -52,13 +52,17 @@ async function resolveSourceClient({ ports, source }: { ports: Ports; source: Ma
 function createConnection({ source, client, vault, fetch, openBrowser }: Omit<Ports, 'secrets'> & {
   source: ManagedSource; client: () => Promise<OAuthClient>;
 }) {
-  const { authorizationEndpoint, tokenEndpoint, scopes, authorizationParameters } = source.managedStdio.oauth;
+  const { issuer, authorizationEndpoint, tokenEndpoint, scopes, authorizationParameters } = source.managedStdio.oauth;
   const guard = createOAuthUrlGuard({ assertAllowed: ({ url }) => {
     const endpoint = `${url.origin}${url.pathname}`;
     if (endpoint !== authorizationEndpoint && endpoint !== tokenEndpoint) throw new Error('Unexpected OAuth endpoint.');
   } });
-  return createOAuthSession({ binding: `stdio:${source.id}`, provider: { authorizationEndpoint, tokenEndpoint, scopes, authorizationParameters, client },
-    guard, fetchFn: ({ url }, options) => fetch(url, { ...options, redirect: 'error' }), vault, openBrowser,
+  const issuerDiscoveryGuard = issuer ? createOAuthUrlGuard({ assertAllowed: ({ url }) => {
+    if (url.origin !== new URL(issuer).origin) throw new Error('Unexpected OAuth metadata origin.');
+  } }) : undefined;
+  return createOAuthSession({ binding: `stdio:${source.id}`, provider: { issuer, authorizationEndpoint, tokenEndpoint, scopes, authorizationParameters, client },
+    guard, issuerDiscoveryGuard, fetchFn: ({ url }, options) =>
+      fetch(url, { ...options, redirect: options?.redirect === 'manual' ? 'manual' : 'error' }), vault, openBrowser,
     clock: createSystemClock(), randomBytesFn: ({ byteLength }) => randomBytes(byteLength), listen: startLoopbackAuthorizationReceiver });
 }
 
@@ -78,6 +82,7 @@ export function bindBundledStdioOAuth(ports: Ports) {
       try { await get(source).authorize(); }
       catch (error) {
         if (error instanceof CommandRefusal) throw error;
+        reportSignInFailure(ports.report, 'extensions.stdio.authorize.' + source.pluginId, error);
         throw describeFailure(error, `Sign-in did not complete. Check the ${source.managedStdio.oauth.clientSecretLabel} entry in Secrets and try again.`);
       }
     },

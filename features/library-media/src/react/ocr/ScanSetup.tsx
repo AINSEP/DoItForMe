@@ -28,7 +28,7 @@ function usePageRange() {
   const read = () => {
     if (!value.first && !value.last) return undefined;
     const range = pageRange.safeParse({ first: Number(value.first), last: Number(value.last) });
-    if (!range.success) throw new Error(`Enter first and last pages in order, up to ${maxScanPages} pages.`);
+    if (!range.success) throw new Error('Enter first and last pages in order, up to {maxScanPages} pages.');
     return range.data;
   };
   return { value, change, read };
@@ -69,7 +69,7 @@ export function OcrForm({ pageCount, isPdf, visionEngine, busy, run, children, u
       {engine === 'vision' && visionEngine && <small>{t('Run OCR sends the selected page images to')} {visionEngine} {t('for transcription.')}</small>}
       {isPdf && <PageRange {...range} pageCount={pageCount} />}
     </fieldset>
-    {error && <p role="alert">{error}</p>}
+    {error && <p role="alert">{t(error, { maxScanPages })}</p>}
     <footer className="difm-scan-actions">
       {children}
       <button className="difm-button is-primary" disabled={disabled}>{t('Run OCR')}</button>
@@ -94,7 +94,7 @@ function FieldDefinition({ field, index, mode, remove, change, useTHook = useT }
     </div>
     <label>{t('Name')} <input required maxLength={100} value={field.name} onChange={(event) => change({ ...field, name: event.target.value })} /></label>
     <label>{t('Type')} <select value={field.type} onChange={(event) => change({ ...field, type: event.target.value as FieldInput['type'] })}>
-      {['text', 'number', 'boolean', 'date'].map((type) => <option key={type} value={type}>{type}</option>)}
+      {['text', 'number', 'boolean', 'date'].map((type) => <option key={type} value={type}>{t(type)}</option>)}
     </select></label>
     {isField && <label>{t('Find value by')} <select value={field.locate} onChange={(event) => change({ ...field, locate: event.target.value as FieldInput['locate'] })}>
       <option value="label">{t('Printed label')}</option><option value="firstLine">{t('First line')}</option>
@@ -166,7 +166,7 @@ export function ExtractForm({ pageCount, isPdf, busy, run, children, useTHook = 
         {t('Add')} {mode === 'fields' ? t('field') : t('column')}
       </button></div>}
     </fieldset>
-    {error && <p role="alert">{error}</p>}
+    {error && <p role="alert">{t(error, { maxScanPages })}</p>}
     <footer className="difm-scan-actions">
       {children}
       <button className="difm-button is-primary" disabled={busy}>{t('Prepare review')}</button>

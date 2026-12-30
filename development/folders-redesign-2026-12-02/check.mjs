@@ -2,11 +2,11 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { chromium } from 'playwright-core';
-import { bundledChromium } from '../../evals/lib/browser.mjs';
+import { resolveChromiumExecutable } from '../../evals/lib/browser.mjs';
 import { buildFile } from '../../evals/lib/fixture-files.mjs';
 
 const url = 'http://localhost:5241';
-const browser = await chromium.launch({ executablePath: bundledChromium() });
+const browser = await chromium.launch({ executablePath: resolveChromiumExecutable() });
 const screenshots = import.meta.dirname + '/check';
 const done = (message) => console.log('PASS', message);
 

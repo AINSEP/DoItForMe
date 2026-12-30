@@ -14,6 +14,12 @@ export function initializeTasks({ db }: { db: DatabaseSync }) {
       created_at TEXT NOT NULL, updated_at TEXT NOT NULL
     ) STRICT;
     CREATE INDEX IF NOT EXISTS tasks_type_status ON tasks(type_id, status);
+    -- Keep incoming links as blockers when the prerequisite is permanently deleted.
+    CREATE TABLE IF NOT EXISTS task_dependencies (
+      task_id TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+      dependency_id TEXT NOT NULL, PRIMARY KEY (task_id, dependency_id), CHECK (task_id <> dependency_id)
+    ) STRICT;
+    CREATE INDEX IF NOT EXISTS task_dependencies_prerequisite ON task_dependencies(dependency_id);
     CREATE TABLE IF NOT EXISTS task_steps (
       task_id TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE, key TEXT NOT NULL,
       state TEXT NOT NULL CHECK (state IN ('todo','doing','waiting-on-you','done','failed')),

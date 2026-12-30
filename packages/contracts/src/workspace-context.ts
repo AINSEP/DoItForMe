@@ -6,27 +6,37 @@ import { taskStatus } from './tasks.ts';
 import { workspaceTimeZone } from './task-query.ts';
 import { deckIdFromHash } from './nav/slides.ts';
 import { pluginId } from './plugin-id.ts';
+import { connectorContentTabs, integrationContentTabs } from './nav/add-on-tabs.ts';
 
 const pageNames = {
   chat: 'Chat', folders: 'Folders', library: 'Library', custom: 'Custom', 'office-docs': 'Docs', 'office-sheets': 'Sheets', pdfs: 'Office PDFs', plugin: 'Plugin page', notes: 'Notes', 'action-items': 'Action Items',
   dashboard: 'Dashboard', calendar: 'Calendar', schedules: 'Scheduled Jobs', memory: 'Memory', learning: 'Learning', tasks: 'All Tasks',
   'task-type': 'Task list',
   playground: 'Playground', slides: 'Office Slides', views: 'Views', view: 'Pinned View', plugins: 'Plugins',
-  'agent-plugins': 'Agent Plugins', skills: 'Skills', integrations: 'Integrations', settings: 'Settings', secrets: 'Secrets', activity: 'Activity', trash: 'Trash',
+  'agent-plugins': 'Agent Plugins', skills: 'Skills', connectors: 'Connectors', integrations: 'Integrations', settings: 'Settings', secrets: 'Secrets', activity: 'Activity', observability: 'Observability', trash: 'Trash',
 } as const;
 
 const packageSections = ['installed', 'downloaded', 'add', 'marketplace'] as const;
 const pageSections: Partial<Record<keyof typeof pageNames, readonly string[]>> = {
   library: ['all', 'media', 'images', 'videos', 'documents'],
   plugins: packageSections, 'agent-plugins': packageSections,
+  // 'add' is no longer a tab; it stays so an old address still validates and lands on Skills.
   skills: ['skills', 'add', 'import'],
-  learning: ['needs-review', 'feed'],
+  pdfs: ['list', 'add'],
+  // 'viewer' is opened from a file tab; it is listed so the Folders context does not call it 'folders'.
+  folders: ['folders', 'add', 'viewer'],
+  'office-docs': ['all', 'recent', 'trash'], 'office-sheets': ['all', 'recent', 'trash'],
+  memory: ['saved', 'candidates'],
+  activity: ['attempts', 'gaps'],
+  learning: ['needs-review', 'feed', 'tidy-up'],
   playground: ['canvas', 'manual', 'saved'],
   views: ['new', 'saved', 'samples'],
   schedules: ['history', 'settings', 'watches'],
   secrets: ['saved', 'passwords'],
-  integrations: ['external-mcp', 'always-allow', 'mcp-server', 'webhooks'],
-  settings: ['execution', 'action-modes', 'instructions', 'notifications', 'messaging', 'voice', 'local-access', 'privacy', 'language', 'interface', 'memory', 'workspace', 'about'],
+  connectors: ['add', 'external-mcp', ...connectorContentTabs.map(({ id }) => id)],
+  integrations: integrationContentTabs.map(({ id }) => id),
+  // 'execution-byok' is the AI agent tab showing its BYOK side.
+  settings: ['execution', 'execution-byok', 'action-modes', 'notifications', 'messaging', 'voice', 'local-access', 'privacy', 'language', 'interface', 'workspace', 'about'],
 };
 
 const pageId = z.enum(Object.keys(pageNames) as [keyof typeof pageNames, ...(keyof typeof pageNames)[]]);
@@ -51,6 +61,14 @@ function taskContext(task: ReturnType<typeof readTaskLocation>, params: QueryPar
   const inboxQueue = task.inbox && params.get('queue') === 'phone' ? 'phone' : undefined;
   const taskView = task.inbox ? 'needs-you' as const : undefined;
   return { recordId: task.id, taskTypeId: task.typeId, taskStatus: task.status, taskOffset: task.offset, taskLayout: task.layout, taskPanel: task.panel, stickyId: task.stickyId, phoneRunId, inboxQueue, taskView };
+}
+
+export function legacySettingsRoute(hash: string) {
+  const [route, query] = hash.replace(/^#\/?/u, '').split('?', 2);
+  if (route !== 'settings') return;
+  const tab = new QueryParams(query).get('tab');
+  if (tab === 'memory') return '#/memory';
+  if (tab === 'instructions') return '#/settings?tab=execution';
 }
 
 export function readWorkspaceContext(hash: string, viewer?: ViewerContext): WorkspaceContext | undefined {

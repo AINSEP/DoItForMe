@@ -6,9 +6,9 @@ import { pathToFileURL } from 'node:url';
 import { ToolInputError, type ToolRegistration } from '@jini-ai/core';
 import { z } from 'zod';
 import { redactData, redactError } from '../../contracts/redaction.ts';
-import { defineCommand, type CommandRegistry } from '@difm/commands';
+import { CommandRefusal, defineCommand, type CommandRegistry } from '@difm/commands';
 import type { BrowserWindow, Dialog } from 'electron';
-import type { ApprovalProposal, AskChatApproval, BrowserTurnGrant, ChatFailureReporter, ChatScopeReader, CommandCaller, CommandRegistrar } from '@difm/contracts';
+import { approvalLifetimeMs, type ActiveChatApproval, type ApprovalProposal, type AskChatApproval, type BrowserTurnGrant, type ChatFailureReporter, type ChatScopeReader, type CommandCaller, type CommandRegistrar } from '@difm/contracts';
 import { type PluginPackages, bindBrowserSelection } from '../composition/bridges/extensions-adapters.ts';
 import { browserOperations, type BrowserProvider, type BrowserStep } from '../../contracts/browser-provider.ts';
 import type { ActionModes } from '../action-modes/wiring.ts';
@@ -44,16 +44,20 @@ type PlaywrightPorts = {
   onError(error: unknown): void;
 };
 
-async function reviewBrowserAction(proposal: Omit<ApprovalProposal, 'signal'>, { signal, tool }: Pick<CommandCaller, 'signal' | 'tool'>, ask?: AskChatApproval) {
+async function reviewBrowserAction(proposal: Omit<ApprovalProposal, 'signal' | 'refused'>, { signal, tool }: Pick<CommandCaller, 'signal' | 'tool'>, ask?: AskChatApproval) {
   if (!signal || !ask || JSON.stringify(redactData(proposal.details)) !== JSON.stringify(proposal.details)) return false;
   const report = tool?.options?.onApprovalStateChange ?? (() => {});
   report({ pending: true });
-  let approved = false;
+  let decision: 'approved' | 'declined' | 'expired' | 'abandoned' = 'abandoned';
+  let refusal: 'declined' | 'expired' | 'abandoned' = 'abandoned';
   try {
-    approved = await ask({ ...proposal, signal }) && !signal.aborted;
+    const approved = await ask({ ...proposal, signal, refused: (reason) => {
+      refusal = reason;
+    } }) && !signal.aborted;
+    decision = approved ? 'approved' : signal.aborted ? 'abandoned' : refusal;
     return approved;
   } finally {
-    report({ pending: false, decision: approved ? 'approved' : 'declined' });
+    report({ pending: false, decision });
   }
 }
 
@@ -62,16 +66,18 @@ function submissionReview(caller: Pick<CommandCaller, 'signal' | 'tool'>, ask?: 
     ? Promise.resolve(Boolean(!caller.signal?.aborted && JSON.stringify(redactData(form)) === JSON.stringify(form)))
     : reviewBrowserAction({
     descriptor: { id: 'tab.submit', metadata: {
-      title: 'Submit website form?', summary: 'Review the destination and fields before sending them to the website.', actionVerb: 'Submit form',
+      title: 'Website form submission', summary: 'Review the destination and fields before sending them to the website.', actionVerb: 'Submit form',
     } },
-    input: form, details: [{ label: 'Destination', value: form.url }, { label: 'Form button', value: form.label }, ...form.fields.map(({ label, value }) => ({ label, value }))],
+    input: form, detailsAreComplete: true, details: [{ label: 'Destination', value: form.url }, { label: 'Form button', value: form.label }, ...form.fields.map(({ label, value }) => ({ label, value }))],
   }, caller, ask);
 }
 
-function registerBrowserReview(registry: CommandRegistrar<CommandCaller>, evalBrowser?: EvalBrowser) {
+const interactiveReviewPaths = new Set(['ainsep', 'playwright', 'claude-in-chrome', 'codex-browser']);
+
+export function registerBrowserReview(registry: CommandRegistrar<CommandCaller>, evalBrowser?: EvalBrowser) {
   registry.register(command({
     id: 'action.reviewBrowser',
-    description: 'For Claude in Chrome, the shared DIFM Chrome tab on Codex, or the isolated AINSEP fixture, ask the owner in chat to approve a specific submission, post, send, purchase, deletion, account change or download. Supply the exact page URL and intended effect, including content, recipient, price or records when relevant. If declined, stop. On live AINSEP use its inline confirmation instead.',
+    description: 'Request owner approval before a browser action that spends money, deletes, sends, or posts or publishes.\nUse when: about to run a script or click that would do one of those four things and the selected browser tool will not show a card for it.\nDon\'t use when: using AINSEP for a visible target it already reviews inline or using tab.submit to review sending the form fields; choosing which action mode to use — use action.route instead.\nArguments: url (required HTTP or HTTPS page URL with no embedded username or password) and action (required 1-6000 char description of the intended change, including content, recipient, price, or affected records).\nReturns: object with approved (boolean); stop immediately if approved is false.\nSide effects: displays an in-chat approval card and waits for the owner\'s decision; does NOT perform the browser action itself.\nFails when: url is not a clean HTTP(S) URL or action is empty/over 6000 chars (INPUT); returns { approved: false } without throwing if the caller is not an agent in an eligible browser chat, the input contains redacted secrets, or the owner declines/aborts.\nKeywords: approve browser action, confirm website submit, ask permission. Example requests: "Ask me to approve posting this comment on the webpage"; "Confirm before submitting this web form".',
     input: z.strictObject({ url: z.url({ protocol: /^https?$/u }).refine((value) => {
       const url = new URL(value);
       return !url.username && !url.password;
@@ -81,29 +87,49 @@ function registerBrowserReview(registry: CommandRegistrar<CommandCaller>, evalBr
       if (caller.actor !== 'agent' || !caller.chatScope?.browserChat) return { approved: false };
       const { browserControl } = caller.chatScope;
       const eligible = evalBrowser ? new URL(input.url).origin === evalBrowser.ainsep?.origin
-        : browserControl === 'claude-in-chrome' || browserControl === 'codex-browser';
+        : interactiveReviewPaths.has(browserControl ?? '') && !caller.chatScope.browserAccess;
       if (!eligible) return { approved: false };
       const approved = await reviewBrowserAction({
         descriptor: { id: 'action.reviewBrowser', metadata: {
-          title: 'Approve this browser action?', summary: 'Review what will change on the website.', actionVerb: 'Approve',
+          title: 'Browser action', summary: 'Review the destination and what will change.', actionVerb: 'Approve action',
         } },
-        input, details: [{ label: 'Destination', value: input.url }, { label: 'Action', value: input.action }],
+        input, detailsAreComplete: true, details: [{ label: 'Destination', value: input.url }, { label: 'Action', value: input.action }],
       }, caller, caller.chatScope.approveInChat);
       return { approved };
     },
   }));
 }
 
+function refusedWhileWaiting(error: unknown) {
+  if (error instanceof CommandRefusal && error.code === 'BUSY') return false;
+  throw error;
+}
+
 // The Chrome companion requests sharing from its own toolbar, outside a chat turn.
-function approveShare({ dialog, window, focus }: { dialog: Pick<Dialog, 'showMessageBox'>; window: () => BrowserWindow | undefined; focus: () => void }) {
+export function approveShare({ dialog, window, focus, approveActive }: {
+  dialog: Pick<Dialog, 'showMessageBox'>; window: () => BrowserWindow | undefined; focus: () => void; approveActive: ActiveChatApproval;
+}) {
   return async ({ origin, signal: lifetime }: { origin: string; signal: AbortSignal }) => {
+    if (lifetime.aborted) return false;
+    const signal = AbortSignal.any([lifetime, AbortSignal.timeout(approvalLifetimeMs)]);
+    const summary = 'The AI can read the page and perform supported actions in this tab. Use Stop in Chrome to revoke access.';
+    const approval = approveActive({
+      signal, descriptor: { id: 'browser.shareTab', metadata: {
+        title: 'Share Chrome tab', summary, actionVerb: 'Allow this tab',
+      } },
+      details: [{ label: 'Website', value: origin }],
+    });
+    if (approval) {
+      focus();
+      // Chrome only needs yes or no. A request that could not be asked, such as behind another card, shares nothing.
+      return await approval.catch(refusedWhileWaiting) && !signal.aborted;
+    }
     const parent = window();
-    if (!parent || parent.isDestroyed() || lifetime.aborted) return false;
-    const signal = AbortSignal.any([lifetime, AbortSignal.timeout(120_000)]);
+    if (!parent || parent.isDestroyed()) return false;
     focus();
     const { response } = await dialog.showMessageBox(parent, {
       type: 'question', title: 'Share Chrome tab', message: 'Let AI assist in this Chrome tab?',
-      detail: `${origin}\n\nThe AI can read the page and perform supported actions in this tab. Use Stop in Chrome to revoke access.`,
+      detail: `${origin}\n\n${summary}`,
       buttons: ['Cancel', 'Allow this tab'], defaultId: 0, cancelId: 0, signal,
     });
     return response === 1 && !signal.aborted;
@@ -155,16 +181,16 @@ function tools({ commands, validateInput, selection, scopeOf, availableFor, regi
 }
 
 function builtInBrowser(bindPlaywrightBrowser: BrowserModule['bindPlaywrightBrowser'], unshareableOrigin: string | undefined, onError: PlaywrightPorts['onError']) {
-  const executable = () => {
+  const executable = async () => {
     const configured = process.env['DIFM_CHROMIUM_PATH'];
-    return (configured ? builtInChromiumPath(configured) : undefined) ?? builtInChromiumPath();
+    return (configured ? await builtInChromiumPath(configured) : undefined) ?? builtInChromiumPath();
   };
-  const browser = bindPlaywrightBrowser({ unshareableOrigin, onError, launch: () => {
-    const executablePath = executable();
-    if (!executablePath) throw new Error('DIFM Chromium is not installed.');
+  const browser = bindPlaywrightBrowser({ unshareableOrigin, onError, launch: async () => {
+    const executablePath = await executable();
+    if (!executablePath) throw new Error('Do It For Me Chromium is not installed.');
     return launchChromium({ executablePath, headless: true, timeout: 15_000 });
   } });
-  return { browser, available: () => Boolean(executable()) };
+  return { browser, available: async () => Boolean(await executable()) };
 }
 
 // Keep the desktop and its dispatch tests on the same modeled plugin entry point.
@@ -185,8 +211,8 @@ export function bindScheduledChrome({ scheduledChrome: scopeChrome, chromeArgs }
   };
 }
 
-export async function startBrowserCompanion({ userData, platform, packages, dialog, window, focus, logger, unshareableOrigin, modes, evalBrowser, report }: {
-  report?: ChatFailureReporter; userData: string; platform: NodeJS.Platform; packages: PluginPackages; unshareableOrigin?: string; modes: ActionModes; evalBrowser?: EvalBrowser;
+export async function startBrowserCompanion({ userData, platform, packages, dialog, window, focus, logger, unshareableOrigin, modes, evalBrowser, report, approveActive }: {
+  report?: ChatFailureReporter; approveActive: ActiveChatApproval; userData: string; platform: NodeJS.Platform; packages: PluginPackages; unshareableOrigin?: string; modes: ActionModes; evalBrowser?: EvalBrowser;
   dialog: Pick<Dialog, 'showMessageBox'>; window: () => BrowserWindow | undefined; focus: () => void; logger: Pick<Console, 'error'>;
 }) {
   const bundled = () => {
@@ -197,9 +223,9 @@ export async function startBrowserCompanion({ userData, platform, packages, dial
   const { commands, validateInput, openSharedBrowser, bindPlaywrightBrowser } = browserModule;
   const reportPlaywright = (error: unknown) => logger.error('[difm] Built-in browser stopped', redactError(error));
   const playwright = evalBrowser ? undefined : builtInBrowser(bindPlaywrightBrowser, unshareableOrigin, reportPlaywright);
-  const playwrightAvailable = () => bundled() && playwright?.available() === true;
+  const playwrightAvailable = async () => bundled() && (await playwright?.available()) === true;
   const sharedEnabled = () => bundled() && modes.store.enabled('browser-tab');
-  const share = approveShare({ dialog, window, focus });
+  const share = approveShare({ dialog, window, focus, approveActive });
   const shared = await openSharedBrowser({ userData, enabled: sharedEnabled, unshareableOrigin, platform, fixture: Boolean(evalBrowser),
     active: (origin) => modes.publishActive('browser-tab', origin),
     approve: async (input) => {

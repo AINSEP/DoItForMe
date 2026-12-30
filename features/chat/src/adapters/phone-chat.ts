@@ -13,7 +13,7 @@ import type { PhoneRunStore } from './phone-run-store.ts';
 
 type Ports = {
   store: PhoneRunStore; selection: { read: () => AgentSelection | null }; chat: () => Promise<PhoneExecutionPort>;
-  history: Promise<EventLog>; link: (id: string) => string; artifacts: { load: (item: { id: string; name: string }) => Promise<PhoneAttachment | undefined> }; usesScopedChatMcp: (input: { id: string }) => boolean; report?: import('@difm/contracts').ChatFailureReporter;
+  history: Promise<EventLog>; link: (id: string) => string; artifacts: { load: (item: { id: string; name: string }) => Promise<PhoneAttachment | undefined> }; usesScopedChatMcp: (input: { id: string; model?: string }) => boolean; report?: import('@difm/contracts').ChatFailureReporter;
 };
 
 type Active = { id: string; thread: string; prompt: string; route: PhoneRoute; controller: AbortController; signal: AbortSignal };
@@ -35,6 +35,12 @@ function lineFor(result: Reply) {
   return phoneText(result.content || result.events.find((event) => event.kind === 'status')?.label || '');
 }
 
+/** A reply cut off at the output limit is not a completed request. */
+function outcomeOf(result: Reply) {
+  const complete = result.status === 'succeeded' && !result.cutOff;
+  return { status: complete ? 'completed' as const : 'failed' as const, text: lineFor(result) };
+}
+
 function bindExecution({ store, selection, chat, history, usesScopedChatMcp, report }: Ports) {
   return async ({ run, scope, progress }: { run: Active; scope: PhoneScope; progress: (text: string) => void }) => {
     await history;
@@ -43,8 +49,8 @@ function bindExecution({ store, selection, chat, history, usesScopedChatMcp, rep
     const { agentId, model, reasoning } = selected;
     const { host, isAgentInstalled } = await chat();
     scope.check();
-    if (!usesScopedChatMcp({ id: agentId }) || !isAgentInstalled({ id: agentId })) {
-      return { status: 'failed' as const, text: 'Choose an installed Codex or Claude agent in the DIFM assistant picker.' };
+    if (!usesScopedChatMcp({ id: agentId, model }) || !isAgentInstalled({ id: agentId })) {
+      return { status: 'failed' as const, text: 'Choose Claude Code, Codex or a free OpenCode model in the Do It For Me assistant picker.' };
     }
     const previous = store.previous(run.thread).map(({ prompt, result }) => ({
       user: prompt, assistant: result.slice(0, 1800),
@@ -62,7 +68,7 @@ function bindExecution({ store, selection, chat, history, usesScopedChatMcp, rep
     try {
       store.link(runId, agentId, run.id);
       const result = await collectReply({ host, run, runId, agentId, progress });
-      return { status: result.status === 'succeeded' ? 'completed' as const : 'failed' as const, text: lineFor(result) };
+      return outcomeOf(result);
     } catch (error) {
       await cancel();
       if (!run.signal.aborted) throw error;
@@ -96,7 +102,7 @@ async function collectReply({ host, run, runId, agentId, progress }: {
       if (payload.type === 'tool_use') {
         if (Date.now() - lastUpdate >= 8_000) {
           lastUpdate = Date.now();
-          progress('DIFM is working on your request.');
+          progress('Do It For Me is working on your request.');
         }
       }
     },
@@ -122,8 +128,8 @@ async function deliverResult({ store, run, status, result, artifacts, link, repo
     } catch (error) { report?.({ operation: 'phone.deliverAttachment', error }); }
     failures.push(item.name);
   }
-  const heading = `DIFM · ${status}\n${link}`;
-  const note = failures.length ? `\n\nAvailable in DIFM. Chat delivery could not be confirmed for ${failures.join(', ')}.` : '';
+  const heading = `Do It For Me · ${status}\n${link}`;
+  const note = failures.length ? `\n\nAvailable in Do It For Me. Chat delivery could not be confirmed for ${failures.join(', ')}.` : '';
   const body = result.length > 2000 ? result.slice(0, 2000) + '…' : result;
   if (!await sendText(route, { text: [heading, body].filter(Boolean).join('\n\n') + note }, report) && route.current()) {
     store.activity(id, 'Chat delivery', 'The final message could not be confirmed. The full result is saved here.');
@@ -169,15 +175,15 @@ function bindRunWork({ ports, reviews }: { ports: Ports; reviews: ReturnType<typ
     };
     const scope = scopeFor({ run, store, reviews, queue, link: url });
     const progress = (text: string) => queue({ text });
-    progress(`DIFM started your request.\n${url}`);
+    progress(`Do It For Me started your request.\n${url}`);
     const heartbeat = setInterval(() => {
       if (!route.current()) run.controller.abort();
-      else if (!store.latest(route.pairing.id)?.waiting) progress('DIFM is still working on your request. Use /status for details.');
+      else if (!store.latest(route.pairing.id)?.waiting) progress('Do It For Me is still working on your request. Use /status for details.');
     }, 45_000);
     heartbeat.unref();
     let outcome: { status: PhoneRunStatus; text: string };
     try { outcome = await execute({ run, scope, progress }); }
-    catch (error) { if (!signal.aborted) report?.({ operation: 'phone.execute', error }); outcome = { status: 'failed', text: 'The run could not finish. Check the selected agent and its login in DIFM.' }; }
+    catch (error) { if (!signal.aborted) report?.({ operation: 'phone.execute', error }); outcome = { status: 'failed', text: 'The run could not finish. Check the selected agent and its login in Do It For Me.' }; }
     finally { clearInterval(heartbeat); }
     if (signal.aborted) outcome.status = 'stopped';
     run.controller.abort();
@@ -191,7 +197,7 @@ function describeRun({ store, pairingId, link }: { store: PhoneRunStore; pairing
   const run = store.latest(pairingId);
   if (!run) return 'No phone runs yet. Send a message to start one.';
   const pending = store.detail(run.id).reviews.find(({ state }) => state === 'pending');
-  return `DIFM · ${pending ? 'waiting for approval ' + pending.id : run.status}\n${link(run.id)}`;
+  return `Do It For Me · ${pending ? 'waiting for approval ' + pending.id : run.status}\n${link(run.id)}`;
 }
 
 function applyReviewCommand({ reviews, id, pairingId, decision }: {

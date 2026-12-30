@@ -42,6 +42,7 @@ export interface SlideExportControls {
 
 export interface DocumentsUi extends SlideExportControls {
   ViewerSheet: ComponentType<{
+    overlay?: boolean;
     open: boolean; height: number; active: string; tabs: readonly { id: string; label: string }[];
     onClose(): void; onOpen(): void; onResize(height: number): void; onSelect(id: string): void;
     summary?: ReactNode; content?: ReactNode; children: ReactNode;
@@ -54,6 +55,7 @@ export interface DocumentsUi extends SlideExportControls {
   trashLibraryFile(id: string): Promise<unknown>;
   exportLibraryFile(id: string): Promise<boolean>;
   createDeck(title: string): Promise<SlideDeck>;
+  importDeck(source: `LIB:${string}`): Promise<SlideDeck & { omitted?: number }>;
   editDeck(request: DeckEditRequest): Promise<SlideDeck>;
   invoke<Key extends keyof RenderActions>(key: Key, input: RenderActions[Key][0]): Promise<RenderActions[Key][1]>;
   useT(): Translate;
@@ -78,11 +80,13 @@ export interface DocumentsUi extends SlideExportControls {
   signatureInk: string;
   signatureFontStacks: Record<'Great Vibes' | 'Allura' | 'Sacramento', string>;
   IconButton: ComponentType<ButtonProps>;
+  DatePicker: ComponentType<{ date: string; onSelect: (date: string) => void; disabled?: boolean }>;
   Glyph: typeof RemixIcon;
   DialogX: ComponentType<Close & { disabled?: boolean; label?: string }>;
   FileDropHint: ComponentType<{ label: string; over?: boolean; busy?: boolean }>;
+  ImportButton: ComponentType<{ label: string; accept: string; busy?: boolean; onFiles: (files: File[]) => void }>;
   RecordBacklinks: ComponentType<{ kind: 'pdf'; id: string }>;
-  PageHeading: ComponentType<{ kicker?: string; title: string; description?: string; actions?: ReactNode }>;
+  PageHeading: ComponentType<{ title: string; description?: string; actions?: ReactNode; showCaption?: boolean }>;
   EmptyState: ComponentType<{ title: string; hint?: string; action?: ReactNode }>;
   PageDialog: ComponentType<{ title: string; close: () => void; children: ReactNode }>;
   TabBar: ComponentType<{ tabs: readonly Tabs[]; active: string; select(id: string): void; group: string; label: string }>;

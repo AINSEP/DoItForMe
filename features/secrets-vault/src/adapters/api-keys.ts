@@ -9,7 +9,8 @@ import { externalKeyDeclaration, providerKeyDeclarations, type KeyDeclaration, t
 import { bindApiKeyChecks } from './api-key-status.ts';
 import { apiKeysVaultScope } from './desktop-vault.ts';
 import type { PluginSecretRefs } from './secret-refs.ts';
-import { credentialWorksFor, type DesktopSecrets } from './secrets.ts';
+import { type DesktopSecrets } from './secrets.ts';
+import { credentialWorksFor } from '../core/secret-summary.ts';
 
 import type { ApiKeyProvider } from '../core/api-key-providers.ts';
 

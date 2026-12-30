@@ -1,0 +1,106 @@
+{
+  "note": "App modules queued to swap to Jini or to move into Jini (12-19 audit). Growing them, or adding these signals, fails scripts/check-jini-first-diff.mjs unless a commit has a 'Jini-check: <@jini-ai entry or JINI GAP: spec>' trailer. Remove an entry when its swap lands.",
+  "modules": [
+    {
+      "path": "apps/desktop/src/main/audio.ts",
+      "jini": "@jini-ai/voice/desktop registerNativeSpeechIpc; not yet swapped: the app’s audio IPC also picks the provider"
+    },
+    {
+      "path": "plugins/agent/openai-voice",
+      "jini": "@jini-ai/voice; not yet compared"
+    },
+    {
+      "path": "packages/sheets",
+      "jini": "@jini-ai/office runs the sheet editing commands; the package keeps the workbook codec, analysis and Univer adapters (read: @jini-ai/file-processor/read/xlsx)"
+    },
+    {
+      "path": "packages/scheduler",
+      "jini": "@jini-ai/daemon RoutineService / parseCron / nextCronRunAt; not yet swapped"
+    },
+    {
+      "path": "packages/memory",
+      "jini": "@jini-ai/memory createNoteStore; not yet swapped"
+    },
+    {
+      "path": "packages/pdf",
+      "jini": "@jini-ai/file-processor/write/pdf mergePdfs; not yet swapped"
+    },
+    {
+      "path": "features/admin/src/adapters/saved-charts.ts",
+      "jini": "queued Jini move (saved-chart storage)"
+    },
+    {
+      "path": "packages/commands",
+      "jini": "@jini-ai/core createToolRegistry (queued Jini move for previews/undo)"
+    },
+    {
+      "path": "plugins/agent/difm-calendar",
+      "jini": "@jini-ai/agent-plugins/calendar sqlite-store; app calendar storage still uses its own adapter"
+    },
+    {
+      "path": "plugins/agent/email",
+      "jini": "JINI GAP: @jini-ai/agent-plugins/email 0.7.61 returns \"uidValidity:uid\" text cursors, and the app's channel host stores numbers. Its sender name and default subject come only from the saved credential, so existing accounts would send without \"Do It For Me\""
+    },
+    {
+      "path": "plugins/agent/gmail",
+      "jini": "@jini-ai/agent-plugins/gmail; 0.7.61 drafts take files. The swap is in PR #368, which lists what still blocks it"
+    },
+    {
+      "path": "plugins/agent/google-calendar",
+      "jini": "JINI GAP: @jini-ai/agent-plugins/calendar 0.7.61 has a remote calendar server, but it takes one access token from the environment, has no proxy_list/proxy_call for the app's OAuth proxy, and names its tools calendar_*_remote_* instead of calendar.*"
+    },
+    {
+      "path": "plugins/agent/home-assistant",
+      "jini": "JINI GAP: @jini-ai/agent-plugins/home-assistant 0.7.61 returns no result cards from reads or controls, returns no message with a control's outcome, and reports a rejected token as a closed or invalid connection"
+    },
+    {
+      "path": "plugins/agent/weather",
+      "jini": "@jini-ai/agent-plugins/weather; not yet compared"
+    },
+    {
+      "path": "plugins/agent/meetings",
+      "jini": "@jini-ai/agent-plugins/meetings; not yet compared"
+    },
+    {
+      "path": "plugins/agent/computer-use",
+      "jini": "@jini-ai/agent-plugins/computer-use; compared 12-26: it approves each input and has no app grants, restricted apps, hand-over rules or audit, so the app keeps its plugin. The Cua driver and installer come from @jini-ai/computer-use/cua"
+    }
+  ],
+  "signals": [
+    {
+      "what": "vendor connector API",
+      "pattern": "api\\.notion\\.com|slack\\.com/api|hooks\\.slack\\.com|discord(app)?\\.com/api|api\\.telegram\\.org|graph\\.facebook\\.com|api\\.deepgram\\.com|googleapis\\.com/(calendar|gmail)|api\\.airtable\\.com|api\\.hubspot\\.com|api\\.linear\\.app|api\\.github\\.com",
+      "jini": "an optional @jini-ai/agent-plugins connector; if none exists, send a JINI GAP instead of building it here"
+    },
+    {
+      "what": "spreadsheet/CSV library",
+      "pattern": "from ['\"](exceljs|xlsx|papaparse|csv-parse|csv-parser|@univerjs/[^'\"]+)['\"]",
+      "jini": "@jini-ai/file-processor/read/xlsx and createFileReader"
+    },
+    {
+      "what": "cron/scheduler library",
+      "pattern": "from ['\"](croner|cron-parser|node-cron|node-schedule)['\"]",
+      "jini": "@jini-ai/daemon RoutineService / parseCron"
+    },
+    {
+      "what": "audio capture or speech API",
+      "pattern": "\\bMediaRecorder\\b|getUserMedia|\\b(webkit)?SpeechRecognition\\b",
+      "jini": "@jini-ai/voice/browser and @jini-ai/voice/react"
+    },
+    {
+      "what": "Space-hold key handling (push-to-talk)",
+      "pattern": "code\\s*[!=]==?\\s*['\"]Space['\"]",
+      "jini": "@jini-ai/voice nextPushToTalkState Space-hold rules"
+    },
+    {
+      "what": "hand-written JSON-RPC server",
+      "pattern": "\\bjsonrpc['\"]?\\s*:\\s*['\"]2\\.0",
+      "jini": "@jini-ai/mcp createMcpToolServer stdio adapter (#246, 0.7.31)"
+    },
+    {
+      "what": "app package queued for Jini",
+      "pattern": "from ['\"]@difm/(sheets|scheduler|memory|pdf)(/[^'\"]*)?['\"]",
+      "jini": "the Jini entry for that package in development/jini-queued.json"
+    }
+  ]
+}

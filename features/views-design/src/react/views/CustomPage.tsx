@@ -1,7 +1,7 @@
+import { operationError } from '@difm/contracts';
 import { viewHash } from '@difm/contracts';
 import type { ComponentType, ReactNode } from 'react';
 import type { PageDialog, Translate } from '../types.ts';
-import { describeError } from '../../core/errors.ts';
 import { useEffect, useState, type FormEvent } from 'react';
 import type { CatalogMatch, PluginPageEntry, PluginTemplateReview, ViewDraft } from '@difm/contracts';
 import type { PersistedView, ViewRequest, ViewSummary, ViewsBridge } from '@difm/contracts';
@@ -23,10 +23,11 @@ export type CustomPageUi = {
   ImportPage: ComponentType<{ bridge: ViewsBridge; close(): void }>;
   PluginPageAccess: ComponentType<{ page: PluginPageEntry; bridge: ViewsBridge }>;
   PageDialog: PageDialog;
+  IconButton: ComponentType<{ className: string; icon: string; label: string; disabled: boolean; onClick: () => void }>;
   ViewCanvas: ComponentType<{ bridge: ViewsBridge; view: PersistedView; visible: boolean; fixture: boolean; preview: boolean }>;
 };
 
-function PageRow({ page, run, busy, up, down, t }: { page: ViewSummary; run: Run; busy: boolean; up: boolean; down: boolean; t: Translate }) {
+function PageRow({ page, run, busy, up, down, t, IconButton }: { page: ViewSummary; run: Run; busy: boolean; up: boolean; down: boolean; t: Translate; IconButton: CustomPageUi['IconButton'] }) {
 
   const [renaming, setRenaming] = useState(false);
   const { id, revision, title, pinned } = page;
@@ -47,9 +48,12 @@ function PageRow({ page, run, busy, up, down, t }: { page: ViewSummary; run: Run
         onClick={() => void run({ type: 'pin', ...target, pinned: !pinned })}>{pinned ? t('Unpin') : t('Pin')}</button>
       <button className="difm-button" type="button" disabled={busy || renaming} onClick={() => setRenaming(true)}>{t('Rename')}</button>
       <button className="difm-button" type="button" disabled={busy} onClick={() => void run({ type: 'duplicate', ...target })}>{t('Duplicate')}</button>
-      <button className="difm-button" type="button" disabled={busy || !up} onClick={() => void run({ type: 'reorder', ...target, direction: 'up' })}>{t('Move up')}</button>
-      <button className="difm-button" type="button" disabled={busy || !down} onClick={() => void run({ type: 'reorder', ...target, direction: 'down' })}>{t('Move down')}</button>
-      <button className="difm-button" type="button" disabled={busy} onClick={() => void run({ type: 'trash', ...target, trashed: true })}>{t('Move to Trash')}</button>
+      {up && <IconButton className="difm-button is-ghost" icon="arrow-up-line" label={t('Move up')} disabled={busy}
+        onClick={() => void run({ type: 'reorder', ...target, direction: 'up' })} />}
+      {down && <IconButton className="difm-button is-ghost" icon="arrow-down-line" label={t('Move down')} disabled={busy}
+        onClick={() => void run({ type: 'reorder', ...target, direction: 'down' })} />}
+      <IconButton className="difm-button is-ghost" icon="delete-bin-line" label={t('Move to Trash')} disabled={busy}
+        onClick={() => void run({ type: 'trash', ...target, trashed: true })} />
     </div>
   </li>;
 }
@@ -74,13 +78,13 @@ function SavedPageList({ pages, ui }: { pages: ViewSummary[]; ui: CustomPageUi }
           break;
         case 'reorder':
           if (updated.revision !== input.revision) setMove(updated);
-          report('Page order updated.');
+          report(t('Page order updated.'));
           break;
-        case 'undoReorder': report('Previous order restored.'); break;
-        case 'duplicate': report('A copy was added to your saved pages.'); break;
+        case 'undoReorder': report(t('Previous order restored.')); break;
+        case 'duplicate': report(t('A copy was added to your saved pages.')); break;
       }
       return updated;
-    } catch (error) { report(describeError(error, 'Could not update the page.')); }
+    } catch (error) { report(operationError({ error, fallback: 'Could not update the page.' })); }
     finally { setBusy(false); }
   };
   const pinCount = pages.filter(({ pinned }) => pinned).length;
@@ -88,7 +92,7 @@ function SavedPageList({ pages, ui }: { pages: ViewSummary[]; ui: CustomPageUi }
     {notice && <p role="status">{notice} {move && <button className="difm-button" type="button" disabled={busy}
       onClick={() => void run({ type: 'undoReorder', id: move.id, revision: move.revision })}>{t('Undo move')}</button>} {undo && <button className="difm-button" type="button" disabled={busy}
       onClick={() => void run({ type: 'trash', id: undo.id, revision: undo.revision, trashed: false })}>{t('Undo trash')}</button>}</p>}
-    {pages.length ? <ul className="difm-custom-list">{pages.map((page, index) => <PageRow t={t} key={page.id} page={page}
+    {pages.length ? <ul className="difm-custom-list">{pages.map((page, index) => <PageRow t={t} IconButton={ui.IconButton} key={page.id} page={page}
       run={run} busy={busy} up={page.pinned && index > 0} down={page.pinned && index < pinCount - 1} />)}</ul>
       : <EmptyState title={t('No saved pages yet')} hint={t('Save a page from chat or add a template to get started.')} />}
   </>;
@@ -99,18 +103,20 @@ function CatalogList({ bridge, ui }: { bridge: ViewsBridge; ui: CustomPageUi }) 
   const [query, setQuery] = useState('');
   const [entries, setEntries] = useState<CatalogMatch[]>();
   const [error, report] = useState('');
+  const [attempt, setAttempt] = useState(0);
+  const retry = () => { report(''); setAttempt((count) => count + 1); };
   useEffect(() => {
     let active = true;
     const read = () => void bridge.request({ type: 'templateSearch', query }).then((matches) => {
       if (active) { setEntries(matches); report(''); }
-    }).catch((problem: unknown) => { if (active) report(describeError(problem, 'Could not load templates.')); });
+    }).catch((problem: unknown) => { if (active) report(operationError({ error: problem, fallback: 'Could not load templates.' })); });
     const off = bridge.onChanged({ listener: read });
     read();
     return () => { active = false; off(); };
-  }, [bridge, query]);
+  }, [bridge, query, attempt]);
   return <section className="difm-template-catalog" aria-label={t('Template catalog')}>
     <label>{t('Search templates')} <input type="search" value={query} onChange={(event) => setQuery(event.currentTarget.value)} /></label>
-    {error && <p role="alert">{error}</p>}
+    {error && <><p role="alert">{t(error)}</p><button type="button" className="difm-button" onClick={retry}>{t('Retry')}</button></>}
     {entries?.length === 0 && <p>{t('No matching templates or plugin pages.')}</p>}
     <ul className="difm-custom-list">{entries?.map((entry) => <li key={entry.qualifiedId}>
       <div><strong>{entry.title}</strong><p>{entry.description}</p>
@@ -155,23 +161,26 @@ function TemplateReviewPanel({ bridge, contribution, ui }: { bridge: ViewsBridge
   const [review, setReview] = useState<TemplateReview>();
   const [error, report] = useState('');
   const [busy, setBusy] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const retry = () => { report(''); setAttempt((count) => count + 1); };
   useEffect(() => {
     let active = true;
     void readReview(contribution).then((result) => {
       if (active) setReview(result);
-    }).catch((problem: unknown) => { if (active) report(describeError(problem, 'Could not preview the template.')); });
+    }).catch((problem: unknown) => { if (active) report(operationError({ error: problem, fallback: 'Could not preview the template.' })); });
     return () => { active = false; };
-  }, [readReview, contribution]);
+  }, [readReview, contribution, attempt]);
   const install = async (token: string) => {
     setBusy(true);
     report('');
     try { const page = await ui.install(token); ui.navigate(viewHash(page.id, true)); }
-    catch (problem) { report(describeError(problem, 'Could not add the template.')); }
+    catch (problem) { report(operationError({ error: problem, fallback: 'Could not add the template.' })); }
     finally { setBusy(false); }
   };
   return <section className="difm-template-catalog" aria-label={t('Template review')}>
     <a href="#/custom?catalog=1">{t('Back to template catalog')}</a>
-    {error && <p role="alert">{error}</p>}
+    {error && <p role="alert">{t(error)}</p>}
+    {error && !review && <button type="button" className="difm-button" onClick={retry}>{t('Retry')}</button>}
     {!review && !error && <p role="status">{t('Loading template…')}</p>}
     {review && <><ReviewContents ui={ui} review={review} bridge={bridge} />
       <button type="button" className="difm-button" disabled={busy || Boolean(review.blockers.length)}
@@ -179,7 +188,7 @@ function TemplateReviewPanel({ bridge, contribution, ui }: { bridge: ViewsBridge
   </section>;
 }
 
-export function CustomPage({ bridge, pages, error, ui }: { bridge: ViewsBridge; pages: ViewSummary[]; error: string; ui: CustomPageUi }) {
+export function CustomPage({ bridge, pages, error, retry, ui }: { bridge: ViewsBridge; pages: ViewSummary[]; error: string; retry?: () => void; ui: CustomPageUi }) {
   const { t } = ui;
   const { route, PageHeading, ImportPage } = ui;
   const contribution = route.get('template');
@@ -196,16 +205,16 @@ export function CustomPage({ bridge, pages, error, ui }: { bridge: ViewsBridge; 
       <a href="#/custom" className="difm-button" aria-current={!catalog && !contribution ? 'page' : undefined}>{t('Saved pages')}</a>
       <a href="#/custom?catalog=1" className="difm-button" aria-current={catalog || contribution ? 'page' : undefined}>{t('Template catalog')}</a>
     </nav>
-    <CustomContent ui={ui} bridge={bridge} pages={pages} error={error} catalog={catalog} contribution={contribution} />
+    <CustomContent ui={ui} bridge={bridge} pages={pages} error={error} retry={retry} catalog={catalog} contribution={contribution} />
   </section>;
 }
 
-function CustomContent({ bridge, pages, error, catalog, contribution, ui }: {
-  bridge: ViewsBridge; pages: ViewSummary[]; error: string; catalog: boolean; contribution: string | null; ui: CustomPageUi;
+function CustomContent({ bridge, pages, error, retry, catalog, contribution, ui }: {
+  bridge: ViewsBridge; pages: ViewSummary[]; error: string; retry?: () => void; catalog: boolean; contribution: string | null; ui: CustomPageUi;
 }) {
   if (contribution) return <TemplateReviewPanel ui={ui} key={contribution} bridge={bridge} contribution={contribution} />;
   if (catalog) return <CatalogList ui={ui} bridge={bridge} />;
-  return <>{error && <p role="alert">{error}</p>}<SavedPageList ui={ui} pages={pages} /></>;
+  return <>{error && <><p role="alert">{error}</p><button type="button" className="difm-button" onClick={retry}>{ui.t('Retry')}</button></>}<SavedPageList ui={ui} pages={pages} /></>;
 }
 
 function NewPage({ ui, close }: { ui: CustomPageUi; close: () => void }) {
@@ -223,13 +232,13 @@ function NewPage({ ui, close }: { ui: CustomPageUi; close: () => void }) {
       });
       close();
       ui.navigate(viewHash(page.id));
-    } catch (problem) { report(describeError(problem, 'Could not create the page.')); }
+    } catch (problem) { report(operationError({ error: problem, fallback: 'Could not create the page.' })); }
     finally { setBusy(false); }
   };
   return <PageDialog title={t('New page')} close={close}>
     <form className="difm-block-settings" onSubmit={(event) => void create(event)}>
       <label>{t('Page title')} <input name="title" required maxLength={120} autoFocus /></label>
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{t(error)}</p>}
       <footer><button className="difm-button" type="button" onClick={close}>{t('Cancel')}</button>
         <button className="difm-button is-primary" type="submit" disabled={busy}>{t('Create page')}</button></footer>
     </form>

@@ -10,6 +10,8 @@ import { sqliteClient } from '../../sqlite-client.ts';
 import type { ServicePorts } from '../ports.ts';
 import type { createDesktopIntegrations } from '../integrations.ts';
 import type { createDesktopSchedules } from '../../scheduler-wiring.ts';
+import type { CalendarTurnRouting } from '../turn-guidance.ts';
+import { assistantCalendarCommand } from '../bridges/assistant-tasks.ts';
 
 export type CalendarBinding = {
   read(bounds: Bounds | null): CalendarRead;
@@ -21,14 +23,14 @@ type Host = {
   integrations: Awaited<ReturnType<typeof createDesktopIntegrations>>; schedules: ReturnType<typeof createDesktopSchedules>;
 };
 const request = z.strictObject({ action: z.enum([
-  'open', 'navigate', 'range', 'context', 'read', 'refresh', 'select', 'tab', 'create', 'update', 'delete', 'moveTask',
+  'open', 'navigate', 'range', 'context', 'read', 'refresh', 'select', 'tab', 'visibility', 'create', 'update', 'delete', 'moveTask',
 ]), input: z.unknown().optional() });
 
 function pluginPorts({ ports, commands, integrations, schedules }: Host) {
   const { db, file, trash, tasks } = integrations;
   const report = ports.diagnostics?.record ?? (() => {});
   return {
-    db, trash, command, report, refuse: (code: CalendarRefusal['code']) => new CalendarRefusal(code), registry: commands.registry, stale: () => new StaleInverseError(),
+    db, trash, command: assistantCalendarCommand(command, tasks), report, refuse: (code: CalendarRefusal['code']) => new CalendarRefusal(code), registry: commands.registry, stale: () => new StaleInverseError(),
     local: { tasks: () => tasks.list({}), schedules: schedules.list, recurrence,
       report: (error: unknown) => { report({ operation: 'calendar.schedule_occurrences', error }); } },
     changed: () => ports.publishChange({ channel: calendarChanged }),
@@ -41,21 +43,26 @@ function pluginPorts({ ports, commands, integrations, schedules }: Host) {
   };
 }
 
-export async function bindCalendar(host: Host): Promise<CalendarBinding | undefined> {
+export async function bindCalendar(host: Host): Promise<{ binding?: CalendarBinding; routing?: CalendarTurnRouting }> {
   const { ports, commands, assertSender } = host;
   const entry = path.join(ports.bundledDir, 'difm-calendar', 'index.mjs');
-  if (!existsSync(entry)) return;
+  if (!existsSync(entry)) return {};
   const input = pluginPorts(host);
+  let routing: CalendarTurnRouting | undefined;
   try {
-    const plugin = await import(pathToFileURL(entry).href) as { mountCalendar(ports: typeof input): Promise<CalendarBinding> };
+    const plugin = await import(pathToFileURL(entry).href) as {
+      calendarTurnRouting: CalendarTurnRouting; mountCalendar(ports: typeof input): Promise<CalendarBinding>;
+    };
+    routing = plugin.calendarTurnRouting;
     const calendar = await plugin.mountCalendar(input);
     ports.ipcMain.handle(calendarChannel, (event, raw: unknown) => {
       assertSender({ event });
       const { action, input } = request.parse(raw);
       return commands.registry.invoke('calendar.' + action, input ?? {}, userCall());
     });
-    return calendar;
+    return { binding: calendar, routing };
   } catch (error) {
     input.report({ operation: 'calendar.load_plugin', error });
+    return { routing };
   }
 }

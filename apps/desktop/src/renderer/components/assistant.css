@@ -3,6 +3,7 @@
 .difm-chat[data-view='page'] { flex: 1; }
 .difm-chat[hidden] { display: none; }
 .difm-chat-conversation { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
+.difm-chat[data-view='page'] > .difm-chat-conversation { flex-basis: 360px; }
 .difm-chat-welcome { font: var(--font-hero); text-align: center; }
 .difm-chat[data-view='dock'] .difm-chat-welcome { font-size: var(--text-xl); }
 .difm-chat-head {
@@ -25,6 +26,7 @@
 .difm-chat-note { margin: 0; color: var(--muted); font-size: var(--text-sm); }
 .difm-chat-conversation > .difm-chat-note, .difm-chat-notices > .difm-chat-note { margin: var(--space-2) var(--space-4); }
 .difm-chat-notices:empty { display: none; }
+.difm-chat-notices > .difm-button { margin: 0 0 var(--space-3) var(--space-3); }
 
 .difm-chat .jini-chat-pane { display: flex; flex: 1; flex-direction: column; min-height: 0; }
 .difm-chat .jini-chat-pane__error {
@@ -43,6 +45,10 @@
    scroll area (sticky) instead of being pinned over the composer: it can never cover the composer, Cancel or a reply. */
 .difm-chat .jini-chat-pane__body .jini-message-list__jump { position: sticky; inset-inline: auto; bottom: var(--space-2); z-index: 2; }
 .difm-chat .jini-chat-pane .jini-message-list__jump-btn { width: 34px; height: 34px; margin-inline-end: var(--space-1); box-shadow: var(--shadow-md); }
+/* A queued message ends with its Send now and Remove buttons. The list keeps bottom padding under the newest turn, and a
+   sticky button stays above that padding, so it can ride over the queued row: there it moves to the other side. */
+.difm-chat .jini-message-user--queued ~ .jini-message-list__jump { height: 34px; flex: none; justify-content: flex-start; pointer-events: none; }
+.difm-chat .jini-message-user--queued ~ .jini-message-list__jump .jini-message-list__jump-btn { pointer-events: auto; }
 .difm-chat .jini-chat-pane .jini-composer { padding: 0; background: var(--surface-2); border: 1px solid var(--difm-chat-border-strong); border-radius: var(--r-lg); }
 .difm-chat .jini-chat-pane .jini-composer:focus-within { border-color: var(--faint); }
 .difm-chat .jini-chat-pane .jini-composer-input { min-height: 106px; padding: var(--space-5) var(--space-3-5) var(--space-2-5); background: transparent; }
@@ -77,18 +83,15 @@
   box-shadow: var(--shadow-md);
 }
 .difm-chat[data-view='dock'] { flex-direction: column; }
-.difm-assistant-context { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--space-1) var(--space-2); flex: none; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border); background: var(--surface-2); overflow-wrap: anywhere; }
-.difm-assistant-context span, .difm-assistant-context small { font-size: var(--text-xs); color: var(--muted); }
-.difm-assistant-context small { display: block; width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 
 .difm-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* Past chats: the Chat page side panel and the dock popover share this list. */
-.difm-chat-history { display: flex; flex: 0 0 clamp(232px, 22%, 300px); flex-direction: column; min-width: 0; min-height: 0; border-inline-start: 1px solid var(--border); background: var(--surface); overflow: hidden; }
+.difm-chat-history { display: flex; flex: 0 1 clamp(232px, 22%, 300px); flex-direction: column; min-inline-size: min(232px, 100%); min-height: 0; border-inline-start: 1px solid var(--border); background: var(--surface); overflow: hidden; }
 .difm-chat-history[hidden] { display: none; }
 .difm-past-chats { display: flex; flex: 1; flex-direction: column; gap: var(--space-2-5); min-width: 0; min-height: 0; padding: var(--space-3-5) var(--space-3-5) var(--space-2-5) var(--space-3); }
 .difm-past-chats-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: 30px; }
-.difm-past-chats-head h2 { margin: 0; color: var(--fg); font-size: var(--text-2xs); font-weight: var(--weight-semibold);  }
+.difm-past-chats-head h2 { min-inline-size: 0; margin: 0; color: var(--fg); font-size: var(--text-2xs); font-weight: var(--weight-semibold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .difm-past-chats-head-actions { display: flex; flex: none; align-items: center; gap: var(--jini-space-3); }
 .difm-past-chats-head .difm-icon-button { width: 30px; height: 30px; padding: 0; border: 1px solid var(--border); border-radius: var(--r-sm); }
 .difm-past-chats-head .difm-icon-button:disabled { opacity: .45; cursor: default; }
@@ -97,7 +100,7 @@
 .difm-past-chats-scroll { display: grid; align-content: start; gap: var(--space-3-5); min-width: 0; min-height: 0; overflow-x: hidden; overflow-y: auto; margin-inline: -4px; padding-inline: var(--space-1); }
 .difm-past-chats-list { display: grid; gap: var(--space-0-5); min-width: 0; margin: 0; padding: 0; list-style: none; }
 .difm-past-chats-list li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; min-width: 0; border-radius: var(--r-sm); }
-.difm-past-chats-list li:hover, .difm-past-chats-list li:focus-within { background: var(--surface-3); }
+.difm-past-chats-list li:hover, .difm-past-chats-list li:focus-within { background: var(--surface-2); }
 .difm-past-chats-list li[data-current] { background: var(--accent-dim); }
 .difm-past-chat-open { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); min-width: 0; width: 100%; padding: var(--space-2) var(--space-2-5); color: var(--fg-2); background: transparent; border: 0; border-radius: var(--r-sm); font: inherit; font-size: var(--text-sm); text-align: start; cursor: pointer; }
 .difm-past-chat-open { color: var(--fg); }
@@ -105,8 +108,8 @@
 .difm-past-chat-open:disabled { cursor: default; opacity: 1; }
 .difm-past-chat-open span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .difm-past-chat-open small { flex: none; color: var(--fg-2); font-size: var(--text-2xs); font-weight: 400; }
-.difm-past-chat-actions { position: absolute; inset-block: 0; inset-inline-end: 4px; display: none; align-items: center; gap: var(--space-0-5); padding-inline-start: var(--space-3); background: linear-gradient(to right, transparent, var(--surface-3) 12px); border-radius: var(--r-sm); }
-.difm-past-chats-list li[data-current] .difm-past-chat-actions { background: linear-gradient(to right, transparent, var(--surface-3) 12px); }
+.difm-past-chat-actions { position: absolute; inset-block: 0; inset-inline-end: 4px; display: none; align-items: center; gap: var(--space-0-5); padding-inline-start: var(--space-3); background: linear-gradient(to right, transparent, var(--surface-2) 12px); border-radius: var(--r-sm); }
+.difm-past-chats-list li[data-current] .difm-past-chat-actions { background: linear-gradient(to right, transparent, var(--surface-2) 12px); }
 .difm-past-chats-list li:hover .difm-past-chat-actions, .difm-past-chats-list li:focus-within .difm-past-chat-actions { display: flex; }
 .difm-past-chat-actions .difm-icon-button, .difm-past-chat-rename .difm-icon-button { width: 26px; height: 26px; padding: 0; color: var(--muted); background: transparent; border: 0; border-radius: var(--r-sm); }
 .difm-past-chat-actions .difm-icon-button:hover, .difm-past-chat-rename .difm-icon-button:hover { color: var(--fg); background: var(--surface); }
@@ -118,15 +121,16 @@
 .difm-history-search > p { margin: 0 var(--space-0-5); color: var(--muted); font-size: var(--text-sm); }
 .difm-history-search ul { display: grid; gap: var(--space-0-5); margin: 0; padding: 0; list-style: none; }
 .difm-history-search a { display: grid; gap: var(--space-0-5); min-width: 0; padding: var(--space-2) var(--space-2-5); color: inherit; border-radius: var(--r-sm); font-size: var(--text-sm); text-decoration: none; overflow-wrap: anywhere; }
-.difm-history-search a:hover { background: var(--surface-3); }
+.difm-history-search a:hover { background: var(--hover-bg); }
 .difm-history-search a strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .difm-history-search a span { display: -webkit-box; overflow: hidden; color: var(--muted); -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 
 /* Dock: past chats open as a popover under the header. */
 .difm-dock-past-chats-panel { position: absolute; top: calc(100% + 4px); inset-inline: 8px; z-index: 10; display: flex; max-height: min(480px, 70vh); background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--r-lg); box-shadow: var(--shadow-md); }
-.difm-chat-head-actions .difm-icon-button.difm-skill-mark, .difm-chat .jini-composer-footer .difm-skill-mark { color: var(--muted); }
-.difm-chat .jini-composer-footer .difm-skill-mark[data-status='error'] { color: var(--difm-danger); }
-.difm-chat .jini-composer-footer .difm-skill-mark:disabled { opacity: .7; cursor: default; }
+.difm-chat .jini-message-action-btn.difm-skill-mark[data-status='error'] { color: var(--difm-danger); }
+/* Copy's glyph is 14px; the shared icon button sets 16 inline. */
+.difm-chat .jini-message-action-btn.difm-skill-mark > * { width: 14px !important; height: 14px !important; font-size: 14px !important; }
+.difm-chat .jini-message-action-btn.difm-skill-mark:disabled { opacity: .7; cursor: default; }
 .difm-chat-input-limit[data-over] { color: var(--difm-danger); }
 
 #difm-chat-approval-slot:empty { display: none; }
@@ -142,8 +146,24 @@
 /* Narrow windows: the chat column keeps its width and the past-chats panel becomes an overlay drawer (closed with its X or the header toggle). */
 .difm-chat { position: relative; }
 .difm-chat-history-backdrop { display: none; }
-.difm-chat > :first-child:not(.difm-chat-history) { min-inline-size: min(360px, 100%); }
+.difm-chat[data-view='dock'] > :first-child { min-inline-size: min(360px, 100%); }
 @media (max-width: 759px) {
   .difm-chat-history-backdrop { display: block; position: absolute; inset: 0; z-index: 5; padding: 0; border: 0; background: var(--overlay-scrim); cursor: pointer; }
-  .difm-chat-history { position: absolute; inset-block: 0; inset-inline-end: 0; z-index: 6; flex: none; inline-size: min(320px, 92%); border-inline-start: 1px solid var(--border-strong); box-shadow: var(--shadow-lg); }
+  .difm-chat-history { position: absolute; inset-block: 0; inset-inline-end: 0; z-index: 6; flex: none; inline-size: min(320px, 92%); border-inline-start: 1px solid var(--border-strong); background: linear-gradient(var(--surface), var(--surface)), var(--jini-bg); box-shadow: var(--shadow-lg); }
 }
+
+/* Question and approval cards: Jini's reference.css lays them out; this gives them DIFM's surface and buttons. */
+.difm-chat .question-form, .difm-chat [data-approval-inline] { min-width: 0; padding: var(--space-3-5); background: var(--surface-2); border: 1px solid var(--difm-chat-border-strong); border-radius: var(--r-lg); overflow-wrap: anywhere; }
+.difm-chat [data-approval-inline] { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
+.difm-chat [data-approval-inline] > .question-form { align-self: stretch; padding: 0; background: none; border: 0; }
+.difm-chat [data-approval-inline] details { align-self: stretch; min-width: 0; color: var(--muted); font-size: var(--text-sm); }
+.difm-chat [data-approval-inline] pre { max-block-size: 12rem; overflow: auto; white-space: pre-wrap; font-family: var(--font-mono); }
+.difm-chat .jini-question-form-icon { display: none; }
+.difm-chat .jini-question-form-desc, .difm-chat .jini-qf-hint, .difm-chat .jini-qf-chip-desc { color: var(--muted); font-size: var(--text-sm); }
+.difm-chat .jini-qf-chip-copy { display: flex; flex-direction: column; min-width: 0; }
+.difm-chat .question-form button.primary { min-height: var(--control-size); padding: 0 var(--space-3); background: var(--accent); color: var(--accent-ink); border: 1px solid var(--accent); border-radius: var(--r-sm); font-size: var(--text-sm); font-weight: var(--weight-medium); cursor: pointer; }
+.difm-chat .question-form button.primary:disabled { opacity: 0.5; cursor: default; }
+.difm-chat .question-form .qf-input, .difm-chat .question-form .qf-select, .difm-chat .question-form .qf-textarea { padding: var(--space-1) var(--space-2); background: var(--surface); color: var(--fg); border: 1px solid var(--difm-chat-border-strong); border-radius: var(--r-sm); }
+.difm-chat .jini-qf-custom { display: flex; flex-direction: column; gap: var(--space-1); margin-block-start: var(--space-2); }
+/* The card's own buttons say what to do. */
+.difm-chat [data-approval-inline] .jini-qf-hint { display: none; }

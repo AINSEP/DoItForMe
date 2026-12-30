@@ -2,7 +2,7 @@ import type { RunLifecycle } from '@jini-ai/daemon';
 import type { AssistantBridgeAppPort } from '@jini-ai/daemon/host';
 import { bindAssistantBridge as bindBridge } from './composition/bridges/chat-adapters.ts';
 import { priorFailure } from './composition/diagnostics/dispatcher.ts';
-import { commandBodyLimit } from './composition/bridges/admin-activity.ts';
+import { commandBodyLimit, noteApprovalInterruption } from './composition/bridges/admin-activity.ts';
 import type { CommandActivitySink } from './chat-activity-port.ts';
 
 export function bindAssistantBridge({ dispatch }: Pick<CommandActivitySink, 'dispatch'>,
@@ -11,7 +11,7 @@ export function bindAssistantBridge({ dispatch }: Pick<CommandActivitySink, 'dis
     readRun: (input: { runId: string }) => ReturnType<RunLifecycle['get']> | undefined;
   }): AssistantBridgeAppPort {
   return {
-    ...bindBridge({ ...ports, observe: dispatch, priorFailure, commandBodyLimit }),
+    ...bindBridge({ ...ports, observe: dispatch, priorFailure, commandBodyLimit, noteApprovalInterruption }),
     // Jini 0.7.8 advertises active context only when the host binds a run-scoped reader.
     readActiveContext: async ({ runId }) => {
       const run = await readRun({ runId });

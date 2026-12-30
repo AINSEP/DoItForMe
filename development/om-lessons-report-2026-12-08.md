@@ -33,7 +33,7 @@ The Node runner starts the built loopback web host and headless Chromium in a ne
 
 ## B. All 37 root causes
 
-“Not affected” refers to this root cause in the applicable DIFM surface, not a claim of complete feature coverage. The fix-later items are in the branch’s [bug inbox handoff](om-lessons/bug-inbox.md). A dash means no new failing test was claimed for a large follow-up or for a root cause the app already prevents.
+“Not affected” refers to this root cause in the applicable DIFM surface, not a claim of complete feature coverage. The fix-later items are in the private lessons tracker under DIFM. A dash means no new failing test was claimed for a large follow-up or for a root cause the app already prevents.
 
 | # | Open Marketing root cause | DIFM decision and evidence | Test / fix or next step |
 | ---: | --- | --- | --- |

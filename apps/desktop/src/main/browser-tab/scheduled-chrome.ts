@@ -1,8 +1,9 @@
+import { mcpLimits } from '@difm/extensions';
 import { createToolRegistry, createToolRegistrationScope, ToolInputError } from '@jini-ai/core';
 import { createToolExecutor } from '@jini-ai/daemon';
 import { buildFederatedMcpRegistrations, defaultFederationMessages, type McpSessionPort } from '@jini-ai/mcp/federation';
 import { redactData, type BrowserAccess } from '@difm/contracts';
-import { bindMcpConnection, mcpLimits } from '../composition/bridges/extensions-adapters.ts';
+import { bindMcpConnection } from '../composition/bridges/extensions-adapters.ts';
 
 export type ScopeChrome = (session: McpSessionPort, access: BrowserAccess, refuse: () => Error) => McpSessionPort;
 

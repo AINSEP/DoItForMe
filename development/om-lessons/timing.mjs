@@ -59,6 +59,7 @@ async function fixture(root) {
     HOME: home, PATH: [bin, '/usr/bin', '/bin'].join(':'), LANG: 'C.UTF-8', TMPDIR: root,
     XDG_CONFIG_HOME: join(home, '.config'), XDG_CACHE_HOME: join(home, '.cache'), XDG_DATA_HOME: join(home, '.local/share'),
     DIFM_AGENT_PATH: bin, DIFM_USER_DATA_DIR: profile, DIFM_DEV_OPEN: '0', ELECTRON_RUN_AS_NODE: '1',
+    DIFM_CHROMIUM_PATH: process.env.DIFM_CHROMIUM_PATH,
     DIFM_CODEX_STARTUP_TIMING: '1', DIFM_OM_STARTUP_TIMING: '1',
   } };
 }
@@ -298,10 +299,7 @@ async function mountedMedia(page) {
     return found.items.find((row) => row.name === name)?.id;
   }, name);
   assert(id);
-  const readSelection = () => page.evaluate(async () => {
-    const { capturePageContext } = await import('/composition/page-context.ts');
-    return capturePageContext({}).selection;
-  });
+  const readSelection = () => page.evaluate(() => window.difmHarness.capturePageContext({}).selection);
   const tile = page.getByRole('button', { name: new RegExp(name, 'u') });
   await tile.waitFor();
   assert.equal(await readSelection(), undefined);
@@ -377,7 +375,7 @@ async function main() {
   let browser;
   try {
     assert(existsSync(join(app, 'dist/web/web-host/index.js')), 'Build first with pnpm --filter difm-desktop run build:web');
-    const executablePath = process.env.OM_CHROMIUM_EXECUTABLE;
+    const executablePath = process.env.DIFM_CHROMIUM_PATH || process.env.OM_CHROMIUM_EXECUTABLE;
     browser = await chromium.launch({ headless: true, executablePath, args: ['--no-first-run', '--no-default-browser-check'] });
     const page = await browser.newPage();
     await page.route('**/*', (route) => {

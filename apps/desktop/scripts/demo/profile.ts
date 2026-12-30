@@ -1,3 +1,7 @@
+import { desktopTaskPluginId } from '@difm/tasks';
+import { sqliteKernel } from '@jini-ai/db/kernel/sqlite';
+import { migrateSkillGroups } from '../../src/main/composition/bridges/extensions-adapters.ts';
+import { migrateTaskEventLinks } from '../../src/main/composition/bridges/goals-storage.ts';
 import { legacyDocumentSource } from '@difm/contracts';
 import { bindOfficeDocuments } from '../../src/main/composition/bridges/office-documents.ts';
 import { randomUUID } from 'node:crypto';
@@ -6,15 +10,15 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { CalendarRefusal } from '@difm/contracts/calendar';
 import { CommandRegistry } from '@difm/commands';
-import { createDesktopNotes, createNotes } from '@difm/notes-office';
-import { createDocuments, createSqliteNotesStorage, documentLibrarySchemaV1, migrateStickies, notesSchemaV1 } from '../../src/main/composition/bridges/notes-office.ts';
+import { createDesktopNotes } from '@difm/notes-office';
+import { createDocuments, createLimitedNotes, createSqliteNotesStorage, documentLibrarySchemaV1, migrateStickies, notesSchemaV1 } from '../../src/main/composition/bridges/notes-office.ts';
 import { createMemory, createSqliteMemoryStorage, migrateMemory } from '@difm/memory';
 import { createNodePdf } from '@difm/pdf/node';
 import { createScheduler } from '@difm/scheduler';
 import { createSqliteSchedulerStore, migrateScheduler } from '@difm/scheduler/sqlite';
 import type { DatabaseSync } from 'node:sqlite';
 import {
-  actionItemsSchemaV1, migrateActionItemKinds, createActionReview, desktopTaskPluginId, desktopTaskState,
+  actionItemsSchemaV1, migrateActionItemKinds, createActionReview, desktopTaskState,
   todoDefinition, createTaskService,
 } from '../../src/main/composition/bridges/tasks-persistence.ts';
 import { createAppValues } from '../../src/main/app-values.ts';
@@ -55,9 +59,11 @@ export function demoDate(now: Date, offset: number) {
 async function services(userData: string, db: DatabaseSync, file: string) {
   const trash = createTrashService({ db, changed, retention: () => 'never' });
   const registry = createPluginRegistry({ db });
+  await migrateTaskEventLinks({ kernel: sqliteKernel({ source: sqliteClient({ db, file }) }) });
   const tasks = createTaskService({ db, changed, pluginState: ({ id }) =>
     id === desktopTaskPluginId ? desktopTaskState : registry.get({ id }) });
   tasks.types.register({ pluginId: desktopTaskPluginId, definitions: [todoDefinition] });
+  await migrateSkillGroups({ kernel: sqliteKernel({ source: sqliteClient({ db, file }) }) });
   const packages = createPluginPackages({
     db, registry, userData, bundledDir: path.resolve(import.meta.dirname, '../../dist/agent-plugins'),
     layers: createPluginLayers({ db, trash, changed }), taskData: bindPluginTaskData({ db, tasks, registry, trash }), trash, changed,
@@ -68,7 +74,7 @@ async function services(userData: string, db: DatabaseSync, file: string) {
   const transaction = ({ work }: { work: () => void }) => db.isTransaction ? work() : sqliteTransaction({ db, work });
   transaction({ work: () => {
     db.exec(notesSchemaV1 + documentLibrarySchemaV1 + actionItemsSchemaV1);
-  migrateStickies(db);
+  migrateStickies(sqliteClient({ db, file }));
     migrateActionItemKinds(db);
     migrateMemory({ db });
   } });
@@ -76,7 +82,7 @@ async function services(userData: string, db: DatabaseSync, file: string) {
     db, file, userData, changed, vision: { engine: () => null, start: async () => { throw new Error('Demo seed never runs OCR.'); } },
   });
   const notes = createDesktopNotes({
-    notes: createNotes({ storage: createSqliteNotesStorage({ db: sqliteClient({ db, file }), transaction, live: (id) => liveRecord('note', id) }), now: Date.now, newId: randomUUID }),
+    notes: createLimitedNotes({ storage: createSqliteNotesStorage({ db: sqliteClient({ db, file }), transaction, live: (id) => liveRecord('note', id) }), now: Date.now, newId: randomUUID }),
     documents: createDocuments({ db, newId: randomUUID }), pdfs: pdf, tasks, changed,
     moveToTrash: (kind, id, caller) => { trash.move(kind, [id], caller); },
     isLegacyDocument: (id) => library.get({ id })?.source === legacyDocumentSource,
@@ -169,21 +175,27 @@ async function seedPdfs({ pdf, signing, library, folders }: Services, tree: Fold
   return pdfs;
 }
 
+async function seedArchivePeriod(saveFile: Services['saveFile'], [group, prefix, detail]: (typeof archiveGroups)[number], period: string, date: DateFor) {
+  const keys: string[] = [];
+  for (let index = 1; index <= 26; index++) {
+    const stamp = date(period === 'Earlier Shifts' ? index - 52 : index - 26);
+    const filename = `${prefix} · ${stamp}.txt`;
+    const text = `${filename}\n${cooperative.toUpperCase()} · FICTIONAL DEMO\n\n${detail}\nLead: ${people[index % people.length]}\nStation: ${['East Ramp', 'Welcome Desk', 'Dry Store'][index % 3]}\nShift: ${index % 2 ? 'Morning' : 'Afternoon'}\nNext review: ${date(index % 12)}.\n`;
+    const item = await saveFile(filename, Buffer.from(text), ['demo', group.toLowerCase()]);
+    keys.push(`library:${item.id}`);
+  }
+  return keys;
+}
+
 async function seedArchive({ saveFile, folders }: Services, tree: FolderTree, date: DateFor) {
   const indexFolder = folders.create({ name: 'Archive Index', parentId: tree.archive }).id;
   const archiveKeys: string[] = [];
-  for (const [group, prefix, detail] of archiveGroups) {
+  for (const archiveGroup of archiveGroups) {
+    const [group] = archiveGroup;
     const parentId = folders.create({ name: group, parentId: tree.archive }).id;
     for (const period of ['Earlier Shifts', 'Current Pilot']) {
       const folderId = folders.create({ name: period, parentId }).id;
-      const keys: string[] = [];
-      for (let index = 1; index <= 26; index++) {
-        const stamp = date(period === 'Earlier Shifts' ? index - 52 : index - 26);
-        const filename = `${prefix} · ${stamp}.txt`;
-        const text = `${filename}\n${cooperative.toUpperCase()} · FICTIONAL DEMO\n\n${detail}\nLead: ${people[index % people.length]}\nStation: ${['East Ramp', 'Welcome Desk', 'Dry Store'][index % 3]}\nShift: ${index % 2 ? 'Morning' : 'Afternoon'}\nNext review: ${date(index % 12)}.\n`;
-        const item = await saveFile(filename, Buffer.from(text), ['demo', group.toLowerCase()]);
-        keys.push(`library:${item.id}`);
-      }
+      const keys = await seedArchivePeriod(saveFile, archiveGroup, period, date);
       folders.place(keys, folderId);
       archiveKeys.push(...keys);
     }
@@ -222,6 +234,18 @@ function seedDecks({ decks }: Services, imageIds: string[]) {
   }));
 }
 
+function seedPhoneRuns(phone: ReturnType<typeof createPhoneRunStore>, now: Date, minutes: { id: string; name: string }, scanId: string) {
+  for (const [index, title] of ['Moonpool route question', 'Lantern crate count from the desk', 'Tideglass accessibility update', 'East Ramp gate change'].entries()) {
+    const id = randomUUID();
+    phone.create({ id, title, at: now.getTime() - (index + 1) * 215_000, pairingId: 'demo-desk-relay', thread: 'demo-moonpool-thread',
+      channel: 'Moonpool Demo Desk', prompt: `Check the notes for ${title.toLowerCase()} before the next shift.` });
+    phone.activity(id, 'Demo relay', 'Sample request received from the fictional Moonpool desk.');
+    phone.file(id, minutes.id, minutes.name);
+    if (index === 1) phone.file(id, scanId, 'Moonpool Receiving Scan.pdf');
+    phone.finish(id, index === 3 ? 'failed' : 'completed', index === 3 ? 'The training relay was offline.' : 'The handoff notes are attached for the next shift lead.');
+  }
+}
+
 async function seedWork({ saveFile, tasks, review, folders }: Services, phone: ReturnType<typeof createPhoneRunStore>, tree: FolderTree, date: DateFor, now: Date, scanId: string) {
   const priorities = ['high', 'normal', 'low'] as const;
   const statuses: TaskStatus[] = ['new', 'in-progress', 'waiting-on-you', 'done', 'follow-up'];
@@ -248,15 +272,7 @@ async function seedWork({ saveFile, tasks, review, folders }: Services, phone: R
       fields: { meeting: 'Moonpool Shift Handoff', 'source-reference': `LIB:${minutes.id}`, 'source-location': `Line ${items.length + 4 + index}`,
         'source-quote': quote } }) });
   }
-  for (const [index, title] of ['Moonpool route question', 'Lantern crate count from the desk', 'Tideglass accessibility update', 'East Ramp gate change'].entries()) {
-    const id = randomUUID();
-    phone.create({ id, title, at: now.getTime() - (index + 1) * 215_000, pairingId: 'demo-desk-relay', thread: 'demo-moonpool-thread',
-      channel: 'Moonpool Demo Desk', prompt: `Check the notes for ${title.toLowerCase()} before the next shift.` });
-    phone.activity(id, 'Demo relay', 'Sample request received from the fictional Moonpool desk.');
-    phone.file(id, minutes.id, minutes.name);
-    if (index === 1) phone.file(id, scanId, 'Moonpool Receiving Scan.pdf');
-    phone.finish(id, index === 3 ? 'failed' : 'completed', index === 3 ? 'The training relay was offline.' : 'The handoff notes are attached for the next shift lead.');
-  }
+  seedPhoneRuns(phone, now, minutes, scanId);
 }
 
 async function seedSchedules(db: DatabaseSync, now: Date) {
@@ -389,3 +405,5 @@ export async function populateDemoProfile(userData: string, now: Date) {
     return { docs, sheets, pdfs, decks, views, media, archiveFiles, calendarEvents };
   } finally { db.close(); }
 }
+
+export { seedArchive, seedWork };

@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
-import { debtAtBase } from './debt-base.mjs';
+import { debtAtBase } from '@jini-ai/devops/host-checks';
 import { compareDebt, exactRenames } from './guard-ratchet.mjs';
 import { code, finding, git, locate, nonproduction, parseSource, readSource, sourceFiles } from './guard-source.mjs';
 
@@ -117,7 +117,7 @@ function counts(rows) {
     rawTransactions: raw.filter(({ key }) => key === 'BEGIN' || key === 'SAVEPOINT').length, rawStatements: raw.length };
 }
 
-export function checkStorageRatchet({ root, files, base, prepare }) {
+export function checkStorageRatchet({ root, files, base, prepare, save = (write) => write() }) {
   const show = (ref) => debtAtBase({ root, file: baseline }, { baseRef: ref }) ?? null;
   const trustedBase = show(base);
   const trusted = trustedBase ? baselineRows(trustedBase) : scan(root, sourceFiles(root, adoption), adoption);
@@ -133,7 +133,7 @@ export function checkStorageRatchet({ root, files, base, prepare }) {
   const issues = Object.entries(comparison).flatMap(([kind, rows]) =>
     rows.map(({ file, line, rule, key }) => `${file}${line ? ':' + line : ''} ${rule} ${kind} (${key})`));
   if (prepare && !issues.length) {
-    writeFileSync(file, `{\n  "source": "${adoption}",\n  "findings": [\n${proposed.map((finding) => '    ' + JSON.stringify(finding)).join(',\n')}\n  ]\n}\n`);
+    save(() => writeFileSync(file, `{\n  "source": "${adoption}",\n  "findings": [\n${proposed.map((finding) => '    ' + JSON.stringify(finding)).join(',\n')}\n  ]\n}\n`));
   }
   return issues;
 }

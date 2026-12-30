@@ -1,12 +1,12 @@
 /*
  * DIFM's own names: fonts, type scale, spacing, sizes, motion, and the color roles pages use.
  * The colors, radii and elevation are NOT defined here. They come from Jini's `--jini-*` contract
- * (palette: theme/difm-theme.ts, extras: difm-theme.css), imported first in styles.css.
+ * (palette: the chosen theme's theme.css, extras: difm-theme.css), imported first in styles.css.
  *
  * Fonts: the sans family is ONE variable, --font-sans. `data-font` on <html> picks Inter (default)
  * or Geist, so the whole app flips live (the Jini theme's font stacks point at it).
  * Themes: `data-theme="light|dark"` (resolved, never "system") is set by Jini's theme hook and
- * mirrored onto `data-color-scheme` by theme/difm-theme.ts.
+ * also on `data-color-scheme`, set by the theme painter (theme/theming.ts).
  */
 @import '@fontsource-variable/inter';
 @import '@fontsource-variable/geist';
@@ -73,7 +73,6 @@
   --card-title: var(--weight-semibold) var(--text-md)/var(--leading-snug) var(--font-display);
   --font-section-title: var(--weight-semibold) var(--text-sm)/var(--leading-snug) var(--font-display);
   --font-label: var(--weight-medium) var(--text-sm)/var(--leading-normal) var(--font-ui);
-  --font-kicker: var(--weight-medium) var(--text-2xs)/var(--leading-normal) var(--font-ui);
   --font-code: var(--weight-regular) var(--text-xs)/1.5 var(--font-mono);
 
   /* ---- Spacing. --density scales every step: 1 default, .875 compact, 1.125 roomy. ------- */
@@ -186,7 +185,7 @@
 
 /*
  * COLOR ROLES. DIFM's own names for the colors pages use. Every value comes from Jini's `--jini-*`
- * contract (palette in theme/difm-theme.ts, extras in difm-theme.css), so light, dark and any future
+ * contract (palette in themes/difm/theme.css, extras in difm-theme.css), so light, dark and any future
  * theme flip together. Layers, back to front: --bg (window, sidebar) < --surface (panels, cards) <
  * --surface-2 (hover, inputs, chips) < --surface-3 (pressed, selected).
  */
@@ -223,6 +222,8 @@
   --warning-soft: var(--jini-warning-bg);
 
   --overlay-scrim: var(--jini-overlay-bg);
+  /* Jini's own dialogs dim the page with the theme's scrim too; its default is white-ish on a dark theme. */
+  --jini-backdrop: var(--jini-overlay-bg);
   --shadow-color: color-mix(in srgb, var(--jini-text) 8%, transparent);
   --shadow-color-strong: color-mix(in srgb, var(--jini-text) 14%, transparent);
   --shadow-color-overlay: color-mix(in srgb, var(--jini-text) 22%, transparent);

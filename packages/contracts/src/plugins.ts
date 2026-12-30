@@ -3,7 +3,7 @@ export { pluginId } from './plugin-id.js';
 import { z } from 'zod';
 import { pluginCatalogs, type PluginCatalogs } from './plugin-i18n.js';
 import type { PluginContributions, PluginOAuth } from './plugin-contributions.js';
-import type { SkillCatalogEntry, skillCatalogQuery, skillEnable, skillKey } from './skill-import.js';
+import type { SkillFinding, SkillCatalogEntry, skillCatalogQuery, skillEnable, skillKey } from './skill-import.js';
 import type { McpSourceInput } from './external-mcp.js';
 import type { PluginControlReply, PluginControlRequest } from './plugin-control.js';
 
@@ -60,7 +60,7 @@ export type InstalledPackage = {
 /** One package file as the review modal shows it: text, or null with the reason it is not shown (binary or too large). */
 export type PackageReviewFile = { relativePath: string; content: string | null; unavailableReason?: string };
 export type PackagePreview = Pick<InstalledPackage, 'id' | 'name' | 'version' | 'family' | 'i18n'> & {
-  token: string; update?: boolean;
+  token: string; update?: boolean; findings?: readonly SkillFinding[];
   /** The package's files for the person's review; the agent gets names only (plugin.prepareInstall). */
   files?: readonly PackageReviewFile[];
 };

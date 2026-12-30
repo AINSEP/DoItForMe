@@ -58,6 +58,7 @@ export function createSqliteMemoryStorage({ db }: { db: Sqlite }): MemoryStorage
   const list = db.prepare(`
     SELECT ${fields} FROM memory_entries e WHERE state = ? AND (? IS NULL OR e.conversation_id IN ('', ?)) ORDER BY e.pinned DESC, ${newest} LIMIT ? OFFSET ?
   `);
+  const count = db.prepare('SELECT COUNT(*) AS total FROM memory_entries WHERE state = ?');
   const matchPage = db.prepare(`
     SELECT ${fields} ${fts} WHERE memory_entries_fts MATCH ? AND e.state = ? AND (? IS NULL OR e.conversation_id IN ('', ?))
     ORDER BY e.pinned DESC, bm25(memory_entries_fts), ${newest} LIMIT ? OFFSET ?
@@ -71,6 +72,7 @@ export function createSqliteMemoryStorage({ db }: { db: Sqlite }): MemoryStorage
   `);
   return {
     ...bindWrites({ db }),
+    count: (state) => Number(count.get(state)?.total),
     list: ({ state, match, limit, offset, conversationId = null }) =>
       readRows({ rows: match ? matchPage.all(match, state, conversationId, conversationId, limit, offset) : list.all(state, conversationId, conversationId, limit, offset) }),
     pinned: ({ limit, conversationId }) => readRows({ rows: pinnedOrRecent.all(1, conversationId, limit) }),

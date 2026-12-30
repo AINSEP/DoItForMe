@@ -6,7 +6,10 @@
     "noUncheckedIndexedAccess": true,
     "verbatimModuleSyntax": true,
     "skipLibCheck": true,
+    // TypeScript 7 checks side-effect imports (the CSS ones) by default; the compiled output keeps them as written.
+    "noUncheckedSideEffectImports": false,
     "declaration": true,
+    "sourceMap": true,
     "rootDir": "src",
     "outDir": "dist",
     "types": ["node"]

@@ -31,7 +31,11 @@ test('the deck persistence contract holds on the plain and the real migrated sch
 test('registered deck reads and navigation resolve UUIDs, current slugs and retained aliases', async (t) => {
   const db = await migratedDb(t);
   const { storage } = createSqliteDeckFixture(db);
-  storage.insert(deckId, { title: 'Demo briefing', theme: 'paper', slides: [] });
+  const slideId = '22000000-0000-4000-8000-000000000002';
+  const html = '<div><p><b>One</b> <i>two</i></p></div>';
+  storage.insert(deckId, { title: 'Demo briefing', theme: 'paper', slides: [
+    { id: slideId, content: { layout: 'html', title: 'Overview', notes: '', html, section: '', footnote: '', chrome: false } },
+  ] });
   const store = openSlideDecks({ db, changed: unexpected });
   const registry = new CommandRegistry<CommandCaller>({ newId: randomUUID, now: Date.now, log: () => {}, approve: unexpected });
   const routes: string[] = [];
@@ -39,6 +43,7 @@ test('registered deck reads and navigation resolve UUIDs, current slugs and reta
     registry, store, navigate: (route) => routes.push(route), setWorkspace: unexpected,
     assets: { authorize: unexpected, chart: unexpected, image: unexpected }, documents: unexpected,
     renderer: { render: unexpected, capture: unexpected }, exportFile: unexpected,
+    presentations: { open: unexpected, read: unexpected, saveImages: unexpected },
   });
   const actor: CommandCaller = { actor: 'agent', origin: 'ai-run', scope: randomUUID(), turn: randomUUID() };
   const invoke = async (name: string, id: string) => await registry.invoke(name, { id }, actor) as
@@ -49,6 +54,10 @@ test('registered deck reads and navigation resolve UUIDs, current slugs and reta
     assert.equal((await invoke('deck.open', address)).route, '#/slides/demo-briefing');
   }
   assert.deepEqual(routes, ['slides/demo-briefing', 'slides/demo-briefing']);
+  const beforeFormat = storage.read({ id: deckId });
+  assert.deepEqual(await registry.invoke('deck.format_html', { id: deckId, slideId }, actor),
+    { html: '<div>\n  <p><b>One</b> <i>two</i></p>\n</div>' });
+  assert.deepEqual(storage.read({ id: deckId }), beforeFormat);
   const before = storage.read({ id: deckId })!;
   assert.ok(storage.update({ id: deckId, revision: before.revision }, { ...before.draft, title: 'Renamed briefing' }, []));
   for (const address of ['demo-briefing', 'renamed-briefing', deckId]) {

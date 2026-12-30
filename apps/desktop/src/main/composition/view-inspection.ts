@@ -19,7 +19,7 @@ export function registerViewInspection<C extends InspectionCaller>({ registry, r
   } });
   const command = defineCommand<C>();
   registry.register(command({ id: 'view.inspect', risk: 'read', input: inspectViewInput, output: inspectViewOutput,
-    description: 'Resolve read bindings on a current page revision and report the default canvas labels, row counts, sample rows and node or slot errors.',
+    description: 'Inspect a saved or current custom view revision by resolving its read bindings and reporting labels, row counts, sample rows, and binding errors.\nUse when: checking what data a view currently renders or diagnosing node and slot binding errors on a view revision.\nDon\'t use when: navigating to display the view on screen — use navigation.open instead; or editing/saving view layout or bindings — use view editing commands instead.\nArguments: inspectViewInput identifying the target view id (and optional revision/options).\nReturns: inspectViewOutput containing resolved default canvas labels, row counts, sample rows (redacted), and any node or slot errors.\nSide effects: None; read-only.\nFails when: Agent caller lacks chat scope or the unsaved view belongs to another chat (Error), input fails validation (INPUT), or command is unavailable (UNAVAILABLE).\nKeywords: inspect view, check page bindings, preview view data. Examples: "Inspect this view to see what rows its bindings return"; "Check if any slots on this page have binding errors."',
     apply: async (input, { actor, chatScope, timeZone, signal }) => {
       await ready;
       return inspect(input, { actor, chatId: chatScope?.libraryChatId, timeZone, signal });

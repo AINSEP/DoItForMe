@@ -7,7 +7,8 @@ import { viewCatalog } from '@difm/contracts';
 import { checkViewDraft, draftOf, type ViewBinding, type ViewDraft, type ViewTarget } from '@difm/contracts';
 import type { ViewRecords } from '../../core/ports.ts';
 import { mapCollections } from '../../core/views/collection-references.ts';
-import { type ContributionCatalog, activeWidget } from './contribution-catalog.ts';
+import { type ContributionCatalog } from './contribution-catalog.ts';
+import { activeWidget } from '../../core/views/active-widget.ts';
 import type { ViewStore } from './store.ts';
 
 const imageRef = viewCatalog.Image.shape.reference;
@@ -72,7 +73,7 @@ function remapDependencies(ports: Ports, draft: ViewDraft, references: ImportCho
   for (const { source } of draft.bindings) {
     if (source.kind === 'connector' && source.target === 'external') {
       source.id = references[connectionKey(source)] ?? '';
-      if (!ports.connector(source)) throw new Error(`Choose a connection that grants read access to ${source.tool}.`);
+      if (!ports.connector(source)) throw new Error(`Choose a connection with a read-only ${source.tool} tool.`);
     }
   }
   return draft;
@@ -138,22 +139,23 @@ function chooseCollection(records: ViewRecords, { key, schema }: ReturnType<type
 }
 
 export function bindPageBundles(ports: Ports) {
-  const pending = new Map<string, { review: ReturnType<typeof reviewBundle>; until: number }>();
+  const pending = new Map<string, { review: ReturnType<typeof reviewBundle>; until: number; scope?: string }>();
   return {
     export: (target: ViewTarget) => exportPage(ports, target),
-    review: (source: string): ImportReview => {
+    review: (source: string, scope?: string): ImportReview => {
       const review = reviewBundle(ports, source);
       for (const [token, intent] of pending) if (intent.until <= Date.now()) pending.delete(token);
       if (pending.size >= 32) pending.delete(pending.keys().next().value!);
       const token = randomUUID();
-      pending.set(token, { review, until: Date.now() + 10 * 60_000 });
+      pending.set(token, { review, scope, until: Date.now() + 10 * 60_000 });
       return { token, title: review.draft.spec.title, components: [...new Set(review.draft.spec.nodes.map(({ component }) => component))],
         collections: review.collections, dependencies: review.dependencies };
     },
-    apply: (token: string, choices: ImportChoices) => ports.records.transaction(() => {
+    apply: (token: string, choices: ImportChoices, scope?: string) => ports.records.transaction(() => {
+      const intent = pending.get(token);
+      if (scope !== undefined && (!intent || intent.scope !== scope)) throw new Error('Review the page bundle in this chat before importing.');
       const previous = ports.store.byIntent(token);
       if (previous) return previous;
-      const intent = pending.get(token);
       if (!intent || intent.until <= Date.now()) throw new Error('Review the page bundle again before importing.');
       const { review } = intent;
       const ids = new Map(review.collections.map((collection) => [collection.key, chooseCollection(ports.records, collection, choices)]));

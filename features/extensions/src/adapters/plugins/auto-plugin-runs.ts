@@ -1,4 +1,4 @@
-import { type ExtensionReporter } from '../failures.ts';
+import { type ExtensionReporter } from '../../core/tool-failure.ts';
 import type { ChatPluginTurnSlot, ChatPluginUsage } from '@difm/contracts';
 import { loadPluginInputSchema } from '../../tools/plugin-load.ts';
 import { randomUUID } from 'node:crypto';
@@ -9,7 +9,7 @@ import type { AgentToolDefinition, Principal } from '@jini-ai/core';
 import type { ChatDeleteSurfaceDeps } from '@jini-ai/core/contracts/site/daemon-surface-exchanges';
 import type { AgentPluginGuidanceOffer } from '@jini-ai/core/contracts/site/daemon';
 import { bindAgentPluginCandidates, bindAgentPluginResolver, formatPluginToolPointer } from './auto-candidates.ts';
-import { explainMatches, type AutoPluginLoaded } from './auto-plugin-report.ts';
+import { explainMatches, type AutoPluginLoaded } from '../../core/auto-plugin-report.ts';
 import type { PluginPackages } from './packages.ts';
 
 export type AutoPluginMatch = { id: string; name: string; why: string };
@@ -28,7 +28,7 @@ export const loadAgentPluginToolId = 'load_agent_plugin';
 
 export const loadAgentPluginCatalog: AgentToolDefinition[] = [{
   name: loadAgentPluginToolId,
-  description: 'Load an installed Agent Plugin\'s guidance by pluginId before acting in its domain. Optional skill selects another declared skill and file reads a supporting file relative to that skill folder (default SKILL.md). Find ids with plugin.searchLocal.',
+  description: 'Load an installed Agent Plugin’s guidance, skill instructions, or supporting file into the current turn.\nUse when: loading domain guidance for a pluginId found via plugin.searchLocal before acting in that plugin’s domain.\nDon\'t use when: searching installed Agent Plugins by capability — use plugin.searchLocal instead; reading a general plugin manifest or notes — use plugin.readFile or plugin.readNotes instead; or enabling a disabled plugin — use plugin.enable instead.\nArguments: pluginId (non-empty plugin ID from plugin.searchLocal), optional skill (declared skill name within the plugin), and optional file (supporting file path relative to the skill folder, defaults to SKILL.md).\nReturns: Loaded plugin guidance text and status note (e.g. loaded, installed-but-inactive, excluded, untrusted, missing, off, cancelled, or unavailable).\nSide effects: None; read-only guidance load (inactive plugins return read-only guidance while keeping their tools unavailable).\nFails when: Input fails validation (INPUT), plugin/file cannot be resolved, or the turn signal is aborted.\nKeywords: load agent plugin, load skill guidance, read SKILL.md. Examples: "Load the guidance for the slide-design agent plugin"; "Read the supporting file for this plugin skill."',
   sideEffects: 'none', authorization: { permission: 'desktop.assistant.use' },
   inputSchema: loadPluginInputSchema(),
 }];
@@ -129,6 +129,18 @@ function turnContext(store: Store, { conversationId, query, turn, signal }: Turn
   };
 }
 
+/** Jini hands the cause to `reporter` and only user copy to `warn`, so the incident is recorded from the reporter. */
+export function guidanceFailurePorts(report: Ports['report']) {
+  return {
+    reporter: { record: ({ error }: { error: unknown }) => {
+      report?.({ operation: 'extensions.guidance.prepare', error });
+      return { errorId: '' };
+    } },
+    // The reporter above already recorded this failure.
+    warn: () => undefined,
+  };
+}
+
 function buildRuns({ packages, readMode, writeMode, list, rank, askAgentPluginChoice, report }: Omit<Ports, 'db'> & Pick<RunDeps, 'list' | 'rank'> & {
   askAgentPluginChoice: AskAgentPluginChoice;
 }) {
@@ -139,7 +151,7 @@ function buildRuns({ packages, readMode, writeMode, list, rank, askAgentPluginCh
     catalog: loadAgentPluginCatalog, metadata: {}, derivedRisk: new Map([[loadAgentPluginToolId, 'none']]),
     catalogModule: 'features/extensions/src/adapters/plugins/auto-plugin-runs.ts',
     copy: loadCopy,
-    warn: (error) => report?.({ operation: 'extensions.guidance.catalog', error }),
+    ...guidanceFailurePorts(report),
   }, surfaces: {} as ChatDeleteSurfaceDeps, askAgentPluginChoice });
 }
 

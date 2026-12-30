@@ -29,6 +29,8 @@ export interface DesktopAgentSummary extends AgentInventorySummary {
   readonly modelCatalog?: Omit<ModelCatalogSnapshot, 'models' | 'diagnostics' | 'defaultSelectionId'>;
   readonly defaultModelResolution?: Extract<DefaultModelResolution, { status: 'resolved' }>;
   readonly fullCliAccessNote?: string;
+  /** The picker must not choose a model for this engine by itself. */
+  readonly requireExplicitModelChoice?: boolean;
 }
 
 export type ChatSurfaceEvent = { readonly kind: 'ext'; readonly name: 'a2ui' | 'mcp-ui'; readonly data: unknown };
@@ -39,7 +41,8 @@ export type ChatAgentPluginsEvent = { readonly kind: 'ext'; readonly name: 'agen
   readonly plugins: readonly { readonly id: string; readonly name: string }[];
 } };
 
-export type ChatReplyEvent = ChatSurfaceEvent | ChatAgentPluginsEvent | { readonly kind: 'status'; readonly code: 'run_terminal'; readonly label: string };
+type ChatDisplayEvent = Extract<NonNullable<ChatMessage['events']>[number], { kind: 'usage' | 'thinking' }>;
+export type ChatReplyEvent = ChatDisplayEvent | ChatSurfaceEvent | ChatAgentPluginsEvent | { readonly kind: 'status'; readonly code: 'run_terminal' | 'max_tool_turns' | 'output_limit'; readonly label: string };
 
 export interface ConversationBridge {
   search?: (input: { query: string }) => Promise<ChatSearchHit[]>;
@@ -99,7 +102,9 @@ export type PhoneRoute = {
   send: (input: { text: string; approval?: PhoneApprovalTarget }) => Promise<{ kind: PhoneDelivery['kind'] }>;
   attach: (attachment: PhoneAttachment) => Promise<PhoneDelivery>;
 };
-export type PhoneReviewRequest = { connectionLabel: string; remoteName: string; arguments: Record<string, unknown>; destructive: boolean };
+export type PhoneReviewRequest = { connectionLabel: string; remoteName: string; arguments: Record<string, unknown>; destructive: boolean;
+  /** What a person reads: the card's title and the reviewed record. The tool name is still what is saved. */
+  title?: string; about?: string };
 export type PhoneReviewDecision = { confirmed: true } | { confirmed: false; result: { cancelled: true; reason: string } };
 export type PhoneReviewSlot = (input: { context: { signal: AbortSignal }; request: PhoneReviewRequest }) => Promise<PhoneReviewDecision>;
 export type PhoneScope = {
@@ -127,6 +132,8 @@ export interface PhoneExecutionPort {
   };
 }
 
+/** Internal continuation for a command already represented in chat by its public call. */
+export const commandDispatchId = 'difm_command_dispatch';
 export const commandToolIds = ['search_tools', 'describe_tool', 'execute_delegated_tool', 'execute_readonly_delegated_tool'] as const;
 
 /** Only streams and events bypass the command catalog. */
@@ -223,7 +230,7 @@ export interface ChatPluginTurnSlot {
 }
 
 export interface ChatApprovalNoticePort {
-  readPending(): Promise<import('./chat-approval.js').ApprovalNotice | null>;
+  readPending(): Promise<import('./chat-approval.js').PendingApproval | null>;
   onChanged(input: { listener: () => void }): () => void;
 }
 

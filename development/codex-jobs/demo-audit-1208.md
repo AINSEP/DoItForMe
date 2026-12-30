@@ -2,7 +2,7 @@
 
 **Why:** the owner demos DIFM in job interviews, and demos keep failing. The calendar failed in front of an interviewer. Nothing a demo touches may fail. This job copies the audit Open Marketing ran on 2026-12-08. It is **read-only**: no product code, no builds, no servers, no browsers, and no model, eval, journey or test runs.
 
-Read `AGENTS.md`, `development/refactor-finish-plan-2026-12-07.md` §3 and Appendix C (page and control parity index), `development/parity/route-tool-parity.json`, `evals/run.mjs`, `evals/scenarios/*.json`, `journeys/sections.mjs`, `todos.md`, and the `development/*report*` files from 2026-12-04 to 2026-12-07 that mention failures.
+Read `AGENTS.md`, `development/refactor-finish-plan-2026-12-07.md` §3 and Appendix C (page and control parity index), `development/parity/route-tool-parity.json`, `evals/run.mjs`, `evals/scenarios/*.json`, `journeys/sections.mjs` and the `development/*report*` files from 2026-12-04 to 2026-12-07 that mention failures.
 
 **Base:** `codex/refactor` tip. Write **only** `development/demo-audit-2026-12-08.md` (at most 300 lines) and push it to `codex/refactor`.
 
@@ -20,10 +20,10 @@ Read `AGENTS.md`, `development/refactor-finish-plan-2026-12-07.md` §3 and Appen
 2. **Capability gaps.** Things a user would ask DIFM to do that no tool does, or does only half-way. Sources:
    - the 35 live parity gaps;
    - the plan's Appendix C "unproved" column;
-   - open bugs in `todos.md`;
+   - open DIFM bugs in the private lessons tracker (agents on the owner’s machine have its path);
    - the iron rule: every page control has a matching command.
 
-   Give one row each: gap | example request | what happens today | smallest fix (Jini first: read `/Users/la/Programming/Jini/CAPABILITIES.md` and the installed `@jini-ai/*` packages, read-only) | demo risk high/med/low.
+   Give one row each: gap | example request | what happens today | smallest fix (Jini first: read the Jini capability index and the installed `@jini-ai/*` packages, read-only) | demo risk high/med/low.
 3. **Demo script.** The owner's likely demo flows, at least these:
    - add, move and remove a calendar event;
    - create and complete a to-do;

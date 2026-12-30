@@ -1,43 +1,17 @@
-import { defaultBrowserAccess, type DesktopScheduleInput, recipeConfirmInput, recipeListInput, recipePreviewInput } from '@difm/contracts';
+import { recipeConfirmInput, recipeListInput, recipePreviewInput } from '@difm/contracts';
 import type { DesktopSchedules } from '../adapters/schedule/service.ts';
 import { command, jsonOutput, type TaskCommandSink } from './shared.ts';
-
-function timingLabel({ timing, timezone }: DesktopScheduleInput) {
-  if (timing.kind === 'once') return `${new Intl.DateTimeFormat('en', {
-    dateStyle: 'medium', timeStyle: 'short', timeZone: timezone,
-  }).format(timing.at)} · ${timezone}`;
-  if (!('time' in timing)) return timezone;
-  const cadence = timing.kind === 'weekly'
-    ? new Intl.DateTimeFormat('en', { weekday: 'long', timeZone: 'UTC' }).format(Date.UTC(2026, 0, 4 + timing.weekday))
-    : timing.kind === 'weekdays' ? 'Weekdays' : 'Daily';
-  return `${cadence} at ${timing.time} · ${timezone}`;
-}
 
 // Read the port per call: registration must not require a recipes service (older Schedules ports and registry-only tests have none).
 export function registerRecipeCatalog(registry: TaskCommandSink, schedules: Pick<DesktopSchedules, 'recipes'>) {
   const recipes = () => schedules.recipes;
   registry.register(command({ id: 'schedule.recipes', output: jsonOutput, input: recipeListInput, risk: 'read',
-    description: 'List ready-made schedule recipes, their source, slots and defaults. Pass includeDisabled to see why an unavailable recipe cannot be used.',
+    description: 'List ready-made schedule recipes along with their source, slots, defaults, and availability.\nUse when: Discovering built-in or plugin-provided schedule templates before previewing one with schedule.previewRecipe.\nDon\'t use when: Listing already-created schedules — use schedule.list instead; previewing a specific recipe with slot values — use schedule.previewRecipe instead.\nArguments: category (optional recipe category filter), includeDisabled (optional boolean; default false — set true to include unavailable recipes and see why each is disabled).\nReturns: Array of RecipeCatalogEntry objects with recipe, source, sourceLabel, enabled, disabled?, and i18n?.\nSide effects: None (read-only).\nFails when: Throws CommandRefusal with code INPUT on invalid arguments, or UNAVAILABLE if disabled.\nKeywords: schedule recipes, automation templates, recurring job presets. Examples: "Show ready-made schedule recipes I can use"; "List disabled schedule recipes and why they are unavailable".',
     apply: (request) => recipes().list(request) }));
   registry.register(command({ id: 'schedule.previewRecipe', output: jsonOutput, input: recipePreviewInput, risk: 'local-reversible',
-    description: 'Resolve a recipe and its slot values to an exact, uncommitted schedule proposal. Use schedule.createFromRecipe for approval. A person can also confirm or use schedule.dismiss in Proposals.',
+    description: 'Resolve a schedule recipe and slot values into an uncommitted schedule proposal preview.\nUse when: Turning a recipe from schedule.recipes plus user-chosen slot values into a concrete preview before saving it with schedule.createFromRecipe.\nDon\'t use when: Saving a confirmed recipe preview — use schedule.createFromRecipe instead; proposing a custom non-recipe schedule — use schedule.propose instead.\nArguments: recipeId (required recipe ID from schedule.recipes), values (required slot values map matching the recipe’s slots); uses caller timeZone or system time zone.\nReturns: RecipePreview { previewId, recipe, input, values, summary, warnings } — pass previewId to schedule.createFromRecipe.\nSide effects: Creates a pending uncommitted schedule proposal in Proposals so the user or schedule.createFromRecipe can confirm or dismiss it. Does not activate or run the schedule yet.\nFails when: Throws CommandRefusal with code INPUT if recipeId is unavailable, required plugin/read tools are disabled or disconnected, or slot values are invalid; BUSY while undoing; or UNAVAILABLE if disabled.\nKeywords: preview schedule recipe, configure automation template, resolve recipe slots. Examples: "Preview the morning briefing schedule recipe for 8 AM"; "Fill in the slots for this recurring recipe before saving it".',
     apply: (request, { timeZone }) => recipes().preview({ ...request, timeZone: timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone }) }));
-  registry.register(command({ id: 'schedule.createFromRecipe', output: jsonOutput, input: recipeConfirmInput, risk: 'external',
-    description: 'Ask the owner to approve the exact preview from schedule.previewRecipe. If the recipe or required access changed, preview again. Do not ask for separate confirmation.',
-    approvalCopy: { title: 'Save a schedule', summary: 'Save this schedule with the timing, job and delivery shown below.', actionVerb: 'Save schedule' },
-    revision: (request) => {
-      const proposal = recipes().read(request);
-      recipes().validate(proposal);
-      return JSON.stringify(proposal.input);
-    },
-    approval: (request) => {
-      const { input, recipeTitle } = recipes().read(request);
-      const access = input.job.handler === 'run-prompt' ? input.job.input.browserAccess ?? defaultBrowserAccess : undefined;
-      return { title: 'Save a schedule', confirmLabel: 'Save schedule', detail: JSON.stringify(input, null, 2), browserAccess: access,
-        rows: [{ label: 'Schedule', value: input.name }, { label: 'Timing', value: timingLabel(input) },
-          { label: 'Source recipe', value: `${recipeTitle ?? input.recipe?.id} · ${input.recipe?.source}` },
-          { label: 'Browser access', value: access === 'none' ? 'None' : 'Read-only' }] };
-    },
-    approvalDetails: (request) => ({ input: recipes().read(request).input }),
+  registry.register(command({ id: 'schedule.createFromRecipe', output: jsonOutput, input: recipeConfirmInput, risk: 'local-reversible',
+    description: 'Confirm and save the exact schedule preview previously produced by schedule.previewRecipe.\nUse when: Committing a reviewed recipe preview so the scheduled job becomes active.\nDon\'t use when: Previewing a recipe for the first time — use schedule.previewRecipe instead; creating a custom non-recipe schedule — use schedule.create or schedule.propose instead.\nArguments: previewId (required preview ID returned by schedule.previewRecipe).\nReturns: Confirmed saved schedule record from proposals.confirm.\nSide effects: Saves the scheduled job and removes the pending preview entry.\nFails when: Throws CommandRefusal with code INPUT if previewId expired or was already reviewed, or if the recipe, plugin enablement, or required access changed since preview (re-run schedule.previewRecipe); BUSY while undoing; or UNAVAILABLE if disabled.\nKeywords: save recipe schedule, confirm schedule preview, activate automation recipe. Examples: "Save that schedule recipe preview"; "Confirm and turn on the previewed schedule".',
     apply: (request) => recipes().confirm(request) }));
 }

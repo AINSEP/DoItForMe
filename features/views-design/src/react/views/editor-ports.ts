@@ -1,7 +1,7 @@
 import type { ComponentType, HTMLAttributes, ReactNode } from 'react';
-import type { EditorImageSource } from '@difm/editor';
+import type { EditorImageSource } from '@jini-ai/office/docs/tiptap';
 import type { AssistantObject, EditorAddress, EditorDownload, EditorSelection, EditorSnapshot,
-  EmbeddedPatch, LiveDocumentOperation, LiveDocumentSnapshot, editorExportInput } from '@difm/contracts';
+  EmbeddedPatch, ImageUrlResult, LiveDocumentOperation, LiveDocumentSnapshot, editorExportInput } from '@difm/contracts';
 import type { z } from 'zod';
 import type { SheetDocument } from '@difm/sheets';
 import type { Translate } from '../types.ts';
@@ -31,6 +31,7 @@ export type EditorUi = {
   patch(input: Addressed & { patch: EmbeddedPatch }): Promise<EditorSnapshot>;
   selection(input: Addressed & { selection: EditorSelection | null }): Promise<unknown>;
   reportSelection(error: unknown): void;
+  readImageUrl(url: string): Promise<ImageUrlResult>;
   exportFile(input: z.input<typeof editorExportInput>): Promise<EditorDownload>;
   download(file: EditorDownload): void;
   registerLiveDocument(address: EditorAddress, handlers: LiveHandlers): () => void;
@@ -45,6 +46,8 @@ export type EditorUi = {
   IconButton: ComponentType<{ label: string; icon: string; disabled?: boolean; onClick(): void; 'aria-pressed'?: boolean }>;
   Workbook: ComponentType<WorkbookProps>;
   NumericChart: ComponentType<{ rows: { name: string; value: number }[]; style: 'bar' | 'line' | 'area' | 'pie' }>;
+  /** Shows its children beside the open file's tab, or in place when there is no tab row. */
+  FileTools: ComponentType<{ children: ReactNode }>;
   FileDropHint: ComponentType<{ label: string; over: boolean; busy: boolean }>;
   useFileDrop(input: EditorAddress & { snapshot?: EditorSnapshot; enabled: boolean; blocked: boolean }): {
     handlers?: HTMLAttributes<HTMLElement>;
@@ -59,7 +62,9 @@ export type EditorUi = {
 
 export type GridSelection = { sheet: string; range?: string };
 export type WorkbookGrid = {
+  stylesOmitted: boolean;
   capture(): string;
+  csv(): { sheet: string; bytes: Uint8Array };
   editing(): boolean;
   selection(): GridSelection | undefined;
   activeSheet(): string;
@@ -72,6 +77,7 @@ export type MountWorkbookGrid = (input: {
   full: boolean; dark: boolean; locale: string;
   onChange(): void; onEditing(): void; onSelection(selection: GridSelection): void;
   initialSelection?: GridSelection;
+  restore?: string;
 }) => WorkbookGrid;
 
 export type WorkbookProps = {
@@ -79,5 +85,6 @@ export type WorkbookProps = {
   snapshot: Extract<EditorSnapshot, { kind: 'Spreadsheet' }>;
   editor: EditorControls;
   readOnly: boolean;
+  fullScreen?: boolean;
   address: EditorAddress;
 };

@@ -9,6 +9,8 @@ export type EnginePorts = {
   launch: { task: (input: { goal: GoalRow; attemptNo: number; prompt: string }) => Promise<{ taskAttemptId?: string } | void> };
   pendingApproval: (subject: GoalSubject) => PendingKind | null;
   subjectExists: (subject: GoalSubject) => boolean;
+  interruptedTaskAttempt?: (taskId: string) => string | undefined;
+  taskWaiting?: (taskId: string) => boolean;
   runningTaskAttempt?: (taskId: string) => string | undefined;
   notify?: (input: { goal: GoalRow; reason: GoalStopReason }) => void;
   now: () => number;
@@ -17,4 +19,3 @@ export type EnginePorts = {
   timeoutMs?: number;
   windowWaitMs?: number;
 };
-export class GoalRefusal extends Error {}

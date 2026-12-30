@@ -53,6 +53,25 @@ test('Jini renders two options and a custom input, then returns only the bound o
   }
 });
 
+test('words typed in the message box answer only the card waiting in that chat', async () => {
+  const choice = createDesktopAskChoice(() => interactive);
+  const registry = createToolRegistry({});
+  registry.register(choice.registration);
+  const typed = (conversationId: string) => choice.answer({ conversationId, answer: { __typedAnswer: ' Next Monday ' } });
+  assert.deepEqual(typed(interactive.libraryChatId), { delivered: false });
+  let show!: () => void;
+  const shown = new Promise<void>((resolve) => { show = resolve; });
+  const result = createToolExecutor({ registry }).execute({ ...ctx, toolId: askChoiceToolId },
+    { signal: AbortSignal.timeout(2_000), emitSurface: async () => show() });
+  await Promise.race([shown, result.then(() => { throw new Error('No form was shown.'); })]);
+  assert.deepEqual(typed('chat-2'), { delivered: false });
+  assert.deepEqual(typed(interactive.libraryChatId), { delivered: true });
+  const completion = await result;
+  assert.equal(completion.status, 'completed', completion.error);
+  assert.equal((completion.output as { freeText?: string }).freeText, 'Next Monday');
+  assert.deepEqual(typed(interactive.libraryChatId), { delivered: false });
+});
+
 test('the model-facing question schema does not offer unsupported question actions', () => {
   const { registration } = createDesktopAskChoice(() => interactive);
   for (const schema of [registration.descriptor.inputSchema, registration.invocationSchema]) {

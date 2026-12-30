@@ -22,14 +22,14 @@ export function assertBearerToken({ value }: { value: string }) {
   if (!/^[\x21-\x7e]+$/.test(value)) throw new Error('Enter a valid bearer token.');
 }
 
-async function askForMcpToken({ credentials, mcp, source, context, options, check }: {
+async function askForMcpToken({ credentials, mcp, source, context, options, checkTarget }: {
   credentials: CredentialTools; mcp: Connection; source: { id: string; label: string; url: string };
-  context: ToolExecutionContext; options?: ToolExecutionOptions; check: () => void;
+  context: ToolExecutionContext; options?: ToolExecutionOptions; checkTarget: () => void;
 }) {
   const { id, label, url } = source;
   return credentials.ask({ context, options, id, label, url, attach: ({ id: credentialId, signal }) => {
     signal.throwIfAborted();
-    check();
+    checkTarget();
     mcp.attachCredential({ id, credentialId }, { onlyIfEmpty: true });
   } });
 }
@@ -38,10 +38,10 @@ function isCredentialRequest({ result }: { result: RemoteToolResult }) {
   return result.isError === true && request.safeParse(result.structuredContent).success;
 }
 
-export async function callWithCredential({ call, source, schema, readOnly, send, credentials, mcp, context, options, check }: {
+export async function callWithCredential({ call, source, schema, readOnly, send, credentials, mcp, context, options, check, checkTarget }: {
   call: Call; source: { id: string; config: { transport: string; label: string; url?: string } }; schema: unknown; readOnly: boolean;
   send: (input: Call) => Promise<RemoteToolResult>; credentials?: CredentialTools; mcp: Connection;
-  context: ToolExecutionContext; options?: ToolExecutionOptions; check: () => void;
+  context: ToolExecutionContext; options?: ToolExecutionOptions; check: () => void; checkTarget: () => void;
 }): Promise<RemoteToolResult> {
   const { id, config } = source;
   const url = elicitationUrl({ config, schema });
@@ -52,7 +52,7 @@ export async function callWithCredential({ call, source, schema, readOnly, send,
   const result = await send(call);
   if (!isCredentialRequest({ result })) return result;
   const credentialId = await askForMcpToken({ credentials, mcp, source: { id, label: source.config.label, url },
-    context, options, check });
+    context, options, checkTarget });
   if (!credentialId) return { isError: true, content: [{ type: 'text', text: 'No credential was saved.' }] };
   check();
   if (!readOnly) return { structuredContent: { credentialId, retryRequired: true } };

@@ -1,6 +1,6 @@
 import { memoryMatch, renderDigest } from './recall.js';
-import { memoryPageSize, type MemoryDraft, type MemoryEntry, type MemoryPage, type MemoryPageInput, type MemoryStorage } from './model.js';
-import { MemoryInputError, validateDraft } from './write-policy.js';
+import { memoryPageSize, type MemoryDraft, type MemoryEntry, type MemoryPage, type MemoryPageInput, type MemoryStorage, type MemorySummary } from './model.js';
+import { canPreviewMemory, MemoryInputError, validateDraft } from './write-policy.js';
 
 const candidatePool = 24;
 const searchLimit = 6;
@@ -71,9 +71,25 @@ function bindWrites({ storage, now, newId }: MemoryPorts) {
   };
 }
 
+function readPreviews(storage: MemoryStorage, isVisible: (text: string) => boolean) {
+  const previews: string[] = [];
+  for (let offset = 0; previews.length < 3; offset += memoryPageSize) {
+    const rows = storage.list({ state: 'accepted', match: '', limit: memoryPageSize, offset, conversationId: '' });
+    const safe = rows.filter(({ text }) => canPreviewMemory(text) && isVisible(text));
+    previews.push(...safe.map(({ text }) => text).slice(0, 3 - previews.length));
+    if (rows.length < memoryPageSize) break;
+  }
+  return previews;
+}
+
 export function createMemory({ storage, now, newId }: MemoryPorts) {
   return {
     ...bindWrites({ storage, now, newId }),
+    summary: (isVisible: (text: string) => boolean = () => true): MemorySummary => ({
+      saved: storage.count('accepted'),
+      pending: storage.count('candidate'),
+      previews: readPreviews(storage, isVisible),
+    }),
     list: (input: MemoryPageInput) => readPage({ storage, ...input }),
     search: ({ query, conversationId = '' }: { query: string; conversationId?: string }) => {
       const match = memoryMatch({ query, mode: 'search' });

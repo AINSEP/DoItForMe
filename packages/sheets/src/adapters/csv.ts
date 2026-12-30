@@ -2,6 +2,7 @@ import { parse } from 'csv-parse/sync';
 import { stringify } from 'csv-stringify/sync';
 import { checkSheetSize, sheetLimits } from '../limits.js';
 import type { SheetCell, SheetEdit, SheetResult, SheetValue } from '../ports.js';
+import { escapeFormulaText } from './csv-safe.js';
 
 export function readCsv({ bytes }: { bytes: Uint8Array }) {
   const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
@@ -22,9 +23,7 @@ export function readCsv({ bytes }: { bytes: Uint8Array }) {
 }
 
 function csvBytes({ rows, escape }: { rows: SheetValue[][]; escape: boolean }) {
-  const safe = escape ? rows.map((row) => row.map((value) =>
-    typeof value === 'string' && /^(?:\s*[=+\-@＝＋－＠]|[\t\r\n])/u.test(value) ? `'${value}` : value)) : rows;
-  const bytes = new TextEncoder().encode(stringify(safe, { cast: { boolean: (value) => String(value) } }));
+  const bytes = new TextEncoder().encode(stringify(escape ? escapeFormulaText(rows) : rows, { cast: { boolean: (value) => String(value) } }));
   if (bytes.byteLength > sheetLimits.bytes) throw new Error('The CSV copy exceeds the file size limit.');
   return bytes;
 }

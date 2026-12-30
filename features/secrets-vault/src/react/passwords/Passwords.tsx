@@ -36,7 +36,8 @@ function usePasswordInventory(bridge: LoginViewActions) {
       setBusy(false);
     });
   };
-  return { data, error, busy, run, clearError: () => setError('') };
+  const retry = () => { setError(''); refresh(); };
+  return { data, error, busy, run, retry, clearError: () => setError('') };
 }
 
 function Permissions({ sites, revoke, close, busy, error, ui: { WorkspaceDialog, IconButton }, useTranslate = useT }: {
@@ -87,6 +88,15 @@ function matches(row: LoginSummary, query: string) {
   return [row.url, row.name, row.username, ...row.extraOrigins].some((value) => value.toLowerCase().includes(query.trim().toLowerCase()));
 }
 
+function ListStatus({ error, loaded, modal, retry, useTranslate }: { error: string; loaded: boolean; modal: boolean; retry: () => void; useTranslate: typeof useT }) {
+  const t = useTranslate();
+  return <>
+    {error && !modal && <p role="alert">{t(error)}</p>}
+    {!loaded && error && !modal && <button type="button" className="difm-button" onClick={retry}>{t('Retry')}</button>}
+    {!loaded && !error && <p role="status">{t('Loading passwords…')}</p>}
+  </>;
+}
+
 export function Passwords({ bridge, ui, useTranslate, useInventory = usePasswordInventory }: { bridge: LoginViewActions; ui: VaultDialogUi; useTranslate: typeof useT; useInventory?: typeof usePasswordInventory }) {
   const t = useTranslate();
   const inventory = useInventory(bridge);
@@ -106,8 +116,7 @@ export function Passwords({ bridge, ui, useTranslate, useInventory = usePassword
       <IconButton label={t('Automatic fill permissions')} icon="shield-keyhole-line" onClick={() => choose({ action: 'permissions' })} />
     </div>
     {feedback && <p role="status">{t(feedback)}</p>}
-    {error && !modal && <p role="alert">{t(error)}</p>}
-    {!data && !error && <p role="status">{t('Loading passwords…')}</p>}
+    <ListStatus error={error} loaded={data !== undefined} modal={modal !== undefined} retry={inventory.retry} useTranslate={useTranslate} />
     {data && <LoginRows rows={data.rows.filter((row) => matches(row, query))} {...{ bridge, status, ui }} choose={(action, row) => choose({ action, row })} />}
     {modal && <PasswordModal {...{ modal, bridge, inventory, status, ui, useTranslate }} close={close} />}
   </div>;

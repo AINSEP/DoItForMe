@@ -1,6 +1,6 @@
 ---
 name: build-a-page
-description: Find editable templates or build a page using the DIFM component and widget catalogs.
+description: Find editable templates or build a page using the Do It For Me component and widget catalogs.
 ---
 
 # Build a page

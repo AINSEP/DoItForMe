@@ -1,9 +1,9 @@
-import { fastApiId, type BrowserAccess, type ChatFailureReporter, type ChatReplyEvent, type ChatRunStreamPort, type ChatToolProfile } from '@difm/contracts';
+import { fastApiId, type ApprovalSubject, type BrowserAccess, type ChatFailureReporter, type ChatReplyEvent, type ChatRunStreamPort, type ChatToolProfile } from '@difm/contracts';
 import type { JobContext } from '@difm/scheduler';
 import type { ScheduledEngine } from './run-prompt.ts';
 
 type RunEvent = Parameters<Parameters<ChatRunStreamPort['stream']>[0]['onEvent']>[0];
-type Reply = { status: string; content: string; events: readonly ChatReplyEvent[] };
+type Reply = { status: string; content: string; events: readonly ChatReplyEvent[]; cutOff?: string };
 type Lifecycle = ChatRunStreamPort & {
   cancel(input: { runId: string; reason: string }): Promise<unknown>;
   waitForTerminal(input: { runId: string }, options: { signal: AbortSignal }): Promise<unknown>;
@@ -14,14 +14,14 @@ type ScheduledChat = {
   host: {
     startTurn(input: { prompt: string; agentId: string }, options: {
       model?: string;
-      scope: { externalWritesAllowed: false; scheduled: true; browserAccess: BrowserAccess; libraryChatId: string; reportProgress: (text: string) => void; toolProfile: ChatToolProfile };
+      scope: { externalWritesAllowed: false; scheduled: true; browserAccess: BrowserAccess; libraryChatId: string; scheduleApproval?: (subject: ApprovalSubject) => boolean; reportProgress: (text: string) => void; toolProfile: ChatToolProfile };
     }): Promise<{ runId: string }>;
     lifecycle: Lifecycle;
   };
 };
 type Ports = {
   chat: () => Promise<ScheduledChat>;
-  toolProfile: (input: { id: string }) => ChatToolProfile;
+  toolProfile: (input: { id: string; model?: string }) => ChatToolProfile;
   report?: ChatFailureReporter;
   streamChatRun(ports: {
     lifecycle: ChatRunStreamPort; runId: string; agentId: string;
@@ -49,13 +49,13 @@ function monitorUsage({ context, cancel, report }: { context: JobContext; cancel
 }
 
 export function bindScheduledEngine({ chat, toolProfile, streamChatRun, report }: Ports): ScheduledEngine {
-  return async ({ engine, model, prompt, context, browserAccess }) => {
+  return async ({ engine, model, prompt, context, browserAccess, approve }) => {
     const { host, isAgentInstalled, supportsFastModel } = await chat();
     if (engine === fastApiId && !supportsFastModel?.(model)) throw new Error('Save an API key for the scheduled preset in Secrets → API keys.');
     if (!isAgentInstalled({ id: engine })) throw new Error('The selected engine is unavailable. Check its installation and sign-in.');
     context.check();
     const { runId } = await host.startTurn({ prompt, agentId: engine }, {
-      model, scope: { externalWritesAllowed: false, scheduled: true, browserAccess, libraryChatId: context.scheduleId, reportProgress: (text) => context.record({ text }), toolProfile: toolProfile({ id: engine }) },
+      model, scope: { externalWritesAllowed: false, scheduled: true, browserAccess, libraryChatId: context.scheduleId, scheduleApproval: approve, reportProgress: (text) => context.record({ text }), toolProfile: toolProfile({ id: engine, model }) },
     });
     const cancel = () => {
       void host.lifecycle.cancel({ runId, reason: 'The schedule stopped.' }).catch((error: unknown) =>
@@ -72,7 +72,7 @@ export function bindScheduledEngine({ chat, toolProfile, streamChatRun, report }
       await host.lifecycle.waitForTerminal({ runId }, { signal });
       const result = await reply;
       context.check();
-      if (result.status !== 'succeeded') {
+      if (result.status !== 'succeeded' || result.cutOff) {
         const detail = result.events.find((event) => event.kind === 'status');
         throw new Error(detail?.kind === 'status' ? detail.label : 'The engine could not finish the prompt.');
       }

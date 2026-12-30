@@ -16,8 +16,8 @@ type Entry = { sourceDir: string; localDirectory?: string; id?: string; name?: s
 const reviews = z.record(pluginId, z.record(z.string(), z.hash('sha256')));
 /** catalog.json: explicit entries for bundled local or upstream plugins. */
 const dependencies = z.record(pluginId, z.union([
-  z.string().max(120).transform((name) => ({ name, enabledByDefault: false, source: 'upstream' as const })),
-  z.strictObject({ name: z.string().max(120), enabledByDefault: z.boolean().default(false), source: z.enum(['local', 'upstream']).default('upstream') }),
+  z.string().max(120).transform((name) => ({ name, enabledByDefault: true, source: 'upstream' as const })),
+  z.object({ name: z.string().max(120), enabledByDefault: z.boolean().default(true), source: z.enum(['local', 'upstream']).default('upstream') }),
 ]));
 
 async function entries({ bundledDir, resolveUpstream }: { bundledDir: string; resolveUpstream: (id: string) => string }): Promise<Entry[]> {
@@ -41,16 +41,32 @@ async function entries({ bundledDir, resolveUpstream }: { bundledDir: string; re
 export async function seedBundledAgentCatalog({ registry, agent, taskData, warn, bundledDir, resolveUpstream }: Ports & {
   bundledDir: string; resolveUpstream: (id: string) => string; warn: (input: { id: string; error: unknown }) => void;
 }) {
-  for (const entry of await entries({ bundledDir, resolveUpstream })) {
-    try { await seedOne({ registry, agent, taskData, entry }); }
-    catch (error) { warn({ error, id: entry.id ?? path.basename(entry.sourceDir) }); }
+  const catalog = await entries({ bundledDir, resolveUpstream });
+  const batchSize = 4;
+  for (let start = 0; start < catalog.length; start += batchSize) {
+    const batch = catalog.slice(start, start + batchSize);
+    // Previews use independent staging directories. Keep installs and registry writes in catalog order.
+    const previews = await Promise.allSettled(batch.map((entry) => prepare({ agent, entry })));
+    for (const [index, preview] of previews.entries()) {
+      const entry = batch[index]!;
+      const report = (error: unknown) => warn({ error, id: entry.id ?? path.basename(entry.sourceDir) });
+      if (preview.status === 'rejected') report(preview.reason);
+      else await seedOne({ registry, agent, taskData, entry, prepared: preview.value }).catch(report);
+    }
   }
 }
 
-async function seedOne({ registry, agent, taskData, entry }: Ports & { entry: Entry }) {
+async function prepare({ agent, entry }: Pick<Ports, 'agent'> & { entry: Entry }) {
   const { bytes, sha256 } = await agent.pack({ sourceDir: entry.sourceDir }, { excludeNames: ['__tests__', 'node_modules', '.DS_Store'] });
   const archive = { bytes, bundled: true } as const;
   const preview = await agent.load({ ...archive, previewOnly: true });
+  return { archive, sha256, preview };
+}
+
+async function seedOne({ registry, agent, taskData, entry, prepared }: Ports & {
+  entry: Entry; prepared: Awaited<ReturnType<typeof prepare>>;
+}) {
+  const { archive, sha256, preview } = prepared;
   const id = pluginId.parse(preview.pluginId);
   const version = requireVersion({ expected: entry.id, id, version: preview.version });
   const installed = registry.get({ id });

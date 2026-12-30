@@ -22,5 +22,5 @@ test('recipe commands parse authored inputs and use the intended approval risks'
     list: () => [], preview: () => { throw new Error('not invoked'); }, read: () => { throw new Error('not invoked'); },
     confirm: () => {}, validate: () => {},
   } });
-  assert.deepEqual([...risks], [['schedule.recipes', 'read'], ['schedule.previewRecipe', 'local-reversible'], ['schedule.createFromRecipe', 'external']]);
+  assert.deepEqual([...risks], [['schedule.recipes', 'read'], ['schedule.previewRecipe', 'local-reversible'], ['schedule.createFromRecipe', 'local-reversible']]);
 });

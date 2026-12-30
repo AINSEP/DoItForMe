@@ -1,4 +1,12 @@
-import type { McpFailure } from '@difm/contracts';
+import { McpCatalogBudgetError, type McpFailure } from '@difm/contracts';
+
+/** One saved row that no longer parses. The list reports it by name instead of hiding the server. */
+export class McpSourceUnreadableError extends Error {
+  constructor(id: string, cause: unknown) {
+    super(`Saved MCP server ${id} could not be read.`, { cause });
+    this.name = 'McpSourceUnreadableError';
+  }
+}
 
 function messages(error: unknown) {
   const found: string[] = [];
@@ -21,6 +29,7 @@ const patterns: readonly [RegExp, (match: RegExpMatchArray) => McpFailure][] = [
 
 /** Map a connection error to a fixed, person-readable reason. The raw text stays out of the view. */
 export function mcpFailure(error: unknown, { launchUnavailable = false } = {}): McpFailure {
+  if (error instanceof McpCatalogBudgetError) return { reason: 'catalog-budget', code: error.code, message: error.message };
   if (launchUnavailable) return { reason: 'not-found' };
   const text = messages(error);
   for (const [pattern, build] of patterns) {

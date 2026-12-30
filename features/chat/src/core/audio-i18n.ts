@@ -32,4 +32,8 @@ export const audioEs = {
   'Save voice settings': 'Guardar ajustes de voz',
   'Voice settings are unavailable.': 'Los ajustes de voz no están disponibles.',
   'Loading voice settings…': 'Cargando ajustes de voz…',
+  'On-device speech is ready for your browser language.': 'La voz en el dispositivo está lista para el idioma del navegador.',
+  'Could not prepare on-device speech.': 'No se pudo preparar la voz en el dispositivo.',
+  'Voice settings saved.': 'Ajustes de voz guardados.',
+  'Could not save Voice settings.': 'No se pudieron guardar los ajustes de voz.',
 };

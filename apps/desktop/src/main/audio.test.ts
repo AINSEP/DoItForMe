@@ -50,8 +50,8 @@ function fixture({ resolve = async () => 'fixture', list = async () => [], call 
       audio: { kind: 'server', server: 'fixture', transcribe: 'transcribe', credentialLabel: 'API key' },
     } }) } as unknown as Ports['packages'],
     refs: { get: () => { gets++; return 'fixture'; }, add: unexpected, set: unexpected, users: unexpected },
-    secrets: { resolve, list }, call: Object.assign(call, { refresh: unexpected, close: async () => [[], []] as [void[], void[]] }),
-    changed: () => {},
+    secrets: { resolve, list }, call: Object.assign(call, { scoped: unexpected, refresh: unexpected, close: async () => [[], []] as [void[], void[]] }),
+    changed: () => {}, report: ({ operation }) => incidents.push(operation),
   });
   return { audio, client, incidents, refsRead: () => gets, reopen: () => {
     const next = createBrowserSender({ url: uri, send: () => {} });
@@ -59,6 +59,15 @@ function fixture({ resolve = async () => 'fixture', list = async () => [], call 
     return next.event;
   }, request: (input: unknown, event: IpcMainInvokeEvent = client.event) => Promise.resolve(handlers.get(audioChannels.request)!(event, input)) };
 }
+
+it('records a vault read failure and still asks for a saved secret', async () => {
+  const { request, incidents } = fixture({
+    resolve: async () => { throw new Error('The vault file is damaged'); },
+    call: async () => assert.fail('Provider must not start without a credential'),
+  });
+  await assert.rejects(request(transcribe));
+  assert.ok(incidents.includes('audio.credential'), incidents.join());
+});
 
 for (const shutdown of ['window', 'app'] as const) {
   it(`cancels voice IPC when the vault rejects during ${shutdown} shutdown`, async () => {

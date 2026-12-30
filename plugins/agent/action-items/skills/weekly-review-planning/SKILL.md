@@ -1,6 +1,6 @@
 ---
 name: weekly-review-planning
-description: Review recently completed DIFM tasks and current waiting work, then save a linked planning note.
+description: Review recently completed Do It For Me tasks and current waiting work, then save a linked planning note.
 ---
 
 # Weekly review

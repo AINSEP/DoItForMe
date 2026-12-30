@@ -1,0 +1,31 @@
+{
+  "page": "Dashboard",
+  "route": "dashboard",
+  "suite": "harness",
+  "cases": [
+    {
+      "id": "owner-setup-overdue",
+      "title": "A late owner setup step is a setup failure, not an assistant failure",
+      "turns": [
+        {
+          "ownerSetup": {
+            "action": "connect the fixture account",
+            "delaySeconds": 5,
+            "limitSeconds": 1
+          }
+        },
+        {
+          "say": "Add a to-do called Buy stamps."
+        }
+      ],
+      "checks": [
+        {
+          "type": "task",
+          "title": "Buy stamps",
+          "typeId": "to-do",
+          "count": 1
+        }
+      ]
+    }
+  ]
+}

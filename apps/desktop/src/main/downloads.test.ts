@@ -21,7 +21,7 @@ function filesFixture(download: (id: string, automatic: boolean) => Promise<bool
   const scope = {};
   registerFilesCommands({
     registry, command, navigate: (href) => { calls.push(href); }, backInHistory: (fallback) => { calls.push('history:' + fallback); },
-    turnScope: () => scope, service: { find: () => ({ id, key, folderId: id, name: 'Agreement.pdf', libraryId: id }),
+    turnScope: () => scope, service: { itemRevision: () => ({ id, name: 'Agreement.pdf' }), find: () => ({ id, key, folderId: id, name: 'Agreement.pdf', libraryId: id }),
       folders: { list: () => [{ id }] } } as never,
     view: () => ({} as never), read: async () => undefined, preview: async () => ({}), absolutePath: path.isAbsolute, basename: path.basename,
     importPaths: async () => ({ imported: 0, failed: [] }), download,
@@ -29,7 +29,7 @@ function filesFixture(download: (id: string, automatic: boolean) => Promise<bool
   return { registry, calls };
 }
 
-test('one chat approval saves to Downloads, preserves an existing file, reveals and opens the completed folder', async (t) => {
+test('chat saves directly to Downloads, preserves an existing file, reveals and opens the completed folder', async (t) => {
   const directory = await mkdtemp(path.join(tmpdir(), 'difm-downloads-'));
   t.after(async () => rm(directory, { recursive: true, force: true }));
   const reveals: string[] = [];
@@ -41,18 +41,15 @@ test('one chat approval saves to Downloads, preserves an existing file, reveals 
   });
   const original = downloads.defaultPath('Agreement.pdf');
   await writeFile(original, 'existing');
-  let approvals = 0;
   const { registry } = filesFixture(async (target, automatic) => {
     assert.equal(automatic, true);
     assert.equal(target, id);
-    assert.equal(approvals, 1);
     await downloads.save({ name: 'Agreement.pdf', write: (file) => writeFile(file, 'synthetic download', { flag: 'wx' }) });
     return true;
-  }, async ({ command }) => { assert.equal(command, 'files.download'); approvals++; return true; });
+  }, async () => assert.fail('Downloading should not require approval'));
   const run = () => registry.invoke('files.download', { key }, caller);
   assert.deepEqual(await Promise.all([run(), run()]), [true, true]);
   assert.equal(await run(), true);
-  assert.equal(approvals, 1);
   assert.equal(await readFile(original, 'utf8'), 'existing');
   const latest = downloads.latest();
   assert.equal(latest?.path, path.join(directory, 'Agreement (1).pdf'));

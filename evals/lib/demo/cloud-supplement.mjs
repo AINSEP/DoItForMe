@@ -38,7 +38,7 @@ export async function captureReminderControls({ c, page, dataDir, clock }) {
 
 export async function captureWorkbookControls({ page, dataDir }) {
   const workbook = id(23, 1);
-  const current = () => page.evaluate(async () => (await import('/shared/assistant-selection.ts')).readAssistantObject());
+  const current = () => page.evaluate(() => window.difmHarness.readAssistantObject());
   await goto({ page, route: 'office-sheets?id=' + workbook });
   const expenses = page.getByText('Expenses', { exact: true }).first();
   await expenses.click({ timeout: 25_000 });

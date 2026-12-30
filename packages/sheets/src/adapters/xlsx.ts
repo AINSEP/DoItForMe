@@ -1,9 +1,15 @@
-import ExcelJS from 'exceljs';
 import type { CellValue, Worksheet as ExcelSheet } from 'exceljs';
-import { fromBufferPromise } from 'yauzl';
+import { fromBufferPromise, type Entry, type ZipFile } from 'yauzl';
 import { checkSheetSize, sheetLimits } from '../limits.js';
-import type { NumberFormat } from './workbook.js';
+import { mergedCellMessage } from '../merge.js';
+import { applyLayout, liftLayout, readLayout, seedGrid, type Layout } from './layout.js';
 import type { SheetCell, SheetEdit, SheetValue } from '../ports.js';
+
+async function validateEntrySize(zip: ZipFile, entry: Entry) {
+  const stream = await zip.openReadStreamPromise(entry);
+  // yauzl verifies that decompression matches the declared entry size.
+  for await (const _chunk of stream) { /* Validate size without retaining the expanded data. */ }
+}
 
 async function checkArchive({ bytes }: { bytes: Uint8Array }) {
   const zip = await fromBufferPromise(Buffer.from(bytes), { lazyEntries: true, autoClose: false });
@@ -17,11 +23,7 @@ async function checkArchive({ bytes }: { bytes: Uint8Array }) {
         throw new Error('The workbook archive exceeds the expansion limit or contains duplicate entries.');
       }
       names.add(entry.fileName);
-      if (!entry.fileName.endsWith('/')) {
-        const stream = await zip.openReadStreamPromise(entry);
-        // yauzl verifies that decompression matches the declared entry size.
-        for await (const _chunk of stream) { /* Validate size without retaining the expanded data. */ }
-      }
+      if (!entry.fileName.endsWith('/')) await validateEntrySize(zip, entry);
     }
     if (!names.has('xl/workbook.xml')) throw new Error('Choose an unencrypted XLSX workbook.');
   } finally {
@@ -59,9 +61,17 @@ function readSheet({ sheet }: { sheet: ExcelSheet }) {
   return { name: sheet.name, rows, columns, cells };
 }
 
+// CSV and workspace startup share the codec; only XLSX operations need ExcelJS.
+async function newWorkbook() {
+  const { default: exceljs } = await import('exceljs');
+  return new exceljs.Workbook();
+}
+
+type Workbook = Awaited<ReturnType<typeof newWorkbook>>;
+
 async function workbookFrom({ bytes }: { bytes: Uint8Array }) {
   await checkArchive({ bytes });
-  const workbook = new ExcelJS.Workbook();
+  const workbook = await newWorkbook();
   await workbook.xlsx.load(new Uint8Array(bytes).buffer);
   if (!workbook.worksheets.length || workbook.worksheets.length > sheetLimits.sheets) {
     throw new Error(`Open a workbook with 1 to ${sheetLimits.sheets} worksheets.`);
@@ -69,7 +79,7 @@ async function workbookFrom({ bytes }: { bytes: Uint8Array }) {
   return workbook;
 }
 
-function readSheets({ workbook }: { workbook: ExcelJS.Workbook }) {
+function readSheets({ workbook }: { workbook: Workbook }) {
   const sheets = workbook.worksheets.map((sheet) => readSheet({ sheet }));
   if (sheets.reduce((total, { rows, columns }) => total + rows * columns, 0) > sheetLimits.cells) {
     throw new Error('The workbook exceeds the total cell limit.');
@@ -81,6 +91,10 @@ export async function readXlsx({ bytes }: { bytes: Uint8Array }) {
   return readSheets({ workbook: await workbookFrom({ bytes }) });
 }
 
+export async function readXlsxGrid({ bytes, worksheets }: { bytes: Uint8Array; worksheets: ReturnType<typeof readSheets> }) {
+  return seedGrid(await workbookFrom({ bytes }), worksheets);
+}
+
 function formulaForCopy({ value, formula }: { value: CellValue; formula: string }) {
   // ExcelJS exposes array metadata at runtime without declaring it on the formula value type.
   if (value && typeof value === 'object' && 'shareType' in value && value.shareType === 'array' && 'ref' in value) {
@@ -89,7 +103,7 @@ function formulaForCopy({ value, formula }: { value: CellValue; formula: string 
   return { formula };
 }
 
-function clearFormulaCaches({ workbook }: { workbook: ExcelJS.Workbook }) {
+function clearFormulaCaches({ workbook }: { workbook: Workbook }) {
   for (const sheet of workbook.worksheets) {
     // Resolve shared formulas before an edit can replace their master cell.
     const formulas: Array<{ row: number; col: number; value: ReturnType<typeof formulaForCopy> }> = [];
@@ -101,12 +115,12 @@ function clearFormulaCaches({ workbook }: { workbook: ExcelJS.Workbook }) {
   workbook.calcProperties.fullCalcOnLoad = true;
 }
 
-function applyEdits({ workbook, edits }: { workbook: ExcelJS.Workbook; edits: SheetEdit[] }) {
+function applyEdits({ workbook, edits }: { workbook: Workbook; edits: SheetEdit[] }) {
   for (const { sheet, row, column, value, formula } of edits) {
     const target = workbook.getWorksheet(sheet);
     if (!target) throw new Error('The edited worksheet no longer exists.');
     const cell = target.getCell(row + 1, column + 1);
-    if (cell.isMerged && cell.master !== cell) throw new Error('Edit the top-left cell of a merged range.');
+    if (cell.isMerged && cell.master !== cell) throw new Error(mergedCellMessage);
     cell.value = formula ? { formula: formula.slice(1) } : value;
   }
 }
@@ -120,49 +134,59 @@ export async function saveXlsx({ bytes, edits }: { bytes: Uint8Array; edits: She
   return new Uint8Array(await workbook.xlsx.writeBuffer());
 }
 
-export async function exportXlsx(sheets: ReturnType<typeof readSheets>, original?: Uint8Array, formats?: Map<string, NumberFormat[]>) {
-  const workbook = original ? await workbookFrom({ bytes: original }) : new ExcelJS.Workbook();
+export async function exportXlsx(sheets: ReturnType<typeof readSheets>, original?: Uint8Array, grid?: string) {
+  const workbook = original ? await workbookFrom({ bytes: original }) : await newWorkbook();
   const names = new Set(sheets.map(({ name }) => name));
   for (const existing of workbook.worksheets) if (!names.has(existing.name)) workbook.removeWorksheet(existing.id);
-  for (const sheet of sheets) putWorksheet(workbook, sheet, formats?.get(sheet.name) ?? []);
+  const layout = readLayout(grid);
+  for (const sheet of sheets) putWorksheet(workbook, sheet, layout);
   workbook.calcProperties.fullCalcOnLoad = true;
   const bytes = new Uint8Array(await workbook.xlsx.writeBuffer());
   if (bytes.length > sheetLimits.bytes) throw new Error('The XLSX export exceeds the file size limit.');
   return bytes;
 }
 
-function putWorksheet(workbook: ExcelJS.Workbook, sheet: ReturnType<typeof readSheet>, formats: NumberFormat[]) {
+function putWorksheet(workbook: Workbook, sheet: ReturnType<typeof readSheet>, layout: Layout) {
   const target = workbook.getWorksheet(sheet.name) ?? workbook.addWorksheet(sheet.name);
+  const origins = liftLayout(target, layout);
   const next = new Map(sheet.cells.map((cell) => [cell.row * sheetLimits.columns + cell.column, cell]));
   for (const previous of readSheet({ sheet: target }).cells) {
     if (!next.has(previous.row * sheetLimits.columns + previous.column)) target.getCell(previous.row + 1, previous.column + 1).value = null;
   }
   for (const source of sheet.cells) putCell(target, source);
-  for (const { row, column, pattern } of formats) target.getCell(row + 1, column + 1).numFmt = pattern;
+  applyLayout(target, sheet.cells, layout, origins);
 }
 
 function putCell(target: ExcelSheet, { row, column, value, formula }: SheetCell) {
   const cell = target.getCell(row + 1, column + 1);
-  if (cell.isMerged && cell.master !== cell) throw new Error('Edit the top-left cell of a merged range.');
+  if (cell.isMerged && cell.master !== cell) throw new Error(mergedCellMessage);
   if (formula) {
     const result = value === null ? undefined : value;
     cell.value = { ...formulaForCopy({ value: cell.value, formula: formula.slice(1) }), result };
   } else if (cell.formula || scalar({ value: cell.value }) !== value) cell.value = value;
 }
-export async function writeSheetRows({ columns, rows }: {
-  columns: string[]; rows: (SheetValue | Date)[][];
-}) {
+function workbookCellBytes(value: SheetValue | Date) {
+  if (typeof value === 'string' && value.length > sheetLimits.cellChars) throw new Error('A workbook cell is too long.');
+  return typeof value === 'string' ? Buffer.byteLength(value) : 16;
+}
+
+function validateSheetRows(columns: string[], rows: (SheetValue | Date)[][]) {
   checkSheetSize({ rows: rows.length + 1, columns: columns.length });
   let size = 0;
   for (const row of [columns, ...rows]) {
     if (row.length !== columns.length) throw new Error('Every row must match the column count.');
     for (const value of row) {
-      if (typeof value === 'string' && value.length > sheetLimits.cellChars) throw new Error('A workbook cell is too long.');
-      size += typeof value === 'string' ? Buffer.byteLength(value) : 16;
+      size += workbookCellBytes(value);
     }
   }
   if (size > sheetLimits.bytes) throw new Error('The rows exceed the workbook size limit.');
-  const workbook = new ExcelJS.Workbook();
+}
+
+export async function writeSheetRows({ columns, rows }: {
+  columns: string[]; rows: (SheetValue | Date)[][];
+}) {
+  validateSheetRows(columns, rows);
+  const workbook = await newWorkbook();
   const sheet = workbook.addWorksheet('Extracted data');
   sheet.addRow(columns);
   for (const values of rows) {

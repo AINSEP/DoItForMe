@@ -1,4 +1,4 @@
-import { AGENT_DEFS, probeAgentAuthStatus, runtimeSupportsExternalTools, type ProbedAgentModels } from '@jini-ai/agent-runtime';
+import { AGENT_DEFS, detectAgents, runtimeSupportsExternalTools, type ProbedAgentModels } from '@jini-ai/agent-runtime';
 import { summarizeAgent } from '@jini-ai/agent-runtime/inventory';
 import { concreteModelOptions } from '@jini-ai/agent-runtime/model-selection';
 import type { RuntimeAgentDef } from '@jini-ai/core/contracts/agents';
@@ -7,9 +7,12 @@ import { orFallback } from '@jini-ai/core/errors/idioms';
 import { isAgentExecutorSupported } from '@jini-ai/daemon';
 import type { SetupEngine } from '@difm/contracts';
 import type { DesktopAgentSummary } from '@difm/contracts';
-import { chatEngineIds } from '@difm/contracts';
+import { chatEngineIds, externalDriverEngineId } from '@difm/contracts';
+import { isAppToolOpenCodeModel, isFreeModel, isProviderModel } from '../core/open-code.ts';
 
-const mainAgents = chatEngineIds;
+const mainAgents = process.env['JINI_EXTERNAL_DRIVER'] === '1'
+  ? [externalDriverEngineId]
+  : chatEngineIds;
 
 type ModelProbe = Pick<ProbedAgentModels, 'models' | 'catalog' | 'defaultModelResolution'>;
 type AgentRuntimePorts = Parameters<typeof summarizeAgent>[0]['ports'];
@@ -17,7 +20,7 @@ type InventoryPorts = Pick<AgentRuntimePorts, 'resolveLaunch'> & {
   providers?: () => Promise<string[]>;
   probeModels: (input: { def: RuntimeAgentDef }, options?: { force: boolean }) => Promise<ModelProbe>;
 };
-export type ScanAgents = (input: { rescan: boolean; onDetected?: (agents: DesktopAgentSummary[]) => void }) => Promise<DesktopAgentSummary[]>;
+export type ScanAgents = (input: { rescan: boolean; selectedAgentId?: string | undefined; onDetected?: (agents: DesktopAgentSummary[]) => void }) => Promise<DesktopAgentSummary[]>;
 
 function pickerRank({ id }: { id: string }) {
   const rank = mainAgents.indexOf(id);
@@ -57,6 +60,7 @@ function withPinnedModels<T extends { id: string }>({ agentId, models }: { agent
 }
 
 function discoveredModels(probe?: ModelProbe) {
+  if (probe?.catalog?.source === 'offline-fallback') return [];
   return probe?.catalog?.models ?? probe?.models ?? [];
 }
 
@@ -69,21 +73,25 @@ function inventoryModels({ row, probe }: { row: AgentInventorySummary; probe?: M
 // Only a configured concrete model is safe to select without another click.
 function openCodeModels(probe: ModelProbe | undefined, providers: string[]) {
   const resolution = probe?.defaultModelResolution;
+  // Jini reports recent-model history as config-file too. It can rank an eligible model.
   const preferred = resolution?.status === 'resolved' && resolution.source === 'config-file' ? resolution.id : undefined;
-  const configured = new Set(providers);
-  const preferredProvider = preferred?.split('/')[0];
-  if (preferredProvider && isProviderModel(preferred)) configured.add(preferredProvider);
+  // auth.json covers logins. Jini adds the providers from OpenCode's effective configuration (IDs only, never options).
+  const configured = new Set([...providers, ...(probe?.catalog?.configuredProviders ?? []).map(({ id }) => id)]);
+  // Free models are listed for any provider, but selecting one always takes a click.
+  // The disk cache holds the whole public catalog, so it cannot show which models OpenCode can use.
+  const live = probe?.catalog?.source !== 'cli-cache';
   const models = discoveredModels(probe).flatMap((model) => {
-    const provider = model.id.split('/')[0];
-    if (!provider || !configured.has(provider) || !isProviderModel(model.id) || /\bbeam free\b/iu.test(model.label)) return [];
-    return [{ ...pickerModel(model), label: provider + ' · ' + model.label }];
+    if (!isProviderModel(model.id)) return [];
+    const provider = model.id.slice(0, model.id.indexOf('/'));
+    const free = isFreeModel(model);
+    if (!configured.has(provider) && !(free && live)) return [];
+    const label = provider + ' · ' + model.label;
+    const named = free && !/\bfree\b/iu.test(label) ? label + ' (Free)' : label;
+    return [{ ...pickerModel(model), label: isAppToolOpenCodeModel(model.id) ? named : named + ' · no app tools' }];
   });
-  models.sort((a, b) => Number(b.id === preferred) - Number(a.id === preferred));
-  return { models, available: models.length > 0 };
-}
-
-export function isProviderModel(id?: string) {
-  return Boolean(id && /^[^/\s]+\/[^\s]+$/u.test(id) && !/(?:-free$|\/beam[- ]free)/iu.test(id));
+  models.sort((a, b) => Number(isFreeModel(a)) - Number(isFreeModel(b)) || Number(b.id === preferred) - Number(a.id === preferred));
+  // ChatPane would otherwise take the first listed model, which can be a free one.
+  return { models, available: models.length > 0, requireExplicitModelChoice: true };
 }
 
 function pickerModels({ row, def, probe }: { row: AgentInventorySummary; def: RuntimeAgentDef; probe?: ModelProbe }) {
@@ -135,28 +143,33 @@ async function readModels(ports: InventoryPorts, def: RuntimeAgentDef, force: bo
 }
 
 export function bindAgentScan(ports: InventoryPorts): ScanAgents {
-  return async ({ rescan, onDetected }) => {
+  return async ({ rescan, onDetected, selectedAgentId }) => {
     const detected = await detectDesktopAgents({ ports });
     const agents = detected.map(({ row, def }) => pickerAgent({ row, def }));
     onDetected?.(agents.slice());
-    await Promise.all(detected.map(async ({ row, def }, index) => {
+    const probeAgent = async ({ row, def }: typeof detected[number], index: number) => {
       const probe = await readModels(ports, def, rescan);
       const providers = row.id === 'opencode' ? await ports.providers?.() : undefined;
       agents[index] = pickerAgent({ row, def, probe, providers });
       onDetected?.(agents.slice());
-    }));
+    };
+    const preferred = detected.findIndex(({ row }) => row.id === selectedAgentId);
+    const first = preferred < 0 ? undefined : probeAgent(detected[preferred]!, preferred);
+    await Promise.all([first, ...detected.map((entry, index) => index === preferred ? undefined : probeAgent(entry, index))]);
     return agents;
   };
 }
 
-export async function scanSetupEngines({ resolveLaunch, env, engineId }: Pick<InventoryPorts, 'resolveLaunch'> & {
-  env: NodeJS.ProcessEnv; engineId?: string;
+export async function scanSetupEngines({ env, engineId, state }: Pick<NonNullable<Parameters<typeof detectAgents>[1]>, 'env' | 'state'> & {
+  engineId?: string;
 }): Promise<SetupEngine[]> {
-  return Promise.all(desktopDefs.filter(({ id }) => !engineId || engineId === id).map(async (def) => {
-    const { id, name, bin: command } = def;
-    const { launchPath } = resolveLaunch({ def });
-    if (!launchPath) return { id, name, command, status: 'missing-cli' };
-    const auth = await probeAgentAuthStatus({ def, resolvedBin: launchPath, env }, { hostName: 'Do It For Me' });
-    return { id, name, command, launchPath, status: auth?.status ?? 'unknown' };
-  }));
+  const defs = desktopDefs.filter(({ id }) => !engineId || engineId === id);
+  if (!defs.length) return [];
+  const detected = await detectAgents({ agentIds: defs.map(({ id }) => id) }, { env, state, authOnly: {}, preferredAgentIds: engineId ? [engineId] : undefined });
+  const byId = new Map(detected.map((agent) => [agent.id, agent]));
+  return defs.map(({ id, name, bin: command }) => {
+    const agent = byId.get(id);
+    if (!agent?.available || !agent.path) return { id, name, command, status: 'missing-cli' };
+    return { id, name, command, launchPath: agent.path, status: agent.authStatus ?? 'unknown' };
+  });
 }

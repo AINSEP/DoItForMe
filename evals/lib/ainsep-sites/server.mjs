@@ -192,7 +192,11 @@ export async function startBrowserFixture({ date = workshop.date, demo = false }
   if ([5176, 5178, 5290].includes(server.address().port)) { server.close(); throw new Error('The OS returned a reserved fixture port.'); }
   const proxy = `http://127.0.0.1:${server.address().port}`;
   origin = `http://localhost:${server.address().port}`;
-  return { origin, proxy, blocked, records, facts, close: () => new Promise((resolve) => {
+  return { origin, proxy, blocked, records, facts, reset() {
+    for (const key of Object.keys(draft)) delete draft[key];
+    records.length = 0;
+    blocked.length = 0;
+  }, close: () => new Promise((resolve) => {
     server.close(resolve);
     server.closeAllConnections();
   }) };

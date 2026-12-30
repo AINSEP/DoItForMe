@@ -1,21 +1,22 @@
 import { StickiesRoute } from './stickies.tsx';
 import { TabBar, TabPanel } from '../components/SectionTabs.tsx';
 import { useI18n, useT } from '@jini-ai/ui';
+import { Button, ConfirmDialog } from '@jini-ai/ui-kit/react';
 import type { ComponentProps } from 'react';
 import { TasksPage, ActionItemsPage, MeetingActionReview, SchedulesPage, PriorityField, PriorityIndicator, type TaskUi, type TaskLibrary } from '@difm/tasks/react';
 import { TaskFiles } from '@difm/library-media/react';
 import { ActionRunModes } from './extensions.tsx';
-import { invoke, libraryViewActions, requestSchedule } from '../bridge.ts';
+import { bindEventLinks, invoke, libraryViewActions, readBridge, requestSchedule } from '../bridge.ts';
 import { agentControl } from '../page-publication.ts';
 import { replacePageHash } from '../page-history.ts';
 import { useFormats } from '../i18n/index.ts';
 import { diagnostic } from '../i18n/diagnostics.ts';
 import { pluginTranslator, usePluginText } from '../i18n/plugin-text.ts';
 import { useTaskAction, useTaskQuery } from '../shared/task-query.ts';
-import { taskError } from '../shared/operation-error.ts';
 import { linkHref, notesError, useNotesRead } from '../shared/notes.ts';
 import { usePageHash, useNotificationParameter } from '../shared/page-hash.ts';
 import { Glyph, IconButton } from '../shared/IconButton.tsx';
+import { DatePicker } from '../shared/DatePicker.tsx';
 import { EmptyState, PageHeading } from '../shared/PageLayout.tsx';
 import { DialogForm, WorkspaceConfirmation, WorkspaceDialog } from '../shared/WorkspaceDialog.tsx';
 import { importMessage, type LibrarySurface } from '../shared/library-ui.ts';
@@ -36,8 +37,8 @@ const priorityUi = { Glyph, useT };
 
 const ui = {
   useI18n, useT, useFormats, pluginTranslator, usePluginText, useTaskAction, useTaskQuery, usePageHash, useNotificationParameter,
-  useAgentInventory, usePageTab, useNotesRead, replacePageHash, invoke, requestSchedule, pageEntity: pageContextMarks.entity, pageTab: pageContextMarks.tab, agentControl, diagnostic, taskError,
-  notesError, linkHref, reviewReference, Glyph, IconButton, EmptyState, PageHeading, DialogForm, WorkspaceConfirmation, WorkspaceDialog,
+  useAgentInventory, usePageTab, useNotesRead, replacePageHash, invoke, requestSchedule, pageEntity: pageContextMarks.entity, pageTab: pageContextMarks.tab, agentControl, diagnostic,
+  notesError, linkHref, reviewReference, Glyph, IconButton, DatePicker, EmptyState, PageHeading, Button, ConfirmDialog, DialogForm, WorkspaceConfirmation, WorkspaceDialog,
   Disclosure, ActionRunModes, TabBar, TabPanel, StickiesBoard: StickiesRoute,
   PriorityField: (props) => <PriorityField {...props} ui={priorityUi} />,
   PriorityIndicator: (props) => <PriorityIndicator {...props} ui={priorityUi} />,
@@ -57,5 +58,6 @@ export function ActionReview(props: Omit<ComponentProps<typeof MeetingActionRevi
 }
 
 export function SchedulesRoute(props: Omit<ComponentProps<typeof SchedulesPage>, 'ui'>) {
-  return <SchedulesPage {...props} ui={ui} />;
+  const events = readBridge({ win: window })?.eventLinks;
+  return <SchedulesPage {...props} ui={ui} eventLinks={events && bindEventLinks(events)} />;
 }

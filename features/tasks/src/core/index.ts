@@ -9,5 +9,12 @@ export * from './task-runner-i18n.ts';
 export type { TaskChatRun, ReadActionSource, ActionScopeLookup, TaskPlugins, TaskPluginCall } from './ports.ts';
 export { filterTaskPage, filterTasks } from './query.ts';
 
-export { callTaskExternalRead, taskReadAllowed, type ObservedRead, type TaskRead } from './external-read.ts';
+export { callTaskExternal, taskReadAllowed, type ObservedRead, type TaskRead } from './external-read.ts';
 export { bindTaskQuery, bindViewTaskQuery } from './page-query.ts';
+export { taskReadiness } from './readiness.ts';
+export * from './event-links/settings.ts';
+export { outsideTaskTitle } from './event-links/assistant-task.ts';
+
+export { desktopTaskPluginId } from './desktop-task.ts';
+export { taskSystemPrompt, buildTaskPrompt } from './task-runner-context.ts';
+export { weeklyInput } from './weekly-tasks.ts';

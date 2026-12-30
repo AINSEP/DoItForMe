@@ -1,14 +1,14 @@
 import { randomBytes } from 'node:crypto';
 import { createSystemClock } from '@jini-ai/platform/system';
 import { createNoopObservabilityPort, type ObservabilityPort, type ErrorReport } from '@jini-ai/core/contracts/observability';
-import { combineObservabilityPorts } from '@jini-ai/diagnostics/observability';
+import { combineObservabilityPorts } from '@jini-ai/observability';
 import { createErrorReporter, type ErrorReporter } from '@jini-ai/core/errors/reporter';
 import { ToolInputError } from '@jini-ai/core';
 import { CommandRefusal, formatInputIssues } from '@difm/commands';
 import { z } from 'zod';
 import { mintToolErrorId } from '@jini-ai/core/errors/error-id';
 import type { Logger } from '@jini-ai/core/primitives';
-import { incidentStep, incidentCause, incidentRecord, screenId, type IncidentRecord } from '../../../contracts/diagnostics.ts';
+import { incidentStep, incidentCause, renderCrashCause, incidentRecord, screenId, type IncidentRecord } from '../../../contracts/diagnostics.ts';
 import { redactSecrets } from '../../../contracts/redaction.ts';
 import { catalog } from './catalog.ts';
 import { operationName, priorFailure } from './dispatcher.ts';
@@ -26,8 +26,8 @@ function registeredTool(attributes: Record<string, unknown>, knownTool?: (id: st
 function operatorRecord(meta: unknown, knownTool?: (id: string) => boolean) {
   if (!meta || typeof meta !== 'object') return;
   const { errorId, time, attributes = {}, step, label } = meta as { step?: unknown; label?: unknown; errorId?: unknown; time?: unknown; attributes?: Record<string, unknown> };
-  const parsed = incidentRecord.safeParse({ id: errorId, time, operation: attributes['operation'],
-    tool: registeredTool(attributes, knownTool), step: incidentStep.safeParse(step).data, cause: incidentCause.safeParse(label).data,
+  const parsed = incidentRecord.safeParse({ ...processLabels(attributes), id: errorId, time, operation: attributes['operation'],
+    tool: registeredTool(attributes, knownTool), step: incidentStep.safeParse(step).data, cause: incidentCause.safeParse(attributes['cause'] ?? label).data,
     code: attributes['code'] ?? 'INCIDENT', screen: attributes['screen'] });
   return parsed.success ? parsed.data : undefined;
 }
@@ -39,16 +39,29 @@ function safeException(error: unknown, exactSecrets: readonly string[] | undefin
   const clean = redactSecrets({ input: [message.slice(0, 4096), stack.slice(0, 16_384)].join('\n') }, { redactPii: true, exactSecrets });
   const frames = clean.split('\n').filter((line) => /^\s+at /u.test(line))
     .flatMap((line) => /:(\d{1,7}):(\d{1,7})\)?$/u.exec(line)?.[0] ?? []).slice(0, 12);
-  const safe = new Error('DIFM diagnostic incident');
-  safe.stack = ['DIFM diagnostic incident', ...frames.map((frame) => '    at <redacted>' + frame.replace(/\)$/u, ''))].join('\n');
+  const safe = new Error('Do It For Me diagnostic incident');
+  safe.stack = ['Do It For Me diagnostic incident', ...frames.map((frame) => '    at <redacted>' + frame.replace(/\)$/u, ''))].join('\n');
   return safe;
 }
 
+function processLabels(attributes: Record<string, unknown>) {
+  const names = ['processType', 'reason', 'exitCode', 'runStartedAt', 'runVersion'] as const;
+  return Object.fromEntries(names.flatMap((name) => {
+    const { data } = incidentRecord.shape[name].safeParse(attributes[name]);
+    return data === undefined ? [] : [[name, data] as const];
+  }));
+}
+
+function rendererLabels(attributes: Record<string, unknown>) {
+  const { data: screen } = screenId.safeParse(attributes['screen']);
+  const { data: cause } = renderCrashCause.safeParse(attributes['cause']);
+  return { ...(screen ? { screen } : {}), ...(cause ? { cause } : {}) };
+}
+
 function approvedLabels(attributes: ErrorReport['context']['attributes']) {
-  const { data: screen } = screenId.safeParse(attributes?.['screen']);
   const value = attributes?.['code'];
   const tool = attributes?.['tool.id'];
-  return { ...(typeof tool === 'string' ? { 'tool.id': tool } : {}), ...(screen ? { screen } : {}), ...(value === 'RENDER_CRASH' || value === 'TEST_ERROR' ? { code: value } : {}) };
+  return { ...processLabels(attributes ?? {}), ...(typeof tool === 'string' ? { 'tool.id': tool } : {}), ...rendererLabels(attributes ?? {}), ...(value === 'RENDER_CRASH' || value === 'TEST_ERROR' ? { code: value } : {}) };
 }
 
 function sendReport({ error, context }: ErrorReport, port: ObservabilityPort) {
@@ -88,7 +101,7 @@ export function makeReporter({ ports, version, persist, knownTool }: {
   };
   const build = ports.reporter ?? createErrorReporter;
   const reporter = build({
-    catalog, versions: { app: version, jini: '0.7.17' }, ids: { newId: diagnosticId }, clock: createSystemClock(),
+    catalog, versions: { app: version, jini: '0.7.63' }, ids: { newId: diagnosticId }, clock: createSystemClock(),
     logger: { warn: write, error: write },
     observability: local || egress ? { reportError } : defaultObservability,
   }, { occurrence: {} });

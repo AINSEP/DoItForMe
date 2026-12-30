@@ -40,7 +40,7 @@ test('chat retention moves the oldest eligible chat via the Trash port without d
     seedChats(db);
     const entries: string[] = [];
     const runId = 'retention-run';
-    const chats = bindChatRetention({ db, owner, liveChat, protectedChat: () => 'protected',
+    const chats = bindChatRetention({ db, owner, liveChat, protectedChats: () => ['protected'],
       moveToTrash: (id) => {
         assert.deepEqual(entries, ['Removing Old chat (old)']);
         db.prepare('INSERT INTO trashed_chats VALUES (?, ?)').run(id, runId);

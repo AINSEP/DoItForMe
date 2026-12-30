@@ -1,5 +1,6 @@
 import { appendFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
+import { bindBatchReset } from './batch-reset.mjs';
 import { runBrowserHost } from '../../apps/desktop/dist/web/web-host/index.js';
 import { fakeComputer, fakeComputerControls } from './fake-computer.mjs';
 import { demoNotificationReceiver } from './demo-notifications.mjs';
@@ -24,7 +25,11 @@ if (ainsep !== undefined) {
     throw new Error('Refusing AINSEP discovery outside the disposable eval directory.');
   }
 }
+let workspace;
+const batchReset = process.env.DIFM_EVAL_BATCH_RESET === '1';
+if (batchReset) bindBatchReset({ dataDir, live: () => workspace });
 await runBrowserHost({
+  ...(batchReset ? { bindEvalWorkspace: (value) => { workspace = value; } } : {}),
   ...(fixtures.calendarDisabled ? { bundledDir: path.join(dataDir, 'eval-bundles-without-calendar') } : {}),
   ...(fixtures.reminder || fixtures.reminderRetry === true
     ? { notification: demoNotificationReceiver({ dataDir, failOnce: fixtures.reminder === 'retry' || fixtures.reminderRetry === true }) } : {}),

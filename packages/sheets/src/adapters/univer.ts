@@ -1,21 +1,16 @@
 import { SetSelectionsOperation, type ISetSelectionsOperationParams } from '@univerjs/sheets';
 import type { FWorkbook } from '@univerjs/sheets/facade';
-import { UniverSheetsCorePreset } from '@univerjs/preset-sheets-core';
+import { DISABLE_AUTO_FOCUS_KEY, UniverSheetsCorePreset } from '@univerjs/preset-sheets-core';
 import enUS from '@univerjs/preset-sheets-core/locales/en-US';
 import esES from '@univerjs/preset-sheets-core/locales/es-ES';
-import { CommandType, createUniver, defaultTheme, LocaleType, mergeLocales, type IRange, type IWorksheetData } from '@univerjs/presets';
+import { stringify } from 'csv-stringify/browser/esm/sync';
+import { CommandType, createUniver, DOCS_NORMAL_EDITOR_UNIT_ID_KEY, IContextService, LocaleType, mergeLocales, type IRange, type IWorksheetData } from '@univerjs/presets';
 import { idFor, readGridCell, restoreWorkbook } from './workbook.js';
 import { sheetLimits } from '../limits.js';
-import type { SheetCell, SheetDocument, SheetEdit, Worksheet } from '../ports.js';
+import { escapeFormulaText } from './csv-safe.js';
+import { shareStyles, stylesOmitted } from './shared-styles.js';
+import type { SheetCell, SheetDocument, SheetEdit, SheetValue, Worksheet } from '../ports.js';
 import '@univerjs/preset-sheets-core/lib/index.css';
-
-const sheetTheme = {
-  ...defaultTheme,
-  gray: {
-    0: '#fff', 50: '#f7f7f7', 100: '#ededed', 200: '#ddd', 300: '#aaa', 400: '#808080',
-    500: '#595959', 600: '#383838', 700: '#292929', 800: '#242424', 900: '#111', 1000: '#000',
-  },
-};
 
 function cellKey({ row, column }: Pick<SheetCell, 'row' | 'column'>) { return row * sheetLimits.columns + column; }
 
@@ -52,11 +47,24 @@ function collectEdits({ grid, sheet }: { grid: Partial<IWorksheetData>; sheet: W
   return edits;
 }
 
+/** One tab as it is on screen, so changes that cannot be saved can still be taken out. */
+function tabCsv(tab: Partial<IWorksheetData>) {
+  const cells = [...currentCells(tab).values()];
+  const height = cells.reduce((rows, { row }) => Math.max(rows, row + 1), 0);
+  const width = cells.reduce((columns, { column }) => Math.max(columns, column + 1), 0);
+  const rows = Array.from({ length: height }, () => Array<SheetValue>(width).fill(null));
+  for (const { row, column, value } of cells) rows[row]![column] = value;
+  const text = stringify(escapeFormulaText(rows), { cast: { boolean: (value) => String(value) } });
+  return { sheet: tab.name!, bytes: new TextEncoder().encode(text) };
+}
+
 type Selection = { sheet: string; range?: string };
 
 type GridOptions = {
   container: HTMLElement; name: string; document: SheetDocument; onChange?: () => void;
   onEditing?: () => void; onSelection?: (selection: Selection) => void; initialSelection?: Selection; full?: boolean; dark?: boolean; locale?: string;
+  /** A captured grid to show as it was, in place of the saved document. */
+  restore?: string;
 };
 
 function nativeChanges(id: string, type?: CommandType) {
@@ -99,20 +107,40 @@ function bindSelectionChanges(univerAPI: ReturnType<typeof createUniver>['univer
   return { dispose: () => { moves?.dispose(); commands.dispose(); } };
 }
 
+// Univer's auto-focus switch also gates typing: while it is off, a click followed by typing is dropped. It stays off
+// until the user is in the grid, so mounting does not take focus. @jini-ai/office does this but does not export it.
+function typeWhereClicked(container: HTMLElement, univer: ReturnType<typeof createUniver>['univer']) {
+  const context = univer.__getInjector().get(IContextService);
+  const entered = ({ target }: FocusEvent) => {
+    if ((target as HTMLElement).id.endsWith(DOCS_NORMAL_EDITOR_UNIT_ID_KEY)) context.setContextValue(DISABLE_AUTO_FOCUS_KEY, false);
+  };
+  const left = ({ relatedTarget }: FocusEvent) => {
+    if (relatedTarget && !container.contains(relatedTarget as Node)) context.setContextValue(DISABLE_AUTO_FOCUS_KEY, true);
+  };
+  container.addEventListener('focusin', entered);
+  container.addEventListener('focusout', left);
+  return { dispose: () => { container.removeEventListener('focusin', entered); container.removeEventListener('focusout', left); } };
+}
+
 function gridLocale(locale: string) {
   return locale.split('-')[0] === 'es' ? LocaleType.ES_ES : LocaleType.EN_US;
 }
 
-export function mountSheetGrid({ container, name, document, onChange, onEditing, onSelection, initialSelection, full = false, dark = false, locale = 'en' }: GridOptions) {
+function gridData({ document, name, restore }: Pick<GridOptions, 'document' | 'name' | 'restore'>) {
+  const data = restore ? JSON.parse(restore) as ReturnType<typeof restoreWorkbook> : restoreWorkbook(document, name);
+  return { data, omitted: data.custom?.[stylesOmitted] === true };
+}
+
+export function mountSheetGrid({ container, name, document, onChange, onEditing, onSelection, initialSelection, restore, full = false, dark = false, locale = 'en' }: GridOptions) {
   const { univer, univerAPI } = createUniver({
-    theme: sheetTheme,
     locale: gridLocale(locale), locales: { [LocaleType.EN_US]: mergeLocales(enUS), [LocaleType.ES_ES]: mergeLocales(esES) }, darkMode: dark,
-    presets: [UniverSheetsCorePreset({ container, header: full, toolbar: full, contextMenu: full, formulaBar: full,
+    presets: [UniverSheetsCorePreset({ container, header: full, toolbar: full, ribbonType: 'simple', contextMenu: full, formulaBar: full,
       footer: full ? { sheetBar: true, statisticBar: true, menus: true, zoomSlider: true } : false,
       disableAutoFocus: true, sheets: { enableFillHandle: full }, formula: { functionScreenTips: full } })],
   });
   try {
-    const workbook = univerAPI.createWorkbook(restoreWorkbook(document, name));
+    const { data, omitted } = gridData({ document, name, restore });
+    const workbook = univerAPI.createWorkbook(data);
     restoreSelection(workbook, initialSelection);
     const changes = full
       ? workbook.onCommandExecuted(({ id, type }) => { if (nativeChanges(id, type)) onChange?.(); })
@@ -124,6 +152,7 @@ export function mountSheetGrid({ container, name, document, onChange, onEditing,
       return { sheet: active.getSheetName(), range: active.getSelection()?.getActiveRange()?.getA1Notation() };
     };
     const selected = bindSelectionChanges(univerAPI, workbook, onSelection);
+    const typing = typeWhereClicked(container, univer);
     return {
       selection,
       setLocale: (next: string) => univer.setLocale(gridLocale(next)),
@@ -131,7 +160,9 @@ export function mountSheetGrid({ container, name, document, onChange, onEditing,
       setDark: (value: boolean) => univerAPI.toggleDarkMode(value),
       activeSheet: () => workbook.getActiveSheet().getSheetName(),
       editing: () => workbook.isCellEditing(),
-      capture: () => JSON.stringify(workbook.save()),
+      stylesOmitted: omitted,
+      capture: () => JSON.stringify(shareStyles(workbook.save())),
+      csv: () => tabCsv(workbook.save().sheets[workbook.getActiveSheet().getSheetId()]!),
       edits: async (_input: Record<string, never>) => {
         if (workbook.isCellEditing() && !await workbook.endEditingAsync(true)) throw new Error('Finish the active cell edit to save.');
         const snapshot = workbook.save();
@@ -142,7 +173,7 @@ export function mountSheetGrid({ container, name, document, onChange, onEditing,
         });
       },
       dispose: (_input: Record<string, never>) => {
-        selected?.dispose(); changes?.dispose(); started?.dispose(); ended?.dispose(); univer.dispose();
+        typing.dispose(); selected?.dispose(); changes?.dispose(); started?.dispose(); ended?.dispose(); univer.dispose();
       },
     };
   } catch (error) {

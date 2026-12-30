@@ -74,13 +74,15 @@ export const workspaceEs = {
   'Automatic backups': 'Copias de seguridad automáticas',
   'Automatic backups exclude saved secrets and run after 3 minutes of inactivity while the app is open. On desktop, they wait for external power.':
     'Las copias automáticas excluyen los secretos guardados y se crean tras 3 minutos de inactividad con la aplicación abierta. En la aplicación de escritorio, esperan a que el equipo esté conectado a la corriente.',
-  'After each successful automatic backup, we keep the latest automatic copy and those closest to 1, 2, 5, 14 and 30 days old. We keep all manual and passphrase backups.':
-    'Después de cada copia automática correcta, conservamos la última copia automática y las más cercanas a 1, 2, 5, 14 y 30 días de antigüedad. Conservamos todas las copias manuales y las protegidas con contraseña.',
+  'After a successful automatic backup, we keep the most recent copies up to each limit. Manual backups and older backups without a recorded frequency are kept.':
+    'Tras una copia automática correcta, conservamos las copias más recientes hasta cada límite. También conservamos las copias manuales y las antiguas sin una frecuencia registrada.',
   'Frequency': 'Frecuencia',
   'Off': 'Desactivada',
   'Daily': 'Diaria',
   'Weekly': 'Semanal',
-  'Save frequency': 'Guardar frecuencia',
+  'Daily backups to keep': 'Copias diarias que se conservarán',
+  'Weekly backups to keep': 'Copias semanales que se conservarán',
+  'Save backup settings': 'Guardar ajustes de copias de seguridad',
   'Next backup due {date}': 'Próxima copia prevista para {date}',
   'The last automatic backup failed. It will retry when due.': 'No se pudo crear la última copia automática. Se reintentará en la fecha indicada.',
   'Loading workspace backups…': 'Cargando copias de seguridad…',

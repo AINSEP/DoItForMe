@@ -43,7 +43,7 @@ I hand-checked in browser mode on port 5219 with a throwaway data directory. The
   - Takes a name, a description and Markdown instructions.
   - The owner approves it, and it is saved as a learned skill: version 1 in the `skill_heads`/`skill_versions` store, shown on the Skills page and offered in future chats.
   - The agent guidance and search keywords point to it. It has a parity entry on `skills:request/accept`.
-- Grouping identical rows ("Search Commands ×6") isn't possible from DIFM. I wrote it up in `jini-requests-tool-errors.md`.
+- Grouping identical rows ("Search Commands ×6") isn't possible from DIFM. The request is in the private lessons tracker under DIFM.
 
 ## Before and after (real chats)
 

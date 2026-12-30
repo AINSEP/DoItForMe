@@ -17,8 +17,8 @@ unlayered, and unlayered rules beat every layer.
 
 | I want to change…                   | Edit                                                                              |
 | ----------------------------------- | --------------------------------------------------------------------------------- |
-| Palette (both schemes), accent      | `../theme/difm-theme.ts` (`difmAdminTheme`, applied by `applyAdminTheme`)           |
-| Fonts                               | `themes.css` (stacks); Jini consumes the stacks through `difm-theme.ts`. Settings saves Inter or Geist in the profile, and `data-font` selects `--font-sans`. |
+| Palette (both schemes), accent      | `../../themes/difm/theme.css`, the default theme, painted by `../theme/theming.ts`  |
+| Fonts                               | `themes.css` (stacks); the default theme points Jini's `--font-ui` and `--font-display` at `--font-sans`. Settings saves Inter or Geist in the profile, and `data-font` selects `--font-sans`. |
 | Panel, rail, overlay, control roles | `difm-theme.css` (scoped `--jini-*` overrides, Modernist-style)                    |
 | Corner radius                       | `difm-theme.css` `--jini-radius-xs/sm/md/lg` (the sidebar keeps `--r-nav`, 6px)     |
 | Spacing, type scale, sizes, motion  | `themes.css`                                                                       |
@@ -27,5 +27,5 @@ unlayered, and unlayered rules beat every layer.
 | Light-scheme component overrides    | `light-neutral.css`                                                                |
 | Chat pane / MCP-UI / install card   | `jini-components.css`                                                              |
 
-`data-theme="light|dark"` (set by Jini's theme hook) is mirrored onto `data-color-scheme`, which is
-what Jini's tokens flip on (`../theme/difm-theme.ts`). Pages and components only use `var(--…)`.
+Jini's theme painter (`../theme/theming.ts`) sets `data-theme="light|dark"` and `data-color-scheme` on
+`<html>`; theme sheets flip on the latter. Pages and components only use `var(--…)`.

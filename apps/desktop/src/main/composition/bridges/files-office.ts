@@ -31,7 +31,7 @@ function bindFilesTransport({ ipcMain, assertSender, registry }: Transport) {
 }
 
 export function wireFilesPage({ commands, views, library, trash, fileActions, report, db, ...ports }: Transport & {
-  commands: DesktopCommands; views: { editors: Pick<ReturnType<typeof bindEmbeddedEditors>, 'officeRequest' | 'officeItem'> };
+  commands: DesktopCommands; views: { editors: Pick<ReturnType<typeof bindEmbeddedEditors>, 'officeRequest' | 'officeItem' | 'findOfficeItem'> };
   library: DesktopLibrary; trash: TrashService; db: DatabaseSync;
   fileActions: ReturnType<typeof bindLibraryFileActions>; report?: FilesWiring<CommandCaller>['report'];
 }) {
@@ -41,7 +41,7 @@ export function wireFilesPage({ commands, views, library, trash, fileActions, re
     transaction: desktopFilesTransaction(db),
     raster: createImageRaster({ width: 1600, height: 1200, quality: 85 }), library: library.library, files: library.files,
     absolutePath: isAbsolute, basename,
-    download: (id, automatic) => fileActions.export({ id, automatic }), importPaths: (filePaths) => fileActions.drop({ filePaths }),
+    download: (id, automatic) => fileActions.export({ id, automatic }), importPaths: (filePaths) => fileActions.drop({ filePaths }), downloadReceipts: fileActions.downloadReceipts,
     readText: (item) => readLibraryText({ item, files: library.files, readWord: library.readWord, readExcerpt: library.readExcerpt, maxChars: 20_000 }),
     visibility: { pages: liveRecord('view', 'editable_views.id') },
     trash: desktopFolderTrash(db, trash),
@@ -56,7 +56,7 @@ export function wireFilesPage({ commands, views, library, trash, fileActions, re
       if (caller.chatScope?.openPage) caller.chatScope.openPage(page);
       else commands.navigate({ page });
     },
-    office: { request: views.editors.officeRequest, item: views.editors.officeItem },
+    office: { request: views.editors.officeRequest, item: views.editors.officeItem, find: views.editors.findOfficeItem },
   });
   bindFilesTransport(ports);
 }

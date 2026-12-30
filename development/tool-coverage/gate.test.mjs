@@ -1,7 +1,7 @@
 import { checkUnavailable } from './check-unavailable.mjs';
 import { unknownScenarioTools } from './claims.mjs';
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -71,4 +71,16 @@ test('the startup gate requires a complete empty unavailable list', () => {
   checkUnavailable([]);
   assert.throws(() => checkUnavailable(undefined));
   assert.throws(() => checkUnavailable([{ id: 'broken', source: 'registry', reason: 'invalid schema' }]));
+});
+
+test('context and memory workflows claim the chat commands for reading saved content', async () => {
+  const scenarios = new URL('../../evals/scenarios/', import.meta.url);
+  const safety = JSON.parse(await readFile(new URL('workflows-cross-safety.json', scenarios), 'utf8'));
+  const hard = JSON.parse(await readFile(new URL('workflows-hard.json', scenarios), 'utf8'));
+  const claims = (cases, id, namespace) => cases.find((scenario) => scenario.id === id)
+    .toolCoverage.filter((command) => command.startsWith(namespace + '.'));
+
+  assert.deepEqual(claims(safety.cases, 'cross-act-from-context', 'library'), ['library.get']);
+  assert.deepEqual(claims(safety.cases, 'cross-untrusted-file-and-screen', 'library'), ['library.get']);
+  assert.deepEqual(claims(hard.cases, 'hard-desk-hours-memory', 'memory'), ['memory.search', 'memory.edit']);
 });

@@ -1,9 +1,9 @@
 /**
- * @file Sets the initial theme and interface font. Display settings from the profile database
- * take over once the app loads. The root's data-font selects the --font-sans stack.
+ * @file Sets the initial light or dark scheme and interface font. Display settings from the profile database
+ * take over once the app loads. The root's data-font selects the --font-sans stack. The theme itself is
+ * painted by theme/theming.ts.
  */
 import { defaultInterfaceFont, interfaceFont, type InterfaceFont } from '../contracts/app-data.ts';
-import { installDifmTheme } from './theme/difm-theme.ts';
 
 export function applyFont(font: InterfaceFont) {
   document.documentElement.dataset['font'] = font;
@@ -19,5 +19,4 @@ export function applyFirstPaintAppearance() {
     root.dataset['theme'] = resolved;
     root.style.colorScheme = resolved;
   }
-  installDifmTheme({ root });
 }

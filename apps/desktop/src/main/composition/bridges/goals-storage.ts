@@ -1,1 +1,1 @@
-export { migrateGoals } from '@difm/tasks/adapters';
+export { migrateGoals, migrateTaskEventLinks } from '@difm/tasks/adapters';

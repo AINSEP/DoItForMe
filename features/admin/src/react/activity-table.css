@@ -13,3 +13,20 @@
 .difm-activity-table td code {
   display: inline;
 }
+
+/* Ten columns cannot fit a narrow page column, and a sideways scroll gave no sign that there was more.
+   Each entry becomes a block instead: time and tool on top, then the other values with their names. */
+.difm-activity-table { container-type: inline-size; }
+@container (width < 56rem) {
+  .difm-activity-table table { display: block; min-width: 0; }
+  .difm-activity-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .difm-activity-table tbody { display: block; }
+  .difm-activity-table tbody tr {
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-0-5) var(--space-3);
+    padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border);
+  }
+  .difm-activity-table tbody tr:last-child { border-bottom: 0; }
+  .difm-task-table.difm-activity-table tbody td { display: block; max-width: 100%; padding: 0; border: 0; }
+  .difm-activity-table tbody td[data-label]::before { content: attr(data-label) ': '; color: var(--muted); }
+  .difm-activity-table tbody td:nth-child(2) { flex: 1 1 10rem; font-weight: var(--weight-medium); }
+}

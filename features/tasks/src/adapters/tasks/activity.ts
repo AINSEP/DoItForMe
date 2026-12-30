@@ -1,7 +1,8 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { z } from 'zod';
 import { type draftInput, type Task, type TaskArtifact, type TaskEvent, type TaskStep, type TaskType, type stepInput } from '@difm/contracts';
-import type { Actor } from './records.ts';
+
+export type Actor = 'user' | 'agent';
 
 type Id = { id: string };
 type Ports = { db: DatabaseSync; newId: () => string; now: () => string };

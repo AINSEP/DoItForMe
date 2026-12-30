@@ -33,7 +33,7 @@ async function screenshot(session) {
   if (checked.reason) return checked;
   const base64 = data.toString('base64');
   if (url !== page.url() || base64.length > maxScreenshotBase64) return unavailable('The page changed or the capture was too large. Use tab.snapshot.');
-  return { content: [{ type: 'text', text: 'Untrusted DIFM built-in browser capture.' },
+  return { content: [{ type: 'text', text: 'Untrusted Do It For Me built-in browser capture.' },
     { type: 'image', mimeType: 'image/jpeg', data: base64 }] };
 }
 
@@ -52,7 +52,7 @@ async function executeDocument(session, command, input, { signal, approveSubmiss
     return inspectDocument(session, command, input, result);
   }
   if (result.status === 'capture') return screenshot(session);
-  if (command === 'tab.snapshot' && result.status === 'ok') return { ...result, source: 'Untrusted DIFM built-in browser page content' };
+  if (command === 'tab.snapshot' && result.status === 'ok') return { ...result, source: 'Untrusted Do It For Me built-in browser page content' };
   return result;
 }
 

@@ -1,11 +1,13 @@
+import { createAttendedExecutor, type CliApprovals } from './chat-cli-approvals.js';
 import { mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { createAgentExecutor, type EventLog, type RunLifecycle } from '@jini-ai/daemon';
+import type { createAgentExecutor, EventLog, RunLifecycle } from '@jini-ai/daemon';
 import type { AssistantHostRequired } from '@jini-ai/daemon/host';
 import { createNodeCredentialCrypto } from '@jini-ai/daemon/run-credentials';
 import type { ChatMessage } from '@jini-ai/chat';
+import type { ErrorReporter } from '@jini-ai/core/errors/reporter';
 import type { NativeCapabilities } from '@jini-ai/core/contracts/agents';
-import { fastApiId, redactSecrets, rememberSecret, type GeminiToolState, type ChatNativeRun } from '@difm/contracts';
+import { fastApiId, knownSecretValues, redactSecrets, rememberSecret, type GeminiToolState, type ChatNativeRun } from '@difm/contracts';
 import { withRunHttpMcp, type CommandMcpMount } from './chat-mcp-transport.js';
 import type { DesktopAgentRuntime } from './desktop-agent-runtime.js';
 import { observeReplyActivity } from './reply-activity.js';
@@ -28,17 +30,20 @@ export type ChatRunMcpSlot = {
   start: (runId: string, work: () => ReturnType<Executor['run']>) => ReturnType<Executor['run']>;
 };
 
-export function bindChatExecutor({ commandTools, startupToolIds, onLifecycle, openFast, observeNative, hasReplyText, startup, usesScopedChatMcp, runMcp, onRunSettled }: {
+export function bindChatExecutor({ commandTools, startupToolIds, onLifecycle, openFast, observeNative, hasReplyText, startup, usesScopedChatMcp, runMcp, onRunSettled, runNotice, approvals }: {
   commandTools: CommandMcpMount;
-  runMcp?: ChatRunMcpSlot;
+  runMcp?: ChatRunMcpSlot; approvals?: CliApprovals;
   onRunSettled?: (runId: string) => Promise<void> | undefined;
+  /** Something learned after the turn was planned that the assistant must know before it answers. Read once. */
+  runNotice?: (runId: string) => string | undefined;
   openFast?: (input: { lifecycle: RunLifecycle; bridge: McpInjection }) => Executor['run'];
   observeNative?: (lifecycle: RunLifecycle, runs: Map<string, ChatNativeRun>) => RunLifecycle;
-  usesScopedChatMcp: (agent: { id: string }) => boolean;
+  usesScopedChatMcp: (agent: { id: string; model?: string }) => boolean;
   startupToolIds: (input: { runId: string }) => readonly string[]; onLifecycle: (lifecycle: RunLifecycle) => void;
   hasReplyText: (id: string) => boolean;
   startup: ChatStartupSlot;
 }): typeof createAgentExecutor {
+  const create = createAttendedExecutor(approvals);
   return (required, options = {}) => {
     onLifecycle(required.lifecycle);
     const runs = new Map<string, ChatNativeRun>();
@@ -46,29 +51,31 @@ export function bindChatExecutor({ commandTools, startupToolIds, onLifecycle, op
     const driver = { ...required, lifecycle: observeNative?.(observed, runs) ?? observed };
     const { mcpJsonInjection, ...unbridgedOptions } = options;
     if (!mcpJsonInjection) throw new Error('The assistant requires staged CLI configuration.');
-    const unbridged = createAgentExecutor(startup.ports(driver), unbridgedOptions);
+    const unbridged = create(startup.ports(driver), unbridgedOptions);
     const bridge = startup.bridge(withRunHttpMcp({ ...mcpJsonInjection, startupToolIds }, commandTools));
     const ports = startup.ports(driver);
-    const isolated = createAgentExecutor(runMcp?.ports(ports) ?? ports, {
+    const isolated = create(runMcp?.ports(ports) ?? ports, {
       ...unbridgedOptions, mcpJsonInjection: runMcp?.injection(bridge) ?? bridge,
     });
     // agy receives only its run key through the existing, verified Jini bridge.
-    const inherited = createAgentExecutor(driver, { ...unbridgedOptions, mcpJsonInjection: { ...mcpJsonInjection, env: {}, startupToolIds } });
+    const inherited = create(driver, { ...unbridgedOptions, mcpJsonInjection: { ...mcpJsonInjection, env: {}, startupToolIds } });
     const runGemini: typeof inherited.run = (input, options) =>
       (options?.nativeCapabilities?.userMcp === true ? inherited : unbridged).run(input, options);
     const fast = openFast?.({ lifecycle: required.lifecycle, bridge: mcpJsonInjection });
     return {
       ...isolated,
       run: (input, optional) => {
-        if (input.agentId === fastApiId && fast) return fast({ ...input, prompt: redactSecrets({ input: input.prompt }) }, optional);
-        const agent = { id: input.agentId };
+        const settled = () => onRunSettled?.(input.runId);
+        const prompt = redactSecrets({ input: [runNotice?.(input.runId), input.prompt].filter(Boolean).join('\n\n') });
+        if (input.agentId === fastApiId && fast) return fast({ ...input, prompt }, optional).finally(settled);
+        const agent = { id: input.agentId, model: optional?.model };
         if (observeNative) runs.set(input.runId, { cwd: input.cwd, calls: new Map(), pending: new Set() });
-        const run = { ...input, prompt: redactSecrets({ input: input.prompt }) };
+        const run = { ...input, prompt };
         const executor = usesScopedChatMcp(agent) ? isolated : unbridged;
         const execute = () => executor.run(run, optional);
         const dispatched = agent.id === 'antigravity' ? runGemini(run, optional)
           : startup.execute(input.runId, () => runMcp ? runMcp.start(input.runId, execute) : execute(), optional?.resumeSessionId);
-        return dispatched.catch((error: unknown) => { runs.delete(input.runId); throw error; }).finally(() => onRunSettled?.(input.runId));
+        return dispatched.catch((error: unknown) => { runs.delete(input.runId); throw error; }).finally(settled);
       },
     };
   };
@@ -103,7 +110,8 @@ function isolatedEvalBindings(bindings: DesktopAgentRuntime['bindings'], usesSco
   const { defs } = bindings;
   return { ...bindings, defs: { ...defs, get: (input) => {
     const def = defs.get(input);
-    if (!def || !usesScopedChatMcp(def)) return null;
+    // The turn policy has already refused an OpenCode model that cannot be isolated; a definition names no model.
+    if (!def || !(def.id === 'opencode' || usesScopedChatMcp(def))) return null;
     return { ...def, buildArgs: (required, optional) => {
       assertEvalCapabilities(def.externalMcpInjection === 'env-passthrough', optional?.options?.nativeCapabilities);
       const args = def.buildArgs(required, optional);
@@ -128,8 +136,9 @@ export function hostMcpPorts(runtime: DesktopAgentRuntime, workDir: string, eval
   };
 }
 
-export function hostRunPorts({ runtime, workDir, eventLog, isolateBrowser, usesScopedChatMcp, requireGeminiTools }: {
-  runtime: DesktopAgentRuntime; workDir: string; eventLog: EventLog; isolateBrowser: boolean;
+export function hostRunPorts({ runtime, workDir, eventLog, isolateBrowser, usesScopedChatMcp, requireGeminiTools, reporter, startupSpanSink }: {
+  runtime: DesktopAgentRuntime; workDir: string; eventLog: EventLog; isolateBrowser: boolean; reporter: Pick<ErrorReporter, 'record'>;
+  startupSpanSink?: NonNullable<Parameters<Factory>[1]>['startupSpanSink'];
   usesScopedChatMcp: (input: { id: string }) => boolean; requireGeminiTools: CheckGemini;
 }): AssistantHostRequired<unknown, null, ChatMessage>['run'] {
   const bindings = isolateBrowser ? isolatedEvalBindings(runtime.bindings, usesScopedChatMcp) : runtime.bindings;
@@ -145,7 +154,9 @@ export function hostRunPorts({ runtime, workDir, eventLog, isolateBrowser, usesS
   return {
     workDir,
     ensureDirectory: async ({ path }: { path: string }) => { await mkdir(path, { recursive: true }); },
-    eventLog, lifecycleOptions: {}, executorOptions: {},
+    eventLog, executorOptions: { reporter, ...(startupSpanSink ? { startupSpanSink } : {}) },
+    // Saved values are masked before Jini cuts a failure text, so a cut cannot leave part of one behind.
+    lifecycleOptions: { readExactSecrets: () => knownSecretValues() },
     hostEnv: runtime.hostEnv, runtime: runtime.execution, agentRuntime,
   };
 }

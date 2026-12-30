@@ -31,6 +31,7 @@ export type LearningEvent = {
   undoOf: string | null;
   /** Computed from the current memory when reading the learning feed or an entry. */
   canUndo?: boolean;
+  undoReason?: string;
 };
 
 export type LearningFeedPage = { events: LearningEvent[]; nextOffset: number | null; pendingCount: number };
@@ -40,6 +41,9 @@ export const learningFeedInput = z.strictObject({
   kind: z.enum(learningKinds).optional(),
   query: z.string().max(240).optional(),
   messageId: z.string().min(1).max(120).optional(),
+  runId: z.string().min(1).max(120).optional(),
+  /** The memory or skill the entries are about. */
+  targetKey: z.string().min(1).max(120).optional(),
   offset: z.number().int().min(0).optional(),
 });
 export const learningEventId = z.strictObject({ id: z.string().min(1).max(120) });
@@ -58,3 +62,5 @@ export type LearningSettings = z.output<typeof learningSettingsValue>;
 export const defaultLearningSettings: LearningSettings = { autoApply: true, paused: false, dailyCap: 20, reviewModel: null, reviewReasoning: null };
 
 export type LearningSettingsState = LearningSettings & { reviewsToday: number; effectiveModel: string | null };
+
+export const learningItemHref = (id: string) => `#/learning?item=${encodeURIComponent(id)}`;

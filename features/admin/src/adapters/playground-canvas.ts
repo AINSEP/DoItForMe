@@ -1,4 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
+import { withCommandUndo } from '@difm/commands';
 import { chartSpec, type CanvasAdd, type CanvasCard, type CanvasMove, type ChartOpen, type ChartSave, type ChartSpec } from '@difm/contracts';
 import type { createSavedCharts } from './saved-charts.ts';
 
@@ -13,6 +14,7 @@ function card({ id, spec, saved_id, x, y, w, h }: Row): CanvasCard {
 }
 
 type Box = Pick<CanvasCard, 'x' | 'y' | 'w' | 'h'>;
+const sameBox = (a: Box, b: Box) => a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
 const overlaps = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
 /** First free slot: beside the last card when it fits, otherwise on a new row below everything. */
@@ -27,6 +29,7 @@ export function nextSlot(cards: readonly Box[], { w, h }: Pick<Box, 'w' | 'h'>) 
 function prepare(db: DatabaseSync) {
   const read = db.prepare('SELECT * FROM playground_canvas WHERE id = ?');
   return {
+    row: (id: string) => read.get(id) as Row | undefined,
     all: () => (db.prepare('SELECT * FROM playground_canvas WHERE removed_at IS NULL ORDER BY rowid').all() as Row[]).map(card),
     get: (id: string, removed = false) => {
       const row = read.get(id) as Row | undefined;
@@ -40,8 +43,60 @@ function prepare(db: DatabaseSync) {
   };
 }
 
+type History = ReturnType<typeof createSavedCharts>['history'];
+type Step = ReturnType<History['record']>;
+const undoable = <T extends object>(history: History, output: T, step: Step) => withCommandUndo(output, () => history.take(step, 'undo'));
+
+/** The writes behind undo and redo. Each returns false when the card is no longer how the step left it. */
+function replays(rows: ReturnType<typeof prepare>, changed: () => void) {
+  return {
+    /** Puts a card on the board or takes it off, if it is still the other way round. */
+    show: (id: string, shown: boolean) => () => {
+      const row = rows.row(id);
+      if (!row || (row.removed_at === null) === shown) return false;
+      rows.removed.run(shown ? null : Date.now(), id);
+      changed();
+      return true;
+    },
+    shift: (id: string, from: Box, to: Box) => () => {
+      const row = rows.row(id);
+      if (!row || row.removed_at !== null || !sameBox(row, from)) return false;
+      rows.move.run(to.x, to.y, to.w, to.h, id);
+      changed();
+      return true;
+    },
+  };
+}
+
+/** Taking a card off the board and putting it back. */
+function presence(rows: ReturnType<typeof prepare>, history: History, show: ReturnType<typeof replays>['show']) {
+  const removals = new Map<string, Step>();
+  return {
+    remove: ({ id }: { id: string }) => {
+      rows.get(id);
+      show(id, false)();
+      const step = history.record('remove', show(id, true), show(id, false));
+      removals.set(id, step);
+      return undoable(history, { id }, step);
+    },
+    restore: ({ id }: { id: string }) => {
+      rows.get(id, true);
+      const removal = removals.get(id);
+      // Restoring the card that was just removed is an undo, so Redo removes it again.
+      if (removal && removal === history.latest()) {
+        history.take(removal, 'undo');
+        return withCommandUndo({ id }, () => history.take(removal, 'redo'));
+      }
+      show(id, true)();
+      return undoable(history, { id }, history.record('restore', show(id, false), show(id, true)));
+    },
+  };
+}
+
 export function createPlaygroundCanvas({ db, changed, newId, charts }: Ports) {
   const rows = prepare(db);
+  const { history } = charts;
+  const { show, shift } = replays(rows, changed);
   const place = (spec: ChartSpec, at: Omit<CanvasAdd, 'spec'>, savedId: string | null) => {
     const w = at.w ?? cardSize.w;
     const h = at.h ?? cardSize.h;
@@ -49,25 +104,27 @@ export function createPlaygroundCanvas({ db, changed, newId, charts }: Ports) {
     const id = newId();
     rows.insert.run(id, JSON.stringify(spec), savedId, slot.x, slot.y, w, h);
     changed();
-    return { id, ...slot, w, h };
-  };
-  const toggle = (id: string, remove: boolean) => {
-    rows.get(id, !remove);
-    rows.removed.run(remove ? Date.now() : null, id);
-    changed();
-    return { id };
+    return { card: { id, ...slot, w, h }, step: history.record('add', show(id, false), show(id, true)) };
   };
   return {
     list: () => ({ columns: boardColumns, cards: rows.all() }),
-    add: ({ spec, ...at }: CanvasAdd) => place(spec, at, null),
-    move: ({ id, x, y, w, h }: CanvasMove) => {
-      const row = rows.get(id);
-      rows.move.run(x, y, w ?? row.w, h ?? row.h, id);
-      changed();
-      return { id, x, y, w: w ?? row.w, h: h ?? row.h };
+    add: ({ spec, ...at }: CanvasAdd) => {
+      const { card, step } = place(spec, at, null);
+      return undoable(history, card, step);
     },
-    remove: ({ id }: { id: string }) => toggle(id, true),
-    restore: ({ id }: { id: string }) => toggle(id, false),
+    move: ({ id, x, y, w, h }: CanvasMove) => {
+      const { x: oldX, y: oldY, w: oldW, h: oldH } = rows.get(id);
+      const from = { x: oldX, y: oldY, w: oldW, h: oldH };
+      const to = { x, y, w: w ?? oldW, h: h ?? oldH };
+      // A drop back onto the same cells is not a change, so it is not an undo step.
+      if (sameBox(from, to)) return withCommandUndo({ id, ...to }, () => {});
+      rows.move.run(to.x, to.y, to.w, to.h, id);
+      changed();
+      return undoable(history, { id, ...to }, history.record('move', shift(id, to, from), shift(id, from, to)));
+    },
+    ...presence(rows, history, show),
+    undo: () => history.undo(),
+    redo: () => history.redo(),
     save: ({ cardId, ...notes }: ChartSave) => {
       const row = rows.get(cardId);
       const saved = charts.saveNamed({ spec: chartSpec.parse(JSON.parse(row.spec)), ...notes, ...(row.saved_id ? { savedId: row.saved_id } : {}) });
@@ -77,7 +134,8 @@ export function createPlaygroundCanvas({ db, changed, newId, charts }: Ports) {
     },
     open: ({ id, x, y }: ChartOpen) => {
       const saved = charts.get(id);
-      return { ...place(saved.spec, { x, y }, saved.id), savedId: saved.id };
+      const { card, step } = place(saved.spec, { x, y }, saved.id);
+      return undoable(history, { ...card, savedId: saved.id }, step);
     },
   };
 }

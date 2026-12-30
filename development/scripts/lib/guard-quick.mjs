@@ -13,7 +13,8 @@ export async function quickFindings(root, base, names) {
   const changed = new Set(names);
   const files = inventory.filter((file) => changed.has(file));
   console.log('Checking repository guards on %d changed source files.', files.length);
-  if (!files.length) return [];
+  const why = scanWhy(root, base, files);
+  if (!files.length) return why;
 
   const boundaries = await scanBoundaries(root, files, inventory);
   const lint = await scanLint(root, files.filter((file) => file.endsWith('.tsx')), { dialogOnly: true });
@@ -25,6 +26,6 @@ export async function quickFindings(root, base, names) {
     ...lint.findings].filter(wanted);
   const result = compareDebt({ actual, renames, trusted: trustedSnapshot(root, base).findings.filter(wanted),
     proposed: workingSnapshot(root).findings.filter(wanted) });
-  return [...scanWhy(root, base, files), ...lint.hard, ...result.regressions, ...result.raised,
+  return [...why, ...lint.hard, ...result.regressions, ...result.raised,
     ...result.missing.filter((row) => !result.regressions.includes(row)), ...result.stale];
 }

@@ -19,7 +19,7 @@ test('reopened research retains repeated links, evidence warning and last-page S
   }
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   t.after(() => Reflect.deleteProperty(globalThis, 'IS_REACT_ACT_ENVIRONMENT'));
-  const { WordProcessor } = await import('@difm/editor');
+  const { WordProcessor } = await import('@jini-ai/office/docs/tiptap');
   async function reopen(html) {
     const root = createRoot(document.querySelector('main'));
     const handle = createRef();

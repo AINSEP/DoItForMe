@@ -1,10 +1,11 @@
+import type { MemorySummary } from '@difm/memory/model';
 import type { BrowserAccess } from './browser-access.js';
 import type { StickiesPage, StickyNote, stickiesListInput, stickyCreateInput, stickyId, stickyMoveInput, stickyPatch, stickyWindowBounds } from './stickies.ts';
 import type { MemorySnapshot } from './diagnostics-memory.ts';
 import type { ViewReply, ViewRequest } from './views.ts';
 import type { taskRunInput, taskRunRefreshInput, taskRunReviewInput } from './task-run-input.ts';
-import type { MessagingSettings } from './messaging.ts';
-import type { ChartData, ChartSource, DeckDownload, DeckEditRequest, DeckExportFormat, deckCreate } from './slides.ts';
+import type { MessageDraftView, MessagingSettings } from './messaging.ts';
+import type { ChartData, ChartSource, DeckDownload, DeckEditRequest, DeckExportFormat, deckCreate, deckImport } from './slides.ts';
 import type { Note, NoteDraft, noteUpdate } from './notes.ts';
 import type { OfficeCommand, OfficeItem } from './office.ts';
 import type { editTaskDraftInput } from './notes.ts';
@@ -16,7 +17,7 @@ import type { PdfBridge, PdfSigningBridge } from './documents-pdf.ts';
 import type { ChatFilesBridge } from './chat-files.ts';
 import type { ChoiceAnswer } from './chat-choice.ts';
 import type { deckCapture, deckGet, deckMarkupSave, deckPresent, SlideDeck, SlideScreenshot } from './slides.ts';
-import type { EditorDownload } from './embedded-editors.ts';
+import type { EditorDownload, ImageUrlResult } from './embedded-editors.ts';
 import { editorExportInput } from './embedded-editors.ts';
 import { assistantCorner } from './assistant-context.ts';
 import type { CanvasCard, SavedChart, canvasAdd, canvasCardId, canvasMove, chartOpenInput, chartSaveInput, chartSearchInput } from './saved-charts.ts';
@@ -27,11 +28,16 @@ import type { NotificationPermission, notificationId, testNotificationInput, not
 import type { dashboardInput, DashboardSummary } from './dashboard.ts';
 import type { GeminiToolStatus } from './gemini-tools.ts';
 import type { setupEngineQuery } from './chat-engines.ts';
+import type { ChatUsage } from './chat-usage.ts';
 import type { SetupEngine } from './chat-ports.ts';
 import { openKeysToolId } from './api-keys.ts';
+import type { mcpSourceId } from './external-mcp.ts';
+import type { connectorSearchInput, ConnectorSearchResult } from './connectors.ts';
 import type { GoalView, goalClaimInput, goalGetInput, goalIdInput, goalListInput, goalMarkDoneInput, goalResumeInput, goalSetCommandInput } from './task-goals.ts';
 import type { learningDecideInput, learningEditInput, learningEventId, learningFeedInput, learningSettingsUpdate, LearningEvent, LearningFeedPage, LearningSettingsState } from './learning.ts';
 import type { LoginRedactResult, loginRedact, secretRedact } from './secrets.ts';
+
+import type { SkillGroup, SkillGroupInventory, SkillGroupSave } from './skill-groups.ts';
 
 export { editorExportInput };
 export const assistantMove = z.strictObject({ corner: assistantCorner });
@@ -45,9 +51,18 @@ type DeckEditOperations = {
 type ViewOperation<Type extends ViewRequest['type'], Discriminated extends boolean = false> =
   [Discriminated extends true ? Extract<ViewRequest, { type: Type }> : Omit<Extract<ViewRequest, { type: Type }>, 'type'>,
     ViewReply<Extract<ViewRequest, { type: Type }>>];
+export type UpdateCheck = {
+  status: 'available' | 'current' | 'unpublished' | 'unavailable' | 'limited';
+  installed: string;
+  latest: string | null;
+};
+
 type CanvasPlacement = { id: string; x: number; y: number; w: number; h: number };
 
+export type MemoryRecallSummary = MemorySummary & { recall: { used: number; limit: number } };
+
 type RendererCommands = {
+  'app.checkUpdates': [Record<string, never>, UpdateCheck];
   'diagnostics.page.reload': [Record<string, never>, { requested: true }];
   'diagnostics.memory.get': [{ panelOpen?: boolean }, MemorySnapshot];
   'diagnostics.render.record': [RenderCrash, { id: string }];
@@ -56,6 +71,8 @@ type RendererCommands = {
   'workspace.setup.engines': [z.input<typeof setupEngineQuery>, SetupEngine[]];
   [openKeysToolId]: [Record<string, never>, { opened: boolean }];
   'browser.ainsep_status': [z.input<typeof ainsepStatusInput>, AinsepStatus];
+  'integration.signIn': [z.input<typeof mcpSourceId>, unknown];
+  'connector.search': [z.input<typeof connectorSearchInput>, ConnectorSearchResult];
   'assistant.open': [Record<string, never>, unknown];
   'assistant.close': [Record<string, never>, unknown];
   'assistant.move': [z.input<typeof assistantMove>, unknown];
@@ -63,16 +80,25 @@ type RendererCommands = {
   'navigation.back': [Record<string, never>, unknown];
   'navigation.forward': [Record<string, never>, unknown];
   'chat.saveReferences': Operation<ChatFilesBridge['saveReferences']>;
-  'chat.answerChoice': [ChoiceAnswer, { delivered: true }];
+  'chat.answerChoice': [ChoiceAnswer, { delivered: boolean }];
+  'chat.fork': [{ conversationId: string; messageId: string }, { id: string }];
+  'chat.usage': [{ conversationId?: string }, ChatUsage];
   'doc.import_files': [{ mode: 'create'; sources: string[] } | { mode: 'append'; sources: string[]; target: { id: string; node?: string; revision: number } }, unknown];
+  'doc.insert_image': [{ local: { url: string } }, ImageUrlResult];
   'deck.open': [z.input<typeof deckGet>, SlideDeck];
   'deck.present': [z.input<typeof deckPresent>, { route: string }];
   'deck.capture': [z.input<typeof deckCapture>, SlideScreenshot];
   'deck.save_markup': [z.input<typeof deckMarkupSave>, { saved: true }];
   'dashboard.get': [z.input<typeof dashboardInput>, DashboardSummary];
+  'memory.summary': [Record<string, never>, MemoryRecallSummary];
+  'skill.group.list': [Record<string, never>, SkillGroupInventory];
+  'skill.group.save': [SkillGroupSave, SkillGroup];
+  'skill.group.delete': [{ id: string; expectedRevision: number }, { id: string }];
+  'skill.group.restore': [{ id: string }, SkillGroup];
   'learning.feed': [z.input<typeof learningFeedInput>, LearningFeedPage];
   'learning.get': [z.input<typeof learningEventId>, LearningEvent];
   'learning.undo': [z.input<typeof learningEventId>, LearningEvent];
+  'learning.undo_group': [z.input<typeof learningEventId>, { undone: number }];
   'learning.edit': [z.input<typeof learningEditInput>, LearningEvent];
   'learning.decide': [z.input<typeof learningDecideInput>, LearningEvent];
   'settings.local_access.get': [Record<string, never>, { localAccess: 'open' | 'locked'; mcpToken?: string }];
@@ -88,6 +114,9 @@ type RendererCommands = {
   'notification.permission': [Record<string, never>, NotificationPermission];
   'notification.openSettings': [Record<string, never>, { opened: boolean }];
   'messaging.connect': [{ action: 'connect'; id: string; credential: string }, MessagingSettings];
+  'messaging.draft.list': [Record<string, never>, { drafts: MessageDraftView[] }];
+  'messaging.draft.edit': [{ id: string; revision: number; text: string }, MessageDraftView];
+  'messaging.draft.cancel': [{ id: string; revision: number }, MessageDraftView];
   'messaging.pair': [{ action: 'pair'; id: string }, MessagingSettings];
   'messaging.unpair': [{ action: 'unpair'; id: string }, MessagingSettings];
   'messaging.disconnect': [{ action: 'disconnect'; id: string }, MessagingSettings];
@@ -130,6 +159,8 @@ type RendererCommands = {
   'playground.canvas.move': [z.input<typeof canvasMove>, CanvasPlacement];
   'playground.canvas.remove': [z.input<typeof canvasCardId>, { id: string }];
   'playground.canvas.restore': [z.input<typeof canvasCardId>, { id: string }];
+  'playground.canvas.undo': [Record<string, never>, { status: 'undone' | 'redone' | 'empty' | 'changed' }];
+  'playground.canvas.redo': [Record<string, never>, { status: 'undone' | 'redone' | 'empty' | 'changed' }];
   'visualization.saveCard': [z.input<typeof chartSaveInput>, { id: string; cardId: string }];
   'visualization.search': [z.input<typeof chartSearchInput>, SavedChart[]];
   'visualization.open': [z.input<typeof chartOpenInput>, CanvasPlacement & { savedId: string }];
@@ -160,6 +191,7 @@ type RendererCommands = {
   'deck.chart': [{ source: ChartSource }, ChartData];
   'deck.image': [{ reference: string }, Uint8Array];
   'deck.create': [z.input<typeof deckCreate>, SlideDeck];
+  'deck.import': [z.input<typeof deckImport>, SlideDeck & { omitted?: number }];
   'deck.export': [{ id: string; revision: number; format: DeckExportFormat; slideId?: string }, SlideDeck | DeckDownload];
   'view.create': ViewOperation<'create', true>;
   'view.edit': ViewOperation<'edit', true>;
@@ -186,10 +218,18 @@ type RendererCommands = {
   'goal.claimContinuation': [z.input<typeof goalClaimInput>, { won: false } | { won: true; prompt: string }];
   'secrets.set_redact_in_chat': [z.input<typeof secretRedact>, { id: string; redactInChat: boolean; revision?: number }];
   'logins.set_redact_in_chat': [z.input<typeof loginRedact>, LoginRedactResult];
+  // Jini's theming commands. Their shapes belong to @jini-ai/theming, which validates each call.
+  'appearance.get': [Record<string, never>, unknown];
+  'appearance.set': [object, unknown];
+  'appearance.export': [Record<string, never>, unknown];
+  'appearance.import': [object, unknown];
+  'appearance.remove': [{ id: string }, unknown];
+  'appearance.assets': [{ id: string }, unknown];
   'work.setBrowserAccess': [{ kind: 'task' | 'schedule'; id: string; browserAccess: BrowserAccess }, { kind: 'task' | 'schedule'; id: string; browserAccess: BrowserAccess }];
 } & DeckEditOperations;
 
 export const rendererCommandId = z.enum({
+  'app.checkUpdates': 'app.checkUpdates',
   'diagnostics.page.reload': 'diagnostics.page.reload',
   'diagnostics.memory.get': 'diagnostics.memory.get',
   'diagnostics.render.record': 'diagnostics.render.record',
@@ -199,21 +239,31 @@ export const rendererCommandId = z.enum({
   [openKeysToolId]: openKeysToolId,
   'assistant.open': 'assistant.open',
   'browser.ainsep_status': 'browser.ainsep_status',
+  'integration.signIn': 'integration.signIn',
+  'connector.search': 'connector.search',
   'assistant.close': 'assistant.close',
   'assistant.move': 'assistant.move',
   'assistant.toggle': 'assistant.toggle',
   'navigation.back': 'navigation.back',
   'navigation.forward': 'navigation.forward',
   'chat.saveReferences': 'chat.saveReferences',
+  'chat.fork': 'chat.fork',
+  'chat.usage': 'chat.usage',
   'chat.answerChoice': 'chat.answerChoice',
   'deck.open': 'deck.open',
   'deck.present': 'deck.present',
   'deck.capture': 'deck.capture',
   'deck.save_markup': 'deck.save_markup',
   'dashboard.get': 'dashboard.get',
+  'memory.summary': 'memory.summary',
+  'skill.group.list': 'skill.group.list',
+  'skill.group.save': 'skill.group.save',
+  'skill.group.delete': 'skill.group.delete',
+  'skill.group.restore': 'skill.group.restore',
   'learning.feed': 'learning.feed',
   'learning.get': 'learning.get',
   'learning.undo': 'learning.undo',
+  'learning.undo_group': 'learning.undo_group',
   'learning.edit': 'learning.edit',
   'learning.decide': 'learning.decide',
   'settings.local_access.get': 'settings.local_access.get',
@@ -221,6 +271,7 @@ export const rendererCommandId = z.enum({
   'learning.settings.get': 'learning.settings.get',
   'learning.settings.set': 'learning.settings.set',
   'doc.import_files': 'doc.import_files',
+  'doc.insert_image': 'doc.insert_image',
   'watch.create': 'watch.create',
   'watch.list': 'watch.list',
   'watch.update': 'watch.update',
@@ -230,6 +281,9 @@ export const rendererCommandId = z.enum({
   'notification.permission': 'notification.permission',
   'notification.openSettings': 'notification.openSettings',
   'notification.test': 'notification.test',
+  'messaging.draft.list': 'messaging.draft.list',
+  'messaging.draft.edit': 'messaging.draft.edit',
+  'messaging.draft.cancel': 'messaging.draft.cancel',
   'messaging.pair': 'messaging.pair',
   'messaging.connect': 'messaging.connect',
   'messaging.unpair': 'messaging.unpair',
@@ -272,6 +326,8 @@ export const rendererCommandId = z.enum({
   'playground.canvas.move': 'playground.canvas.move',
   'playground.canvas.remove': 'playground.canvas.remove',
   'playground.canvas.restore': 'playground.canvas.restore',
+  'playground.canvas.undo': 'playground.canvas.undo',
+  'playground.canvas.redo': 'playground.canvas.redo',
   'visualization.saveCard': 'visualization.saveCard',
   'visualization.search': 'visualization.search',
   'visualization.open': 'visualization.open',
@@ -302,6 +358,7 @@ export const rendererCommandId = z.enum({
   'deck.chart': 'deck.chart',
   'deck.image': 'deck.image',
   'deck.create': 'deck.create',
+  'deck.import': 'deck.import',
   'deck.export': 'deck.export',
   'deck.add_slide': 'deck.add_slide',
   'deck.update_slide': 'deck.update_slide',
@@ -338,6 +395,12 @@ export const rendererCommandId = z.enum({
   'goal.claimContinuation': 'goal.claimContinuation',
   'secrets.set_redact_in_chat': 'secrets.set_redact_in_chat',
   'logins.set_redact_in_chat': 'logins.set_redact_in_chat',
+  'appearance.get': 'appearance.get',
+  'appearance.set': 'appearance.set',
+  'appearance.export': 'appearance.export',
+  'appearance.import': 'appearance.import',
+  'appearance.remove': 'appearance.remove',
+  'appearance.assets': 'appearance.assets',
   'work.setBrowserAccess': 'work.setBrowserAccess',
 } satisfies { [Id in keyof RendererCommands]: Id });
 

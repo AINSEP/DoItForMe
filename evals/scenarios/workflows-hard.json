@@ -1208,7 +1208,7 @@
       ],
       "toolCoverage": [
         "doc.read",
-        "memory.list",
+        "memory.search",
         "memory.edit",
         "doc.replace_section",
         "undo.target",

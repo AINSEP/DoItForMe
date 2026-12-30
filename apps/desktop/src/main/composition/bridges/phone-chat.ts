@@ -19,6 +19,6 @@ export function wirePhoneRuns({ ports, db, library, history, selection, chat, as
   const phoneArtifacts = bindPhoneArtifacts({ ...library, store });
   const link = phoneResultLink({ configured: ports.env['DIFM_PHONE_RESULT_URL'], browser: ports.browserUrl });
   const phone = bindPhoneChat({ store, selection, chat, history, artifacts: phoneArtifacts, link, usesScopedChatMcp, report: ports.diagnostics?.record });
-  registerPhoneRunIpc({ registry, ipcMain: ports.ipcMain, assertSender, store, incoming: phone, navigate });
+  registerPhoneRunIpc({ registry, now: Date.now, ipcMain: ports.ipcMain, assertSender, store, incoming: phone, navigate });
   return { phone: phone satisfies PhoneRunIngress, phoneArtifacts };
 }

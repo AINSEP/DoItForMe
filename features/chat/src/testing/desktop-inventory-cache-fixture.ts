@@ -50,4 +50,23 @@ export function registerInventoryCacheFixture<V extends ChatAppValues>(openFixtu
     assert.deepEqual(await listAgents({ rescan: true }), []);
     assert.deepEqual(calls, [false, true]);
   });
+  registerQuitCase(openFixture, startDesktopInventory);
+}
+
+function registerQuitCase<V extends ChatAppValues>(openFixture: OpenFixture<V>, startDesktopInventory: HostFactory<V>) {
+  it('stops waiting for a hung scan at quit and drops its late result', async (test) => {
+    const userData = await mkdtemp(path.join(tmpdir(), 'difm-agents-'));
+    const { values, close } = await openFixture(userData);
+    test.after(() => { close(); return rm(userData, { recursive: true, force: true }); });
+    let completeScan!: (agents: DesktopAgentSummary[]) => void;
+    const hungScan = new Promise<DesktopAgentSummary[]>((resolve) => { completeScan = resolve; });
+    const pushed: DesktopAgentSummary[][] = [];
+    const { listAgents, drain } = startDesktopInventory({ userData, values, drainLimitMs: 1,
+      publish: (agents) => pushed.push(agents), scan: () => hungScan });
+    await drain();
+    completeScan([agent({ id: 'codex' })]);
+    await listAgents({ rescan: false });
+    assert.deepEqual(pushed, []);
+    assert.equal(values.read({ key: 'agent-inventory' }), undefined);
+  });
 }

@@ -37,14 +37,27 @@ function pdfNotice({ inspection }: { inspection: PdfResult<PdfInspection> }) {
   return '';
 }
 
+type FormValues = Readonly<Record<string, PdfValue>>;
+
+// Entries not yet saved as a copy outlive the viewer, so closing a file tab does not drop them. They are held in
+// memory only, since a form can hold private numbers, and the original PDF is never written.
+const unsavedEntries = new Map<string, FormValues>();
+
+/** Anything typed while the copy was being saved is not in it, so it stays. */
+function forgetSavedEntries(id: string, saved: FormValues) {
+  if (unsavedEntries.get(id) === saved) unsavedEntries.delete(id);
+}
+
 function useFormEdits({ bridge, id, invoke }: { bridge: PdfBridge; id: string; invoke: DocumentsUi['invoke'] }) {
-  const [values, setValues] = useState<Readonly<Record<string, PdfValue>>>({});
+  const [values, setValues] = useState<FormValues>(() => unsavedEntries.get(id) ?? {});
   const [preview, setPreview] = useState<Uint8Array>();
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
   const [savedId, setSavedId] = useState<string>();
   const change = ({ name, value }: { name: string; value: PdfValue }) => {
-    setValues((current) => ({ ...current, [name]: value }));
+    const next = { ...values, [name]: value };
+    unsavedEntries.set(id, next);
+    setValues(next);
     setStatus('');
     setSavedId(undefined);
   };
@@ -60,6 +73,7 @@ function useFormEdits({ bridge, id, invoke }: { bridge: PdfBridge; id: string; i
         const result = await invoke('pdf.fill', { fileId: id, values });
         if (result.kind !== 'ok') setStatus(result.message);
         else if (result.value.drafts[0]) {
+          forgetSavedEntries(id, values);
           setSavedId(result.value.drafts[0].id);
           setStatus('PDF draft saved. The original was kept.');
         }
@@ -112,7 +126,7 @@ function PdfSheet({ ui, view, fileSheet, title, children, signing, form, tools, 
   if (!available.length) return children;
   const active = available.find((id) => id === panel) ?? available[0]!;
   const content = pdfSheetTab({ active, t, fileSheet, tools, form });
-  return <ui.ViewerSheet open={panelOpen} height={sheetHeight} active={active}
+  return <ui.ViewerSheet overlay open={panelOpen} height={sheetHeight} active={active}
     tabs={available.map((id) => ({ id, label: t(tabLabels[id]) }))}
     onClose={onClose} onOpen={() => view.change({ panelOpen: true })} onResize={(sheetHeight) => view.change({ sheetHeight, panelOpen: true })}
     onSelect={(id) => {
@@ -188,7 +202,7 @@ export default function PdfFile({ ui, usePdfViewHook = usePdfView, usePdfFileHoo
     if (!title) return;
     selectAssistantObject({ kind: 'pdf', id, title, page, fieldId: focusedFieldId ?? undefined });
     return () => clearAssistantObject(id, 'pdf');
-  }, [id, title, page, focusedFieldId]);
+  }, [clearAssistantObject, id, title, page, focusedFieldId, selectAssistantObject]);
   const edits = useFormEditsHook({ bridge, id, invoke: ui.invoke });
   const viewer = useMemo(() => ui.bindPdfViewer({ bridge }), [bridge, ui]);
   if (!file) return <div className="difm-pdf-document">

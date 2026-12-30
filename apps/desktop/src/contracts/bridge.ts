@@ -1,4 +1,6 @@
-import type { ApprovalAnswer, ApprovalNotice } from './chat-approval.ts';
+import type { ObservabilityReply, ObservabilityRequest } from './observability.ts';
+import type { EventLinkDesktopBridge } from './event-links.ts';
+import type { ApprovalAnswer, PendingApproval } from './chat-approval.ts';
 import type { CalendarBridge } from '@difm/contracts/calendar';
 import type { RecordingBridge } from '@difm/contracts/recording';
 import type { LiveDocumentCall, TimedLiveDocumentOperation } from './live-document.ts';
@@ -47,7 +49,7 @@ export type { AgentSelection, ChatAgentPluginsEvent, ChatReplyEvent, ChatSurface
 export interface ChatBridge extends ChatTransportPort {
   approvals?: {
     recordDecision: (input: ApprovalAnswer) => Promise<unknown>;
-    readPending: () => Promise<ApprovalNotice | null>;
+    readPending: () => Promise<PendingApproval | null>;
     onChanged: (input: { listener: () => void }) => () => void;
   };
   redact?: (text: string) => Promise<string>;
@@ -65,11 +67,20 @@ export interface ChatBridge extends ChatTransportPort {
   openPublicLink?: (input: { url: string }) => Promise<void>;
 }
 
+/** The renderer's answer after it held its window to save: one way, so it is sent even while the page leaves. */
+export const UNLOAD_SETTLED_CHANNEL = 'difm:window:unload-settled';
+
+export interface UnloadBridge {
+  readonly settled: (input: { saved: boolean }) => void;
+}
+
 /** What the renderer may ask main for. */
 export interface DifmBridge {
   readonly getAppVersion: () => Promise<string>;
   readonly chat: ChatBridge;
+  readonly unload?: UnloadBridge;
   readonly activity?: ActivityBridge;
+  readonly observability?: (request: ObservabilityRequest) => Promise<ObservabilityReply>;
   readonly mcp: ExternalMcpBridge;
   readonly plugins: PluginBridge;
   readonly tasks: TasksBridge;
@@ -95,6 +106,7 @@ export interface DifmBridge {
   readonly sheets?: SheetsBridge;
   readonly calendar?: CalendarBridge;
   readonly schedules?: SchedulesBridge;
+  readonly eventLinks?: EventLinkDesktopBridge;
   readonly notifications?: NotificationsBridge;
   readonly messaging?: MessagingBridge;
   readonly phoneRuns?: PhoneRunsBridge;

@@ -1,4 +1,3 @@
-import { useSyncExternalStore } from 'react';
 import { assistantContext, type AssistantObject } from '@difm/contracts';
 
 const selectionKey = 'difm.assistant-selection';
@@ -29,13 +28,7 @@ function persistSelection(selection: Selection) {
   const restorable = object.kind === 'doc' ? { ...object, text: undefined } : object;
   inSession(() => sessionStorage.setItem(selectionKey, JSON.stringify({ hash: selection.hash, object: restorable })));
 }
-const listeners = new Set<() => void>();
-const emit = () => { for (const listener of listeners) listener(); };
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  window.addEventListener('hashchange', listener);
-  return () => { listeners.delete(listener); window.removeEventListener('hashchange', listener); };
-};
+
 export function readAssistantObject(hash = location.hash) {
   if (active === undefined) active = savedSelection();
   return active?.hash === hash ? active.object : undefined;
@@ -46,7 +39,6 @@ export function selectAssistantObject(object: AssistantObject) {
   if (active?.hash === location.hash && JSON.stringify(active.object) === JSON.stringify(object)) return;
   active = { hash: location.hash, object };
   persistSelection(active);
-  emit();
 }
 
 export function focusAssistantDocument({ id, node, title }: { id: string; node?: string; title: string }) {
@@ -61,7 +53,4 @@ export function clearAssistantObject(id: string, kind: AssistantObject['kind'], 
   if (current?.id !== id || current.kind !== kind || ('node' in current ? current.node : undefined) !== node) return;
   active = null;
   inSession(() => sessionStorage.removeItem(selectionKey));
-  emit();
 }
-
-export function useAssistantObject() { return useSyncExternalStore(subscribe, readAssistantObject); }

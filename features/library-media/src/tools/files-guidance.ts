@@ -20,7 +20,7 @@ export const filesKeywords: Record<string, string> = {
   'files.share': 'share file with assistant stop sharing make private access approval',
   'files.download': 'download export save a copy of file',
   'files.import': 'import upload add a local file into folder',
-  'files.view': 'sort order inspector details picker add library media',
+  'files.view': 'sort order inspector details picker add library media open close file tabs',
   'files.move': 'move put file into another folder file away sort',
   'files.organize': 'organize sort tidy clean up arrange files into folders plan make folders',
   'files.folder.create': 'make new folder create directory subfolder', 'files.folder.rename': 'rename folder',

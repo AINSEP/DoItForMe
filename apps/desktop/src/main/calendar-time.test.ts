@@ -1,3 +1,5 @@
+import { calendarTurnRouting } from '../../../../plugins/agent/difm-calendar/src/tools/turn-guidance.mts';
+import { collectTurnGuidance } from './composition/turn-guidance.ts';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
@@ -72,7 +74,7 @@ async function calendarHarness(test: TestContext) {
     const globals = Object.assign(globalThis, { React });
     test.after(() => Reflect.deleteProperty(globals, 'React'));
     const markup = renderToStaticMarkup(React.createElement(CalendarSidePanel, {
-      data, entry, tab: 'events', select: noop, tabTo: noop, edit: noop,
+      data, entry, tab: 'events', select: noop, tabTo: noop, setVisibility: noop, edit: noop,
       ui: { useI18n: () => ({ t: (s: string) => s, locale: 'en-US' }), IconButton: () => null } as unknown as Parameters<typeof CalendarSidePanel>[0]['ui'],
     })).replace(/[\u00a0\u202f]/gu, ' ');
     assert.match(markup, /class="difm-calendar-details"/u);
@@ -100,7 +102,7 @@ it('uses a one-hour default for a timed create when only the start is known', as
 
 it('supplies the local date and zone to the assistant before resolving relative dates', async (test) => {
   test.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-08T02:00:00Z') });
-  const policy = bindDesktopTurnPolicy({ readPath: () => undefined, taskTurnPlan });
+  const policy = bindDesktopTurnPolicy({ routing: collectTurnGuidance(calendarTurnRouting), readPath: () => undefined, taskTurnPlan });
   const scope = policy.snapshotScope({ scope: {
     externalWritesAllowed: false, libraryChatId: 'calendar-test-chat', toolProfile: 'full',
     workspace: { page: 'dashboard', timeZone: zone },
@@ -141,6 +143,16 @@ it('keeps exclusive dates and a two-day duration for an all-day move across DST'
   await verify(eventId, [tomorrow, lastDay], [dates[1], dates[3]], true);
 });
 
+it('keeps the next calendar date for a timed event that ends after midnight', async (test) => {
+  const { create, verify } = await calendarHarness(test);
+  const { eventId } = await create({ title: 'Overnight', start: day + 'T22:00', end: tomorrow + 'T02:00' });
+  const instants: [string, string] = berlin ? ['2026-03-29T20:00:00.000Z', '2026-03-30T00:00:00.000Z']
+    : ['2026-03-09T05:00:00.000Z', '2026-03-09T09:00:00.000Z'];
+  const details: [string, string] = berlin ? ['Mar 29, 2026, 10:00 PM', 'Mar 30, 2026, 2:00 AM']
+    : ['Mar 8, 2026, 10:00 PM', 'Mar 9, 2026, 2:00 AM'];
+  await verify(eventId, instants, details);
+});
+
 it('rejects nonexistent and ambiguous wall times rather than shifting them silently', async (test) => {
   const { create, db } = await calendarHarness(test);
   await assert.rejects(create({ title: 'In the DST gap', start: day + 'T02:30', end: day + 'T03:30' }), /does not exist/u);
@@ -158,7 +170,7 @@ it('reports missing local Calendar explicitly and never dispatches possible subs
     }));
   }
   for (const id of ['calendar.create', 'calendar.update']) {
-    await assert.rejects(call(id, {}), /unavailable/u);
+    await assert.rejects(call(id, {}), /Command not found\. Use search_tools to find a registered command\./u);
   }
   assert.deepEqual(log, []);
 });

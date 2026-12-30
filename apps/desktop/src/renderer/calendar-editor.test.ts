@@ -22,7 +22,7 @@ async function mountCalendar(test: TestContext) {
   });
   const t = (key: string) => key;
   const ui = {
-    usePageSection: () => null, usePageHash: () => '#/calendar', pageTab: () => ({}), agentControl: () => ({}),
+    usePageHash: () => '#/calendar', pageTab: () => ({}), agentControl: () => ({}),
     useT: () => t, useI18n: () => ({ t, locale: 'en' }),
     IconButton: ({ label, onClick }: { label: string; onClick: () => void }) => React.createElement('button', { onClick }, label),
   } as unknown as CalendarPagePorts['ui'];

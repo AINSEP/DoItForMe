@@ -57,7 +57,8 @@ export function bindOutbound(ports: SendPorts) {
     const { credential, peer, current, signal } = target;
     if (rejectsReply({ reply, approval, peer, allowPairedSenderAcrossChats })) return { kind: 'permanent-failure' };
     if (approval && !approvals.pending(approval)) return { kind: 'permanent-failure' };
-    const delivery = await channel.send({ credential, peer: reply?.peer ?? peer, text, requestReply: Boolean(approval),
+    const receiver = reply?.peer ?? peer;
+    const delivery = await channel.send({ credential, peer: receiver, text, requestReply: Boolean(approval), grant: channel.admit?.({ peer: receiver, text }),
       ...(reply?.context === undefined ? {} : { context: reply.context }), signal });
     record({ delivery, approval, pairingId, current });
     return delivery;
@@ -70,6 +71,7 @@ export function bindAttachment(ports: SendPorts) {
     if (!ports.channel.attach) return { kind: 'permanent-failure' };
     const target = await recipient({ pairingId, signal });
     if (!target) return { kind: 'permanent-failure' };
-    return ports.channel.attach({ credential: target.credential, peer: target.peer, signal: target.signal, attachment });
+    const grant = ports.channel.admit?.({ peer: target.peer, attachment });
+    return ports.channel.attach({ credential: target.credential, peer: target.peer, signal: target.signal, attachment, grant });
   };
 }

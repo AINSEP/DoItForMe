@@ -1,3 +1,8 @@
+import { operationError } from '@difm/contracts';
+import type { EventLinksUiBridge } from '../../core/event-links/settings.ts';
+import { EventLinksPanel } from './EventLinksPanel.tsx';
+import { HeaderActionsMenu, type HeaderMenuAction } from '@jini-ai/ui';
+import '@jini-ai/ui/styles/header-actions-menu.css';
 import type { TaskUi } from '../ui.ts';
 import { WatchesWorkspace, ScheduleViewTabs } from './WatchesWorkspace.tsx';
 import { useEffect, useState } from 'react';
@@ -8,7 +13,9 @@ import { ScheduleNotificationRun } from './ScheduleNotificationRun.tsx';
 import { useScheduleHistory } from './history.ts';
 import { RecipePicker, RecipeTag, savedRecipeTitle } from './RecipePicker.tsx';
 import { ScheduleEditor } from './editor.tsx';
-import { ChatPins, Proposals, repeat, RunStatus, when } from './panels.tsx';
+import { ScheduleApprovals } from './ScheduleApprovals.tsx';
+import { ChatPins, Proposals, RunStatus } from './panels.tsx';
+import { repeat, when } from './timing-text.ts';
 import './schedules.css';
 
 const emptyContext: ScheduleContext = { templates: [], engines: [], readers: [], chats: [], deliveryTargets: [] };
@@ -16,7 +23,6 @@ const tabs = sectionsFor('schedules');
 type Request = Parameters<SchedulesBridge['request']>[0];
 
 function useSchedulePage({ ui, bridge, offset }: { bridge: SchedulesBridge; offset: number } & { ui: TaskUi }) {
-  const { taskError } = ui;
   const [overview, setOverview] = useState<ScheduleOverview>();
   const [context, setContext] = useState(emptyContext);
   const [revision, setRevision] = useState(0);
@@ -27,21 +33,22 @@ function useSchedulePage({ ui, bridge, offset }: { bridge: SchedulesBridge; offs
     let current = true;
     void bridge.request<ScheduleOverview>({ action: 'list', offset, limit: schedulePageSize })
       .then((value) => { if (current) setOverview(value); })
-      .catch((error: unknown) => { if (current) setError(taskError({ error })); });
+      .catch((error: unknown) => { if (current) setError(operationError({ error, fallback: 'The task operation could not finish.' })); });
     return () => { current = false; };
   }, [bridge, offset, revision]);
   useEffect(() => {
     let current = true;
     void bridge.request<ScheduleContext>({ action: 'context' }).then((value) => { if (current) setContext(value); })
-      .catch((error: unknown) => { if (current) setError(taskError({ error })); });
+      .catch((error: unknown) => { if (current) setError(operationError({ error, fallback: 'The task operation could not finish.' })); });
     return () => { current = false; };
   }, [bridge, revision]);
   const run = <T,>({ request, done }: { request: Request; done?: (result: T) => void }) => {
     setBusy(true);
     setError('');
-    void ui.requestSchedule<T>(bridge, request).then(done).catch((error: unknown) => setError(taskError({ error }))).finally(() => setBusy(false));
+    void ui.requestSchedule<T>(bridge, request).then(done).catch((error: unknown) => setError(operationError({ error, fallback: 'The task operation could not finish.' }))).finally(() => setBusy(false));
   };
-  return { overview, context, error, busy, run, revision };
+  const retry = () => { setError(''); setRevision((previous) => previous + 1); };
+  return { overview, context, error, busy, run, revision, retry };
 }
 
 type RowActions = {
@@ -54,21 +61,42 @@ function actionAvailability({ timing, enabled, lastStatus, job }: DesktopSchedul
     cannotToggle: busy || (!enabled && missingEngine) };
 }
 
+/** The same row actions as the icon buttons, for a list too narrow to show them. */
+function rowMenu(t: ReturnType<TaskUi['useT']>, row: {
+  busy: boolean; canPause: boolean; cannotToggle: boolean; enabled: boolean; access: ReturnType<typeof browserAccessControl>;
+  toggle: () => void; edit: () => void; showHistory: () => void; trash: () => void;
+}): HeaderMenuAction[] {
+  const items: HeaderMenuAction[] = [];
+  if (row.canPause) items.push({ id: 'pause', label: t(row.enabled ? 'Pause' : 'Resume'), icon: row.enabled ? 'stop' : 'play', disabled: row.cannotToggle, onClick: row.toggle });
+  if (row.access.change) items.push({ id: 'access', label: t('Change browser access'), icon: 'lock', disabled: row.access.disabled, onClick: row.access.change });
+  items.push({ id: 'edit', label: t('Edit schedule'), icon: 'edit', disabled: row.busy, onClick: row.edit },
+    { id: 'history', label: t('Show schedule history'), icon: 'history', onClick: row.showHistory },
+    { id: 'trash', label: t('Move to Trash'), icon: 'trash', disabled: row.busy, onClick: row.trash });
+  return items;
+}
+
 function ScheduleActions({ ui, schedule, busy, edit, showHistory, act, finished }: RowActions & { finished: boolean } & { ui: TaskUi }) {
-  const { DialogForm, IconButton, WorkspaceDialog, useT } = ui;
+  const { DialogForm, IconButton, WorkspaceDialog, useT, useTaskAction } = ui;
   const t = useT();
   const { id, name, enabled } = schedule;
   const [deleting, setDeleting] = useState(false);
   const { canRunNow, canPause, cannotRun, cannotToggle } = actionAvailability(schedule, busy, finished);
   const pauseIcon = enabled ? 'pause-line' : 'play-circle-line';
   const pauseLabel = t(enabled ? 'Pause' : 'Resume');
+  const access = browserAccessControl({ ui, action: useTaskAction(), schedule, busy });
+  const toggle = () => act({ action: 'pause', id, paused: enabled });
+  const menu = rowMenu(t, { busy, canPause, cannotToggle, enabled, access, toggle, edit, showHistory, trash: () => setDeleting(true) });
   return <><div className="difm-schedule-actions">
       {canRunNow && <IconButton label={t('Run now')} icon="play-line" disabled={cannotRun} onClick={() => act({ action: 'run', id })} />}
-      {canPause && <IconButton label={pauseLabel} icon={pauseIcon} disabled={cannotToggle} onClick={() => act({ action: 'pause', id, paused: enabled })} />}
-      {schedule.recipe && <RecipeBrowserAccess ui={ui} schedule={schedule} busy={busy} />}
-      <IconButton label={t('Edit schedule')} icon="edit-line" disabled={busy} onClick={edit} />
-      <IconButton label={t('Show schedule history')} icon="history-line" onClick={showHistory} />
-      <IconButton label={t('Move to Trash')} icon="delete-bin-line" disabled={busy} onClick={() => setDeleting(true)} />
+      <span className="difm-schedule-secondary">
+        {canPause && <IconButton label={pauseLabel} icon={pauseIcon} disabled={cannotToggle} onClick={toggle} />}
+        {access.change && <IconButton label={t('Change browser access')} icon="shield-line" disabled={access.disabled} onClick={access.change} />}
+        <IconButton label={t('Edit schedule')} icon="edit-line" disabled={busy} onClick={edit} />
+        <IconButton label={t('Show schedule history')} icon="history-line" onClick={showHistory} />
+        <IconButton label={t('Move to Trash')} icon="delete-bin-line" disabled={busy} onClick={() => setDeleting(true)} />
+      </span>
+      <span className="difm-schedule-menu"><HeaderActionsMenu label={t('Actions for {name}', { name })} groups={[menu]} /></span>
+      {access.error && <span role="alert">{t(access.error)}</span>}
     </div>
     {deleting && <WorkspaceDialog title={t('Move schedule to Trash?')} size="small" iconClose onClose={() => setDeleting(false)}>
       <DialogForm onSubmit={(event) => { event.preventDefault(); setDeleting(false); act({ action: 'delete', id }); }}
@@ -79,14 +107,15 @@ function ScheduleActions({ ui, schedule, busy, edit, showHistory, act, finished 
   </>;
 }
 
-function RecipeBrowserAccess({ ui, schedule, busy }: { ui: TaskUi; schedule: DesktopSchedule; busy: boolean }) {
-  const t = ui.useT();
-  const access = ui.useTaskAction();
-  if (schedule.job.handler !== 'run-prompt') return null;
-  const browserAccess = schedule.job.input.browserAccess ?? defaultBrowserAccess;
-  return <><ui.IconButton label={t('Change browser access')} icon="shield-line" disabled={busy || access.busy}
-    onClick={() => access.run({ work: async () => { await ui.invoke('work.setBrowserAccess', { kind: 'schedule', id: schedule.id, browserAccess }); } })} />
-    {access.error && <span role="alert">{t(access.error)}</span>}</>;
+/** `change` is set only for a saved recipe that runs a prompt, the one kind with a browser-access choice. */
+function browserAccessControl({ ui, action, schedule, busy }: {
+  ui: TaskUi; action: ReturnType<TaskUi['useTaskAction']>; schedule: DesktopSchedule; busy: boolean;
+}) {
+  const { job, recipe, id } = schedule;
+  if (!recipe || job.handler !== 'run-prompt') return { disabled: true, error: action.error };
+  const browserAccess = job.input.browserAccess ?? defaultBrowserAccess;
+  const change = () => action.run({ work: async () => { await ui.invoke('work.setBrowserAccess', { kind: 'schedule', id, browserAccess }); } });
+  return { change, disabled: busy || action.busy, error: action.error };
 }
 
 function ScheduleRow({ ui, ...props }: RowActions & { ui: TaskUi }) {
@@ -119,15 +148,17 @@ function PageArrows({ ui, label, previous, next }: { label: string; previous?: (
   </div>;
 }
 
-function ScheduleList({ ui, overview, offset, setOffset, ...row }: {
+function ScheduleList({ ui, overview, failed, retry, offset, setOffset, ...row }: {
+  failed: boolean; retry: () => void;
   recipeTitles?: ScheduleContext['recipeTitles']; overview: ScheduleOverview | undefined; offset: number; setOffset: (offset: number) => void; busy: boolean;
   edit: (schedule: DesktopSchedule) => void; showHistory: (schedule: DesktopSchedule) => void; act: (request: Request) => void;
 } & { ui: TaskUi }) {
   const { EmptyState, useFormats } = ui;
   const { t, number } = useFormats();
-  if (!overview) return <p role="status">{t('Loading schedules…')}</p>;
+  if (!overview) return failed ? <button type="button" className="difm-button" onClick={retry}>{t('Retry')}</button>
+    : <p role="status">{t('Loading schedules…')}</p>;
   const { schedules, total = schedules.length } = overview;
-  if (!total) return <EmptyState title={t('No schedules yet.')} />;
+  if (!total) return <EmptyState title={t('No schedules yet.')} hint={t('Choose New schedule, or start from a recipe.')} />;
   return <section className="difm-schedule-list" aria-label={t('Saved schedules')}>
     <div className="difm-schedule-row difm-schedule-columns" aria-hidden="true">
       <span>{t('Name')}</span><span>{t('Repeat')}</span><span className="difm-schedule-next">{t('Next run')}</span><span>{t('Status')}</span><span />
@@ -164,7 +195,7 @@ function ScheduleHistoryPanel({ ui, useScheduleHistoryHook = useScheduleHistory,
   const { IconButton, useFormats } = ui;
   const { t, number } = useFormats();
   const [cursors, setCursors] = useState<number[]>([]);
-  const { page, error, next } = useScheduleHistoryHook({ ui, bridge, id: filter?.id, revision, before: cursors.at(-1) });
+  const { page, error, next } = useScheduleHistoryHook({ bridge, id: filter?.id, revision, before: cursors.at(-1) });
   return <div className="difm-schedule-section">
     {filter && <div className="difm-schedule-filter-heading">
       <strong className="difm-schedule-ellipsis" title={filter.name}>{filter.name}</strong>
@@ -217,7 +248,7 @@ function ScheduleSidebar({ ui, bridge, workspace, act }: {
     request: { action: 'open-run', cursor }, done: ({ path }) => { location.hash = path; },
   });
   return <aside className="difm-schedule-sidebar" aria-label={t('Schedule details')}>
-    <nav className="difm-schedule-tabs" aria-label={t('Schedule details')}>
+    <nav className="difm-tab-bar" aria-label={t('Schedule details')}>
       <a href="#/schedules?tab=history" aria-current={tab === 'history' ? 'page' : undefined}>{t('Run history')}</a>
       <a href="#/schedules?tab=settings" aria-current={tab === 'settings' ? 'page' : undefined}>{t('Settings')}</a>
     </nav>
@@ -265,6 +296,11 @@ function ScheduleWorkspaceError({ ui, error, visible }: { ui: TaskUi; error: str
   return visible && error ? <p role="alert">{t(error)}</p> : null;
 }
 
+/** Only a saved prompt schedule runs an engine that can ask for approval. */
+function editorApprovals({ ui, bridge, initial, busy }: { ui: TaskUi; bridge: SchedulesBridge; initial?: DesktopSchedule; busy: boolean }) {
+  return initial?.job.handler === 'run-prompt' && <ScheduleApprovals ui={ui} bridge={bridge} id={initial.id} disabled={busy} />;
+}
+
 function SchedulesWorkspace({ ui, useScheduleWorkspaceHook = useScheduleWorkspace, useRecipePickerHook = useRecipePicker, bridge }: { bridge: SchedulesBridge } & {
   ui: TaskUi; useScheduleWorkspaceHook?: typeof useScheduleWorkspace; useRecipePickerHook?: typeof useRecipePicker;
 }) {
@@ -280,18 +316,19 @@ function SchedulesWorkspace({ ui, useScheduleWorkspaceHook = useScheduleWorkspac
   const save = (input: DesktopScheduleInput) => run({ request: { action: 'save', id: initial?.id, input }, done: close });
 
   return <div className="difm-schedules" lang={locale}>
-    <PageHeading title={t('Scheduled Jobs')} description={t('Schedules pause when DIFM quits.')}
+    <PageHeading title={t('Scheduled Jobs')} description={t('Schedules pause when Do It For Me quits.')}
       actions={<><IconButton label={t('From a recipe')} icon="magic-line" disabled={busy} onClick={picker.open} />
         <IconButton label={t('New schedule')} icon="add-line" className="difm-button is-primary"
           disabled={busy} onClick={() => setEditor('new')} /></>} />
     <WorkspaceRecipePicker ui={ui} picker={picker} context={context} error={error} busy={busy} />
     <ScheduleWorkspaceError ui={ui} error={error} visible={!picker.entries && !editor} />
-    {editor && <ScheduleEditor ui={ui} key={initial?.id ?? 'new'} initial={initial} context={context} busy={busy} error={error} onSave={save} onClose={close} />}
+    {editor && <ScheduleEditor ui={ui} key={initial?.id ?? 'new'} initial={initial} context={context} busy={busy} error={error} onSave={save} onClose={close}
+      approvals={editorApprovals({ ui, bridge, initial, busy })} />}
     <ScheduleViewTabs ui={ui} watches={false} />
     <div className="difm-schedules-layout">
       <div className="difm-schedule-section">
         <Proposals ui={ui} proposals={overview?.proposals ?? []} context={context} busy={busy} act={act} review={reviewScheduleProposal(run)} />
-        <ScheduleList ui={ui} recipeTitles={context.recipeTitles} overview={overview} offset={offset} setOffset={setOffset} busy={busy} act={act} edit={setEditor}
+        <ScheduleList ui={ui} recipeTitles={context.recipeTitles} overview={overview} failed={error !== ''} retry={workspace.retry} offset={offset} setOffset={setOffset} busy={busy} act={act} edit={setEditor}
           showHistory={({ id, name }) => { setFilter({ id, name }); onTabChange('history'); }} />
       </div>
       <ScheduleSidebar ui={ui} bridge={bridge} workspace={workspace} act={act} />
@@ -299,12 +336,15 @@ function SchedulesWorkspace({ ui, useScheduleWorkspaceHook = useScheduleWorkspac
   </div>;
 }
 
-export default function SchedulesPage({ ui, bridge }: { bridge: SchedulesBridge } & { ui: TaskUi }) {
+export default function SchedulesPage({ ui, bridge, eventLinks }: { bridge: SchedulesBridge; eventLinks?: EventLinksUiBridge } & { ui: TaskUi }) {
   const { useNotificationParameter, usePageTab } = ui;
   const { tab } = usePageTab({ route: 'schedules', ids: tabs, fallback: 'history' });
   const cursor = Number(useNotificationParameter({ key: 'run' }));
   if (Number.isSafeInteger(cursor) && cursor > 0 && cursor < Number.MAX_SAFE_INTEGER) {
     return <ScheduleNotificationRun ui={ui} key={cursor} bridge={bridge} cursor={cursor} />;
   }
-  return tab === 'watches' ? <WatchesWorkspace ui={ui} bridge={bridge} /> : <SchedulesWorkspace ui={ui} bridge={bridge} />;
+  if (tab === 'watches') return <WatchesWorkspace ui={ui} bridge={bridge} />;
+  return <><SchedulesWorkspace ui={ui} bridge={bridge} />
+    {eventLinks && <EventLinksPanel ui={ui} bridge={eventLinks} changes={bridge} />}
+  </>;
 }

@@ -1,25 +1,49 @@
 name: Coverage
 
+# Same triggers as CI: ready pull requests and pushes to main. Drafts are skipped.
 on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches:
+      - main
   workflow_dispatch:
+
+# A newer run on the same branch cancels the older one. Main runs are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.sha || github.head_ref || github.ref_name }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
 
+env:
+  DIFM_GUARD_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+
 jobs:
   coverage:
+    if: ${{ github.event.pull_request.draft != true }}
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v6
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: ./.github/actions/setup-ci
-      - run: pnpm exec playwright-core install chromium
-      - run: sudo apt-get install -y --no-install-recommends ffmpeg
-      - run: xvfb-run -a pnpm run coverage
-      # Failing tests still provide useful baseline measurements.
+        if: ${{ !cancelled() }}
+      - name: Install the pinned Playwright Chromium
+        if: ${{ !cancelled() }}
+        run: pnpm exec playwright-core install chromium
+      - name: Install FFmpeg for the slide artwork regression
+        if: ${{ !cancelled() }}
+        run: sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: Measure coverage and enforce the floors
+        if: ${{ !cancelled() }}
+        run: xvfb-run -a pnpm run coverage
+      # Failing tests still provide useful measurements.
       - uses: actions/upload-artifact@v6
-        if: always()
+        if: ${{ always() }}
         with:
           name: coverage
           path: |

@@ -2,12 +2,12 @@ import { docsDropLabel, sheetsDropLabel, isDocument, isWorkbook } from '@difm/no
 import { useRef, useState } from 'react';
 import type { LibraryBridge, LibraryImport } from '../../contracts/library.ts';
 import type { OfficeKind } from '../../contracts/office.ts';
-import { FileDropHint, useFileDrop } from '../components/FileDrop.tsx';
+import { FileDropHint, ImportButton, useFileDrop } from '../components/FileDrop.tsx';
 import { dropLibraryFiles, invoke } from '../bridge.ts';
 import { useFormats } from '../i18n/index.ts';
 import { libraryError } from '@difm/library-media/react';
 
-export { FileDropHint };
+export { FileDropHint, ImportButton };
 export { docsDropLabel, sheetsDropLabel };
 type Target = { id: string; node?: string; revision: number };
 type ImportOptions = { library?: LibraryBridge; kind: OfficeKind; target?: Target; blocked?: boolean; changed?: () => void };
@@ -58,5 +58,5 @@ export function useOfficeDrop(options: ImportOptions) {
       setBusy(false);
     }
   };
-  return { ...useFileDrop((files) => void receive(files), !options.library || busy), busy, ...result };
+  return { ...useFileDrop((files) => void receive(files), !options.library || busy), receive: (files: File[]) => void receive(files), busy, ...result };
 }

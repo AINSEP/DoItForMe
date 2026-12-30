@@ -1,5 +1,7 @@
 # Job: revise the Wave 1–2 refactor briefs for feature packages (docs only)
 
+Expose plugins and tools without caller, agent, child, surface, tier or role filters or allowlists. Features default on. Require approval cards before spending, posting or publishing, sending, and deleting. Obtain consent before tracking or telemetry. Keep owner-route authentication, credential isolation from agent child processes, path-traversal protections, SSRF protections, and redaction. Record other safeguards as OWNER-DECIDE and preserve them until the owner rules.
+
 The owner decided (2026-12-06, 15:45 PT) that each feature is its own workspace package, not a folder in the app.
 
 ## Read

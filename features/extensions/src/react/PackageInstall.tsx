@@ -1,3 +1,4 @@
+import { operationError } from '@difm/contracts';
 import type { PackageActions } from './ui-actions.ts';
 import type { ExtensionUi } from './ui.ts';
 import { useId, useRef, useState, type DragEvent } from 'react';
@@ -18,7 +19,7 @@ export function usePackageInstall({ bridge, family }: { bridge: PackageActions; 
     pending.current = true;
     setState(keep ?? { phase: 'busy' });
     try { setState(await operation()); }
-    catch (error) { setState({ phase: 'error', message: packageError({ error }) }); }
+    catch (error) { setState({ phase: 'error', message: operationError({ error, fallback: 'The package operation could not finish.' }) }); }
     finally { pending.current = false; }
   }
   const upload = async (bytes: Uint8Array): Promise<InstallState> => ({ phase: 'review', preview: await bridge.preview({ family, bytes }) });
@@ -47,11 +48,6 @@ export function usePackageInstall({ bridge, family }: { bridge: PackageActions; 
   };
 }
 
-export function packageError({ error }: { error: unknown }) {
-  if (!(error instanceof Error)) return 'The package operation could not finish.';
-  return error.message.replace(/^Error invoking remote method '[^']+': (?:\w*Error: )?/, '').replace(/^Cannot run operation [\w.]+\. /, '');
-}
-
 export function PackageInstall({ ui, usePackageInstallHook = usePackageInstall, bridge, family }: { bridge: PackageActions; family: PluginFamily } & { ui: ExtensionUi; usePackageInstallHook?: typeof usePackageInstall }) {
   const { useT, useZipDrop } = ui;
   const t = useT();
@@ -72,7 +68,7 @@ export function PackageInstall({ ui, usePackageInstallHook = usePackageInstall, 
     void droppedFolder(items).then((files) => files && previewFolder({ files }));
   } };
   return <InstallTabCard titleId={titleId} title={family === 'agent' ? t('Add an agent plugin') : t('Add a plugin')}
-    lede={t('Drop a plugin folder or .zip package. You review its files before anything is installed, and new plugins start switched off.')}>
+    lede={t('Drop a plugin folder or .zip package. You review its files before anything is installed, and new plugins start enabled.')}>
     <InstallTabOption>
       <ZipDropZone drop={drop} glyph={<ui.Glyph name="upload-cloud-2-line" />} title={t('Drop a plugin folder or .zip package here')}
         hint={t('Up to 32 MiB')} busy={busy} chooseLabel={t('Choose a file')} inputLabel={t('Upload a .zip')}
@@ -102,7 +98,7 @@ export function InstallOutcome({ ui, install }: { install: ReturnType<typeof use
   if (state.phase === 'review') return <PackageReview ui={ui} preview={state.preview} busy={state.installing === true}
     onInstall={() => install.install({ preview: state.preview })} onCancel={install.cancel} />;
   if (state.phase === 'complete') return <p className="jini-install-tab-success" role="status">
-    {t(state.preview.update ? '{name} updated.' : '{name} installed and switched off.', { name: pluginText(state.preview.name) })}
+    {t(state.preview.update ? '{name} updated.' : '{name} installed and enabled.', { name: pluginText(state.preview.name) })}
   </p>;
   return state.phase === 'error' && state.message ? <p className="jini-install-tab-alert" role="alert">{t(state.message)}</p> : null;
 }

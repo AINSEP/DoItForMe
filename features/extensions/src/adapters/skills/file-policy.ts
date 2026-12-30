@@ -11,7 +11,7 @@ export class SkillFileError extends Error {}
 
 export function fileFailure(error: unknown): never {
   if (error instanceof SkillFileError) throw error;
-  throw new SkillFileError('DIFM could not access the local file or folder. Check that it exists and is accessible.');
+  throw new SkillFileError('Do It For Me could not access the local file or folder. Check that it exists and is accessible.');
 }
 
 function windowsSegment(name: string) {
@@ -31,7 +31,7 @@ function pathKey(file: string) {
   return windows ? file.toLowerCase() : file;
 }
 
-function inside(root: string, file: string) {
+export function insideSkillBoundary(root: string, file: string) {
   const relative = path.relative(pathKey(root), pathKey(file));
   return relative === '' || (relative !== '..' && !relative.startsWith('..' + path.sep) && !path.isAbsolute(relative));
 }
@@ -42,7 +42,7 @@ function protectedName(segment: string) {
 }
 
 function publicPath(file: string, roots: string[]) {
-  return isLocalPath(file) && !roots.some((root) => inside(root, file)) && !file.split(separator).some(protectedName);
+  return isLocalPath(file) && !roots.some((root) => insideSkillBoundary(root, file)) && !file.split(separator).some(protectedName);
 }
 
 function assertPublic(file: string, roots: string[]) {

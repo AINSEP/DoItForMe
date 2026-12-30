@@ -1,26 +1,22 @@
+import { operationError } from '@difm/contracts';
 import { useState } from 'react';
 import type { CanvasCommands, ChartStore, PlaygroundUi } from './ports.ts';
-import { chartData, viewHash, type ChartChange, type ChartNotes, type SavedChart } from '@difm/contracts';
+import { chartData, chartLabel, viewHash, type ChartChange, type ChartNotes, type SavedChart } from '@difm/contracts';
 import { chartStyleName } from './NewChart.tsx';
 import { chartHash } from './routes.ts';
 import { canvasHash } from './Canvas.tsx';
 import { useChartSearch } from './canvas-hooks.ts';
 import { ChartNotesDialog } from './ChartNotesDialog.tsx';
-import { catalogViewFailure, viewFailureCopy } from '../../core/errors.ts';
+import { viewFailureCopy } from '../../core/errors.ts';
 
 type Change = (input: ChartChange) => Promise<boolean>;
 type RowActions = { change: Change; open: (id: string) => void; edit: (saved: SavedChart) => void; busy: boolean };
-
-const displayTitle = (saved: SavedChart) => {
-  const { title, rows } = chartData(saved.spec);
-  return saved.name ?? title ?? rows.map(({ name }) => name).join(', ');
-};
 
 function SavedRow({ ui, saved, actions }: { ui: PlaygroundUi; saved: SavedChart; actions: RowActions }) {
   const { t, IconButton } = ui;
   const { id } = saved;
   const { busy } = actions;
-  const name = displayTitle(saved).slice(0, 120);
+  const name = chartLabel(saved).slice(0, 120);
   const run = (input: ChartChange) => { void actions.change(input); };
   return <li className="difm-saved-row">
     <a className="difm-saved-name" href={chartHash(id)}>
@@ -48,7 +44,7 @@ function ChartDetail({ ui, saved, open }: { ui: PlaygroundUi; saved: SavedChart;
       {saved.viewId && <a className="difm-button" href={viewHash(saved.viewId)}>{t('Open View')}</a>}
     </div>
     <div className="difm-card">
-      <h2 className="difm-saved-detail-name">{displayTitle(saved)}</h2>
+      <h2 className="difm-saved-detail-name">{chartLabel(saved)}</h2>
       {saved.description && <p>{saved.description}</p>}
       <NumericChart {...chartData(saved.spec)} />
       {saved.notes && <p className="difm-saved-notes">{saved.notes}</p>}
@@ -78,9 +74,10 @@ export function useChartActions(bridge: ChartStore, refresh: () => void) {
   return { error, busy, trashed, change };
 }
 
-function SavedResults({ ui, charts, failed, actions }: { ui: PlaygroundUi; charts?: SavedChart[]; failed: boolean; actions: RowActions }) {
+function SavedResults({ ui, charts, failed, retry, actions }: { ui: PlaygroundUi; charts?: SavedChart[]; failed: boolean; retry: () => void; actions: RowActions }) {
   const { t } = ui;
-  if (failed) return <p role="alert">{t('Could not search saved charts.')}</p>;
+  if (failed) return <><p role="alert">{t('Could not search saved charts.')}</p>
+    <button type="button" className="difm-button" onClick={retry}>{t('Retry')}</button></>;
   if (!charts) return <p role="status">{t('Searching…')}</p>;
   if (!charts.length) return <p role="status">{t('No saved charts match.')}</p>;
   return <ul className="difm-saved-list">{charts.map((saved) => <SavedRow ui={ui} key={saved.id} saved={saved} actions={actions} />)}</ul>;
@@ -104,10 +101,10 @@ function SavedList({ ui, canvas, charts, actions, useChartSearchHook = useChartS
   return <>
     <input className="difm-saved-search" type="search" value={query} maxLength={200} onChange={(event) => setQuery(event.currentTarget.value)}
       aria-label={t('Search saved charts')} placeholder={t('Search names, descriptions and notes')} />
-    <SavedResults ui={ui} charts={found.charts} failed={found.failed} actions={{ ...actions, edit: setEditing }} />
+    <SavedResults ui={ui} charts={found.charts} failed={found.failed} retry={found.retry} actions={{ ...actions, edit: setEditing }} />
     {editing && <ChartNotesDialog ui={ui} title={t('Edit name and notes')} submitLabel={t('Save')} submit={saveNotes}
       close={() => setEditing(undefined)}
-      initial={{ name: displayTitle(editing).slice(0, 120), description: editing.description, notes: editing.notes }} />}
+      initial={{ name: chartLabel(editing).slice(0, 120), description: editing.description, notes: editing.notes }} />}
   </>;
 }
 
@@ -116,7 +113,7 @@ function useOpenOnCanvas(canvas: CanvasCommands) {
   const open = (id: string) => {
     setFailed('');
     void canvas.open({ id }).then(() => { location.hash = canvasHash; })
-      .catch((error: unknown) => setFailed(catalogViewFailure(error, viewFailureCopy.chartOpen)));
+      .catch((error: unknown) => setFailed(operationError({ error, fallback: viewFailureCopy.chartOpen })));
   };
   return { open, failed };
 }

@@ -156,7 +156,7 @@ test('OM35: idle stream offers Stop without finishing and clears when real outpu
   } finally { watchdog.close(); }
 });
 
-test('OM28 (Jini): exact streamed level-four heading is semantic and HTML stays inert', { todo: 'Pinned Jini parser supports only levels 1–3' }, async () => {
+test('OM28 (Jini): exact streamed level-four heading is semantic and HTML stays inert', async () => {
   const appRequire = createRequire(new URL('../../apps/desktop/package.json', import.meta.url));
   const { Markdown } = await import(appRequire.resolve('@jini-ai/chat/react'));
   const html = renderToStaticMarkup(createElement(Markdown, null, '#### Timing fixture heading\n\nOrdinary text. <script>globalThis.omUnexpectedScript = true</script>'));
@@ -164,7 +164,7 @@ test('OM28 (Jini): exact streamed level-four heading is semantic and HTML stays 
   assert.match(html, /<h4[^>]*>Timing fixture heading<\/h4>/u);
 });
 
-test('OM29 (Jini): an explicitly linked replacement clears only its failed predecessor', { todo: 'Pinned Jini projection only matches by tool and inferred target' }, async () => {
+test('OM29 (Jini): an explicitly linked replacement clears only its failed predecessor', async () => {
   const appRequire = createRequire(new URL('../../apps/desktop/package.json', import.meta.url));
   const reactEntry = pathToFileURL(appRequire.resolve('@jini-ai/chat/react'));
   const { retriedToolRowIds } = await import(new URL('tool-call-display.js', reactEntry).href);

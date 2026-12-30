@@ -10,7 +10,7 @@ export interface MemoryUi {
   useFormats: () => { t: I18nContextValue['t']; date: (value: number | Date, options?: Intl.DateTimeFormatOptions) => string };
   useMemoryView: (input: Pick<Parameters<typeof useMemoryView>[0], 'bridge'>) => ReturnType<typeof useMemoryView>;
   useChatTitles: (history?: ConversationBridge) => MemoryChats;
-  PageHeading: ComponentType<{ title: string; description: string; actions?: ReactNode }>;
+  PageHeading: ComponentType<{ title: string; description?: string; showCaption?: boolean; actions?: ReactNode }>;
   EmptyState: ComponentType<{ title: string }>;
   IconButton: ComponentType<ComponentPropsWithRef<'button'> & { label: string; icon: string }>;
 }

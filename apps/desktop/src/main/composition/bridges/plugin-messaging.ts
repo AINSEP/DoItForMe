@@ -1,5 +1,6 @@
 import { rememberSecret, type ChatFailureReporter } from '@difm/contracts';
 import type { ChannelAdapter } from '@difm/messaging-notify';
+import type { PluginChannel } from '@difm/contracts';
 import { z } from 'zod';
 import { audioData } from '../../../contracts/audio.ts';
 import type { LocalPluginMcp } from './extensions-adapters.ts';
@@ -22,7 +23,9 @@ const webhookResult = z.object({
 });
 const delivery = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('delivered'), messageId: identifier, confirmation: z.literal('accepted').optional() }),
-  z.object({ kind: z.enum(['permanent-failure', 'confirmed-no-effect', 'uncertain']) }),
+  z.object({ kind: z.enum(['permanent-failure', 'confirmed-no-effect']) }),
+  // Jini's servers name only the class of an error that left a send unanswered.
+  z.object({ kind: z.literal('uncertain'), errorClass: z.enum(['AbortError', 'TimeoutError', 'TypeError', 'SyntaxError', 'Error']).optional() }),
 ]);
 
 function bindReceiveLease() {
@@ -47,6 +50,62 @@ function resultLimits(tool: string) {
   return tool === 'channel_webhook' ? { maxResultBytes: 128_000 } : {};
 }
 
+type Invocation = { tool: string; args: Record<string, unknown>; signal: AbortSignal; sessionSignal?: AbortSignal };
+type Content = Parameters<NonNullable<ChannelAdapter['admit']>>[0];
+const writeTools = new Set(['channel_deliver', 'channel_attach']);
+
+function sent({ peer, ...content }: Content) {
+  return JSON.stringify([peer.chatId, peer.userId, 'text' in content ? content.text : content.attachment]);
+}
+
+/** A grant names one receiver and one content, and is gone once a send has asked for it. */
+function bindSendGrants() {
+  const grants = new WeakMap<object, string>();
+  return {
+    admit: (content: Content) => {
+      const grant = Object.freeze({});
+      grants.set(grant, sent(content));
+      return grant;
+    },
+    consume: (grant: unknown, content: Content) => {
+      if (typeof grant !== 'object' || grant === null) return false;
+      const admitted = grants.get(grant);
+      grants.delete(grant);
+      return admitted === sent(content);
+    },
+  };
+}
+
+type HostEnv = NonNullable<PluginChannel['hostEnv']>;
+type Grants = ReturnType<typeof bindSendGrants>;
+
+/** A write needs its one-use grant, and text the server's schema takes. */
+function admitWrite({ hostEnv, grants, grant, content }: { hostEnv: HostEnv; grants: Grants; grant: unknown; content: Content }) {
+  if (!grants.consume(grant, content)) throw new SendRefused();
+  if (hostEnv.textLimit && 'text' in content && content.text.length > hostEnv.textLimit) throw new SendRefused();
+}
+
+/** Jini's channel servers read the credential and the approval from their environment, never from the arguments. */
+function bindScopedInvoke({ call, id, server, hostEnv, grants }: {
+  call: LocalPluginMcp; id: string; server: string; hostEnv: HostEnv; grants: Grants;
+}) {
+  return ({ tool, args, signal, sessionSignal }: Invocation) => {
+    const { credential, grant, context, peer, ...rest } = args as Record<string, unknown> & { peer?: Content['peer'] };
+    const write = writeTools.has(tool);
+    if (write) admitWrite({ hostEnv, grants, grant, content: { ...rest, peer: peer! } as unknown as Content });
+    const env = { [hostEnv.credential]: String(credential), ...(write && { [hostEnv.approval]: tool }) };
+    const input = { ...rest, ...(peer && { peer: { chatId: peer.chatId, userId: peer.userId } }),
+      ...(hostEnv.replyContext && context !== undefined && { context }) };
+    // A gateway or socket listener keeps its queue in one process, so that process stays up for the whole receive session.
+    if (sessionSignal) return call({ id, server, tool, args: input, env, signal, sessionSignal, ...resultLimits(tool) });
+    return call.scoped({ id, server, tool, args: input, env, signal, ...resultLimits(tool) });
+  };
+}
+
+class SendRefused extends Error {
+  constructor() { super('The send has no approval.'); }
+}
+
 type LoadAudio = (input: { mediaId: string; credential: string; signal: AbortSignal }) => Promise<z.infer<typeof audioData>>;
 
 const inspectFailure = 'Could not connect the channel. Check the credential and connection.';
@@ -66,17 +125,32 @@ function bindInspect(invoke: (tool: string, input: { credential: string; signal:
   };
 }
 
-export function bindPluginChannel({ call, id, server, enabled, useWebhook, continuous, attachments, report }: {
-  call: LocalPluginMcp; id: string; server: string; enabled: () => boolean; useWebhook?: boolean; continuous?: boolean; attachments?: boolean; report?: ChatFailureReporter;
+function settle(result: unknown, unanswered: (error: Error) => void) {
+  const outcome = delivery.parse(result);
+  if (outcome.kind !== 'uncertain') return outcome;
+  if (outcome.errorClass) unanswered(new Error(`The channel send got no usable answer (${outcome.errorClass}).`));
+  return { kind: outcome.kind };
+}
+
+function refusal(error: unknown) {
+  return { kind: error instanceof SendRefused ? 'permanent-failure' as const : 'uncertain' as const };
+}
+
+export function bindPluginChannel({ call, id, server, enabled, useWebhook, continuous, attachments, hostEnv, report }: {
+  call: LocalPluginMcp; id: string; server: string; enabled: () => boolean; useWebhook?: boolean; continuous?: boolean; attachments?: boolean;
+  hostEnv?: PluginChannel['hostEnv']; report?: ChatFailureReporter;
 }): ChannelAdapter & { loadAudio: LoadAudio } {
   const lease = continuous ? bindReceiveLease() : undefined;
+  const grants = bindSendGrants();
+  const scoped = hostEnv && bindScopedInvoke({ call, id, server, hostEnv, grants });
   const invoke = async (tool: string, { signal, ...args }: Record<string, unknown> & { signal: AbortSignal }, sessionSignal?: AbortSignal) => {
     if (!enabled()) throw new Error('This channel is disabled.');
-    const result = await call({ id, server, tool, args, signal, sessionSignal, ...resultLimits(tool) });
+    const result = scoped ? await scoped({ tool, args, signal, sessionSignal }) : await call({ id, server, tool, args, signal, sessionSignal, ...resultLimits(tool) });
     if (!enabled()) throw new Error('This channel is disabled.');
     return result;
   };
   return {
+    ...(hostEnv && { admit: grants.admit }),
     loadAudio: async (args) => {
       const result = audioData.safeParse(await invoke('channel_audio', args));
       if (!result.success) throw new Error('The channel returned an invalid or oversized voice note.');
@@ -96,17 +170,17 @@ export function bindPluginChannel({ call, id, server, enabled, useWebhook, conti
     } }),
     ...(lease ? { stopPolling: lease.stop } : {}),
     ...(attachments ? { attach: async (args) => {
-      try { return delivery.parse(await invoke('channel_attach', args)); }
+      try { return settle(await invoke('channel_attach', args), (error) => report?.({ operation: 'messaging.attach', error })); }
       catch (error) {
         if (!args.signal.aborted) report?.({ operation: 'messaging.attach', error });
-        return { kind: 'uncertain' as const };
+        return refusal(error);
       }
     } } : {}),
     send: async (args) => {
-      try { return delivery.parse(await invoke('channel_deliver', args)); }
+      try { return settle(await invoke('channel_deliver', args), (error) => report?.({ operation: 'messaging.send', error })); }
       catch (error) {
         if (!args.signal.aborted) report?.({ operation: 'messaging.send', error });
-        return { kind: 'uncertain' };
+        return refusal(error);
       }
     },
   };

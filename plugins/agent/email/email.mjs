@@ -138,7 +138,7 @@ export async function deliver({ credential, peer, text, context }, signal) {
   let config, thread;
   try {
     config = configFor(credential);
-    thread = context === undefined ? { subject: 'DIFM message' } : replyHeaders(context);
+    thread = context === undefined ? { subject: 'Do It For Me message' } : replyHeaders(context);
   } catch { return { kind: 'permanent-failure' }; }
   const to = address(peer?.chatId);
   if (!to || to !== peer.userId || to === config.address ||

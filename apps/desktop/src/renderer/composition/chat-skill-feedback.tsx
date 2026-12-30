@@ -10,7 +10,11 @@ function bindSkillMark(bridge: SkillsBridge): SkillMarkUi {
   const actions = bindSkillReviewActions(bridge);
   return {
     useT, IconButton, openSkills: () => { location.hash = '/skills'; },
-    useStatus: (input) => useSkillsQuery<SkillLearningStatus | null>({ bridge, request: { action: 'status', ...input } }),
+    useStatus: (input) => {
+      // The query reloads for each new request object; a fresh one per render asks again without end.
+      const request = useMemo(() => ({ action: 'status' as const, ...input }), [input]);
+      return useSkillsQuery<SkillLearningStatus | null>({ bridge, request });
+    },
     mark: (input) => actions.run({ action: 'mark', ...input }),
   };
 }

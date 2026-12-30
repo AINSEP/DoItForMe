@@ -6,7 +6,10 @@ export const skillsChangedChannel = 'difm:skills:changed';
 const id = z.uuid();
 const key = z.string().min(1).max(600);
 const reply = { runId: key, replyId: key.optional() };
+export const skillExportRequest = z.strictObject({ action: z.literal('export'), key: z.string().min(1).max(600) });
+
 export const skillRequest = z.discriminatedUnion('action', [
+  skillExportRequest,
   z.strictObject({ action: z.literal('list') }),
   z.strictObject({ action: z.literal('status'), ...reply, conversationId: key.optional() }),
   z.strictObject({ action: z.literal('mark'), ...reply, conversationId: key }),

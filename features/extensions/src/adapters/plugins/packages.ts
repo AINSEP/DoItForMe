@@ -1,8 +1,10 @@
-import type { ExtensionReporter } from '../failures.ts';
+import type { ExtensionReporter } from '../../core/tool-failure.ts';
+import { randomUUID } from 'node:crypto';
+import type { GroupTrash } from '../skills/group-storage.ts';
 import type { TrashService } from '../ports.ts';
 import type { TrashActor } from '../../core/ports.ts';
-import { retiredAgentPluginId } from './retired.ts';
 import type { DatabaseSync } from 'node:sqlite';
+import { bindSkillGroups } from '../skills/groups.ts';
 import { checkSkill } from '../skills/compatibility.ts';
 import type { SkillCapability } from '@difm/contracts';
 import { bindPluginSearch } from './search-index.ts';
@@ -14,15 +16,15 @@ import { bindRegularPackages } from './regular-packages.ts';
 import { bindPluginLayers, type createPluginLayers } from './layers.ts';
 import { bindPackageInstall } from './package-install.ts';
 import { readPackageFile } from './package-file.ts';
-import { installedSkillKey } from './learned-skill-files.ts';
+import { installedSkillKey } from '../../core/learned-skills.ts';
 import type { SkillLearningStore } from './skill-learning-store.ts';
 import type { PluginRecord, PluginRegistry } from './registry.ts';
 import type { PluginTaskData } from '../plugin-task-port.ts';
 import { sqliteTransaction } from '../sqlite.ts';
 
 type Id = { id: string };
-type AppValues = { read(input: { key: string }): unknown; set(input: { key: string; value: true }): void };
-type Ports = { report?: ExtensionReporter; resolveUpstream: (id: string) => string; values: AppValues; db: DatabaseSync; trash: TrashService; changed: () => void; registry: PluginRegistry; userData: string; bundledDir: string;
+type AppValues = { read(input: { key: string }): unknown; set(input: { key: string; value: unknown }): void };
+type Ports = { report?: ExtensionReporter; resolveUpstream: (id: string) => string; values: AppValues; db: DatabaseSync; trash: GroupTrash; changed: () => void; registry: PluginRegistry; userData: string; bundledDir: string;
   layers: ReturnType<typeof createPluginLayers>; taskData: PluginTaskData; skills?: SkillLearningStore; disabledPlugins?: readonly string[] };
 
 function bindExclusivePackageOperation() {
@@ -127,10 +129,12 @@ export function createPluginPackages({ db, report, resolveUpstream, values, regi
   const base = bindPluginLayers({ layers, get, read: readPackageFile, data: taskData.data });
   const { active, ...reviewed } = bindReviewedFiles({ skills, base, get });
   return {
-    cleanup,
+    cleanup: cleanup.pending,
+    remove: cleanup.remove,
     report,
     catalog: bindPluginSearch({ db, registry, bundledDir }),
     rankAgentPlugins: agent.rank,
+    skillGroups: bindSkillGroups({ db, trash, now: Date.now, newId: randomUUID, skills, changed, report, records: registry.list, effectiveFile: reviewed.effectiveFile }),
     listRecords: () => registry.list().map(active),
     ready: initializePackages({ db, values, registry, agent, taskData, bundledDir, disabledPlugins, resolveUpstream, report }),
     ...bindPackageInstall({ registry, agent, regular, taskData, bundledDir, exclusive }),
@@ -146,10 +150,6 @@ export function createPluginPackages({ db, report, resolveUpstream, values, regi
       return togglePackage({ id, enabled, get, registry, exclusive });
     },
     enableImported: bindImportedEnable({ get, registry, exclusive }),
-    remove: ({ id }: Id, actor: TrashActor) => exclusive({ work: async () => {
-      if (get({ id }).bundled) throw new Error('Use the switch to disable this bundled plugin.');
-      trash.move('plugin', [id], actor);
-    } }),
     trashData: ({ id }: Id, actor: TrashActor) => exclusive({ work: async () => { get({ id }); taskData.trash({ id }, actor); } }),
     file: ({ id, file }: Id & { file: string }) => readPackageFile({ record: get({ id }), file }),
     get: (input: Id) => active(get(input)),
@@ -159,7 +159,7 @@ export function createPluginPackages({ db, report, resolveUpstream, values, regi
   };
 }
 
-function bindPackageTrash({ db, trash, changed, agent, regular, exclusive }: Pick<Ports, 'db' | 'trash' | 'changed'> & {
+function bindPackageTrash({ db, trash, changed, agent, regular, exclusive }: Pick<Ports, 'db' | 'changed'> & { trash: TrashService;
   agent: ReturnType<typeof bindAgentPackages>; regular: ReturnType<typeof bindRegularPackages>;
   exclusive: ReturnType<typeof bindExclusivePackageOperation>;
 }) {
@@ -168,22 +168,38 @@ function bindPackageTrash({ db, trash, changed, agent, regular, exclusive }: Pic
   const disable = db.prepare('UPDATE plugin_installs SET enabled = 0 WHERE id = ?');
   trash.registerTable('plugin', db, 'plugin_installs', {
     title: "json_extract(payload, '$.name')", kind: "'Plugin package'", slug: 'id', changed,
-    restore: (id) => { if (id === retiredAgentPluginId) throw new Error('This plugin was retired and cannot be restored. You can permanently remove it from Trash.'); },
     remove: (id) => { disable.run(id); }, beforePurge: (id) => { queue.run(id); },
   });
   const pending = db.prepare('SELECT id, family FROM trash_plugin_cleanup');
+  const queued = db.prepare('SELECT id, family FROM trash_plugin_cleanup WHERE id = ?');
+  const uninstall = db.prepare(`DELETE FROM plugin_installs WHERE id = ? AND ${trash.live('plugin', 'plugin_installs.id')} RETURNING payload`);
   const done = db.prepare('DELETE FROM trash_plugin_cleanup WHERE id = ?');
-  return async (disconnect: (input: Id) => void) => {
-    const work = pending.all() as (Id & { family: 'agent' | 'regular' })[];
-    if (!work.length) return;
-    await exclusive({ work: async () => {
-      for (const item of work) {
-        try { await (item.family === 'agent' ? agent : regular).remove(item); }
-        catch (error) { if (!(error instanceof AgentPluginNotFoundError)) throw error; }
-        disconnect(item);
-        done.run(item.id);
-      }
-    } });
+  type Job = Id & { family: 'agent' | 'regular' };
+  type Disconnect = (input: Id) => void;
+  const finish = async (item: Job, disconnect: Disconnect) => {
+    disconnect(item);
+    try { await (item.family === 'agent' ? agent : regular).remove(item); }
+    catch (error) { if (!(error instanceof AgentPluginNotFoundError)) throw error; }
+    done.run(item.id);
+  };
+  const enqueue = ({ id }: Id) => sqliteTransaction({ db, work: () => {
+    const job = queued.get(id) as Job | undefined;
+    if (job) return job;
+    queue.run(id);
+    const row = uninstall.get(id) as { payload: string } | undefined;
+    if (!row) throw new Error('This plugin is unavailable.');
+    if ((JSON.parse(row.payload) as PluginRecord).bundled) throw new Error('Use the switch to disable this bundled plugin.');
+    return queued.get(id) as Job;
+  } });
+  return {
+    pending: async (disconnect: Disconnect) => {
+      const jobs = pending.all() as Job[];
+      if (!jobs.length) return;
+      await exclusive({ work: async () => {
+        for (const job of jobs) await finish(job, disconnect);
+      } });
+    },
+    remove: (input: Id, disconnect: Disconnect) => exclusive({ work: () => finish(enqueue(input), disconnect) }),
   };
 }
 

@@ -341,7 +341,7 @@
       ],
       "toolCoverage": [
         "files.list",
-        "library.text",
+        "library.get",
         "task.create",
         "task.get"
       ],
@@ -1151,7 +1151,7 @@
       ],
       "toolCoverage": [
         "computer.snapshot",
-        "library.text",
+        "library.get",
         "task.create"
       ],
       "computerFixture": true,

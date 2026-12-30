@@ -3,6 +3,7 @@
   "compilerOptions": {
     "composite": true,
     "declaration": true,
+    "sourceMap": true,
     "declarationMap": true,
     "lib": [
       "ES2023",

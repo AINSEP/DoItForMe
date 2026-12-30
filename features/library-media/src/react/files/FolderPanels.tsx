@@ -6,6 +6,7 @@ import { RemixIcon as Glyph } from '@jini-ai/ui';
 import type { FileFolder, FilesSnapshot } from '@difm/contracts/files';
 import type { FilesActions } from './use-files.js';
 import { VirtualRows } from './FilesBrowser.js';
+import { useHeldRenames } from './held-renames.js';
 import { folderPath, itemRow, kindIcon, type Row } from './files-model.js';
 import { LabelsEditor } from './LabelsEditor.js';
 import { FolderPicker } from './FolderPicker.js';
@@ -121,21 +122,29 @@ function MoveReference({ useTHook = useT, ui, files, row, folders, busy, run, cl
   </form>;
 }
 
+function FolderName({ folder, t, files, busy, run, useRenamesHook = useHeldRenames }: {
+  useRenamesHook?: typeof useHeldRenames;
+  folder: FileFolder; t: ReturnType<typeof useT>; files: FilesActions; busy: boolean; run: Run;
+}) {
+  const typed = useRenamesHook()(`folder:${folder.id}`);
+  const name = typed.draft.name ?? folder.name;
+  return <form onSubmit={(event) => {
+    event.preventDefault();
+    run(async () => { await files.run({ type: 'folder-rename', id: folder.id, name }); typed.drop(); return t('Folder renamed.'); });
+  }}>
+    <label>{t('Folder name')}<input required value={name} maxLength={120} onChange={(event) => typed.change({ name: event.target.value })} /></label>
+    <button type="submit" className="difm-button" disabled={!name.trim() || name.trim() === folder.name || busy}>{t('Rename')}</button>
+  </form>;
+}
+
 function FolderActions({ useTHook = useT, ui, row, files, folders, busy, run, close }: {
   row: Row; files: FilesActions; folders: FileFolder[]; busy: boolean; run: Run; close: () => void;
 } & { useTHook?: typeof useT; ui: FilesUi }) {
   const t = useTHook();
   const [confirm, setConfirm] = useState(false);
-  const [name, setName] = useState(row.name);
   const folder = row.type === 'folder' ? row.folder : undefined;
   return <>
-    {folder && <form onSubmit={(event) => {
-      event.preventDefault();
-      run(async () => { await files.run({ type: 'folder-rename', id: folder.id, name }); return t('Folder renamed.'); });
-    }}>
-      <label>{t('Folder name')}<input required value={name} maxLength={120} onChange={(event) => setName(event.target.value)} /></label>
-      <button type="submit" className="difm-button" disabled={!name.trim() || name.trim() === folder.name || busy}>{t('Rename')}</button>
-    </form>}
+    {folder && <FolderName folder={folder} t={t} files={files} busy={busy} run={run} />}
     <MoveReference ui={ui} files={files} folders={folders} row={row} busy={busy} close={close} run={run} />
     {row.type === 'item' && row.entry.folderId && <button type="button" className="difm-button" disabled={busy} onClick={() => run(async () => {
       await files.run({ type: 'item-remove', keys: [row.entry.key], folderId: row.entry.folderId! });
@@ -156,12 +165,15 @@ function FolderActions({ useTHook = useT, ui, row, files, folders, busy, run, cl
   </>;
 }
 
-export function ManageRow({ useTHook = useT, ui, row, files, folders, busy, run, close }: {
+export function ManageRow({ useTHook = useT, useRenamesHook = useHeldRenames, ui, row, files, folders, busy, run, close }: {
   row: Row; files: FilesActions; folders: FileFolder[]; busy: boolean; run: Run; close: () => void;
-} & { useTHook?: typeof useT; ui: FilesUi }) {
+} & { useTHook?: typeof useT; useRenamesHook?: typeof useHeldRenames; ui: FilesUi }) {
   const t = useTHook();
   const [tab, setTab] = useState('labels');
-  return <SidePanel ui={ui} title={row.name} close={close}>
+  const renames = useRenamesHook();
+  // Closing the panel gives up a typed folder name; opening another item keeps it.
+  const dismiss = () => { if (row.type === 'folder') renames(`folder:${row.folder.id}`).drop(); close(); };
+  return <SidePanel ui={ui} title={row.name} close={dismiss}>
     <TabBar ariaLabel={t('Folder and item details')} tabs={[{ id: 'labels', label: t('Labels') }, { id: 'actions', label: t('Actions') }]}
       activeId={tab} onChange={setTab} />
     <div className="difm-folders-panel-body" role="tabpanel" aria-label={t(tab === 'labels' ? 'Labels' : 'Actions')}>

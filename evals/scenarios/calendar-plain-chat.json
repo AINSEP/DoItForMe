@@ -23,6 +23,23 @@
       ]
     },
     {
+      "id": "calendar-plain-add-this-reopen",
+      "title": "Read a chat-created event through the in-app Calendar after reload",
+      "turns": [
+        { "say": "Piano lesson tomorrow at 3pm. Add this to my calendar." },
+        { "reload": true },
+        { "goto": "calendar" },
+        { "bridge": "calendar.request", "input": { "action": "navigate", "input": { "view": "day", "date": "{{date:+1}}" } } }
+      ],
+      "checks": [
+        { "type": "calendarRange", "view": "day", "date": "{{date:+1}}" },
+        { "type": "visibleText", "selector": ".difm-calendar-grid .difm-calendar-source-event", "text": "Piano lesson" },
+        { "type": "calendarEvent", "title": "~piano lesson", "localStart": "{{date:+1}}T15:00", "count": 1 },
+        { "type": "sql", "query": "SELECT id FROM command_operations WHERE command='calendar.create' AND actor='agent' AND state='applied' AND at>=:since_ms", "min": 1, "max": 1 },
+        { "type": "approvals", "min": 0, "max": 0 }
+      ]
+    },
+    {
       "id": "calendar-plain-lunch-time",
       "title": "Ask for a missing time before saving Friday lunch",
       "turns": [

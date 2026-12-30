@@ -5,9 +5,8 @@ import { pluginId, type CatalogPlugin } from '@difm/contracts';
 import type { PluginRegistry } from './registry.ts';
 import { readPluginCatalogs } from './catalog-i18n.ts';
 import { catalogSkills, directories, exampleQuestions, manifest, searchMetadata } from './search-metadata.ts';
-import { retiredAgentPluginId } from './retired.ts';
 
-const validCatalogId = (id: string) => id !== retiredAgentPluginId && pluginId.safeParse(id).success;
+const validCatalogId = (id: string) => pluginId.safeParse(id).success;
 
 export function catalogSources(bundledDir: string) {
   const publishedDir = path.resolve(path.dirname(fileURLToPath(import.meta.resolve('@jini-ai/agent-plugins/lifecycle'))), '../..');
@@ -25,25 +24,10 @@ export function catalogSources(bundledDir: string) {
 function catalogRows({ registry, bundledDir }: { registry: PluginRegistry; bundledDir: string }) {
   const sources = catalogSources(bundledDir);
   const installed = new Map(registry.list().map((record) => [record.id, record]));
-  const rows = [...new Set([...installed.keys(), ...sources.keys()])].sort()
+  // Jini and DIFM may ship separate IDs for the same product. Keep both selectable
+  // because installation and direct lookup resolve a package ID.
+  return [...new Set([...installed.keys(), ...sources.keys()])].sort()
     .map((id) => catalogRow(id, installed.get(id), sources.get(id)));
-  return withoutDuplicateListings(rows);
-}
-
-const listingKey = (name: string) => name.normalize('NFKC').toLocaleLowerCase('en').replace(/\s+/gu, ' ').trim();
-
-/**
- * Jini's published catalog and DIFM's bundled plugins can ship the same product under two ids
- * (for example `ainsep-browser` and `ainsep`). List it once: an installed copy wins, otherwise the first id in sort order.
- */
-export function withoutDuplicateListings<T extends Pick<CatalogPlugin, 'id' | 'name' | 'status'>>(rows: readonly T[]) {
-  const keep = new Map<string, T>();
-  for (const row of rows) {
-    const key = listingKey(row.name);
-    const current = keep.get(key);
-    if (!current || (current.status === 'available' && row.status !== 'available')) keep.set(key, row);
-  }
-  return rows.filter((row) => row.status !== 'available' || keep.get(listingKey(row.name)) === row);
 }
 
 function packageStatus(record: ReturnType<PluginRegistry['get']>) {

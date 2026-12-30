@@ -1,11 +1,12 @@
+import { operationError } from '@difm/contracts';
 import { useEffect, useState } from 'react';
 import type { PluginPageEntry, ViewSummary, ViewsBridge } from '@difm/contracts';
-import { describeError } from '../../core/errors.ts';
 
 
 export function useSavedViews(bridge?: ViewsBridge) {
   const [views, setViews] = useState<ViewSummary[]>([]);
   const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!bridge) return;
     let sequence = 0;
@@ -15,7 +16,7 @@ export function useSavedViews(bridge?: ViewsBridge) {
       void bridge.request({ type: 'list' }).then((items) => {
         if (active && request === sequence) { setViews(items); setError(''); }
       }).catch((problem: unknown) => {
-        if (active && request === sequence) setError(describeError(problem, 'Could not load saved views.'));
+        if (active && request === sequence) setError(operationError({ error: problem, fallback: 'Could not load saved views.' }));
       });
     };
     const off = bridge.onChanged({ listener: read });
@@ -23,8 +24,10 @@ export function useSavedViews(bridge?: ViewsBridge) {
     document.addEventListener('visibilitychange', reconnected);
     read();
     return () => { active = false; off(); document.removeEventListener('visibilitychange', reconnected); };
-  }, [bridge]);
-  return { views, error };
+  }, [bridge, attempt]);
+  // The list already shown stays while it is read again.
+  const retry = () => { setError(''); setAttempt((count) => count + 1); };
+  return { views, error, retry };
 }
 
 export function usePluginPages(bridge: ViewsBridge | undefined, report: (error: unknown) => void) {

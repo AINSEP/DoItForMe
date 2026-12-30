@@ -10,6 +10,7 @@ import { it } from 'node:test';
 import type { ChatMessage } from '@jini-ai/chat';
 import type { RunProtocolEvent } from '@jini-ai/protocol';
 import { CHAT_CHANNELS } from '../contracts/bridge.ts';
+import { approvalLifetimeMs } from '@difm/contracts';
 import { CommandRefusal, CommandRegistry } from '@difm/commands';
 import { randomUUID } from 'node:crypto';
 import type { IpcMain, WebContents } from 'electron';
@@ -27,15 +28,23 @@ import { assertChatSender } from './composition/transport/sender.ts';
 type Handler = (event: unknown, input?: unknown) => Promise<unknown>;
 type Emit = (event: RunProtocolEvent) => void;
 
+function completionSignal() {
+  let resolve!: () => void;
+  const promise = new Promise<void>((done) => { resolve = done; });
+  return { promise, resolve };
+}
+
 function recordChatIO() {
   const eventOrder: string[] = [];
   const pushed: { channel: string; message: ChatAgUiFrame }[] = [];
   const saved: unknown[] = [];
+  const terminalDelivered = completionSignal();
   return {
-    eventOrder, pushed, saved,
+    eventOrder, pushed, saved, terminalDelivered: terminalDelivered.promise,
     send: (channel: string, message: ChatAgUiFrame) => {
       eventOrder.push(message.event.type);
       pushed.push({ channel, message });
+      if (message.event.type === EventType.RUN_FINISHED || message.event.type === EventType.RUN_ERROR) terminalDelivered.resolve();
     },
     saveMessage: ({ message }: { message: ChatMessage }) => {
       eventOrder.push('persist:' + message.role);
@@ -49,10 +58,11 @@ function setup({ startError, refuseStream = false, replayEnd = false, past = [] 
 } = {}) {
   const handlers = new Map<string, Handler>();
   const frame = { url: 'file:///ok', parent: null, detached: false };
-  const { eventOrder, pushed, saved, send, saveMessage } = recordChatIO();
+  const { eventOrder, pushed, saved, send, saveMessage, terminalDelivered } = recordChatIO();
   const sender = { mainFrame: frame, isDestroyed: () => false, once: () => {}, removeListener: () => {}, send };
-  const calls = { started: [] as unknown[], canceled: [] as unknown[], saved, scanned: [] as unknown[], selections: [] as unknown[], unsubscribed: 0 };
+  const calls = { started: [] as unknown[], canceled: [] as unknown[], saved, scanned: [] as unknown[], typed: [] as string[], selections: [] as unknown[], unsubscribed: 0 };
   let emit: Emit = () => assert.fail('The stream has not been attached.');
+  const subscriptionClosed = completionSignal();
   const chat = {
     host: {
       startTurn: async (input: unknown, options: unknown) => {
@@ -66,7 +76,7 @@ function setup({ startError, refuseStream = false, replayEnd = false, past = [] 
           emit = onEvent;
           if (refuseStream) return { kind: 'unknown-run' };
           if (replayEnd) emit(endEvent({}));
-          return { kind: 'ok', unsubscribe: () => { calls.unsubscribed++; } };
+          return { kind: 'ok', unsubscribe: () => { calls.unsubscribed++; subscriptionClosed.resolve(); } };
         },
       },
     },
@@ -82,6 +92,7 @@ function setup({ startError, refuseStream = false, replayEnd = false, past = [] 
       loadMessages: () => past,
       saveMessage,
     } as never,
+    typed: (messageId: string) => { calls.typed.push(messageId); },
     selection: {
       read: () => calls.selections.at(-1) ?? null,
       save: ({ selection }: { selection: unknown }) => { calls.selections.push(selection); },
@@ -90,7 +101,7 @@ function setup({ startError, refuseStream = false, replayEnd = false, past = [] 
   const agUi = new ChatAgUi({ ports, approvals: createChatAgUiApprovals() });
   mountFixture({ ports, agUi, handlers, sender: sender as unknown as WebContents, url: frame.url,
     listAgents: async (input) => { calls.scanned.push(input); return []; } });
-  return { handlers, frame, sender, calls, pushed, eventOrder, emit: (event: RunProtocolEvent) => emit(event) };
+  return { handlers, frame, sender, calls, pushed, eventOrder, terminalDelivered, subscriptionClosed: subscriptionClosed.promise, emit: (event: RunProtocolEvent) => emit(event) };
 }
 
 function mountFixture({ ports, agUi, handlers, sender, url, listAgents }: {
@@ -102,7 +113,7 @@ function mountFixture({ ports, agUi, handlers, sender, url, listAgents }: {
   registerChatCommands({ ...ports, registry, chat: agUi, trashChat: () => {} });
   registerChatFileCommands(registry, { upload: async () => [], resolve: async () => [], references: () => [], openPublicLink: async () => {} });
   registry.register({ info: { id: 'chat.saveReferences', description: 'fixture', risk: 'local-reversible', inputSchema: {}, outputSchema: {}, undoable: false },
-    prepare: () => ({ risk: 'local-reversible', revision: () => '', apply: async () => ({ output: [] }) }) });
+    prepare: () => ({ risk: 'local-reversible', apply: async () => ({ output: [] }) }) });
   registerAgentPickerCommands({ registry, supportsTaskRuns, ...ports.selection, listAgents, validate: (input) => readAgentSelection({ input }),
     fastModelAvailable: () => false, changed: () => {} });
   const ipcMain = dispatchIpc({ ipcMain: { handle: (channel, handler) => { handlers.set(channel, handler as unknown as Handler); } } satisfies Pick<IpcMain, 'handle'>,
@@ -176,8 +187,27 @@ it('Desktop chat IPC rejects excluded agents, invalid model fields and uninstall
   assert.deepEqual(calls.saved, []);
 });
 
+for (const [name, mark, expected] of [['a request without the typed mark', {}, []], ['the composer mark', { typed: true }, ['next']]] as const) {
+  it(`Desktop chat IPC records a typed message only from ${name}`, async () => {
+    const { handlers, frame, sender, calls } = setup();
+    await handlers.get(CHAT_CHANNELS.start)!({ sender, senderFrame: frame }, request({ forwardedProps: { ...runInput.forwardedProps, ...mark } }));
+    await tick();
+    assert.deepEqual(calls.typed, expected);
+    // Full CLI access reads this mark, so only the composer's message carries it.
+    assert.equal((calls.started[0] as { options: { scope: { typedByPerson?: boolean } } }).options.scope.typedByPerson, expected.length > 0);
+  });
+}
+
+it('saves the folders added to a message with it, so they still show on the sent message', async () => {
+  const { handlers, frame, sender, calls } = setup();
+  await handlers.get(CHAT_CHANNELS.start)!({ sender, senderFrame: frame },
+    request({ forwardedProps: { ...runInput.forwardedProps, folders: ['Harbor festival/Maps'] } }));
+  await tick();
+  assert.deepEqual((calls.saved[0] as ChatMessage).folders, ['Harbor festival/Maps']);
+});
+
 it('Desktop chat IPC forwards AG-UI text once and persists the reply', async () => {
-  const { handlers, frame, sender, emit, calls, eventOrder } = setup();
+  const { handlers, frame, sender, emit, calls, eventOrder, subscriptionClosed, terminalDelivered } = setup();
   await handlers.get(CHAT_CHANNELS.start)!({ sender, senderFrame: frame }, startInput);
   await tick();
   emit({ kind: 'stdout', payload: { chunk: 'ignored raw output' } } as RunProtocolEvent);
@@ -186,7 +216,8 @@ it('Desktop chat IPC forwards AG-UI text once and persists the reply', async () 
   }
   emit(endEvent({}));
   emit(endEvent({}));
-  await tick();
+  // The event pump can yield between chunks, including before the terminal event.
+  await Promise.all([subscriptionClosed, terminalDelivered]);
   assert.deepEqual(eventOrder, [
     EventType.RUN_STARTED, EventType.STATE_SNAPSHOT, EventType.STEP_STARTED, 'persist:user', EventType.STEP_FINISHED, EventType.TEXT_MESSAGE_START,
     EventType.TEXT_MESSAGE_CONTENT, EventType.TEXT_MESSAGE_CONTENT, 'persist:assistant', EventType.TEXT_MESSAGE_END,
@@ -198,7 +229,7 @@ it('Desktop chat IPC forwards AG-UI text once and persists the reply', async () 
 });
 
 it('Desktop chat IPC reports Claude sign-in once and releases the run', async () => {
-  const { handlers, frame, sender, emit, pushed, calls } = setup();
+  const { handlers, frame, sender, emit, pushed, calls, terminalDelivered, subscriptionClosed } = setup();
   const start = handlers.get(CHAT_CHANNELS.start)!;
   const event = { sender, senderFrame: frame };
   await start(event, startInput);
@@ -208,7 +239,7 @@ it('Desktop chat IPC reports Claude sign-in once and releases the run', async ()
   }
   emit({ kind: 'error', payload: { message: 'Not logged in · Please run /login' } } as RunProtocolEvent);
   emit(endEvent({ status: 'failed' }));
-  await tick();
+  await Promise.all([subscriptionClosed, terminalDelivered]);
   const failure = pushed.at(-1)?.message.event;
   assert.ok(failure?.type === EventType.RUN_ERROR);
   assert.match(failure.message, /Sign in to Claude Code.*\/login/);
@@ -250,7 +281,7 @@ it('Desktop chat IPC cancels on stream failure and releases a replayed subscript
   const replayed = setup({ replayEnd: true });
   await refused.handlers.get(CHAT_CHANNELS.start)!({ sender: refused.sender, senderFrame: refused.frame }, startInput);
   await replayed.handlers.get(CHAT_CHANNELS.start)!({ sender: replayed.sender, senderFrame: replayed.frame }, startInput);
-  await tick();
+  await Promise.all([refused.terminalDelivered, replayed.subscriptionClosed]);
   assert.equal(refused.pushed.at(-1)?.message.event.type, EventType.RUN_ERROR);
   assert.equal(refused.calls.canceled.length, 1);
   assert.equal(replayed.calls.unsubscribed, 1);
@@ -307,14 +338,25 @@ async function rejectedStart(startError: Error) {
   return { saved: calls.saved[1], error: errors[0] };
 }
 
-it('a failed Claude launch persists the same redacted reason as the single terminal error', async (t) => {
+it('a failed launch at the usage limit persists the same safe reason as the single terminal error', async (t) => {
   rememberSecret('test-key-9234', 'launch');
   t.after(() => forgetSecret('launch'));
   const { saved, error } = await rejectedStart(new Error('Quota exhausted for test-key-9234'));
-  assert.match(error?.message ?? '', /^Quota exhausted for \[REDACTED/u);
+  assert.equal(error?.message, 'The selected agent reached its usage limit.');
   assert.doesNotMatch(error?.message ?? '', /test-key-9234/u);
   assert.deepEqual(saved, { id: 'reply-next', role: 'assistant', content: '', runStatus: 'failed', agentId: 'claude',
     events: [{ kind: 'status', code: 'run_terminal', label: error?.message }] });
+});
+
+it('an approval-required launch uses built-in tool names from the structured refusal', async () => {
+  const refusal = Object.assign(new Error('Private provider response'), {
+    code: 'NATIVE_TOOL_APPROVAL_REQUIRED',
+    details: { keys: ['web_search', 'shell', 'invalid tool text'] },
+  });
+  const { saved, error } = await rejectedStart(refusal);
+  const message = 'The selected agent needs your approval to use these built-in tools (web search, shell).';
+  assert.equal(error?.message, message);
+  assert.deepEqual((saved as ChatMessage).events, [{ kind: 'status', code: 'run_terminal', label: message }]);
 });
 
 it('an AbortError during launch saves a cancellation and sends only the abort terminal', async () => {
@@ -333,13 +375,14 @@ it('an expired AG-UI interrupt can only request another confirmation for its ori
     turn.follow({ sink: (event) => events.push(event), replay: false });
     const event = events.find((item) => item.type === EventType.CUSTOM);
     assert.ok(event?.type === EventType.CUSTOM);
-    return event.value as { exchangeId: string; retryId: string; detail: string };
+    return event.value as { exchangeId: string; retryId: string; detail: string; expiresAtMs: number };
   };
   const resume = (interruptId: string, owner = 'relay') => approvals.resume({ owner, input: {
     ...runInput, messages: [], runId: randomUUID(), parentRunId: turn.segmentId, resume: [{ interruptId, status: 'resolved', payload: 'allow' }],
   } });
   const first = card();
-  t.mock.timers.tick(120_001);
+  assert.equal(first.expiresAtMs, Date.now() + approvalLifetimeMs, 'the card expires when the command queue does');
+  t.mock.timers.tick(approvalLifetimeMs + 1);
   assert.throws(() => resume(first.exchangeId));
   assert.throws(() => resume(first.retryId, 'other'));
   resume(first.retryId);
@@ -348,4 +391,50 @@ it('an expired AG-UI interrupt can only request another confirmation for its ori
   assert.notEqual(fresh.exchangeId, first.exchangeId);
   resume(fresh.exchangeId);
   assert.equal(await result, true);
+});
+
+it('an AG-UI approval reports an explicit deny and an unanswered retry window separately', async (t) => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'] });
+  const approvals = createChatAgUiApprovals();
+  const reasons: string[] = [];
+  const review = () => {
+    const turn = new ChatAgUiTurn({ owner: 'relay', threadId: runInput.threadId, runId: runInput.runId });
+    const result = approvals.request({ turn, signal: turn.lifetime, title: 'Review', message: 'Continue?', detail: 'Exact action',
+      refused: (reason) => reasons.push(reason) });
+    const events: AGUIEvent[] = [];
+    turn.follow({ sink: (event) => events.push(event), replay: false });
+    const event = events.find((item) => item.type === EventType.CUSTOM);
+    assert.ok(event?.type === EventType.CUSTOM);
+    return { result, turn, card: event.value as { exchangeId: string } };
+  };
+  const denied = review();
+  approvals.resume({ owner: 'relay', input: { ...runInput, messages: [], runId: randomUUID(), parentRunId: denied.turn.segmentId,
+    resume: [{ interruptId: denied.card.exchangeId, status: 'resolved', payload: 'deny' }] } });
+  assert.equal(await denied.result, false);
+  assert.deepEqual(reasons.splice(0), ['declined']);
+
+  const unanswered = review();
+  t.mock.timers.tick(approvalLifetimeMs + 1);
+  t.mock.timers.tick(300_000);
+  assert.equal(await unanswered.result, false);
+  assert.deepEqual(reasons, ['expired']);
+});
+
+it('streams the command once and omits the internal dispatch receipt', async () => {
+  const { handlers, frame, sender, emit, pushed, terminalDelivered } = setup();
+  await handlers.get(CHAT_CHANNELS.start)!({ sender, senderFrame: frame }, startInput);
+  await tick();
+  emit({ kind: 'agent', payload: { type: 'tool_use', id: 'visible', name: 'task.list', input: {} } } as RunProtocolEvent);
+  emit({ kind: 'agent', payload: { type: 'tool_use', id: 'internal', name: 'difm_command_dispatch',
+    input: { token: '[masked]', toolId: 'task.list' }, toolOrigin: 'bridge' } } as RunProtocolEvent);
+  emit({ kind: 'agent', payload: { type: 'tool_result', toolUseId: 'internal', content: 'Internal failure', isError: true } } as RunProtocolEvent);
+  emit({ kind: 'agent', payload: { type: 'tool_result', toolUseId: 'visible', content: 'Unavailable', isError: true } } as RunProtocolEvent);
+  emit(endEvent({}));
+  await terminalDelivered;
+
+  const events = pushed.map(({ message }) => message.event);
+  assert.deepEqual(events.flatMap((event) => event.type === EventType.TOOL_CALL_START ? [event.toolCallName] : []), ['task.list']);
+  assert.deepEqual(events.flatMap((event) => event.type === EventType.TOOL_CALL_RESULT
+    ? [{ id: event.toolCallId, isError: 'isError' in event && event.isError }] : []), [{ id: 'visible', isError: true }]);
+  assert.doesNotMatch(JSON.stringify(events), /difm_command_dispatch|\[masked\]|Internal failure/);
 });

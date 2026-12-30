@@ -55,6 +55,15 @@ async function turnEvents(work, context) {
   } finally { await fixture.page.evaluate(() => window.restoreCoverageFetch()); }
 }
 
+test('Check the installed app against a synthetic stable release',
+  ['execute_delegated_tool', 'app.checkUpdates'],
+  () => fixture.turn(async (turn) => {
+    const { version } = JSON.parse(await readFile(new URL('../../apps/desktop/package.json', import.meta.url), 'utf8'));
+    assert.deepEqual(await subject(turn).get('app.checkUpdates'), {
+      status: 'available', installed: version, latest: '99.10.2',
+    });
+  }));
+
 test('Find the intended note and follow its link, then persist append, rename and full revision edits',
   ['execute_delegated_tool', 'note.create', 'note.get', 'note.search', 'note.list', 'note.links', 'note.backlinks', 'note.append', 'note.rename', 'note.update'],
   () => fixture.turn(async (turn) => {
@@ -105,8 +114,9 @@ test('Activity identifies assistant writes and undo previews and reverses the ex
       const preview = await get('undo.target');
       assert.equal(preview.status, 'ready');
       assert.deepEqual(preview.operations, [{ command: 'note.append', status: 'available' }, { command: 'note.create', status: 'available' }]);
-      const result = await turn.call('execute_delegated_tool', { toolId: 'undo.apply', input: {} });
-      assert.deepEqual(result, { turn: preview.turn, undone: ['note.append', 'note.create'], skipped: [] });
+      const undoing = turn.call('execute_delegated_tool', { toolId: 'undo.apply', input: {} });
+      await turn.approve(['Undo and move to Trash?', 'Note: Undo subject']);
+      assert.deepEqual(await undoing, { turn: preview.turn, undone: ['note.append', 'note.create'], skipped: [] });
       assert.equal(trashed(row.id).record_id, row.id);
       assert.equal(trashed(decoy.id), undefined);
       assert.equal(note(decoy.id).body, 'Leave it');
@@ -115,7 +125,7 @@ test('Activity identifies assistant writes and undo previews and reverses the ex
   });
 
 test('Track the real Calendar view, switch its panel, and reschedule only the selected task',
-  ['calendar.open', 'calendar.navigate', 'calendar.context', 'calendar.range', 'calendar.refresh', 'calendar.select', 'calendar.tab', 'calendar.moveTask'],
+  ['calendar.open', 'calendar.navigate', 'calendar.context', 'calendar.range', 'calendar.refresh', 'calendar.select', 'calendar.tab', 'calendar.visibility', 'calendar.moveTask'],
   () => fixture.turn(async (turn) => {
     const { invoke, get } = subject(turn);
     const date = '2030-06-12';
@@ -132,7 +142,14 @@ test('Track the real Calendar view, switch its panel, and reschedule only the se
       assert.equal(value.range.date, date);
     });
     await invoke('calendar.tab', { tab: 'sources' });
-    assert.equal((await get('calendar.context')).tab, 'sources');
+    await invoke('calendar.visibility', { source: 'event', visible: false });
+    const hidden = await get('calendar.context');
+    assert.equal(hidden.tab, 'sources');
+    assert.equal(hidden.selected, null);
+    assert.equal(hidden.visibility.event, false);
+    const unfiltered = await get('calendar.read', { bounds: hidden.range.bounds });
+    assert.ok(unfiltered.entries.some(({ eventId }) => eventId === event.eventId));
+    await invoke('calendar.visibility', { source: 'event', visible: true });
     await invoke('calendar.select', { id: 'event:' + event.eventId });
     const context = await get('calendar.context');
     assert.equal(context.selected, 'event:' + event.eventId);
@@ -170,10 +187,13 @@ test('Reorder and reset the sidebar without resetting display preferences or sec
     await invoke('settings.set', { locale: 'en', folderTreeWidth: 400, sidebarSections: { files: false },
       sidebarItems: { folders: false } });
     await invoke('settings.set', { font: 'geist' });
+    assert.equal((await get('settings.get')).stopOnExit, false);
+    await invoke('settings.set', { stopOnExit: true });
     const settings = await get('settings.get');
     assert.equal(settings.locale, 'en');
     assert.equal(settings.folderTreeWidth, 400);
     assert.equal(settings.font, 'geist');
+    assert.equal(settings.stopOnExit, true);
     assert.equal(settings.sidebarSections.files, false);
     assert.equal((await get('sidebar.list')).find(({ section }) => section === 'files').items.find(({ id }) => id === 'folders').hidden, true);
     await invoke('sidebar.move', { kind: 'section', section: 'files', anchor: 'tasks', position: 'before' });
@@ -186,6 +206,9 @@ test('Reorder and reset the sidebar without resetting display preferences or sec
     assert.equal(reset.sidebarSections.files, false);
     assert.equal(reset.folderTreeWidth, 400);
     assert.equal(reset.font, 'geist');
+    assert.equal(reset.stopOnExit, true);
+    await invoke('settings.set', { stopOnExit: false });
+    assert.equal((await get('settings.get')).stopOnExit, false);
   }));
 
 test('Move, recolor and promote one sticky while preserving the other note on the board',
@@ -439,7 +462,8 @@ test('Back up the workspace to real archive bytes and schedule the next run with
     assert.equal(after.schedule.interval, 'weekly');
     const delta = Date.parse(after.schedule.nextAt) - start;
     assert.ok(delta >= 604_800_000 && delta < 604_805_000);
-    assert.deepEqual(JSON.parse(await readFile(join(directory, 'schedule.json'), 'utf8')), after.schedule);
+    assert.deepEqual(after.retention, { daily: 7, weekly: 4 });
+    assert.deepEqual(JSON.parse(await readFile(join(directory, 'schedule.json'), 'utf8')), { ...after.schedule, retention: after.retention });
     assert.deepEqual(await readFile(join(directory, saved.id)), archive);
     await invoke('workspace.backup.schedule', { interval: 'off' });
     assert.deepEqual((await get('workspace.backup.list')).schedule, { interval: 'off' });
@@ -460,10 +484,15 @@ test('Send synthetic notifications, navigate the bell, mark one read and retain 
     assert.equal(permission.host, 'browser');
     assert.equal(permission.settingsAvailable, false);
     assert.deepEqual(await invoke('notification.openSettings'), { opened: false });
+    // Quiet hours hold delivery back, so the result would depend on the time of day the test runs.
+    await invoke('notification.save', { preferences: { quietHours: null } });
     const current = await invoke('notification.test', { title: 'Coverage check arrived', body: 'Inventory is ready' });
     const decoy = await invoke('notification.test', { title: 'Coverage backup arrived', body: 'Leave this unread' });
-    const inbox = await get('notification.inbox');
     const matching = (result, id) => result.entries.find(({ event }) => event.id === id);
+    // Delivery can still rewrite an event (the browser host marks it inboxOnly), so snapshot only after both are delivered.
+    const inbox = await eventually(() => get('notification.inbox'), (result) => {
+      for (const { id } of [current, decoy]) assert.equal(matching(result, id)?.status, 'delivered');
+    }, 15_000);
     assert.equal(matching(inbox, current.id).event.body, 'Inventory is ready');
     assert.equal(matching(inbox, decoy.id).event.title, 'Coverage backup arrived');
     assert.ok(inbox.unread >= 2);
@@ -565,7 +594,7 @@ test('Discover and execute inert delegated operations and verify the read-only g
     const payload = { toolId: 'note.create', input: { title, body: 'Created through delegated invoke' } };
     const denied = await raw('execute_readonly_delegated_tool', payload);
     assert.equal(denied.isError, true);
-    assert.match(JSON.stringify(denied.content), /unavailable|read.only|denied|403/iu);
+    assert.deepEqual(denied.content, [{ type: 'text', text: 'This command requires the standard execution gateway.' }]);
     assert.equal(sqlite('SELECT count(*) AS n FROM notes WHERE title = ?', [title]).n, 0);
     const result = await call('execute_delegated_tool', payload);
     assert.equal(note(result.id).body, payload.input.body);
@@ -796,6 +825,24 @@ test('Request the credential dialog without asking the agent to enter or expose 
     await fixture.page.keyboard.press('Escape');
   }));
 
+test('Read every API key slot and its status without receiving any key material',
+  ['keys.status'], () => fixture.turn(async (turn) => {
+    const { get } = subject(turn);
+    const { keys } = await get('keys.status');
+    assert(keys.length > 0);
+    for (const key of keys) {
+      assert(['missing', 'saved', 'connected', 'invalid', 'noKey', 'unavailable'].includes(key.status), JSON.stringify(key));
+      for (const hidden of ['last4', 'credential', 'fields', 'value']) assert.equal(Object.hasOwn(key, hidden), false, hidden);
+    }
+  }));
+
+test('Read first-run setup progress and finish it without changing anything else',
+  ['workspace.setup.read', 'workspace.setup.complete'], () => fixture.turn(async (turn) => {
+    const { invoke, get } = subject(turn);
+    await invoke('workspace.setup.complete');
+    assert.deepEqual(await get('workspace.setup.read'), { complete: true });
+  }));
+
 test('Retry only the approved failed desktop delivery and preserve its neighbor',
   ['notification.retry'], () => withApprovals(async (turn) => {
     const { invoke, get } = subject(turn);
@@ -841,12 +888,18 @@ test('Retry only the original delivery of a saved schedule run without rerunning
       const input = { name, timezone: 'UTC', timing: { kind: 'daily', time },
         job: { kind: 'model-free', handler: 'reminder', input: { text } }, delivery: { kind: 'desktop' },
         enabled: true, catchUp: true, limits: { timeMs: 30_000, tokens: 0, costMicros: 0 } };
-      const schedule = await approvalCall(invoke('schedule.create', { input }), 'confirm',
-        (card) => assert.ok(card.includes(name)));
+      const schedule = await invoke('schedule.create', { input });
+      assert.equal(schedule.name, name);
       const run = await approvalCall(invoke('schedule.run', { id: schedule.id, wait: true }), 'confirm',
         (card) => assert.match(card, /Run the schedule now/u));
       assert.equal(run.status, 'succeeded');
       await eventually(() => receipt(run.id), (row) => assert.equal(row?.status, 'delivered'));
+      const { rows } = await get('observability_read_jobs', {});
+      const observed = rows.find(({ jobId }) => jobId === run.id);
+      assert.equal(observed?.name, 'reminder');
+      assert.equal(observed?.state, 'succeeded');
+      assert.equal(observed?.startedAt, run.startedAt);
+      assert.equal(observed?.endedAt, run.finishedAt);
       // Simulate an exhausted transport for the real receipt in the throwaway profile.
       assert.equal(sqlite("UPDATE notifications_fenced_outbox SET status = 'failed', attempts = 3 WHERE idempotency_key = ?",
         [receiptKey(run.id)], 'run').changes, 1);
@@ -894,7 +947,7 @@ test('Retry only the original delivery of a saved schedule run without rerunning
 async function startReceiptServer() {
   const receipts = [];
   const requests = [];
-  const tool = (name) => ({ name, description: 'Read an inert coverage receipt',
+  const tool = (name) => ({ name, description: 'Test fixture MCP tool on the loopback coverage server that records the called tool name and key and returns a text coverage receipt.\nUse when: Running behavior-g.test.mjs to verify integration.check and integration.call against a local read-only MCP fixture.\nDon\'t use when: Expecting distinct tool behavior — both sibling tools read_receipt and other_receipt in this test server share this handler and return the same receipt format.\nArguments: key (required string echoed in the returned receipt text and recorded on the test server).\nReturns: MCP tool result with content [{ type: "text", text: "Coverage receipt for <key>" }].\nSide effects: Appends { name, key } to the test server\'s in-memory receipts array; makes no persistent changes (annotated readOnlyHint: true).\nFails when: The loopback test server responds with HTTP 405 on non-POST requests, HTTP 404 on unrecognized JSON-RPC methods, or fails if request JSON or params.arguments is missing.\nKeywords: coverage receipt fixture, loopback mcp test, read receipt stub. Examples: "Call read_receipt with key fixture-123 in the coverage test"; "Verify integration.call returns a coverage receipt from the loopback fixture".',
     inputSchema: { type: 'object', properties: { key: { type: 'string' } }, required: ['key'] },
     annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false } });
   const server = createServer(async (request, response) => {
@@ -921,8 +974,8 @@ async function startReceiptServer() {
   return { receipts, requests, url: 'http://127.0.0.1:' + port + '/mcp', close: () => new Promise((resolve) => server.close(resolve)) };
 }
 
-test('Check a real loopback integration, grant one read, call only that tool and trash only that source',
-  ['integration.list', 'integration.check', 'integration.grant', 'integration.listTools', 'integration.call', 'integration.remove'], async () => {
+test('Check a real loopback integration, call one tool without granting it and trash only that source',
+  ['integration.add', 'connector.search', 'integration.signIn', 'integration.list', 'integration.check', 'integration.listTools', 'integration.call', 'integration.remove'], async () => {
     const server = await startReceiptServer();
     try {
       const [target, decoy] = await fixture.page.evaluate(async (url) => {
@@ -937,21 +990,16 @@ test('Check a real loopback integration, grant one read, call only that tool and
         const find = async (id) => (await records()).find((row) => row.id === id);
         const decoyBefore = await find(decoy);
         assert.equal((await find(target)).label, 'Coverage receipts');
-        assert.ok(!(await get('integration.listTools')).sources.some(({ id }) => id === target));
+        assert.deepEqual(server.receipts, []);
         await approvalCall(invoke('integration.check', { id: target }), 'confirm', (card) => {
           assert.ok(card.includes(target));
           assert.ok(!card.includes(decoy));
         });
         const checked = await find(target);
         assert.equal(checked.status, 'ready');
-        assert.deepEqual(checked.tools.map(({ name, grant }) => [name, grant]), [['read_receipt', null], ['other_receipt', null]]);
-        const grant = { id: target, tool: 'read_receipt', grant: 'read' };
-        await approvalCall(invoke('integration.grant', grant), 'confirm', (card) => {
-          assert.ok(card.includes('read_receipt'));
-          assert.ok(!card.includes('other_receipt'));
-        });
+        assert.deepEqual(checked.tools.map(({ name, access }) => [name, access]), [['read_receipt', 'read'], ['other_receipt', 'read']]);
         const tools = (await get('integration.listTools')).sources.find(({ id }) => id === target).tools;
-        assert.deepEqual(tools.map(({ name, grant }) => [name, grant]), [['read_receipt', 'read']]);
+        assert.deepEqual(tools.map(({ name, access }) => [name, access]), [['read_receipt', 'read'], ['other_receipt', 'read']]);
         const read = await approvalCall(invoke('integration.call', {
           id: target, tool: 'read_receipt', arguments: { key: 'fixture-123' },
         }), 'confirm', (card) => {
@@ -962,7 +1010,20 @@ test('Check a real loopback integration, grant one read, call only that tool and
         });
         assert.match(JSON.stringify(read), /Coverage receipt for fixture-123/u);
         assert.deepEqual(server.receipts, [{ name: 'read_receipt', key: 'fixture-123' }]);
-        await invoke('integration.remove', { id: target });
+        const added = await approvalCall(invoke('integration.add', { transport: 'http', url: server.url, label: 'Coverage added by assistant' }), 'confirm', (card) => {
+          assert.ok(card.includes(server.url));
+        });
+        assert.equal((await get('integration.list')).find(({ id }) => id === added.id).label, 'Coverage added by assistant');
+        assert.ok((await get('connector.search', { source: 'directory' })).listings.length > 0);
+        // A loopback HTTP server has no browser sign-in, so the approved command stops before opening one.
+        await assert.rejects(approvalCall(invoke('integration.signIn', { id: added.id }), 'confirm', (card) => {
+          assert.ok(card.includes(added.id));
+        }));
+        await approvalCall(invoke('integration.remove', { id: added.id }), 'confirm',
+          (card) => assert.ok(card.includes('Coverage added by assistant')));
+        await assert.rejects(invoke('integration.add', { transport: 'stdio', command: 'node', args: ['--api-key=sk-proj-abcdefghijklmnopqrstuvwxyz0123456789'], label: 'Coverage key' }));
+        await approvalCall(invoke('integration.remove', { id: target }), 'confirm',
+          (card) => assert.match(card, /Move integration to Trash\?/u));
         assert.equal(await find(target), undefined);
         assert.equal(trashed(target).record_id, target);
         assert.deepEqual(await find(decoy), decoyBefore);
@@ -992,7 +1053,7 @@ test('Do not advertise generic daemon operations that the DIFM bridge does not s
     for (const name of ['start_run', 'get_run', 'cancel_run', 'list_agents']) assert.ok(!active.includes(name), name);
   }));
 
-test('Lock local access from chat and restore it in Settings',
+test('Lock and reopen local access from chat without exposing its bearer token',
   ['settings.local_access.get', 'settings.local_access.set'], async () => {
     const { page, host } = fixture;
     await page.goto(host.url + '/#/settings?tab=local-access');
@@ -1020,16 +1081,10 @@ test('Lock local access from chat and restore it in Settings',
     assert.ok(cookies.some((cookie) => cookie.httpOnly && cookie.sameSite === 'Strict'));
     await page.reload();
     await token.waitFor();
-    let reviewed = false;
-    await withApprovals(async (turn) => {
-      const { invoke } = subject(turn);
-      const result = await approvalCall(invoke('settings.local_access.set', { localAccess: 'open' }), 'confirm', (card) => {
-        assert.match(card, /Unlock local access/u);
-        assert.match(card, /Any local program/u);
-        reviewed = true;
-      });
-      assert.deepEqual(result, { localAccess: 'open' });
+    await fixture.turn(async (turn) => {
+      const { get, invoke } = subject(turn);
+      assert.deepEqual(await get('settings.local_access.get'), { localAccess: 'locked' });
+      assert.deepEqual(await invoke('settings.local_access.set', { localAccess: 'open' }), { localAccess: 'open' });
     });
-    assert.equal(reviewed, true);
     await lock.waitFor();
   });

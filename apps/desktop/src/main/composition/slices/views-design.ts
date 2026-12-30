@@ -4,7 +4,7 @@ import { viewChannels, viewRequest } from '@difm/contracts';
 import { bindContributionCatalog, bindPageBundles, bindPageEffects, bindPageGrants, bindPluginPageRuntime, bindSimulatedProvider, bindTemplates, bindViewResolution, bindWidgets, supportedPageCommands, validateWidgets } from '@difm/views-design/adapters';
 import { invokeViewRequest, registerViewCommands } from '@difm/views-design/tools';
 import { createViewStore } from '../bridges/views-storage.ts';
-import { grantedRead, readViewConnector } from '../bridges/views-connectors.ts';
+import { readOnlyTool, readViewConnector } from '../bridges/views-connectors.ts';
 import { bindDesktopWidgetFrames } from '../bridges/views-frames.ts';
 import { createCheckedIpc } from '../transport/handle-ipc.ts';
 import { type EmbeddedSources } from '../../views/embedded.ts';
@@ -42,7 +42,7 @@ export function bindViewsDesign({ db, publishChange, ipcMain, sender, shell, mcp
   const bundles = bindPageBundles({ store, records, catalog, image, connector: (source) => {
     try {
       if (source.target === 'plugin') requirePluginReadTool(packages, source.id, source.tool);
-      else grantedRead(mcp, source);
+      else readOnlyTool(mcp, source);
       return true;
     } catch (error) {
       if (!(error instanceof Error)) diagnostics?.record({ operation: 'views.bundle.connector', error });
@@ -50,9 +50,14 @@ export function bindViewsDesign({ db, publishChange, ipcMain, sender, shell, mcp
     }
   } });
   const { editors, officeSession } = bindViewEditors({ sources, db, store, changed, registry, report: diagnostics?.record });
-  mountOfficeEditor(registry, { ...sources, ready: catalog.ready, editors, officeSession, store });
+  mountOfficeEditor(registry, { ...sources, observability: diagnostics?.queryObservability, ready: catalog.ready, editors, officeSession, store });
   registerViewCommands({ registry, editors, pages, effects, bundles, store, records, catalog, templates, widgets, resolve,
-    user: userCall, openExternal: (href) => shell.openExternal(href) });
+    user: userCall, openExternal: (href) => shell.openExternal(href),
+    saveExport: async ({ name, bytes }, chatId) => {
+      const item = await sources.library.save({ name, source: 'artifact', link: { kind: 'chat', targetId: chatId },
+        stage: ({ name }) => sources.files.stageBytes({ name, bytes }) });
+      return { name: item.name, reference: `LIB:${item.id}`, page: `#/library/${item.id}` };
+    } });
   const ipc = createCheckedIpc({ ipcMain, assertSender: ({ event }) => assertChatSender({ event, ports: sender }) });
   ipc.handlePort(viewChannels.request, viewRequest, (request) => invokeViewRequest(request, (id, input) => registry.invoke(id, input, userCall())));
   return { store, records, catalog, templates, editors, officeSession, widgetFrame, report: diagnostics?.record, refreshPageAccess: pages.revokeUnavailable };

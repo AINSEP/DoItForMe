@@ -50,8 +50,9 @@ async function runVision({ host, selection, attachments, signal, onFailure }: {
     await streamChatRun({ lifecycle: host.lifecycle, runId, agentId, stopSignal: signal, finish });
     await host.lifecycle.waitForTerminal({ runId }, { signal });
     signal.throwIfAborted();
-    const { content, status } = await reply;
+    const { content, status, cutOff } = await reply;
     if (status !== 'succeeded') throw new Error('The selected engine could not read this page. Check its model and sign-in.');
+    if (cutOff) throw new Error('The page text was cut off at the output limit, so it was not saved. Retry the page or use local OCR.');
     return readVisionReply(content);
   } catch (error) {
     cancel();

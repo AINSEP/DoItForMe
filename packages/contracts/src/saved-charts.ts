@@ -7,15 +7,16 @@ const title = viewLabel.optional();
 const viewChart = z.strictObject({
   style: chartStyle, title, series: title, comparisonSeries: title,
   unit: z.string().max(12).optional(),
-  rows: z.array(z.strictObject({ name: viewLabel, value: z.number(), comparison: z.number().optional() })).min(1).max(100),
+  rows: z.array(z.strictObject({ name: viewLabel, value: z.number().nullable(), comparison: z.number().nullable().optional() })).min(1).max(100),
 });
 function circularChart(style: z.infer<typeof chartStyle>) {
   return style === 'pie' || style === 'donut';
 }
 
-function validSlices(rows: { value: number }[]) {
-  const total = rows.reduce((sum, { value }) => sum + value, 0);
-  return rows.every(({ value }) => value >= 0) && total > 0 && Number.isFinite(total);
+function validSlices(rows: { value: number | null }[]) {
+  const values = rows.map(({ value }) => value ?? 0);
+  const total = values.reduce((sum, value) => sum + value, 0);
+  return values.every((value) => value >= 0) && total > 0 && Number.isFinite(total);
 }
 
 const legacyChart = z.strictObject({ components: z.tuple([z.strictObject({
@@ -32,7 +33,7 @@ export const chartSpec = z.union([legacyChart, z.strictObject({ chart: viewChart
 
 export type ChartSpec = z.infer<typeof legacyChart> | { chart: z.infer<typeof viewChart> };
 export type ChartNotes = { name?: string; description?: string; notes?: string };
-export type SavedChart = { id: string; spec: ChartSpec; viewId?: string } & ChartNotes;
+export type SavedChart = { id: string; spec: ChartSpec; revision?: string; viewId?: string } & ChartNotes;
 const chartName = z.string().trim().min(1).max(120);
 const chartDetails = {
   description: z.string().trim().max(500).optional(),
@@ -44,6 +45,7 @@ export const chartChanges = z.discriminatedUnion('action', [
   z.strictObject({ action: z.literal('pin'), id: z.uuid(), title: viewLabel }),
   z.strictObject({ action: z.literal('trash'), id: z.uuid() }),
   z.strictObject({ action: z.literal('restore'), id: z.uuid() }),
+  z.strictObject({ action: z.literal('update'), id: z.uuid(), revision: z.string().max(64), chart: viewChart }),
   z.strictObject({ action: z.literal('edit'), id: z.uuid(), name: chartName, ...chartDetails }),
 ]);
 export type ChartChange = z.infer<typeof chartChanges>;
@@ -52,6 +54,12 @@ export function chartData(spec: ChartSpec): z.infer<typeof viewChart> {
   if ('chart' in spec) return spec.chart;
   const { title, data } = spec.components[0];
   return { style: 'pie', title, rows: data };
+}
+
+/** The name the Saved charts list shows: a chart with no name or title is known by its row names. */
+export function chartLabel({ name, spec }: Pick<SavedChart, 'name' | 'spec'>): string {
+  const { title, rows } = chartData(spec);
+  return name ?? title ?? rows.map((row) => row.name).join(', ');
 }
 
 /** Canvas cells. One cell is a fixed square on the board grid. */

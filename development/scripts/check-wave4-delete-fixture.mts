@@ -4,13 +4,14 @@ import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { backup, DatabaseSync } from 'node:sqlite';
+import { withSyncSqliteTransaction } from '@jini-ai/db/kernel/sqlite';
+import { createSqliteNotificationStore } from '@jini-ai/infra/notifications';
 import { connectMcpHttpSession, createFetchMcpHttpExchange, defaultFederationMessages } from '@jini-ai/mcp/federation';
 import { initializeAppStorage } from '../../apps/desktop/src/main/app-storage-migrations.ts';
 import { bindDesktopMcpVault } from '../../apps/desktop/src/main/composition/bridges/vault-mcp.ts';
 import { startNotificationOutbox } from '../../apps/desktop/dist/main/composition/bridges/notification-outbox.js';
 import { sqliteTransaction } from '../../apps/desktop/src/main/sqlite-client.ts';
 import { bindMcpOAuth } from '../../features/extensions/src/adapters/external-mcp-oauth.ts';
-import { createSqliteNotificationStore } from '../../packages/notifications/dist/sqlite.js';
 import { createScheduler, type Schedule } from '../../packages/scheduler/dist/index.js';
 import { createSqliteSchedulerStore, migrateScheduler } from '../../packages/scheduler/dist/sqlite.js';
 
@@ -81,7 +82,7 @@ async function legacyTokens(db: DatabaseSync, userData: string) {
 async function checkOutbox(db: DatabaseSync, file: string) {
   const { outbox, stop } = startNotificationOutbox(file);
   try {
-    const store = createSqliteNotificationStore({ db, outbox, newId: () => 'rolled-back-delivery' });
+    const store = createSqliteNotificationStore({ db, outbox, createId: () => 'rolled-back-delivery', transaction: withSyncSqliteTransaction });
     assert.equal(store.getPreferences()?.quietHours?.start, '01:00');
     const old = store.list({ channel: 'desktop', limit: 12 });
     assert.equal(old.length, 5);
@@ -192,7 +193,7 @@ async function checkOAuth(db: DatabaseSync, userData: string) {
         if (message.id === undefined) return new Response(null, { status: 202 });
         const result = message.method === 'initialize'
           ? { protocolVersion: message.params.protocolVersion, capabilities: { tools: {} }, serverInfo: { name: 'Fixture MCP', version: '1' } }
-          : { tools: [{ name: 'fixture_read', description: 'Synthetic fixture', inputSchema: { type: 'object' } }] };
+          : { tools: [{ name: 'fixture_read', description: 'Test fixture MCP tool advertised by an in-memory HTTP stub during the wave-4 OAuth and vault migration check and returned only as catalog metadata.\nUse when: Running check-wave4-delete-fixture.mts to verify OAuth token refresh and session.listTools() against a synthetic MCP catalog entry.\nDon\'t use when: Executing a real MCP tool call — this test stub defines no other tools and has no tools/call handler.\nArguments: Empty or arbitrary object ({ type: "object" }); arguments are unused because the stub only serves tool metadata.\nReturns: Appears in tools/list as the single fixture_read catalog entry; the HTTP stub returns that tool list payload rather than executing tool calls.\nSide effects: None (in-memory HTTP test stub).\nFails when: Throws an assertion error if the request URL does not match the fixture endpoint or the Authorization header is not Bearer fixture-rotated, or throws SyntaxError on invalid JSON.\nKeywords: oauth migration fixture, synthetic mcp catalog, test listTools stub. Examples: "List fixture_read from the OAuth migration HTTP stub"; "Verify rotated bearer token access during the wave-4 fixture check".', inputSchema: { type: 'object' } }] };
         return Response.json({ jsonrpc: '2.0', id: message.id, result });
       } }),
     });

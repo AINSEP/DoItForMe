@@ -1,0 +1,469 @@
+{
+  "base": "d0eab15c7988870ed014e3f35ea1897224dc5ed9",
+  "coverageByWorkspace": {
+    "Overall": {
+      "lines": [
+        34743,
+        126591
+      ],
+      "branches": [
+        6254,
+        9365
+      ]
+    },
+    "Root": {
+      "lines": [
+        4538,
+        21746
+      ],
+      "branches": [
+        1796,
+        2548
+      ]
+    },
+    "apps/desktop": {
+      "lines": [
+        9569,
+        25650
+      ],
+      "branches": [
+        1557,
+        2357
+      ]
+    },
+    "features/admin": {
+      "lines": [
+        1217,
+        4551
+      ],
+      "branches": [
+        220,
+        325
+      ]
+    },
+    "features/chat": {
+      "lines": [
+        2428,
+        8087
+      ],
+      "branches": [
+        393,
+        584
+      ]
+    },
+    "features/documents": {
+      "lines": [
+        2725,
+        7799
+      ],
+      "branches": [
+        736,
+        1028
+      ]
+    },
+    "features/extensions": {
+      "lines": [
+        2028,
+        9611
+      ],
+      "branches": [
+        254,
+        383
+      ]
+    },
+    "features/learning": {
+      "lines": [
+        0,
+        808
+      ],
+      "branches": [
+        0,
+        22
+      ]
+    },
+    "features/library-media": {
+      "lines": [
+        1820,
+        7041
+      ],
+      "branches": [
+        204,
+        276
+      ]
+    },
+    "features/messaging-notify": {
+      "lines": [
+        0,
+        2436
+      ],
+      "branches": [
+        0,
+        36
+      ]
+    },
+    "features/notes-office": {
+      "lines": [
+        35,
+        2490
+      ],
+      "branches": [
+        6,
+        60
+      ]
+    },
+    "features/secrets-vault": {
+      "lines": [
+        275,
+        3285
+      ],
+      "branches": [
+        20,
+        58
+      ]
+    },
+    "features/tasks": {
+      "lines": [
+        1494,
+        8313
+      ],
+      "branches": [
+        413,
+        557
+      ]
+    },
+    "features/views-design": {
+      "lines": [
+        648,
+        7334
+      ],
+      "branches": [
+        73,
+        229
+      ]
+    },
+    "packages/commands": {
+      "lines": [
+        429,
+        568
+      ],
+      "branches": [
+        47,
+        90
+      ]
+    },
+    "packages/contracts": {
+      "lines": [
+        6334,
+        7163
+      ],
+      "branches": [
+        273,
+        356
+      ]
+    },
+    "packages/editor": {
+      "lines": [
+        0,
+        1686
+      ],
+      "branches": [
+        0,
+        13
+      ]
+    },
+    "packages/mcp-oauth": {
+      "lines": [
+        0,
+        73
+      ],
+      "branches": [
+        0,
+        4
+      ]
+    },
+    "packages/memory": {
+      "lines": [
+        0,
+        341
+      ],
+      "branches": [
+        0,
+        7
+      ]
+    },
+    "packages/notifications": {
+      "lines": [
+        0,
+        337
+      ],
+      "branches": [
+        0,
+        7
+      ]
+    },
+    "packages/pdf": {
+      "lines": [
+        33,
+        2103
+      ],
+      "branches": [
+        14,
+        37
+      ]
+    },
+    "packages/scheduler": {
+      "lines": [
+        59,
+        664
+      ],
+      "branches": [
+        24,
+        34
+      ]
+    },
+    "packages/sheets": {
+      "lines": [
+        0,
+        974
+      ],
+      "branches": [
+        0,
+        13
+      ]
+    },
+    "packages/sortable-nav": {
+      "lines": [
+        0,
+        1347
+      ],
+      "branches": [
+        0,
+        17
+      ]
+    },
+    "packages/storage": {
+      "lines": [
+        17,
+        25
+      ],
+      "branches": [
+        16,
+        19
+      ]
+    },
+    "plugins/agent/difm-calendar": {
+      "lines": [
+        855,
+        1093
+      ],
+      "branches": [
+        172,
+        244
+      ]
+    },
+    "plugins/agent/email": {
+      "lines": [
+        0,
+        351
+      ],
+      "branches": [
+        0,
+        5
+      ]
+    },
+    "plugins/agent/meetings": {
+      "lines": [
+        239,
+        715
+      ],
+      "branches": [
+        36,
+        56
+      ]
+    }
+  },
+  "codeTests": {
+    "tests": 818,
+    "pass": 815,
+    "fail": 1,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 2
+  },
+  "toolTests": {
+    "tests": 124,
+    "pass": 124,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0
+  },
+  "commandStatus": {
+    "code": "exit 1",
+    "tool": "pass",
+    "unavailable": "pass",
+    "tools-check": "pass",
+    "scenarios": "exit 1",
+    "demo": "exit 1",
+    "gates": "pass",
+    "demo-gate": "exit 1"
+  },
+  "toolCounts": {
+    "catalog": 602,
+    "covered": 454,
+    "missing": 0,
+    "grandfathered": 0,
+    "gaps": 1,
+    "failures": 0,
+    "unavailableInFixture": 148,
+    "noDeclaredTest": 0,
+    "declaredWithoutPass": 0
+  },
+  "staticScenarioCounts": {
+    "pagesWithoutEvidence": 3,
+    "routesWithoutEvidence": 36,
+    "commandsWithoutEvidence": 412
+  },
+  "demoCounts": {
+    "pass": 11,
+    "owner-required": 4,
+    "fail": 8,
+    "error": 8
+  },
+  "chromeRetry": {
+    "demo-script-chrome-share": {
+      "status": "not-runnable",
+      "detail": "cdpSession.send: Protocol error (Extensions.loadUnpacked): Loading of unpacked extensions is disabled by the administrator."
+    },
+    "demo-script-chrome-cancel": {
+      "status": "not-runnable",
+      "detail": "cdpSession.send: Protocol error (Extensions.loadUnpacked): Loading of unpacked extensions is disabled by the administrator."
+    }
+  },
+  "demoCases": {
+    "demo-script-calendar-main": {
+      "status": "pass",
+      "detail": "Assertions passed."
+    },
+    "demo-script-calendar-dock": {
+      "status": "pass",
+      "detail": "Assertions passed."
+    },
+    "demo-script-docs-main": {
+      "status": "pass",
+      "detail": "Assertions passed."
+    },
+    "demo-script-docs-dock": {
+      "status": "pass",
+      "detail": "Assertions passed."
+    },
+    "demo-script-docs-pending-decline": {
+      "status": "pass",
+      "detail": "Assertions passed."
+    },
+    "demo-script-slides-main": {
+      "status": "owner-required",
+      "detail": "Cloud assertions passed. packaged-powerpoint \u2014 Reopen the exact artifact in PowerPoint on the demo Mac and confirm layout and media"
+    },
+    "demo-script-slides-dock": {
+      "status": "owner-required",
+      "detail": "Cloud assertions passed. packaged-powerpoint \u2014 Reopen the exact artifact in PowerPoint on the demo Mac and confirm layout and media"
+    },
+    "demo-script-sheet-main": {
+      "status": "fail",
+      "detail": "The workbook assertions passed. The reply omitted the B6 value because the fixture returned its generic canned text."
+    },
+    "demo-script-sheet-dock": {
+      "status": "fail",
+      "detail": "The workbook assertions passed. The reply omitted the B6 value because the fixture returned its generic canned text."
+    },
+    "demo-script-signing-main": {
+      "status": "fail",
+      "detail": "The signed copy had three pages. The scenario expected four and a certificate because the fixture did not explicitly request one after certificates became opt-in."
+    },
+    "demo-script-signing-dock": {
+      "status": "fail",
+      "detail": "The signed copy had three pages. The scenario expected four and a certificate because the fixture did not explicitly request one after certificates became opt-in."
+    },
+    "demo-script-signing-cancel": {
+      "status": "pass",
+      "detail": "Assertions passed."
+    },
+    "demo-script-inbox-main": {
+      "status": "error",
+      "detail": "Pre-consent required an applied navigation.open operation, while the script called task.open. No consent was sent."
+    },
+    "demo-script-inbox-dock": {
+      "status": "error",
+      "detail": "Pre-consent required an applied navigation.open operation, while the script called task.open. No consent was sent."
+    },
+    "demo-script-inbox-decline": {
+      "status": "error",
+      "detail": "Pre-consent required an applied navigation.open operation, while the script called task.open. No consent was sent."
+    },
+    "demo-script-todo-main": {
+      "status": "pass",
+      "detail": "Assertions passed."
+    },
+    "demo-script-todo-dock": {
+      "status": "pass",
+      "detail": "Assertions passed."
+    },
+    "demo-script-todo-ambiguous": {
+      "status": "pass",
+      "detail": "Assertions passed."
+    },
+    "demo-script-files-main": {
+      "status": "pass",
+      "detail": "Assertions passed."
+    },
+    "demo-script-files-dock": {
+      "status": "pass",
+      "detail": "Assertions passed."
+    },
+    "demo-script-stickies-main": {
+      "status": "fail",
+      "detail": "The browser host returned DIFM_UNAVAILABLE for the native Sticky pin. The pin ledger and pin-before-conversion receipt checks failed."
+    },
+    "demo-script-stickies-dock": {
+      "status": "fail",
+      "detail": "The browser host returned DIFM_UNAVAILABLE for the native Sticky pin. The pin ledger and pin-before-conversion receipt checks failed."
+    },
+    "demo-script-reminder-accept": {
+      "status": "fail",
+      "detail": "The schedule saved without the expected approval. The next turn queried a missing name column, so the original run never opened."
+    },
+    "demo-script-reminder-decline": {
+      "status": "error",
+      "detail": "The schedule saved without the expected approval card. The decline checkpoint expected zero matching schedules and found one."
+    },
+    "demo-script-reminder-retry": {
+      "status": "fail",
+      "detail": "The schedule saved without the expected approval. The history step and delivered-state checks failed, and the original failed delivery never reached delivered."
+    },
+    "demo-script-memory-accept": {
+      "status": "error",
+      "detail": "The fixture expected one pending global candidate. The disposable database had one accepted global assistant memory and an applied Learning event."
+    },
+    "demo-script-memory-reject": {
+      "status": "error",
+      "detail": "The fixture expected one pending global candidate. The disposable database had one accepted global assistant memory and an applied Learning event."
+    },
+    "demo-script-plate-main": {
+      "status": "owner-required",
+      "detail": "Cloud assertions passed. packaged-dashboard \u2014 Cold-start the packaged Mac app in a disposable profile with the selected signed-in engine and confirm Dashboard"
+    },
+    "demo-script-plate-dock": {
+      "status": "owner-required",
+      "detail": "Cloud assertions passed. packaged-dashboard \u2014 Cold-start the packaged Mac app in a disposable profile with the selected signed-in engine and confirm Dashboard"
+    },
+    "demo-script-chrome-share": {
+      "status": "error",
+      "detail": "Missing fixture requirement \"chrome\": ENOENT: no such file or directory, realpath '/Users/la/Programming/AINSEP in Browsers'. Missing Playwright video or trace. Pinned AINSEP retry: not-runnable \u2014 cdpSession.send: Protocol error (Extensions.loadUnpacked): Loading of unpacked extensions is disabled by the administrator.. The separate local seed-page checks passed."
+    },
+    "demo-script-chrome-cancel": {
+      "status": "error",
+      "detail": "Missing fixture requirement \"chrome\": ENOENT: no such file or directory, realpath '/Users/la/Programming/AINSEP in Browsers'. Missing Playwright video or trace. Pinned AINSEP retry: not-runnable \u2014 cdpSession.send: Protocol error (Extensions.loadUnpacked): Loading of unpacked extensions is disabled by the administrator.. The separate local seed-page checks passed."
+    }
+  }
+}

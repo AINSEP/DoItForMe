@@ -5,10 +5,9 @@ import { useI18n, useT } from '@jini-ai/ui';
 import { agentControl } from '../page-publication.ts';
 import { IconButton } from '../shared/IconButton.tsx';
 import { DialogForm, WorkspaceDialog } from '../shared/WorkspaceDialog.tsx';
-import { usePageSection } from '../components/page-section.ts';
 import { pageEntity, pageTab } from '../shared/page-context-marks.ts';
 
-export const calendarUi = { useI18n, useT, usePageSection, IconButton, WorkspaceDialog, DialogForm, agentControl, pageEntity, pageTab, usePageHash };
+export const calendarUi = { useI18n, useT, IconButton, WorkspaceDialog, DialogForm, agentControl, pageEntity, pageTab, usePageHash };
 export type CalendarUi = typeof calendarUi;
 export type CalendarPagePorts = {
   ui: CalendarUi; bridge: CalendarBridge; onTasksChanged?: CalendarBridge['onChanged']; onSchedulesChanged?: CalendarBridge['onChanged'];

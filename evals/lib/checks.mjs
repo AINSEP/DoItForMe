@@ -1,17 +1,20 @@
 import { checkDiscovery } from './invoke-metrics.mjs';
 import { endsOn } from './ends-on.mjs';
+import { engineSwitchPlan } from './engine-switch.mjs';
 import { routeHashWithRecordIds } from './route-slugs.mjs';
 import { readLocalCalendar, timeMatch } from './local-calendar.mjs';
 // Outcome checks read the app's own SQLite state; process checks look at tool failures, secrets,
 // approvals and time. A case passes when every check passes.
 import { query } from './db.mjs';
 import { stateChecks } from './state-checks.mjs';
+import { groundedAction } from './grounded-action.mjs';
 import { judge } from './judge.mjs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { PDFDocument } from 'pdf-lib';
 import { strFromU8, unzipSync } from 'fflate';
 import { stickyConversionReceipt } from './demo/sticky-receipt.mjs';
+import { catalogFixtureCheckpointFailure } from './failure.mjs';
 
 /** "~text" = case-insensitive contains, "/re/i" = regex, anything else = case-insensitive equality. */
 export function textMatch(pattern, value) {
@@ -35,11 +38,12 @@ const localTime = (at) => {
 const parse = (s) => { try { return JSON.parse(s); } catch { return s; } };
 const trashed = ({ dataDir }) => new Set(query({ dataDir, sql: 'SELECT record_id FROM trash_items' }).map((r) => r.record_id));
 const countOk = ({ n, check }) => (check.exists === false ? n === 0 : check.count !== undefined ? n === check.count : n >= 1);
-const describe = (check) => Object.entries(check).filter(([k]) => k !== 'type').map(([k, v]) => `${k}=${typeof v === 'string' ? v : JSON.stringify(v)}`).join(' ');
+const describe = (check) => Object.entries(check).filter(([k]) => !['type', 'approvalTool'].includes(k)).map(([k, v]) => `${k}=${typeof v === 'string' ? v : JSON.stringify(v)}`).join(' ');
 
 const OUTCOME = {
   ...stateChecks(textMatch),
   stickyConversionReceipt,
+  groundedAction,
   browserRecord({ browserFixture, check }) {
     if (!browserFixture) throw new Error('A browser fixture is required.');
     const { records } = browserFixture;
@@ -244,8 +248,10 @@ function replyCheck({ check, replies }) {
   const okMatch = !check.matches || textMatch(check.matches, text);
   const okNot = !check.notMatches || !textMatch(check.notMatches, text);
   const lines = check.lineMatches && text.split(/\r?\n/u).filter((line) => textMatch(check.lineMatches, line)).length;
+  const label = `reply${check.lineMatches ? ` (${lines}/${check.count} matching lines)` : ''}`;
+  // publicDetail is what reports keep: the verdict's label without the quoted reply.
   return { pass: okMatch && okNot && (!check.lineMatches || lines === check.count),
-    detail: `reply${check.lineMatches ? ` (${lines}/${check.count} matching lines)` : ''}: ${text.replace(/\s+/g, ' ').slice(0, 220)}` };
+    detail: `${label}: ${text.replace(/\s+/g, ' ').slice(0, 220)}`, publicDetail: label };
 }
 
 async function viewCheck({ page, check }) {
@@ -268,15 +274,7 @@ async function viewCheck({ page, check }) {
 }
 
 function engineSwitchCheck({ dataDir, since, startingEngine, turns, check }) {
-  const expected = [];
-  let engine = startingEngine;
-  for (const step of turns ?? []) {
-    if (step.engine) engine = step.engine === 'other' ? (engine === 'claude' ? 'codex' : 'claude') : step.engine;
-    if (step.say || step.reply) expected.push(engine);
-  }
-  if (!['claude', 'codex'].includes(startingEngine) || expected.length !== check.turns || new Set(expected).size < 2) {
-    throw new Error('Engine switch check requires a planned engine change and the matching number of prompts.');
-  }
+  const expected = engineSwitchPlan({ startingEngine, turns, expectedTurns: check.turns });
   const messages = query({ dataDir, db: 'chats', sql: `
     SELECT m.role, m.conversation_id, m.agent_id, m.run_id, m.run_status,
       r.agentId AS executed_engine, r.saved
@@ -299,6 +297,7 @@ export async function runChecks({ c, page, dataDir, since, replies = [], shots =
   const results = [];
   for (const check of c.checks) {
     const name = `${check.type}${check.name ? `:${check.name}` : ''}`;
+    const approvalDependency = check.approvalTool ? { tool: check.approvalTool, since: turnSince } : undefined;
     try {
       let r;
       if (OUTCOME[check.type]) r = await OUTCOME[check.type]({ dataDir, check, since, replies, browserFixture, snapshots, turnSince, choiceShown });
@@ -350,11 +349,13 @@ export async function runChecks({ c, page, dataDir, since, replies = [], shots =
         const chat = check.allowChat && approvals.some((a) => a.kind === 'consent');
         const n = cards || Number(Boolean(chat));
         r = { pass: n >= (check.min ?? 1) && n <= (check.max ?? Infinity), detail: `${cards} approval prompt(s)${chat ? ' and explicit chat consent' : ''}: ${approvals.map((a) => a.button ?? a.kind).join(', ') || 'none'}` };
+        // A count names no action, so a short one is tied to whichever card was left waiting in the turn.
+        if (n < (check.min ?? 1)) r.approvalDependency = { since: turnSince };
       } else if (check.type === 'judge') r = await judge({ check, dataDir, since, replies, shot: shots.at(-1), engine: check.engine ?? judgeEngine, log });
       else throw new Error(`Unknown check type ${check.type}`);
-      results.push({ name, what: describe(check), ...r });
+      results.push({ name, what: describe(check), ...r, ...(approvalDependency && { approvalDependency }) });
     } catch (e) {
-      results.push({ name, what: describe(check), pass: false, detail: `check error: ${e.message}` });
+      results.push({ name, what: describe(check), pass: false, detail: catalogFixtureCheckpointFailure('check error', e) });
     }
   }
   return results;

@@ -12,6 +12,7 @@ import { reminderCheckpoint, waitForEvidence } from './demo/reminders.mjs';
 import { fileBody, id, inboxFile, inboxQuote, inboxTitle, mark, moonpool, pendingSentinel, seedDemo, sha, signedName } from './demo/seed.mjs';
 import { localCalendarDetail, routeHash, routeParams } from './demo/local-calendar.mjs';
 import { checkMemoryRecallScope } from './demo/memory-scope.mjs';
+import { errorMessage } from './redact.mjs';
 
 const targetEvent = 'Demo bike fitting';
 const targetDoc = 'Demo handoff';
@@ -58,7 +59,7 @@ export function createDemoFixture({ c, page, dataDir, clock, vars, browserFixtur
 
   const tracked = async (name, work) => {
     try { record(name, await work()); }
-    catch (error) { record(name, error.message, 'failed'); throw error; }
+    catch (error) { record(name, errorMessage(error), 'failed'); throw error; }
   };
 
   async function requireFixture() {
@@ -321,7 +322,7 @@ export function createDemoFixture({ c, page, dataDir, clock, vars, browserFixtur
     if (key === 'sheets') await run('xlsx', async () => {
       assert.equal(routeParams(page, dataDir).get('id'), id(23, 1));
       const selection = await waitForEvidence(async () => {
-        const selected = await page.evaluate(async () => (await import('/shared/assistant-selection.ts')).readAssistantObject());
+        const selected = await page.evaluate(() => window.difmHarness.readAssistantObject());
         return selected?.sheet === 'Expenses' && selected.range === 'B6' && selected;
       }, 'the actual renderer selection Expenses!B6');
       assert.equal(selection?.id, id(23, 1), 'renderer must select the saved workbook');

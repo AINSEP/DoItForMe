@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { backup, DatabaseSync } from 'node:sqlite';
+import { errorMessage } from './redact.mjs';
 
 const errorIds = /\bERR(?:-[0-9A-F]{4}){4}\b/gu;
 // The app commits trace rows about once a second; wait out one batch before the snapshot.
@@ -15,7 +16,7 @@ export async function traceCauses({ dataDir, directory, text, wait = (ms) => new
   try {
     return await readCauses({ file: path.join(dataDir, 'traces.db'), directory, ids, wait });
   } catch (error) {
-    return { ids, causes: new Map(), snapshot: undefined, failure: error instanceof Error ? error.message : String(error) };
+    return { ids, causes: new Map(), snapshot: undefined, failure: errorMessage(error) };
   }
 }
 

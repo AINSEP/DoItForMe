@@ -7,6 +7,9 @@ type Children = { children: ReactNode };
 type IconButtonProps = Omit<ComponentPropsWithRef<'button'>, 'type' | 'title' | 'aria-label'> & { label: string; icon: string };
 
 export type AdminUi = {
+  Button: ComponentType<Children & { variant: 'secondary'; className?: string; disabled?: boolean; onPress: () => void }>;
+  ConfirmDialog: ComponentType<{ open: boolean; title: string; body: ReactNode; confirmLabel: string; cancelLabel: string;
+    tone: 'danger'; consequence: string; agentMayConfirm: false; pending: boolean; onCancel: () => void; onConfirm: () => Promise<void> }>;
   useT: () => Translate;
   useI18n: () => I18nContextValue;
   useFormats: () => {
@@ -16,7 +19,7 @@ export type AdminUi = {
   };
   Glyph: ComponentType<{ name: string; size?: number }>;
   IconButton: ComponentType<IconButtonProps>;
-  PageHeading: ComponentType<{ kicker?: string; title: string; description?: string; actions?: ReactNode }>;
+  PageHeading: ComponentType<{ title: string; description?: string; actions?: ReactNode }>;
   EmptyState: ComponentType<{ title: string; hint?: string; action?: ReactNode }>;
   DialogX: ComponentType<{ onClose: () => void; disabled?: boolean; label?: string }>;
   Disclosure: ComponentType<Children & { label: string; className?: string }>;
@@ -25,9 +28,11 @@ export type AdminUi = {
   WorkspaceModal: ComponentType<Children & { title: string; size?: 'large' | 'wide'; onClose: () => void }>;
   VaultSecretInput: ComponentType<ComponentPropsWithRef<'input'> & { label: string; toggleLabels: { show: string; hide: string } }>;
   ApiKeysDialog: ComponentType<{ bridge: ApiKeysBridge; openLink?: AdminUi['openLink']; close: () => void; managed: () => void; saved: () => void }>;
+  usePageTab: (input: { route: string; ids: readonly string[]; fallback: string }) => { tab: string; onTabChange: (id: string) => void };
   InlinePageTabs: ComponentType<{
-    route: string; label: string; kicker: string; tabs: readonly [SettingsDialogTab, ...SettingsDialogTab[]];
+    route: string; label: string; tabs: readonly [SettingsDialogTab, ...SettingsDialogTab[]];
     groups?: readonly { label: string; ids: readonly string[] }[];
+    aliases?: Readonly<Record<string, string>>;
   }>;
   locales: Readonly<{ en: string; es: string }>;
   themeModes: readonly ('system' | 'light' | 'dark')[];

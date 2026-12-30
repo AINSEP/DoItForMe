@@ -1,11 +1,13 @@
 import type { EditorControls, EditorUi, GridSelection as Selection, MountWorkbookGrid, WorkbookGrid as Grid, WorkbookProps } from './editor-ports.ts';
 import { describeError } from '../../core/errors.ts';
 
-import { a1Range, type EditorAddress } from '@difm/contracts';
+import { a1Range, chartInput, type EditorAddress } from '@difm/contracts';
 import { useEffect, useRef, useState } from 'react';
-import { MenuAction, ToolMenu } from '@difm/editor';
+import { MenuAction, ToolMenu } from '@jini-ai/canvas/document-editor';
+import '@jini-ai/canvas/document-editor/style.css';
 import type { SheetDocument, Worksheet } from '@difm/sheets';
 import type { EditorSnapshot, SheetChart } from '@difm/contracts';
+import { SheetNotices, useSheetLimit, type SheetLimit } from './sheet-limit.tsx';
 
 type Snapshot = Extract<EditorSnapshot, { kind: 'Spreadsheet' }>;
 
@@ -36,17 +38,19 @@ function chartValue(value: unknown) {
 function ChartFigure({ chart, worksheet, ui }: { chart: SheetChart; worksheet?: Worksheet; ui: EditorUi }) {
   const { t, NumericChart } = ui;
   const rows = chartData(worksheet, chart.range);
+  const style = chartInput.shape.style.safeParse(chart.style);
   return <figure className="difm-embedded-chart"><figcaption>{chart.title} <small>{worksheet?.name} · {chart.range}</small></figcaption>
-    {rows.length ? <NumericChart rows={rows} style={chart.style} /> : <p>{t('Enter numeric values in the second chart column.')}</p>}
+    {rows.length && style.success ? <NumericChart rows={rows} style={style.data} /> : <p>{t('Enter numeric values in the second chart column.')}</p>}
   </figure>;
 }
 
-function useNativeSave(editor: EditorControls, grid: React.RefObject<Grid | undefined>) {
+function useNativeSave(editor: EditorControls, grid: React.RefObject<Grid | undefined>, limit: SheetLimit) {
   const timer = useRef<number | undefined>(undefined);
   const captured = useRef<string | undefined>(undefined);
   const latest = useRef(editor);
   latest.current = editor;
   const save = () => {
+    timer.current = undefined;
     const active = grid.current;
     if (!active || latest.current.incoming || active.editing()) return;
     if (latest.current.busy) {
@@ -54,6 +58,7 @@ function useNativeSave(editor: EditorControls, grid: React.RefObject<Grid | unde
       return;
     }
     const value = active.capture();
+    if (limit.refuse(value)) return;
     captured.current = value;
     void latest.current.patch({ op: 'sheet.capture', grid: value });
   };
@@ -62,7 +67,14 @@ function useNativeSave(editor: EditorControls, grid: React.RefObject<Grid | unde
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(save, 400);
   };
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const latestSave = useRef(save);
+  latestSave.current = save;
+  // Leaving within the save delay would drop the last cell, so save it now.
+  useEffect(() => () => {
+    if (timer.current === undefined) return;
+    window.clearTimeout(timer.current);
+    latestSave.current();
+  }, []);
   return { captured, edited, save };
 }
 
@@ -80,11 +92,17 @@ function useMountInput(workbook: SheetDocument, captured: React.RefObject<string
   return input.current;
 }
 
-function useNativeGrid(snapshot: Snapshot, editor: EditorControls, selection: (range: Selection) => void, mountGrid: MountWorkbookGrid) {
+function useNativeGrid(snapshot: Snapshot, editor: EditorControls, selection: (range: Selection) => void, mountGrid: MountWorkbookGrid, key: string) {
   const host = useRef<HTMLDivElement>(null);
   const grid = useRef<Grid | undefined>(undefined);
-  const local = useNativeSave(editor, grid);
+  const limit = useSheetLimit(key, snapshot.revision);
+  const local = useNativeSave(editor, grid, limit);
   const initial = useMountInput(snapshot.workbook, local.captured);
+  const shown = useRef(initial);
+  const limits = useRef(limit);
+  limits.current = limit;
+  const opened = useRef(() => {});
+  opened.current = () => { if (grid.current && limit.mounted(grid.current)) editor.markDirty(true); };
   const change = useRef(local.edited);
   change.current = local.edited;
   const retained = useRef<Selection>(undefined);
@@ -101,12 +119,16 @@ function useNativeGrid(snapshot: Snapshot, editor: EditorControls, selection: (r
   useEffect(() => {
     const parent = host.current;
     if (!parent) return;
-    return attachGrid({ parent, grid, snapshot: initial, title: snapshot.title, change, selected, retained, reveal: reveal.current, appliedReveal, setReady, report, mountGrid });
+    // A different workbook was loaded over the one on screen, by choice: its unsaved changes go.
+    if (shown.current !== initial) limits.current.discard();
+    shown.current = initial;
+    return attachGrid({ parent, grid, snapshot: initial, title: snapshot.title, change, selected, retained, reveal: reveal.current, appliedReveal, setReady, report, mountGrid, restore: limits.current.restore, opened });
   }, [initial, snapshot.title, mountGrid]);
-  return { host, grid, ready, error, save: local.save };
+  return { host, grid, ready, error, save: local.save, limit };
 }
 
-function attachGrid({ parent, grid, snapshot, title, change, selected, retained, reveal, appliedReveal, setReady, report, mountGrid }: {
+function attachGrid({ parent, grid, snapshot, title, change, selected, retained, reveal, appliedReveal, setReady, report, mountGrid, restore, opened }: {
+  restore: () => string | undefined; opened: React.RefObject<() => void>;
   mountGrid: MountWorkbookGrid; parent: HTMLElement; grid: React.RefObject<Grid | undefined>; snapshot: SheetDocument; title: string;
   selected: React.RefObject<(range: Selection) => void>; retained: React.RefObject<Selection | undefined>;
   reveal?: Snapshot['reveal']; appliedReveal: React.RefObject<Snapshot['reveal']>;
@@ -124,11 +146,12 @@ function attachGrid({ parent, grid, snapshot, title, change, selected, retained,
     try {
       const changed = () => change.current();
       const requested = reveal !== appliedReveal.current ? reveal : undefined;
-      active = mountGrid({ name: title, container: surface, document: snapshot, locale: document.documentElement.lang, full: true, dark: isDark(), initialSelection: requested ?? retained.current, onChange: changed, onEditing: changed, onSelection: (range) => selected.current(range) });
+      active = mountGrid({ name: title, container: surface, document: snapshot, locale: document.documentElement.lang, full: true, dark: isDark(), initialSelection: requested ?? retained.current, restore: restore(), onChange: changed, onEditing: changed, onSelection: (range) => selected.current(range) });
       grid.current = active;
       appliedReveal.current = reveal;
       const actual = requested && active.selection();
       if (actual) selected.current(actual);
+      opened.current();
       setReady(true);
       report('');
     } catch (problem) { report(describeError(problem, 'Could not initialize Univer.')); }
@@ -139,7 +162,7 @@ function attachGrid({ parent, grid, snapshot, title, change, selected, retained,
     active?.setDark(isDark());
     active?.setLocale(document.documentElement.lang);
   });
-  appearance.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'lang'] });
+  appearance.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-jini-theme', 'lang'] });
   setReady(false);
   return () => {
     resize.disconnect();
@@ -149,18 +172,40 @@ function attachGrid({ parent, grid, snapshot, title, change, selected, retained,
   };
 }
 
-function SheetActions({ editor, grid, ready, ui }: { ui: EditorUi; editor: EditorControls; grid: React.RefObject<Grid | undefined>; ready: boolean }) {
-  const { t, IconButton, Glyph } = ui;
-  const disabled = !ready || editor.busy || editor.dirty || Boolean(editor.incoming);
-  return <div className="difm-sheet-actions" aria-label={t('Workbook actions')}>
-    <IconButton label={t('AI fill')} icon="sparkling-2-line" onClick={ui.ask} />
+type ActionProps = { ui: EditorUi; editor: EditorControls; grid: React.RefObject<Grid | undefined>; ready: boolean; limit: SheetLimit; title: string };
+
+/** With changes that cannot be saved, the tab is written from the screen and XLSX from the last save. */
+function UnsavedExports({ ui, editor, grid, title }: ActionProps) {
+  const { t } = ui;
+  const screenCsv = () => {
+    const file = grid.current?.csv();
+    if (file) ui.download({ name: `${title} - ${file.sheet}.csv`, mime: 'text/csv', bytes: file.bytes });
+  };
+  return <>
+    <MenuAction name={t('Export active tab as CSV')} run={screenCsv} />
+    {!editor.busy && !editor.incoming && <MenuAction name={t('Export last saved XLSX')} run={() => void editor.exportFile('xlsx')} />}
+  </>;
+}
+
+function ExportChoices(props: ActionProps) {
+  const { ui: { t }, editor, grid, ready, limit } = props;
+  if (ready && editor.dirty && (limit.tooLarge === 'unsaved' || limit.tooLarge === 'stale')) return <UnsavedExports {...props} />;
+  if (!ready || editor.busy || editor.dirty || editor.incoming) return <span>{t('Wait for the workbook to finish saving.')}</span>;
+  return <>
+    <MenuAction name={t('Export XLSX')} run={() => void editor.exportFile('xlsx')} />
+    <MenuAction name={t('Export active tab as CSV')} run={() => void editor.exportFile('csv', grid.current?.activeSheet())} />
+  </>;
+}
+
+function SheetActions({ fullScreen, ...props }: ActionProps & { fullScreen?: boolean }) {
+  const { t, IconButton, Glyph, FileTools, ask } = props.ui;
+  const actions = <div className="difm-sheet-actions" aria-label={t('Workbook actions')}>
+    <IconButton label={t('AI fill')} icon="sparkling-2-line" onClick={ask} />
     <ToolMenu label={t('Export workbook')} icon={<Glyph name="download-2-line" size={16} />}>
-      {disabled ? <span>{t('Wait for the workbook to finish saving.')}</span> : <>
-        <MenuAction name={t('Export XLSX')} run={() => void editor.exportFile('xlsx')} />
-        <MenuAction name={t('Export active tab as CSV')} run={() => void editor.exportFile('csv', grid.current?.activeSheet())} />
-      </>}
+      <ExportChoices {...props} />
     </ToolMenu>
   </div>;
+  return fullScreen ? <FileTools>{actions}</FileTools> : actions;
 }
 
 function SheetPreview({ snapshot, ui }: { snapshot: Snapshot; ui: EditorUi }) {
@@ -193,24 +238,25 @@ function SheetCharts({ snapshot, ui }: { snapshot: Snapshot; ui: EditorUi }) {
   </div>;
 }
 
-export function EmbeddedWorkbook({ snapshot, editor, readOnly, address, ui, mountGrid }: WorkbookProps & { mountGrid: MountWorkbookGrid }) {
-  return readOnly ? <SheetPreview ui={ui} snapshot={snapshot} /> : <EditableWorkbook ui={ui} mountGrid={mountGrid} useGrid={useNativeGrid} snapshot={snapshot} editor={editor} address={address} />;
+export function EmbeddedWorkbook({ snapshot, editor, readOnly, address, fullScreen, ui, mountGrid }: WorkbookProps & { mountGrid: MountWorkbookGrid }) {
+  return readOnly ? <SheetPreview ui={ui} snapshot={snapshot} /> : <EditableWorkbook ui={ui} mountGrid={mountGrid} useGrid={useNativeGrid} snapshot={snapshot} editor={editor} address={address} fullScreen={fullScreen} />;
 }
 
-function EditableWorkbook({ snapshot, editor, address, ui, useGrid, mountGrid }: { mountGrid: MountWorkbookGrid; ui: EditorUi; useGrid: typeof useNativeGrid; snapshot: Snapshot; editor: EditorControls; address: EditorAddress }) {
+function EditableWorkbook({ snapshot, editor, address, fullScreen, ui, useGrid, mountGrid }: { fullScreen?: boolean; mountGrid: MountWorkbookGrid; ui: EditorUi; useGrid: typeof useNativeGrid; snapshot: Snapshot; editor: EditorControls; address: EditorAddress }) {
   const { t } = ui;
   const select = (range: { sheet: string; range?: string }) => ui.selectObject({ ...address, kind: 'sheet', title: snapshot.title, sheet: range.sheet, range: a1Range.safeParse(range.range).data });
-  const { host, grid, ready, error, save } = useGrid(snapshot, editor, select, mountGrid);
+  const { host, grid, ready, error, save, limit } = useGrid(snapshot, editor, select, mountGrid, `${address.id}/${address.node ?? ''}`);
   const activate = () => {
     const current = grid.current?.selection();
     if (current) select(current);
   };
   return <div className="difm-native-workbook">
-    <SheetActions ui={ui} editor={editor} grid={grid} ready={ready} />
+    <SheetActions ui={ui} editor={editor} grid={grid} ready={ready} limit={limit} title={snapshot.title} fullScreen={fullScreen} />
     {error && <p className="difm-sheet-message" role="alert">{error}</p>}
     {!ready && !error && <p className="difm-sheet-message" role="status">{t('Opening workbook…')}</p>}
+    <SheetNotices t={t} limit={limit} />
     <div className="difm-sheet-grid difm-native-grid" ref={host} onPointerDownCapture={activate} onFocusCapture={activate} aria-label={t('Univer workbook')} />
-    {editor.dirty && !editor.busy && editor.error && <button type="button" className="difm-button" onClick={save}>{t('Retry saving workbook')}</button>}
+    {editor.dirty && !editor.busy && editor.error && !limit.tooLarge && <button type="button" className="difm-button" onClick={save}>{t('Retry saving workbook')}</button>}
     <SheetCharts ui={ui} snapshot={snapshot} />
   </div>;
 }

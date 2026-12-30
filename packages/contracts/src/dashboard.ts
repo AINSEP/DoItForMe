@@ -10,7 +10,8 @@ const item = z.strictObject({
   id: z.string().min(1).max(1024),
   title: z.string().max(240),
   href: z.string().max(4096).startsWith('#/'),
-  kind: z.enum(['notification', 'chat-approval', 'action-item', 'task', 'calendar-event', 'schedule-run', 'pdf-signing', 'phone-run']),
+  kind: z.enum(['notification', 'chat-approval', 'action-item', 'task', 'calendar-event', 'schedule-run', 'pdf-signing', 'phone-run',
+    'learned-memory', 'learned-skill']),
   detail: z.string().max(400).optional(),
   date: z.string().max(35).optional(),
   at: z.number().optional(),
@@ -26,7 +27,7 @@ export const dashboardSummary = z.strictObject({
   date: z.iso.date(),
   timeZone: z.string().max(80),
   notifications: section.extend({ critical: count, high: count }),
-  approvals: section.extend({ chat: count, actionItems: count }),
+  approvals: section.extend({ chat: count, actionItems: count, learned: count }),
   todos: z.strictObject({ overdue: section, dueToday: section }),
   calendar: section.extend({ events: count, tasks: count, sync: z.enum(['idle', 'ready', 'error']) }),
   schedules: section,
@@ -36,3 +37,12 @@ export const dashboardSummary = z.strictObject({
 
 export type DashboardItem = z.infer<typeof item>;
 export type DashboardSummary = z.infer<typeof dashboardSummary>;
+
+/**
+ * Learned text can quote a web page or an email, so the assistant's copy of a row never carries it.
+ * The row keeps its id, which `learning.get` reads.
+ */
+export function assistantDashboardItem(row: DashboardItem): DashboardItem {
+  if (row.kind === 'learned-memory') return { ...row, title: 'Learned item' };
+  return row.kind === 'learned-skill' ? { ...row, title: 'Learned skill' } : row;
+}

@@ -46,4 +46,6 @@ export const TASK_CHANNELS = {
   previewTracker: 'difm:tasks:preview-tracker', confirmTracker: 'difm:tasks:confirm-tracker',
 } as const;
 
-export const MAX_CHAT_PROMPT_LENGTH = 32_000;
+export const MAX_CHAT_PROMPT_LENGTH = 64_000;
+export const maxLibraryImportFiles = 40;
+export const maxPdfOpenFiles = 20;

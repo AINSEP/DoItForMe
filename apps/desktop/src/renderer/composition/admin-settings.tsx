@@ -10,6 +10,8 @@ import { Glyph } from '../shared/IconButton.tsx';
 import { messagingNotifySettings } from './messaging-notify.tsx';
 import { backupControls } from '../bridge.ts';
 import { adminUi } from './admin-ui.ts';
+import { AppearanceSettings } from './appearance-settings.tsx';
+import { appearanceController } from '../theme/appearance-controller.ts';
 
 export interface SettingsProps extends Omit<ViewProps, 'sections' | 'execution' | 'backups'>, Pick<ComponentProps<typeof AgentSettings>, 'inventory' | 'canScan'> {
   backups?: BackupBridge;
@@ -23,7 +25,8 @@ export interface SettingsProps extends Omit<ViewProps, 'sections' | 'execution' 
 export function Settings({ inventory, canScan, notifications, messaging, audio, audioState, secrets, backups, ...props }: SettingsProps) {
   const t = useT();
   const { notification, channel } = messagingNotifySettings({ messaging, notifications, t });
-  const execution: SettingsSection = { id: 'execution', label: t('AI agent'), subtitle: t('Choose Local CLI or BYOK.'),
+  const theming = appearanceController();
+  const execution: SettingsSection = { id: 'execution', label: t('AI agent'),
     icon: <Glyph name="robot-2-line" />, panel: <AgentSettings inventory={inventory} canScan={canScan} /> };
   const sections: SettingsContribution<SettingsSection>[] = [notification, channel, {
     id: 'local-access', section: { ...useLocalAccessSection(), icon: <Glyph name="lock-line" /> },
@@ -33,5 +36,6 @@ export function Settings({ inventory, canScan, notifications, messaging, audio, 
   }, {
     id: 'action-modes', section: { id: 'action-modes', label: t('How the AI can act'), panel: <ActionModeSettings /> },
   }];
-  return <AdminSettings {...props} ui={adminUi} execution={execution} backups={backupControls(backups)} sections={sections} />;
+  return <AdminSettings {...props} ui={adminUi} execution={execution} backups={backupControls(backups)} sections={sections}
+    themePicker={theming && <AppearanceSettings controller={theming} />} />;
 }

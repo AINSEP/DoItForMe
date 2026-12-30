@@ -6,7 +6,7 @@ import { createDesktopCommands } from '../commands/service.ts';
 import type { BrowserWindow, IpcMain, Shell } from 'electron';
 import type { NotificationHost } from './bridges/notification-native.ts';
 import { type DesktopAgentSummary } from '../../contracts/bridge.ts';
-import { wireDesktopNotes } from './bridges/notes-office.ts';
+import type { bindHostFileReader } from './bridges/library-reader.ts';
 import { registerTranscriptionCommands } from './bridges/library-transcription.ts';
 import type { bindBackgroundResidency } from '../background-residency.ts';
 import { assertChatSender } from './transport/sender.ts';
@@ -18,6 +18,7 @@ import { type SchedulePower } from '@difm/tasks/tools';
 
 export type ServicePorts = {
   localAccess?: import('../local-access.ts').LocalAccessHost;
+  bindEvalWorkspace?: (workspace: import('./eval-workspace.ts').EvalWorkspace) => void;
   startupPhase?: (phase: string) => void;
   backupConditions?: () => { idleSeconds: number; onBattery: boolean };
   memoryMetrics?: import('./diagnostics/memory.ts').MemoryHostMetrics;
@@ -39,7 +40,7 @@ export type ServicePorts = {
   window: () => BrowserWindow | undefined;
   shell: Pick<Shell, 'openExternal'>;
   downloads?: import('../downloads.ts').Downloads;
-  word: Parameters<typeof wireDesktopNotes>[0]['word'];
+  word: Parameters<typeof bindHostFileReader>[0];
   browserWidgets?: boolean;
   protocol: Parameters<typeof registerDesktopLibrary>[0]['protocol'];
   notification: NotificationHost;

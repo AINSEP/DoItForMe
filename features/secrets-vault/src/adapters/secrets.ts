@@ -1,3 +1,4 @@
+import { credentialWorksFor, redactsInChat } from '../core/secret-summary.ts';
 import { CredentialChanged } from '../core/vault-failure.ts';
 import { exactRedactable, tooShortToRedact, secretValue, masterKeyEnv, vaultKeyFiles, type VaultActor, type VaultDiagnostics } from '@difm/contracts';
 import type { VaultRedaction, VaultRuntime, VaultSqlite, VaultTrash } from './ports.ts';
@@ -95,11 +96,6 @@ function tokenInput({ id, expectedRevision, label, value, provider = null, categ
   };
 }
 
-/** "Redact in chat" is off unless the owner turns it on for this secret (owner decision 2026-12-09). */
-export function redactsInChat({ meta }: Pick<VaultSummary, 'meta'>) {
-  return meta['redactInChat'] === true;
-}
-
 function syncRedaction({ id, redact, token, fields }: { id: string; redact: boolean; token: unknown; fields: unknown },
   { rememberSecret, forgetSecret }: VaultRedaction) {
   forgetSecret(id);
@@ -146,14 +142,12 @@ function bindStore({ vault, kernel, repo }: VaultWrite, context: VaultContext, r
     setRedactInChat: async ({ id, expectedRevision, on }: { id: string; expectedRevision: number; on: boolean }) => {
       const opened = await vault.get({ ...context, id });
       if (!opened || opened.summary.revision !== expectedRevision) throw new CredentialChanged();
-      if (on && !exactRedactable(opened.payload?.['token'] as string | undefined)) throw new Error(tooShortMessage);
+      if (on && !exactRedactable(opened.payload?.['token'] as string | undefined)) throw new Error(tooShortToRedact);
       await vault.patchMeta({ ...context, id, expectedRevision, patch: { redactInChat: on } });
       await read({ id });
     },
   };
 }
-
-export const tooShortMessage = tooShortToRedact;
 
 type SecretStore = ReturnType<typeof bindStore>;
 function rotateValue({ store, current, expectedRevision, value, fields }: {
@@ -162,11 +156,6 @@ function rotateValue({ store, current, expectedRevision, value, fields }: {
   return store.write({ id: current.id, expectedRevision, label: current.label, provider: current.provider,
     value, fields, worksFor: credentialWorksFor(current), redactInChat: redactsInChat(current),
     category: typeof current.meta['category'] === 'string' ? current.meta['category'] : undefined });
-}
-
-export function credentialWorksFor({ meta }: VaultSummary): string[] {
-  const value = meta['worksFor'];
-  return Array.isArray(value) ? value as string[] : [];
 }
 
 export function createDesktopSecrets({ db, file, userData, env, trash, sqliteClient, redaction, report }: VaultRuntime & {
@@ -285,13 +274,6 @@ function bindSecrets({ legacy, keys, db, trash, report, forget }: Stores & {
 
 async function readFields({ store, id }: { store: SecretStore; id: string }) {
   return (await store.read({ id }))?.payload?.['fields'] as Record<string, string> | undefined;
-}
-
-export function publicSecret({ row, usedBy }: { row: VaultSummary & { redactable?: boolean }; usedBy: string[] }) {
-  const { id, label, last4, revision } = row;
-  const worksFor = credentialWorksFor(row);
-  return { id, label, last4, revision, usedBy, ...(worksFor.length ? { worksFor } : {}),
-    redactInChat: redactsInChat(row), ...(row.redactable === undefined ? {} : { redactable: row.redactable }) };
 }
 
 export type DesktopSecrets = ReturnType<typeof createDesktopSecrets>;

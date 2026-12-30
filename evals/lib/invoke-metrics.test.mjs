@@ -41,8 +41,8 @@ test('reports the actual first command separately from the intended probe and ma
     { engine: 'claude', command: 'task.update', status: 'error' },
     { engine: 'claude', command: 'task.update', status: 'skipped' },
   ]);
-  assert.ok(lines.includes('claude | 1/2 (50%) | 1/1 (100%) | 1'));
-  assert.ok(lines.includes('task.update | claude | task.list, — | 1/1 (100%) | 0/2 (0%) | 1/2 (50%)'));
+  assert.ok(lines.includes('claude | 1/1 (100%) | 1/1 (100%) | 0'));
+  assert.ok(lines.includes('task.update | claude | task.list | 1/1 (100%) | 0/1 (0%) | 1/1 (100%)'));
 });
 
 test('counts canonical discovery and execution errors and identifies the first delegated command', () => {

@@ -17,6 +17,17 @@ function toEvent(row: Row): LearningEvent {
 
 export type MemoryRow = { id: string; text: string; kind: 'fact' | 'preference' | 'instruction'; state: 'accepted' | 'candidate'; source: 'user' | 'assistant'; conversationId: string; sourceRunId: string | null };
 
+function createManualSaveStore({ db }: { db: DatabaseSync }) {
+  const markManualSave = db.prepare(`UPDATE learning_events
+    SET saved_manually = 1, decided_at = CASE WHEN status = 'pending' THEN ? ELSE decided_at END, status = 'applied'
+    WHERE target_key = ? AND kind = 'memory' AND status IN ('pending', 'applied')`);
+  const manualSave = db.prepare('SELECT 1 FROM learning_events WHERE id = ? AND saved_manually = 1');
+  return {
+    markManualSave: (id: string, at: number) => { markManualSave.run(at, id); },
+    wasSavedManually: (id: string) => manualSave.get(id) !== undefined,
+  };
+}
+
 function createEventStore({ db }: { db: DatabaseSync }) {
   const insertEvent = db.prepare(`INSERT INTO learning_events (id, group_id, kind, action, target_key, before_text, after_text, risk, risk_reasons, status, cause,
     source_run_id, source_conversation_id, source_message_id, created_at, decided_at, undo_of) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
@@ -40,13 +51,15 @@ function createEventStore({ db }: { db: DatabaseSync }) {
     attachMessage: ({ runId, conversationId, messageId }: { runId: string; conversationId: string; messageId: string }) => {
       db.prepare('UPDATE learning_events SET source_conversation_id = ?, source_message_id = ? WHERE source_run_id = ? AND source_message_id IS NULL').run(conversationId, messageId, runId);
     },
-    addedInRun: (runId: string) => Number((db.prepare("SELECT COUNT(*) AS n FROM learning_events WHERE source_run_id = ? AND action = 'added'").get(runId) as Row)['n']),
-    appliedInRun: (runId: string) => Number((db.prepare("SELECT COUNT(*) AS n FROM learning_events WHERE source_run_id = ? AND status = 'applied' AND action = 'added'").get(runId) as Row)['n']),
-    feed: ({ status, kind, query, messageId, offset = 0 }: { status?: string; kind?: string; query?: string; messageId?: string; offset?: number }) => {
+    handledInRun: (runId: string) => Boolean(db.prepare("SELECT 1 FROM learning_events WHERE source_run_id = ? AND kind = 'memory' AND action IN ('added', 'blocked') LIMIT 1").get(runId)),
+    appliedInRun: (runId: string) => Number((db.prepare("SELECT COUNT(*) AS n FROM learning_events WHERE source_run_id = ? AND status = 'applied' AND action IN ('added', 'edited')").get(runId) as Row)['n']),
+    feed: ({ status, kind, query, messageId, runId, targetKey, offset = 0 }: { status?: string; kind?: string; query?: string; messageId?: string; runId?: string; targetKey?: string; offset?: number }) => {
       const where: string[] = []; const args: (string | number)[] = [];
       if (status) { where.push('status = ?'); args.push(status); }
       if (kind) { where.push('kind = ?'); args.push(kind); }
       if (messageId) { where.push('source_message_id = ?'); args.push(messageId); }
+      if (runId) { where.push('source_run_id = ?'); args.push(runId); }
+      if (targetKey) { where.push('target_key = ?'); args.push(targetKey); }
       if (query) { where.push("(after_text LIKE ? ESCAPE '\\' OR before_text LIKE ? ESCAPE '\\')"); const like = `%${query.replace(/[\\%_]/gu, '\\$&')}%`; args.push(like, like); }
       const rows = db.prepare(`SELECT * FROM learning_events ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?`)
         .all(...args, learningPageSize + 1, offset);
@@ -83,7 +96,30 @@ function createSettingsStore({ db }: { db: DatabaseSync }) {
   };
 }
 
+/** What a skill row needs beyond the feed, and which messages the person typed in the app. */
+function createSkillStore({ db }: { db: DatabaseSync }) {
+  return {
+    linkSkill: ({ id, reviewId, baseVersionId }: { id: string; reviewId: string; baseVersionId: string | null }) => {
+      db.prepare('UPDATE learning_events SET review_id = ?, base_version_id = ? WHERE id = ?').run(reviewId, baseVersionId, id);
+    },
+    skillLink: (id: string) => db.prepare('SELECT review_id AS reviewId, base_version_id AS baseVersionId FROM learning_events WHERE id = ?')
+      .get(id) as { reviewId: string | null; baseVersionId: string | null } | undefined,
+    byReview: (reviewId: string) => {
+      const row = db.prepare('SELECT * FROM learning_events WHERE review_id = ?').get(reviewId);
+      return row ? toEvent(row) : undefined;
+    },
+    /** Newest first. */
+    skillEvents: (key: string) => db.prepare("SELECT * FROM learning_events WHERE kind = 'skill' AND target_key = ? ORDER BY rowid DESC").all(key).map(toEvent),
+    curatorEvents: () => db.prepare("SELECT * FROM learning_events WHERE kind = 'curator'").all().map(toEvent),
+    /** Skills that were created without the person, so their number can be capped. */
+    autoSkillKeys: () => db.prepare("SELECT DISTINCT target_key AS key FROM learning_events WHERE kind = 'skill' AND action = 'added' AND status = 'applied' AND risk = 'safe'")
+      .all().map((row) => String(row['key'])),
+    addTyped: (messageId: string) => { db.prepare('INSERT OR IGNORE INTO learning_typed_messages (message_id) VALUES (?)').run(messageId); },
+    typed: (messageId: string) => db.prepare('SELECT 1 FROM learning_typed_messages WHERE message_id = ?').get(messageId) !== undefined,
+  };
+}
+
 export function createLearningStore({ db }: { db: DatabaseSync }) {
-  return { ...createEventStore({ db }), ...createSettingsStore({ db }) };
+  return { ...createEventStore({ db }), ...createManualSaveStore({ db }), ...createSettingsStore({ db }), ...createSkillStore({ db }) };
 }
 export type LearningStore = ReturnType<typeof createLearningStore>;

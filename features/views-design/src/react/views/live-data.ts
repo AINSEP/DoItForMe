@@ -1,5 +1,5 @@
+import { operationError } from '@difm/contracts';
 import type { ViewJson } from '@difm/contracts';
-import { describeError } from '../../core/errors.ts';
 import { useEffect, useRef, useState } from 'react';
 import type { PersistedView, ViewBinding, ViewsBridge } from '@difm/contracts';
 
@@ -51,7 +51,7 @@ export function useLiveData({ bridge, view, visible, events }: { events: ViewEve
       try {
         const { value } = await bridge.request({ type: 'resolve', id: view.id, revision: view.revision, node: binding.node, slot: binding.slot, timeZone });
         update({ value, error: undefined });
-      } catch (error) { update({ value: undefined, error: describeError(error, 'Could not refresh this slot.') }); }
+      } catch (error) { update({ value: undefined, error: operationError({ error, fallback: 'Could not refresh this slot.' }) }); }
       finally { busy.delete(key); if (repeat.delete(key) && active) void read(binding); }
     };
     for (const binding of view.bindings.filter(({ source }) => source.kind !== 'literal')) {
@@ -73,6 +73,7 @@ export function useLiveData({ bridge, view, visible, events }: { events: ViewEve
 export function useView(bridge: ViewsBridge | undefined, id: string, includeTrash: boolean, events: Pick<ViewEvents, 'onRevision'>) {
   const [view, setView] = useState<PersistedView>();
   const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!bridge) return;
     let active = true;
@@ -81,12 +82,13 @@ export function useView(bridge: ViewsBridge | undefined, id: string, includeTras
         if (!active) return;
         setView((oldView) => oldView?.id === id && oldView.revision >= newView.revision ? oldView : newView);
         setError('');
-      }).catch((problem: unknown) => { if (active) setError(describeError(problem, 'Could not open the view.')); });
+      }).catch((problem: unknown) => { if (active) setError(operationError({ error: problem, fallback: 'Could not open the view.' })); });
     };
     const off = bridge.onChanged({ listener: read });
     const offRevision = events.onRevision(id, read);
     read();
     return () => { active = false; off(); offRevision(); };
-  }, [bridge, id, includeTrash, events]);
-  return { view: view?.id === id ? view : undefined, error, setView };
+  }, [bridge, id, includeTrash, events, attempt]);
+  const retry = () => { setError(''); setAttempt((count) => count + 1); };
+  return { view: view?.id === id ? view : undefined, error, setView, retry };
 }

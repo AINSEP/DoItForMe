@@ -1,0 +1,362 @@
+[
+  {
+    "file": "apps/desktop/src/renderer/i18n/index.ts",
+    "from": "jini looks up present keys even when their value is nullish.",
+    "to": "jini looks for own keys and keeps tokens whose values are missing or nullish."
+  },
+  {
+    "file": "features/views-design/src/core/errors.ts",
+    "from": "failure copy for a caught error: its own message when it has one, otherwise the catalog line.",
+    "to": "failure copy for a caught error: its own message when that is already plain, otherwise what failed or the catalog line."
+  },
+  {
+    "file": "features/extensions/src/adapters/plugins/search-index.ts",
+    "from": "jini's published catalog and difm's bundled plugins can ship the same product under two ids (for example `ainsep-browser` and `ainsep`). list it once: an installed copy wins, otherwise the first id in sort order.",
+    "to": "jini and difm may ship separate ids for the same product. keep both selectable because installation and direct lookup resolve a package id."
+  },
+  {
+    "file": "features/extensions/src/react/PackageReview.tsx",
+    "from": "review a package before it is installed: the same read-only files modal the eye icon opens for installed plugins, with install (or update) and cancel in its header. new plugins install switched off.",
+    "to": "review a package before it is installed: the same read-only files modal the eye icon opens for installed plugins, with install (or update) and cancel in its header. new plugins install enabled."
+  },
+  {
+    "file": "apps/desktop/src/main/commands/mcp.ts",
+    "from": "task, phone and background runs each have a closed allowlist.",
+    "to": "active runs share the same registry. each handler resolves the state it needs when called."
+  },
+  {
+    "file": "apps/desktop/src/main/local-access.ts",
+    "from": "only a confirmed write clears the latch. editing or deleting the preference alone cannot unlock on restart. never re-read a weaker preference during this launch.",
+    "to": "only an explicit command clears the latch. editing or deleting the preference alone cannot unlock on restart. never re-read a weaker preference during this launch."
+  },
+  {
+    "file": "apps/desktop/src/renderer/App.tsx",
+    "from": "the translated sidebar section label of the open page, used as its heading eyebrow.",
+    "to": "the sidebar names the open page's section; the page heading never repeats it above the title."
+  },
+  {
+    "file": "features/documents/src/adapters/slides/render.ts",
+    "from": "node esm and the explicit ts loader expose the same package through different interop wrappers.",
+    "to": "the shared powerpoint writer absorbs the interop difference between node esm and the explicit ts loader."
+  },
+  {
+    "file": "features/admin/src/adapters/canvas-history.ts",
+    "from": "declared by name: the inferred type would expand a @jini-ai/core type that package does not export.",
+    "to": "inference is safe because jini now exports the command history identity used by a step."
+  },
+  {
+    "file": "apps/desktop/src/main/commands/catalog.ts",
+    "from": "the stock refresher watches jini-owned registries, not difm's revision callback.",
+    "to": "the host revision covers the command registry, installed plugin tools and search vocabulary."
+  },
+  {
+    "file": "features/chat/src/react/ChatQueue.tsx",
+    "from": "a retry resends an old turn, so only a fresh composer send is noted as typed.",
+    "to": "the app is sending this retry on the person's behalf, so it does not carry composer origin."
+  },
+  {
+    "file": "apps/desktop/src/main/commands/service.ts",
+    "from": "the abort listener shares expire; only the deadline means nobody answered.",
+    "to": "only the deadline means nobody answered."
+  },
+  {
+    "file": "packages/commands/src/index.ts",
+    "from": "registry review only. the boolean approval port reports expiry as a decline.",
+    "to": "decision for the registry review, when one was requested."
+  },
+  {
+    "file": "evals/lib/app-session.mjs",
+    "from": "a fresh data dir scans the installed engines on start; wait until claude code or codex is listed.",
+    "to": "a fresh data dir scans the installed engines on start; wait until the selected engine is listed."
+  },
+  {
+    "file": "evals/lib/demo/cloud-engine.mjs",
+    "from": "observe the actual advertised human-only boundary. do not click retry on behalf of the assistant or substitute a fresh scheduler run.",
+    "to": "a reminder retry is the assistant's own schedule.retrydelivery call. the fixture never clicks retry for the assistant or substitutes a fresh scheduler run."
+  },
+  {
+    "file": "apps/desktop/vite.config.mts",
+    "from": "excalidraw's fonts (except the 12 mb cjk set) are served from the app instead of a cdn the csp blocks.",
+    "to": "the renderer used to serve excalidraw fonts locally because its cdn was blocked. slides still embed data: fonts in their previews."
+  },
+  {
+    "file": "apps/desktop/src/web-host/vite-renderer.ts",
+    "from": "vite 8 still connects in middleware mode with ws disabled. keep its css helpers.",
+    "to": "the live-reload server behind `pnpm run dev`. without live reload vite is not loaded at all, so it has no client socket to switch off."
+  },
+  {
+    "file": "features/admin/src/adapters/run-activity.ts",
+    "from": "jini cuts both texts at this length before it knows the saved secrets. the word at a cut can be part of one that no longer matches, so it is dropped here, also where the same text is repeated in the reason.",
+    "to": "jini cuts both texts to length. the host gives its lifecycle the saved secrets, so it masks them first and drops the word broken at a cut. no second cut-word pass is needed here."
+  },
+  {
+    "file": "features/chat/src/react/held-queue.ts",
+    "from": "cancelling jini's queue aborts the unfinished uploads its messages own. uploads run through this ledger so the held message can take them over instead.",
+    "to": "jini keeps the queue through stop and a failed reply, but a pane that is replaced (another conversation is shown) loses it and aborts its uploads. uploads run through this ledger so the carried message can take them over."
+  },
+  {
+    "file": "features/chat/src/react/held-queue.ts",
+    "from": "only uploads the queue owned were aborted; the composer's own stay with the composer.",
+    "to": "moves the waiting messages out of a pane that is going away. the composer's own uploads stay with it."
+  },
+  {
+    "file": "features/chat/src/react/held-queue.ts",
+    "from": "an upload an earlier stop already moved to its own held message stays with that message.",
+    "to": "each message takes only its own uploads, so one carried earlier stays with that message."
+  },
+  {
+    "file": "features/library-media/src/react/LibraryPage.tsx",
+    "from": "edit and trash on library cards: the open dialog, plus a status line once a file moves to trash.",
+    "to": "library cards use an inline rename form and show a status line after a file moves to trash."
+  },
+  {
+    "file": "features/library-media/src/react/files/CardActions.tsx",
+    "from": "the open edit or trash dialog for a card; lives above virtual rows so scrolling never closes it.",
+    "to": "the open trash confirmation for a card; lives above virtual rows so scrolling never closes it."
+  },
+  {
+    "file": "apps/desktop/src/main/composition/bridges/notes-word.ts",
+    "from": "electron spawns its utilityprocess entry here. the browser adapter substitutes its node ipc worker.",
+    "to": "jini reads the body in its own worker, with the same parser and character limit for .doc and .docx."
+  },
+  {
+    "file": "features/views-design/src/adapters/views/embedded-exports.ts",
+    "from": "keep the original entity bytes in downloaded html titles.",
+    "to": "jini's print writer keeps the original entity bytes in downloaded html titles."
+  },
+  {
+    "file": "features/library-media/src/core/catalog.ts",
+    "from": "failure copy for a caught file action: the error's own message when it has one, otherwise the catalog line.",
+    "to": "failure copy for a caught file action: the error's own message when it is plain, otherwise the catalog line."
+  },
+  {
+    "file": "features/library-media/src/react/files/CardActions.tsx",
+    "from": "a new rename starts from the stored name. a save that is still running keeps its own.",
+    "to": "a new rename starts from the stored name. typed text stays until it is saved or cancelled, also while another item is open."
+  },
+  {
+    "file": "features/library-media/src/react/files/FilesPage.tsx",
+    "from": "rows are virtual, so a half-typed name and a running save are held here.",
+    "to": "rows are virtual, so a half-typed name and a running save are held outside them."
+  },
+  {
+    "file": "apps/desktop/src/main/composition/diagnostics/dispatcher.ts",
+    "from": "no settle hook is installed, so runoperation cannot return a cancellation result here.",
+    "to": "no settle hook is installed, so only the caller's aborted signal leads here. answer as for any stopped action: a refusal, with no incident and no error id. the operation's own tracker has already ended as cancelled."
+  },
+  {
+    "file": "features/notes-office/src/react/QuickNotePanel.tsx",
+    "from": "jini sends the typed tags as they are, so a tag the assistant added while they were being typed would be lost. whatever appeared on the note since the first keystroke is added back before saving.",
+    "to": "jini sends typed tags merged with those the note gained meanwhile, so a tag the assistant added while they were typed stays."
+  },
+  {
+    "file": "features/notes-office/src/react/QuickNotePanel.tsx",
+    "from": "typing that carried on during the save is measured from what was saved.",
+    "to": "jini measures typing that carries on during a save from what was saved."
+  },
+  {
+    "file": "features/notes-office/src/react/QuickNotePanel.tsx",
+    "from": "closing drops what was typed, so what the note held back then says nothing about the next edit.",
+    "to": "jini drops what was typed on closing, so it says nothing about the next edit."
+  },
+  {
+    "file": "features/views-design/src/adapters/views/embedded-documents.ts",
+    "from": "jini's import writes header and footer lines as paragraphs, which its editor would move into the body.",
+    "to": "jini's import writes header and footer lines as paragraphs, and its editor now keeps them in their region."
+  },
+  {
+    "file": "features/views-design/src/adapters/views/embedded-exports.ts",
+    "from": "jini's word and pdf writers drop a whole `section` or `nav`, text and all, so columns and contents are unwrapped.",
+    "to": "jini's word and pdf writers keep the text of a `section` or `nav`, so columns and contents are passed through."
+  },
+  {
+    "file": "features/chat/src/react/ChatSkillFeedback.tsx",
+    "from": "a compact “this reply worked” control for the composer footer. marking a run successful asks the assistant to look for a reusable skill; the result shows in the icon and its tooltip.",
+    "to": "a compact “this reply worked” control beside that reply's copy button. marking a run successful asks the assistant to look for a reusable skill; the result shows in the icon and its tooltip."
+  },
+  {
+    "file": "features/extensions/src/adapters/playwright.ts",
+    "from": "playwright-core loads on first use, not at startup. require keeps builtinchromiumpath synchronous.",
+    "to": "playwright-core loads on first browser launch, not at startup or while choosing the browser for a turn."
+  },
+  {
+    "file": "features/views-design/src/adapters/views/embedded-exports.ts",
+    "from": "jini's pdf writer converts these names to ones it has no font for, but draws each with the same face as its stand-in.",
+    "to": "jini's pdf writer resolves font names with spaces itself, including courier new and times new roman."
+  },
+  {
+    "file": "features/views-design/src/adapters/views/embedded-exports.ts",
+    "from": "writes each font name without quotes: jini's word writer takes the escaped quote itself as the font name.",
+    "to": "forward quoted font names intact so jini's word writer can resolve them."
+  },
+  {
+    "file": "apps/desktop/src/main/composition/diagnostics/index.ts",
+    "from": "fail closed unless an unpackaged host explicitly opts in with difm_ai_trace=1.",
+    "to": "the separate development trace still requires an unpackaged host to opt in with difm_ai_trace=1."
+  },
+  {
+    "file": "packages/sheets/src/merge.ts",
+    "from": "the first row from `row` on where a block this size meets no merge.",
+    "to": "appending past a merge is jini's job now; these checks serve file exports and grids saved from the screen."
+  },
+  {
+    "file": "features/views-design/src/adapters/views/embedded-sheets.ts",
+    "from": "these rows start below the existing cells and merges, so no old cell can be replaced.",
+    "to": "jini's patch appends below existing cells and merges, so an append replaces no old cell."
+  },
+  {
+    "file": "features/views-design/src/adapters/views/embedded-sheets.ts",
+    "from": "a merge can reach below the last filled row.",
+    "to": "jini's append also starts past any merge that reaches below the last filled row."
+  },
+  {
+    "file": "features/views-design/src/adapters/views/embedded-sheets.ts",
+    "from": "the range facade starts the asynchronous merge without returning its promise.",
+    "to": "merges are written into the grid data by jini, so no asynchronous engine merge has to be awaited."
+  },
+  {
+    "file": "features/views-design/src/adapters/views/embedded-sheets.ts",
+    "from": "changes `next` itself: content parsed for this edit alone needs no second copy of a large workbook.",
+    "to": "a revision parsed for this edit alone needs no second copy of a large workbook."
+  },
+  {
+    "file": "features/library-media/src/tools/scan-save.ts",
+    "from": "one saved row. a value the assistant changed or blanked is marked with what the scan says.",
+    "to": "explicit edits take precedence over the ocr value."
+  },
+  {
+    "file": "features/library-media/src/tools/scan-save.ts",
+    "from": "the values as they will be saved, for the approval card. corrected rows come first and are never cut.",
+    "to": "resolve the current review when saving so the submitted revision and values agree."
+  },
+  {
+    "file": "plugins/agent/ainsep/catalog.mts",
+    "from": "a remote schema or a predicted harmless click is not permission to submit a change.",
+    "to": "visible target words trigger the card. the separate access policy still governs dispatch."
+  },
+  {
+    "file": "apps/desktop/src/main/desktop-agent-turn-policy.test.ts",
+    "from": "a run no one is watching stays restricted even if the typed mark reached it.",
+    "to": "a run no one is watching has the same access as a typed message; only the switches turn it off."
+  },
+  {
+    "file": "apps/desktop/src/main/desktop-agent-turn-policy.ts",
+    "from": "full cli access reaches only a turn the person typed. read for each turn, so a change applies to the next one.",
+    "to": "full cli access reaches every agent run, not the internal helper calls that have no tools. read for each run, so a change applies to the next one."
+  },
+  {
+    "file": "features/chat/src/core/engine-policy.ts",
+    "from": "the cli's own tools for a turn the person typed, as far as their full cli access switches say.",
+    "to": "the cli's own tools for an agent run, as far as their full cli access switches say."
+  },
+  {
+    "file": "features/chat/src/core/engine-policy.ts",
+    "from": "pass only for a turn the person typed. every other run leaves it out and stays restricted.",
+    "to": "the run's full cli access switches. a run that leaves them out stays restricted."
+  },
+  {
+    "file": "features/chat/src/react/audio/microphone-source.ts",
+    "from": "the recognition service can fail before the user releases the hold.",
+    "to": "the recognition service can fail before the user releases the hold. jini keeps that failure and raises it on release."
+  },
+  {
+    "file": "features/chat/src/adapters/chat-approval-cards.ts",
+    "from": "a card with details never grows past its starting frame, only shrinks to fit: start tall enough for its rows.",
+    "to": "a card with details grows its frame as it is opened, so every card starts at the same height."
+  },
+  {
+    "file": "features/chat/src/adapters/chat-cli-approvals.ts",
+    "from": "jini's approval ports for command-line turns, answered on the app's own cards, and which runs may have them: not one without full cli access. a run with no chat to show a card in gets a no.",
+    "to": "jini's approval ports for command-line turns, answered on the app's own cards, and which runs may have them: not one without full cli access. a card the host cannot show anywhere is a no."
+  },
+  {
+    "file": "apps/desktop/src/main/browser-approval-card.test.ts",
+    "from": "opening details shows every argument of the call, including those with no open row.",
+    "to": "opening details grows the frame and shows every argument of the call, including those with no open row."
+  },
+  {
+    "file": "apps/desktop/src/main/browser-approval-card.test.ts",
+    "from": "the chat starts the frame at the height the card asks for, and shows at most 380px of it.",
+    "to": "the chat starts the frame at the height the card asks for, then follows the card's size reports."
+  },
+  {
+    "file": "apps/desktop/scripts/dev-build-projects.ts",
+    "from": "one cached step for all typescript reference projects: `tsc -b` skips what did not change, this repairs what it cannot see.",
+    "to": "one cached step for all typescript reference projects: `tsrs -b` skips what did not change, this repairs what it cannot see."
+  },
+  {
+    "file": "apps/desktop/scripts/dev-build-projects.ts",
+    "from": "`tsc -b` never deletes what a removed or renamed source emitted, and the app could still load it.",
+    "to": "`tsrs -b` never deletes what a removed or renamed source emitted, and the app could still load it."
+  },
+  {
+    "file": "apps/desktop/scripts/dev-build-projects.ts",
+    "from": "`tsc -b` trusts its build info over the files on disk, so drop it wherever they may disagree.",
+    "to": "`tsrs -b` trusts its build info over the files on disk, so drop it wherever they may disagree."
+  },
+  {
+    "file": "apps/desktop/src/main/dev-build-projects.test.ts",
+    "from": "a real two-project solution, because the behaviour under test is what `tsc -b` itself overlooks.",
+    "to": "a real two-project solution, because the behaviour under test is what `tsrs -b` itself overlooks."
+  },
+  {
+    "file": "apps/desktop/src/main/dev-build-projects.test.ts",
+    "from": "reverting the source would otherwise look current to `tsc -b`.",
+    "to": "reverting the source would otherwise look current to `tsrs -b`."
+  },
+  {
+    "file": "scripts/tsrs.mjs",
+    "from": "the one way this repository type checks without emitting. tsc still builds javascript and declarations. usage, from the folder that holds the configs: node <root>/scripts/tsrs.mjs <tsconfig>...",
+    "to": "the one way this repository type checks without emitting. builds call the tsrs bin directly. usage, from the folder that holds the configs: node <root>/scripts/tsrs.mjs <tsconfig>..."
+  },
+  {
+    "file": "scripts/typecheck-tsrs.mjs",
+    "from": "not projects, and tsc rejects them too: the shared bases other configs extend, and the config that only gives the test runner its paths.",
+    "to": "not projects, so a compiler rejects them on their own: the shared bases other configs extend, and the config that only gives the test runner its paths."
+  },
+  {
+    "file": "apps/desktop/src/main/desktop-chat-main.ts",
+    "from": "a task run whose type sets readonlyexternaltools (apply to jobs: never submit for the person) loses external writes. plain chat keeps them; each write still asks for approval in chat. the turn policy keeps every task run read-only today.",
+    "to": "the external tool request determines whether to ask, even when a task type used to limit external writes."
+  },
+  {
+    "file": "apps/desktop/src/renderer/composition/view-controls.tsx",
+    "from": "only tools the person granted read access in connectors can feed a view.",
+    "to": "only read-only tools can feed a view: it refreshes without a card."
+  },
+  {
+    "file": "features/extensions/src/tools/plugins/packages.ts",
+    "from": "reads only. a grant widens what the ai may control, so connecting, disconnecting and granting stay with the user.",
+    "to": "connecting takes a token, so only the user does that."
+  },
+  {
+    "file": "features/views-design/src/react/views/block-schema.ts",
+    "from": "a read tool the person has already granted in connectors; a view may show what it returns.",
+    "to": "a read-only tool on a connected server; a view may show what it returns."
+  },
+  {
+    "file": "features/views-design/src/react/views/block-schema.ts",
+    "from": "the form's data picker, stored as view bindings. nothing runs here: a connector tool is read when the view opens, through the same read grant and approval as any other view binding.",
+    "to": "the form's data picker, stored as view bindings. nothing runs here: a connector tool is read when the view opens, through the same read-only check and approval as any other view binding."
+  },
+  {
+    "file": "apps/desktop/src/main/external-writes.test.ts",
+    "from": "apply to jobs (readonlyexternaltools) is enabled by default. its rule must not reach plain chat.",
+    "to": "the default task type's legacy read-only declaration cannot spill over into chat or add a blanket approval."
+  },
+  {
+    "file": "apps/desktop/src/renderer/appearance.ts",
+    "from": "@file sets the initial theme and interface font. display settings from the profile database take over once the app loads. the root's data-font selects the --font-sans stack.",
+    "to": "@file sets the initial light or dark scheme and interface font. display settings from the profile database take over once the app loads. the root's data-font selects the --font-sans stack. the theme itself is painted by theme/theming.ts."
+  },
+  {
+    "file": "apps/desktop/src/renderer/theme/accent-ink.test.ts",
+    "from": "the attributes and variables the app puts on <html> when it installs the theme.",
+    "to": "the attributes and theme sheets the app puts in the page for the default theme."
+  },
+  {
+    "file": "features/admin/src/adapters/run-activity.ts",
+    "from": "codex exec reports every agent_message whole, so each text_delta is its own message.",
+    "to": "only a step breaks the text here: a delta may be a single token, and jini already puts the break between codex messages."
+  }
+]

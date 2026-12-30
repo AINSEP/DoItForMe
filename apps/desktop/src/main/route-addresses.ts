@@ -2,7 +2,7 @@ import { captureSlideRouteSlugs } from './slide-route-slug-source.ts';
 import type { DatabaseSync } from 'node:sqlite';
 import { translateRouteHash, type ApprovalNotice, type RouteLookup } from '@difm/contracts';
 import { migrateRouteSlugStorage } from './route-slug-migration.ts';
-import { openRouteSlugStore } from './route-slug-store.ts';
+import { openRouteSlugStore, type SlugTitle } from './route-slug-store.ts';
 import { appSlugSources, chatSlugSources } from './route-slug-sources.ts';
 
 
@@ -21,12 +21,13 @@ function deckAddressLookup(db: DatabaseSync) {
   };
 }
 
-export async function createRouteAddresses({ db, file, chatDb, chatFile, pendingApproval }: {
+export async function createRouteAddresses({ db, file, chatDb, chatFile, pendingApproval, slugTitle }: {
   db: DatabaseSync; file: string; chatDb: DatabaseSync; chatFile: string; pendingApproval?: () => ApprovalNotice | null | undefined;
+  slugTitle?: SlugTitle;
 }) {
   await migrateRouteSlugStorage({ db, file });
   await migrateRouteSlugStorage({ db: chatDb, file: chatFile });
-  const app = openRouteSlugStore(db, appSlugSources, captureSlideRouteSlugs);
+  const app = openRouteSlugStore(db, appSlugSources, { captureChildren: captureSlideRouteSlugs, slugTitle });
   const chats = openRouteSlugStore(chatDb, chatSlugSources);
   const findDeck = deckAddressLookup(db);
   const event = (address: string) => {

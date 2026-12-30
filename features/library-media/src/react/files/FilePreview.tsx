@@ -1,7 +1,7 @@
 import type { FilesUi } from './ui.js';
 import { Markdown } from '@jini-ai/chat/react';
 import { useT } from '@jini-ai/ui';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { LibraryItem } from '@difm/contracts';
 import type { PdfViewState, ViewerFileSheet } from '@difm/contracts';
 import { legacyDocumentSource } from '@difm/contracts';
@@ -11,6 +11,7 @@ import { useLibraryQuery } from '../library-state.js';
 import type { FileEntry } from '@difm/contracts/files';
 import { kindIcon } from './files-model.js';
 import { errorText, type FilesPorts } from './use-files.js';
+import { AudioWaveform } from './AudioWaveform.js';
 
 type PreviewProps = { ui: FilesUi; entry: FileEntry; ports: FilesPorts; item?: LibraryItem; download: () => void };
 export type ViewerEditors = {
@@ -70,6 +71,9 @@ function MediaPreview({ useTHook = useT, entry, ports }: PreviewProps & { useTHo
   const { libraryActions } = ports;
   const [src, setSrc] = useState('');
   const [error, setError] = useState('');
+  const audio = useRef<HTMLAudioElement>(null);
+  const { files } = ports;
+  const readAudio = useCallback(() => files.run({ type: 'preview', key: entry.key }).then((value) => value.bytes), [files, entry.key]);
   useEffect(() => {
     let live = true;
     void libraryActions.run({ type: 'play', id: entry.id }).then((url) => { if (live) setSrc(url); },
@@ -80,7 +84,10 @@ function MediaPreview({ useTHook = useT, entry, ports }: PreviewProps & { useTHo
   if (!src) return <p role="status">{t('Loading preview…')}</p>;
   const failed = () => setError('Playback is unavailable for this file format.');
   return entry.preview === 'audio'
-    ? <audio aria-label={t('Audio player')} controls preload="metadata" src={src} onError={failed} />
+    ? <div className="difm-audio-preview">
+      <audio ref={audio} aria-label={t('Audio player')} controls preload="metadata" src={src} onError={failed} />
+      <AudioWaveform key={src} audio={audio} read={readAudio} size={entry.size} />
+    </div>
     : <video aria-label={t('Video player')} controls preload="metadata" src={src} onError={failed} />;
 }
 

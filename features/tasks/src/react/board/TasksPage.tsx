@@ -4,7 +4,7 @@ import { useTaskRoute } from './route.ts';
 import { TaskListPage, taskPageSize } from './TaskListPage.tsx';
 import type { TaskLibrary } from '../ui.ts';
 import { useCallback, useEffect, useId, useState } from 'react';
-import type { ListedTaskType, TasksBridge } from '@difm/contracts';
+import { todoTypeId, type ListedTaskType, type TasksBridge } from '@difm/contracts';
 import { TaskControls, TaskResults } from './TaskBoard.tsx';
 import type { PhoneRunsBridge } from '@difm/contracts';
 import { taskHash } from '@difm/contracts';
@@ -38,7 +38,7 @@ function useTasksView({ ui, bridge, inbox: inboxPage, typeId }: Props & { ui: Ta
   const list = useTaskQuery({ bridge, read });
   useEffect(() => {
     if (list.data?.length === 0 && offset > 0) replacePageHash(taskHash({ ...location, offset: undefined }));
-  }, [list.data, offset, location]);
+  }, [list.data, offset, location, replacePageHash]);
   return { navigation, change, creating, setCreating, selected, selectedType, status, layout, panel, list, offset, location, inbox };
 }
 
@@ -48,9 +48,10 @@ function TaskPageHeader({ ui, type, canCreate, stickies, onNew, onReferences }: 
   const { IconButton, PageHeading, usePluginText, useT } = ui;
   const t = useT();
   const typeText = usePluginText(type?.i18n);
+  const newLabel = type && type.id !== todoTypeId ? t('New {item}', { item: typeText(type.name) }) : t('New task');
   return <PageHeading title={type ? typeText(type.plural) : t('All Tasks')} actions={!stickies && <>
     <IconButton className="difm-button" icon="book-open-line" label={t('Reference data')} onClick={onReferences} />
-    {canCreate && <IconButton className="difm-button is-primary" icon="add-line" label={t('New task')} onClick={onNew} />}
+    {canCreate && <IconButton className="difm-button is-primary" icon="add-line" label={newLabel} onClick={onNew} />}
   </>} />;
 }
 
@@ -191,6 +192,6 @@ export function TasksPage({ ui, bridge, ...props }: Omit<Props, 'bridge'> & { br
   const t = useT();
   const phoneRun = useNotificationParameter({ key: 'phoneRun' });
   if (props.phoneRuns && phoneRun && !props.typeId) return <PhoneRunPage ui={ui} key={phoneRun} bridge={props.phoneRuns} id={phoneRun} />;
-  if (!bridge) return <div className="difm-card"><EmptyState title={t('Open Do It For Me in Electron to manage tasks')} /></div>;
+  if (!bridge) return <div className="difm-card"><EmptyState title={t('Open Do It For Me in the desktop app to manage tasks')} /></div>;
   return <TaskView ui={ui} bridge={bridge} {...props} />;
 }

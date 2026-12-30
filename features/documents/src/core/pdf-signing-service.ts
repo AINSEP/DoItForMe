@@ -2,7 +2,7 @@ import { CommandRefusal } from '@difm/commands';
 import type { PdfInspection, PdfPageLayout, PdfSigningSuggestion, PdfSigningFieldInput, PdfSigningField } from '@difm/pdf';
 import type { PdfSigningBridge, PdfSigningDraft, PdfSigningFillValue, PdfSigningTarget } from '@difm/contracts';
 
-export type SigningBatch = { values?: PdfSigningFillValue[]; placements?: (PdfSigningFieldInput & { initialValue?: string | boolean })[]; marks?: { fieldId?: string } };
+export type SigningBatch = { values?: PdfSigningFillValue[]; placements?: (PdfSigningFieldInput & { initialValue?: string | boolean })[]; marks?: { fieldId?: string }; finish?: boolean };
 export type SigningBatchTarget = PdfSigningTarget & { batch: SigningBatch; expectedAppearance?: string } & Pick<Parameters<PdfSigningBridge['finish']>[0], 'values' | 'includeCertificate'> & { chatId?: string };
 
 export type SigningFieldUpdates = Map<string, { before: PdfSigningField; after: PdfSigningField }>;
@@ -18,7 +18,7 @@ export type PdfSigningService = Pick<PdfSigningBridge, 'update'> & {
   layout(input: { id: string; pages?: number[]; includeRules?: boolean }): Promise<PdfPageLayout[]>;
   finish(input: Parameters<PdfSigningBridge['finish']>[0] & { chatId?: string }, actor: 'user' | 'agent', signal?: AbortSignal): Promise<PdfSigningDraft>;
   newDraft(input: PdfSigningTarget): { draft: PdfSigningDraft; undo: () => void };
-  blank(id: string, blankId: string): { position: Pick<PdfSigningFieldInput, 'page' | 'x' | 'y' | 'width' | 'height' | 'blank'>; page: PdfPageLayout } | undefined;
+  blank(id: string, blankId: string): { position: Pick<PdfSigningFieldInput, 'page' | 'x' | 'y' | 'width' | 'height' | 'blank'>; page: PdfPageLayout; checkbox: boolean } | undefined;
   placeFields(id: string, fields: PdfSigningFieldInput[]): Promise<PdfSigningFieldInput[]>;
   restoreField(input: { id: string; fieldId: string }): PdfSigningDraft;
   removeField(input: PdfSigningTarget & { fieldId: string }): { draft: PdfSigningDraft; undo: () => void };

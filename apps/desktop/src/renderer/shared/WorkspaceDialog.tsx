@@ -1,7 +1,7 @@
 import { useT } from '@jini-ai/ui';
-import type { ConfirmDialogProps } from '@jini-ai/ui-kit/react';
+import { useConfirmController, type ConfirmDialogProps } from '@jini-ai/ui-kit/react';
 import { useNativeDialog } from '@jini-ai/ui-kit/react/native';
-import { useId, useRef, useState, type FormEventHandler, type ReactNode } from 'react';
+import { useId, type FormEventHandler, type ReactNode } from 'react';
 import { IconButton } from './IconButton.tsx';
 import '../components/workspace-dialog.css';
 
@@ -40,34 +40,25 @@ export function DialogForm({ children, actions, onSubmit }: {
   </form>;
 }
 
-export function WorkspaceConfirmation({ title, body, cancelLabel, confirmLabel, tone, pending, onCancel, onConfirm, useTranslate = useT }: Pick<ConfirmDialogProps,
-  'title' | 'body' | 'cancelLabel' | 'confirmLabel' | 'tone' | 'pending' | 'onCancel' | 'onConfirm'> & TranslationHook) {
+export function WorkspaceConfirmation({ title, body, cancelLabel, confirmLabel, tone, pending, onCancel, onConfirm, useTranslate = useT, useController = useConfirmController }: Pick<ConfirmDialogProps,
+  'title' | 'body' | 'cancelLabel' | 'confirmLabel' | 'tone' | 'pending' | 'onCancel' | 'onConfirm'> & TranslationHook & { useController?: typeof useConfirmController }) {
   const t = useTranslate();
   const description = useId();
-  const running = useRef(false);
-  const [executing, setExecuting] = useState(false);
-  const [error, setError] = useState(false);
-  const busy = pending || executing;
-  const cancel = () => { if (!pending && !running.current) onCancel({}); };
-  const confirm = async () => {
-    if (pending || running.current) return;
-    running.current = true;
-    setExecuting(true);
-    setError(false);
-    try { await onConfirm({}); }
-    catch { setError(true); }
-    finally { running.current = false; setExecuting(false); }
-  };
+  const controller = useController({ open: true, title, confirmLabel, tone, pending, onCancel, onConfirm, agentHandle: false });
+  const busy = controller.pending;
+  const cancel = () => controller.requestDismiss({ reason: 'cancel-button' });
+  const close = () => controller.requestDismiss({ reason: 'close' });
+  const confirm = () => controller.confirm.onPress?.({});
   const consequence = tone === 'danger' ? t('Cannot be undone.')
     : tone === 'warning' ? t('This changes access and can be undone.') : undefined;
-  return <WorkspaceDialog title={title} descriptionId={description} pending={busy} size="small" alert onClose={cancel}>
-    <DialogForm onSubmit={(event) => { event.preventDefault(); void confirm(); }} actions={<>
+  return <WorkspaceDialog title={title} descriptionId={description} pending={busy} size="small" alert onClose={close}>
+    <DialogForm onSubmit={(event) => { event.preventDefault(); confirm(); }} actions={<>
       <button type="button" className="difm-button" data-jini-autofocus="" disabled={busy} onClick={cancel}>{cancelLabel ?? t('Cancel')}</button>
       <button type="button" className={tone === 'danger' ? 'difm-button is-danger' : 'difm-button is-primary'} disabled={busy}
-        onClick={() => void confirm()}>{confirmLabel}</button>
+        onClick={confirm}>{confirmLabel}</button>
     </>}>
       <div id={description} className="difm-confirm-description">{body}{consequence && <p>{consequence}</p>}</div>
-      {error && <p role="alert">{t('The action could not be completed.')}</p>}
+      {controller.error && <p role="alert">{t('The action could not be completed.')}</p>}
     </DialogForm>
   </WorkspaceDialog>;
 }

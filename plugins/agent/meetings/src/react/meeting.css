@@ -63,7 +63,7 @@
   border-bottom: var(--border-width) solid var(--border);
 }
 .difm-action-queue-head { font-size: var(--text-xs); color: var(--fg-2); font-variant-numeric: tabular-nums; }
-.difm-action-toolbar { display: flex; align-items: center; }
+.difm-action-toolbar { display: flex; align-items: center; gap: var(--space-1-5); }
 .difm-action-rows { margin: 0; padding: 0; list-style: none; }
 .difm-action-rows li + li { border-top: var(--border-width) solid var(--border); }
 .difm-action-rows button {

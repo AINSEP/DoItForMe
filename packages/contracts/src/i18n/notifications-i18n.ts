@@ -29,7 +29,7 @@ export const notificationsEs = {
   'Notification preferences saved.': 'Preferencias de notificación guardadas.',
   'Notify me when': 'Avisarme cuando',
   'Save preferences': 'Guardar preferencias',
-  'Open Do It For Me in Electron to manage notification preferences.': 'Abre Do It For Me en Electron para gestionar las preferencias de notificación.',
+  'Open Do It For Me in the desktop app to manage notification preferences.': 'Abre Do It For Me en la aplicación de escritorio para gestionar las preferencias de notificación.',
   'Loading notification preferences…': 'Cargando preferencias de notificación…',
   '{count}+': '{count}+',
   'Task waiting on you': 'Tarea en espera de tu intervención',
@@ -43,6 +43,6 @@ export const notificationsEs = {
   'Schedule run reached its limit': 'La ejecución programada alcanzó su límite',
   'Schedule': 'Programación',
   'Task review ready': 'Revisión de tarea lista',
-  'Open Work in DIFM to review the task.': 'Abre Trabajo en DIFM para revisar la tarea.',
+  'Open Work in Do It For Me to review the task.': 'Abre Trabajo en Do It For Me para revisar la tarea.',
   'Choose different start and end times.': 'Elige horas de inicio y fin distintas.',
 };

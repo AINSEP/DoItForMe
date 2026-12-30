@@ -3,16 +3,20 @@ import { quickFindings } from './lib/guard-quick.mjs';
 import { frozenCanvasFiles } from '../../apps/desktop/eslint.config.mjs';
 import { checkStorageRatchet } from './lib/guard-storage.mjs';
 import { checkErrorRatchet } from './lib/guard-error-ratchet.mjs';
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { scanLocale } from './lib/guard-locale.mjs';
 import { scanI18n } from '../../apps/desktop/scripts/i18n-check.mjs';
 import { scanBoundaries } from './lib/guard-boundaries.mjs';
+import { scanDocPaths } from './lib/guard-doc-paths.mjs';
 import { scanHooks } from './lib/guard-hooks.mjs';
 import { legacyRendererCeiling, scanLint } from './lib/guard-lint.mjs';
 import { adoptionSource, baselineFile, compareDebt, exactRenames, resolvedBase, snapshot, trustedSnapshot, workingSnapshot } from './lib/guard-ratchet.mjs';
 import { code, git, sourceFiles } from './lib/guard-source.mjs';
 import { scanCommandInput } from './lib/guard-command-input.mjs';
 import { scanWhy } from './lib/guard-why.mjs';
+import { checkStructure } from './lib/guard-structure.mjs';
 import { scanSqlPlaceholders } from './lib/guard-sql-placeholders.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
@@ -52,9 +56,22 @@ function sizeReport(current, initial) {
   }
 }
 
+// Reviewed changes to these two frozen sources: hook injection, the block dialog's settings fields, and readable
+// block names with no move or remove on the page itself.
+// Continue checking their exact bytes.
+const frozenReviewed = new Map([
+  ['apps/desktop/src/renderer/views/CanvasEditor.tsx', '86bd96d996d4adb3b569bfeff38eb6f9b6832cdea63ee270cdc6d4980f48cfbc'],
+  ['apps/desktop/src/renderer/views/ViewCanvas.tsx', 'a3e9f6d8807d429c16aefcd6a16c02bb5171a8056b83a24eb481cf96d78177e3'],
+]);
+
 function frozenChanges(source) {
-  return git(source, ['diff', '--name-only', '-z', adoptionSource, '--', ...frozenCanvasFiles]).split('\0').filter(Boolean)
-    .map((file) => `  ${file} differs from the post-R0a frozen source.`);
+  const original = frozenCanvasFiles.filter((file) => !frozenReviewed.has(file));
+  const changed = git(source, ['diff', '--name-only', '-z', adoptionSource, '--', ...original]).split('\0').filter(Boolean);
+  for (const [file, expected] of frozenReviewed) {
+    const absolute = path.join(source, file);
+    if (!existsSync(absolute) || createHash('sha256').update(readFileSync(absolute)).digest('hex') !== expected) changed.push(file);
+  }
+  return changed.map((file) => `  ${file} differs from its frozen source.`);
 }
 
 function captureRoot(argument) {
@@ -84,7 +101,8 @@ async function main(args) {
   const [mode, argument] = args;
   if (mode === '--changed' && args.length === 1) {
     const base = changeBase();
-    const findings = await quickFindings(root, base, changedFiles(/./u, base));
+    const findings = [...await quickFindings(root, base, changedFiles(/./u, base)), ...scanDocPaths(root)];
+    findings.push(...checkStructure({ root, base }), ...scanLocale(root, sourceFiles(root)));
     show('Changed-file guards', findings);
     return findings.length === 0;
   }
@@ -120,7 +138,7 @@ async function main(args) {
   } else {
     const scanned = await scan(root, files);
     actual = scanned.rows;
-    hard = [...scanned.hard, ...scanWhy(root, base), ...scanCommandInput(root, files), ...scanSqlPlaceholders(root)];
+    hard = [...scanned.hard, ...scanWhy(root, base), ...scanCommandInput(root, files), ...scanSqlPlaceholders(root), ...scanDocPaths(root), ...scanLocale(root, files)];
     sizeReport(sizesAt(root, files), trusted.sizes);
     console.log('DEFERRED blanket max-params, dynamic i18n keys/interpolation and owner-only runtime checks.');
   }
@@ -136,15 +154,26 @@ async function main(args) {
   show('Allowance raised above trusted base', result.raised);
   show('Findings missing from the working allowance', result.missing);
   show('Stale or unreduced allowance', result.stale);
-  if (hard.length || Object.values(result).some((rows) => rows.length)) return false;
-  if (mode === '--i18n') return true;
-  const errors = checkErrorRatchet({ root, files, base, prepare: preparing });
-  show('Error lint ratchet', errors);
-  if (errors.length) return false;
-  const storage = checkStorageRatchet({ root, files, base, prepare: preparing });
-  show('Storage ratchet', storage);
-  if (storage.length) return false;
-  if (preparing) writeSnapshot(proposed);
+  let failed = hard.length > 0 || Object.values(result).some((rows) => rows.length);
+  if (mode === '--i18n') return !failed;
+  // Validate every ratchet before writing any baseline.
+  const baselineWrites = [];
+  for (const [title, ratchet] of [['Structure guard ratchet', checkStructure],
+    ['Error lint ratchet', checkErrorRatchet], ['Storage ratchet', checkStorageRatchet]]) {
+    let findings;
+    try {
+      findings = ratchet({ root, files, base, prepare: preparing, save: (write) => baselineWrites.push(write) });
+    } catch (error) {
+      findings = [String(error?.stack ?? error)];
+    }
+    show(title, findings);
+    failed ||= findings.length > 0;
+  }
+  if (failed) return false;
+  if (preparing) {
+    for (const write of baselineWrites) write();
+    writeSnapshot(proposed);
+  }
   return true;
 }
 

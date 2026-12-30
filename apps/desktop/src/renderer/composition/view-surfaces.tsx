@@ -8,7 +8,8 @@ import { readBridge } from '../bridge.ts';
 import { requestViewEffect } from './command-effects.ts';
 import { EmptyState, PageHeading } from '../shared/PageLayout.tsx';
 import { usePageHash } from '../shared/page-hash.ts';
-import { ViewCanvas } from '../views/ViewCanvas.tsx';
+import { IconButton } from '../shared/IconButton.tsx';
+import { ViewCanvas } from './view-canvas.tsx';
 import { frames } from './view-frame-host.ts';
 import { PageDialog } from './view-controls.tsx';
 import { useView } from './view-queries.ts';
@@ -42,7 +43,7 @@ export function CustomPage(props: Omit<ComponentProps<typeof Custom>, 'ui'>) {
   const { bridge } = props;
   const review = useMemo(() => (contribution: string) => requestViewEffect(bridge, { type: 'templateReview', contribution }), [bridge]);
   return <Custom {...props} ui={{ t, route: new URLSearchParams(hash.split('?')[1]), PageHeading, EmptyState, ViewCanvas,
-    ImportPage, PluginPageAccess, PageDialog, review, change: (input) => requestViewEffect(props.bridge, input),
+    ImportPage, PluginPageAccess, PageDialog, IconButton, review, change: (input) => requestViewEffect(props.bridge, input),
     create: (draft) => requestViewEffect(props.bridge, { type: 'create', draft }),
     install: (token) => requestViewEffect(props.bridge, { type: 'templateInstall', token }),
     navigate: (hash) => { location.hash = hash; },

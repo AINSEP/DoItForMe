@@ -6,13 +6,14 @@ import { once } from 'node:events';
 import { existsSync } from 'node:fs';
 import { chmod, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
+import { DatabaseSync } from 'node:sqlite';
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join, resolve } from 'node:path';
-import { createInterface } from 'node:readline';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright-core';
 import { createToolNameMap } from '@jini-ai/core';
 import { captureFailure, publish, waitForJson } from './artifacts.mjs';
+import { watchHost } from './host-start.mjs';
 
 const app = resolve(import.meta.dirname, '../../apps/desktop');
 const owner = 'http://localhost';
@@ -31,15 +32,22 @@ async function clean(root) {
   for (const entry of await readdir(root, { withFileTypes: true })) if (entry.isDirectory()) await clean(join(root, entry.name));
 }
 
-async function startHost(root, port, withCompanion, ranker) {
+async function writeCli(bin, root, name, script) {
+  const engine = join(import.meta.dirname, script);
+  const quote = (value) => "'" + value.replaceAll("'", "'\\''") + "'";
+  // Stop observes the CLI process exiting. Keep its streams on that process.
+  const wrapper = '#!/bin/sh\nexec ' + [process.execPath, engine, root].map(quote).join(' ') + ' "$@"\n';
+  await writeFile(join(bin, name), wrapper, { mode: 0o700 });
+}
+
+async function startHost(root, port, withCompanion, ranker, hostChromium, telegramOrigin, openCode) {
   const home = join(root, 'home');
   const bin = join(root, 'bin');
   const profile = join(root, 'data');
   const discovery = join(home, '.local/share/ainsep');
   await Promise.all([mkdir(discovery, { recursive: true }), mkdir(bin), mkdir(profile)]);
-  const engine = join(import.meta.dirname, 'fixture-engine.mjs');
-  const wrapper = `#!${process.execPath}\nrequire('node:child_process').spawn(${JSON.stringify(process.execPath)}, [${JSON.stringify(engine)}, ${JSON.stringify(root)}, ...process.argv.slice(2)], {stdio: 'inherit'}).on('exit', code => {process.exitCode = code ?? 1});\n`;
-  await writeFile(join(bin, 'claude'), wrapper, { mode: 0o700 });
+  await writeCli(bin, root, 'claude', 'fixture-engine.mjs');
+  if (openCode) await writeCli(bin, root, 'opencode', 'fixture-opencode.mjs');
   // The companion offers only local metadata, and never forwards a browser call.
   if (withCompanion) await publish(join(discovery, 'companion.json'), { schema: 1, bridgeVersion: 14, node: process.execPath,
     entry: resolve(import.meta.dirname, 'fixture-companion.mjs') });
@@ -49,29 +57,23 @@ async function startHost(root, port, withCompanion, ranker) {
       HOME: home, PATH: [bin, dirname(process.execPath), '/usr/bin', '/bin'].join(delimiter), LANG: 'C.UTF-8', TMPDIR: root,
       XDG_CONFIG_HOME: join(home, '.config'), XDG_CACHE_HOME: join(home, '.cache'), XDG_DATA_HOME: join(home, '.local/share'),
       DIFM_AGENT_PATH: bin, DIFM_USER_DATA_DIR: profile, DIFM_DEV_OPEN: '0', ELECTRON_RUN_AS_NODE: '1',
+      // Keeps the thrown message and stack of a failed turn, which the failure report below prints.
+      DIFM_AI_TRACE: '1',
+      DIFM_CHROMIUM_PATH: hostChromium,
+      ...(telegramOrigin && { TOOL_COVERAGE_TELEGRAM_ORIGIN: telegramOrigin }),
       DIFM_DEV_PORT: String(port), TOOL_COVERAGE_FIXTURE: root,
       ...(process.env.DIFM_COMMAND_CONFORMANCE && { DIFM_COMMAND_CONFORMANCE: process.env.DIFM_COMMAND_CONFORMANCE }),
       ...(ranker && { DIFM_COMMAND_RANKER: ranker, DIFM_COMMAND_RANKING_AUDIT: '1' }),
     }, stdio: ['ignore', 'pipe', 'pipe'] });
-  const ended = once(child, 'exit');
-  const lines = createInterface({ input: child.stdout });
-  let error = '';
-  child.stderr.on('data', (chunk) => { error = (error + chunk).slice(-6000); });
-  const stop = async () => {
-    if (child.exitCode === null && child.signalCode === null) child.kill('SIGTERM');
-    if (!await Promise.race([ended.then(() => true), delay(5000, false, { ref: false })])) {
-      child.kill('SIGKILL');
-      await ended;
-    }
-    lines.close();
-  };
+  const { started, stop, errors } = watchHost(child);
   try {
-    const listening = new Promise((done) => lines.on('line', (line) => {
-      if (line.includes('listening at ' + url)) done(true);
-    }));
-    assert(await Promise.race([listening, ended.then(() => false), delay(45_000, false, { ref: false })]), 'Fixture host did not start: ' + error);
-    return { url, profile, stop, errors: () => error };
-  } catch (failure) { await stop(); throw failure; }
+    await started(url);
+    return { url, profile, stop, errors };
+  } catch (failure) {
+    try { await stop(); }
+    catch (shutdown) { throw new AggregateError([failure, shutdown], 'Fixture host startup and shutdown failed'); }
+    throw failure;
+  }
 }
 
 function parseResult(result, name) {
@@ -82,7 +84,7 @@ function parseResult(result, name) {
   return content.output;
 }
 
-export async function createFixture(directory, label = 'fixture', { withCompanion = true, ranker = process.env.DIFM_COMMAND_RANKER } = {}) {
+export async function createFixture(directory, label = 'fixture', { withCompanion = true, ranker = process.env.DIFM_COMMAND_RANKER, builtInBrowser = false, telegramOrigin, openCode = false } = {}) {
   const root = await mkdtemp(join(tmpdir(), 'difm-tool-coverage-'));
   let browser;
   let host;
@@ -91,20 +93,26 @@ export async function createFixture(directory, label = 'fixture', { withCompanio
     try { await browser?.close(); }
     finally {
       try { await host?.stop(); }
-      finally { await clean(root); await rm(root, { recursive: true, force: true }); }
+      // bug#8913: a host child can still write into root/data after stop(), so retry the ENOTEMPTY removal.
+      finally { await clean(root); await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); }
     }
   }
   try {
-    host = await startHost(root, await loopbackPort(), withCompanion, ranker);
-    const chromiumPath = process.env.DIFM_COVERAGE_CHROMIUM
-      ?? (!existsSync(chromium.executablePath()) && existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined);
+    const chromiumPath = process.env.DIFM_CHROMIUM_PATH || (process.env.DIFM_COVERAGE_CHROMIUM
+      ?? (!existsSync(chromium.executablePath()) && existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined));
+    const hostChromium = builtInBrowser ? chromiumPath ?? chromium.executablePath() : undefined;
+    host = await startHost(root, await loopbackPort(), withCompanion, ranker, hostChromium, telegramOrigin, openCode);
     browser = await chromium.launch({ headless: true, executablePath: chromiumPath,
       env: { HOME: join(root, 'home'), PATH: '/usr/bin:/bin', LANG: 'C.UTF-8' } });
     page = await browser.newPage();
     await page.route('**/*', (route) => new URL(route.request().url()).origin === host.url ? route.continue() : route.abort());
     await page.goto(host.url);
-    await page.getByRole('button', { name: 'Set up later', exact: true }).click({ timeout: 35_000 });
-    return { page, host, close, turn: (work, context) => runTurn({ page, host, root, work, context }) };
+    const later = page.getByRole('button', { name: 'Set up later', exact: true });
+    await later.click({ timeout: 35_000 });
+    // The modal closes only after the choice is saved. Until then the page is inert and fill() there is silently lost.
+    await later.waitFor({ state: 'hidden', timeout: 35_000 });
+    return { page, host, root, close, phoneTurn: (send, work) => runPhoneTurn({ host, root, send, work }), scheduleTurn: (work) => runScheduleTurn({ page, host, root, work }), taskTurn: (input, work) => runTaskTurn({ page, host, root, input, work }), turn: (work, context, says, threadId) => runTurn({ page, host, root, work, context, says, threadId }),
+      typedTurn: (submit, work) => runTypedTurn({ host, root, submit, work }) };
   } catch (error) {
     await captureFailure(page, directory, label + '-setup');
     await close();
@@ -112,16 +120,18 @@ export async function createFixture(directory, label = 'fixture', { withCompanio
   }
 }
 
-async function runTurn({ page, host, root, work, context = {} }) {
+async function runTurn({ page, host, root, work, context = {}, says = '', threadId }) {
   const id = randomUUID();
   const dir = join(root, id);
   await mkdir(dir);
-  const finished = page.evaluate(async ({ id, context }) => {
-    const threadId = (await window.difm.chat.history.create()).id;
+  // A new chat, unless the test continues one it already has.
+  const finished = page.evaluate(async ({ id, context, says, existing }) => {
+    const threadId = existing ?? (await window.difm.chat.history.create()).id;
     const events = [];
+    window.coverageApproval = undefined;
     const response = await window.difm.chat.agUiHttp({ signal: AbortSignal.timeout(65_000), input: {
       threadId, runId: id, state: null, tools: [], context: [], forwardedProps: { agentId: 'claude', ...context },
-      messages: [{ id: crypto.randomUUID(), role: 'user', content: 'tool-coverage fixture ' + id }],
+      messages: [{ id: crypto.randomUUID(), role: 'user', content: ['tool-coverage fixture ' + id, says].filter(Boolean).join('\n') }],
     } });
     if (!response.ok) throw new Error('AG-UI HTTP ' + response.status);
     const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -138,23 +148,121 @@ async function runTurn({ page, host, root, work, context = {} }) {
         if (!line) continue;
         const event = JSON.parse(line.slice(6));
         events.push(event);
+        recordApproval(event);
         if (event.type === 'CUSTOM' && event.name === 'difm.open-page') location.hash = '/' + event.value;
         if (event.type === 'CUSTOM' && event.name === 'difm.live-document') {
-          live.push(import('/live-document.ts').then(({ answerLiveDocument }) => answerLiveDocument({
+          live.push(window.difmHarness.answerLiveDocument({
             token: event.value, bridge: window.difm.chat, editorHash: location.hash, signal: AbortSignal.timeout(10_000),
-          })));
+          }));
         }
       }
     }
     await Promise.all(live);
     return events;
-  }, { id, context });
+
+    function recordApproval(event) {
+      const resource = event.value?.resource;
+      if (event.name !== 'difm.ext.mcp-ui' || !resource?.uri?.startsWith('ui://difm/approval/')) return;
+      const exchange = /"__exchangeId"\s*:\s*"([a-f0-9-]+)"/u.exec(resource.text)?.[1];
+      if (!exchange) return;
+      const text = new DOMParser().parseFromString(resource.text, 'text/html').body.textContent;
+      window.coverageApproval = { exchange, threadId, text };
+    }
+  }, { id, context, says, existing: threadId });
+  return connectTurn({ dir, root, host, work: (turn) => work({ ...turn, approve: (expected, decision) => approve(page, expected, decision) }), finished });
+}
+
+/** A turn the person starts themselves: `submit` types the marker into the page. */
+async function runTypedTurn({ host, root, submit, work }) {
+  const id = randomUUID();
+  const dir = join(root, id);
+  await mkdir(dir);
+  await submit('tool-coverage fixture ' + id);
+  return connectTurn({ dir, root, host, work });
+}
+
+async function approve(page, expected, answer = 'confirm') {
+  await (await page.waitForFunction(() => Boolean(window.coverageApproval), null, { timeout: 7000 })).dispose();
+  // Take the card, so a second approval in the same turn waits for its own card.
+  const card = await page.evaluate(() => {
+    const shown = window.coverageApproval;
+    window.coverageApproval = undefined;
+    return shown;
+  });
+  try {
+    for (const text of expected) assert(card.text.includes(text), 'Approval is missing ' + text + ': ' + card.text);
+  } catch (error) {
+    await decide('cancel');
+    throw error;
+  }
+  await decide(answer);
+
+  async function decide(decision) {
+    await page.evaluate(({ exchange, threadId, decision }) => window.difm.chat.approvals.recordDecision({
+      conversationId: threadId, answer: { __exchangeId: exchange, decision },
+    }), { ...card, decision });
+  }
+}
+
+async function runPhoneTurn({ host, root, send, work }) {
+  const marker = randomUUID();
+  const dir = join(root, marker);
+  await mkdir(dir);
+  await send('tool-coverage fixture ' + marker);
+  return connectTurn({ dir, root, host, work });
+}
+
+async function runScheduleTurn({ page, host, root, work }) {
+  const marker = randomUUID();
+  const dir = join(root, marker);
+  await mkdir(dir);
+  await runTurn({ page, host, root, work: async ({ call, approve }) => {
+    const invoke = (toolId, input) => call('execute_delegated_tool', { toolId, input });
+    const saved = await invoke('schedule.create', { input: { name: 'Coverage run', enabled: true, catchUp: false, limits: { timeMs: 120_000, tokens: 10_000, costMicros: 0 },
+      job: { kind: 'agent', handler: 'run-prompt', input: { engine: 'claude', prompt: 'tool-coverage fixture ' + marker } },
+      timing: { kind: 'once', at: Date.now() + 3_600_000 } } });
+    await Promise.all([invoke('schedule.run', { id: saved.id }), approve([])]);
+  } });
+  return connectTurn({ dir, root, host, work });
+}
+
+async function runTaskTurn({ page, host, root, input, work }) {
+  const marker = randomUUID();
+  // The real task prompt includes the title. Its marker lets the same synthetic
+  // CLI rendezvous with this test after the background run creates its own ID.
+  const dir = join(root, marker);
+  await mkdir(dir);
+  const claim = await runTurn({ page, host, root, work: async ({ call, approve }) => {
+    const invoke = (toolId, input) => call('execute_delegated_tool', { toolId, input });
+    const task = await invoke('task.create', { ...input, title: 'tool-coverage fixture ' + marker });
+    const [run] = await Promise.all([
+      invoke('task.run', { id: task.id, agentId: 'claude', browserAccess: 'none' }),
+      approve(['Run task', task.title, 'Claude Code']),
+    ]);
+    return { task, run };
+  } });
+  assert.equal(claim.run.state, 'running');
+  return connectTurn({ dir, root, host, work: (turn) => work(turn, claim) });
+}
+
+/** Saved diagnostics keep only ids; the fixture's own trace store holds what was thrown. It is written in the background. */
+async function thrownErrors(profile) {
+  await delay(1000);
+  try {
+    const store = new DatabaseSync(join(profile, 'trace.sqlite'), { readOnly: true });
+    try { return '\n' + JSON.stringify(store.prepare('SELECT operation, message, stack FROM errors ORDER BY occurred_at DESC LIMIT 5').all()); }
+    finally { store.close(); }
+  } catch (error) { return '\nTrace store unreadable: ' + error.message; }
+}
+
+async function connectTurn({ dir, root, host, work, finished }) {
   // Attach a rejection handler now; if the turn fails early, surface its terminal/error instead of waiting for a file.
-  const premature = finished.then((events) => { throw new Error('Fixture turn ended before the synthetic engine connected: ' + JSON.stringify(events.at(-1)) + host.errors()); });
+  const premature = finished?.then(async (events) => { throw new Error('Fixture turn ended before the synthetic engine connected: ' + JSON.stringify(events.at(-1)) + host.errors() + await thrownErrors(host.profile)); });
   let n = 0;
   let connected = false;
   try {
-    const { names, error } = await Promise.race([waitForJson(join(dir, 'mcp.json')), premature]);
+    const ready = waitForJson(join(dir, 'mcp.json'));
+    const { names, error } = await (premature ? Promise.race([ready, premature]) : ready);
     assert(!error, error);
     assert(names.length && new Set(names).size === names.length, 'Invalid MCP tools/list result');
     connected = true;
@@ -198,7 +306,7 @@ async function runTurn({ page, host, root, work, context = {} }) {
     if (connected) {
       await publish(join(dir, n + '-call.json'), { end: true });
       const events = await finished;
-      assert.equal(events.at(-1)?.type, 'RUN_FINISHED', JSON.stringify(events.at(-1)));
+      if (events) assert.equal(events.at(-1)?.type, 'RUN_FINISHED', JSON.stringify(events.at(-1)));
     }
   }
 }

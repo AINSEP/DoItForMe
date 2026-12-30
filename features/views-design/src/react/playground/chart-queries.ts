@@ -22,12 +22,14 @@ export function useSheetFiles(library: ChartLibrary) {
 export function useWorksheetNames(sheets: SheetsBridge, id: string) {
   const [names, setNames] = useState<string[]>();
   const [error, setError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let current = true;
     void sheets.request({ type: 'open', id }).then(({ worksheets }) => {
       if (current) setNames(worksheets.map(({ name }) => name));
     }).catch((error: unknown) => { if (current && error !== undefined) setError(true); });
     return () => { current = false; };
-  }, [sheets, id]);
-  return { names, error };
+  }, [sheets, id, attempt]);
+  const retry = () => { setError(false); setAttempt((value) => value + 1); };
+  return { names, error, retry };
 }

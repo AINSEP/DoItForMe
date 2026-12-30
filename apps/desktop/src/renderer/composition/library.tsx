@@ -14,6 +14,10 @@ import { IconButton } from '../shared/IconButton.tsx';
 import { WorkspaceDialog } from '../shared/WorkspaceDialog.tsx';
 
 const navigate = (hash: string) => { window.location.hash = hash; };
+async function readImage(id: string) {
+  const files = readBridge({ win: window })?.files;
+  return (await files?.request({ type: 'preview', key: 'library:' + id }))?.bytes;
+}
 
 function libraryCards() {
   const files = readBridge({ win: window })?.files;
@@ -22,6 +26,6 @@ function libraryCards() {
 
 export default function LibraryRoute({ library }: { library: LibraryBridge }) {
   return <LibraryPage library={library} actions={libraryViewActions(library)} usePageHash={usePageHash} useFileDrop={useFileDrop}
-    navigate={navigate} openFile={openLibraryFile} pageEntity={pageContextMarks.entity} pageLibraryFilters={pageLibraryFilters}
+    navigate={navigate} openFile={openLibraryFile} readImage={readImage} pageEntity={pageContextMarks.entity} pageLibraryFilters={pageLibraryFilters}
     StickySearch={StickySearchResults} FileDropHint={FileDropHint} TabBar={TabBar} TabPanel={TabPanel} PageHeading={PageHeading} EmptyState={EmptyState} importMessage={importMessage} cards={libraryCards()} />;
 }

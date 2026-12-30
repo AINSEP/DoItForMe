@@ -3,8 +3,9 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { SqliteClient } from '@jini-ai/core/contracts/storage';
 import { sqliteHasColumn, sqliteKernel } from '@jini-ai/db/kernel/sqlite';
 import { executeDdl, migrate, sourceChecksum } from '@jini-ai/db/migrate';
-import { migrateNotifications } from '@difm/notifications/sqlite';
-import { migrateGoals } from './composition/bridges/goals-storage.ts';
+import { migrateNotifications } from './composition/bridges/messaging-resources.ts';
+import { migratePluginAudit, migrateSkillGroups } from './composition/bridges/extensions-adapters.ts';
+import { migrateGoals, migrateTaskEventLinks } from './composition/bridges/goals-storage.ts';
 import { prepareDesktopFilesStorage } from './composition/bridges/library-files-storage.ts';
 import { sqliteClient } from './sqlite-client.ts';
 import { migrateSlideSlugs } from './slide-slug-migration.ts';
@@ -91,6 +92,60 @@ function laterSteps(client: SqliteClient) {
         { table: 'saved_visualizations', column: 'notes', ddl: 'ALTER TABLE saved_visualizations ADD COLUMN notes TEXT' },
       ],
     }),
+    schemaStep(client, {
+      id: '0006_download_receipts',
+      checksum: '9bb838750e9fa6c88ab02769efb73ad7e0549a2761721e876fd42e6aa1b5e246',
+      ddl: `CREATE TABLE IF NOT EXISTS download_receipts (
+        id TEXT NOT NULL PRIMARY KEY, path TEXT NOT NULL, name TEXT NOT NULL, mime TEXT NOT NULL,
+        size INTEGER NOT NULL CHECK (size >= 0), sha256 TEXT NOT NULL CHECK (length(sha256) = 64),
+        source TEXT NOT NULL CHECK (source IN ('browser', 'export')), completed_at INTEGER NOT NULL
+      ) STRICT;`,
+    }),
+    schemaStep(client, {
+      id: '0007_message_drafts',
+      checksum: '735340a68f77e97800460e2aee23e893af730073a102ec19f2c0f00f11350135',
+      ddl: `CREATE TABLE IF NOT EXISTS message_drafts (
+        id TEXT NOT NULL PRIMARY KEY, channel TEXT NOT NULL, pairing_id TEXT NOT NULL, text TEXT NOT NULL, files TEXT NOT NULL,
+        revision INTEGER NOT NULL CHECK (revision > 0),
+        state TEXT NOT NULL CHECK (state IN ('draft', 'sending', 'sent', 'unknown', 'cancelled')),
+        unsure INTEGER NOT NULL CHECK (unsure IN (0, 1)), updated_at INTEGER NOT NULL
+      ) STRICT;`,
+    }),
+  ];
+}
+
+/** What a person allowed for each schedule. */
+function scheduleSteps(client: SqliteClient) {
+  return [
+    schemaStep(client, {
+      id: '0009_schedule_approvals',
+      checksum: '8b3e8d1d3d1b9c9f08b622060335f6560c28151a2f7d88cd992b6b6aa5b9bd76',
+      ddl: `CREATE TABLE IF NOT EXISTS scheduler_approvals (
+        id TEXT PRIMARY KEY, schedule_id TEXT NOT NULL, identity TEXT NOT NULL, tool_id TEXT NOT NULL, title TEXT NOT NULL,
+        rows TEXT NOT NULL, spends INTEGER NOT NULL, asked_at INTEGER NOT NULL, asked_input TEXT NOT NULL,
+        approved_input TEXT, approved_rows TEXT, max_calls INTEGER, UNIQUE (schedule_id, identity)
+      ) STRICT;
+      CREATE TABLE IF NOT EXISTS scheduler_approval_settings (schedule_id TEXT PRIMARY KEY, allow_content_changes INTEGER NOT NULL) STRICT;`,
+    }),
+  ];
+}
+
+function auditSteps(client: SqliteClient) {
+  return [
+    schemaStep(client, {
+      id: '0008_audit_retention',
+      checksum: '06d97ad77ea96a1b6e30cdab8083a1ac3a375facd92f83792b9e96388bf1f1c2',
+      ddl: `CREATE TABLE IF NOT EXISTS command_operations (
+        id TEXT PRIMARY KEY, command TEXT NOT NULL, actor TEXT NOT NULL, scope TEXT NOT NULL,
+        turn TEXT NOT NULL, risk TEXT NOT NULL, at INTEGER NOT NULL, state TEXT NOT NULL,
+        approval_decision TEXT, retained_from INTEGER
+      ) STRICT;`,
+      missingColumns: [
+        { table: 'command_operations', column: 'approval_decision', ddl: 'ALTER TABLE command_operations ADD COLUMN approval_decision TEXT' },
+        { table: 'command_operations', column: 'retained_from', ddl: 'ALTER TABLE command_operations ADD COLUMN retained_from INTEGER' },
+        { table: 'tool_attempts', column: 'retained_from', ddl: 'ALTER TABLE tool_attempts ADD COLUMN retained_from INTEGER' },
+      ],
+    }),
   ];
 }
 
@@ -98,39 +153,33 @@ export function migrateAppStorage({ db, file }: { db: DatabaseSync; file: string
   const client = sqliteClient({ db, file });
   // Borrow the host connection. No caller can use these stores until the migration resolves.
   return migrate({ kernel: sqliteKernel({ source: client }), ledgerTable: 'difm_app_storage_migrations',
-    steps: [...earlySteps(client), ...laterSteps(client)] }, { appName: 'Do It For Me', atomicity: 'batch', historyCheck: 'ordered-prefix' });
+    steps: [...earlySteps(client), ...laterSteps(client), ...auditSteps(client), ...scheduleSteps(client)] }, { appName: 'Do It For Me', atomicity: 'batch', historyCheck: 'ordered-prefix' });
 }
 
 /** Startup owns the connection until the migrations succeed. */
 export async function initializeAppStorage({ db, file, report }: {
   db: DatabaseSync; file: string; report?: (failure: { operation: string; error: unknown }) => void;
 }) {
-  try {
-    await migrateAppStorage({ db, file });
-    await migrateScheduleBrowser({ db, file });
-    await migrateSlideSlugs({ db, file });
-  }
-  catch (error) {
-    report?.({ operation: 'storage.app.migrate', error });
-    db.close();
-    throw error;
-  }
-  try { await prepareDesktopFilesStorage({ db, file }); }
-  catch (error) {
-    report?.({ operation: 'storage.files.migrate', error });
-    db.close();
-    throw error;
-  }
-  try { await migrateGoals({ kernel: sqliteKernel({ source: sqliteClient({ db, file }) }) }); }
-  catch (error) {
-    report?.({ operation: 'storage.goals.migrate', error });
-    db.close();
-    throw error;
-  }
-  try { await migrateNotifications({ db, kernel: sqliteKernel({ source: sqliteClient({ db, file }) }) }); }
-  catch (error) {
-    report?.({ operation: 'storage.notifications.migrate', error });
-    db.close();
-    throw error;
+  const kernel = () => sqliteKernel({ source: sqliteClient({ db, file }) });
+  const steps: [operation: string, run: () => Promise<unknown>][] = [
+    ['storage.app.migrate', async () => {
+      await migrateAppStorage({ db, file });
+      await migrateScheduleBrowser({ db, file });
+      await migrateSlideSlugs({ db, file });
+      await migrateSkillGroups({ kernel: kernel() });
+      await migratePluginAudit({ kernel: kernel() });
+    }],
+    ['storage.files.migrate', async () => prepareDesktopFilesStorage({ db, file })],
+    ['storage.goals.migrate', async () => migrateGoals({ kernel: kernel() })],
+    ['storage.eventLinks.migrate', async () => migrateTaskEventLinks({ kernel: kernel() })],
+    ['storage.notifications.migrate', async () => migrateNotifications({ db, kernel: kernel() })],
+  ];
+  for (const [operation, run] of steps) {
+    try { await run(); }
+    catch (error) {
+      report?.({ operation, error });
+      db.close();
+      throw error;
+    }
   }
 }

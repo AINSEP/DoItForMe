@@ -19,7 +19,7 @@ pnpm run build      # dist/main, dist/preload, dist/renderer
 pnpm run package    # installer via electron-builder (dmg on macOS, NSIS on Windows)
 ```
 
-Browser mode requires `DIFM_DEV_PORT` in both `pnpm run dev` and direct web-host launches. Choose a free decimal port from 1 to 65535. There is no default. The host listens on IPv4 loopback and is reached at `http://localhost:<port>/`. Set `DIFM_DEV_OPEN=0` to print the URL without opening it. In PowerShell, set `$env:DIFM_DEV_PORT = '5247'` before running `pnpm run dev`. Electron uses port 5178 by default and can be configured separately with `DIFM_DESKTOP_DEV_PORT`. Reload the browser tab after changing renderer code.
+Browser mode requires `DIFM_DEV_PORT` in both `pnpm run dev` and direct web-host launches. Choose a free decimal port from 1 to 65535. There is no default. The host listens on IPv4 loopback and is reached at `http://localhost:<port>/`. Set `DIFM_DEV_OPEN=0` to print the URL without opening it. In PowerShell, set `$env:DIFM_DEV_PORT = '5247'` before running `pnpm run dev`. Electron uses port 5178 by default and can be configured separately with `DIFM_DESKTOP_DEV_PORT`. Reload the browser tab after changing renderer code. A browser extension that drives the page opens it as a visit from another site, which the host refuses. For a throwaway test copy only, `DIFM_DEV_OUTSIDE_PAGE=1` lets the page itself load from such a visit while local access is open. Data and commands keep their usual checks.
 
 Both modes default to the Electron user-data folder for **Do It For Me**. The profile lease allows one database owner per directory. Give one mode a different `DIFM_USER_DATA_DIR` to run both together. Browser file imports use the browser picker, exports use browser downloads, and system notifications use browser permission. To request that permission, save the notification preferences in Settings.
 
@@ -27,11 +27,11 @@ The Assistant panel detects local coding CLIs on the login-shell PATH. Sign in t
 then choose it in the Local CLI picker. Use **Rescan PATH** after installing an engine. The
 assistant starts a fresh text turn and saves the agent and model selection between launches.
 
-- `src/main/local-services.ts` starts the shared Jini assistant host and local services.
-  The user-data directory holds `chats.db` for transcripts and run state, and `app.db` for local settings, MCP grants, saved charts, plugin layers, and task records. The app preserves legacy JSON chat files after import.
+- `src/main/composition/index.ts` wires the shared Jini assistant host and local services, binding each feature listed in `src/main/composition/manifest.ts`.
+  The user-data directory holds `chats.db` for transcripts and run state, and `app.db` for local settings, saved charts, plugin layers, and task records. The app preserves legacy JSON chat files after import.
 - `src/preload/preload.cts` exposes the bridge in `src/contracts/bridge.ts` over Electron IPC.
   `src/web-host` serves the same registered handlers over authenticated loopback HTTP and WebSocket.
-- `src/renderer/nav/panels.ts`: the pages as data. `buildNav` from `@jini-ai/admin/core` turns them into sidebar groups, which `Sidebar` from `@jini-ai/admin/react` renders. Installed task types contribute panels from `app.db`.
+- `packages/contracts/src/nav/panels.ts`: the built-in pages as data (`DIFM_PANELS`). `src/renderer/components/AppSidebar.tsx` renders them with `Sidebar` from `@jini-ai/admin/react`. Installed task types contribute panels from `app.db`.
 
 Vite bundles the renderer. Electron Builder reads the pinned Electron version and uses pnpm's
 isolated dependency layout to package `dist/` and the main process's production dependencies.
@@ -57,4 +57,4 @@ appear in the library as drafts for review and export.
 4. Use **Reference data** to add confirmed profile facts, saved answers, and ATS notes. Ask Codex or Claude in Chat to screen a posting and save a draft.
 5. Check the **Needs you** tab on **Tasks → All Tasks** for tasks that need you. Review drafts and handle submission yourself. Edit the task to record confirmed submission and its evidence.
 
-While Apply to Jobs is enabled, desktop assistant runs can read granted external MCP tools. External MCP writes are paused. Upload a newer ZIP in **Add a plugin** to review an upstream revision.
+Apply to Jobs task runs ask before any external tool call that is not a read. Upload a newer ZIP in **Add a plugin** to review an upstream revision.

@@ -49,6 +49,12 @@ export function createMemoryRecords(changed: () => void = () => {}): RecordsPort
   };
   return {
     get, query: memoryQuery(() => rows, get),
+    row: (collection, id) => {
+      const row = rows.get(id);
+      if (!row || row.collection !== collection) return undefined;
+      return { values: structuredClone(row.values), revision: row.revision,
+        undoRemoves: row.history.at(-1) === null && row.values !== null };
+    },
     list: () => [...collections.keys()].reverse().slice(0, 100).map((id) => ({ id, schema: get(id) })),
     create: (input) => {
       const id = randomUUID();

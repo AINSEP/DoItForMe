@@ -2,13 +2,14 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { redactSecrets, type ChatFailureReporter, type MessagingRequest, type PhoneRunIngress, type PluginCatalogs, type PluginChannel } from '@difm/contracts';
 import { createMessaging } from '../core/messaging/service.ts';
-import type { ApprovalTarget, ApprovalsPort, ChannelAdapter, ChannelVault, Decision } from '../core/messaging/ports.ts';
+import type { ApprovalTarget, ApprovalsPort, ChannelAdapter, ChannelAttachment, ChannelVault, Decision } from '../core/messaging/ports.ts';
 import type { IncomingText } from '../core/index.ts';
 import { createSqliteMessagingStore, migrateMessaging } from './messaging/sqlite.ts';
 import { bindMessagingVoice, type NoteAudio, type VoiceAudio } from './messaging-voice.ts';
 import { createMessagingEvents } from './messaging-events.ts';
 import { bindMessagingNotifications } from './messaging-notifications.ts';
-import { bindWebhookListener } from './messaging-webhook.ts';
+import { bindWebhookListener, type WebhookListener } from './messaging-webhook.ts';
+import { createMessageDrafts } from './messaging/drafts.ts';
 
 type Messaging = ReturnType<typeof createMessaging>;
 type Channel = { id: string; name: string; config: PluginChannel; i18n?: PluginCatalogs };
@@ -21,10 +22,11 @@ type Phone = Pick<PhoneRunIngress, 'receive'> & {
 
 type Ports<Audio extends NoteAudio> = {
   db: DatabaseSync;
+  openListener: WebhookListener;
   listChannels: () => readonly Channel[];
   channelEnabled: (id: string) => boolean;
   openVault: (input: { id: string; binding: string }) => ChannelVault & { close: () => void; last4: () => string | null };
-  openPlugin: (input: Pick<PluginChannel, 'server' | 'continuous' | 'attachments'> & { id: string; enabled: () => boolean; useWebhook: boolean }) =>
+  openPlugin: (input: Pick<PluginChannel, 'server' | 'continuous' | 'attachments' | 'hostEnv'> & { id: string; enabled: () => boolean; useWebhook: boolean }) =>
     ChannelAdapter & { loadAudio: (input: { mediaId: string; credential: string; signal: AbortSignal }) => Promise<Audio> };
   taskApprovals: ApprovalsPort;
   phone: Phone;
@@ -62,16 +64,16 @@ async function applyMessagingAction({ messaging, request }: { messaging: Messagi
   }
 }
 
-function openChannel<Audio extends NoteAudio>({ db, openVault, openPlugin, taskApprovals, channelEnabled, receive, phone, usePhoneTasks, audio, channel, signal, report }: Ports<Audio> & {
+function openChannel<Audio extends NoteAudio>({ db, openVault, openPlugin, taskApprovals, channelEnabled, receive, phone, usePhoneTasks, audio, channel, signal, report, openListener }: Ports<Audio> & {
   channel: Channel; signal: AbortSignal;
 }) {
   const { id, name, config } = channel;
-  const { server, binding, legacyAccounts, webhook, continuous, attachments, phoneTasks, replyResults, allowPairedSenderAcrossChats, ...labels } = config;
+  const { server, binding, legacyAccounts, webhook, continuous, attachments, phoneTasks, replyResults, allowPairedSenderAcrossChats, hostEnv, ...labels } = config;
   const vault = openVault({ id, binding });
   const enabled = () => channelEnabled(id);
   const now = Date.now;
   const events = createMessagingEvents({ db, channel: id });
-  const adapter = openPlugin({ id, server, enabled, useWebhook: Boolean(webhook), continuous, attachments });
+  const adapter = openPlugin({ id, server, enabled, useWebhook: Boolean(webhook), continuous, attachments, hostEnv });
   const voice = bindMessagingVoice({ audio, loadAudio: adapter.loadAudio, enabled, report,
     receive: (input) => receive({ ...input, channel: name }) });
   const messaging: Messaging = createMessaging({
@@ -99,8 +101,9 @@ function openChannel<Audio extends NoteAudio>({ db, openVault, openPlugin, taskA
   });
   const connected = () => enabled() && Boolean(vault.account({}));
   const receiver = webhook ? bindWebhookListener({ id, config: webhook, active: connected,
-    receive: messaging.webhook, signal, report }) : bindPolling({ messaging, enabled: connected, signal, report });
+    receive: messaging.webhook, signal, report, openListener }) : bindPolling({ messaging, enabled: connected, signal, report });
   return { view: { id, name, i18n: channel.i18n, ...labels }, enabled, receiver, messaging, events, voice, last4: vault.last4, close: vault.close,
+    attaches: Boolean(attachments), revision: JSON.stringify(config),
     notifications: bindMessagingNotifications({ db, messaging, now, channel: id, legacyEvents: legacyAccounts, enabled }) };
 }
 
@@ -113,6 +116,17 @@ function bindChannelSettings({ channels, signal, changed }: { channels: ChannelR
       const status = messaging.status();
       return { id: view.id, name: view.name, connected: Boolean(status.account), paired: status.paired, pollingProblem: receiver.problem() };
     }),
+    /** What a card calls a channel: its name and the account it is signed in to. */
+    label: (id: string) => {
+      const channel = channels.find(({ view }) => view.id === id);
+      if (!channel) return 'This channel';
+      return [channel.view.name, channel.messaging.status().account?.label].filter(Boolean).join(' · ');
+    },
+    disconnectRevision: (id: string) => {
+      const channel = channels.find(({ view }) => view.id === id);
+      const status = channel?.messaging.status();
+      return JSON.stringify([channel?.enabled(), status?.account, status?.paired]);
+    },
     configure: async (request: MessagingRequest) => {
       signal.throwIfAborted();
       const channel = channels.find(({ view, enabled }) => view.id === request.id && (enabled() || request.action === 'disconnect'));
@@ -164,6 +178,7 @@ export function startDesktopMessaging<Audio extends NoteAudio>(ports: Ports<Audi
       return { connected: Boolean(channel?.messaging.status().account), last4: channel?.last4() ?? null };
     },
     notifications: channels.map(({ notifications }) => notifications),
+    channelName: (id: string) => channels.find(({ view }) => view.id === id)?.view.name,
     deliveryTargets: () => channels.flatMap(({ enabled, messaging, view }) => {
       const peer = enabled() && messaging.pairing();
       return peer ? [{ id: view.id, pairingId: peer.id, label: view.name }] : [];
@@ -172,9 +187,12 @@ export function startDesktopMessaging<Audio extends NoteAudio>(ports: Ports<Audi
       const channel = find(id);
       const peer = channel?.messaging.pairing();
       const account = channel?.messaging.status().account;
-      if (channel && peer && account) return { name: channel.view.name, peer, account: account.label };
+      if (channel && peer && account) return { name: channel.view.name, peer, account: account.label, attaches: channel.attaches, revision: channel.revision };
     },
     send: bindChannelSend(find, ports.report),
+    drafts: createMessageDrafts({ db }),
+    attach: async ({ id, ...input }: { id: string; pairingId: string; attachment: ChannelAttachment; signal: AbortSignal }) =>
+      await find(id)?.messaging.attach(input) ?? { kind: 'permanent-failure' as const },
     receipt: ({ id, messageId }: { id: string; messageId: string }) => {
       const channel = find(id);
       const peer = channel?.messaging.pairing();

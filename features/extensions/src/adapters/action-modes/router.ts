@@ -1,4 +1,4 @@
-import type { ActionChoice, ActionMode, ActionRoute } from '@difm/contracts';
+import { approvalLifetimeMs, type ActionChoice, type ActionMode, type ActionRoute } from '@difm/contracts';
 import { actionTarget, type ActionModeStore } from './store.ts';
 import type { CommandCaller } from '../../tools/commands.ts';
 
@@ -17,7 +17,7 @@ const modeNames = {
 type Target = { mode: ActionMode; target: string };
 
 type ConsentPorts = { store: ActionModeStore;
-  ownerAvailable(): boolean; askOwner(input: { title: string; target: string; signal: AbortSignal }): Promise<boolean>; changed: () => void };
+  ownerAvailable(): boolean; askOwner(input: { title: string; target: string; signal: AbortSignal; runId?: string }): Promise<boolean>; changed: () => void };
 
 function isBackground(caller: CommandCaller) {
   const scope = caller.chatScope;
@@ -29,14 +29,16 @@ function ownerSignal({ ownerAvailable }: ConsentPorts, { mode, target, caller }:
   if (!ownerAvailable() || !lifetime || isBackground(caller)) {
     throw new Error(`Allow ${target} in Settings → How the AI can act before using ${modeNames[mode]}.`);
   }
-  return AbortSignal.any([lifetime, AbortSignal.timeout(90_000)]);
+  return AbortSignal.any([lifetime, AbortSignal.timeout(approvalLifetimeMs)]);
 }
 
 function reviewTarget(ports: ConsentPorts, { mode, target, caller }: Target & { caller: CommandCaller }) {
   const ask = caller.chatScope?.approveInChat;
   if (!ask) {
+    if (caller.chatScope?.libraryChatId) throw new Error('The action mode approval is unavailable.');
     const signal = ownerSignal(ports, { mode, target, caller });
-    return { signal, confirm: () => ports.askOwner({ title: modeNames[mode], target, signal }) };
+    const run = caller.actor === 'agent' ? { runId: caller.turn } : {};
+    return { signal, confirm: () => ports.askOwner({ title: modeNames[mode], target, signal, ...run }) };
   }
   const signal = caller.signal ?? caller.tool?.context.signal;
   if (!signal) throw new Error('The action mode permission is unavailable.');
@@ -59,16 +61,17 @@ function createConsent(ports: ConsentPorts) {
     signal.throwIfAborted();
     const report = caller.tool?.options?.onApprovalStateChange ?? (() => {});
     pending.add(key);
-    let accepted = false;
+    let decision: 'approved' | 'declined' | 'abandoned' = 'abandoned';
     try {
       report({ pending: true });
-      accepted = await confirm() && !signal.aborted && store.enabled(mode);
+      const accepted = await confirm() && !signal.aborted && store.enabled(mode);
+      decision = accepted ? 'approved' : 'declined';
       if (!accepted) throw new Error('The action mode permission was declined.');
       store.permit(mode, target, true);
       changed();
     } finally {
       pending.delete(key);
-      report({ pending: false, decision: accepted ? 'approved' : 'declined' });
+      report({ pending: false, decision });
     }
   };
 }

@@ -10,14 +10,20 @@ import { scheduleInput } from '../../../../packages/contracts/src/task-schedules
 type Ports = Parameters<typeof registerScheduleCatalog>;
 const caller = { actor: 'agent', origin: 'ai-run', scope: randomUUID(), turn: randomUUID(), timeZone: 'America/Los_Angeles' } as const;
 
-function catalog(approve: (proposal: { risk?: string; payload: unknown }) => Promise<boolean>, retryDelivery: Ports[0]['retryDelivery'] = () => assert.fail('No delivery should run in this registry-only test')) {
+function catalog(
+  approve: (proposal: { risk?: string; payload: unknown; refused?: (reason: 'declined' | 'expired') => void }) => Promise<boolean>,
+  delivery?: Pick<ReturnType<typeof bindScheduleDelivery>, 'retry' | 'revision' | 'preview'>,
+  create: Ports[0]['create'] = () => assert.fail('This test must not create a reminder'),
+) {
   const operations: Operation[] = [];
   const registry = new CommandRegistry<Caller>({ newId: randomUUID, now: Date.now, log: (row) => operations.push({ ...row }), approve });
   const service = {
     equivalent: () => undefined, list: () => [], proposals: { list: () => [] },
-    retryDelivery,
+    retryDelivery: delivery?.retry ?? (() => assert.fail('No delivery should run in this registry-only test')),
+    deliveryRevision: delivery?.revision ?? (() => assert.fail('No delivery approval should run in this registry-only test')),
+    deliveryPreview: delivery?.preview ?? (() => assert.fail('No delivery preview should run in this registry-only test')),
     runNow: () => assert.fail('Retry must not start a scheduler run'),
-    create: () => assert.fail('A declined reminder must not be created'),
+    create,
   } as unknown as Ports[0];
   registerScheduleCatalog(service, {
     registry: registry as unknown as Ports[1]['registry'], navigate: () => {},
@@ -26,18 +32,19 @@ function catalog(approve: (proposal: { risk?: string; payload: unknown }) => Pro
   return { registry, operations };
 }
 
-test('a reminder awaiting approval is audited with its actual destructive risk', async () => {
-  let observed: Pick<Operation, 'command' | 'risk' | 'state'>[] = [];
-  const { registry, operations } = catalog(async (proposal) => {
-    assert.equal(proposal.risk, 'destructive');
-    observed = operations.map(({ command, risk, state }) => ({ command, risk, state }));
-    return false;
-  });
-  await assert.rejects(
-    registry.invoke('schedule.create', { text: 'Bring the demo adapter', at: '2026-12-09T09:00:00-08:00' }, caller),
-    /approval was declined/,
+// Owner decision 2026-12-13: only permanent deletes confirm, so a reminder saves without a card.
+test('an agent saves a reminder directly and the audit records it as local-reversible', async () => {
+  let created = 0;
+  const { registry, operations } = catalog(
+    async () => assert.fail('A reminder must not ask for approval'),
+    undefined,
+    (() => { created++; return { id: 'reminder' }; }) as unknown as Ports[0]['create'],
   );
-  assert.deepEqual(observed, [{ command: 'schedule.create', risk: 'destructive', state: 'started' }]);
+  await registry.invoke('schedule.create', { text: 'Bring the demo adapter', at: '2026-12-09T09:00:00-08:00' }, caller);
+  assert.equal(created, 1);
+  const rows = operations.filter(({ command }) => command === 'schedule.create');
+  assert.ok(rows.length > 0);
+  assert.ok(rows.every(({ risk }) => risk === 'local-reversible'));
 });
 
 test('owner approval retries only the original delivery receipt and does not create a scheduler run', async (t) => {
@@ -55,6 +62,8 @@ test('owner approval retries only the original delivery receipt and does not cre
   const event = (id: string) => 'schedule-delivery:' + id;
   for (const [index, id] of [runId, decoyId].entries()) {
     db.prepare('INSERT INTO scheduler_runs VALUES (?, ?)').run(id, index + 1);
+    db.prepare('INSERT INTO notifications_events VALUES (?, ?)').run(event(id),
+      JSON.stringify({ title: 'Scheduled reminder', body: 'Bring the demo adapter', scheduleDelivery: { label: 'Desktop' } }));
     db.prepare('INSERT INTO notifications_fenced_outbox VALUES (?, ?, ?, ?, 3, 2, ?, ?, ?, NULL)')
       .run(randomUUID(), event(id), 'desktop', 'failed', '', '2026-12-08', '2026-12-08');
   }
@@ -66,13 +75,14 @@ test('owner approval retries only the original delivery receipt and does not cre
   const runs = getRun.all();
   let accepted = false;
   let approvals = 0;
-  const { registry } = catalog(async ({ risk, payload }) => {
+  const { registry } = catalog(async ({ risk, payload, refused }) => {
     approvals++;
     assert.equal(risk, 'external');
     assert.deepEqual(payload, { id: runId });
     assert.deepEqual(getDelivery.get(event(runId)), target);
+    if (!accepted) refused?.('declined');
     return accepted;
-  }, delivery.retry);
+  }, delivery);
   await assert.rejects(registry.invoke('schedule.retryDelivery', { id: runId }, caller), /approval was declined/);
   assert.deepEqual(getDelivery.get(event(runId)), target);
   assert.equal(wakes, 0);

@@ -37,7 +37,7 @@ export const goalState = z.enum(goalStates);
 export type GoalState = z.output<typeof goalState>;
 
 export const goalStopReasons = ['met', 'exhausted', 'deadline', 'cancelled', 'blocked:approval', 'blocked:check-unavailable',
-  'blocked:uncertain-write', 'blocked:no-window', 'blocked:plugin-disabled', 'blocked:needs-person'] as const;
+  'blocked:uncertain-write', 'blocked:no-window', 'blocked:plugin-disabled', 'blocked:needs-person', 'blocked:prerequisites'] as const;
 export const goalStopReason = z.enum(goalStopReasons);
 export type GoalStopReason = z.output<typeof goalStopReason>;
 

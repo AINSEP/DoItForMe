@@ -5,6 +5,9 @@ import { z } from 'zod';
 export const approvalFormMeta = 'difm/approval-question-form';
 export const approvalTool = 'chat.answerApproval';
 export const approvalUriPrefix = 'ui://difm/approval/';
+/** Time to answer a DIFM approval prompt. */
+// One human review window for desktop cards and AG-UI interrupts.
+export const approvalLifetimeMs = 120_000;
 export const approvalChannels = {
   answer: 'difm:chat:answer-approval',
   pending: 'difm:chat:pending-approval',
@@ -32,6 +35,8 @@ exchange.extend({ [SURFACE_DISMISSED_PARAM]: z.literal(true) })]);
 export const approvalAnswer = z.strictObject({ conversationId: z.string().min(1).max(80), answer: approvalDecision });
 export type ApprovalAnswer = z.infer<typeof approvalAnswer>;
 export type ApprovalNotice = { conversationId: string; messageId: string; cardId: string; expired?: boolean };
+/** The first waiting card, with every waiting card when more than one chat has one. */
+export type PendingApproval = ApprovalNotice & { waiting?: ApprovalNotice[] };
 
 export function chatApprovalHref({ conversationId, messageId, cardId }: ApprovalNotice) {
   const query = new URLSearchParams({ conversation: conversationId, message: messageId, approval: cardId });

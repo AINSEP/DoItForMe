@@ -12,12 +12,14 @@ export function EmbeddedSource({ kind, initial, t, list }: { kind: OfficeKind; i
   const [options, setOptions] = useState<Option[]>([]);
   const [value, choose] = useState(initial);
   const [status, report] = useState('');
+  const [attempt, setAttempt] = useState(0);
+  const retry = () => { report(''); setAttempt((count) => count + 1); };
   useEffect(() => {
     let live = true;
     void list(kind, query).then((result) => { if (live) { setOptions(result.map(({ id, title }) => ({ reference: `OFFICE:${id}`, name: title }))); report(''); } })
       .catch((error: unknown) => { if (live) report(describeError(error, 'Could not load sources.')); });
     return () => { live = false; };
-  }, [kind, list, query]);
+  }, [kind, list, query, attempt]);
   return <>
     <label>{t('Search sources')} <input type="search" value={query} maxLength={240} onChange={(event) => search(event.target.value)} /></label>
     <label>{t('Source')} <select value={value} onChange={(event) => choose(event.target.value)}>
@@ -26,6 +28,6 @@ export function EmbeddedSource({ kind, initial, t, list }: { kind: OfficeKind; i
       {options.map(({ reference, name }) => <option value={reference} key={reference}>{name}</option>)}
     </select></label>
     <label>{t('Source reference')} <input name="reference" value={value} onChange={(event) => choose(event.target.value)} maxLength={42} /></label>
-    {status && <p role="status">{status}</p>}
+    {status && <><p role="status">{status}</p><button type="button" className="difm-button" onClick={retry}>{t('Retry')}</button></>}
   </>;
 }

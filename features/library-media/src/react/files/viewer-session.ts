@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { filesRoute, viewerRoute, type FileEntry, type ViewerContext } from '@difm/contracts/files';
 import type { FilesPorts } from './use-files.js';
 
@@ -46,18 +46,16 @@ export function useViewerSession(hash: string, bridge?: ViewerSources) {
   const viewing = Boolean(place?.viewer || route);
   const file = useActiveFile(route?.key, place?.folder, bridge);
   const activeKey = route?.key;
-  const lastKey = useRef<string | undefined>(undefined);
   const folderId = currentFolder(place, file?.entry);
   const { position, setPdfView, setOfficeId } = useViewerPosition(activeKey);
   useLayoutEffect(() => {
     const entry = file?.entry;
-    if (entry) lastKey.current = entry.key;
     if (!viewing && !filesRoute(hash)) { context = undefined; return; }
     const { page, officeId, focusedFieldId } = position.key === activeKey ? position : {};
     const active = entry ? { key: entry.key, id: entry.id, name: entry.name, kind: entry.kind, preview: entry.preview, href: entry.href, officeId, page, focusedFieldId } : undefined;
     context = { hash, workspace: { folderId, active } };
   }, [hash, viewing, file, folderId, activeKey, position]);
-  return { place, route, file, folderId, viewing, lastKey: lastKey.current, setPdfView, setOfficeId };
+  return { place, route, file, folderId, viewing, setPdfView, setOfficeId };
 }
 
 function currentFolder(place: ReturnType<typeof filesRoute>, entry?: FileEntry) {

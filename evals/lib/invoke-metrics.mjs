@@ -1,9 +1,10 @@
+import { isBehavior } from './outcome.mjs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { isKnownTool404 } from './tool-failures.mjs';
 
 const invalidInput = /(?:HTTP (?:400|413|422)\b|\bBAD_REQUEST\b|\bDIFM_UNAVAILABLE\b|invalid[_ -](?:command[_ -])?(?:input|tab|page|argument)|unknown[_ -](?:item|tool|command|page)|validation error|rejected its input|could not use these arguments|there is no command|not available in this chat|only a published tab)/i;
-const approvalResult = /DIFM_APPROVAL|approval (?:was )?(?:required|declined|expired|cancelled)|denied during confirmation/i;
+const approvalResult = /DIFM_APPROVAL|approval (?:was )?(?:required|declined|expired|cancelled|not given)|denied during confirmation/i;
 const toolName = (data) => (data.bridgeCall?.name ?? data.name ?? '').replace(/^(?:functions\.)?mcp__jini__/, '');
 export const delegatedTools = new Set(['invoke', 'run_command', 'execute_delegated_tool', 'execute_readonly_delegated_tool']);
 export const metaTools = new Set(['find', 'get', 'search_commands', 'describe_command', 'search_tools', 'describe_tool']);
@@ -93,12 +94,18 @@ export function summaryLines(attempts) {
   const engines = [...new Set(attempts.map(({ engine }) => engine))];
   const rate = (n, d) => d ? `${n}/${d} (${Math.round(100 * n / d)}%)` : '—';
   for (const engine of engines) {
-    const ran = attempts.filter((a) => a.engine === engine && a.status !== 'skipped');
+    const ran = attempts.filter((a) => a.engine === engine && isBehavior(a));
     const first = ran.filter((a) => a.command);
     const measured = first.filter((a) => typeof a.invokeMetrics?.firstValid === 'boolean');
     lines.push(`${engine} | ${rate(ran.filter((a) => a.status === 'pass').length, ran.length)} | ${rate(measured.filter((a) => a.invokeMetrics.firstValid).length, measured.length)} | ${first.length - measured.length}`);
   }
-  const navigation = attempts.filter((a) => a.navigation && a.status !== 'skipped');
+  appendNavigation(lines, attempts);
+  appendCommands(lines, attempts, engines, rate);
+  return lines;
+}
+
+function appendNavigation(lines, attempts) {
+  const navigation = attempts.filter((a) => a.navigation && isBehavior(a));
   if (navigation.length) {
     lines.push('', 'Navigation case | Engine | Attempt | Destination reached | Final route | Invalid calls | Time (s)',
       '--- | --- | --- | --- | --- | --- | ---');
@@ -107,7 +114,10 @@ export function summaryLines(attempts) {
       lines.push(`${id} | ${engine} | ${attempt} | ${nav.reached ? 'yes' : 'no'} | ${hash} | ${invokeMetrics?.invalid ?? '—'} | ${seconds}`);
     }
   }
-  const commands = attempts.filter((a) => a.command && a.status !== 'skipped');
+}
+
+function appendCommands(lines, attempts, engines, rate) {
+  const commands = attempts.filter((a) => a.command && isBehavior(a));
   if (commands.length) {
     lines.push('', 'Command | Engine | First actual invoke | First invoke valid | Target was first and valid | Pass rate',
       '--- | --- | --- | --- | --- | ---');
@@ -120,7 +130,6 @@ export function summaryLines(attempts) {
       }
     }
   }
-  return lines;
 }
 
 // Successful searches and paged reads drove the historical loop. Count them

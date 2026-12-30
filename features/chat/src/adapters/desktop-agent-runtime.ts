@@ -4,10 +4,11 @@ import { createProcessControlPort, nodeCommandShell, nodeSpawnPort } from '@jini
 import { backupOriginalOnce, withFileLock, writeFileAtomicAsync, writeJsonFileAtomicAsync } from '@jini-ai/platform/fs';
 import { readLoginShellEnvironment } from '@jini-ai/platform/child-environment';
 import { listProcessSnapshots, stopProcesses, waitForProcessExit } from '@jini-ai/platform/process';
-import { readFile } from 'node:fs/promises';
+import { readFile, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { bindAgentScan, isProviderModel, desktopAgentDef, scanSetupEngines, type ScanAgents } from './desktop-agent-inventory.ts';
+import { isProviderModel, managedOpenCodeNotice } from '../core/open-code.ts';
+import { bindAgentScan, desktopAgentDef, scanSetupEngines, type ScanAgents } from './desktop-agent-inventory.ts';
 import { bindDesktopCliCapabilities } from './cli-capabilities.js';
 
 import type { GeminiTools } from '@difm/contracts';
@@ -35,7 +36,7 @@ function bindDesktopModels({ runtime, models }: {
     resolveForLaunch: async (input: Parameters<typeof models.resolveForLaunch>[0], options?: Parameters<typeof models.resolveForLaunch>[1]) => {
       const { def, context, effort } = input;
       // Never let an empty or stale selection delegate to OpenCode's free default.
-      if (def.id === 'opencode' && !isProviderModel(context.model)) throw new Error('Choose a configured OpenCode model.');
+      if (def.id === 'opencode' && !isProviderModel(context.model)) throw new Error('Choose an OpenCode model.');
       if (context.model || (effort && effort !== 'default')) return models.resolveForLaunch(input, options);
       // Some adapters publish no concrete model. Their argv/ACP adapters accept "default" as a request to keep the CLI's choice.
       const catalog = await modelDiscoveryForDef(def).discoverModels({ context }, { ...options, deps, staleWhileRevalidate: true });
@@ -49,7 +50,26 @@ function codexIsolatedArgs(argv: readonly string[]) {
     argv.some((value, i) => argv[i - 1] === '-c' && value === `features.${key}=false`));
 }
 
-function bindDesktopRuntime({ runtime, readEnv, bindings, usesScopedChatMcp }: { runtime: NativeRuntime; readEnv: () => NodeJS.ProcessEnv; bindings: RuntimeBindings; usesScopedChatMcp: (input: { id: string }) => boolean }) {
+/** Jini refuses to stage a private OpenCode home when a managed configuration exists, with no reason a person can read. */
+async function hasManagedOpenCode(launch: RuntimeBindings['launch'], hostEnv: NodeJS.ProcessEnv) {
+  try {
+    const { home } = await launch.stageConfigHome({ policy: { openCodeIsolatedProviders: {} }, hostEnv });
+    await rm(home, { recursive: true, force: true });
+    return false;
+  } catch (error) {
+    // A file system error is not a managed configuration. The run itself reports that one.
+    return !(error instanceof Error && 'code' in error);
+  }
+}
+
+function bindConfigHomePlan(launch: RuntimeBindings['launch'], managed: boolean): RuntimeBindings['launch']['planConfigHome'] {
+  return (input) => {
+    const plan = launch.planConfigHome(input);
+    return plan === true && managed ? managedOpenCodeNotice : plan;
+  };
+}
+
+function bindDesktopRuntime({ runtime, readEnv, bindings, usesScopedChatMcp, managedOpenCode }: { runtime: NativeRuntime; readEnv: () => NodeJS.ProcessEnv; bindings: RuntimeBindings; usesScopedChatMcp: (input: { id: string }) => boolean; managedOpenCode: boolean }) {
   return {
     ...bindings,
     defs: {
@@ -67,6 +87,7 @@ function bindDesktopRuntime({ runtime, readEnv, bindings, usesScopedChatMcp }: {
     },
     launch: {
       ...bindings.launch,
+      planConfigHome: bindConfigHomePlan(bindings.launch, managedOpenCode),
       resolve: (required: Parameters<typeof resolveAgentLaunch>[0], optional?: Parameters<typeof resolveAgentLaunch>[1]) => {
         const env = readEnv();
         const resolvedEnv = { ...env, PATH: optional?.configuredEnv?.PATH ?? env.PATH };
@@ -77,8 +98,11 @@ function bindDesktopRuntime({ runtime, readEnv, bindings, usesScopedChatMcp }: {
   };
 }
 
+const readLoginShell = ({ baseEnv, readLogin }: { baseEnv: NodeJS.ProcessEnv; readLogin: ReadLogin }) =>
+  readLogin({ baseEnv, excludedPrefixes: ['DIFM_', 'JINI_'], excludedKeys: ['DATABASE_URL'], excludedSuffixes: ['_ROOT_KEY'] });
+
 async function readAgentEnv({ baseEnv, readLogin }: { baseEnv: NodeJS.ProcessEnv; readLogin: ReadLogin }): Promise<NodeJS.ProcessEnv> {
-  const login = await readLogin({ baseEnv, excludedPrefixes: ['DIFM_', 'JINI_'], excludedKeys: ['DATABASE_URL'] });
+  const login = await readLoginShell({ baseEnv, readLogin });
   // Import PATH from the shell without inheriting credentials or other settings from it.
   const baseEntries = Object.entries(baseEnv);
   const isPath = ([key]: [string, string | undefined]) => key.toUpperCase() === 'PATH';
@@ -117,7 +141,7 @@ function bindInventory({ runtime, readEnv }: { runtime: NativeRuntime; readEnv: 
     scanAgents,
     setupEngines: async (engineId?: string) => {
       const snapshot = await refreshEnv();
-      return scanSetupEngines({ env: snapshot, engineId, resolveLaunch: (required) => resolveAgentLaunch(required, { env: snapshot, state: runtime.state }) });
+      return scanSetupEngines({ env: snapshot, engineId, state: runtime.state });
     },
   };
 }
@@ -136,6 +160,8 @@ export interface DesktopAgentRuntime {
   execution: ReturnType<typeof bindDesktopExecution>;
   geminiTools?: GeminiTools;
   readPath: () => string | undefined;
+  /** The login shell's environment, for turns that may use it; nothing named for the app or the host comes with it. */
+  readLoginEnv: () => Promise<Record<string, string>>;
   isAgentInstalled: (input: { id: string }) => boolean;
 }
 
@@ -153,11 +179,15 @@ export async function createDesktopAgentRuntime({ baseEnv, bundledDir, userData,
   const execution = bindDesktopExecution({ env: hostEnv });
   const nativeBindings = createAgentRuntimeBindings({ runtime });
   const adapters = await loadEngines?.({ bindings: nativeBindings, bundledDir, userData, files: execution, env: hostEnv });
-  const bindings = bindDesktopRuntime({ runtime, readEnv, bindings: adapters?.bindings ?? nativeBindings, usesScopedChatMcp });
+  const loaded = adapters?.bindings ?? nativeBindings;
+  const managedOpenCode = await hasManagedOpenCode(loaded.launch, hostEnv);
+  const bindings = bindDesktopRuntime({ runtime, readEnv, bindings: loaded, usesScopedChatMcp, managedOpenCode });
   return {
     hostEnv, bindings, scanAgents, setupEngines, dispose: () => runtime.dispose({}),
     execution, geminiTools: adapters?.geminiTools,
     readPath: () => readEnv().PATH,
+    readLoginEnv: async () => Object.fromEntries(Object.entries(await readLoginShell({ baseEnv, readLogin }))
+      .filter((entry): entry is [string, string] => entry[1] !== undefined)),
     isAgentInstalled: ({ id }: { id: string }) => {
       const def = bindings.defs.get({ id });
       return def !== null && Boolean(bindings.launch.resolve({ def }).launchPath);

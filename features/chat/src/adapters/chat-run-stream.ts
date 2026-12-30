@@ -71,30 +71,37 @@ function cooperativeResult() {
   } };
 }
 
+function runTiming(noteDuration: (durationMs: number) => void) {
+  let start: number | undefined;
+  return (event: RunProtocolEvent) => {
+    if (event.kind === 'start') start = event.ts;
+    if (start !== undefined && event.kind === 'end' && event.payload.status === 'succeeded') noteDuration(event.ts - start);
+  };
+}
+
 function projectChatStream({ agentId, push, finish, observe, stopSignal, allowCredentialDirective, bufferedText, rawReplyText, awaitingInput, idleWarning, cooperative }: StreamPorts) {
   let ended: Promise<void> | undefined;
   let unsubscribe: (() => void) | undefined;
   const projection = createChatRunProjection({ agentId, push, allowCredentialDirective });
-  const append = (delta: string) => projection.accept({ kind: 'agent', payload: { type: 'text_delta', delta } });
-  const live = createReplyStream(append);
+  const recordTiming = runTiming(projection.noteDuration);
+  const live = createReplyStream((delta) => projection.accept({ kind: 'agent', payload: { type: 'text_delta', delta } }));
   const preview = createLivePreview({ live, rawReplyText });
   const close = () => { pump?.close(); preview.close(); watchdog?.close(); const stop = unsubscribe; unsubscribe = undefined; stop?.(); };
   const completion = cooperative ? cooperativeResult() : undefined;
-  const settle = async (status: Reply['status'], forced = false) => {
-    await finish(projection.finish({ status, forced }), forced);
+  const settle = async (status: Reply['status'], forced: boolean, notice?: string) => {
+    await finish(projection.finish({ status, forced, notice }), forced);
   };
-  const end = (status: Reply['status'], forced = false) => {
+  const end = (status: Reply['status'], forced = false, notice?: string) => {
     if (ended) return;
     close();
-    ended = settle(status, forced);
+    ended = settle(status, forced, notice);
     if (completion) void ended.then(() => completion.complete(), (error: unknown) => completion.complete({ error }));
   };
   const watchdog = stopSignal && watchChatRun({ signal: stopSignal, awaitingInput: () => projection.awaitingChoice() || awaitingInput?.() === true,
     idleWarning, interactive: Boolean(rawReplyText), settle: ({ status, message }) => {
-    if (message) projection.accept({ kind: 'error', payload: { message } });
     const text = bufferedText?.();
     if (text) live.finish(text);
-    end(status, true);
+    end(status, true, message);
   } });
   const accept = (event: RunProtocolEvent) => {
     if (event.kind === 'agent' && event.payload.type === 'text_delta' && !event.payload.delta) preview.schedule();
@@ -107,10 +114,13 @@ function projectChatStream({ agentId, push, finish, observe, stopSignal, allowCr
     watchdog?.observe(event);
     accept(event);
     if (event.kind === 'end') {
+      if (event.payload.failure) projection.accept({ kind: 'error', payload: { message: '', failure: event.payload.failure } });
       const text = terminalReplyText(event.payload);
       if (text) live.finish(text);
+      projection.noteEnd(event.payload);
+      recordTiming(event);
       end(event.payload.status ?? 'failed');
-    }
+    } else recordTiming(event);
   };
   const pump = completion && createChatEventPump({ consume, onError: (error) => { close(); completion.complete({ error }); } });
   return {

@@ -20,15 +20,15 @@ type Ports = {
 function bindAnswer({ conversations, selection, chat, report }: Ports) {
   return async ({ conversationId, text, signal }: { conversationId: string; text: string; signal: AbortSignal }) => {
     const selected = selection.read() ?? { agentId: 'codex' };
-    if (selected.agentId !== fastApiId && !usesScopedChatMcp({ id: selected.agentId })) return;
+    if (selected.agentId !== fastApiId && !usesScopedChatMcp({ id: selected.agentId, model: selected.model })) return;
     const { agentId, model, reasoning } = selected;
     const { host, isAgentInstalled } = await chat();
     if (!isAgentInstalled({ id: agentId }) || signal.aborted) return;
     const { runId } = await host.startTurn({ prompt: text, agentId }, {
-      conversationId, model, reasoning, scope: { externalWritesAllowed: false, channelMessage: true, libraryChatId: conversationId, toolProfile: backgroundToolProfile({ id: agentId }) },
+      conversationId, model, reasoning, scope: { externalWritesAllowed: false, channelMessage: true, libraryChatId: conversationId, toolProfile: backgroundToolProfile({ id: agentId, model }) },
     });
     const cancel = () => { void host.lifecycle.cancel({ runId, reason: 'The messaging turn stopped.' }).catch((error: unknown) => report?.({ operation: 'messaging.chat.cancel', error })); };
-    const deadline = AbortSignal.any([signal, AbortSignal.timeout(backgroundToolProfile({ id: agentId }) === 'full' ? 10 * 60_000 : 90_000)]);
+    const deadline = AbortSignal.any([signal, AbortSignal.timeout(backgroundToolProfile({ id: agentId, model }) === 'full' ? 10 * 60_000 : 90_000)]);
     deadline.addEventListener('abort', cancel, { once: true });
     try {
       deadline.throwIfAborted();
@@ -37,9 +37,11 @@ function bindAnswer({ conversations, selection, chat, report }: Ports) {
       await streamChatRun({ lifecycle: host.lifecycle, runId, agentId, stopSignal: deadline, finish });
       await host.lifecycle.waitForTerminal({ runId }, { signal: deadline });
       deadline.throwIfAborted();
-      const { content, status, events } = await result;
+      const { content, status, events, cutOff } = await result;
       await conversations.saveMessage({ conversationId, message: { id: runId, runId, role: 'assistant', content, runStatus: status, agentId, events } });
-      return status === 'succeeded' ? content.trim() : undefined;
+      if (status !== 'succeeded') return undefined;
+      // Channel replies are shortened from the end, so the cut-off notice has to lead.
+      return cutOff ? `${cutOff}\n\n${content.trim()}` : content.trim();
     } catch (error) {
       cancel();
       throw error;

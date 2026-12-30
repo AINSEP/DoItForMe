@@ -39,6 +39,7 @@ export function recoveredRun({ entries, agentId }: { entries: Extract<Awaited<Re
     if (event === 'end') {
       const payload = data as RunEndPayload;
       projectRecoveredText(projection, payload);
+      projection.noteEnd(payload);
       status = payload.status ?? 'failed';
       terminalSession = nativeSessionId(payload.sessionRef) ?? initializedSession;
     }
@@ -134,7 +135,7 @@ export function createChatRunStore({ db, saveMessage, ...sessionStore }: { db: D
   const bind = db.prepare('UPDATE desktop_chat_runs SET runId = ? WHERE runId = ? AND saved = 0');
   const selectLink = db.prepare('SELECT conversationId, messageId FROM desktop_chat_runs WHERE runId = ?');
   const writes = new Set<Promise<unknown>>();
-  let preparing: { requestId: string; id?: string } | undefined;
+  const preparing = new Map<string, string | undefined>();
   let settled: ((input: SettledRun) => void) | undefined;
   const finish = async ({ link, reply, sessionId }: { link: RunLink; reply: Reply; sessionId?: string }) => {
     const { conversationId, agentId, runId, messageId } = link;
@@ -153,9 +154,9 @@ export function createChatRunStore({ db, saveMessage, ...sessionStore }: { db: D
   return {
     recordApproval: outcomes.record,
     link: (runId: string) => selectLink.get(runId) as Pick<RunLink, 'conversationId' | 'messageId'> | undefined,
-    protect: (input: { requestId: string; id?: string }) => { preparing = input; },
-    unprotect: ({ requestId }: { requestId: string }) => { if (preparing?.requestId === requestId) preparing = undefined; },
-    protectedChat: () => preparing?.id,
+    protect: ({ requestId, id }: { requestId: string; id?: string }) => { preparing.set(requestId, id); },
+    unprotect: ({ requestId }: { requestId: string }) => { preparing.delete(requestId); },
+    protectedChats: () => [...preparing.values()].flatMap((id) => id ? [id] : []),
     start: ({ runId, conversationId, messageId, agentId, sessionKey }: RunLink) => {
       insert.run(runId, conversationId, messageId, agentId, sessionKey ?? null);
     },

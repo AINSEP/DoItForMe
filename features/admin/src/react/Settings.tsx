@@ -25,6 +25,8 @@ export interface SettingsProps {
   backups?: BackupControls;
   openSetup?: () => void;
   workspaceExtra?: ReactNode;
+  /** The host's theme and light or dark picker. Without one, the page offers light or dark alone. */
+  themePicker?: ReactNode;
 }
 const fonts = ['inter', 'geist'] as const;
 
@@ -68,13 +70,13 @@ function FontSettings({ ui, font, choose }: { font: InterfaceFont; choose: Setti
   </details>;
 }
 
-function InterfaceSettings({ ui, preferences, changePreference, onThemeChange, onFontChange, sidebar }: Pick<SettingsProps,
-  'preferences' | 'changePreference' | 'onThemeChange' | 'onFontChange' | 'sidebar'> & { ui: AdminUi }) {
+function InterfaceSettings({ ui, preferences, changePreference, onThemeChange, onFontChange, sidebar, themePicker }: Pick<SettingsProps,
+  'preferences' | 'changePreference' | 'onThemeChange' | 'onFontChange' | 'sidebar' | 'themePicker'> & { ui: AdminUi }) {
   const { useT, Glyph, themeModes, themeChoices, agentControl } = ui;
   const t = useT();
   return (
     <div className="difm-interface-settings">
-      <section className="difm-card difm-interface-row" aria-label={t('Appearance')}>
+      {themePicker ?? <section className="difm-card difm-interface-row" aria-label={t('Appearance')}>
         <div><h3>{t('Color scheme')}</h3><p>{t('Choose how Do It For Me looks on this computer.')}</p></div>
         <div className="jini-seg-control" role="group" aria-label={t('Color scheme')}>
           {themeModes.map((id) => {
@@ -84,7 +86,7 @@ function InterfaceSettings({ ui, preferences, changePreference, onThemeChange, o
               onClick={() => onThemeChange(id)}><Glyph name={icon} />{t(label)}</button>;
           })}
         </div>
-      </section>
+      </section>}
       <label className="difm-card difm-interface-row">
         <span><strong>{t('Wrap tabs instead of scrolling')}</strong>
           <span className="difm-interface-hint">{t('On narrow screens, tabs wrap to stay visible.')}</span></span>
@@ -146,7 +148,7 @@ function LanguageSettings({ ui, selected, onSelect }: {
 const defined = (section: SettingsSection | undefined): section is SettingsSection => section !== undefined;
 
 const settingsGroups = [
-  { label: 'Assistant', ids: ['execution', 'action-modes', 'instructions', 'memory'] },
+  { label: 'Assistant', ids: ['execution', 'action-modes'] },
   { label: 'Talk and notify', ids: ['voice', 'messaging', 'notifications'] },
   { label: 'App', ids: ['interface', 'language', 'workspace', 'local-access'] },
   { label: 'About', ids: ['privacy', 'about'] },
@@ -156,10 +158,9 @@ export function Settings({ ui, version, execution, sections, backups, openSetup,
   const { useT, Glyph, InlinePageTabs } = ui;
   const t = useT();
   const contributed = new Map(sections.map(({ id, section }) => [id, section]));
-  return <InlinePageTabs route="settings" label={t('Settings sections')} kicker={t('Settings')} groups={settingsGroups} tabs={[
+  return <InlinePageTabs route="settings" label={t('Settings sections')} groups={settingsGroups} aliases={{ 'execution-byok': 'execution' }} tabs={[
     execution,
     { id: 'action-modes', label: t('How the AI can act'), icon: <Glyph name="shield-check-line" />, panel: <><AgentPluginSettings ui={ui} mode={appearance.preferences.agentPlugins} onChange={appearance.onAgentPluginsChange} />{contributed.get('action-modes')?.panel}</> },
-    { id: 'instructions', label: t('Instructions'), icon: <Glyph name="file-list-3-line" />, panel: <SettingsEmpty ui={ui} title={t('No custom instructions')} /> },
     ...['local-access', 'notifications', 'voice', 'messaging'].map((id) => contributed.get(id)).filter(defined),
     { id: 'privacy', label: t('Privacy'), icon: <Glyph name="lock-line" />,
       panel: <div className="difm-interface-settings">
@@ -174,7 +175,6 @@ export function Settings({ ui, version, execution, sections, backups, openSetup,
     { id: 'language', label: t('Language'), icon: <Glyph name="global-line" />,
       panel: <LanguageSettings ui={ui} selected={appearance.preferences.locale} onSelect={appearance.onLocaleChange} /> },
     { id: 'interface', label: t('User Interface'), subtitle: t('How controls behave for you.'), icon: <Glyph name="window-line" />, panel: <InterfaceSettings ui={ui} {...appearance} /> },
-    { id: 'memory', label: t('Memory'), icon: <Glyph name="time-line" />, panel: <SettingsEmpty ui={ui} title={t('No saved memories')} /> },
     { id: 'workspace', label: t('Workspace'), icon: <Glyph name="layout-top-line" />, panel: <><WorkspaceSettings ui={ui} backups={backups} openSetup={openSetup} />{workspaceExtra}</> },
     { id: 'about', label: t('Info'), icon: <Glyph name="information-line" />,
       panel: <SettingsEmpty ui={ui} title={t('Do It For Me')} hint={version ? t('Version {version}', { version }) : undefined} /> },

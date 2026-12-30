@@ -23,6 +23,7 @@ test('the published command surface conforms and no registry command is quaranti
         }
         const { conformance } = await inventory();
         assert.ok(conformance.registered >= conformance.exposed && conformance.exposed > 400);
+        assert.ok(conformance.checkedExamples > 200, 'The catalog exposed a substantial table of examples to validate.');
         assert.deepEqual(conformance.quarantined, []);
         assert.deepEqual(conformance.invalid, []);
         assert.deepEqual(conformance.invalidUsageNotes, []);

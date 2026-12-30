@@ -8,11 +8,19 @@ import { Backlinks, NoteEditor, openSavedNote } from '../composition/notes-offic
 import { copySource, type CopySourceOutcome, useNotesRead } from './notes.ts';
 import './linked-documents.css';
 
-function ImagePreview({ bridge, entry, useTHook = useT, useRead = useNotesRead }: { bridge: NotesBridge; entry: LibraryEntry; useTHook?: typeof useT; useRead?: typeof useNotesRead }) {
+function PreviewFailure({ message, retry, useTHook = useT }: { message: string; retry: () => void; useTHook?: typeof useT }) {
+  const t = useTHook();
+  return <>
+    <p role="alert">{t(message)}</p>
+    <button type="button" className="difm-button" onClick={retry}>{t('Retry')}</button>
+  </>;
+}
+
+function ImagePreview({ bridge, entry, retry, useTHook = useT, useRead = useNotesRead }: { bridge: NotesBridge; entry: LibraryEntry; retry: () => void; useTHook?: typeof useT; useRead?: typeof useNotesRead }) {
   const t = useTHook();
   const read = useCallback(() => readLegacyNoteImage({ bridge, id: entry.id }), [bridge, entry.id]);
   const result = useRead({ bridge, read, live: false });
-  if (result?.error) return <p role="alert">{t(result.error)}</p>;
+  if (result?.error) return <PreviewFailure message={result.error} retry={retry} />;
   return result?.value ? <img className="difm-library-image" src={result.value} alt={entry.title} /> : <p role="status">{t('Loading image…')}</p>;
 }
 
@@ -21,13 +29,13 @@ function draftFromDocument({ source, entry }: { source: LibraryPreview; entry: L
   return { body: body.slice(0, 120_000), title: source.title.slice(0, 160), tags: [], links: [{ kind: entry.kind, id: entry.id }] };
 }
 
-function DocumentText({ bridge, entry, copy, useTHook = useT, useRead = useNotesRead }: { bridge: NotesBridge; entry: LibraryEntry; copy: typeof copySource; useTHook?: typeof useT; useRead?: typeof useNotesRead }) {
+function DocumentText({ bridge, entry, copy, retry, useTHook = useT, useRead = useNotesRead }: { bridge: NotesBridge; entry: LibraryEntry; copy: typeof copySource; retry: () => void; useTHook?: typeof useT; useRead?: typeof useNotesRead }) {
   const t = useTHook();
   const read = useCallback(() => bridge.preview({ id: entry.id, kind: entry.kind }), [bridge, entry.id, entry.kind]);
   const result = useRead({ bridge, read, live: false });
   const [draft, setDraft] = useState<NoteDraft>();
   const [status, setStatus] = useState<CopySourceOutcome>();
-  if (result?.error) return <p role="alert">{t(result.error)}</p>;
+  if (result?.error) return <PreviewFailure message={result.error} retry={retry} />;
   const source = result?.value;
   if (!source) return <p role="status">{t('Reading document…')}</p>;
   if (draft) return <>
@@ -57,8 +65,12 @@ function SourceActions({ source, entry, status, copy, setStatus, setDraft, useTH
 }
 
 export function DocumentPane({ bridge, entry, copy }: { bridge: NotesBridge; entry: LibraryEntry; copy: typeof copySource }) {
+  // A new key remounts the preview, which reads the file again.
+  const [attempt, setAttempt] = useState(0);
+  const retry = () => setAttempt((current) => current + 1);
   return <section className="difm-card difm-library-item">
-    {entry.image ? <ImagePreview bridge={bridge} entry={entry} /> : <DocumentText bridge={bridge} entry={entry} copy={copy} />}
+    {entry.image ? <ImagePreview key={attempt} bridge={bridge} entry={entry} retry={retry} />
+      : <DocumentText key={attempt} bridge={bridge} entry={entry} copy={copy} retry={retry} />}
     <Backlinks bridge={bridge} link={entry} />
   </section>;
 }

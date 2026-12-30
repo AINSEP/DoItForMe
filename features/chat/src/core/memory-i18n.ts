@@ -1,3 +1,7 @@
+export const memoryRecallUsage = 'Global recall uses {used} of {limit} characters';
+export const memoryDuplicateMessage = 'An equivalent memory already exists in this scope.';
+export const memoryRestoreFailure = 'This memory could not be restored.';
+
 export const memoryEs = {
   'Edit memory': 'Editar recuerdo',
   'Add memory': 'Añadir recuerdo',
@@ -27,7 +31,7 @@ export const memoryEs = {
   'Search memory': 'Buscar en la memoria',
   'Saved entries can be recalled in chats across assistant engines.': 'Los recuerdos guardados se pueden recuperar en chats con distintos motores de asistencia.',
   'Accept a suggestion to make it available to assistants.': 'Acepta una sugerencia para que los asistentes puedan usarla.',
-  'Open Do It For Me in Electron to manage memory': 'Abre Do It For Me en Electron para gestionar la memoria',
+  'Open Do It For Me in the desktop app to manage memory': 'Abre Do It For Me en la aplicación de escritorio para gestionar la memoria',
   'The memory operation could not finish.': 'No se pudo completar la operación de memoria.',
   'Created {date}': 'Creado el {date}',
   'Last used {date}': 'Último uso el {date}',
@@ -37,5 +41,15 @@ export const memoryEs = {
   'Forget': 'Olvidar',
   ' · Pinned': ' · Fijada',
   'Scope ·': 'Ámbito ·',
-  'Say "Remember …" in any chat. Once you accept it here, every chat uses it.': 'Di «Recuerda…» en cualquier chat. Cuando lo aceptes aquí, todos los chats lo usarán.',
+  '{saved} saved · {pending} awaiting review': '{saved} guardados · {pending} pendientes de revisión',
+  "Say 'Remember I prefer short answers'": 'Di «Recuerda que prefiero respuestas breves»',
+  'Could not load the memory summary.': 'No se pudo cargar el resumen de memoria.',
+  'Store credentials in': 'Guarda las credenciales en',
+  'Memory appears to contain a credential. Store credentials in Secrets.': 'El recuerdo parece contener una credencial. Guarda las credenciales en Secretos.',
+  'Memory save undone': 'Se deshizo el guardado del recuerdo',
+  'Skill change undone': 'Se deshizo el cambio de habilidad',
+  'Skill updated': 'Habilidad actualizada',
+  'Could not undo this skill change.': 'No se pudo deshacer este cambio de habilidad.',
+  'Open Learning': 'Abrir Aprendizaje',
+  'Could not undo this memory save.': 'No se pudo deshacer el guardado del recuerdo.',
 };

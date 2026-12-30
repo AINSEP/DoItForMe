@@ -16,21 +16,28 @@ function capString(value: string) {
   return value.length > maxString ? `${value.slice(0, maxString)}… (${value.length} chars)` : value;
 }
 
-function capValue(value: unknown, depth: number): unknown {
-  if (typeof value === 'string') return capString(value);
+/** Drops what a row never shows. Strings stay whole: a cut before redaction could split a secret. */
+function shownParts(value: unknown, depth: number): unknown {
   if (!value || typeof value !== 'object') return value;
   if (depth >= maxDepth) return Array.isArray(value) ? `[${value.length} items]` : '{…}';
   if (Array.isArray(value)) {
-    const items = value.slice(0, maxItems).map((item) => capValue(item, depth + 1));
+    const items = value.slice(0, maxItems).map((item) => shownParts(item, depth + 1));
     return value.length > maxItems ? [...items, `… ${value.length - maxItems} more`] : items;
   }
-  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, capValue(item, depth + 1)]));
+  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, shownParts(item, depth + 1)]));
+}
+
+function capStrings(value: unknown): unknown {
+  if (typeof value === 'string') return capString(value);
+  if (!value || typeof value !== 'object') return value;
+  if (Array.isArray(value)) return value.map(capStrings);
+  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, capStrings(item)]));
 }
 
 /** The redacted tool arguments with long strings and lists cut, so a row shows what the model sent. */
 export function displayInput(input: unknown): unknown {
   if (input === undefined) return null;
-  return capValue(redactData(input), 0);
+  return capStrings(redactData(shownParts(input, 0)));
 }
 
 function oneLine(text: string) {

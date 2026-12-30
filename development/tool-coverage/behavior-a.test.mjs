@@ -4,6 +4,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { after, before } from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
 import { createFixture, waitForRecordHref, expectRecordHref } from './fixture.mjs';
 import { coverageTests } from './record.mjs';
 
@@ -17,6 +18,16 @@ function sql(query, params = [], mode = 'get') {
   const db = new DatabaseSync(join(fixture.host.profile, 'app.db'), { readOnly: mode !== 'run', timeout: 5000 });
   try { return db.prepare(query)[mode](...params); }
   finally { db.close(); }
+}
+
+// The page saves an opened file's tab after the address changes.
+async function waitForSavedFileTab(key) {
+  const deadline = Date.now() + 10_000;
+  const saved = () => JSON.parse(sql('SELECT state FROM file_view_preferences WHERE id=1')?.state ?? '{}').openFiles ?? [];
+  while (!saved().includes(key)) {
+    assert.ok(Date.now() < deadline, 'The opened file never got a saved tab');
+    await delay(50);
+  }
 }
 
 const subject = ({ call }) => ({
@@ -79,7 +90,8 @@ test('Collections expose typed schemas and preserve a decoy through create, upda
       assert.deepEqual(sorted, [[chosen.subject, 8], [standby.subject, 5]]);
       const patched = (await query()).rows.find(({ id }) => id === row.id);
       assert.equal(patched.revision, row.revision + 1);
-      await write({ operation: 'delete', row: row.id, rowRevision: patched.revision });
+      await reviewed(invoke, { command: 'collection.write', input: { collection, mutation: { operation: 'delete', row: row.id, rowRevision: patched.revision } },
+        title: 'Delete row?', target: chosen.subject, decoy: standby.subject });
       const deleted = await query();
       assert.deepEqual(deleted.rows, [decoy]);
       assert.deepEqual(deleted.deleted, [{ id: row.id, revision: patched.revision + 1, values: null, canUndo: true }]);
@@ -154,6 +166,7 @@ test('Folder paths, labels and placements follow the chosen file, including the 
     const exact = '#/folders?' + new URLSearchParams({ folder: folder.id, item: item.key, tab: 'viewer' });
     expectRecordHref(fixture, opened.href, exact);
     await waitForRecordHref(fixture, exact);
+    await waitForSavedFileTab(item.key);
     const read = await get('files.read', { key: item.key });
     assert.equal(read.key, item.key);
     assert.equal(read.text, content);
@@ -166,8 +179,8 @@ test('Folder paths, labels and placements follow the chosen file, including the 
     });
 
     const view = await invoke('files.view');
-    await invoke('files.view', { sort: 'modified', direction: 'desc' });
-    const expected = { ...view, sort: 'modified', direction: 'desc' };
+    await invoke('files.view', { layout: 'grid', sort: 'modified', direction: 'desc' });
+    const expected = { ...view, layout: 'grid', sort: 'modified', direction: 'desc' };
     assert.deepEqual(JSON.parse(sql('SELECT state FROM file_view_preferences WHERE id=1').state), expected);
     assert.deepEqual(await invoke('files.view'), expected);
     await invoke('files.view', view);
@@ -289,8 +302,8 @@ test('Library artifacts keep exact bytes, private search scope, tags and selecte
       assert.deepEqual((await links(file.id)).filter(({ kind }) => kind === 'task').map(({ targetId }) => targetId).sort(),
         [main.id, backup.id].sort());
       const unlink = { id: file.id, link: mainLink };
-      // No custom command preview: the generated card lists the exact input IDs.
-      await reviewed(invoke, { command: 'library.unlink', input: unlink, title: 'Library unlink?', target: main.id, decoy: decoy.id,
+      // The card names the file and keeps the linked item's exact ID.
+      await reviewed(invoke, { command: 'library.unlink', input: unlink, title: 'Remove this link?', target: main.id, decoy: decoy.id,
         beforeDecision: () => assert.equal(sql('SELECT count(*) n FROM library_links WHERE item_id=?', [file.id]).n, 3) });
       assert.deepEqual(await links(file.id), [...original, backupLink]);
       assert.deepEqual(await links(decoy.id), originalDecoy);
@@ -341,9 +354,8 @@ test('Files imports and organizes approved local data, changes sharing, and resp
       assert.equal(libraryRow(id).shared, 1);
       assert.equal((await get('library.get', { reference: 'LIB:' + id })).text, text);
 
-      // The browser host cannot perform the automatic desktop save, even after approval.
-      await assert.rejects(reviewed(invoke, { command: 'files.download', input: { key }, title: 'Download file?',
-        target: fileName, decoy: decoyName }), {
+      // The browser host cannot perform the automatic desktop save.
+      await assert.rejects(invoke('files.download', { key }), {
         message: JSON.stringify([{ type: 'text', text: '[DIFM_INPUT] Cannot run operation files.download. Open the desktop app to download this file directly from chat.' }]),
       });
       assert.deepEqual(libraryRow(id), { ...row, shared: 1 });
@@ -385,7 +397,8 @@ test('Trash preserves group-specific deletion audits, restores selected data and
       await invoke('trash.setRetention', { days: 7 });
       assert.equal(await get('trash.retention'), 7);
 
-      await invoke('document.delete', { id: doc });
+      await reviewed(invoke, { command: 'document.delete', input: { id: doc }, title: 'Move document to Trash?',
+        target: originalDoc.title, decoy: originalDecoy.title });
       const docTrash = await findTrash(doc);
       assert.equal(docTrash.title, originalDoc.title);
       assert.equal(docTrash.kind, 'Document');
@@ -452,7 +465,7 @@ test('Trash preserves group-specific deletion audits, restores selected data and
   });
 
 test('Media previews and applies image geometry and metadata, then undoes the exact revision',
-  ['media.read', 'media.crop', 'media.rotate', 'media.resize', 'media.convert', 'media.rename', 'media.tag', 'media.undo'],
+  ['media.read', 'media.crop', 'media.rotate', 'media.resize', 'media.convert', 'media.rename', 'media.tag', 'media.undo', 'library.mediaReview'],
   async () => {
     const png = await fixture.page.evaluate(() => {
       const canvas = document.createElement('canvas');
@@ -487,10 +500,18 @@ test('Media previews and applies image geometry and metadata, then undoes the ex
         for (const [key, value] of Object.entries(expected)) assert.deepEqual(preview[key], value);
         assert.deepEqual(libraryRow(id), before);
         assert.equal((await read()).pending, operation);
-        await fixture.page.evaluate(async (id) => {
-          const media = await window.difm.library.request({ type: 'mediaState', id });
-          return window.difm.library.request({ type: 'mediaReview', id, token: media.preview.token, accept: true });
-        }, id);
+        if (operation === 'rename') {
+          assert.equal((await read()).pendingPreviewId, preview.previewId);
+          await Promise.all([
+            invoke('library.mediaReview', { id, previewId: preview.previewId, accept: true }),
+            turn.approve(['Apply the image edit?', state.name]),
+          ]);
+        } else {
+          await fixture.page.evaluate(async (id) => {
+            const media = await window.difm.library.request({ type: 'mediaState', id });
+            return window.difm.library.request({ type: 'mediaReview', id, previewId: media.preview.previewId, accept: true });
+          }, id);
+        }
         const current = await read();
         assert.notEqual(current.revision, state.revision);
         assert.equal(current.pending, undefined);

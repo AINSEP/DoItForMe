@@ -1,3 +1,4 @@
+import { operationError } from '@difm/contracts';
 import type { PackageActions } from './ui-actions.ts';
 import type { ExtensionUi } from './ui.ts';
 import { PluginRuntimeUsage } from './action-modes/RuntimeControls.tsx';
@@ -5,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { InstalledPackage, PluginFamily } from '@difm/contracts';
 import { packageSetupText } from './package-setup.ts';
 import { PackageInspector } from './PackageInspector.tsx';
-import { packageError } from './PackageInstall.tsx';
+import { packageIcon } from './package-icon.ts';
 import { ComputerUseSettings } from './agent-plugins/ComputerUseSettings.tsx';
 import { PluginConnectCard } from './agent-plugins/PluginConnectCard.tsx';
 
@@ -14,6 +15,7 @@ export function useInstalledPackages({ bridge }: { bridge: PackageActions | unde
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!bridge) return;
     let current = true;
@@ -23,26 +25,27 @@ export function useInstalledPackages({ bridge }: { bridge: PackageActions | unde
       void bridge.list().then((rows) => {
         if (current && id === generation) setPackages(rows);
       }).catch((error: unknown) => {
-        if (current && id === generation) setError(packageError({ error }));
+        if (current && id === generation) setError(operationError({ error, fallback: 'The package operation could not finish.' }));
       });
     };
     read();
     window.addEventListener('focus', read);
     const unsubscribe = bridge.onChanged?.({ listener: read });
     return () => { current = false; unsubscribe?.(); window.removeEventListener('focus', read); };
-  }, [bridge]);
-  const run = (operation: () => Promise<void>) => {
+  }, [bridge, attempt]);
+  const retry = () => { setError(''); setAttempt((value) => value + 1); };
+  const run = (operation: () => Promise<void>, onError: (message: string) => void = setError) => {
     if (!bridge || pending.current) return;
     pending.current = true;
     setBusy(true);
     setError('');
     void operation().then(() => bridge.list()).then(setPackages)
-      .catch((error: unknown) => setError(packageError({ error }))).finally(() => {
+      .catch((error: unknown) => onError(operationError({ error, fallback: 'The package operation could not finish.' }))).finally(() => {
         pending.current = false;
         setBusy(false);
       });
   };
-  return { packages, error, busy, run };
+  return { packages, error, busy, run, retry };
 }
 
 type McpServer = InstalledPackage['mcpServers'][number];
@@ -58,11 +61,11 @@ function inlineServer(plugin: InstalledPackage): McpServer | undefined {
   return only && !rest.length && only.config && !only.connectCard ? only : undefined;
 }
 
-function connectServer({ bridge, plugin, name, run }: RowPorts & { name: string }) {
+function connectServer({ bridge, plugin, name, run, onError }: RowPorts & { name: string; onError?: (message: string) => void }) {
   run(async () => {
     await bridge.runConnect({ id: plugin.id, server: name });
-    location.hash = '/integrations';
-  });
+    location.hash = '/connectors?tab=external-mcp';
+  }, onError);
 }
 
 function PluginMcpServers({ ui, plugin, bridge, run, busy }: RowPorts & { ui: ExtensionUi }) {
@@ -73,7 +76,7 @@ function PluginMcpServers({ ui, plugin, bridge, run, busy }: RowPorts & { ui: Ex
   return <div className="difm-plugin-servers">
     <strong>{t('MCP servers')}</strong>
     {servers.map((server) => <PluginServer ui={ui} key={server.name} server={server} plugin={plugin} busy={busy} run={run} bridge={bridge} />)}
-    <small>{plugin.enabled ? t('Manage per-tool grants in Integrations after connecting.') : t('Enable this plugin to connect its servers.')}</small>
+    <small>{plugin.enabled ? t('Its tools are ready to use once connected.') : t('Enable this plugin to connect its servers.')}</small>
   </div>;
 }
 
@@ -82,9 +85,13 @@ function PluginServer({ ui, server, plugin, busy, run, bridge }: RowPorts & { se
   const t = useT();
   const pluginText = usePluginText(plugin.i18n);
   const { name, config, connectCard } = server;
-  const connect = () => connectServer({ plugin, bridge, busy, run, name });
+  const [error, setError] = useState('');
+  const connect = () => {
+    setError('');
+    connectServer({ plugin, bridge, busy, run, name, onError: connectCard ? setError : undefined });
+  };
   if (connectCard) return <PluginConnectCard ui={ui} title={pluginText(connectCard.title)} description={pluginText(connectCard.description)} id={`${plugin.id}-${name}-connect`} enabled={plugin.enabled}
-    busy={busy} connect={connect} />;
+    busy={busy} error={error} connect={connect} />;
   return <div className="difm-plugin-server">
     <span>{name}{config && <code>{config.transport === 'stdio' ? JSON.stringify([config.command, ...config.args]) : config.url}</code>}</span>
     {config ? <button type="button" className="difm-button" disabled={busy || !plugin.enabled} onClick={connect}>
@@ -116,7 +123,6 @@ function PackageActions({ ui, onInspect, ...ports }: RowPorts & { onInspect: () 
   const pluginText = usePluginText(plugin.i18n);
   const inline = inlineServer(plugin);
   return <div className="jini-plugin-row-actions">
-    <span className="difm-status-pill" data-on={plugin.enabled}>{plugin.enabled ? t('Enabled') : t('Disabled')}</span>
     {inline && <button type="button" className="difm-button" disabled={busy || !plugin.enabled}
       title={plugin.enabled ? undefined : t('Enable this plugin to connect its servers.')}
       onClick={() => connectServer({ ...ports, name: inline.name })}>
@@ -138,7 +144,7 @@ function PackageRow({ ui, onInspect, ...ports }: RowPorts & { onInspect: () => v
   return <li className="jini-plugin-row difm-installed-package" data-enabled={plugin.enabled}>
     <div className="jini-plugin-row-main">
       <div className="jini-plugin-row-summary">
-        <span className="jini-plugin-row-glyph"><ui.Glyph name="archive-line" /></span>
+        <span className="jini-plugin-row-glyph"><ui.Glyph name={packageIcon(plugin)} /></span>
         <div className="jini-plugin-row-text">
           <div className="jini-plugin-row-heading"><strong className="jini-plugin-row-name">{pluginText(plugin.name)}</strong>
             <span className="jini-plugin-row-version">{plugin.version}{plugin.bundled && t(' · Bundled')}</span></div>

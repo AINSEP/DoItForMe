@@ -118,6 +118,23 @@ async function secretCard(request, title, answer, inspect) {
   return pending;
 }
 
+test('An expired credential card returns an actionable HTTP conflict', [], async () => {
+  const id = randomUUID();
+  assert.deepEqual(await fixture.page.evaluate((id) => window.difm.secrets.cardStatus({ id }), id), { status: 'expired' });
+  const response = fixture.page.waitForResponse((response) => response.url().endsWith('/difm:secrets:answer'));
+  const failure = await fixture.page.evaluate(async (id) => {
+    try {
+      await window.difm.secrets.answer({ id, value: 'synthetic-value' });
+      return null;
+    } catch (error) {
+      return { code: error.code, message: error.message };
+    }
+  }, id);
+  assert.equal((await response).status(), 409);
+  assert.equal(failure?.code, 'DIFM_CREDENTIAL_CARD_CLOSED');
+  assert.match(failure?.message ?? '', /Credential card has closed/u);
+});
+
 test('Audio reports a changed playback preference without exposing credential references', ['audio.read'], async () => {
   const readUi = () => fixture.page.evaluate(() => window.difm.audio.read());
   const initial = await readUi();
@@ -162,6 +179,32 @@ test('Computer controls require a named native grant and audit each refusal with
       assert.equal((await get('computer.capabilities')).active, false);
       assert.deepEqual(await get('computer.audit'), rows);
     }));
+
+test('Computer control settings are readable and the app list is refused without a native host',
+  ['computer.state', 'computer.available_apps'], () => run(async ({ get }) => {
+    const state = await get('computer.state');
+    assert.equal(state.native, false);
+    assert.equal(state.active, false);
+    assert.deepEqual(state.grants, []);
+    assert(state.providers.some(({ id }) => id === state.provider), JSON.stringify(state));
+    assert.equal(Object.hasOwn(state, 'mcpConfig'), false);
+    await assert.rejects(get('computer.available_apps'), /DIFM_UNAVAILABLE/u);
+  }));
+
+test('A driver change needs no card and works only when computer use is enabled',
+  ['computer.set_provider'], () => run(async ({ get, invoke }) => {
+    const state = await get('computer.state');
+    const other = state.providers.find(({ id }) => id !== state.provider) ?? state.providers[0];
+    assert.ok(other);
+    const change = () => invoke('computer.set_provider', { provider: other.id });
+    if (state.enabled) {
+      assert.deepEqual(await change(), { provider: other.id });
+      assert.equal((await get('computer.state')).provider, other.id);
+    } else {
+      await assert.rejects(change(), /DIFM_UNAVAILABLE/u);
+      assert.equal((await get('computer.state')).provider, state.provider);
+    }
+  }));
 
 test('Browser reports installed bridge metadata and the companion refuses a live tab inventory',
   ['browser.ainsep_status', 'mcp__ainsep-browser__browser_list_tabs'], () => run(async ({ call, get }) => {
@@ -291,7 +334,8 @@ function seedChannel(id, account, binding, label) {
 }
 
 test('Messaging pairs privately, reads only that recipient’s receipt, refuses delivery and disconnects only the chosen channel',
-  ['messaging.connections', 'messaging.status', 'messaging.pair', 'messaging.receipt', 'messaging.send', 'messaging.unpair', 'messaging.disconnect'], async () => {
+  ['messaging.connections', 'messaging.status', 'messaging.pair', 'messaging.receipt', 'messaging.send', 'messaging.unpair', 'messaging.disconnect',
+  'messaging.draft.create', 'messaging.draft.edit', 'messaging.draft.get', 'messaging.draft.list', 'messaging.draft.send', 'messaging.draft.cancel'], async () => {
     const id = 'whatsapp', account = 'fixture-studio', label = 'Fixture studio number';
     const backup = 'fixture-backup';
     seedChannel(id, account, 'https://graph.facebook.com', label);
@@ -316,7 +360,8 @@ test('Messaging pairs privately, reads only that recipient’s receipt, refuses 
       const read = await get('messaging.status', status);
       assert.deepEqual(read, request);
       assert.ok(!JSON.stringify(read).includes(shown.challenge.code));
-      await invoke('messaging.unpair', { id, action: 'unpair' });
+      await approval(() => invoke('messaging.unpair', { id, action: 'unpair' }),
+        { title: 'Remove paired recipient?', detail: id });
       assert.equal((await get('messaging.status', status)).pairingCodeReady, false);
 
       // These two ledger rows model already received provider receipts, not an outbound send.
@@ -334,7 +379,17 @@ test('Messaging pairs privately, reads only that recipient’s receipt, refuses 
       assert.match(JSON.stringify(refused.content), /\[DIFM_INPUT\]/u);
       assert.equal(sql('app.db', 'SELECT count(*) AS n FROM messaging_send_receipts').n, 2);
 
-      const unpaired = await invoke('messaging.unpair', { id, action: 'unpair' });
+      const saved = await invoke('messaging.draft.create', { channel: id, text: 'Coverage draft; do not deliver.' });
+      assert.equal(saved.state, 'draft');
+      const edited = await invoke('messaging.draft.edit', { id: saved.id, revision: saved.revision, text: 'Edited coverage draft.' });
+      assert.deepEqual(await get('messaging.draft.get', { id: saved.id }), edited);
+      assert.deepEqual((await get('messaging.draft.list')).drafts, [edited]);
+      const stale = await callRaw('execute_delegated_tool', { toolId: 'messaging.draft.send', input: { id: saved.id, revision: saved.revision } });
+      assert.equal(stale.isError, true);
+      assert.equal((await invoke('messaging.draft.cancel', { id: saved.id, revision: edited.revision })).state, 'cancelled');
+
+      const unpaired = await approval(() => invoke('messaging.unpair', { id, action: 'unpair' }),
+        { title: 'Remove paired recipient?', detail: id });
       assert.equal(unpaired.paired, false);
       assert.deepEqual(unpaired.account, { label });
       assert.deepEqual(await get('messaging.receipt', { channel: id, messageId }), { state: 'unavailable' });

@@ -1,13 +1,14 @@
 import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import type { SkillCapability } from '@difm/contracts';
+import type { SkillCapability, SkillFinding } from '@difm/contracts';
 import type { SourceSkill } from './frontmatter.ts';
 import { formatSkill } from './frontmatter.ts';
 import type { ImportedSourceSkill } from './source.ts';
 
 export type ImportedSkill = {
   source: string; name: string; capabilities: SkillCapability[]; grants: SkillCapability[];
+  findings?: SkillFinding[];
   prerequisites: SourceSkill['prerequisites']; platforms: string[];
 };
 

@@ -20,6 +20,8 @@ const projections = {
   folders: `SELECT f.*, (SELECT json_group_array(label) FROM
     (SELECT label FROM file_folder_labels WHERE folder_id=f.id ORDER BY label)) AS labels FROM file_folders f`,
   preferences: "SELECT 1 id, value FROM notifications_preferences",
+  // Saved choices only: the engine list and engine picks change on their own during a run.
+  settings: "SELECT key AS id, value FROM app_settings WHERE key NOT IN ('agent-inventory','agent-selection','last-cli-selection')",
 };
 
 function getProjection(dataDir, kind) {

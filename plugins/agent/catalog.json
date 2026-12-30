@@ -34,8 +34,7 @@
     "enabledByDefault": true
   },
   "jev": {
-    "name": "Jev",
-    "enabledByDefault": false
+    "name": "Jev"
   },
   "kuinetic": {
     "name": "kUInetic",

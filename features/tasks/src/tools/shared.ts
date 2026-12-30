@@ -1,15 +1,15 @@
-import { defineCommand, jsonOutput, type Command, type CommandRegistry } from '@difm/commands';
-import { chatRun, type ChatRunCaller, type WorkspaceContext } from '@difm/contracts';
+import { CommandPreflightRefusal, defineCommand, jsonOutput, type Command, type CommandRegistry } from '@difm/commands';
+import { chatRun, type InteractiveApprovalCaller, type WorkspaceContext } from '@difm/contracts';
 import { z } from 'zod';
 
-export type TaskCommandCaller = ChatRunCaller & { timeZone?: string; chatScope?: { workspace?: WorkspaceContext; openPage?: (page: string) => void } };
+export type TaskCommandCaller = InteractiveApprovalCaller & { timeZone?: string; chatScope?: { workspace?: WorkspaceContext; openPage?: (page: string) => void } };
 export type TaskCommandSink<C extends TaskCommandCaller = TaskCommandCaller> = Pick<CommandRegistry<C>, 'register'>;
 export type TaskCommand<C extends TaskCommandCaller = TaskCommandCaller> = Command<C>;
 export const command = defineCommand<TaskCommandCaller>();
 export const emptyInput = z.strictObject({});
 export { chatRun, jsonOutput };
 
-export class TaskCommandRefusal extends Error {
+export class TaskCommandRefusal extends CommandPreflightRefusal {
   readonly code: 'SOURCE_REQUIRED' | 'DESKTOP_REQUIRED' | 'LOGIN_UNAVAILABLE';
   constructor(code: TaskCommandRefusal['code']) {
     super(code);

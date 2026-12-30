@@ -20,7 +20,10 @@ export type MemoryEntry = MemoryDraft & {
 export type MemoryPageInput = { state: MemoryState; query: string; offset: number };
 export type MemoryPage = { entries: MemoryEntry[]; nextOffset: number | null };
 
+export type MemorySummary = { saved: number; pending: number; previews: string[] };
+
 export interface MemoryStorage {
+  count(state: MemoryState): number;
   insert(input: MemoryEntry): 'saved' | 'duplicate' | 'full';
   getCandidate(input: { id: string }): MemoryEntry | undefined;
   edit(input: MemoryDraft & { id: string }): 'saved' | 'missing' | 'duplicate';

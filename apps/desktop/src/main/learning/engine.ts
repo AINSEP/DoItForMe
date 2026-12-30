@@ -15,7 +15,7 @@ async function reviewTurn({ host, agentId, model, reasoning, prompt }: { host: D
     await streamChatRun({ lifecycle: host.lifecycle, runId, agentId, finish });
     await host.lifecycle.waitForTerminal({ runId }, { signal });
     const result = await reply;
-    if (result.status !== 'succeeded') throw new Error('The learning review turn failed.');
+    if (result.status !== 'succeeded' || result.cutOff) throw new Error('The learning review turn failed.');
     return result.content;
   } catch (error) {
     await stopReview(host, runId, error);
@@ -29,15 +29,20 @@ function stopReview(host: DesktopChat['host'], runId: string, cause: unknown) {
 }
 
 /** Attaches the review engine once chat is ready, and returns one drain for shutdown. */
-export function startSelfLearning({ chat, available, selection, learning, skills }: Ports & { learning: DesktopLearning; skills: { drain: () => Promise<unknown> } }) {
+export function startSelfLearning({ chat, available, selection, learning, skills }: Ports & { learning: DesktopLearning; skills: {
+  correct: (reference: { runId: string; conversationId: string }) => Promise<unknown>;
+  drain: () => Promise<unknown>;
+} }) {
   let host: DesktopChat['host'] | undefined;
   void chat().then((ready) => { host = ready.host; }, () => undefined);
   learning.attachEngine({
     agents: available, selection,
+    proposeSkill: ({ runId, conversationId }) => skills.correct({ runId, conversationId }),
     run: async (input) => {
       if (!host) throw new Error('The chat engine is not ready.');
       return reviewTurn({ ...input, host });
     },
   });
-  return { drain: async () => { await Promise.all([skills.drain(), learning.drain()]); } };
+  // In order: a last review can still start a skill draft, which skills.drain must then wait for.
+  return { drain: async () => { await learning.drain(); await skills.drain(); } };
 }

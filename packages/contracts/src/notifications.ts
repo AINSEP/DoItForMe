@@ -1,8 +1,10 @@
-import { notificationSeverity, type NotificationTarget } from './notification-route.ts';
-export { notificationChannel, notificationHash, notificationSeverity, notificationsChangedChannel, type NotificationTarget } from './notification-route.ts';
-import type { NotificationEntry, NotificationEvent } from '@difm/notifications';
+import { notificationSeverity, type NotificationEntry, type NotificationEvent, type NotificationTarget } from './notification-route.ts';
+export { notificationChannel, notificationHash, notificationSeverity, notificationsChangedChannel, type DeliveryStatus, type NotificationEntry, type NotificationTarget } from './notification-route.ts';
 import { z } from 'zod';
 type WatchPost = { title: string; url?: string };
+
+// A scheduled run's notification event id is this prefix plus the run id; restart recovery matches on it.
+export const scheduleDeliveryPrefix = 'schedule-delivery:';
 
 export const triggerLabels = {
   'task-waiting': 'Task waiting on you',

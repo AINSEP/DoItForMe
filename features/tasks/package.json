@@ -43,17 +43,21 @@
     "@difm/contracts": "workspace:*",
     "zod": "4.6.7",
     "@difm/scheduler": "workspace:*",
-    "@jini-ai/ui": "0.7.12",
+    "@jini-ai/ui": "0.7.63",
     "react": "19.3.1",
-    "@jini-ai/core": "0.7.17",
-    "@jini-ai/db": "0.7.12",
+    "@jini-ai/core": "0.7.63",
+    "@jini-ai/daemon": "0.7.63",
+    "@jini-ai/db": "0.7.63",
     "csv-parse": "7.0.3",
-    "@jini-ai/platform": "0.7.12",
+    "@jini-ai/platform": "0.7.63",
     "parse5": "8.0.1",
     "saxes": "6.0.0"
   },
   "devDependencies": {
     "@types/node": "^24.13.3",
-    "@types/react": "^19.2.18"
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.4",
+    "jsdom": "29.1.1",
+    "react-dom": "19.3.1"
   }
 }

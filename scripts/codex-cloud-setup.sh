@@ -9,7 +9,7 @@ fi
 
 node -e 'if (Number(process.versions.node.split(".")[0]) < 24) { console.error("Need Node >=24, have "+process.versions.node); process.exit(1) }'
 
-bash "$(dirname "${BASH_SOURCE[0]}")/install-headless-deps.sh"
+bash "$(dirname "${BASH_SOURCE[0]}")/install-headless-deps.sh" --required
 
 # Managed Node installations can be read-only. Put the pinned pnpm shim on this script's PATH.
 shim_dir=$(mktemp -d)
@@ -20,5 +20,6 @@ export PATH="$shim_dir:$PATH"
 export NODE_USE_ENV_PROXY="${NODE_USE_ENV_PROXY:-1}"
 pnpm --version
 pnpm install --frozen-lockfile
-pnpm run build
+pnpm exec playwright-core install chromium
+pnpm --filter difm-desktop run build:web
 echo "DIFM Codex Cloud setup complete."

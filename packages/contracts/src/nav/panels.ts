@@ -102,10 +102,16 @@ export const DIFM_PANELS: readonly DifmPanel[] = [
     nav: { label: 'Skills', group: GROUP_ADDONS, order: 30, icon: '<path d="M9 2.5l1.9 3.9 4.1.6-3 2.9.7 4.1L9 12.1 5.3 14l.7-4.1-3-2.9 4.1-.6z"/>' },
   },
   {
+    id: 'connectors',
+    description: 'Add outside services and manage external MCP connections.',
+    render: { title: 'Connectors', summary: 'Add outside services and choose what the assistant may use.' },
+    nav: { label: 'Connectors', group: GROUP_ADDONS, order: 40, icon: '<path d="M7 2v3M11 2v3M5 5h8v3a4 4 0 0 1-8 0zM9 12v4"/>' },
+  },
+  {
     id: 'integrations',
-    description: 'External MCP connections and their readiness.',
-    render: { title: 'Integrations', summary: 'Preview configuration for MCP servers and other integrations.' },
-    nav: { label: 'Integrations', group: GROUP_ADDONS, order: 40, icon: '<rect x="2.5" y="4" width="13" height="10" rx="2"/><circle cx="6.5" cy="9" r="1.25"/><circle cx="11.5" cy="9" r="1.25"/>' },
+    description: 'Ways for other apps to reach this workspace.',
+    render: { title: 'Integrations', summary: 'Preview the workspace MCP server and webhooks.' },
+    nav: { label: 'Integrations', group: GROUP_ADDONS, order: 50, icon: '<rect x="2.5" y="4" width="13" height="10" rx="2"/><circle cx="6.5" cy="9" r="1.25"/><circle cx="11.5" cy="9" r="1.25"/>' },
   },
   {
     id: 'settings',
@@ -118,6 +124,12 @@ export const DIFM_PANELS: readonly DifmPanel[] = [
     description: 'Review assistant tool attempts and tool gaps.',
     render: { title: 'Activity', summary: 'Assistant tool attempts and tool gaps.' },
     nav: { label: 'Activity', group: GROUP_SYSTEM, order: 30, icon: '<path d="M2 9h3l2-5 3 10 2-5h4"/>' },
+  },
+  {
+    id: 'observability',
+    description: 'Inspect local errors, traces, and resource use.',
+    render: { title: 'Observability', toolbarIcon: 'pulse-line', summary: 'Local errors, traces, and resource use.' },
+    nav: { label: 'Observability', group: GROUP_SYSTEM, order: 35, icon: '<path d="M2 13h14M4 11V8m3 3V5m3 6V7m3 4V3"/>' },
   },
   {
     id: 'trash',

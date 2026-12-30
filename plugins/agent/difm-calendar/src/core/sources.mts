@@ -11,9 +11,9 @@ export function dayBounds(range: Bounds) {
   return [clock.format(new Date(range.start)), clock.format(new Date(range.end))] as const;
 }
 
-export function overlaps(event: { start: string; end?: string; allDay: boolean }, range: Bounds) {
+export function overlaps(event: { start: string; end?: string; allDay: boolean }, range: Bounds, dates?: ReturnType<typeof dayBounds>) {
   if (event.allDay) {
-    const [start, end] = dayBounds(range);
+    const [start, end] = dates ?? dayBounds(range);
     return event.start < end && (event.end ? event.end > start : event.start >= start);
   }
   return Date.parse(event.start) < Date.parse(range.end)
@@ -21,11 +21,13 @@ export function overlaps(event: { start: string; end?: string; allDay: boolean }
 }
 
 function taskEntries(tasks: readonly Task[], range: Bounds): CalendarEntry[] {
+  let dates: ReturnType<typeof dayBounds> | undefined;
   return tasks.flatMap(({ id, title, fields }) => {
     const due = eventTime.safeParse(fields['due-date']);
     if (!due.success) return [];
     const event = { id: 'task:' + id, source: 'task' as const, title, start: due.data, allDay: due.data.length === 10, taskId: id };
-    return overlaps(event, range) ? [event] : [];
+    if (event.allDay) dates ??= dayBounds(range);
+    return overlaps(event, range, dates) ? [event] : [];
   });
 }
 

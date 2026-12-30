@@ -1,16 +1,18 @@
+import { operationError } from '@difm/contracts';
 import type { TaskUi } from '../ui.ts';
 import { useEffect, useState } from 'react';
 import type { FeedWatchSchedule, SchedulesBridge, WatchList } from '@difm/contracts';
 import { createWatch, watchIntervals, type NewWatch } from '@difm/contracts';
 import { useScheduleHistory } from './history.ts';
-import { RunStatus, when } from './panels.tsx';
+import { RunStatus } from './panels.tsx';
+import { when } from './timing-text.ts';
 
 const pageSize = 20;
 
 export function ScheduleViewTabs({ ui, watches }: { watches: boolean } & { ui: TaskUi }) {
   const { useT } = ui;
   const t = useT();
-  return <nav className="difm-schedule-tabs" aria-label={t('Schedule views')}>
+  return <nav className="difm-tab-bar" aria-label={t('Schedule views')}>
     <a href="#/schedules" aria-current={!watches ? 'page' : undefined}>{t('Schedules')}</a>
     <a href="#/schedules?tab=watches" aria-current={watches ? 'page' : undefined}>{t('Watches')}</a>
   </nav>;
@@ -73,7 +75,7 @@ function WatchFields({ ui, initial }: { initial?: FeedWatchSchedule } & { ui: Ta
 }
 
 function WatchDialog({ ui, initial, onClose }: { initial?: FeedWatchSchedule; onClose: (runError?: string) => void } & { ui: TaskUi }) {
-  const { DialogForm, WorkspaceDialog, invoke, taskError, useT } = ui;
+  const { DialogForm, WorkspaceDialog, invoke, useT } = ui;
   const t = useT();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -88,7 +90,7 @@ function WatchDialog({ ui, initial, onClose }: { initial?: FeedWatchSchedule; on
         const result = await invoke('watch.create', { ...input, runNow });
         onClose(result?.runError);
       }
-    } catch (error) { setError(taskError({ error })); }
+    } catch (error) { setError(operationError({ error, fallback: 'The task operation could not finish.' })); }
     finally { setBusy(false); }
   };
 
@@ -153,7 +155,7 @@ function WatchRow({ ui, watch, selected, busy, edit, history, act }: {
 function WatchHistory({ ui, useScheduleHistoryHook = useScheduleHistory, watch, bridge, revision, close }: { watch: FeedWatchSchedule; bridge: SchedulesBridge; revision: number; close: () => void } & { ui: TaskUi; useScheduleHistoryHook?: typeof useScheduleHistory }) {
   const { IconButton, useT } = ui;
   const t = useT();
-  const { page, error, next } = useScheduleHistoryHook({ ui, bridge, id: watch.id, revision, before: undefined });
+  const { page, error, next } = useScheduleHistoryHook({ bridge, id: watch.id, revision, before: undefined });
   return <aside className="difm-schedule-sidebar" aria-label={t('Watch history')}>
     <div className="difm-schedule-filter-heading"><h2>{t('Watch history')}</h2><IconButton label={t('Close')} icon="close-line" onClick={close} /></div>
     <strong>{watch.name}</strong>
@@ -169,7 +171,7 @@ function WatchHistory({ ui, useScheduleHistoryHook = useScheduleHistory, watch, 
 }
 
 function useWatchWorkspace({ ui, bridge }: { bridge: SchedulesBridge } & { ui: TaskUi }) {
-  const { invoke, taskError } = ui;
+  const { invoke } = ui;
   const [editor, setEditor] = useState<FeedWatchSchedule | 'new'>();
   const [selection, select] = useState<string>();
   const [snapshot, setSnapshot] = useState<WatchList>();
@@ -184,7 +186,7 @@ function useWatchWorkspace({ ui, bridge }: { bridge: SchedulesBridge } & { ui: T
       if (!current) return;
       if (offset && result.total <= offset) setOffset(Math.max(0, offset - pageSize));
       else setSnapshot(result);
-    }).catch((error: unknown) => { if (current) setError(taskError({ error })); });
+    }).catch((error: unknown) => { if (current) setError(operationError({ error, fallback: 'The task operation could not finish.' })); });
     return () => { current = false; };
   }, [revision, offset]);
   const act = async (watch: FeedWatchSchedule, request: 'run' | 'toggle' | 'delete') => {
@@ -195,7 +197,7 @@ function useWatchWorkspace({ ui, bridge }: { bridge: SchedulesBridge } & { ui: T
       if (request === 'run') await invoke('watch.run_now', { id });
       else if (request === 'toggle') await invoke('watch.pause', { id, paused: watch.enabled });
       else await invoke('watch.delete', { id });
-    } catch (error) { setError(taskError({ error })); }
+    } catch (error) { setError(operationError({ error, fallback: 'The task operation could not finish.' })); }
     finally { setBusy(undefined); }
   };
   return { editor, setEditor, selection, select, snapshot, revision, offset, setOffset, error, setError, busy, act };
@@ -219,7 +221,7 @@ function WatchListView({ ui, bridge, workspace }: { bridge: SchedulesBridge; wor
   const t = useT();
   const { snapshot, error, selection, select, revision, editor, busy, act, setEditor, offset, setOffset } = workspace;
   if (!snapshot) return error ? null : <p role="status">{t('Loading watches…')}</p>;
-  if (!snapshot.total) return <EmptyState title={t('No watches yet.')} />;
+  if (!snapshot.total) return <EmptyState title={t('No watches yet.')} hint={t('Choose New watch to follow a feed or page.')} />;
   const selected = snapshot.watches.find(({ id }) => id === selection);
   const active = editor && editor !== 'new' ? editor.id : selection;
   return <div className={selected ? 'difm-schedules-layout' : undefined}>

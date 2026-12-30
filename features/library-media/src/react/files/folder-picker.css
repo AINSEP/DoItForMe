@@ -14,14 +14,14 @@
 .difm-folder-picker-list {
   margin: 0; padding: var(--space-1);
   list-style: none; max-height: 14rem; overflow: auto; background: var(--surface);
-  border: 1px solid var(--border-strong); border-radius: var(--r-sm); box-shadow: 0 8px 24px color-mix(in srgb, var(--fg) 14%, transparent);
+  border: var(--border-width) solid var(--border-strong); border-radius: var(--r-sm); box-shadow: var(--shadow-lg);
 }
 .difm-folder-picker-list[hidden] { display: none; }
 .difm-folder-picker-list li {
   display: flex; align-items: center; gap: var(--space-2); min-height: 32px; padding: 0 var(--space-2);
   border-radius: var(--r-sm); color: var(--fg); cursor: pointer; font-size: var(--text-sm);
 }
-.difm-folder-picker-list li[aria-selected='true'] { background: var(--hover-bg); }
+.difm-folder-picker-list li[aria-selected='true'] { background: var(--selected-bg); }
 .difm-folder-picker-list li[data-kind='create'] { color: var(--accent-text); font-weight: var(--weight-medium); border-block-start: 1px solid var(--border); border-radius: 0; }
 .difm-folder-picker-list li small { margin-inline-start: auto; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 55%; }
 .difm-folder-picker-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

@@ -3,7 +3,8 @@ import { a1Range, editorAddress, sheetName } from './editor-address.ts';
 
 export const assistantCorner = z.enum(['top-left', 'top-right', 'bottom-left', 'bottom-right']);
 export const assistantAction = z.discriminatedUnion('type', [
-  z.strictObject({ type: z.enum(['open', 'close', 'toggle']) }),
+  // byAgent: the assistant asked, not the person, so this close must not stop the answer it is part of.
+  z.strictObject({ type: z.enum(['open', 'close', 'toggle']), byAgent: z.boolean().optional() }),
   z.strictObject({ type: z.literal('move'), corner: assistantCorner }),
 ]);
 export type AssistantAction = z.infer<typeof assistantAction>;

@@ -1,8 +1,8 @@
 import { notificationHash, redactSecrets, type ChatFailureReporter, type DashboardItem } from '@difm/contracts';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import { createNotifications, type NotificationChannel } from '@difm/notifications';
-import { createSqliteNotificationStore } from '@difm/notifications/sqlite';
+import { withSyncSqliteTransaction } from '@jini-ai/db/kernel/sqlite';
+import { createDesktopNotifications as createNotificationService, createSqliteNotificationStore, type NotificationChannel } from '@jini-ai/infra/notifications';
 import { createNodeOutboxScheduler, type FencedOutboxPort } from '@jini-ai/infra/events/outbox';
 import { createSystemClock } from '@jini-ai/platform/system';
 import { z } from 'zod';
@@ -25,13 +25,14 @@ function localMinute({ at }: { at: number }) {
   return local.getHours() * 60 + local.getMinutes();
 }
 
-type Service = ReturnType<typeof createNotifications<DesktopNotification>>;
+type Service = ReturnType<typeof createNotificationService<DesktopNotification>>;
 type Sources = ReturnType<typeof bindNotificationSources>;
 
 function bindNotificationPump({ service, sources, now, changed, extra, report }: {
   service: Service; sources: Sources; now: () => number; changed: () => void; extra: readonly SupplementalNotificationChannel[]; report?: ChatFailureReporter;
 }) {
   let closed = false;
+  let paused = false;
   let pending: Promise<void> | undefined;
   const enqueue = routeNotification({ enqueue: service.enqueue, primary: channel, extra });
   const collect = () => {
@@ -42,7 +43,7 @@ function bindNotificationPump({ service, sources, now, changed, extra, report }:
   };
   const drain = () => closed ? 0 : drainNotificationChannels({ drain: service.drain, primary: channel, extra, report });
   const wake = () => {
-    if (closed || pending) return;
+    if (closed || paused || pending) return;
     pending = Promise.resolve().then(collect).then(drain).then((changedCount) => {
       if (changedCount) changed();
     }).catch((error: unknown) => { report?.({ operation: 'notification.process', error }); }).finally(() => { pending = undefined; });
@@ -52,6 +53,8 @@ function bindNotificationPump({ service, sources, now, changed, extra, report }:
   wake();
   return {
     wake,
+    pause: async () => { paused = true; await pending; },
+    resume: () => { paused = false; wake(); },
     isClosed: () => closed,
     close: () => { closed = true; clearInterval(timer); return pending ?? Promise.resolve(); },
   };
@@ -126,9 +129,9 @@ type DesktopPorts = {
 
 function bindDashboard(service: Service) {
   const safe = (input: string, max: number) => redactSecrets({ input }).slice(0, max);
-  return (limit: number) => {
+  return (limit: number, view: (event: DesktopNotification) => DesktopNotification = (event) => event) => {
     const { critical, high, events } = service.urgent({ channel, limit });
-    const items = events.map(({ id, title, body, at, severity, target }): DashboardItem => ({
+    const items = events.map(view).map(({ id, title, body, at, severity, target }): DashboardItem => ({
       id, title: safe(title, 240), detail: safe(body, 400), at, severity, kind: 'notification',
       href: target.kind === 'inbox' ? '#/dashboard?notification=' + encodeURIComponent(id) : notificationHash({ target }),
     }));
@@ -178,13 +181,14 @@ function bindTest({ service, now, changed, wake }: { service: Service; now: () =
 export function createDesktopNotifications({ db, changed, focus, extra = [], sink, transaction, report, outbox }: DesktopPorts) {
   migrateDesktopNotificationSources({ db });
   const sources = bindNotificationSources({ db, transaction });
-  const store = createSqliteNotificationStore<DesktopNotification>({ db, outbox, newId: () => randomUUID().replaceAll('-', '') });
+  const store = createSqliteNotificationStore<DesktopNotification>({ db, outbox, createId: () => randomUUID().replaceAll('-', ''),
+    transaction: withSyncSqliteTransaction });
   const clock = createSystemClock();
   const open = (input: { deliveryId: string }) => navigation.open(input);
   const adapter = sink.bind({ open });
   const channels = bindChannels({ db, adapter, extra, report });
   const supplemental = new Map(extra.map((adapter) => [adapter.id, adapter]));
-  const service = createNotifications<DesktopNotification>({
+  const service = createNotificationService<DesktopNotification>({
     store, defaults, channels, localMinute, explicit: (event) => Boolean(event.scheduleDelivery) || event.target.kind === 'inbox',
     eligible: (input) => sources.eligible(input) && (supplemental.get(input.channel)?.eligible(input) ?? true),
     clock, scheduler: createNodeOutboxScheduler({}), random: Math.random,

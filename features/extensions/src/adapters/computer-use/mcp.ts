@@ -3,7 +3,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { z } from 'zod';
-import { computerMcpTools, isComputerTool, type ComputerTool } from '../../core/computer-use/tools.ts';
+import { computerMcpTools, isComputerTool, type ComputerTool } from './tools.ts';
 
 const requestSchema = z.strictObject({ tool: z.string().max(64), arguments: z.unknown() });
 
@@ -24,12 +24,14 @@ function reply(response: ServerResponse, status: number, value: unknown) {
   response.end(JSON.stringify(value));
 }
 
+export const computerMcpPrefix = 'computer-mcp-';
+
 export async function openComputerMcp({ userData, script, run }: {
   userData: string; script: string; run: (name: ComputerTool, input: unknown, signal: AbortSignal) => Promise<unknown>;
 }) {
   const token = randomBytes(32).toString('hex');
   const expected = Buffer.from('Bearer ' + token);
-  const directory = await mkdtemp(path.join(userData, 'computer-mcp-'));
+  const directory = await mkdtemp(path.join(userData, computerMcpPrefix));
   const connection = path.join(directory, 'connection.json');
   const server = createServer({ requestTimeout: 16_000, headersTimeout: 5000 }, (request, response) => {
     if (request.headers.origin || !request.headers.authorization) return reply(response, 404, {});

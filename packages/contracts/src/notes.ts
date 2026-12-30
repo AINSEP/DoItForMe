@@ -3,11 +3,12 @@ import { z } from 'zod';
 export const noteId = z.uuid();
 export const noteLink = z.strictObject({ kind: z.enum(['note', 'task', 'pdf', 'document']), id: noteId });
 export const noteBody = z.string().max(120_000);
+export const noteLinkLimit = 40;
 export const noteDraft = z.strictObject({
   title: z.string().trim().min(1).max(160),
   body: noteBody,
   tags: z.array(z.string().trim().min(1).max(48)).max(30),
-  links: z.array(noteLink).max(40),
+  links: z.array(noteLink).max(noteLinkLimit),
 });
 export const noteQuery = z.strictObject({ query: z.string().trim().max(240) });
 export const noteUpdate = noteDraft.extend({ id: noteId, revision: z.number().int().positive() });

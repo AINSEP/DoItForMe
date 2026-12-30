@@ -1,7 +1,7 @@
+import { operationError } from '@difm/contracts';
 import type { Translate } from '../types.ts';
 import { useState } from 'react';
 import type { PersistedView, TemplateUpgrade as Upgrade, ViewTarget } from '@difm/contracts';
-import { describeError } from '../../core/errors.ts';
 
 export function TemplateUpgrade({ t, upgrade, view, onUpdate }: { t: Translate;
   upgrade: (input: ViewTarget & { apply: boolean; keepEdits: boolean; digest?: string }) => Promise<Upgrade>; view: PersistedView; onUpdate: (view: PersistedView) => void;
@@ -16,14 +16,15 @@ export function TemplateUpgrade({ t, upgrade, view, onUpdate }: { t: Translate;
       const result = await upgrade({ id: view.id, revision: view.revision, apply, keepEdits, digest: apply ? version?.digest : undefined });
       setPreview(result.applied ? undefined : result);
       if (result.applied) onUpdate(result.applied);
-    } catch (problem) { report(describeError(problem, 'Could not check for a template update.')); }
+    } catch (problem) { report(operationError({ error: problem, fallback: 'Could not check for a template update.' })); }
     finally { setBusy(false); }
   };
+  if (!view.template) return null;
   return <details>
-    <summary>{t('Template ·')} {view.template?.version}</summary>
+    <summary>{t('Template ·')} {view.template.version}</summary>
     <button type="button" className="difm-button" disabled={busy} onClick={() => void run(false)}>{t('Check for template update')}</button>
     {error && <p role="alert">{error}</p>}
-    {version && view.template && <UpgradePreview t={t} preview={version} template={view.template} busy={busy}
+    {version && <UpgradePreview t={t} preview={version} template={view.template} busy={busy}
       apply={(keepEdits) => void run(true, keepEdits)} dismiss={() => setPreview(undefined)} />}
   </details>;
 }

@@ -1,7 +1,8 @@
+import { operationError } from '@difm/contracts';
 import { useId, useRef, useState } from 'react';
 import { marked } from 'marked';
-import type { DeliveryStatus, NotificationEntry } from '@difm/notifications';
-import type { DesktopNotification, NotificationInbox } from '@difm/contracts';
+import { useDismissOnOutsideOrEscape } from '@jini-ai/ui/browser';
+import type { DeliveryStatus, DesktopNotification, NotificationEntry, NotificationInbox } from '@difm/contracts';
 import { externalLink } from '@difm/contracts';
 import type { BellUi, BellAction, NotificationReads } from '../ports.ts';
 import { notificationHash } from '@difm/contracts';
@@ -15,14 +16,15 @@ const deliveryLabels: Record<DeliveryStatus, string> = {
   denied: 'Desktop delivery skipped',
   failed: 'Desktop delivery failed',
   uncertain: 'Desktop delivery unknown',
+  cancelled: 'Desktop delivery cancelled',
 };
 
-function NotificationBody({ ui, body }: { ui: BellUi; body: string }) {
+function NotificationBody({ ui, body, follow }: { ui: BellUi; body: string; follow?: () => void }) {
   const t = ui.useT();
   return <p className="difm-notification-body">{marked.Lexer.lexInline(body).map((token, index) => {
     const url = token.type === 'link' && externalLink(token.href);
     if (!url) return token.raw;
-    return <a key={index} className="difm-inline-link" href={url.href} target="_blank" rel="noopener noreferrer" title={url.href}
+    return <a key={index} className="difm-inline-link" href={url.href} target="_blank" rel="noopener noreferrer" title={url.href} onClick={follow}
       aria-label={t('Open link at {host}', { host: url.hostname })}>
       {ui.shortUrl(url.href)}
     </a>;
@@ -31,7 +33,7 @@ function NotificationBody({ ui, body }: { ui: BellUi; body: string }) {
 
 function InboxBody({ ui, event, markRead }: { ui: BellUi; event: DesktopNotification; markRead: () => void }) {
   const t = ui.useT();
-  if (!event.watchPosts?.length) return <NotificationBody ui={ui} body={t(event.body)} />;
+  if (!event.watchPosts?.length) return <NotificationBody ui={ui} body={t(event.body)} follow={markRead} />;
   return <ul className="difm-notification-posts">
     {event.watchPosts.map(({ title, url }, index) => {
       const link = url && externalLink(url);
@@ -81,7 +83,7 @@ function InboxPanel({ ui, id, snapshot, error, act, dismiss }: {
   id: string; snapshot: NotificationInbox | undefined; error: string; act: (request: BellAction) => void; dismiss: () => void;
 }) {
   const t = ui.useT();
-  return <section className="difm-notification-inbox" id={id} aria-label={t('Notification inbox')}>
+  return <section className="difm-notification-inbox" role="dialog" id={id} aria-label={t('Notification inbox')}>
     <header><h2>{t('Recent notifications')}</h2><div className="difm-notification-header-actions">
       {Boolean(snapshot?.unread) && <button type="button" className="difm-button"
         onClick={() => act({ action: 'read' })}>{t('Mark all read')}</button>}
@@ -94,11 +96,14 @@ function InboxPanel({ ui, id, snapshot, error, act, dismiss }: {
   </section>;
 }
 
-export function NotificationBell({ ui, reads }: { ui: BellUi; reads: NotificationReads }) {
+export function NotificationBell({ ui, reads, useDismissHook = useDismissOnOutsideOrEscape }: {
+  ui: BellUi; reads: NotificationReads; useDismissHook?: typeof useDismissOnOutsideOrEscape;
+}) {
   const { locale, t } = ui.useI18n();
   const [open, setOpen] = useState(false);
   const { snapshot, error, report } = ui.useNotificationInbox({ reads, setOpen, actions: ui });
   const trigger = useRef<HTMLButtonElement>(null);
+  const root = useRef<HTMLDivElement>(null);
   const panelId = useId();
   const unread = snapshot?.unread ?? 0;
   const number = new Intl.NumberFormat(locale);
@@ -106,14 +111,21 @@ export function NotificationBell({ ui, reads }: { ui: BellUi; reads: Notificatio
     ? 'Notifications, {count} unread notification'
     : 'Notifications, {count} unread notifications', { count: number.format(unread) }) : t('Notifications');
   const act = (request: BellAction) => {
-    void ui.act(request).catch((error: unknown) => report(ui.errorText(error)));
+    void ui.act(request).catch((error: unknown) => report(operationError({ error, fallback: 'The task operation could not finish.' })));
   };
   const changeOpen = (next: boolean) => {
     setOpen(next);
-    void ui.setOpen(next).catch((error: unknown) => report(ui.errorText(error)));
+    void ui.setOpen(next).catch((error: unknown) => report(operationError({ error, fallback: 'The task operation could not finish.' })));
   };
-  const dismiss = () => { changeOpen(false); trigger.current?.focus(); };
-  return <div className="difm-notification-bell" onBlur={(event) => {
+  const dismiss = () => {
+    changeOpen(false);
+    trigger.current?.focus();
+    // A press on plain page content moves focus to the body after this runs; bring it back to the bell.
+    setTimeout(() => { if (document.activeElement === document.body) trigger.current?.focus(); });
+  };
+  // Focus can leave the bell while the inbox is open, so also listen outside it.
+  useDismissHook({ onDismiss: dismiss }, { enabled: open, containerRef: root });
+  return <div className="difm-notification-bell" ref={root} onBlur={(event) => {
     if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
   }} onKeyDown={(event) => { if (event.key === 'Escape' && open) { event.stopPropagation(); dismiss(); } }}>
     <ui.IconButton ref={trigger} label={label} icon="notification-3-line"

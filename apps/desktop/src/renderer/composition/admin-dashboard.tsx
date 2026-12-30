@@ -28,7 +28,9 @@ function useDashboard() {
       });
     };
     const sources = [bridge.notifications, bridge.chat.approvals, bridge.notes, bridge.tasks, bridge.calendar,
-      bridge.schedules, bridge.pdf, bridge.phoneRuns, bridge.plugins, bridge.trash];
+      bridge.schedules, bridge.pdf, bridge.phoneRuns, bridge.plugins, bridge.trash,
+      // Learned items arrive and are decided through memory changes.
+      bridge.memory];
     const stops = sources.map((source) => source?.onChanged?.({ listener: refresh }));
     const timer = window.setInterval(refresh, 60_000);
     refresh();

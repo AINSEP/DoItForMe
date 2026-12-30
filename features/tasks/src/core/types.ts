@@ -1,7 +1,7 @@
-import type { TaskId, Claim, StepFence, Definition, StepState, Step, AttemptState, Attempt, Draft, Review, Approval, ReviewDecision, DraftEdit, ReceiptOutcome, Receipt } from '@difm/contracts';
+import type { Task, TaskId, Claim, StepFence, Definition, StepState, Step, AttemptState, Attempt, Draft, Review, Approval, ReviewDecision, DraftEdit, ReceiptOutcome, Receipt } from '@difm/contracts';
 export { type TaskId, type Claim, type StepFence, type Definition, type StepState, type Step, type AttemptState, type Attempt, type Draft, type Review, type Approval, type ReviewDecision, type DraftEdit, type ReceiptOutcome, type Receipt } from '@difm/contracts';
 
-export interface TaskSnapshot {
+export interface TaskSnapshot extends Pick<Task, 'waitsFor'> {
   id: string;
   steps: readonly Definition[];
   revision: string;

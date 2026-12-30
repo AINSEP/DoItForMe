@@ -1,42 +1,44 @@
 import type { ExtensionUi } from './ui.ts';
-import { useId,  } from 'react';
-import { Icon } from '@jini-ai/ui';
-import { ExternalMcpPanel } from './ExternalMcpPanel.tsx';
+import { useEffect, useId } from 'react';
+import { integrationContentTabs } from '@difm/contracts';
+import { AddOnTabContent, contentTabs } from './AddOnContentTab.tsx';
 import './integrations.css';
 
-const integrationTabs = (ui: ExtensionUi) => [
-  { id: 'external-mcp', label: 'External MCP', icon: <ui.Glyph name="plug-line" /> },
-  { id: 'always-allow', label: 'Always allow', icon: <ui.Glyph name="shield-check-line" /> },
-  { id: 'mcp-server', label: 'MCP Server', icon: <Icon name="sliders" size={14} />, tag: 'Soon' },
-  { id: 'webhooks', label: 'Webhooks', icon: <ui.Glyph name="code-s-slash-line" />, tag: 'Soon' },
-];
-
-
-const previews = {
-  'mcp-server': ['MCP Server is coming soon', 'Connect compatible apps to this workspace.'],
-  webhooks: ['Webhooks are coming soon', 'Send workspace events to another application.'],
-} as const;
-
-function IntegrationPanel({ ui, tab }: { tab: string } & { ui: ExtensionUi }) {
-  const { useT } = ui;
-  const t = useT();
-  const preview = previews[tab as keyof typeof previews];
-  return preview ? <div className="difm-card"><ui.EmptyState title={t(preview[0])} hint={t(preview[1])} /></div>
-    : <ExternalMcpPanel ui={ui} key={tab} bridge={ui.readBridge()?.mcp} grantsOnly={tab === 'always-allow'} />;
+/** Where a link to a tab that moved to the Connectors page should go now. */
+export function movedIntegrationHash(hash: string) {
+  const [path, query] = hash.split('?');
+  const tab = new URLSearchParams(query).get('tab');
+  // Always allow only listed per-tool grants; its old links open External MCP.
+  return path === '#/integrations' && (tab === 'external-mcp' || tab === 'always-allow') ? '#/connectors?tab=external-mcp' : undefined;
 }
 
-export function Integrations({ ui }: { ui: ExtensionUi }) {
+function useMovedTabRedirect() {
+  useEffect(() => {
+    const redirect = () => {
+      const moved = movedIntegrationHash(location.hash);
+      if (moved) location.replace(moved);
+    };
+    redirect();
+    window.addEventListener('hashchange', redirect);
+    return () => window.removeEventListener('hashchange', redirect);
+  }, []);
+}
+
+export function Integrations({ ui, useMovedTabRedirectHook = useMovedTabRedirect }: { ui: ExtensionUi; useMovedTabRedirectHook?: typeof useMovedTabRedirect }) {
   const { useT, usePageTab } = ui;
   const t = useT();
   const group = useId();
-  const tabs = integrationTabs(ui);
-  const { tab, onTabChange } = usePageTab({ route: 'integrations', ids: tabs.map(({ id }) => id), fallback: 'external-mcp' });
+  useMovedTabRedirectHook();
+  const tabs = contentTabs(ui, integrationContentTabs);
+  const { tab, onTabChange } = usePageTab({ route: 'integrations', ids: tabs.map(({ id }) => id), fallback: integrationContentTabs[0].id });
+  const entry = integrationContentTabs.find(({ id }) => id === tab) ?? integrationContentTabs[0];
   return (
     <section className="difm-page difm-page-integrations">
-      <ui.PageHeading kicker={t('Add-ons')} title={t('Integrations')}
-        description={t('Outside connections in both directions — external MCP tool servers, this workspace’s MCP server, and outbound webhooks.')} />
+      <ui.PageHeading title={t('Integrations')} description={t('Let other apps reach this workspace.')} />
       <ui.TabBar label={t('Integrations')} tabs={tabs} active={tab} select={onTabChange} group={group} />
-      <ui.TabPanel group={group} active={tab}><IntegrationPanel ui={ui} tab={tab} /></ui.TabPanel>
+      <ui.TabPanel group={group} active={tab}>
+        <AddOnTabContent ui={ui} entry={entry} />
+      </ui.TabPanel>
     </section>
   );
 }

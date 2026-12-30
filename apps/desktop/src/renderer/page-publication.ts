@@ -10,6 +10,9 @@ const controls = {
   'settings-cli-help-codex': ['menu', 'button'],
   'settings-cli-help-antigravity': ['menu', 'button'],
   'calendar-new-event': ['menu', 'button'],
+  'calendar-source-event': ['menu', 'checkbox'],
+  'calendar-source-task': ['menu', 'checkbox'],
+  'calendar-source-schedule': ['menu', 'checkbox'],
   'calendar-event-all-day': ['menu', 'checkbox'],
   'calendar-event-title': ['fill', 'field'],
   'calendar-event-start': ['fill', 'field'],
@@ -46,7 +49,7 @@ export function stickyDraftControl(control: keyof typeof stickyDraftControls, { 
 
 export function workspaceControlsFor(root: ParentNode) {
   const drafts: PublishedPageElement[] = [];
-  for (const element of root.querySelectorAll('.difm-stickies [data-agent-element]')) {
+  for (const element of root.querySelectorAll('.jini-office-stickies [data-agent-element]')) {
     const handle = element.getAttribute('data-agent-element') ?? '';
     const match = /^sticky-(text|discard)-(.+)$/u.exec(handle);
     if (!match || !stickyId.safeParse({ id: match[2] }).success) continue;

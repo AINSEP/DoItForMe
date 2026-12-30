@@ -1,12 +1,17 @@
-import { customPanel, DIFM_PANELS, libraryRouteAliases, readWorkspaceContext, sectionsFor, taskTypePanels, viewPanels, viewsPanel } from '@difm/contracts';
+import { appearanceCommandExamples } from '../../apps/desktop/src/main/appearance/commands.ts';
+import { observabilityCommandExamples } from '../../apps/desktop/src/main/composition/diagnostics/observability-tools.ts';
+import { connectorContentTabs, customPanel, DIFM_PANELS, integrationContentTabs, libraryRouteAliases, readWorkspaceContext, sectionsFor, taskTypePanels, viewPanels, viewsPanel } from '@difm/contracts';
 /** Desktop adaptation of Tovu's route/tool parity gate. Reads app contracts without starting a profile. */
 import { existsSync, globSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
 import { z } from 'zod';
 
+import { dialogKeys, dialogSources } from './dialog-inventory.ts';
 import { analyzeContracts, walk } from './parity-inventory.ts';
+import { guidePageProblems } from './guide-pages.ts';
 import { legacyAliases } from '../../apps/desktop/src/main/commands/aliases.ts';
+import { jiniSheetCommandIds } from '../../features/views-design/src/tools/views/spreadsheet-command-ids.ts';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const app = 'apps/desktop/src/';
@@ -63,6 +68,7 @@ function rendererRoutes() {
       const suffix = decodeURIComponent(params.toString());
       if (suffix) routes.add(`route /folders?${suffix}`);
     }
+    routes.add(`route /folders?${[origin, 'tab=add'].filter(Boolean).join('&')}`);
   }
   return routes;
 }
@@ -105,6 +111,7 @@ function commandIds() {
       if (property.name && ts.isStringLiteralLike(property.name)) commands.add(property.name.text);
     }
   });
+  for (const id of [...Object.keys(observabilityCommandExamples), ...Object.keys(appearanceCommandExamples), ...jiniSheetCommandIds]) commands.add(id);
   return { commands, hidden };
 }
 
@@ -120,8 +127,17 @@ const classification = z.union([
   z.strictObject({ reason: z.literal('gap'), issue: z.string().regex(/^DIFM-[A-Z0-9-]+$/u), note: z.string().trim().min(1) }),
 ]);
 const manifest = z.strictObject({ routes: z.record(z.string(), classification) });
-const { routes } = manifest.parse(JSON.parse(readFileSync(path.join(root, 'development/parity/route-tool-parity.json'), 'utf8')));
-const live = new Set([...rendererRoutes(), ...ipcRoutes()]);
+const readParity = (name: string) => JSON.parse(readFileSync(path.join(root, 'development/parity', name), 'utf8'));
+const dialogManifest = z.strictObject({ dialogs: z.record(z.string(), classification) });
+const contentTabEntries = Object.fromEntries([
+  ...connectorContentTabs.map(({ id }) => `route /connectors?tab=${id}`),
+  ...integrationContentTabs.map(({ id }) => `route /integrations?tab=${id}`),
+].map((key) => [key, { tools: ['navigation.open', 'workspace_select_section'], note: 'Read-only content from the Add-ons tab configuration.' }]));
+
+// Routes, IPC actions and dialog save actions are classified the same way.
+const entries: Record<string, z.infer<typeof classification>> = { ...contentTabEntries, ...manifest.parse(readParity('route-tool-parity.json')).routes, ...dialogManifest.parse(readParity('dialog-actions.json')).dialogs };
+const dialogs = dialogKeys(dialogSources.flatMap(files).map(source), (file) => file.fileName);
+const live = new Set([...rendererRoutes(), ...ipcRoutes(), ...dialogs]);
 const { commands, hidden } = commandIds();
 const gapBaseline = z.record(z.string(), z.string()).parse(JSON.parse(readFileSync(path.join(root, 'development/parity/gap-baseline.json'), 'utf8')));
 const aliases = new Map(Object.entries(legacyAliases));
@@ -144,7 +160,7 @@ function validateTools(tools: string[]) {
 }
 let problems = 0;
 for (const key of [...live].sort()) {
-  const entry = routes[key];
+  const entry = entries[key];
   if (!entry) {
     console.log(`${key}\tUNCLASSIFIED`);
     problems++;
@@ -165,10 +181,23 @@ for (const key of [...live].sort()) {
     validateTools(entry.assistedBy ?? []);
   }
 }
-for (const key of Object.keys(routes)) {
-  if (live.has(key)) continue;
+for (const [key, entry] of Object.entries(entries)) {
+  if (live.has(key) || ('plugin' in entry && entry.plugin && !installed(entry.plugin))) continue;
   console.error(`Stale classification: ${key}`);
   problems++;
 }
-console.log(`${live.size} routes and IPC actions, ${problems} classification errors. (${commands.size} visible command/bridge IDs, ${hidden.size} UI-only IDs inventoried.)`);
+// The playbook tells the assistant which commands to call, so it must not name UI-only ones.
+for (const file of globSync('plugins/agent/difm-playbook/skills/difm-playbook/references/*.json', { cwd: root }).sort()) {
+  for (const [name] of readFileSync(path.join(root, file), 'utf8').matchAll(/\b[a-z]\w*(?:\.\w+)+/gu)) {
+    if (!hidden.has(name)) continue;
+    console.error(`UI-only command in the assistant playbook: ${name} (${file})`);
+    problems++;
+  }
+}
+for (const problem of guidePageProblems({ routes: rendererRoutes(),
+  pages: globSync('plugins/agent/difm-playbook/skills/difm-playbook/references/*.json', { cwd: root }).map((file) => path.basename(file, '.json')) })) {
+  console.error(problem);
+  problems++;
+}
+console.log(`${live.size} routes, IPC actions and dialogs, ${problems} classification errors. (${commands.size} visible command/bridge IDs, ${hidden.size} UI-only IDs inventoried.)`);
 process.exitCode = problems ? 1 : 0;

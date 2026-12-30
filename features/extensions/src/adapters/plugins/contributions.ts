@@ -21,7 +21,7 @@ export function hashUiFiles(files: ReadonlyMap<string, Uint8Array>, ui?: PluginU
   ]);
   return Object.fromEntries([...resources].map((name) => {
     const bytes = files.get(name);
-    if (!bytes || bytes.length > 256 * 1024) throw new Error(`Invalid UI contribution resource ${name}.`);
+    if (!bytes) throw new Error(`Invalid UI contribution resource ${name}.`);
     return [name, createHash('sha256').update(bytes).digest('hex')];
   }));
 }

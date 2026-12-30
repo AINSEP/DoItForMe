@@ -1,3 +1,4 @@
+import type { WebContents } from 'electron';
 import { redactError } from '../../contracts/redaction.ts';
 import { wireAudio } from '../audio.ts';
 import { startDesktopMessaging, createDesktopNotifications } from './bridges/messaging-resources.ts';
@@ -41,4 +42,20 @@ export function bindServiceShutdown({ ready, db, chats, inventory, mcp, runs, pa
     db.close();
     chats.db.close();
   };
+}
+
+type WindowClose = (contents: WebContents) => Promise<unknown> | undefined;
+
+export function bindServiceLifecycle(teardown: () => Promise<void>, closeAudio: (contents: WebContents) => void,
+  stopChat: () => Promise<unknown> | undefined, recording?: { closeWindow: WindowClose }) {
+  let closing: Promise<void> | undefined;
+  const closeWindow: WindowClose = (contents) => {
+    // Explicit quit owns both drains and may already have closed the workspace database.
+    if (closing) return;
+    closeAudio(contents);
+    const chat = stopChat();
+    const capture = recording?.closeWindow(contents);
+    return chat ? Promise.all([chat, capture]) : capture;
+  };
+  return { close: () => closing ??= Promise.resolve().then(teardown), closeWindow };
 }

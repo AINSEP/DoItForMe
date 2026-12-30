@@ -1,5 +1,7 @@
 import type { TaskUi } from '../ui.ts';
 import { useState } from 'react';
+import { taskReadiness } from '../../core/readiness.ts';
+import { taskDependencyCopy } from '../../core/tasks-i18n.ts';
 import { QueuePagination } from './Pagination.tsx';
 import { inboxStatuses, statusLabels, taskStatus, taskStatuses, todoTypeId, type ListedTaskType, type Task, type TaskStatus } from '@difm/contracts';
 
@@ -47,22 +49,33 @@ function TaskName({ task, onSelect }: { task: Task; onSelect: TablePorts['onSele
   return <button type="button" className="difm-task-name" title={task.title} onClick={() => onSelect(task.id)}>{task.title}</button>;
 }
 
+function BoardTaskName({ ui, task, onSelect }: { ui: TaskUi; task: Task; onSelect: TablePorts['onSelect'] }) {
+  const { Glyph, useT } = ui;
+  const t = useT();
+  if (taskReadiness(task).ready) return <TaskName task={task} onSelect={onSelect} />;
+  const waiting = t(taskDependencyCopy.waiting);
+  return <button type="button" className="difm-task-name jini-tooltip" data-tooltip={waiting}
+    aria-label={task.title + ' · ' + waiting} onClick={() => onSelect(task.id)}>
+    <span className="difm-task-waiting-icon" aria-hidden="true"><Glyph name="time-line" /></span>{task.title}
+  </button>;
+}
+
 function TaskLabel({ ui, task, type }: { task: Task; type: ListedTaskType | undefined } & { ui: TaskUi }) {
   const { usePluginText } = ui;
   const t = usePluginText(type?.i18n);
   return <span className="difm-task-status" data-status={task.status}>{t(displayStatus({ status: task.status, type }))}</span>;
 }
 
-function TaskTable({ ui, rows, types, onSelect, showPriority }: TablePorts & { showPriority: boolean } & { ui: TaskUi }) {
+function TaskTable({ ui, rows, types, onSelect, showType, showPriority }: TablePorts & { showType: boolean; showPriority: boolean } & { ui: TaskUi }) {
   const { PriorityIndicator, pageEntity, useFormats } = ui;
   const { t, date, locale } = useFormats();
-  return <div className="difm-card difm-task-table difm-task-table-dense"><table>
-    <thead><tr><th scope="col">{t('Task')}</th><th scope="col">{t('Type')}</th>{showPriority && <th scope="col" className="difm-task-priority-column">{t('Priority')}</th>}<th scope="col">{t('Status')}</th><th scope="col">{t('Updated')}</th></tr></thead>
+  return <div className="difm-card difm-task-table difm-task-table-dense difm-task-list"><table>
+    <thead><tr><th scope="col">{t('Task')}</th>{showType && <th scope="col">{t('Type')}</th>}{showPriority && <th scope="col" className="difm-task-priority-column">{t('Priority')}</th>}<th scope="col">{t('Status')}</th><th scope="col">{t('Updated')}</th></tr></thead>
     <tbody>{rows.map((task) => {
       const type = types.get(task.typeId);
       return <tr key={task.id} {...pageEntity({ kind: 'task', id: task.id, title: task.title, revision: task.updatedAt })}>
-        <td><TaskName task={task} onSelect={onSelect} /></td>
-        <td>{typeName(type, task.typeId, { t, locale }, ui)}</td>
+        <td><BoardTaskName ui={ui} task={task} onSelect={onSelect} /></td>
+        {showType && <td className="difm-task-type">{typeName(type, task.typeId, { t, locale }, ui)}</td>}
         {showPriority && <td>{task.typeId === todoTypeId && <PriorityIndicator value={task.fields.priority} />}</td>}
         <td><TaskLabel ui={ui} task={task} type={type} /></td>
         <td><time dateTime={task.updatedAt}>{date(new Date(task.updatedAt), { dateStyle: 'short' })}</time></td>
@@ -81,7 +94,7 @@ function BoardColumns({ ui, rows, types, onSelect, statuses, type }: TablePorts 
       return <section className="difm-task-column" key={status}>
         <h2>{typeText(displayStatus({ status, type }))} <span>{number(tasks.length)}</span></h2>
         <ul>{tasks.map((task) => <li key={task.id} {...pageEntity({ kind: 'task', id: task.id, title: task.title, revision: task.updatedAt })}>
-          <TaskName task={task} onSelect={onSelect} />
+          <BoardTaskName ui={ui} task={task} onSelect={onSelect} />
           {!type && <small>{typeName(types.get(task.typeId), task.typeId, { t, locale }, ui)}</small>}
         </li>)}</ul>
       </section>;
@@ -93,14 +106,17 @@ export function TaskResults({ ui, rows, types, board, inbox, status, type, onSel
   rows: readonly Task[]; types: readonly ListedTaskType[]; board: boolean; inbox: boolean; status: string;
   type: ListedTaskType | undefined; onSelect: (id: string) => void;
 } & { ui: TaskUi }) {
-  const { EmptyState, useFormats } = ui;
+  const { EmptyState, useFormats, usePluginText } = ui;
   const { t, number } = useFormats();
+  const typeText = usePluginText(type?.i18n);
   const [page, setPage] = useState(0);
   const indexed = new Map(types.map((type) => [type.id, type]));
-  if (!rows.length) return <div className="difm-card">
-    <EmptyState title={inbox ? t('No tasks waiting for you') : t('No tasks match this view')} />
-  </div>;
-  if (!board) return <TaskTable ui={ui} rows={rows} types={indexed} onSelect={onSelect} showPriority={!type || type.id === todoTypeId} />;
+  if (!rows.length) {
+    const title = inbox ? t('No tasks waiting for you') : type && type.id !== todoTypeId
+      ? t('No {items} match this view', { items: typeText(type.plural) }) : t('No tasks match this view');
+    return <div className="difm-card"><EmptyState title={title} /></div>;
+  }
+  if (!board) return <TaskTable ui={ui} rows={rows} types={indexed} onSelect={onSelect} showType={!type} showPriority={!type || type.id === todoTypeId} />;
   const pageSize = 25;
   const current = Math.min(page, Math.ceil(rows.length / pageSize) - 1);
   const start = current * pageSize;

@@ -7,7 +7,9 @@ export function pluginCredentialCards(raw: string) {
   const portable = parsePluginCredentialCards({ raw }, { onWarning });
   const declarations = portable.ok && !portable.descriptors.length
     ? parsePluginCredentialCards({ raw }, { identityNamespace: 'difm', onWarning }) : portable;
-  if (!declarations.ok) throw new Error('The plugin credential cards are invalid.');
+  if (!declarations.ok) {
+    throw Object.assign(new Error('The plugin credential cards are invalid: ' + declarations.reason), { code: 'DIFM_PLUGIN_CARDS' });
+  }
   return declarations.descriptors;
 }
 
@@ -19,9 +21,12 @@ function credentialAliases(raw: string) {
   return aliases.safeParse(JSON.parse(raw)).data?.extensions?.difm?.credentialAliases ?? [];
 }
 
-export async function readPluginCredentials({ packages, pluginId }: { packages: { get(input: { id: string }): Pick<InstalledPackage, 'family'>; file(input: { id: string; file: string }): Promise<string> }; pluginId: string }) {
-  const { family } = packages.get({ id: pluginId });
-  const raw = await packages.file({ id: pluginId, file: family === 'agent' ? 'plugin.json' : 'jini.plugin.json' });
+export async function readPluginCredentials({ packages, pluginId }: { packages: { get(input: { id: string }): Pick<InstalledPackage, 'family' | 'files'>; file(input: { id: string; file: string }): Promise<string> }; pluginId: string }) {
+  const { family, files } = packages.get({ id: pluginId });
+  const file = family === 'agent' ? 'plugin.json' : 'jini.plugin.json';
+  // A skill-only agent package can have no manifest to declare credentials.
+  if (family === 'agent' && !files.includes(file)) return { cards: [], aliases: [] };
+  const raw = await packages.file({ id: pluginId, file });
   return { cards: pluginCredentialCards(raw), aliases: family === 'agent' ? credentialAliases(raw) : [] };
 }
 

@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 
 const tabbableSelector = 'a[href], button, input, select, textarea, summary, iframe, [contenteditable], [tabindex]';
-const modalSelector = 'dialog:modal, [data-preview-modal-backdrop]';
+const modalSelector = 'dialog:modal, [data-preview-modal-backdrop], .jini-command-palette-overlay';
 
 export function hasWorkspaceModal() {
   return document.querySelector(modalSelector) !== null;

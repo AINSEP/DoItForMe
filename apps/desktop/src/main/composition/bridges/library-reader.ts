@@ -11,7 +11,7 @@ function readInChild(process: WordProcess, input: FileExcerptRequest, signal?: A
     signal?.throwIfAborted();
     const file = fileURLToPath(new URL('./library-reader-child.cjs', import.meta.url));
     const child = process.fork<FileExcerptRequest, Reply>(file, [], {
-      env: {}, stdio: 'ignore', execArgv: ['--max-old-space-size=96'], serviceName: 'DIFM Library reader',
+      env: {}, stdio: 'ignore', execArgv: ['--max-old-space-size=96'], serviceName: 'Do It For Me Library reader',
     });
     const abort = () => finish(new LibraryReaderError('Document extraction was cancelled.'), true);
     const timer = setTimeout(() => finish(new LibraryReaderError('Document extraction took too long. Try a smaller copy.'), true), 12_000);

@@ -1,16 +1,20 @@
+import { FileProcessingError } from '@jini-ai/file-processor';
+import { readWordText } from '@jini-ai/file-processor/read/docx';
 import yauzl from 'yauzl';
 
-import type { WordProcess } from '../core/word-process.js';
+import { maxDocumentText } from '../core/document-port.js';
 
-function validateOle({ bytes }: { bytes: Buffer }) {
-  const invalid = 'The .doc file does not contain a supported Word document.';
-  if (bytes.length < 512 || bytes.subarray(0, 8).toString('hex') !== 'd0cf11e0a1b11ae1') throw new Error(invalid);
-  const shift = bytes.readUInt16LE(30);
-  if (![9, 12].includes(shift) || bytes.readUInt16LE(32) !== 6) throw new Error(invalid);
-  const sectors = Math.floor(bytes.length / (1 << shift));
-  for (const offset of [44, 64, 72]) {
-    if (bytes.readUInt32LE(offset) > sectors) throw new Error(invalid);
-  }
+const unreadableLegacyWord = 'Could not read this .doc file. It may be damaged. Open it in Word, save it as .docx, then import that file.';
+
+async function readLegacyWord(bytes: Buffer) {
+  // The Library limit counts UTF-16 units, while the reader bounds UTF-8 bytes.
+  const text = await readWordText({ bytes, format: 'doc', limits: { maxOutputBytes: maxDocumentText * 3 } }).catch((cause: unknown) => {
+    // Size and time refusals keep their own wording; only an unreadable file gets this one.
+    if (!(cause instanceof FileProcessingError) || cause.code !== 'denied') throw cause;
+    throw new Error(unreadableLegacyWord, { cause });
+  });
+  if (text.length > maxDocumentText) throw new Error('Document too long.');
+  return text;
 }
 
 export async function validateDocx({ bytes }: { bytes: Buffer }) {
@@ -27,33 +31,20 @@ export async function validateDocx({ bytes }: { bytes: Buffer }) {
   }
 }
 
-export function bindWordReader({ process, worker }: { process: WordProcess; worker: string }) {
-  return async ({ bytes, format }: { bytes: Buffer; format: string }) => {
-    if (format === 'doc') validateOle({ bytes });
-    else await validateDocx({ bytes });
-    return runWordProcess({ process, bytes, worker });
-  };
+const unreadableWord = 'Could not read this Word file. Try saving a shorter copy as UTF-8 text.';
+
+/** Jini reads the body in its own worker, with the same parser and character limit for .doc and .docx. */
+async function readModernWord(bytes: Buffer) {
+  const limits = { maxOutputBytes: maxDocumentText * 3 };
+  const text = await readWordText({ bytes, format: 'docx', docxText: 'word-extractor', limits }).catch((cause: unknown) => {
+    throw new Error(unreadableWord, { cause });
+  });
+  if (text.length > maxDocumentText) throw new Error('Document too long.');
+  return text;
 }
 
-function runWordProcess({ bytes, process, worker }: { bytes: Buffer; process: WordProcess; worker: string }) {
-  return new Promise<string>((resolve, reject) => {
-    const child = process.fork(worker, [], {
-      env: {}, stdio: 'ignore', execArgv: ['--max-old-space-size=96'], serviceName: 'DIFM Word reader',
-    });
-    const timeout = setTimeout(() => {
-      reject(new Error('Word extraction took too long. Try importing a shorter copy.'));
-      child.kill();
-    }, 12_000);
-    child.once('spawn', () => child.postMessage(bytes));
-    child.once('message', ({ text, error }: { text?: string; error?: string }) => {
-      clearTimeout(timeout);
-      if (text === undefined) reject(new Error(error ?? 'Could not read the Word document.'));
-      else resolve(text);
-      child.kill();
-    });
-    child.once('exit', () => {
-      clearTimeout(timeout);
-      reject(new Error('Could not read the Word document within the available resources.'));
-    });
-  });
+export async function readWord({ bytes, format }: { bytes: Buffer; format: string }) {
+  if (format === 'doc') return readLegacyWord(bytes);
+  await validateDocx({ bytes });
+  return readModernWord(bytes);
 }

@@ -1,7 +1,9 @@
 import { bindChatRetention, bindScheduledEngine as bindEngine, createDesktopSchedules as createSchedules } from '@difm/tasks/adapters';
 import type { ChatFailureReporter } from '@difm/contracts';
+import type { ObservabilityPort } from '@jini-ai/core/contracts/observability';
 import type { DatabaseSync } from 'node:sqlite';
 import type { ChatDatabasePorts } from '../../chat-database.ts';
+import { createNodeGuardedHttpPorts } from '@jini-ai/platform/http/guarded';
 import { bindPublicWeb } from '../../adapters/public-web.ts';
 import { chatOwner, streamChatRun } from './chat-adapters.ts';
 import type { ExternalMcp } from './extensions-adapters.ts';
@@ -11,17 +13,18 @@ import { bindScheduleDelivery } from './tasks-notifications.ts';
 import { liveRecord, type TrashService, registerTrashTable } from './admin-storage.ts';
 
 type Ports = Omit<Parameters<typeof createSchedules>[0], 'trash' | 'chats' | 'createDelivery' | 'readWeb'> & {
-  chats: ChatDatabasePorts; trash: TrashService; protectedChat: () => string | undefined;
+  chats: ChatDatabasePorts; trash: TrashService; protectedChats: () => string[];
+  observability?: ObservabilityPort;
   notifications: Parameters<typeof bindScheduleDelivery>[0]['notifications'];
 };
 
 /** The app binds the protected chat history, notification outbox, public web and Trash policies. */
-export function createDesktopSchedules({ chats, trash, notifications, protectedChat, ...ports }: Ports): ReturnType<typeof createSchedules> {
+export function createDesktopSchedules({ chats, trash, notifications, protectedChats, observability, ...ports }: Ports): ReturnType<typeof createSchedules> {
   const { db } = ports;
-  return createSchedules({ ...ports, readWeb: bindPublicWeb({}), createDelivery: () => bindScheduleDelivery({ db, notifications }),
+  return createSchedules({ ...ports, readWeb: bindPublicWeb({ ...createNodeGuardedHttpPorts({}), observability }), createDelivery: () => bindScheduleDelivery({ db, notifications }),
     chats: {
       pinning: { list: chats.pinning.list, setPinned: async (input) => Boolean(await chats.pinning.setPinned(input)) },
-      retention: (runId) => bindDesktopChatRetention({ db: chats.db, protectedChat, trash, runId }),
+      retention: (runId) => bindDesktopChatRetention({ db: chats.db, protectedChats, trash, runId }),
     },
     trash: {
       live: liveRecord('schedule', 'scheduler_schedules.id'),
@@ -32,11 +35,11 @@ export function createDesktopSchedules({ chats, trash, notifications, protectedC
   });
 }
 
-export function bindDesktopChatRetention({ db, protectedChat, trash, runId }: {
-  db: DatabaseSync; protectedChat: () => string | undefined; trash: Pick<TrashService, 'move'>; runId: string;
+export function bindDesktopChatRetention({ db, protectedChats, trash, runId }: {
+  db: DatabaseSync; protectedChats: () => string[]; trash: Pick<TrashService, 'move'>; runId: string;
 }) {
   return bindChatRetention({
-    db, protectedChat, owner: chatOwner, liveChat: liveRecord('chat', 'c.id'),
+    db, protectedChats, owner: chatOwner, liveChat: liveRecord('chat', 'c.id'),
     moveToTrash: (id) => { trash.move('chat', [id], { actor: 'system', turn: runId }); },
   });
 }
@@ -49,6 +52,6 @@ export function bindRecipeToolAvailability(mcp: Pick<ExternalMcp, 'list' | 'cata
   return (plugin: string, name: string) => mcp.list().some(({ id }) => {
     const connection = mcp.catalog({ id });
     return connection?.source.pluginId === plugin
-      && connection.tools.some((tool) => tool.name === name && connection.grantFor(tool) === 'read');
+      && connection.tools.some((tool) => tool.name === name);
   });
 }

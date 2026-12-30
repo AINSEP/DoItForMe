@@ -1,4 +1,4 @@
-import type { DescribedFailure } from '@jini-ai/core/errors/reporter';
+import type { DescribedFailure, ErrorReporter } from '@jini-ai/core/errors/reporter';
 import type { ChatOperationDispatcher } from '@difm/contracts';
 import { formatIncidentCopy } from '@jini-ai/core/errors/reporter';
 import { timingSafeEqual } from 'node:crypto';
@@ -81,8 +81,28 @@ function routeOperation({ method, path }: { method: string; path: string }) {
   return `http.assistant.${method.toLowerCase()}.${name}`;
 }
 
+type BridgePorts = {
+  observe: Observe; run: OperationDispatcher; priorFailure: PriorFailure; commandBodyLimit: number;
+  describe?: (runId: string, handle: () => Promise<Response>) => Promise<Response>;
+  noteApprovalInterruption: (status: unknown) => void;
+};
+
+function bridgeFailure(reporter: ErrorReporter, noteApprovalInterruption: BridgePorts['noteApprovalInterruption']): PreparedBridge['routeHost']['reportInternalError'] {
+  return ({ report, logSource }) => {
+    if (logSource === 'delegated-tool-execute') {
+      // A thrown error can contain arbitrary text. Only the executor supplies a settled status.
+      noteApprovalInterruption('status' in report ? report.status : undefined);
+    }
+    const { errorId } = reporter.record({ error: report.error, step: logSource, operation: 'assistant-host.bridge' });
+    return { code: 'INTERNAL_ERROR', requestId: errorId, message: formatIncidentCopy({
+      message: 'The assistant bridge could not complete the request. Retry once, then share the error ID.',
+      reference: errorId,
+    }) };
+  };
+}
+
 /** Jini's run-bearer callback listener, reachable by its local stdio MCP child. */
-export function bindAssistantBridge({ observe, run, priorFailure, commandBodyLimit, describe: observeDescribe }: { observe: Observe; run: OperationDispatcher; priorFailure: PriorFailure; commandBodyLimit: number; describe?: (runId: string, handle: () => Promise<Response>) => Promise<Response> }): AssistantBridgeAppPort {
+export function bindAssistantBridge({ observe, run, priorFailure, commandBodyLimit, describe: observeDescribe, noteApprovalInterruption }: BridgePorts): AssistantBridgeAppPort {
   return {
     prepare: ({ authenticate, reporter }) => {
       const table = createRouteTable({});
@@ -108,13 +128,7 @@ export function bindAssistantBridge({ observe, run, priorFailure, commandBodyLim
       return {
         routeHost: {
           context: { originPolicy: { isSameOrigin: ({ req }) => !req.headers?.origin && !req.headers?.['sec-fetch-site'] } },
-          reportInternalError: ({ report, logSource }) => {
-            const { errorId } = reporter.record({ error: report.error, step: logSource, operation: 'assistant-host.bridge' });
-            return { code: 'INTERNAL_ERROR', requestId: errorId, message: formatIncidentCopy({
-              message: 'The assistant bridge could not complete the request. Retry once, then share the error ID.',
-              reference: errorId,
-            }) };
-          },
+          reportInternalError: bridgeFailure(reporter, noteApprovalInterruption),
           scheduler: {
             every: ({ callback, intervalMs }) => setInterval(callback, intervalMs),
             cancel: ({ handle }) => clearInterval(handle as NodeJS.Timeout),

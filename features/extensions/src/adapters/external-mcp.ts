@@ -1,10 +1,15 @@
-import { type ExtensionReporter } from './failures.ts';
+import { externalToolConfirmation } from '../core/approval-cards.ts';
+import { type ExtensionReporter } from '../core/tool-failure.ts';
+import { CommandRefusal } from '@difm/commands';
 import { createHash, randomUUID } from 'node:crypto';
 import { McpAuthFailedError, admitRemoteTools, type McpSessionPort, type RemoteToolDescriptor } from '@jini-ai/mcp/federation';
-import type { McpCredentialInput, McpFailure, McpGrantInput, McpSourceInput, McpSourceView } from '@difm/contracts';
+import { assertMcpCatalogBudget, assertMcpCatalogBytes, assertMcpCatalogCount, maxMcpDescriptionLength, McpCatalogBudgetError,
+  uniqueMcpCatalogTools, type McpCredentialInput, type McpFailure,
+  type McpSourceInput, type McpSourceView, type McpToolAccess } from '@difm/contracts';
 import { McpLaunchUnavailableError } from '@jini-ai/mcp/federation/stdio';
 import { mcpFailure } from '../core/mcp-failure.ts';
-import { fingerprintTool, mcpLimits, readEligible, type bindMcpConnection } from './external-mcp-connection.ts';
+import { fingerprintTool, readEligible, type bindMcpConnection } from './external-mcp-connection.ts';
+import { mcpLimits } from '../core/mcp-limits.ts';
 import type { ExternalMcpStore, McpCredentials, McpSource as Source } from './external-mcp-store.ts';
 import type { McpConnectionAdapter } from './external-mcp-adapter.ts';
 import { idleSession } from './plugins/idle-session.ts';
@@ -16,16 +21,22 @@ type ReadConnection = (source: Source) => Connection;
 const disabled: Connection = { tools: [], status: 'disabled' };
 const empty: Connection = { tools: [], status: 'offline' };
 
+function admittedCatalog(source: Source, advertised: readonly RemoteToolDescriptor[]) {
+  assertMcpCatalogBudget(advertised);
+  const tools = uniqueMcpCatalogTools(advertised);
+  const names = tools.map(({ name }) => name);
+  const config = { ...mcpLimits, connectionId: source.id, label: source.config.label,
+    allowedToolNames: names, writeAllowedToolNames: names };
+  const { admitted } = admitRemoteTools({ tools, config });
+  const validNames = new Set(admitted.map(({ remoteName }) => remoteName));
+  return tools.filter(({ name }) => validNames.has(name));
+}
+
 async function probe({ source, connect, check, report }: { source: Source; connect: Connect; check: Connection; report?: ExtensionReporter }) {
   try {
     const session = await connect(source);
     check.session = session;
-    const advertised = (await session.listTools()).slice(0, mcpLimits.maxTools);
-    const config = { ...mcpLimits, connectionId: source.id, label: source.config.label,
-      allowedToolNames: advertised.map(({ name }) => name), writeAllowedToolNames: advertised.map(({ name }) => name) };
-    const { admitted } = admitRemoteTools({ tools: advertised, config });
-    const validNames = new Set(admitted.map(({ remoteName }) => remoteName));
-    check.tools = advertised.filter(({ name }) => validNames.has(name) && advertised.filter((tool) => tool.name === name).length === 1);
+    check.tools = admittedCatalog(source, await session.listTools());
     if (source.pluginId) {
       const lease = idleSession(Promise.resolve(session), () => {
         delete check.session;
@@ -52,47 +63,48 @@ function closeSession(session: McpSessionPort | undefined, report?: ExtensionRep
   void session?.close({}).catch((error: unknown) => report?.({ operation: 'extensions.mcp.close', error }));
 }
 
-function grantFor({ tool, grants }: { tool: RemoteToolDescriptor; grants: ReturnType<ExternalMcpStore['grants']> }) {
-  const grant = grants.get(tool.name);
-  return grant?.fingerprint === fingerprintTool({ tool }) ? grant.mode : null;
-}
-
 type ReadEligibility = (input: { source: Source; tool: RemoteToolDescriptor }) => boolean;
 
-function toView({ source, read, store, canRead }: {
-  source: Source; read: ReadConnection; store: ExternalMcpStore; canRead: ReadEligibility;
-}): McpSourceView {
-  const { id, config } = source;
-  const connection = read(source);
-  const grants = store.grants({ id });
-  return { id, label: config.label, ...(source.pluginId ? { pluginManaged: true } : {}), transport: config.transport, status: connection.status, verifiedAt: connection.verifiedAt,
-    ...(connection.status === 'offline' && connection.failure ? { failure: connection.failure } : {}),
-    ...(source.managedStdio ? { pluginOAuth: true } : {}),
-    toolsStale: Boolean(connection.verifiedAt && connection.status !== 'ready'), tools: connection.tools.map((tool) => ({ name: tool.name, description: tool.description?.slice(0, 300) ?? '',
-      readEligible: canRead({ source, tool }), grant: grantFor({ tool, grants }) })) };
+/** Every advertised tool is usable. Access only says whether a call reads: the server must declare it,
+ * and Jini's card rule must not name it as an action that needs the owner. */
+function accessOf({ source, tool, args = {}, canRead }: {
+  source: Source; tool: RemoteToolDescriptor; args?: Record<string, unknown>; canRead: ReadEligibility;
+}): McpToolAccess {
+  return tool.annotations?.readOnlyHint === true && canRead({ source, tool })
+    && externalToolConfirmation({ remoteName: tool.name, arguments: args, declaredAnnotations: tool.annotations }) === 'none' ? 'read' : 'write';
 }
 
-function bindGrant({ read, store, find, canRead }: {
-  read: ReadConnection; store: ExternalMcpStore; find: (id: string) => Source | undefined; canRead: ReadEligibility;
-}) {
-  return (input: McpGrantInput) => {
-    const source = find(input.id);
-    if (!source) throw new Error('MCP server was removed.');
-    const connection = read(source);
-    const tool = connection.tools.find(({ name }) => name === input.tool);
-    if (input.grant && (connection.status !== 'ready' || !tool)) throw new Error('Check the connection before granting access.');
-    if (tool && input.grant === 'read' && !canRead({ source, tool })) throw new Error('This tool requires a write grant.');
-    const fingerprint = tool ? fingerprintTool({ tool }) : '';
-    store.setGrant({ ...input, fingerprint });
-  };
+function toView({ source, read, canRead }: { source: Source; read: ReadConnection; canRead: ReadEligibility }): McpSourceView {
+  const { id, config } = source;
+  const connection = read(source);
+  return { id, label: config.label, ...(source.pluginId ? { pluginManaged: true } : {}), transport: config.transport,
+    ...(config.transport === 'http' && !source.pluginId ? { url: config.url } : {}), status: connection.status, verifiedAt: connection.verifiedAt,
+    ...(connection.status === 'offline' && connection.failure ? { failure: connection.failure } : {}),
+    ...(source.managedStdio ? { pluginOAuth: true } : {}),
+    toolsStale: Boolean(connection.verifiedAt && connection.status !== 'ready'),
+    tools: connection.tools.map((tool) => ({ name: tool.name, description: tool.description ?? '', access: accessOf({ source, tool, canRead }) })) };
 }
 
 type McpPorts = { report?: ExtensionReporter; store: ExternalMcpStore; connect: Connect; credentials?: McpCredentials; adapter?: McpConnectionAdapter; pluginEnabled?: (input: { id: string }) => boolean };
 
 /** The saved tool catalog with the live status, and the failure reason when the last check failed. */
 function withCatalog({ cached, connection }: { cached: Pick<Connection, 'tools' | 'verifiedAt'>; connection?: Connection }): Connection {
-  if (!connection) return { ...cached, status: 'stale' };
-  return { ...cached, status: connection.status, ...(connection.failure ? { failure: connection.failure } : {}) };
+  try {
+    assertMcpCatalogCount(cached.tools.length);
+    // The previous catalog format stored full descriptions even when the UI showed a preview.
+    const tools = cached.tools.map((tool) => {
+      const { description } = tool;
+      return description && description.length > maxMcpDescriptionLength
+        ? { ...tool, description: description.slice(0, maxMcpDescriptionLength) }
+        : tool;
+    });
+    assertMcpCatalogBytes(tools);
+    return { ...cached, tools, status: connection?.status ?? 'stale',
+      ...(connection?.failure ? { failure: connection.failure } : {}) };
+  } catch (error) {
+    if (!(error instanceof McpCatalogBudgetError)) throw error;
+    return { ...empty, failure: mcpFailure(error) };
+  }
 }
 
 function bindConnections({ store, connect, credentials, pluginEnabled, adapter, report }: McpPorts) {
@@ -108,7 +120,7 @@ function bindConnections({ store, connect, credentials, pluginEnabled, adapter, 
   };
   const canRead: ReadEligibility = ({ source, tool }) => readEligible({ tool }) && !adapter?.requiresWrite({ source, tool });
   const list = () => store.list().map((source) => ({
-    ...toView({ source, read, store, canRead }), credential: credentials?.get({ id: source.id }),
+    ...toView({ source, read, canRead }), credential: credentials?.get({ id: source.id }),
   }));
   const checking = new Map<string, Promise<void>>();
   const checks = new Set<Promise<void>>();
@@ -223,9 +235,32 @@ function bindCredentialControls({ credentials, find, read, disconnect }: Pick<Mc
   };
 }
 
+/** The servers the owner adds by hand: save and connect, and the browser sign-in they ask for. */
+function bindOwnerSources({ store, adapter, find, check, disconnect }: Pick<McpPorts, 'store' | 'adapter'> &
+  Pick<ReturnType<typeof bindConnections>, 'find' | 'check' | 'disconnect'>, newId: () => string) {
+  return {
+    add: async (config: McpSourceInput) => {
+      const id = newId();
+      store.add({ id, config });
+      await check({ id });
+      return { id };
+    },
+    signIn: async ({ id }: { id: string }) => {
+      const source = find(id);
+      if (!source || source.pluginId || source.config.transport !== 'http') {
+        throw new CommandRefusal('INPUT', 'Browser sign-in is for HTTP servers you added. Plugin servers sign in from Agent Plugins.');
+      }
+      await adapter?.authorize(source);
+      disconnect(id);
+      await check({ id });
+    },
+  };
+}
+
 export function createExternalMcp(ports: McpPorts, { newId = randomUUID } = {}) {
   const { store, adapter, credentials } = ports;
   const { check, disconnect, find, read, list, close, canRead } = bindConnections(ports);
+  store.onAddressPurged((url) => adapter?.forget({ id: url, config: { transport: 'http', url, label: url } }));
   const remove = ({ id }: { id: string }) => {
     const source = find(id);
     if (source) adapter?.forget(source);
@@ -237,21 +272,16 @@ export function createExternalMcp(ports: McpPorts, { newId = randomUUID } = {}) 
     if (!source) return null;
     const connection = read(source);
     if (connection.status === 'disabled') return null;
-    const grants = store.grants({ id });
-    return { ...connection, source, grantFor: (tool: RemoteToolDescriptor) => {
-      const grant = grantFor({ tool, grants });
-      return grant === 'read' && !canRead({ source, tool }) ? null : grant;
-    } };
+    return { ...connection, source, accessFor: (tool: RemoteToolDescriptor, args?: Record<string, unknown>) => accessOf({ source, tool, args, canRead }) };
   };
-  const refreshGrantedRead = bindReadRefresh({ catalog, check });
-  return { list, check, close, remove, catalog, refreshGrantedRead, policy: (source: Source) => adapter?.policy(source),
+  const refreshTool = bindToolRefresh({ catalog, check });
+  return { list, check, close, remove, catalog, refreshTool, policy: (source: Source) => adapter?.policy(source),
     externalSources: () => store.list().flatMap(({ id, pluginId, config }) => pluginId ? [] : [{ id, config }]),
     oauthConfigured: ({ id }: { id: string }) => {
       const source = find(id);
       return Boolean(source && adapter?.configured?.(source));
     },
     ...bindCredentialControls({ credentials, find, read, disconnect }),
-    grant: bindGrant({ read, store, find, canRead }),
     disconnectPlugin: ({ id }: { id: string }) => {
       adapter?.cancel({ pluginId: id });
       for (const source of store.list()) if (source.pluginId === id) disconnect(source.id);
@@ -259,11 +289,7 @@ export function createExternalMcp(ports: McpPorts, { newId = randomUUID } = {}) 
     reconcilePlugin: ({ id, servers }: Pick<Parameters<typeof reconcilePluginSources>[0], 'id' | 'servers'>) =>
       reconcilePluginSources({ store, remove, id, servers }),
     ...bindPluginConnection({ ...ports, find, check, disconnect }),
-    add: async (config: McpSourceInput) => {
-      const id = newId();
-      store.add({ id, config });
-      await check({ id });
-    },
+    ...bindOwnerSources({ store, adapter, find, check, disconnect }, newId),
     lookup: ({ id }: { id: string }) => {
       const connection = catalog({ id });
       if (connection?.status !== 'ready' || !connection.session) return null;
@@ -273,30 +299,29 @@ export function createExternalMcp(ports: McpPorts, { newId = randomUUID } = {}) 
   };
 }
 
-type CatalogGrant = Connection & { source: Source; grantFor: (tool: RemoteToolDescriptor) => McpGrantInput['grant'] };
+type Catalog = Connection & { source: Source; accessFor: (tool: RemoteToolDescriptor) => McpToolAccess };
 
-function bindReadRefresh({ catalog, check }: {
-  catalog: (input: { id: string }) => CatalogGrant | null;
+/** Reconnects a saved server for one of its tools. `explicit` callers (views and other unattended reads) may only read. */
+function bindToolRefresh({ catalog, check }: {
+  catalog: (input: { id: string }) => Catalog | null;
   check: (input: { id: string }) => Promise<void>;
 }) {
-  return async ({ id, name, explicit = false, signal }: {
+  return async ({ id, name, explicit, signal }: {
     id: string; name: string; explicit?: boolean; signal: AbortSignal;
   }) => {
     const current = catalog({ id });
     if (!current || current.status === 'ready') return;
-    const allowed = (connection: CatalogGrant) => connection.tools.some((tool) => {
-      if (tool.name !== name) return false;
-      const grant = connection.grantFor(tool);
-      if (grant === 'read') return !explicit || tool.annotations?.readOnlyHint === true;
-      return Boolean(!explicit && grant === 'write' && connection.source.pluginId);
-    });
-    if (!allowed(current)) return;
+    const original = current.tools.find((tool) => tool.name === name);
+    if (!original || (explicit && current.accessFor(original) !== 'read')) return;
     signal.throwIfAborted();
     await check({ id });
     signal.throwIfAborted();
     const refreshed = catalog({ id });
-    if (refreshed?.status !== 'ready' || !allowed(refreshed)) {
-      throw new Error('Could not verify the saved MCP read grant. Check the connection and grant in Integrations.');
+    if (refreshed?.status !== 'ready') throw new Error('Could not reconnect this MCP tool. Check the connection in Connectors.');
+    // The cached descriptor may already have set the command's risk or been shown in a card.
+    const tool = refreshed.tools.find((entry) => entry.name === name);
+    if (!tool || fingerprintTool({ tool }) !== fingerprintTool({ tool: original })) {
+      throw new CommandRefusal('CHANGED', 'This MCP tool changed on reconnect. Review a new request.');
     }
   };
 }

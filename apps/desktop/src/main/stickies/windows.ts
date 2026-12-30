@@ -1,4 +1,4 @@
-import { BrowserWindow, ipcMain, screen, type IpcMainInvokeEvent, type Rectangle } from 'electron';
+import { BrowserWindow, screen, type IpcMain, type IpcMainInvokeEvent, type Rectangle } from 'electron';
 import { pathToFileURL } from 'node:url';
 import type { Stickies } from '@difm/notes-office';
 import { stickyEdit, stickyWindowChannels, type StickyBounds, type StickyNote } from '@difm/contracts';
@@ -108,7 +108,11 @@ function senderEntry(event: IpcMainInvokeEvent, entries: Entries) {
   throw new Error('Unknown sticky window.');
 }
 
-export function attachStickyWindows(ports: WindowPorts & { edit: (input: unknown) => Promise<unknown> }) {
+export function attachStickyWindows(ports: WindowPorts & {
+  ipcMain: Pick<IpcMain, 'handle' | 'removeHandler'>;
+  edit: (input: unknown) => Promise<unknown>;
+}) {
+  const { ipcMain } = ports;
   const entries: Entries = new Map();
   let closed = false;
   let refreshQueued = false;

@@ -1,7 +1,15 @@
 import { agentHandle } from '@jini-ai/core/agent-handles';
 import { useT } from '@jini-ai/ui';
+import { resolveTabBarKeyTarget } from '@jini-ai/ui/tab-strip';
 import type { KeyboardEvent, ReactNode } from 'react';
 import './side-tabs.css';
+
+const verticalNavigation: Partial<Record<string, string>> = {
+  ArrowUp: 'ArrowLeft',
+  ArrowDown: 'ArrowRight',
+  Home: 'Home',
+  End: 'End',
+};
 
 type SideTab = { id: string; label: string; icon?: ReactNode };
 export type SideTabGroup = { label: string; tabs: readonly SideTab[] };
@@ -13,9 +21,10 @@ export function SideTabs({ groups, active, select, group, label }: {
   const t = useT();
   const flat = groups.flatMap((entry) => entry.tabs);
   const move = (event: KeyboardEvent<HTMLDivElement>) => {
-    const index = flat.findIndex(({ id }) => id === active);
-    const next = ({ ArrowUp: index - 1, ArrowDown: index + 1, Home: 0, End: flat.length - 1 } as Record<string, number>)[event.key];
-    const target = next === undefined ? undefined : flat[(next + flat.length) % flat.length];
+    const key = verticalNavigation[event.key];
+    if (!key) return;
+    const next = resolveTabBarKeyTarget({ tabs: flat, activeId: active, key });
+    const target = next === null ? undefined : flat[next];
     if (!target) return;
     event.preventDefault();
     event.currentTarget.querySelector<HTMLButtonElement>(`[id="${group}-${target.id}"]`)?.focus();

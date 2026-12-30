@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { buildSync, transformSync } from 'esbuild';
 import { build } from 'vite';
 
@@ -30,6 +31,14 @@ async function buildScript(directory: string, entry: string) {
   const chunk = bundle.output[0]!;
   if (chunk.type !== 'chunk') throw new Error('Missing contribution script.');
   return chunk.code;
+}
+
+function isTestEntry(name: string) {
+  return name === '__tests__' || /[._-](?:test|spec)\./iu.test(name);
+}
+
+function copyRuntimeEntry(file: string) {
+  return !isTestEntry(path.basename(file));
 }
 
 function checkScripts(directory: string) {
@@ -63,22 +72,29 @@ function bundlePackage({ from, to }: { from: string; to: string }) {
   if (!existsSync(manifest)) return;
   const { main } = JSON.parse(readFileSync(manifest, 'utf8')) as { main?: string };
   if (!main || !/^[\w-]+\.mjs$/u.test(main)) throw new Error('Declare the plugin bundle entry in package.json.');
-  const entry = path.join(from, main);
-  const { metafile } = buildSync({ absWorkingDir: desktop, entryPoints: [entry], outfile: path.join(to, main),
+  const jsEntry = path.join(from, main);
+  bundleEntry({ entry: existsSync(jsEntry) ? jsEntry : jsEntry.replace(/\.mjs$/u, '.mts'), outfile: path.join(to, main) });
+}
+
+function bundleEntry({ entry, outfile }: { entry: string; outfile: string }) {
+  const { metafile } = buildSync({ absWorkingDir: desktop, entryPoints: [entry], outfile,
     bundle: true, platform: 'node', target: 'node22', format: 'esm', metafile: true,
+    // Jini's media barrel exposes an optional native SQLite driver. The video server uses no SQLite store.
+    external: ['better-sqlite3'],
     banner: { js: "import { createRequire as bundleRequire } from 'node:module'; const require = bundleRequire(import.meta.url);" },
   });
   const notices = dependencyNotices(Object.keys(metafile!.inputs));
-  if (notices) writeFileSync(path.join(to, 'THIRD-PARTY-NOTICES.txt'), notices + '\n');
+  if (notices) writeFileSync(path.join(path.dirname(outfile), 'THIRD-PARTY-NOTICES.txt'), notices + '\n');
 }
 
 // Plugins written in TypeScript ship as checked ES modules beside their manifest.
 function transpileModules(directory: string, target: string) {
   for (const script of readdirSync(directory, { recursive: true, withFileTypes: true })) {
     if (!script.isFile() || !script.name.endsWith('.mts') || script.name.endsWith('.d.mts')) continue;
-    if (script.parentPath.split(path.sep).includes('node_modules')) continue;
     const input = path.join(script.parentPath, script.name);
-    const outputFile = path.join(target, path.relative(directory, input).replace(/\.mts$/u, '.mjs'));
+    const relative = path.relative(directory, input);
+    if (relative.split(path.sep).some((part) => part === 'node_modules' || isTestEntry(part))) continue;
+    const outputFile = path.join(target, relative.replace(/\.mts$/u, '.mjs'));
     const { code } = transformSync(readFileSync(input, 'utf8'), { loader: 'ts', format: 'esm', target: 'node22', sourcefile: input });
     writeFileSync(outputFile, code);
     execFileSync(process.execPath, ['--check', outputFile], { stdio: 'inherit' });
@@ -90,7 +106,7 @@ async function copyPlugin(name: string) {
   const target = path.join(output, name);
   if (!existsSync(path.join(directory, 'plugin.json'))) return;
   checkScripts(directory);
-  cpSync(directory, target, { recursive: true, filter: (file) => path.basename(file) !== 'node_modules'
+  cpSync(directory, target, { recursive: true, filter: (file) => copyRuntimeEntry(file) && path.basename(file) !== 'node_modules'
     && !file.endsWith('.mts') && (!file.endsWith('.tsx') || !file.startsWith(path.join(directory, 'ui') + path.sep)) });
   transpileModules(directory, target);
   bundlePackage({ from: directory, to: target });
@@ -135,8 +151,35 @@ rmSync(output, { recursive: true, force: true });
 mkdirSync(output, { recursive: true });
 for (const entry of readdirSync(source, { withFileTypes: true })) {
   if (['catalog.json', 'skill-sources'].includes(entry.name)) {
-    cpSync(path.join(source, entry.name), path.join(output, entry.name), { recursive: true });
+    cpSync(path.join(source, entry.name), path.join(output, entry.name), { recursive: true, filter: copyRuntimeEntry });
   } else if (entry.isDirectory()) await copyPlugin(entry.name);
+}
+
+const higgsfield = path.dirname(fileURLToPath(import.meta.resolve('@jini-ai/agent-plugins/higgsfield-media')));
+const higgsfieldTarget = path.join(output, 'higgsfield');
+// Keep the existing desktop skill and its saved path.
+cpSync(higgsfield, higgsfieldTarget, { recursive: true,
+  filter: (file) => copyRuntimeEntry(file) && file !== path.join(higgsfield, 'skills/higgsfield-media') });
+checkScripts(higgsfieldTarget);
+
+// These plugins run Jini's published code. Our folder keeps only the manifest and the guidance.
+for (const [name, manifest] of [
+  ['telegram', import.meta.resolve('@jini-ai/agent-plugins/telegram')],
+  ['discord', import.meta.resolve('@jini-ai/agent-plugins/discord')],
+  ['whatsapp', import.meta.resolve('@jini-ai/agent-plugins/whatsapp')],
+  ['slack', import.meta.resolve('@jini-ai/agent-plugins/slack')],
+  ['signal', import.meta.resolve('@jini-ai/agent-plugins/signal')],
+] as const) {
+  const from = path.dirname(fileURLToPath(manifest));
+  const target = path.join(output, name);
+  cpSync(from, target, { recursive: true,
+    filter: (file) => copyRuntimeEntry(file) && file !== path.join(from, 'plugin.json') && file !== path.join(from, 'skills') });
+  checkScripts(target);
+}
+
+// Jini publishes these as host tools; the server that offers each one to the assistant is the desktop's own.
+for (const name of ['web-search']) {
+  bundleEntry({ entry: path.join(desktop, 'src', 'plugin-hosts', `${name}.mjs`), outfile: path.join(output, name, 'server.mjs') });
 }
 
 const engineAdapters = path.join(output, 'engine-adapters');

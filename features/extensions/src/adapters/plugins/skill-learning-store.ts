@@ -63,7 +63,9 @@ function bindReviews(db: DatabaseSync) {
     finish: (runId: string, state: 'failed' | 'no-proposal') => { finish.run(state, runId); },
     propose: ({ runId, key, name, plugin, before, after, baseVersionId }: Omit<Proposal, 'id'>) => sqliteTransaction({ db, work: () => {
       if (!finish.run('proposal', runId).changes) throw new Error('The skill review is no longer active.');
-      insert.run(randomUUID(), runId, key, name, plugin, before, after, baseVersionId);
+      const id = randomUUID();
+      insert.run(id, runId, key, name, plugin, before, after, baseVersionId);
+      return id;
     } }),
     list: () => (list.all() as (Omit<SkillProposalSummary, 'isNew'> & { isNew: number })[])
       .map((item) => ({ ...item, isNew: item.isNew === 1 })),

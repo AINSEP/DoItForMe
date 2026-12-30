@@ -1,4 +1,4 @@
-import { activityChannel, backupChannels, backupCreate, redactSecrets, setupChannels, type HealthContribution, type SetupEngine } from '@difm/contracts';
+import { activityChannel, backupChannels, backupCreate, redactSecrets, setupChannels, type ActivityBridge, type ActivityRow, type HealthContribution, type SetupEngine } from '@difm/contracts';
 import { createToolActivity, startTrashPurge, startWorkspaceBackups } from '@difm/admin/adapters';
 import { registerActivityHistory, registerBackupCommands, registerDashboard, registerSetupCommands } from '@difm/admin/tools';
 import type { DatabaseSync } from 'node:sqlite';
@@ -34,7 +34,7 @@ function bindBackupFiles({ window: getWindow, dialog, downloads }: Pick<ServiceP
   };
 }
 
-export async function bindAdmin(ports: ServicePorts, assertSender: (input: { event: IpcMainInvokeEvent }) => void,
+export async function bindAdmin(ports: ServicePorts & { locale?: () => string }, assertSender: (input: { event: IpcMainInvokeEvent }) => void,
   registry: DesktopRegistry, values: ReturnType<typeof createAppValues>, readyRuntime: ReturnType<typeof createDesktopAgentRuntime>) {
   if (ports.diagnostics) bindMemoryDiagnosticsCommand(registry, createMemoryDiagnostics({ platform: ports.platform,
     appKind: ports.browserUrl ? 'browser-host' : 'main', electronMetrics: ports.memoryMetrics, report: ports.diagnostics.record }));
@@ -47,14 +47,15 @@ export async function bindAdmin(ports: ServicePorts, assertSender: (input: { eve
     });
   }
   const backups = await startWorkspaceBackups({ ...ports, report: ports.diagnostics?.record, changed: () => ports.publishChange({ channel: backupChannels.changed }) });
-  registerBackupCommands({ registry, backups, ...bindBackupFiles(ports) });
+  registerBackupCommands({ registry, backups, locale: ports.locale, ...bindBackupFiles(ports) });
   for (const action of ['list', 'create', 'schedule', 'download', 'restore', 'cancelRestore'] as const) {
     ports.ipcMain.handle(backupChannels[action], (event, input: unknown) => {
       assertSender({ event });
       if (action === 'create' && backupCreate.parse(input ?? {}).passphrase === undefined) {
         return registry.invoke('workspace.backup.createLocal', {}, userCall());
       }
-      return registry.invoke('workspace.backup.' + action, action === 'schedule' ? { interval: input } : input ?? {}, userCall());
+      const args = action === 'schedule' && typeof input === 'string' ? { interval: input } : input ?? {};
+      return registry.invoke('workspace.backup.' + action, args, userCall());
     });
   }
   return backups.close;
@@ -62,13 +63,17 @@ export async function bindAdmin(ports: ServicePorts, assertSender: (input: { eve
 
 export const wireWorkspaceManagement = bindAdmin;
 
-export function wireActivity({ db, registry, ipcMain, assertSender }: Transport & { db: DatabaseSync }) {
+export function wireActivity({ db, registry, ipcMain, assertSender, display }: Transport & {
+  db: DatabaseSync;
+  display?: (rows: ActivityRow[]) => Promise<ActivityRow[]>;
+}) {
   const activity = createToolActivity(db);
-  registerActivityHistory({ registry, list: activity.list, listForChat: activity.listForChat,
+  registerActivityHistory({ registry, now: Date.now, list: activity.list, listForChat: activity.listForChat,
     redactTool: (name) => /^[\w.-]{1,160}$/u.test(name) ? redactSecrets({ input: name }, { redactPii: true }) : '[redacted tool name]' });
-  ipcMain.handle(activityChannel, (event, input: unknown) => {
+  ipcMain.handle(activityChannel, async (event, input: unknown) => {
     assertSender({ event });
-    return registry.invoke('activity.list', input, userCall());
+    const page = await registry.invoke('activity.list', input, userCall()) as Awaited<ReturnType<ActivityBridge['list']>>;
+    return display ? { ...page, rows: await display(page.rows) } : page;
   });
   return activity;
 }
@@ -81,7 +86,7 @@ export function wireTrashMaintenance({ ipcMain, assertSender, ...ports }: Parame
 }
 
 export function mountDashboard({ commands, ...sources }: Parameters<typeof bindAdminDashboard>[0] & { commands: DesktopCommands }) {
-  registerDashboard({ ...bindAdminDashboard(sources), registry: commands.registry, navigate: (page, caller) => {
+  registerDashboard({ ...bindAdminDashboard(sources), now: Date.now, registry: commands.registry, navigate: (page, caller) => {
     if (caller.chatScope?.openPage) caller.chatScope.openPage(page);
     else commands.navigate({ page });
   } });

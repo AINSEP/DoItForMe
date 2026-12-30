@@ -48,7 +48,7 @@
     {
       "skill": "computer-use",
       "category": "autonomous-ai-agents",
-      "unsupported": "The upstream desktop provider, interactive computer controls, and browser execution have no equivalent across DIFM engines."
+      "unsupported": "The upstream desktop provider, interactive computer controls, and browser execution have no equivalent across Do It For Me engines."
     },
     {
       "skill": "hermes-agent",

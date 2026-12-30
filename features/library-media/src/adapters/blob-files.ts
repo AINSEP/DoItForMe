@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
-import { constants, createWriteStream } from 'node:fs';
-import { link, mkdir, mkdtemp, open, readdir, rm } from 'node:fs/promises';
+import { constants, createReadStream, createWriteStream } from 'node:fs';
+import { mkdir, mkdtemp, open, readdir, rm } from 'node:fs/promises';
 import path from 'node:path';
+import type { ObjectStore, StagedObjectWriter } from '@jini-ai/core/object-store';
 import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { maxLibraryFileBytes, type BlobKey, type StagedLibraryBlob } from '../core/ports.js';
@@ -10,6 +11,7 @@ import { identifyLibraryFile } from './file-kind.js';
 const headLimit = 64 * 1024;
 const shaPattern = /^[0-9a-f]{64}$/u;
 const stagingPrefix = '.import-';
+const pendingObject = /^[0-9a-f]{64}\.[0-9a-f-]{36}\.tmp$/u;
 
 function stageMeter({ limit }: { limit: number }) {
   const hash = createHash('sha256');
@@ -58,8 +60,8 @@ async function readAtMost({ filePath, limit }: { filePath: string; limit: number
   }
 }
 
-async function stageInto({ root, name, source, limit, blobPath }: {
-  root: string; name: string; source: Readable; limit: number; blobPath: (input: BlobKey) => string;
+async function stageInto({ root, name, source, limit, write }: {
+  root: string; name: string; source: Readable; limit: number; write: StagedObjectWriter;
 }): Promise<StagedLibraryBlob> {
   const directory = await mkdtemp(path.join(root, stagingPrefix));
   const temporary = path.join(directory, 'bytes');
@@ -68,13 +70,12 @@ async function stageInto({ root, name, source, limit, blobPath }: {
     const meter = stageMeter({ limit });
     await pipeline(source, meter.stream, createWriteStream(temporary, { flags: 'wx', mode: 0o600 }));
     const { head, ...info } = meter.info();
-    const destination = blobPath(info);
     return {
       info: { ...info, ...await identifyLibraryFile({ name, head }) },
-      publish: async () => {
-        try { await link(temporary, destination); }
-        catch (error) { if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error; }
-      },
+      publish: () => write({
+        key: info.sha256, byteLength: info.size, sha256: info.sha256,
+        openChunks: () => createReadStream(temporary),
+      }),
       discard,
     };
   } catch (error) {
@@ -83,18 +84,21 @@ async function stageInto({ root, name, source, limit, blobPath }: {
   }
 }
 
-export function createLibraryFiles({ root }: { root: string }) {
-  const blobPath = ({ sha256 }: BlobKey) => {
+export function createLibraryFiles({ root, store, write }: {
+  root: string; store: Pick<ObjectStore, 'delete'>; write: StagedObjectWriter;
+}) {
+  const keyOf = ({ sha256 }: BlobKey) => {
     if (!shaPattern.test(sha256)) throw new Error('Invalid library blob key.');
-    return path.join(root, sha256);
+    return sha256;
   };
+  const blobPath = (input: BlobKey) => path.join(root, keyOf(input));
   const stage = async ({ name, source, limit }: { name: string; source: Readable; limit: number }) => {
     await mkdir(root, { recursive: true, mode: 0o700 });
-    return stageInto({ root, name, source, limit, blobPath });
+    return stageInto({ root, name, source, limit, write });
   };
   return {
     blobPath,
-    remove: (input: BlobKey) => rm(blobPath(input), { force: true }),
+    remove: (input: BlobKey) => store.delete({ key: keyOf(input) }),
     stageBytes: ({ name, bytes, limit = maxLibraryFileBytes }: { name: string; bytes: Uint8Array; limit?: number }) =>
       stage({ name, source: Readable.from([bytes]), limit }),
     stageFile: ({ name, filePath, limit = maxLibraryFileBytes }: { name: string; filePath: string; limit?: number }) =>
@@ -106,8 +110,8 @@ export function createLibraryFiles({ root }: { root: string }) {
         if (entry.isDirectory() && entry.name.startsWith(stagingPrefix)) {
           await rm(path.join(root, entry.name), { force: true, recursive: true });
         }
-        if (entry.isFile() && shaPattern.test(entry.name) && !hasBlob({ sha256: entry.name })) {
-          await rm(blobPath({ sha256: entry.name }), { force: true });
+        if (entry.isFile() && (pendingObject.test(entry.name) || (shaPattern.test(entry.name) && !hasBlob({ sha256: entry.name })))) {
+          await store.delete({ key: entry.name });
         }
       }
     },

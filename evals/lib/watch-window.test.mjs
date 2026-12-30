@@ -1,6 +1,9 @@
 // Browser integration of the watch-window lifecycle, not an eval or demo-script run.
 // Run with node --test evals/lib/watch-window.test.mjs (optionally set DIFM_CLOUD_CHROMIUM).
 import assert from 'node:assert/strict';
+import { mkdtemp, rm } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
 import { createServer } from 'node:http';
 import { test } from 'node:test';
 import { launchBrowser } from './browser.mjs';
@@ -65,7 +68,9 @@ test('three scripted fixture passes keep the same page but start clean', { timeo
   ].entries()) {
     const url = `${origin}/${label}`;
     const now = `2026-12-0${index + 1}T18:00:00Z`;
-    const clock = timeZone && createDemoClock({ clock: { now, timeZone } });
+    const dataDir = await mkdtemp(path.join(os.tmpdir(), 'difm-watch-clock-'));
+    t.after(() => rm(dataDir, { recursive: true, force: true }));
+    const clock = timeZone && createDemoClock({ clock: { now, timeZone }, dataDir });
     await fixture.prepare(url, clock);
     assert.deepEqual(context.pages(), [page]);
     await page.goto(url);

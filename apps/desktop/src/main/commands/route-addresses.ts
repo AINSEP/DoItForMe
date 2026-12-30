@@ -24,6 +24,7 @@ const rules: Readonly<Record<string, Rule>> = {
   'library.getLocal': id('library'), 'library.listLocal': id('library', { items: 'library' }),
   'chat.list': id('chat'), 'chat.history': { family: 'message', fields: { conversationId: 'chat' }, containers: { messages: 'message' } },
   'chat.search': { family: 'message', fields: { conversationId: 'chat' } },
+  'chat.usage': { family: 'chat', fields: { conversationId: 'chat' } },
   'chat.retryApproval': id('approval'), 'chat.openPendingApproval': id('approval'), 'chat.pendingApproval': id('approval'),
   'memory.list': id('memory', { entries: 'memory', items: 'memory' }),
   'notification.open': id('notification'), 'notification.read': id('notification'),
@@ -129,18 +130,24 @@ function addLinks(row: Record<string, unknown>, addresses: RouteAddresses) {
   }
 }
 
-function describeOutput(value: unknown, addresses: RouteAddresses, family: string, containers?: Fields): unknown {
-  if (Array.isArray(value)) return value.map((entry: unknown) => describeOutput(entry, addresses, family, containers));
+function describeOutput(value: unknown, addresses: RouteAddresses, family: string, containers?: Fields, outside = false): unknown {
+  if (Array.isArray(value)) return value.map((entry: unknown) => describeOutput(entry, addresses, family, containers, outside));
   if (!inputRecord(value)) return value;
   const row = { ...value };
-  addRecordSlug(row, addresses, family);
+  // A readable slug repeats the title, so a record holding quoted outside text keeps only its ID.
+  const quoted = outside || row.externalContent !== undefined;
+  if (!quoted) addRecordSlug(row, addresses, family);
   addRelatedSlugs(row, addresses);
   addLinks(row, addresses);
+  describeContainers(row, addresses, quoted, containers);
+  return row;
+}
+
+function describeContainers(row: Record<string, unknown>, addresses: RouteAddresses, quoted: boolean, containers?: Fields) {
   for (const [key, type] of Object.entries(containers ?? {})) {
     const child = type === 'slide' && typeof row.id === 'string' ? 'slide:' + row.id : type;
-    if (Object.hasOwn(row, key)) row[key] = describeOutput(row[key], addresses, child);
+    if (Object.hasOwn(row, key)) row[key] = describeOutput(row[key], addresses, child, undefined, quoted);
   }
-  return row;
 }
 
 function describeInfo(info: CommandInfo, { fields }: Rule): CommandInfo {
@@ -168,9 +175,10 @@ export function addressableCommand(command: Command<CommandCaller>, addresses: (
     info: describeInfo(command.info, rule),
     inputIssues: (raw) => command.inputIssues?.(input(raw)),
     prepare: (raw, caller) => {
-      const operation = command.prepare(input(raw), caller);
-      return { ...operation, apply: async () => {
-        const result = await operation.apply();
+      const approvalInput = input(raw);
+      const operation = command.prepare(approvalInput, caller);
+      return { ...operation, approvalInput, apply: async (reviewedTargets) => {
+        const result = await operation.apply(reviewedTargets);
         const routes = addresses();
         return routes && caller.actor === 'agent'
           ? { ...result, output: describeOutput(result.output, routes, rule.family, rule.containers) } : result;

@@ -1,3 +1,4 @@
+import type { ObservabilityFetch } from '@jini-ai/observability/client';
 import type { StickyWindowBridge } from '@difm/contracts';
 /** @file Typed access to the preload bridge. Missing (e.g. opened in a plain browser) is not an error. */
 import { BRIDGE_GLOBAL, type DifmBridge } from '../contracts/bridge.ts';
@@ -6,10 +7,26 @@ import { viewRevisionChanged } from '@difm/contracts';
 import { isAudioCancelled } from '@difm/contracts/audio';
 import type { LibraryBridge } from '../contracts/library.ts';
 import type { NotesBridge } from '../contracts/notes.ts';
+import { passwordExportName } from '../contracts/downloads.ts';
 import { createCommandPort } from './composition/typed-invoke.ts';
 
 export function readBridge({ win }: { win: Window }): DifmBridge | undefined {
   return (win as Window & Partial<Record<typeof BRIDGE_GLOBAL, DifmBridge>>)[BRIDGE_GLOBAL];
+}
+
+export const observabilityFetch: ObservabilityFetch = async (path, init) => {
+  const route = readBridge({ win: window })?.observability;
+  if (!route) return fetch(path, init);
+  const { status, body } = await route({ path, method: init.method, body: init.body });
+  return new Response(body, { status, headers: { 'content-type': 'application/json' } });
+};
+
+export function browserObservabilityFetch(): typeof fetch {
+  if (!readBridge({ win: window })?.observability) return fetch.bind(window);
+  return (resource, init) => observabilityFetch(String(resource), {
+    method: init?.method ?? 'POST', headers: Object.fromEntries(new Headers(init?.headers)),
+    ...(typeof init?.body === 'string' ? { body: init.body } : {}),
+  });
 }
 
 export const invoke = createCommandPort(async (call) => {
@@ -55,7 +72,7 @@ export function vaultLoginActions(bridge: NonNullable<DifmBridge['logins']>) {
       const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
       const link = document.createElement('a');
       link.href = url;
-      link.download = 'doitforme-passwords.csv';
+      link.download = passwordExportName;
       link.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     },
@@ -76,6 +93,12 @@ export function bindChatDelivery(bridge: DifmBridge['chat']) {
   };
 }
 
+/** The answer to a close or reload the page held to save. A browser tab has no host to answer. */
+export function heldUnloadAnswer(win: Window) {
+  const unload = readBridge({ win })?.unload;
+  return unload && ((saved: boolean) => unload.settled({ saved }));
+}
+
 /** Memory's checked mutation channel projects onto the Memory command catalog in both hosts. */
 export const bindMemoryMutation = (bridge: NonNullable<DifmBridge['memory']>) => (input: import('@difm/contracts').MemoryMutation) => bridge.mutate(input);
 
@@ -91,7 +114,9 @@ export function bindExtensionActions(app: DifmBridge | undefined): import('@difm
     skills: skills && bindSkillReviewActions(skills),
     secrets: secrets && { list: secrets.list },
     mcp: mcp && { list: mcp.list, runAdd: mcp.add, runCheck: mcp.check, runCredential: mcp.credential,
-      runGrant: mcp.grant, runRemove: mcp.remove },
+      runRemove: mcp.remove,
+      runSignIn: async (input: { id: string }) => { await invoke('integration.signIn', input); },
+      runSearch: (input) => invoke('connector.search', input) },
     plugins: plugins && bindPackageActions(plugins),
   };
   extensionActions.set(app, bound);
@@ -123,6 +148,16 @@ export function requestSchedule<T>(bridge: import('@difm/contracts').SchedulesBr
   return bridge.request<T>(input);
 }
 
+export function bindEventLinks(bridge: import('../contracts/event-links.ts').EventLinkDesktopBridge): import('@difm/tasks').EventLinksUiBridge {
+  return {
+    overview: () => bridge.request({ action: 'overview' }),
+    create: (input) => bridge.request({ action: 'create', input }),
+    change: (input) => bridge.request({ action: 'change', input }),
+    event: (input) => bridge.request({ action: 'event', input }),
+    reveal: bridge.reveal,
+  };
+}
+
 /** The legacy picker uses a browser file input or the native dialog before dispatching pdf.pick. */
 export function pickPdfFiles(pdf: DifmBridge['pdf']) {
   return pdf.import({});
@@ -147,7 +182,7 @@ export function trashControls(bridge: DifmBridge['trash']) {
   const existing = trashActions.get(bridge);
   if (existing) return existing;
   const bound = { readItems: bridge.list, readRetention: bridge.retention, readAudit: bridge.audit,
-    runRestore: bridge.restore, runPurge: bridge.purge, runEmpty: bridge.empty, runRetention: bridge.setRetention, onChanged: bridge.onChanged };
+    runRestore: bridge.restore, runPurge: bridge.purge, runRetention: bridge.setRetention, onChanged: bridge.onChanged };
   trashActions.set(bridge, bound);
   return bound;
 }
@@ -250,7 +285,7 @@ export const bindApprovalDecision = (approvals: DifmBridge['chat']['approvals'])
 
 export function bindSecretCardActions() {
   const bridge = readBridge({ win: window });
-  return { answer: bridge?.secrets?.answer, openKeys: bridge?.apiKeys?.open };
+  return { answer: bridge?.secrets?.answer, status: bridge?.secrets?.cardStatus, openKeys: bridge?.apiKeys?.open };
 }
 
 export function bindChatAttachmentActions(files: import('@difm/contracts').ChatFilesBridge) {

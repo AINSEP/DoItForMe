@@ -59,7 +59,9 @@ test('Calendar saves, moves and trashes the exact local event; agenda reads obse
     assert.equal(agendaItem.title, 'Coverage fitting');
     assert.equal(agendaItem.at, Date.parse(time('14')));
     assert.match(agendaItem.href, new RegExp(original.eventId));
-    const { trashId } = await invoke('calendar.delete', { eventId: moved.eventId, etag: moved.etag });
+    const removal = invoke('calendar.delete', { eventId: moved.eventId, etag: moved.etag });
+    await turn.approve(['Move event to Trash?', 'Coverage fitting']);
+    const { trashId } = await removal;
     assert.equal(sqlite('SELECT record_id FROM trash_items WHERE id=?', [trashId]).record_id, original.eventId);
     assert.equal(await find(original.eventId), undefined);
     assert.equal((await find(decoy.eventId)).etag, decoy.etag);
@@ -176,13 +178,14 @@ test('Browser status selects connected AINSEP and does not confuse an absent com
         { connectionId: 'ainsep-browser', tool: 'list_connected_browsers', remoteReportedError: false });
       assert.match(result.untrusted, /"structuredContent":\{"browsers":\[\{"browser":"chrome"\}\]\}/u);
       const rows = await turn.catalog();
-      assert.equal(rows.find(({ name }) => name === 'tab.navigate')?.available, false);
+      // Owner rule (12-20): tools are never hidden by caller or by another browser being selected.
+      assert.equal(rows.find(({ name }) => name === 'tab.navigate')?.available, true);
     });
     const decoy = await createFixture(directory, 'browser-without-companion', { withCompanion: false });
     try {
       await decoy.turn(async (turn) => {
         assert.deepEqual(await subject(turn).get('browser.control_status'), { provider: 'none', status: 'unavailable',
-          reason: 'AINSEP, the browser for this engine, and the DIFM built-in browser were unavailable for this turn.' });
+          reason: 'No browser could be used in this turn.' });
         assert(!(await turn.catalog()).some(({ name, available }) => available && name.startsWith('mcp__ainsep-browser__')));
       });
     } finally { await decoy.close(); }

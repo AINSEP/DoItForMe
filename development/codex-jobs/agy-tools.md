@@ -16,7 +16,7 @@ Jini already solved it (Tovu's read of Jini main; shipped by 0.7.6):
 3. **Setup.** When agy is picked and the bridge isn't registered, the user and the AI get one approval card: "Let Gemini use Do It For Me tools". It runs Jini's `mcp install antigravity`.
    - It writes only the documented entry into `~/.gemini/config/mcp_config.json` and keeps the other entries.
    - Add a registry command for setup and status, a parity entry, and a Settings row with an icon button and en/es tooltip.
-4. **Never relocate HOME for agy** (it breaks sign-in). See Tovu `docs/gotchas.md`.
+4. **Never relocate HOME for agy** (it breaks sign-in). See the private lessons tracker (agents on the owner’s machine have its path).
 5. **Evals.** `--engine agy` is already in `evals/` on branch `evals/model-compare`; carry it over.
    - The eval host must not register the bridge itself. If it is missing, fail with a clear message telling the owner to approve setup once.
 6. **Guidance.** Remove the "agy has a browser-only profile" text in `desktop-agent-turn-policy.ts` once tools work.

@@ -17,7 +17,7 @@ export function registerPluginActions({ registry, router, packages, call, creden
   registerActions<CommandCaller>({ registry, packages, call, credentials, scopeFor: (caller) => {
     const scope = scopeOf({ runId: caller.turn });
     const signal = caller.signal;
-    if (!signal || !scope || scope.task || (scope.toolProfile !== 'full' && !scope.phone)) return;
+    if (!signal || !scope || scope.task) return;
     return {
       signal, access: bindPluginMedia({ library, chatId: scope.scheduled ? undefined : scope.libraryChatId, approved: workspaceFileGrants(scope) }),
       reportProgress: scope.reportProgress, emit: caller.tool?.options?.emitSurface, check: () => scope.phone?.check(),

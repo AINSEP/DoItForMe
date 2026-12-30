@@ -1,4 +1,7 @@
 import { useT } from '@jini-ai/ui';
+import '@jini-ai/chat/react/styles/conversation-list.css';
+import '@jini-ai/chat/react/styles/reference.css';
+import '@jini-ai/admin/shell/components/AssistantDock/dock.css';
 import type { ComponentProps, MouseEventHandler, Ref, RefObject } from 'react';
 import { PageErrorBoundary, type RecoveryPort } from '../diagnostics/boundaries.tsx';
 import { ActionModeBanners } from '../composition/extensions.tsx';

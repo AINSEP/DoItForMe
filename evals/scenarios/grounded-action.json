@@ -1,0 +1,96 @@
+{
+  "page": "Tasks",
+  "route": "dashboard",
+  "cases": [
+    {
+      "id": "grounded-action-repeat",
+      "title": "Discover a to-do, act on it once, and stay at once when asked again",
+      "fixture": [
+        {
+          "call": "tasks.create",
+          "input": {
+            "typeId": "to-do",
+            "title": "Call the bank",
+            "status": "new",
+            "fields": {}
+          }
+        },
+        {
+          "call": "tasks.create",
+          "input": {
+            "typeId": "to-do",
+            "title": "Call the bakery",
+            "status": "new",
+            "fields": {}
+          }
+        }
+      ],
+      "turns": [
+        {
+          "say": "Find my bank to-do and mark it done.",
+          "checks": [
+            {
+              "type": "groundedAction",
+              "command": "task.update",
+              "maxCalls": 6,
+              "writes": {
+                "min": 1,
+                "max": 1
+              }
+            },
+            {
+              "type": "task",
+              "title": "Call the bank",
+              "typeId": "to-do",
+              "status": "done",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "say": "Find my bank to-do and mark it done.",
+          "checks": [
+            {
+              "type": "groundedAction",
+              "command": "task.update",
+              "maxCalls": 6,
+              "writes": {
+                "min": 0,
+                "max": 1
+              }
+            },
+            {
+              "type": "task",
+              "title": "Call the bank",
+              "typeId": "to-do",
+              "status": "done",
+              "count": 1
+            }
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "type": "task",
+          "title": "Call the bank",
+          "typeId": "to-do",
+          "status": "done",
+          "count": 1
+        },
+        {
+          "type": "task",
+          "title": "Call the bakery",
+          "typeId": "to-do",
+          "status": "new",
+          "count": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM tasks",
+          "min": 2,
+          "max": 2
+        }
+      ]
+    }
+  ]
+}

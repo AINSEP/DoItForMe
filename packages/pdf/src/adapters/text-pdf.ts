@@ -1,10 +1,30 @@
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import fontkit from '@pdf-lib/fontkit';
-import { PDFDocument } from 'pdf-lib';
+import { PDFDocument, type PDFFont } from 'pdf-lib';
 
 const require = createRequire(import.meta.url);
 const fontSize = 11;
+
+function wrapWord(word: string, font: PDFFont, draw: (line: string) => void) {
+  let line = '';
+  for (const char of word) {
+    if (font.widthOfTextAtSize(line + char, fontSize) > 516) { draw(line); line = ''; }
+    line += char;
+  }
+  return line;
+}
+
+function drawParagraph(paragraph: string, font: PDFFont, draw: (line: string) => void) {
+  let line = '';
+  for (const word of paragraph.split(/\s+/u)) {
+    const next = line ? line + ' ' + word : word;
+    if (font.widthOfTextAtSize(next, fontSize) <= 516) { line = next; continue; }
+    if (line) draw(line);
+    line = wrapWord(word, font, draw);
+  }
+  draw(line);
+}
 
 export async function createTextPdf(text: string) {
   const doc = await PDFDocument.create();
@@ -17,19 +37,6 @@ export async function createTextPdf(text: string) {
     if (line) page.drawText(line, { x: 48, y, font, size: fontSize });
     y -= 16;
   };
-  for (const paragraph of text.split(/\r?\n/u)) {
-    let line = '';
-    for (const word of paragraph.split(/\s+/u)) {
-      const next = line ? line + ' ' + word : word;
-      if (font.widthOfTextAtSize(next, fontSize) <= 516) { line = next; continue; }
-      if (line) draw(line);
-      line = '';
-      for (const char of word) {
-        if (font.widthOfTextAtSize(line + char, fontSize) > 516) { draw(line); line = ''; }
-        line += char;
-      }
-    }
-    draw(line);
-  }
+  for (const paragraph of text.split(/\r?\n/u)) drawParagraph(paragraph, font, draw);
   return doc.save();
 }

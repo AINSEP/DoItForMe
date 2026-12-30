@@ -4,12 +4,13 @@
   width: 100%;
   height: clamp(17rem, 55vh, 38rem);
   margin-top: var(--space-3);
-  border: 1px solid var(--border-strong);
+  border: var(--border-width) solid var(--border);
   overflow: hidden;
 }
 .difm-sheet-hint { margin: var(--space-2) 0 0; font-size: var(--text-md); }
 .difm-sheet-files { list-style: none; padding: 0; }
 .difm-sheet-files li {
   display: flex; justify-content: space-between; align-items: center; gap: var(--space-4);
-  border-bottom: 1px solid var(--border-strong); padding: var(--space-3) 0;
+  border-bottom: var(--border-width) solid var(--border); padding: var(--space-3) 0;
 }
+.difm-sheet-files li:hover { background: var(--hover-bg); }

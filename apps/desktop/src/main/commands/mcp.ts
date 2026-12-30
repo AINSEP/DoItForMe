@@ -8,27 +8,17 @@ import type { CommandCaller, DesktopRegistry } from './service.ts';
 import { CommandRefusal, META_TOOLS, type McpToolDef } from '@jini-ai/mcp';
 import { createCommandSurface } from '@jini-ai/mcp/zod';
 import { priorFailure, refusalMessage } from '../composition/diagnostics/dispatcher.ts';
+import { approvalAdvice } from '../composition/diagnostics/catalog.ts';
 import { randomUUID } from 'node:crypto';
 import { rankingVocabulary } from './catalog.ts';
 import { commandUsage } from './command-usage.ts';
 import { authoredCommandExamples } from './command-examples.ts';
 
-import { commandToolIds, usesDifmTabTools, type ScopedCommandContext } from '@difm/contracts';
-export { commandToolIds };
+import { commandDispatchId, commandToolIds, type ScopedCommandContext } from '@difm/contracts';
+export { commandDispatchId, commandToolIds };
 type Scope = (input: { runId: string }) => ScopedCommandContext | null;
 const aliases = new Map(Object.entries(legacyAliases));
 export const resolveCommandId = (id: string) => aliases.get(id) ?? id;
-
-const taskTurnCommands = new Set([
-  'taskRun.progress', 'taskRun.skill', 'taskRun.references', 'taskRun.draft', 'taskRun.complete', 'integration.call', 'integration.listTools',
-]);
-const phoneCommands = new Set(['web.fetch', 'integration.listTools', 'integration.call', 'phone.saveAttachment']);
-
-const pluginReads = new Set(['plugin.search', 'plugin.describe', 'plugin.readFile', 'plugin.readNotes', 'plugin.load', 'plugin.searchLocal', 'skill.read']);
-const backgroundReads = new Set([...pluginReads, 'library.search', 'library.get']);
-const scheduledScheduleCommands = new Set(['schedule.history', 'schedule.openRun']);
-const notificationInboxCommands = new Set(['notification.inbox', 'notification.open', 'notification.read', 'notification.retry', 'notification.setOpen']);
-const historyCommands = new Set(['activity.list', 'undo.target', 'undo.apply']);
 
 function isBackground(scope: ScopedCommandContext) {
   return Boolean(scope.scheduled || scope.channelMessage);
@@ -39,91 +29,35 @@ export function isInteractiveChat(scope: ScopedCommandContext | null) {
     && !scope.skillLearning && !scope.ocrVision && !isBackground(scope));
 }
 
-function phoneAllowed(id: string, info: CommandInfo) {
-  return phoneCommands.has(id) || info.background === true || pluginReads.has(id);
-}
-
-function backgroundAllowed(scope: ScopedCommandContext, id: string, info: CommandInfo) {
-  if (scope.toolProfile !== 'full') return false;
-  if (scope.scheduled && id.startsWith('schedule.') && !scheduledScheduleCommands.has(id)) return false;
-  if (scope.scheduled && id === 'task.list') return info.risk === 'read';
-  return info.background === true || backgroundReads.has(id);
-}
-
-// Task, phone and background runs each have a closed allowlist.
-function restrictedRun(scope: ScopedCommandContext, id: string, info: CommandInfo) {
-  if (historyCommands.has(id)) return isInteractiveChat(scope);
-  if (scope.task) return taskTurnCommands.has(id);
-  if (scope.phone) return phoneAllowed(id, info);
-  return isBackground(scope) ? backgroundAllowed(scope, id, info) : undefined;
-}
-
-const restrictedToOtherRuns = (id: string) => id === 'phone.saveAttachment' || (id.startsWith('taskRun.') && taskTurnCommands.has(id));
-
-const pageControls = new Set(['get_page_context', 'page.find_elements', 'page.click', 'page.fill', 'page.select_option', 'page.scroll_to', 'page.highlight']);
-pageControls.add('page.context');
-
-function desktopContextAvailable(scope: ScopedCommandContext, id: string) {
-  if (notificationInboxCommands.has(id)) return Boolean(scope.pageControl && isInteractiveChat(scope));
-  return !pageControls.has(id) || Boolean(scope.pageControl);
-}
-
-function browserCommand(scope: ScopedCommandContext, id: string) {
-  if (id.startsWith('tab.')) return usesDifmTabTools(scope.browserControl);
-  if (id === 'browser.control_status') return scope.browserChat === true;
-  if (id.startsWith('logins.')) return scope.browserChat === true;
-  return undefined;
-}
-
-function turnCanUseCommands(scope: ScopedCommandContext | null): scope is ScopedCommandContext {
-  return !!scope && !scope.skillLearning && !scope.ocrVision;
-}
-
-function foregroundCommand(scope: ScopedCommandContext, id: string) {
-  const browser = browserCommand(scope, id);
-  if (browser !== undefined) return browser;
-  if (restrictedToOtherRuns(id)) return false;
-  if (scope.toolProfile === 'skills') return id === 'skill.read' || id === 'plugin.readFile';
-  if (scope.toolProfile === 'memory') return /^(memory|library|pdf|sheet|web|weather)\./u.test(id);
-  return scope.toolProfile === 'full' && desktopContextAvailable(scope, id);
-}
-
-function backgroundTabCommand(scope: ScopedCommandContext, id: string) {
-  if (!(scope.task || scope.scheduled) || !scope.browserAccess || !id.startsWith('tab.')) return undefined;
-  return !scope.channelMessage && !scope.phone && scope.browserAccess !== 'none' && scope.browserControl === 'playwright';
-}
-
-function allowed(scope: ScopedCommandContext | null, id: string, info: CommandInfo) {
-  if (!turnCanUseCommands(scope) || info.uiOnly) return false;
-  return backgroundTabCommand(scope, id) ?? restrictedRun(scope, id, info) ?? foregroundCommand(scope, id);
-}
-
-const commandAvailable = (scope: ScopedCommandContext | null, info: CommandInfo, allowCommand?: (id: string) => boolean) =>
-  allowCommand?.(info.id) !== false && allowed(scope, info.id, info);
+// Active runs share the same registry. Each handler resolves the state it needs when called.
+const commandAvailable = (scope: ScopedCommandContext | null, info: CommandInfo) => Boolean(scope) && !info.uiOnly;
 
 /** Metadata-only, unpaginated view of the same command access policy used by the chat tools. */
-export function listCommandAvailability(registry: DesktopRegistry, scope: ScopedCommandContext | null, allowCommand?: (id: string) => boolean) {
-  return registry.list().map((info) => ({ name: info.id, available: commandAvailable(scope, info, allowCommand) }));
+export function listCommandAvailability(registry: DesktopRegistry, scope: ScopedCommandContext | null) {
+  const enabled = new Set(registry.list().map(({ id }) => id));
+  return registry.allInfos().map((info) => ({ name: info.id, available: enabled.has(info.id) && commandAvailable(scope, info) }));
 }
 
 /** Agent-plugin guidance for a command whose info lists guidanceCapabilities. Fail-open: no guidance on error. */
 export type CommandGuidance = (input: { runId: string; command: string; capabilities: readonly string[]; signal?: AbortSignal }) => Promise<string>;
 
-async function withGuidance(result: unknown, guidance: () => Promise<string>) {
+type ReportFailure = (failure: { operation: string; step: string; error: unknown }) => unknown;
+
+async function withGuidance(result: unknown, guidance: () => Promise<string>, failed: (error: unknown) => void) {
   const output: unknown = await result;
-  const text = await guidance().catch(() => '');
+  const text = await guidance().catch((error: unknown) => { failed(error); return ''; });
   if (!text) return output;
   return output && typeof output === 'object' && !Array.isArray(output) ? { ...output, agentPluginGuidance: text } : { result: output, agentPluginGuidance: text };
 }
 
-function session({ scopeOf, registry, context, options, guidance, allowCommand }: {
+function session({ scopeOf, registry, context, options, guidance, report }: {
   scopeOf: Scope; registry: DesktopRegistry; context: ToolExecutionContext; options?: ToolExecutionOptions;
-  guidance?: CommandGuidance; allowCommand?: (id: string) => boolean;
+  guidance?: CommandGuidance; report?: ReportFailure;
 }) {
   const scope = scopeOf({ runId: context.run.id });
   const permitted = (id: string) => {
     const info = registry.describe(id);
-    return Boolean(info && commandAvailable(scopeOf({ runId: context.run.id }), info, allowCommand));
+    return Boolean(info && commandAvailable(scopeOf({ runId: context.run.id }), info));
   };
   const caller: CommandCaller = {
     actor: 'agent', origin: 'ai-run', scope: scope?.libraryChatId ?? context.run.id, turn: context.run.id,
@@ -138,17 +72,23 @@ function session({ scopeOf, registry, context, options, guidance, allowCommand }
     scope?.reportCommand?.(id);
     const output = registry.invoke(id, normalizeCommandInput(id, input), caller);
     const capabilities = info.guidanceCapabilities;
+    const failed = (error: unknown) => {
+      if (!context.signal.aborted) report?.({ operation: 'commands.guidance', step: 'commands.guidance', error });
+    };
     return guidance && capabilities?.length
-      ? withGuidance(output, () => guidance({ runId: context.run.id, command: id, capabilities, signal: context.signal }))
+      ? withGuidance(output, () => guidance({ runId: context.run.id, command: id, capabilities, signal: context.signal }), failed)
       : output;
   };
 }
 
 const desktopKeywords = { get_page_context: 'current workspace route tab visible selection selected slide PDF page task note Library filters sidebar navigation folder tree width', 'task.update': 'update task set status', 'note.update': 'edit save replace note',
   'calendar.create': 'add this to my calendar put on calendar schedule a call book appointment dentist lunch meeting event tomorrow Friday next Monday agenda',
+  'integration.add': 'add connect register set up install new MCP server integration external tool connector URL stdio command npx',
+  'connector.search': 'find search connector connectors service app directory registry MCP server connect integration',
+  'integration.signIn': 'sign in login authorize OAuth connect account MCP server connector sign-in required',
   'activity.list': 'activity audit history what did you change recent changes today last hour tool attempts',
   'undo.target': 'undo that last change can revert roll back previous turn inverse preview',
-  'settings.set': 'switch application interface language English Spanish locale theme dark light sidebar collapse expand pin unpin icon rail navigation folder tree resize width wider narrower tab wrapping chat history switch app light theme dark mode system appearance',
+  'settings.set': 'switch application interface language English Spanish locale theme dark light sidebar collapse expand pin unpin icon rail navigation folder tree resize width wider narrower tab wrapping chat history switch app light theme dark mode system appearance full cli access terminal shell commands file editing chat permissions',
   'navigation.open': 'open go to show switch navigate workspace destination page screen section Tasks Notes Files Calendar Settings Learning Scheduled Jobs stickies board sticky notes',
   'task.open': 'open show view task detail All Tasks list board Needs you inbox waiting task type page filter status',
   'stickies.create': 'add new quick sticky note jot down remember post-it yellow memo board',
@@ -156,6 +96,7 @@ const desktopKeywords = { get_page_context: 'current workspace route tab visible
   'note.append': 'append add text paragraph line to end of existing note log journal meeting notes',
   'files.folder.move': 'move folder into another folder nest put folder inside parent subfolder reorganize folder tree top level',
   'files.move': 'move file document item out of one folder into another folder relocate',
+  'files.list_downloads': 'recent downloads download history what did I download just downloaded file add to files',
   'files.item.add': 'add file item reference to folder also keep in other folders tag file',
   'sidebar.list': 'read sidebar navigation section page order identifiers',
   'sidebar.move': 'reorder rearrange sidebar navigation move Files above Tasks Work Office Custom drag sort before after',
@@ -182,6 +123,8 @@ const desktopKeywords = { get_page_context: 'current workspace route tab visible
   'playground.canvas.move': 'move drag resize arrange snap chart card playground canvas board grid position',
   'playground.canvas.remove': 'remove delete trash clear chart card off playground canvas board',
   'playground.canvas.restore': 'undo restore bring back removed chart card playground canvas board',
+  'playground.canvas.undo': 'undo revert go back last move resize remove add edit chart card playground canvas board',
+  'playground.canvas.redo': 'redo reapply undone chart card change playground canvas board',
   'schedule.openRun': 'open exact schedule result run history cursor detail',
   'trash.list': 'trash recycle bin recently deleted yesterday find lost file',
   'trash.restore': 'undelete recover restore bring back deleted doc note task chat',
@@ -196,6 +139,7 @@ const desktopKeywords = { get_page_context: 'current workspace route tab visible
   'pdf.add_fields': 'add place several recurring signature initials date fields on every page',
   'pdf.find_text': 'PDF layout bounds position coordinates find text OCR scanned underscore blank signature rule line anchors',
   'pdf.page_image': 'look see view picture image screenshot PDF page scan read visually',
+  'library.look': 'look see view picture image photo screenshot drawing saved Library file what is in it visually',
   'pdf.rotate_pages': 'rotate turn PDF pages sideways upside down clockwise',
   'pdf.reorder_pages': 'reorder move rearrange sort PDF pages order front back swap',
   'pdf.signing_state': 'read review signing draft fields PDF IDs revision signer names completion AcroForm widgets',
@@ -206,13 +150,35 @@ const desktopKeywords = { get_page_context: 'current workspace route tab visible
   'pdf.remove_field': 'remove delete empty PDF signing field',
   'pdf.start_signing': 'start open prepare signer guided signing PDF',
   'pdf.new_signing_draft': 'start new fresh reset draft sign again already signed PDF keep original signed copy',
+  'file.saveExtraction': 'save scan receipt extraction spreadsheet sheet scanned values',
+  'workspace.backup.restoreLocal': 'restore workspace backup go back recover data',
   'pdf.finish_signing': 'finish finalize save signed PDF certificate approval',
   'pdf.fill_fields': 'fill type write address date name email checkbox signing draft PDF values',
   'pdf.fill_and_sign': 'fill and sign PDF agreement contract address date saved signature certificate one approval',
   'pdf.apply_saved_signature': 'apply all saved signatures initials owner marks to signing fields',
   'pdf.ask_field_value': 'ask choice card unknown signing field answer',
   'pdf.create_signature': 'create type draw adopt reusable signature initials once',
-  'skill.create': 'create new make save add skill from this chat reusable procedure workflow SKILL.md learn weekly review' };
+  'skill.create': 'create new make save add skill from this chat reusable procedure workflow SKILL.md learn weekly review',
+  'skill.list': 'manage saved skills keys versions archived pending proposals',
+  'skill.review': 'show proposed skill change diff proposal',
+  'skill.history': 'skill version history previous versions',
+  'skill.rollback': 'roll back revert skill to earlier version',
+  'skill.archive': 'archive retire remove delete saved skill',
+  'keys.status': 'api key status providers saved missing rejected invalid which keys set up',
+  'computer.state': 'computer control status state enabled driver provider granted apps turned on',
+  'computer.available_apps': 'which apps can be granted app picker grantable desktop apps computer control',
+  'plugin.controlSettings.disconnect': 'disconnect home assistant forget plugin token sign out',
+  'plugin.controlSettings.get': 'plugin connection settings endpoint connected home assistant control settings',
+  'workspace.setup.read': 'setup progress onboarding finished first-run setup status',
+  'workspace.setup.complete': 'finish setup complete onboarding skip first-run setup mark done',
+  'skill.status': 'skill learning status marked reply proposal progress',
+  'skill.mark': 'mark reply successful save as skill that worked remember this',
+  'page.run_action': 'press click page button submit page form run action',
+  'page.export': 'export download share custom page file',
+  'page.plugin_pages': 'plugin pages add page picker available panels',
+  'plugin.previewFile': 'preview plugin zip file package contents inspect',
+  'skill.restore': 'restore unarchive archived skill',
+  'skill.export': 'share export send skill workflow teammate colleague file download' };
 
 export function commandKeywords(registry: DesktopRegistry, installedKeywords: () => Record<string, string>[], keywords?: Record<string, string>) {
   return mergeKeywordMaps({ maps: [
@@ -226,10 +192,9 @@ export function commandKeywords(registry: DesktopRegistry, installedKeywords: ()
 
 const jsonRecord = z.record(z.string(), z.json());
 const record = z.record(z.string(), z.unknown());
-export const commandDispatchId = 'difm_command_dispatch';
 const commitInput = z.strictObject({ token: z.uuid(), toolId: z.string(), input: record });
 type CommandBinding = { runId: string; commit: (input: z.input<typeof commitInput>, signal?: AbortSignal) => Promise<unknown>; forward?: (input: { toolId: string; input: unknown; readOnly: boolean }, signal?: AbortSignal) => Promise<unknown> };
-export type SurfaceContext = CommandBinding & { scope: ScopedCommandContext | null; raw?: unknown; inspect?: boolean };
+export type SurfaceContext = CommandBinding & { raw?: unknown };
 
 function usageFor(info: CommandInfo) {
   // Human steps already carry the instructions for handing control back to the user.
@@ -256,27 +221,23 @@ function describeHumanStep(info: CommandInfo) {
     message: hint.hint + (hint.assistedBy ? ` The assisting command is ${hint.assistedBy}.` : '') });
 }
 
-function admission(context: SurfaceContext, info: CommandInfo, allowCommand?: (id: string) => boolean) {
-  const { scope } = context;
-  if (info.uiOnly && info.humanStep) {
-    return allowCommand?.(info.id) !== false && scope?.toolProfile === 'full' && restrictedRun(scope, info.id, info) === undefined;
-  }
-  return commandAvailable(scope, info, allowCommand);
-}
-
 type DispatchReply = { ok: true; output?: unknown } | { ok: false; code: string; message: string };
 function dispatchRefusal(error: unknown): DispatchReply {
   const failure = priorFailure(error);
   if (failure?.kind === 'refusal') return { ok: false, code: failure.error.code, message: refusalMessage(failure.error) };
-  const code = error instanceof CommandApprovalError ? error.status : error instanceof RegistryRefusal ? error.code : 'command_failed';
+  if (error instanceof CommandApprovalError) {
+    const message = [error.message, approvalAdvice(error.status)].filter(Boolean).join(' ');
+    return { ok: false, code: error.status, message };
+  }
+  const code = error instanceof RegistryRefusal ? error.code : 'command_failed';
   return { ok: false, code, message: error instanceof Error ? error.message : 'The command failed.' };
 }
-function makeDispatchBridge({ registry, scopeOf, guidance, allowCommand }: {
-  registry: DesktopRegistry; scopeOf: Scope; guidance?: CommandGuidance; allowCommand?: (id: string) => boolean;
+function makeDispatchBridge({ registry, scopeOf, guidance, report }: {
+  registry: DesktopRegistry; scopeOf: Scope; guidance?: CommandGuidance; report?: ReportFailure;
 }) {
   const pending = new Map<string, { runId: string; id: string }>();
   const tool: ToolRegistration = {
-    descriptor: { id: commandDispatchId, description: 'Internal authenticated command continuation.',
+    descriptor: { id: commandDispatchId, description: 'Execute one authenticated internal desktop command continuation for an issued dispatch ticket.\nUse when: Called internally by the MCP gateway bridge to commit a previously authorized command surface call with its single-use token.\nDon\'t use when: Discovering or invoking user-facing desktop commands directly — use the command surface search, describe, and execute meta-tools instead.\nArguments: token (required single-use UUID ticket issued by the dispatch bridge for the active run), toolId (required registered command ID matching the ticket), input (required argument record forwarded to the target command).\nReturns: DispatchReply object { ok: true, output? } on success, or { ok: false, code, message } on refusal or failure.\nSide effects: Consumes the single-use pending ticket and invokes the underlying desktop registry command (side effects depend on toolId).\nFails when: Returns { ok: false, code: "unavailable" } if the ticket is missing, already consumed, or belongs to a different runId/toolId; returns { ok: false, code } with RegistryRefusal codes (such as UNAVAILABLE, INPUT, BUSY, CHANGED), CommandApprovalError status ("declined", "expired", "not-approved" or "cancelled"), prior refusal codes, or "command_failed"; denied by policy if principal.id is not "desktop-operator".\nKeywords: internal command dispatch, gateway continuation, execute desktop ticket. Examples: "Commit a pending command surface call"; "Dispatch an authenticated desktop command token".',
       inputSchema: z.toJSONSchema(commitInput), metadata: { mcpGatewayOnly: true } as ToolMetadata },
     policy: { authorize: ({ principal }) => principal.id === 'desktop-operator' ? 'allow' : 'deny' },
     handler: async (context, options): Promise<DispatchReply> => {
@@ -285,7 +246,7 @@ function makeDispatchBridge({ registry, scopeOf, guidance, allowCommand }: {
       if (ticket?.runId !== context.run.id || ticket.id !== toolId) return { ok: false, code: 'unavailable', message: 'Command unavailable.' };
       pending.delete(token);
       try {
-        return { ok: true, output: await session({ registry, scopeOf, context, options, guidance, allowCommand })(toolId, input) };
+        return { ok: true, output: await session({ registry, scopeOf, context, options, guidance, report })(toolId, input) };
       } catch (error) { return dispatchRefusal(error); }
     },
   };
@@ -305,17 +266,18 @@ function makeDispatchBridge({ registry, scopeOf, guidance, allowCommand }: {
   return { tool, dispatch };
 }
 
-function federatedCommandEntries(descriptors: readonly ToolDescriptor[]) {
-  return descriptors.flatMap(({ id, description, inputSchema, inputExample, usageNotes, readOnly, metadata }) =>
-    metadata?.callerScope === 'host-only' ? [] : [{
-      id, description: description ?? id, input: inputSchema ?? { type: 'object', additionalProperties: false },
-      example: inputExample ?? jsonRecord.safeParse(authoredCommandExamples[id]).data,
-      usageNotes: usageNotes ?? commandUsage[id], readOnly: readOnly === true,
-    }]);
+function federatedCommandEntries(descriptors: readonly ToolDescriptor[]): ToolDescriptor[] {
+  return descriptors.map((descriptor) => ({
+    ...descriptor,
+    description: descriptor.description ?? descriptor.id,
+    inputSchema: descriptor.inputSchema ?? { type: 'object', additionalProperties: false },
+    inputExample: descriptor.inputExample ?? jsonRecord.safeParse(authoredCommandExamples[descriptor.id]).data,
+    usageNotes: descriptor.usageNotes ?? commandUsage[descriptor.id],
+  }));
 }
 
 async function inspectCommands(registry: DesktopRegistry, call: ReturnType<typeof createCommandSurface<SurfaceContext>>['call']) {
-    const context: SurfaceContext = { runId: 'conformance', scope: null, inspect: true,
+    const context: SurfaceContext = { runId: 'conformance',
       commit: async () => { throw new Error('Conformance must not dispatch.'); } };
     const commands = commandCatalogEntries(registry);
     const uiOnly = new Set(commands.filter((info) => info.uiOnly).map(({ id }) => id));
@@ -327,6 +289,7 @@ async function inspectCommands(registry: DesktopRegistry, call: ReturnType<typeo
       };
     }));
     return { registered: registry.allInfos().length, exposed: commands.length, authored: commands.filter(({ example }) => example !== undefined).length,
+      checkedExamples: descriptions.filter(({ id, inputExample }) => id && !uiOnly.has(id) && inputExample !== undefined).length,
       nonEmptyExamples: commands.filter(({ example }) => example && Object.keys(example).length > 0).length,
       // Inline examples bypass the example table, so check the assembled catalog as well.
       invalidUsageNotes: commands.flatMap(({ id, example, usageNotes }) => {
@@ -335,8 +298,12 @@ async function inspectCommands(registry: DesktopRegistry, call: ReturnType<typeo
         return !note || note.startsWith('Illustrative only') ? [id] : [];
       }),
       quarantined: descriptions.flatMap((entry, index) => entry.unavailableReason || !entry.id ? [commands[index]!.id] : []),
-      invalid: descriptions.flatMap((entry) => entry.id && entry.inputExample !== undefined && !uiOnly.has(entry.id) &&
-        registry.inputIssues(entry.id, entry.inputExample) ? [entry.id] : []) };
+      invalid: descriptions.flatMap((entry, index) => {
+        const { id, example } = commands[index]!;
+        if (uiOnly.has(id)) return [];
+        if (entry.inputExample === undefined) return example === undefined ? [] : [id];
+        return registry.inputIssues(id, entry.inputExample) ? [id] : [];
+      }) };
 }
 
 function liveCommands(registry: DesktopRegistry, keywords: () => Record<string, string>) {
@@ -357,46 +324,39 @@ function liveCommands(registry: DesktopRegistry, keywords: () => Record<string, 
   const revision = () => `${registry.revision()}:${pluginRevision}:${vocabularyRevision}`;
   const list = () => [...commandCatalogEntries(registry, rankingVocabulary(vocabulary)),
     ...federatedCommandEntries(pluginList())];
-  const listRanked = () => [...registry.allInfos().map(({ id, description, inputSchema }) => ({ id, description, inputSchema })), ...pluginList()];
-  function federatedFor(id: string, runId: string) {
-    const own = plugins.get(runId)?.find((descriptor) => descriptor.id === id);
-    const indexed = pluginList().find((descriptor) => descriptor.id === id);
-    return !!own && !!indexed && JSON.stringify(own.inputSchema) === JSON.stringify(indexed.inputSchema) && own.readOnly === indexed.readOnly;
-  }
+  const listRanked = () => [
+    ...commandCatalogEntries(registry).map(({ id, description, inputSchema }) => ({ id, description, inputSchema })),
+    ...pluginList(),
+  ];
   function publishPlugins(runId: string, descriptors: readonly ToolDescriptor[]) {
     plugins.set(runId, descriptors);
     pluginRevision++;
     return () => { if (plugins.delete(runId)) pluginRevision++; };
   }
-  return { revision, list, listRanked, refresh, federatedFor, publishPlugins, vocabulary: () => vocabulary };
+  return { revision, list, listRanked, refresh, publishPlugins, vocabulary: () => vocabulary };
 }
 
 async function inspectRanking(call: ReturnType<typeof createCommandSurface<SurfaceContext>>['call'],
-  context: SurfaceContext, rankedIds: readonly string[], surfaceIds: readonly string[], admit: (id: string) => boolean) {
-  const admitted = await Promise.all(surfaceIds.map(async (id) => {
+  context: SurfaceContext, rankedIds: readonly string[], surfaceIds: readonly string[]) {
+  const described = await Promise.all(surfaceIds.map(async (id) => {
     const result = await call({ name: META_TOOLS.describe, input: { id } }, { context });
     return result.isError ? [] : [id];
   }));
-  return { sqlite: rankedIds.filter(admit).sort(), admitted: admitted.flat().sort() };
+  return { sqlite: [...rankedIds].sort(), described: described.flat().sort() };
 }
 
-export function bindCommandSurface({ registry, scopeOf, guidance, allowCommand, keywords, catalog, observe }: {
-  registry: DesktopRegistry; scopeOf: Scope; guidance?: CommandGuidance; allowCommand?: (id: string) => boolean;
+export function bindCommandSurface({ registry, scopeOf, guidance, report, keywords, catalog, observe }: {
+  registry: DesktopRegistry; scopeOf: Scope; guidance?: CommandGuidance; report?: ReportFailure;
   keywords: () => Record<string, string>;
   catalog?: (source: () => readonly ToolDescriptor[], revision: () => string, vocabulary: () => Record<string, string>) => ReturnType<typeof import('./catalog.ts').rankDesktopCommands>;
   observe?: (event: { name: string; runId: string }) => void;
 }) {
-  const bridge = makeDispatchBridge({ registry, scopeOf, guidance, allowCommand });
+  const bridge = makeDispatchBridge({ registry, scopeOf, guidance, report });
   const live = liveCommands(registry, keywords);
   const ranker = catalog?.(live.listRanked, live.revision, live.vocabulary);
-  const admit = (context: SurfaceContext, id: string) => {
-    const info = registry.describe(id);
-    return info ? admission(context, info, allowCommand) : live.federatedFor(id, context.runId);
-  };
   const surface = createCommandSurface<SurfaceContext, ReturnType<typeof live.list>[number]>({
     commands: live,
     ...(ranker && { catalog: ranker }),
-    admit: ({ toolId, context }) => context.inspect === true || admit(context, toolId),
     dispatch: (call) => {
       const info = registry.describe(call.toolId);
       if (info) {
@@ -408,12 +368,12 @@ export function bindCommandSurface({ registry, scopeOf, guidance, allowCommand, 
     },
     observe: ({ call }) => observe?.({ name: call.name, runId: call.context.runId }),
   });
-  const contextOf = (binding: CommandBinding, raw?: unknown): SurfaceContext => ({ ...binding, scope: scopeOf(binding), raw });
+  const contextOf = (binding: CommandBinding, raw?: unknown): SurfaceContext => ({ ...binding, raw });
   return {
     surface, refresh: live.refresh, inspect: () => inspectCommands(registry, surface.call), bridge: bridge.tool,
-    inspectRanking: (runId: string, scope: ScopedCommandContext | null) => {
-      const context = { runId, scope, commit: async () => { throw new Error('Ranking inspection must not dispatch.'); } };
-      return ranker && inspectRanking(surface.call, context, ranker.ids(), live.list().map(({ id }) => id), (id) => admit(context, id));
+    inspectRanking: (runId: string) => {
+      const context = { runId, commit: async () => { throw new Error('Ranking inspection must not dispatch.'); } };
+      return ranker && inspectRanking(surface.call, context, ranker.ids(), live.list().map(({ id }) => id));
     },
     publishPlugins: live.publishPlugins,
     mcp: (binding: CommandBinding): McpToolDef[] => surface.toolsFor({ context: contextOf(binding) }).map((tool, index) => ({

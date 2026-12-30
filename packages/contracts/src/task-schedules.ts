@@ -1,6 +1,7 @@
-import type { DeliveryStatus } from '@difm/notifications';
+import type { DeliveryStatus } from './notification-route.ts';
 import type { Run, Schedule, ScheduleInput } from '@difm/scheduler';
 import { browserAccessInput } from './browser-access.js';
+import { scheduleApprovalActions } from './schedule-approvals.js';
 import { recipeListInput, recipePreviewInput, recipeProvenance, type RecipeProvenance, type RecipeValues } from './task-recipes.ts';
 import { z } from 'zod';
 import { feedWatchJobInput } from './task-watches.ts';
@@ -14,13 +15,14 @@ export const scheduleChangedChannel = 'difm:schedules:changed';
 export const allowOncePromptJobs = true;
 
 const id = z.uuid();
+const clockTime = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/u, 'Use 24-hour HH:mm (00:00–23:59).');
 const timing = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('once'), at: z.number().int().min(1).max(8_640_000_000_000_000) }),
   z.strictObject({ kind: z.literal('cron'), expression: z.string().trim().min(1).max(180) }),
   z.strictObject({ kind: z.literal('hourly'), minute: z.number().int().min(0).max(59) }),
-  z.strictObject({ kind: z.literal('daily'), time: z.string().length(5) }),
-  z.strictObject({ kind: z.literal('weekdays'), time: z.string().length(5) }),
-  z.strictObject({ kind: z.literal('weekly'), time: z.string().length(5), weekday: z.number().int().min(0).max(6) }),
+  z.strictObject({ kind: z.literal('daily'), time: clockTime }),
+  z.strictObject({ kind: z.literal('weekdays'), time: clockTime }),
+  z.strictObject({ kind: z.literal('weekly'), time: clockTime, weekday: z.number().int().min(0).max(6) }),
 ]);
 
 export const chatRetentionInput = z.strictObject({ thresholdBytes: z.number().int().min(1).max(1_000_000_000_000) });
@@ -84,6 +86,7 @@ export const scheduleAction = z.discriminatedUnion('action', [
   z.strictObject({ action: z.literal('open-run'), cursor: runCursor }),
   recipeListInput.extend({ action: z.literal('recipes') }),
   recipePreviewInput.extend({ action: z.literal('previewRecipe') }),
+  ...scheduleApprovalActions,
 ]);
 
 export type DesktopScheduleInput = z.output<typeof scheduleInput>;

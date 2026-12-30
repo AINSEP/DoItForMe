@@ -4,11 +4,11 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import type { BackupRecord } from '@difm/contracts';
+import { defaultBackupRetention, type BackupRecord } from '@difm/contracts';
 import type { BackupPort } from '../core/ports.ts';
 import { backupFileName } from '../adapters/backups/archive.ts';
 import { startWorkspaceBackups } from '../adapters/backups/service.ts';
-import { nextBackup } from '../adapters/backups/schedule.ts';
+import { nextBackup, updateBackupSchedule } from '../adapters/backups/schedule.ts';
 
 const passKey = (passphrase: string | undefined) => passphrase === undefined ? undefined
   : createHash('sha256').update(passphrase).digest('hex');
@@ -17,7 +17,7 @@ const passKey = (passphrase: string | undefined) => passphrase === undefined ? u
 export function createMemoryBackups(): BackupPort {
   const backups = new Map<string, { record: BackupRecord; key?: string }>();
   const downloads = new Map<string, { record: BackupRecord; key?: string }>();
-  let schedule = nextBackup('daily');
+  let settings: ReturnType<typeof updateBackupSchedule> = { ...nextBackup('daily'), retention: { ...defaultBackupRetention } };
   let pendingRestore = false;
   const find = (id: string) => {
     const saved = backups.get(id);
@@ -25,8 +25,11 @@ export function createMemoryBackups(): BackupPort {
     return saved;
   };
   return {
-    list: async () => structuredClone({ backups: [...backups.values()].reverse().map(({ record }) => record),
-      schedule, pendingRestore, restoreFailed: false }),
+    list: async () => {
+      const { retention, ...schedule } = settings;
+      return structuredClone({ backups: [...backups.values()].reverse().map(({ record }) => record),
+        schedule, retention, pendingRestore, restoreFailed: false });
+    },
     create: async (passphrase) => {
       const createdAt = new Date().toISOString();
       const encrypted = passphrase !== undefined;
@@ -34,7 +37,7 @@ export function createMemoryBackups(): BackupPort {
       backups.set(record.id, { record, key: passKey(passphrase) });
       return { ...record };
     },
-    schedule: async (interval) => { schedule = nextBackup(interval); },
+    schedule: async (input) => { settings = updateBackupSchedule(settings, input); },
     download: async (id, target) => {
       if (downloads.has(target)) throw new Error('That path already exists.');
       downloads.set(target, find(id));

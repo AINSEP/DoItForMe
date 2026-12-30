@@ -17,7 +17,7 @@ The owner asked for this run and will WATCH it. It must be HEADED, with real vis
    - Use bundled Chromium only, never Google Chrome.app.
    - Run each case once (no --repeat).
 4. Write `development/evals/2026-12-09-jini-smoke.md`: a pass/fail table, the actual tool calls for each case, the reply text, the time taken, and screenshots if the harness saves them.
-5. For every failure, do the 5 Whys with evidence (log line, tool call, file:line) down to `Root + Layer` (app, Jini or template). Add a `[DoItForMe]` entry to /Users/la/Programming/Tovu/docs/bug-inbox.md in its format. Do NOT fix app code in this job; report only.
+5. For every failure, do the 5 Whys with evidence (log line, tool call, file:line) down to `Root + Layer` (app, Jini or template). File a DIFM bug in the private lessons tracker (agents on the owner’s machine have its path). Do NOT fix app code in this job; report only.
 6. Commit the scenario and report with explicit `git add` on codex/jini-smoke, and push only that branch. Leave the app windows open at the end (--keep-open) so the owner can look.
 
 ## Don't

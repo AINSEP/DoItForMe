@@ -7,6 +7,7 @@ type Learning = {
   status: (request: Extract<z.output<typeof skillRequest>, { action: 'status' }>) => unknown;
   mark: (request: Extract<z.output<typeof skillRequest>, { action: 'mark' }>) => unknown;
   accept: (id: string) => Promise<unknown>;
+  reject: (id: string) => void;
 };
 
 export function bindSkillReview({ skills, learning, changed }: { skills: Skills; learning: Learning; changed: () => void }) {
@@ -20,6 +21,8 @@ export function bindSkillReview({ skills, learning, changed }: { skills: Skills;
         return { id, key, name, before, after } satisfies SkillReview;
       }
       case 'history': return skills.history(request.key, request.versionId);
+      // Registered on its own as skill.export, because saving the file needs the caller.
+      case 'export': throw new Error('Skill export runs as skill.export.');
       default: await changeSkill({ request, skills, learning }); changed();
     }
   };
@@ -28,10 +31,10 @@ export function bindSkillReview({ skills, learning, changed }: { skills: Skills;
 type Mutation = Extract<ReturnType<typeof skillRequest.parse>, { action: 'accept' | 'reject' | 'rollback' | 'archive' | 'restore' }>;
 
 async function changeSkill({ request, skills, learning }: {
-  request: Mutation; skills: Skills; learning: Pick<Learning, 'accept'>;
+  request: Mutation; skills: Skills; learning: Pick<Learning, 'accept' | 'reject'>;
 }) {
   if (request.action === 'accept') return learning.accept(request.id);
-  if (request.action === 'reject') return skills.reviews.settle(request.id, 'rejected');
+  if (request.action === 'reject') return learning.reject(request.id);
   if (request.action === 'rollback') return skills.rollback(request);
   if ('key' in request) skills.archive(request.key, request.expectedVersionId, request.action === 'archive');
 }

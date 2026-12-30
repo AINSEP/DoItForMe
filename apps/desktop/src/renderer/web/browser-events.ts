@@ -5,7 +5,7 @@ import { browserConfirmations } from './browser-confirmations.ts';
 
 
 type Subscriber = (...args: unknown[]) => void;
-const reloadMessage = 'The local DIFM host restarted. Reload to reconnect.';
+const reloadMessage = 'The local Do It For Me host restarted. Reload to reconnect.';
 
 function showNotification({ action, send }: { action: Extract<BrowserAction, { type: 'notify' }>; send: (reply: BrowserReply) => void }) {
   if (!('Notification' in window) || Notification.permission !== 'granted') return false;
@@ -54,7 +54,7 @@ function openSocket({ token, dispatch, onClose }: { token: string; dispatch: (ev
       window.clearTimeout(timer);
       for (const id of pending) browserConfirmations.remove(id);
       pending.clear();
-      reject(new Error('The local DIFM connection closed. Reload if the browser host restarted.'));
+      reject(new Error('The local Do It For Me connection closed. Reload if the browser host restarted.'));
       onClose();
     };
   });

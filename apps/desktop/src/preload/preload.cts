@@ -49,11 +49,13 @@ const notes: DifmBridge['notes'] = {
 };
 
 const bridge: DifmBridge = {
+  observability: (input) => ipcRenderer.invoke('difm:observability:request', input),
   notes,
   activity: { list: (input) => ipcRenderer.invoke('difm:activity:list', input) },
   library,
   sheets: { request: (input) => ipcRenderer.invoke('difm:sheets:request', input) },
   getAppVersion: () => ipcRenderer.invoke('difm:app:get-version') as Promise<string>,
+  unload: { settled: (input) => ipcRenderer.send('difm:window:unload-settled', input) },
   decks: {
     request: (input) => ipcRenderer.invoke('difm:decks:request', input),
     onChanged: ({ listener }) => {
@@ -181,6 +183,10 @@ const bridge: DifmBridge = {
       ipcRenderer.on(channel, receive);
       return () => { ipcRenderer.removeListener(channel, receive); };
     },
+  },
+  eventLinks: {
+    request: (input) => ipcRenderer.invoke('difm:event-links:request', input),
+    reveal: (input) => ipcRenderer.invoke('difm:event-links:reveal', input),
   },
   schedules: {
     request: (input) => ipcRenderer.invoke('difm:schedules:request', input),
@@ -326,6 +332,7 @@ const bridge: DifmBridge = {
     rotate: (input) => ipcRenderer.invoke('difm:secrets:rotate', input),
     delete: (input) => ipcRenderer.invoke('difm:secrets:delete', input),
     answer: (input) => ipcRenderer.invoke('difm:secrets:answer', input),
+    cardStatus: (input) => ipcRenderer.invoke('difm:secrets:card-status', input),
   },
   plugins: {
     skillCatalog: (input) => ipcRenderer.invoke('difm:skills:catalog', input),
@@ -357,7 +364,6 @@ const bridge: DifmBridge = {
     add: (input) => ipcRenderer.invoke('difm:mcp:add', input),
     check: (input) => ipcRenderer.invoke('difm:mcp:check', input),
     credential: (input) => ipcRenderer.invoke('difm:mcp:credential', input),
-    grant: (input) => ipcRenderer.invoke('difm:mcp:grant', input),
     remove: (input) => ipcRenderer.invoke('difm:mcp:remove', input),
   },
   chat: {

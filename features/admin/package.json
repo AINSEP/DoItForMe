@@ -41,17 +41,22 @@
     "@difm/storage": "workspace:*",
     "@difm/commands": "workspace:*",
     "@difm/contracts": "workspace:*",
-    "@jini-ai/agent-plugins": "0.7.16",
-    "@jini-ai/core": "0.7.17",
-    "@jini-ai/daemon": "0.7.17",
-    "@jini-ai/platform": "0.7.12",
-    "@jini-ai/protocol": "0.7.17",
-    "@jini-ai/ui": "0.7.12",
+    "@jini-ai/agent-plugins": "0.7.63",
+    "@jini-ai/core": "0.7.63",
+    "@jini-ai/daemon": "0.7.63",
+    "@jini-ai/platform": "0.7.63",
+    "@jini-ai/protocol": "0.7.63",
+    "@jini-ai/ui": "0.7.63",
     "react": "19.3.1",
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@jini-ai/agent-runtime": "0.7.63",
+    "@types/jsdom": "28.0.3",
     "@types/node": "^24.13.3",
-    "@types/react": "^19.2.18"
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.4",
+    "jsdom": "29.1.1",
+    "react-dom": "19.3.1"
   }
 }

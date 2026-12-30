@@ -1,4 +1,5 @@
-import { CommandRefusal } from '@difm/commands';
+import { CHANGED, CommandRefusal } from '@difm/commands';
+import { inspectSkillArchive } from '../skills/inspection.ts';
 import type { ImportedSkill } from '../skills/package.ts';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
@@ -13,7 +14,6 @@ import { readPluginCatalogs } from './catalog-i18n.ts';
 import { readText } from './search-metadata.ts';
 import { catalogSources } from './search-index.ts';
 import { taskDefinitions, type PluginTaskData } from '../plugin-task-port.ts';
-import { retiredAgentPluginId } from './retired.ts';
 import type { ReviewFile } from '../../core/package-review.ts';
 
 type CatalogUpload = PackageUpload & { bundledArchive?: true; namespace?: string };
@@ -41,27 +41,21 @@ type Ports = Installers & {
   exclusive: <T>(input: { work: () => Promise<T> }) => Promise<T>;
 };
 
-function parseInstallId(value: unknown) {
-  const id = pluginId.parse(value);
-  if (id === retiredAgentPluginId) throw new CommandRefusal('UNAVAILABLE', 'This plugin is no longer available in Do It For Me.');
-  return id;
-}
-
 async function previewPackage({ agent, regular, input }: Installers & { input: CatalogUpload }): Promise<Draft> {
   if (input.family === 'agent') {
     const archive = { bytes: input.bytes, bundled: input.bundledArchive === true };
     const info = await agent.load({ ...archive, previewOnly: true });
-    const id = parseInstallId(info.pluginId);
+    const id = pluginId.parse(info.pluginId);
     const files = await agent.files(archive);
     const content = files.get('plugin.json')?.toString('utf8');
     const ui = readPluginContributions({ files })?.ui;
     const definitions = taskDefinitions({ content });
     const i18n = content && readPluginCatalogs(JSON.parse(content));
-    return { ...input, id, name: info.displayName ?? id, version: info.version ?? 'Unversioned', digest: info.archiveDigest, files: reviewFiles(files),
+    return { ...input, id, name: info.displayName ?? id, version: info.version ?? 'Unversioned', digest: info.archiveDigest, files: reviewFiles(files), findings: inspectSkillArchive(files),
       mcpServers: readAgentPackageServers({ files, id }, { namespace: input.namespace }), definitions, contributions: { ui }, uiFiles: hashUiFiles(files, ui), i18n: i18n || undefined };
   }
   const { id, name, version, digest } = await regular.preview({ bytes: input.bytes });
-  return { ...input, id: parseInstallId(id), name, version, digest, mcpServers: [], definitions: [] };
+  return { ...input, id: pluginId.parse(id), name, version, digest, mcpServers: [], definitions: [] };
 }
 
 async function savePackage({ agent, regular, draft }: Installers & { draft: Draft }): Promise<Package> {
@@ -97,6 +91,7 @@ function bindImportedInstall({ registry, agent, regular, taskData, exclusive }: 
   return ({ sourceDir, imported }: { sourceDir: string; imported: ImportedSkill }) => exclusive({ work: async () => {
     const { bytes } = await agent.pack({ sourceDir }, { allowPaths: ['plugin.json', 'skills', 'LICENSE', 'SKILL-LICENSE'] });
     const draft = await previewPackage({ agent, regular, input: { family: 'agent', bytes, bundledArchive: true } });
+    if (registry.reserved(draft)) throw new CommandRefusal('INPUT', 'This plugin ID is in Trash or awaiting file cleanup.');
     const installed = registry.get(draft);
     if (installed) {
       if (installed.importedSkill?.source !== imported.source || installed.importedSkill.name !== imported.name) {
@@ -106,7 +101,6 @@ function bindImportedInstall({ registry, agent, regular, taskData, exclusive }: 
     }
     const record = await savePackage({ agent, regular, draft });
     taskData.publish({ record: { ...record, importedSkill: imported }, definitions: [] });
-    registry.toggle({ id: record.id, enabled: imported.capabilities.length === 0 });
     return { id: record.id };
   } });
 }
@@ -119,10 +113,10 @@ export function bindPackageInstall({ registry, agent, regular, taskData, bundled
     if (registry.reserved({ id: draft.id })) throw new CommandRefusal('INPUT', 'This plugin ID is in Trash or awaiting file cleanup. Restore it or finish deleting it first.');
     const installed = registry.get({ id: draft.id });
     validateReplacement({ draft, installed });
-    const { id, name, version, family } = draft;
+    const { id, name, version, family, findings } = draft;
     const token = newId();
     selected = { ...draft, currentRoot: installed?.root, token };
-    return { id, name, version, family, digest: draft.digest, token, update: Boolean(installed), i18n: draft.i18n, files: draft.files ?? [] };
+    return { id, name, version, family, digest: draft.digest, token, update: Boolean(installed), i18n: draft.i18n, findings, files: draft.files ?? [] };
   } });
   return {
     installImported: bindImportedInstall({ registry, agent, regular, taskData, bundledDir, exclusive }),
@@ -134,16 +128,16 @@ export function bindPackageInstall({ registry, agent, regular, taskData, bundled
       return { family: 'agent', bytes, bundledArchive: true, namespace: source.namespace };
     } }),
     installDetails: ({ token }: { token: string }) => {
-      if (!selected || selected.token !== token) throw new CommandRefusal('CHANGED', 'Choose and preview the package again.');
+      if (!selected || selected.token !== token) throw new CommandRefusal(CHANGED, 'Choose and preview the package again.');
       const { id, name, version, family, digest, currentRoot } = selected;
       const installed = registry.get({ id });
       return { id, name, version, family, digest, token, revision: JSON.stringify([currentRoot, installed?.root, installed?.digest, installed?.enabled]) };
     },
     install: ({ token }: { token: string }) => exclusive({ work: async () => {
       const draft = selected;
-      if (!draft || draft.token !== token) throw new CommandRefusal('CHANGED', 'Choose and preview the package again.');
+      if (!draft || draft.token !== token) throw new CommandRefusal(CHANGED, 'Choose and preview the package again.');
       if (registry.reserved({ id: draft.id })) throw new CommandRefusal('INPUT', 'This plugin ID is in Trash or awaiting file cleanup.');
-      if (registry.get({ id: draft.id })?.root !== draft.currentRoot) throw new CommandRefusal('CHANGED', 'The package changed. Preview it again.');
+      if (registry.get({ id: draft.id })?.root !== draft.currentRoot) throw new CommandRefusal(CHANGED, 'The package changed. Preview it again.');
       const record = await savePackage({ agent, regular, draft });
       taskData.publish({ record, definitions: draft.definitions });
       selected = undefined;

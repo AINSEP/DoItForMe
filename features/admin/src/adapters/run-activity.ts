@@ -68,9 +68,6 @@ type LiveRun = {
   agent: string; text: string; sawText: boolean; overflow: boolean; step: boolean; pending: Map<string, number>; tools: Map<string, string>;
 };
 const maxReplyChars = 1_000_000;
-// Codex exec reports every agent_message whole, so each text_delta is its own message.
-const wholeMessageAgents = new Set(['codex']);
-
 function newLines(text: string, at: 'start' | 'end') {
   return (at === 'start' ? /^\n*/u : /\n*$/u).exec(text)![0].length;
 }
@@ -82,7 +79,8 @@ function newLines(text: string, at: 'start' | 'end') {
  *  streamed chunk ("I", "isn't en") is split from the rest of the sentence. */
 function stepSeparator(run: LiveRun, delta: string) {
   if (!delta) return '';
-  const boundary = run.step || wholeMessageAgents.has(run.agent);
+  // Only a step breaks the text here: a delta may be a single token, and Jini already puts the break between Codex messages.
+  const boundary = run.step;
   run.step = false;
   if (!boundary || !run.text) return '';
   return '\n'.repeat(Math.max(0, 2 - newLines(run.text, 'end') - newLines(delta, 'start')));
@@ -151,6 +149,26 @@ function safeText(run?: LiveRun) {
   return run.overflow ? 'The reply exceeded the display limit.' : redactSecrets({ input: run.text });
 }
 
+/** Jini cuts both texts to length. The host gives its lifecycle the saved secrets, so it masks them first and drops
+ *  the word broken at a cut. No second cut-word pass is needed here. */
+
+/** A failed run is stored with Jini's evidence: exit code, signal, vendor message and a bounded, redacted
+ *  stderr tail, never the raw output. Those lines can quote an account or a number, so both are removed too. */
+function scrubFailure<T>(value: T) {
+  return redactData(value, { redactPii: true });
+}
+
+function scrubEnd(data: object, run?: LiveRun) {
+  const { failure, reason } = data as { failure?: unknown; reason?: unknown };
+  return { ...redactData(data), ...(failure === undefined ? {} : { failure: scrubFailure(failure) }),
+    ...(reason === undefined ? {} : { reason: scrubFailure(reason) }), ...(run && { difmReply: safeText(run) }) };
+}
+
+function scrubOutcome(event: string, data: unknown, run?: LiveRun) {
+  if (event === 'end') return scrubEnd(data as object, run);
+  return event === 'error' ? scrubFailure(data) : redactData(data);
+}
+
 type TraceEvent = { runId: string; event: string; data: unknown };
 export type ObserveEvalEvent = (event: TraceEvent) => void;
 const evalAgentEvents = new Set(['tool_use', 'tool_result', 'thinking_start', 'thinking_delta', 'text_delta', 'status', 'agent_plugins']);
@@ -199,11 +217,7 @@ export function bindRunActivity({ eventLog, activity, observeResult, observePhon
       return scrubAgent(payload, run, isStepPayload);
     }
     if (rawEvents.has(event)) return { chunk: omitted };
-    if (event === 'end' && run) {
-      const text = safeText(run);
-      return { ...redactData(data as object), difmReply: text };
-    }
-    return redactData(data);
+    return scrubOutcome(event, data, run);
   };
   const log: EventLog = {
     ...eventLog,

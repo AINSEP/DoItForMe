@@ -1,5 +1,6 @@
 import { agentHandle } from '@jini-ai/core/agent-handles';
 import { useT } from '@jini-ai/ui';
+import { resolveTabBarKeyTarget } from '@jini-ai/ui/tab-strip';
 import type { KeyboardEvent, ReactNode } from 'react';
 import './section-tabs.css';
 
@@ -8,18 +9,12 @@ type SectionTab = { id: string; label: string; icon?: ReactNode; tag?: string; h
 function moveTab({ event, tabs, active, select }: {
   event: KeyboardEvent<HTMLDivElement>; tabs: readonly SectionTab[]; active: string; select: (id: string) => void;
 }) {
-  const index = tabs.findIndex(({ id }) => id === active);
-  const keys: Record<string, number> = {
-    ArrowLeft: (index + tabs.length - 1) % tabs.length,
-    ArrowRight: (index + 1) % tabs.length,
-    Home: 0,
-    End: tabs.length - 1,
-  };
-  const next = keys[event.key];
-  if (next === undefined || !tabs[next]) return;
+  const next = resolveTabBarKeyTarget({ tabs, activeId: active, key: event.key });
+  const target = next === null ? undefined : tabs[next];
+  if (next === null || !target) return;
   event.preventDefault();
   event.currentTarget.querySelectorAll('button')[next]?.focus();
-  select(tabs[next].id);
+  select(target.id);
 }
 
 export function TabBar({ tabs, active, select, group, label }: {

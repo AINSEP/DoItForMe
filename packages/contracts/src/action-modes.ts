@@ -35,7 +35,11 @@ export type ActionModeState = {
   active: Partial<Record<ActionMode, string>>;
 };
 export type RuntimeStatus = { supported: boolean; installed: boolean; installing: boolean; bytes: number };
-export type ActionAudit = { at: number; runId: string; mode: ActionMode; target: string; operation: string; outcome: 'completed' | 'stopped' | 'failed' | 'declined' };
+export type ActionAudit = {
+  targetName?: string;
+  operationLabel?: string;
+  runDisplay?: import('./activity.ts').ActivityRunDisplay;
+  at: number; runId: string; mode: ActionMode; target: string; operation: string; outcome: 'completed' | 'stopped' | 'failed' | 'declined' };
 export type ActionRun = { id: string; modes: ActionMode[]; at: number; conversationId?: string; messageId?: string };
 type RequestMap = {
   state: ActionModeState; toggle: ActionModeState; chromeIntegration: ActionModeState; permission: ActionModeState; stop: ActionModeState;

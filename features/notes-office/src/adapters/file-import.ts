@@ -2,7 +2,7 @@ import { open } from 'node:fs/promises';
 import path from 'node:path';
 import type { ImportedDocument } from '../core/document-port.js';
 import { maxDocumentText } from '../core/document-port.js';
-import type { bindWordReader } from './word.ts';
+import type { readWord } from './word.ts';
 
 const maxImportBytes = 8 * 1024 * 1024;
 const textFormats = ['txt', 'md', 'vtt', 'srt', 'doc', 'docx'];
@@ -24,7 +24,7 @@ async function boundedFile({ file }: { file: string }) {
   }
 }
 
-async function unpack({ file, extractWord }: { file: string; extractWord: ReturnType<typeof bindWordReader> }): Promise<ImportedDocument> {
+async function unpack({ file, extractWord }: { file: string; extractWord: typeof readWord }): Promise<ImportedDocument> {
   const title = path.basename(file).slice(0, 240);
   const format = path.extname(file).slice(1).toLowerCase();
   const bytes = await boundedFile({ file });
@@ -39,7 +39,7 @@ async function unpack({ file, extractWord }: { file: string; extractWord: Return
 }
 
 export function bindDocumentImport({ pick, extractWord }: {
-  pick: (extensions: string[]) => Promise<string | undefined>; extractWord: ReturnType<typeof bindWordReader>;
+  pick: (extensions: string[]) => Promise<string | undefined>; extractWord: typeof readWord;
 }) {
   let busy = false;
   return async () => {

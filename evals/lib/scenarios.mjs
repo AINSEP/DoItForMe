@@ -2,6 +2,7 @@
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { validateDemoMetadata } from './demo-metadata.mjs';
+import { validateOwnerSetup } from './owner-setup.mjs';
 
 const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const pad = (n) => String(n).padStart(2, '0');
@@ -56,7 +57,8 @@ export const demoRoutes = {
   media: (id) => `library/${id}`,
 };
 
-export const SUITES = ['ainsep', 'demo', 'nav-matrix', 'first-call'];
+// `harness` cases check the runner's own grading, so they stay out of the model tiers.
+export const SUITES = ['ainsep', 'demo', 'nav-matrix', 'first-call', 'harness'];
 const nonOutcome = new Set(['reply', 'judge', 'approvals', 'capture', 'fixtureEvent']);
 const stateOutcome = ({ type, query }) => typeof type === 'string' && !nonOutcome.has(type)
   && (type !== 'sql' || (typeof query === 'string' && /\b(?:FROM|JOIN)\s+(?!command_operations\b|tool_attempts\b)[a-z_]/i.test(query)));
@@ -73,6 +75,7 @@ function validate({ file, c }) {
     }
   }
   for (const step of c.turns) {
+    validateOwnerSetup(step, where);
     if (step.endOnChoice && (step !== c.turns.at(-1) || !step.say || !(step.checks ?? []).some(({ type }) => type === 'taskCreateOrChoice'))) {
       throw new Error(`${where}: ending on an unanswered choice requires a final outcome-checked prompt.`);
     }
@@ -172,6 +175,30 @@ export async function loadScenarios({ dir }) {
   return cases;
 }
 
+function caseEngines(c, { engine, quick }) {
+  // agy (Antigravity) runs the Codex variant of each case with the Codex time budget.
+
+  // OpenCode uses the same variant and budget.
+  if (engine === 'agy' || engine === 'opencode') {
+    if (!c.engines.includes('codex')) return [];
+    c.budget[engine] ??= c.budget.codex;
+    return [engine];
+  }
+  if (quick && !engine) return c.engines.filter((id) => id === 'claude');
+  return c.engines.filter((id) => !engine || id === engine);
+}
+
+function expandRuns(c, { wanted, engine, quick, repeat }) {
+  const pinned = wanted?.filter(([id, e]) => id === c.id && e).map(([, e]) => e) ?? [];
+  const engines = caseEngines(c, { engine, quick });
+  const runs = [];
+  for (const e of engines) {
+    if (pinned.length && !pinned.includes(e)) continue;
+    for (let attempt = 1; attempt <= repeat; attempt++) runs.push({ c, engine: e, attempt });
+  }
+  return runs;
+}
+
 /** Picks the cases for this run and expands them into (case, engine, attempt) runs. */
 export function selectRuns({ cases, suite, page, engine, quick, stress, only, repeat, allTiers = false, holdout = false }) {
   // Tiers: the default and --quick runs use "core" cases; --stress runs only "tier": "stress" cases.
@@ -184,14 +211,5 @@ export function selectRuns({ cases, suite, page, engine, quick, stress, only, re
   const wanted = only?.map((x) => x.split(':'));
   if (wanted) picked = picked.filter((c) => wanted.some(([id]) => id === c.id));
   if (quick) picked = picked.filter((c) => c.quick);
-  const runs = [];
-  for (const c of picked) {
-    const pinned = wanted?.filter(([id, e]) => id === c.id && e).map(([, e]) => e) ?? [];
-    // agy (Antigravity) runs the Codex variant of each case with the Codex time budget.
-    if (engine === 'agy' && c.engines.includes('codex')) c.budget.agy ??= c.budget.codex;
-    let engines = engine === 'agy' ? (c.engines.includes('codex') ? ['agy'] : []) : quick && !engine ? c.engines.filter((e) => e === 'claude') : c.engines.filter((e) => !engine || e === engine);
-    if (pinned.length) engines = engines.filter((e) => pinned.includes(e));
-    for (const e of engines) for (let attempt = 1; attempt <= repeat; attempt++) runs.push({ c, engine: e, attempt });
-  }
-  return runs;
+  return picked.flatMap((c) => expandRuns(c, { wanted, engine, quick, repeat }));
 }

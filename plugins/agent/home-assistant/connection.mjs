@@ -11,6 +11,12 @@ function connectionDetails() {
   return { url, token };
 }
 
+class InvalidResponse extends Error {
+  constructor(cause) {
+    super('Home Assistant returned an invalid response.', { cause });
+  }
+}
+
 function startSession({ url, token, signal }) {
   const socket = new WebSocket(url);
   const ready = Promise.withResolvers();
@@ -45,7 +51,10 @@ function startSession({ url, token, signal }) {
           else reply.reject(new ServiceRejected('Home Assistant rejected the request. Check permissions and service support.'));
         }
       }
-    } catch { fail(new Error('Home Assistant returned an invalid response.')); }
+    } catch (error) {
+      const failure = new InvalidResponse(error);
+      fail(failure);
+    }
   });
   return {
     ready: ready.promise,

@@ -7,7 +7,7 @@ import { readPageHistory } from './page-history.ts';
 import { currentRouteHash, currentRouteRecords } from './shared/route-address.ts';
 import { readAssistantObject } from './shared/assistant-selection.ts';
 
-export { clearAssistantObject, focusAssistantDocument, selectAssistantObject, useAssistantObject } from './shared/assistant-selection.ts';
+export { clearAssistantObject, focusAssistantDocument, selectAssistantObject } from './shared/assistant-selection.ts';
 
 export function assistantContextAt(hash: string): AssistantContext {
   const page = hash.replace(/^#\/?/u, '').split('?')[0] ?? '';

@@ -1,3 +1,4 @@
+import type { EventTaskSource } from '../core/event-links/types.ts';
 import type { I18nContextValue, RemixIcon, useI18n, useT } from '@jini-ai/ui';
 import type { ComponentPropsWithRef, ComponentType, FormEventHandler, ReactNode } from 'react';
 import type { ActionReviewPage, ActionReviewQuery, ActionReviewView, ContextEntity, DesktopAgentSummary, LibraryPort, NotesOperations, PluginCatalogs,
@@ -27,7 +28,7 @@ type TaskCommandMap = {
   'phone.detail': Operation<PhoneRunsBridge['detail']>;
   'phone.stop': Operation<PhoneRunsBridge['stop']>;
   'phone.decide': Operation<PhoneRunsBridge['decide']>;
-  'task.get': Operation<TasksBridge['detail']>;
+  'task.get': [{ id: string }, Awaited<ReturnType<TasksBridge['detail']>> & { eventSource?: EventTaskSource }];
   'task.delete': Operation<NonNullable<TasksBridge['remove']>>;
   'task.setStep': Operation<TasksBridge['step']>;
   'task.approveDraft': Operation<TasksBridge['approve']>;
@@ -57,14 +58,17 @@ type OnChanged = Pick<TasksBridge, 'onChanged'>;
 
 /** Renderer host contributions are props. No desktop singletons, sibling views, or hook provider. */
 export interface TaskUi {
+  Button: ComponentType<{ children: ReactNode; variant: 'secondary'; className?: string; disabled?: boolean; onPress: () => void }>;
   useT: typeof useT;
   useI18n: typeof useI18n;
+  ConfirmDialog: ComponentType<{ open: boolean; title: string; confirmLabel: string; cancelLabel: string;
+    pending: boolean; onCancel(): void; onConfirm(): void }>;
   useFormats: () => { t: Translate; locale: string; number: (value: number, options?: Intl.NumberFormatOptions) => string;
     date: (value: Date | number, options?: Intl.DateTimeFormatOptions) => string };
   usePluginText: (catalogs?: PluginCatalogs) => Translate;
   pluginTranslator: (catalogs: PluginCatalogs | undefined, i18n: Pick<I18nContextValue, 'locale' | 't'>) => Translate;
   useTaskQuery: <T>(input: { bridge: OnChanged | undefined; read: () => Promise<T> | undefined }) =>
-    { data: T | undefined; previousData: T | undefined; error: string; refresh: () => void };
+    { data: T | undefined; previousData: T | undefined; error: string; refresh: () => void; retry: () => void };
   useTaskAction: () => { busy: boolean; error: string; run: (input: { work: () => Promise<void> }) => void };
   usePageHash: () => string;
   useNotificationParameter: (input: { key: 'task' | 'run' | 'phoneRun' | 'notification' }) => string | undefined;
@@ -78,12 +82,12 @@ export interface TaskUi {
   pageTab: (tab: string) => Record<string, string>;
   agentControl: (handle: 'task-edit' | 'task-due-date' | 'task-edit-cancel', label: string) => Record<string, string>;
   diagnostic: (message: string, t: Translate, number?: (value: number) => string) => string;
-  taskError: (input: { error: unknown }) => string;
   notesError: (input: { error: unknown }) => string;
   linkHref: (link: SourceRef | { kind: 'task'; id: string }) => string;
   reviewReference: (input: { id: string }) => string;
   Glyph: typeof RemixIcon;
   IconButton: ComponentType<IconButtonProps>;
+  DatePicker: ComponentType<{ date: string; onSelect: (date: string) => void; disabled?: boolean }>;
   ActionRunModes: ComponentType;
   StickiesBoard: ComponentType<{ focusId?: string }>;
   TabBar: ComponentType<{ tabs: readonly { id: string; label: string }[]; active: string;
@@ -91,7 +95,7 @@ export interface TaskUi {
   TabPanel: ComponentType<{ group: string; active: string; children: ReactNode }>;
   PriorityIndicator: ComponentType<{ value?: string }>;
   PriorityField: ComponentType<{ name: string; value?: string }>;
-  PageHeading: ComponentType<{ kicker?: string; title: string; description?: string; actions?: ReactNode }>;
+  PageHeading: ComponentType<{ title: string; description?: string; actions?: ReactNode }>;
   EmptyState: ComponentType<{ title: string; hint?: string; action?: ReactNode }>;
   Disclosure: ComponentType<{ label?: string; children: ReactNode; defaultOpen?: boolean; className?: string }>;
   DialogForm: ComponentType<{ children: ReactNode; actions: ReactNode; onSubmit: FormEventHandler<HTMLFormElement> }>;

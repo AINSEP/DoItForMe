@@ -2,7 +2,6 @@ import { taskTypeDefinition, todoTypeId, type Task } from '@difm/contracts';
 import { sourceReference, type ActionCandidate } from '@difm/contracts';
 import type { TaskService } from '../tasks/service.ts';
 
-export const desktopTaskPluginId = 'desktop-core';
 export const desktopTaskState = { enabled: true, taskTypeIds: [todoTypeId] };
 
 export const todoDefinition = taskTypeDefinition.parse({

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useSyncExternalStore, type ReactNode, type Ref } from 'react';
 import { useT } from '@jini-ai/ui';
+import { reportRendererFailure } from '@difm/chat/react';
 import type { PageHistoryDirection } from '../../contracts/commands.ts';
 import { invoke } from '../bridge.ts';
 import { readPageHistory, stepPageHistory, subscribePageHistory } from '../page-history.ts';
@@ -18,7 +19,7 @@ export function SidebarBrand({ version, useTranslate = useT }: { version: string
   </div>;
 }
 
-const isMac = /Mac|iPhone|iPad/u.test(navigator.platform);
+export const isMac = /Mac|iPhone|iPad/u.test(navigator.platform);
 const getCanGoBack = () => readPageHistory().canGoBack;
 const getCanGoForward = () => readPageHistory().canGoForward;
 
@@ -28,14 +29,27 @@ function historyShortcut(event: KeyboardEvent): PageHistoryDirection | undefined
   if (event.key === ']') return 'forward';
 }
 
+/** One step for the arrow buttons and the command palette, through the command the AI uses. */
+export function runPageStep(direction: PageHistoryDirection, commandBridge: boolean) {
+  if (!commandBridge) {
+    stepPageHistory(direction);
+    return;
+  }
+  void invoke(direction === 'back' ? 'navigation.back' : 'navigation.forward', {})
+    .catch((error: unknown) => reportRendererFailure(error, 'Step through page history'));
+}
+
+/** The click goes through navigation.reload, the same command the AI uses; without the bridge it reloads directly. */
+export function runPageReload(commandBridge: boolean) {
+  if (commandBridge) void invoke('navigation.reload', {}).catch(reloadPage);
+  else reloadPage();
+}
+
 function PageHistoryButtons({ commandBridge, useTranslate = useT }: { commandBridge: boolean; useTranslate?: typeof useT }) {
   const t = useTranslate();
   const canGoBack = useSyncExternalStore(subscribePageHistory, getCanGoBack);
   const canGoForward = useSyncExternalStore(subscribePageHistory, getCanGoForward);
-  const step = useCallback((direction: PageHistoryDirection) => {
-    if (commandBridge) void invoke(direction === 'back' ? 'navigation.back' : 'navigation.forward', {}).catch(() => {});
-    else stepPageHistory(direction);
-  }, [commandBridge]);
+  const step = useCallback((direction: PageHistoryDirection) => runPageStep(direction, commandBridge), [commandBridge]);
   useEffect(() => {
     const shortcut = (event: KeyboardEvent) => {
       const direction = historyShortcut(event);
@@ -61,11 +75,7 @@ function PageHistoryButtons({ commandBridge, useTranslate = useT }: { commandBri
 
 function ReloadButton({ commandBridge, useTranslate = useT }: { commandBridge: boolean; useTranslate?: typeof useT }) {
   const t = useTranslate();
-  // The click goes through navigation.reload, the same command the AI uses; without the bridge it reloads directly.
-  const reload = useCallback(() => {
-    if (commandBridge) void invoke('navigation.reload', {}).catch(reloadPage);
-    else reloadPage();
-  }, [commandBridge]);
+  const reload = useCallback(() => runPageReload(commandBridge), [commandBridge]);
   // The generation doubles as a key so the icon replays its turn on every reload, from a click or from the AI.
   const generation = useSyncExternalStore(subscribePageReload, readPageReload);
   return <button type="button" className="difm-icon-button difm-page-reload" aria-label={t('Reload this page')} title={t('Reload this page')}

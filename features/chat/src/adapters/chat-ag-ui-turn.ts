@@ -2,13 +2,14 @@ import { pageReloadEvent } from '@difm/contracts';
 import type { UIResource } from '@jini-ai/protocol/mcp-ui';
 import { liveDocumentEvent } from '@difm/contracts';
 import { createLiveDocumentExchange } from './chat-live-document.ts';
+import { engineFailure } from './engine-failure.ts';
 import { randomUUID } from 'node:crypto';
 import { EventType, type AGUIEvent } from '@ag-ui/core';
 import { closeAgUiRun, createAgUiTranslationState, translateAgentEventToAgUi } from '@jini-ai/chat/core/ag-ui';
 import type { AgentEvent } from '@jini-ai/core/contracts/site/chat-core';
 import { editableViewComponentId } from '@difm/contracts';
 import type { RunEndPayload } from '@jini-ai/protocol';
-import { approvalEventName, chatEventNames, openPageEventName, isAgUiTerminal, viewEvents, viewRevisionPath } from '@difm/contracts';
+import { approvalEventName, chatEventNames, commandDispatchId, openPageEventName, isAgUiTerminal, viewEvents, viewRevisionPath } from '@difm/contracts';
 
 type Sink = (event: AGUIEvent) => void;
 type Status = NonNullable<RunEndPayload['status']>;
@@ -20,6 +21,7 @@ export class ChatAgUiTurn<Deck = unknown, Format extends string = string> {
   readonly #events: AGUIEvent[] = [];
   readonly #sinks = new Set<Sink>();
   readonly #projection;
+  readonly #dispatchCalls = new Set<string>();
   #segmentOffset = 0;
   #segmentId: string;
   #terminal = false;
@@ -118,6 +120,13 @@ export class ChatAgUiTurn<Deck = unknown, Format extends string = string> {
   }
 
   project(event: AgentEvent) {
+    // The daemon gives the continuation its own call ID. Keep it off the transcript
+    // while retaining its events in the run log for diagnostics.
+    if (event.kind === 'tool_use' && event.name === commandDispatchId) {
+      this.#dispatchCalls.add(event.id);
+      return;
+    }
+    if (event.kind === 'tool_result' && this.#dispatchCalls.has(event.toolUseId)) return;
     if (event.kind === 'text') this.closeStep();
     for (const frame of translateAgentEventToAgUi({ event, state: this.#projection })) {
       this.emit(event.kind === 'ext' && event.name === 'a2ui' ? viewFrame({ frame, data: event.data }) : frame);
@@ -140,7 +149,7 @@ export class ChatAgUiTurn<Deck = unknown, Format extends string = string> {
     for (const event of closeAgUiRun({ state: this.#projection })) this.emit(event);
   }
 
-  finish({ status, message }: { status: Status; message?: string }) {
+  finish({ status, message, acted }: { status: Status; message?: string; acted?: boolean }) {
     if (this.#pausedEvents) this.beginSegment({ runId: randomUUID() });
     this.#terminal = true;
     this.#lifetime.abort();
@@ -149,7 +158,8 @@ export class ChatAgUiTurn<Deck = unknown, Format extends string = string> {
     this.closeMessage();
     this.emit({ type: EventType.STATE_DELTA, delta: [{ op: 'replace', path: '/status', value: status }] });
     if (status === 'failed') {
-      this.emit({ type: EventType.RUN_ERROR, message: message ?? 'The engine stopped before finishing the reply. You can retry your message.' });
+      const code = message ? engineFailure({ message, acted }) : undefined;
+      this.emit({ type: EventType.RUN_ERROR, message: message ?? 'The engine stopped before finishing the reply. You can retry your message.', ...(code && { code }) });
     } else if (status === 'canceled') {
       this.emit({ type: EventType.RUN_ERROR, code: 'abort', message: 'Stopped by the user.' });
     } else {

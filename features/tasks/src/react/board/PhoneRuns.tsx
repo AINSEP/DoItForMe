@@ -9,10 +9,11 @@ function runLabel({ waiting, status }: PhoneRunSummary) {
   return waiting ? 'Waiting for approval' : labels[status];
 }
 
-function PhoneQueueError({ ui, error }: { error: string } & { ui: TaskUi }) {
+function PhoneQueueStatus({ ui, error, loading }: { error: string; loading: boolean } & { ui: TaskUi }) {
   const { useT } = ui;
   const t = useT();
-  return error ? <p role="alert">{t(error)}</p> : null;
+  if (error) return <p role="alert">{t(error)}</p>;
+  return loading ? <p role="status">{t('Loading…')}</p> : null;
 }
 
 type OpenPhoneRun = NonNullable<PhoneRunsBridge['open']>;
@@ -28,7 +29,7 @@ export function PhoneRunList({ ui, bridge, openRun }: { bridge: PhoneRunsBridge;
   const empty = data && !data.runs.length && !pages.length;
   return <section className="difm-card difm-task-section difm-phone-runs" aria-label={t('Phone runs')}>
     {empty && <p role="status">{t('No phone runs yet')}</p>}
-    <PhoneQueueError ui={ui} error={error || open.error} />
+    <PhoneQueueStatus ui={ui} error={error || open.error} loading={!data} />
     <QueuePagination ui={ui} label={t('Page {page}', { page: number(pages.length + 1) })}
       previous={pages.length > 0} next={data?.next !== undefined}
       onPrevious={() => setPages(pages.slice(0, -1))}
@@ -57,12 +58,12 @@ function PhoneQueueRows({ ui, runs, open, showError }: {
 function ReviewCard({ ui, review, busy, decide }: {
   review: PhoneReview; busy: boolean; decide: (approvalId: string, decision: 'approve' | 'reject') => void;
 } & { ui: TaskUi }) {
-  const { useT } = ui;
-  const t = useT();
+  const { useI18n } = ui;
+  const { t, locale } = useI18n();
   const expiry = new Date(review.expiresAt);
   return <li>
     <strong>{review.server} · {review.tool}</strong>
-    <small>{t('Review')} {review.id} · {review.state} {t('· Expires')} <time dateTime={expiry.toISOString()}>{expiry.toLocaleTimeString()}</time></small>
+    <small>{t('Review')} {review.id} · {review.state} {t('· Expires')} <time dateTime={expiry.toISOString()}>{expiry.toLocaleTimeString(locale)}</time></small>
     <pre>{review.args}</pre>
     {review.state === 'pending' && <div className="difm-page-actions">
       <button type="button" className="difm-button" disabled={busy} onClick={() => decide(review.id, 'reject')}>{t('Deny action')}</button>

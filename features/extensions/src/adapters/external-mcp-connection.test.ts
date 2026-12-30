@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { bindMcpConnection, mcpLimits, stdioConnectTimeoutMs } from './external-mcp-connection.ts';
+import { bindMcpConnection, stdioConnectTimeoutMs } from './external-mcp-connection.ts';
+import { mcpLimits } from '../core/mcp-limits.ts';
 
 function capture() {
   const seen: { connectTimeoutMs: number; launch: unknown }[] = [];

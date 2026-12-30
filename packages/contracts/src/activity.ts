@@ -18,7 +18,10 @@ export const activityQuery = z.strictObject({
 });
 
 export type ActivityQuery = z.infer<typeof activityQuery>;
+export type ActivityRunDisplay = { title?: string; href?: string };
 export type ActivityRow = {
+  runDisplay?: ActivityRunDisplay;
+  operationLabel?: string;
   cursor: number;
   at: string;
   runId: string;

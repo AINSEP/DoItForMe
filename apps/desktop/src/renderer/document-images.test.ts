@@ -1,0 +1,187 @@
+import assert from 'node:assert/strict';
+import { it, type TestContext } from 'node:test';
+import * as React from 'react';
+import type { EditorImageSource } from '@jini-ai/office/docs/tiptap';
+import type { ImageUrlResult } from '@difm/contracts';
+import { openEditorDom, type EditorElement } from './editor-test-dom.ts';
+
+const testDocument = '<p>Test document</p>';
+const png = 'data:image/png;base64,iVBORw0KGgo=';
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((done) => { resolve = done; });
+  return { promise, resolve };
+}
+const button = (document: Document, label: string) => {
+  const match = [...document.querySelectorAll('button')].find((item) =>
+    item.getAttribute('aria-label') === label || item.textContent === label);
+  assert.ok(match, label);
+  return match;
+};
+
+async function openDocument(test: TestContext, resolve?: EditorImageSource['resolve'], onChange = (_html: string) => {},
+  read: (url: string) => Promise<ImageUrlResult> = async () => ({ problem: 'unreachable' })) {
+  const { window, document, root } = await openEditorDom(test);
+  const { WordProcessor } = await import('@jini-ai/office/docs/tiptap');
+  const { useDocumentImages } = await import('@difm/views-design/react');
+  const library = resolve ? { images: [], resolve } : undefined;
+  // The app's own image source, so the address field reads through the app's reader.
+  function Editor({ html, readOnly }: { html: string; readOnly: boolean }) {
+    const imageSource = useDocumentImages({ useImageSource: () => library, readImageUrl: read });
+    return React.createElement(WordProcessor, {
+      html, readOnly, label: 'Document', Glyph: () => null, onChange, onSelection: () => {}, imageSource,
+    });
+  }
+  const render = (html: string, readOnly = false, key = 'document') => React.act(async () => root.render(React.createElement(Editor, { key, html, readOnly })));
+  return { document, window, render };
+}
+
+function imageLabel(document: Document) {
+  return document.querySelector('.jini-office-docs-editor-image')?.textContent;
+}
+
+it('renders an embedded raster image without calling the library resolver', async (test) => {
+  const resolve = test.mock.fn(async () => undefined);
+  const { document, render } = await openDocument(test, resolve);
+  await render(`<img src="${png}" alt="Map">`);
+  const image = document.querySelector('.jini-office-docs-editor-image img');
+  assert.equal(image?.getAttribute('src'), png);
+  assert.equal(image?.getAttribute('alt'), 'Map');
+  assert.equal(image?.getAttribute('draggable'), 'false');
+  assert.equal(resolve.mock.callCount(), 0);
+});
+
+it('shows loading, displays the current library image, and ignores a superseded resolution', async (test) => {
+  const first = deferred<string | undefined>();
+  const second = deferred<string | undefined>();
+  const resolve: EditorImageSource['resolve'] = ({ id }) => id === 'first' ? first.promise : second.promise;
+  const { document, render } = await openDocument(test, resolve);
+  await render('<span data-library-image="library-image:first" aria-label="First map"></span>');
+  assert.equal(imageLabel(document), 'Loading First map…');
+  await render('<span data-library-image="library-image:second" aria-label="Second map"></span>');
+  assert.equal(imageLabel(document), 'Loading Second map…');
+  await React.act(async () => second.resolve(png));
+  await React.act(async () => first.resolve('data:image/gif;base64,R0lGODlh'));
+  const image = document.querySelector('.jini-office-docs-editor-image img');
+  assert.equal(image?.getAttribute('alt'), 'Second map');
+  assert.equal(image?.getAttribute('src'), png);
+});
+
+it('renders the unavailable placeholder for an invalid reference or a rejected library lookup', async (test) => {
+  const resolve = test.mock.fn(async () => { throw new Error('Asset missing'); });
+  const { document, render } = await openDocument(test, resolve);
+  await render('<span data-library-image="garbage"></span>');
+  assert.equal(imageLabel(document), 'Image is unavailable in the Library.');
+  assert.equal(resolve.mock.callCount(), 0);
+  await render('<span data-library-image="library-image:missing" aria-label="Map"></span>');
+  assert.equal(imageLabel(document), 'Map is unavailable in the Library.');
+  assert.equal(resolve.mock.callCount(), 1);
+});
+
+type DocumentFixture = Awaited<ReturnType<typeof openDocument>>;
+
+async function submitImage({ document, window, render }: DocumentFixture, url: string) {
+  await render(testDocument);
+  await React.act(async () => button(document, 'Image').click());
+  const input = document.querySelector<HTMLInputElement>('input[type=url]');
+  assert.ok(input);
+  await React.act(async () => {
+    const setValue = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')?.set;
+    assert.ok(setValue);
+    setValue.call(input, url);
+    input.dispatchEvent(new window.Event('input', { bubbles: true }));
+  });
+  await React.act(async () => button(document, 'Fetch and insert image').click());
+}
+
+for (const [problem, message] of [
+  ['https', 'Use an https image address.'],
+  ['private', 'That address is not a public one.'],
+  ['size', 'The image is larger than 2 MB.'],
+  ['type', 'That address is not a PNG, JPEG, GIF or WebP image.'],
+  ['unreachable', "Couldn't reach that address."],
+] as const) {
+  it(`explains a refused image address (${problem}) and inserts nothing`, async (test) => {
+    const fixture = await openDocument(test, undefined, undefined, async () => ({ problem }));
+    const { document } = fixture;
+    await submitImage(fixture, 'https://example.invalid/map.png');
+    assert.equal(document.querySelector('[role=status]')?.textContent, message);
+    assert.equal(document.querySelector('.jini-office-docs-editor-image'), null);
+  });
+}
+
+it('says the address could not be reached when the read fails', async (test) => {
+  const fixture = await openDocument(test, undefined, undefined, async () => { throw new Error('Failed to fetch'); });
+  await submitImage(fixture, 'https://example.invalid/map.png');
+  assert.equal(fixture.document.querySelector('[role=status]')?.textContent, "Couldn't reach that address.");
+});
+
+it('reads through the injected reader and inserts the data image', { timeout: 3000 }, async (test) => {
+  const changed = deferred<string>();
+  const url = 'https://example.invalid/map.png';
+  const read = test.mock.fn(async (_url: string): Promise<ImageUrlResult> => ({ image: png }));
+  const fixture = await openDocument(test, undefined, changed.resolve, read);
+  const { document } = fixture;
+  await submitImage(fixture, url);
+  await React.act(async () => { assert.match(await changed.promise, /src="data:image\/png;base64,iVBORw0KGgo="/u); });
+  assert.deepEqual(read.mock.calls.map((call) => call.arguments[0]), [url]);
+  assert.equal(document.querySelector('[role=status]')?.textContent, 'Image inserted.');
+  assert.equal(document.querySelector('.jini-office-docs-editor-image img')?.getAttribute('src'), png);
+});
+
+it('ignores a URL image read after the insert controls unmount', { timeout: 3000 }, async (test) => {
+  const changed = test.mock.fn();
+  const reading = deferred<ImageUrlResult>();
+  const fixture = await openDocument(test, undefined, changed, () => reading.promise);
+  const { document, render } = fixture;
+  await submitImage(fixture, 'https://example.invalid/map.png');
+  await render(testDocument, true);
+  assert.equal(document.querySelector('input[type=file], input[type=url]'), null);
+  await React.act(async () => reading.resolve({ image: png }));
+  assert.equal(changed.mock.callCount(), 0);
+  assert.equal(document.querySelector('.jini-office-docs-editor-image'), null);
+});
+
+async function uploadImage({ document, window, render }: DocumentFixture, read: () => Promise<ArrayBuffer>) {
+  await render(testDocument);
+  const input = document.querySelector<HTMLInputElement>('input[type=file]');
+  assert.ok(input);
+  const image = new window.File(['png'], 'map.png', { type: 'image/png' });
+  Object.defineProperty(image, 'arrayBuffer', { value: read });
+  Object.defineProperty(input, 'files', { value: [image] });
+  await React.act(() => { input.dispatchEvent(new window.Event('change', { bubbles: true })); });
+}
+
+it('ignores a local file image read after the insert controls unmount', { timeout: 3000 }, async (test) => {
+  const changed = test.mock.fn();
+  const fixture = await openDocument(test, undefined, changed);
+  const { document, render } = fixture;
+  const reading = deferred<ArrayBuffer>();
+  const read = test.mock.fn(() => reading.promise);
+  await uploadImage(fixture, read);
+  assert.equal(read.mock.callCount(), 1);
+  await render(testDocument, true);
+  assert.equal(document.querySelector('input[type=file], input[type=url]'), null);
+  await React.act(async () => reading.resolve(Uint8Array.from(Buffer.from(png.split(',')[1]!, 'base64')).buffer));
+  assert.equal(changed.mock.callCount(), 0);
+  assert.equal(document.querySelector('.jini-office-docs-editor-image'), null);
+});
+
+it('reopens saved document HTML with the same font, size and text colour', async (test) => {
+  const changed = deferred<string>();
+  const { document, render } = await openDocument(test, undefined, changed.resolve);
+  await render('<p>Test document</p>');
+  const editor = document.querySelector<EditorElement>('.tiptap')?.editor;
+  assert.ok(editor);
+  await React.act(async () => {
+    assert.equal(editor.commands.insertContent('<span style="font-family: Georgia; font-size: 18pt; color: #245678">Styled text</span>'), true);
+  });
+  const saved = await changed.promise;
+  await render(saved, false, 'reopened');
+  const reopened = document.querySelector<EditorElement>('.tiptap')?.editor;
+  assert.ok(reopened);
+  assert.notEqual(reopened, editor);
+  const span = [...document.querySelectorAll<HTMLElement>('.tiptap span')].find(({ textContent }) => textContent === 'Styled text');
+  assert.deepEqual([span?.style.fontFamily, span?.style.fontSize, span?.style.color], ['Georgia', '18pt', 'rgb(36, 86, 120)']);
+});

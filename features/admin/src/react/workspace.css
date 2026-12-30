@@ -31,6 +31,7 @@
 .difm-workspace-list-row button { flex-shrink: 0; }
 .difm-workspace-meta { opacity: .8; overflow-wrap: anywhere; }
 .difm-backup-schedule { justify-items: start; }
+.difm-backup-retry { justify-self: start; }
 
 @media (max-width: 36rem) {
   .difm-workspace-list-row { flex-wrap: wrap; }

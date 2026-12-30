@@ -1,3 +1,4 @@
+import { auditRetentionRows } from './command-operations.ts';
 import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
 import type { ToolDescriptor } from '@jini-ai/core';
@@ -18,7 +19,9 @@ type Attempt = Pick<ActivityRow, 'runId' | 'principal' | 'agent' | 'tool' | 'sou
   descriptor?: ToolDescriptor;
 };
 
-const effectRisks = { none: 'read', 'mints-token': 'credential', 'deletes-durable-state': 'destructive', 'mutates-durable-state': 'write' } as const;
+const effectRisks = { none: 'read', 'mints-token': 'credential', 'deletes-durable-state': 'destructive', 'mutates-durable-state': 'write',
+  // Spending money can't be undone, so it ranks with destructive changes.
+  'spends-money': 'destructive' } as const;
 const approvalRisks = { read: 'read', edit: 'write', trash: 'destructive', delete: 'destructive',
   'restore-over-existing': 'destructive', publish: 'write', 'replace-secret': 'credential', escalation: 'credential' } as const;
 
@@ -80,14 +83,27 @@ function listActivity<T extends ChatRow>(db: DatabaseSync, audience: 'owner' | '
   };
 }
 
+function pruneToolActivity(db: DatabaseSync) {
+  // Leave legacy rows unmarked even when an existing attempt is resumed or settled.
+  db.exec(`CREATE INDEX IF NOT EXISTS tool_attempts_retention ON tool_attempts(retained_from)
+    WHERE retained_from IS NOT NULL AND risk = 'read' AND approval = 'not-required' AND outcome = 'completed'`);
+  const cutoff = Date.now() - 90 * 24 * 60 * 60 * 1000;
+  const eligible = `retained_from IS NOT NULL AND risk = 'read'
+    AND approval = 'not-required' AND outcome = 'completed' AND login_site IS NULL`;
+  db.prepare(`DELETE FROM tool_attempts WHERE ${eligible} AND seq NOT IN (
+    SELECT seq FROM tool_attempts WHERE ${eligible} AND retained_from >= ?
+    ORDER BY retained_from DESC, seq DESC LIMIT ?)`).run(cutoff, auditRetentionRows);
+}
+
 /** One row per attempt, with the requested phase persisted before any command can execute. */
 export function createToolActivity(db: DatabaseSync) {
+  pruneToolActivity(db);
   const describeLogin = db.prepare('UPDATE tool_attempts SET login_site = ?, login_username = ? WHERE id = ?');
   const login = (id: string, { site, username }: { site: string; username: string }) => { describeLogin.run(site, username, id); };
   db.exec("UPDATE tool_attempts SET approval = 'abandoned' WHERE approval = 'pending' AND outcome = 'unknown'");
   const insert = db.prepare(`INSERT OR IGNORE INTO tool_attempts
-    (id, at, run_id, principal, agent, tool, source, risk, approval, outcome, digest)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'unknown', ?)`);
+    (id, at, run_id, principal, agent, tool, source, risk, approval, outcome, digest, retained_from)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'unknown', ?, ?)`);
   const settle = db.prepare('UPDATE tool_attempts SET outcome = ?, duration_ms = ? WHERE id = ? AND duration_ms IS NULL');
   const classify = db.prepare('UPDATE tool_attempts SET risk = ? WHERE id = ?');
   const approve = db.prepare('UPDATE tool_attempts SET approval = ? WHERE id = ?');
@@ -97,7 +113,7 @@ export function createToolActivity(db: DatabaseSync) {
     const { runId, principal, source } = identity;
     const agent = redactSecrets({ input: identity.agent });
     const tool = redactSecrets({ input: identity.tool });
-    insert.run(id, new Date().toISOString(), runId, principal, agent, tool.slice(0, 160), source, riskOf(descriptor), defaultApproval(descriptor), digest(input));
+    insert.run(id, new Date().toISOString(), runId, principal, agent, tool.slice(0, 160), source, riskOf(descriptor), defaultApproval(descriptor), digest(input), Date.now());
     return id;
   };
   const finish = (id: string, outcome: ActivityRow['outcome'], durationMs: number) => {

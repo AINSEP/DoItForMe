@@ -1,8 +1,10 @@
+import { createNodeSheetCodec } from '@difm/sheets/node';
 import { ToolInputError } from '@jini-ai/core';
 import { StaleInverseError } from '@difm/commands';
 import type { LibraryItem, Note, OfficeItem, OfficeKind } from '@difm/contracts';
 import { bindEditorStore, type EditorStore } from './embedded-store.ts';
-import { exportWorkbook, patchWorkbook } from './embedded-sheets.ts';
+import { exportWorkbook, needsOriginalLayout, patchWorkbook } from './embedded-sheets.ts';
+import { recalculateInWorker } from './workbook-recalculation.ts';
 import { cleanDocument, fromMarkdown, importDocx, patchDocument, toMarkdown } from './embedded-documents.ts';
 import { exportDocument } from './embedded-exports.ts';
 import type { ViewFailure } from '../../core/ports.ts';
@@ -97,6 +99,7 @@ async function loadDocument({ notes, requireLibraryItem, files }: Sources, { ref
   return { kind: 'Document', html: await documentFileHtml(files, item) };
 }
 
+// Library labels are persisted as HTML, including the original apostrophe bytes.
 const escapeHtml = (text: string) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 
 async function documentFileHtml(files: DocumentFiles, item: LibraryItem) {
@@ -136,9 +139,12 @@ function boundBlock(store: Ports['store'], office: OfficeCatalog, address: Edito
   return { ...resource, title: node.props['title'] || node.label ? block.title : resource.title };
 }
 
+// An imported file keeps its file name as its title. Other dots, as in "v1.2 plan", belong to the name.
+const importedExtensions = /(?<=.)(?:\.(?:docx?|xlsx?|pdf|csv|md|markdown|html?|txt|rtf|odt|ods))+$/iu;
+
 function downloads(ports: Sources) {
   return async (block: Block, content: EmbeddedContent, format: 'csv' | 'xlsx' | 'docx' | 'pdf' | 'md' | 'html', sheet?: string): Promise<EditorDownload> => {
-    const name = `${block.title.replaceAll(/[\\/:*?"<>|]/gu, '-')}.${format}`;
+    const name = `${block.title.replace(importedExtensions, '').replaceAll(/[\\/:*?"<>|]/gu, '-')}.${format}`;
     if (content.kind === 'Document' && (format === 'docx' || format === 'pdf' || format === 'md' || format === 'html')) {
       return { name, ...await exportDocument(content.html, block.title, format, (id) => readExportImage(ports, id)) };
     }
@@ -173,21 +179,28 @@ export function bindEmbeddedEditors(ports: Ports & { report?: ViewFailure }) {
   const open = openEditor(ports, engine, office, reveals);
   const execute = executeEdit(ports, engine, open, { select, reveals }, office);
   const download = downloads(ports);
-  const exportFile = async (input: Omit<EditorExport, 'type'>) => {
-    const { block, state } = await open(input);
-    if (state.revision !== input.revision) throw staleEditor();
-    if (state.pending) throw new ToolInputError({ message: 'The owner must review pending suggestions before exporting.' });
-    const content = engine.acceptedContent(block.key, state);
-    const file = await download(block, content, input.format, input.sheet);
+  const exportSource = async (address: EditorAddress) => {
+    const { block, state } = await open(address);
     const validateRevision = () => {
-      assertTarget(ports, office, input, block);
+      assertTarget(ports, office, address, block);
       if (engine.get(block.key)?.revision !== state.revision) throw staleEditor();
     };
-    validateRevision();
-    return { file, pendingSuggestions: state.pending, validateRevision };
+    // Only accepted text is written: suggestions waiting for review never leave the editor.
+    const write = async (format: EditorExport['format'], sheet?: string) => {
+      const file = await download(block, engine.acceptedContent(block.key, state), format, sheet);
+      validateRevision();
+      return file;
+    };
+    return { kind: block.component, revision: state.revision, pendingSuggestions: state.pending, write, validateRevision };
+  };
+  const exportFile = async (input: Omit<EditorExport, 'type'>) => {
+    const source = await exportSource(input);
+    if (source.revision !== input.revision) throw staleEditor();
+    if (source.pendingSuggestions) throw new ToolInputError({ message: 'The owner must review pending suggestions before exporting.' });
+    return { file: await source.write(input.format, input.sheet), validateRevision: source.validateRevision };
   };
   const request = async (input: Request) => {
-    if (input.type === 'editorPatch') return execute({ address: input, revision: input.revision, patch: input.patch });
+    if (input.type === 'editorPatch') return requestPatch(execute, input);
     const { state, snapshot } = await open(input);
     if (input.type === 'editorOpen') return snapshot;
     if (state.revision !== input.revision) throw staleEditor();
@@ -201,9 +214,16 @@ export function bindEmbeddedEditors(ports: Ports & { report?: ViewFailure }) {
     return office.request(command, async (id) => (await open({ id })).state);
   };
   const importDocuments = bindDocumentImports({ files: ports.files, changed: ports.changed, open, execute, office });
-  return { open, execute, request, exportFile, officeRequest, createDocument: office.createDocument, importDocuments, officeItem: office.get, findOfficeItem: office.find,
+  return { open, execute, request, exportFile, exportSource, officeRequest, createDocument: office.createDocument, importDocuments, officeItem: office.get, findOfficeItem: office.find,
     pendingEdits: engine.pendingEdits, selection: (address: EditorAddress, revision: number) => selected(select, address, revision),
   };
+}
+
+async function requestPatch(execute: ReturnType<typeof executeEdit>, input: Extract<Request, { type: 'editorPatch' }>) {
+  if (input.patch.op === 'sheet.manage_sheet' && input.patch.action === 'delete') {
+    throw new ToolInputError({ message: 'Use the approved worksheet deletion command.' });
+  }
+  return execute({ address: input, revision: input.revision, patch: input.patch });
 }
 
 function bindDocumentImports({ files, changed, open, execute, office }: Pick<Ports, 'files' | 'changed'> & {
@@ -334,7 +354,7 @@ async function nextEdit(ports: Sources, engine: ReturnType<typeof bindEditorStor
     if (!state.pending) throw new ToolInputError({ message: 'There are no suggestions to accept.' });
     return { next: state.content, pending: 0, log: false };
   }
-  return applyContentEdit(ports, state, patch, ai, selection);
+  return applyContentEdit(ports, block, state, patch, ai, selection);
 }
 
 function undoEdit(engine: EditorStore, block: Block, state: State, revision?: number) {
@@ -344,13 +364,14 @@ function undoEdit(engine: EditorStore, block: Block, state: State, revision?: nu
   return { next: JSON.parse(undo.before) as EmbeddedContent, pending: state.pending ? undo.before_pending : 0, undo };
 }
 
-async function applyContentEdit(ports: Sources, state: State, patch: Exclude<EmbeddedPatch, { op: 'accept' | 'undo' }>, ai: boolean, selection?: EditorSelection) {
+async function applyContentEdit(ports: Sources, block: Block, state: State, patch: Exclude<EmbeddedPatch, { op: 'accept' | 'undo' }>, ai: boolean, selection?: EditorSelection) {
   if (!ai && state.pending) throw new ToolInputError({ message: 'Accept or undo the suggestions before editing.' });
-  const next = await patchContent(ports, state.content, patch, selection);
-  if (JSON.stringify(state.content) === JSON.stringify(next) && patch.op !== 'sheet.recalc') return;
+  const next = await patchContent(ports, block, state.content, patch, selection);
+  const nextText = JSON.stringify(next);
+  if (state.text === nextText && patch.op !== 'sheet.recalc') return;
   const review = patch.op === 'doc.edit' && patch.review;
   const pending = (ai || review) && state.content.kind === 'Document' ? state.pending + 1 : 0;
-  return { next, pending };
+  return { next, nextText, pending };
 }
 
 type ContentPatch = Exclude<EmbeddedPatch, { op: 'accept' | 'undo' }>;
@@ -358,9 +379,17 @@ type SpreadsheetPatch = Extract<ContentPatch, { op: `sheet.${string}` }>;
 
 function isSheetPatch(patch: ContentPatch): patch is SpreadsheetPatch { return patch.op.startsWith('sheet.'); }
 
-function patchContent(ports: Sources, content: EmbeddedContent, patch: ContentPatch, selection?: EditorSelection) {
+async function patchSpreadsheet(ports: Sources, block: Block, content: WorkbookContent, patch: SpreadsheetPatch) {
+  if (patch.op === 'sheet.recalc') return recalculateInWorker(content);
+  const bytes = needsOriginalLayout(patch) ? await originalWorkbook(ports, block.reference) : undefined;
+  const imported = bytes ? await createNodeSheetCodec({}).open({ format: 'xlsx', bytes }) : [];
+  // The store parses a private copy for this edit and retains the old JSON for undo.
+  return patchWorkbook(content, patch, undefined, imported.map(({ name }) => name), true);
+}
+
+function patchContent(ports: Sources, block: Block, content: EmbeddedContent, patch: ContentPatch, selection?: EditorSelection) {
   if (isSheetPatch(patch)) {
-    if (content.kind === 'Spreadsheet') return patchWorkbook(content, patch, ports.officeDocuments.emptyWorksheet);
+    if (content.kind === 'Spreadsheet') return patchSpreadsheet(ports, block, content, patch);
   } else if (content.kind === 'Document') return patchDocument(content, patch, ports.files.validateDocx, selection);
   throw new Error('This command is for a different editor.');
 }

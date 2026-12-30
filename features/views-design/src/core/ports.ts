@@ -9,6 +9,7 @@ export interface ViewRecords {
   transaction<T>(apply: () => T): T;
   query(input: CollectionQuery): unknown;
   write(collection: string, input: RecordMutation): unknown;
+  row(collection: string, id: string): { values: Record<string, string | number | boolean | null> | null; revision: number; undoRemoves: boolean } | undefined;
 }
 
 export type ViewPluginRecord = Pick<InstalledPackage, 'id' | 'version' | 'bundled' | 'enabled' | 'contributions'> & {

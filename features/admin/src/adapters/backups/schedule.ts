@@ -3,19 +3,21 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { writeJsonFileAtomicAsync } from '@jini-ai/platform/fs';
 import { z } from 'zod';
-import { backupInterval, type BackupInterval, type BackupSchedule } from '@difm/contracts';
+import { backupInterval, backupRetention, defaultBackupRetention, type BackupInterval, type BackupRetention, type BackupSchedule, type BackupScheduleUpdate } from '@difm/contracts';
 
 const hour = 60 * 60 * 1000;
 const intervalMs = { daily: 24 * hour, weekly: 7 * 24 * hour };
-const scheduleSchema = z.object({ interval: backupInterval, nextAt: z.iso.datetime().optional(), failed: z.literal(true).optional() });
+const scheduleSchema = z.object({ interval: backupInterval, nextAt: z.iso.datetime().optional(),
+  failed: z.literal(true).optional(), retention: backupRetention.default(defaultBackupRetention) });
+type StoredSchedule = BackupSchedule & { retention: BackupRetention };
 
-export async function readBackupSchedule(root: string): Promise<BackupSchedule> {
+export async function readBackupSchedule(root: string): Promise<StoredSchedule> {
   try {
     const schedule = scheduleSchema.parse(JSON.parse(await readFile(path.join(root, 'schedule.json'), 'utf8')));
     return schedule.interval !== 'off' && !schedule.nextAt ? { ...schedule, nextAt: new Date().toISOString() } : schedule;
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
-    return { interval: 'off' };
+    return { interval: 'off', retention: defaultBackupRetention };
   }
 }
 
@@ -24,7 +26,12 @@ export function nextBackup(interval: BackupInterval, failed?: true): BackupSched
   return { interval, ...(failed && { failed }), nextAt: new Date(Date.now() + (failed ? hour / 4 : intervalMs[interval])).toISOString() };
 }
 
-export function saveBackupSchedule(root: string, data: BackupSchedule) {
+export function updateBackupSchedule(current: StoredSchedule, input: BackupInterval | BackupScheduleUpdate): StoredSchedule {
+  const { interval, retention } = typeof input === 'string' ? { interval: input, retention: undefined } : input;
+  return { ...(interval === undefined ? current : nextBackup(interval)), retention: { ...current.retention, ...retention } };
+}
+
+export function saveBackupSchedule(root: string, data: BackupSchedule & { retention?: BackupRetention }) {
   return writeJsonFileAtomicAsync({ filePath: path.join(root, 'schedule.json'), data });
 }
 

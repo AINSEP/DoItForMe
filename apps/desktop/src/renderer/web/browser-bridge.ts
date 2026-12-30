@@ -1,3 +1,4 @@
+import { eventLinkChannel } from '../../contracts/event-links.ts';
 import { approvalChannels } from '../../contracts/chat-approval.ts';
 import { openBrowserLink } from '../external-link.ts';
 import { openExternalSafe } from '../../contracts/external-link.ts';
@@ -145,7 +146,6 @@ function buildIntegrations(transport: BrowserTransport): Pick<DifmBridge, 'plugi
       add: (input) => call({ channel: MCP_CHANNELS.add, input }),
       check: (input) => call({ channel: MCP_CHANNELS.check, input }),
       credential: (input) => call({ channel: MCP_CHANNELS.credential, input }),
-      grant: (input) => call({ channel: MCP_CHANNELS.grant, input }),
       remove: (input) => call({ channel: MCP_CHANNELS.remove, input }),
     },
     apiKeys: {
@@ -162,6 +162,7 @@ function buildIntegrations(transport: BrowserTransport): Pick<DifmBridge, 'plugi
       rotate: (input) => call({ channel: SECRET_CHANNELS.rotate, input }),
       delete: (input) => call({ channel: SECRET_CHANNELS.delete, input }),
       answer: (input) => call({ channel: SECRET_CHANNELS.answer, input }),
+      cardStatus: (input) => call({ channel: SECRET_CHANNELS.cardStatus, input }),
     },
   };
 }
@@ -321,6 +322,7 @@ function buildBrowserBridge(transport: BrowserTransport & { token: string; onDis
       onChanged: ({ listener }) => subscribe({ channel: MEMORY_CHANNELS.changed, listener }),
     },
     calendar: { request: (input) => call({ channel: calendarChannel, input }), onChanged: ({ listener }) => subscribe({ channel: calendarChanged, listener }) },
+    eventLinks: { request: (input) => call({ channel: eventLinkChannel, input }) },
     schedules: { request: (input) => call({ channel: scheduleChannel, input }), onChanged: ({ listener }) => subscribe({ channel: scheduleChangedChannel, listener }) },
     notifications: buildNotificationsBridge(transport),
   };

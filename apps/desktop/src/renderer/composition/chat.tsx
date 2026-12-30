@@ -7,11 +7,13 @@ import { lazy, useEffect, useMemo, useState } from 'react';
 import { useT } from '@jini-ai/ui';
 import { loadMemoryPage, useMemoryView, type MemoryUi } from '@difm/chat/react';
 import type { MemoryBridge, ConversationBridge, ChatConversation } from '@difm/contracts';
-import { bindChatAttachmentActions, bindChatPluginExclusion, bindChatSelection, bindMemoryMutation, bindSessionHistory } from '../bridge.ts';
+import { bindChatAttachmentActions, bindChatPluginExclusion, bindChatSelection, bindMemoryMutation, bindSessionHistory, invoke } from '../bridge.ts';
 import { IconButton } from '../shared/IconButton.tsx';
 import { EmptyState, PageHeading } from '../shared/PageLayout.tsx';
 import { useFormats } from '../i18n/index.ts';
 import { agentControl } from '../page-publication.ts';
+import { sectionsFor } from '@difm/contracts';
+import { usePageTab } from '../hooks/use-page-tab.ts';
 
 function useChatTitles(history?: ConversationBridge) {
   const [chats, setChats] = useState<readonly ChatConversation[]>([]);
@@ -24,10 +26,13 @@ function useChatTitles(history?: ConversationBridge) {
   return chats;
 }
 
+const readMemorySummary = () => invoke('memory.summary', {});
+
 const ui: MemoryUi = {
   useT, useFormats, useChatTitles, IconButton, EmptyState, PageHeading,
   kindControl: (label) => agentControl('memory-kind', label),
-  useMemoryView: ({ bridge }) => useMemoryView({ bridge, runMutation: bindMemoryMutation(bridge) }),
+  useMemoryView: ({ bridge }) => useMemoryView({ bridge, readSummary: readMemorySummary, runMutation: bindMemoryMutation(bridge),
+    ...usePageTab({ route: 'memory', ids: sectionsFor('memory'), fallback: 'saved' }) }),
 };
 const Memory = lazy(loadMemoryPage);
 

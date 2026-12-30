@@ -17,7 +17,7 @@ export const stickyNote = stickyMetadata.extend({ id: z.uuid(), title: z.string(
 export type StickyNote = z.infer<typeof stickyNote>;
 
 export const stickyId = z.strictObject({ id: z.uuid() });
-export const stickyText = z.string().max(stickyTextLimit);
+export const stickyText = z.string().max(stickyTextLimit, 'Sticky text can be at most 4,000 characters.');
 export const stickyEdit = z.strictObject({ text: stickyText, revision: z.number().int().positive() });
 
 export const stickiesPage = z.strictObject({ items: z.array(stickyNote), total: z.number().int().nonnegative(), desktopAvailable: z.boolean() });

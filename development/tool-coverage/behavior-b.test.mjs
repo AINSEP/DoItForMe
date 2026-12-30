@@ -105,8 +105,16 @@ async function answerSigningChoice(operation, expected, answer) {
   assert.equal(delivered.delivered, true);
 }
 
-test('PDF autofill asks for unknown values and artwork, then can start a fresh draft after signing',
-  ['pdf.ask_field_value', 'pdf.create_signature', 'pdf.fill_fields', 'pdf.fill_and_sign', 'pdf.new_signing_draft'], async () => {
+async function reopenSignedCopy(invoke, signedCopy) {
+  const { opened } = await invoke('pdf.open', { id: `PDF:${signedCopy.id}` });
+  assert.equal(opened.id, signedCopy.id);
+  assert.equal(opened.name, signedCopy.name);
+  assert.equal(opened.signed, true);
+  await waitForRecordHref(fixture, '#/pdfs/' + signedCopy.id);
+}
+
+test('PDF autofill asks for unknown values and artwork, reopens the signed copy, and can start a fresh draft',
+  ['pdf.ask_field_value', 'pdf.create_signature', 'pdf.fill_fields', 'pdf.fill_and_sign', 'pdf.open', 'pdf.new_signing_draft'], async () => {
     const pdf = await PDFDocument.create();
     pdf.addPage().drawText('Autofill agreement');
     const { ids: [id] } = await fixture.page.evaluate(async (bytes) => {
@@ -139,8 +147,25 @@ test('PDF autofill asks for unknown values and artwork, then can start a fresh d
 
       const ready = await get('pdf.signing_state', { id });
       assert.equal(ready.savedSigner, 'Sam Rivera');
-      const filled = await approved('pdf.fill_fields', { id, revision: ready.revision, values: [{ fieldId: address.id, value: answered.value }] },
-        ['Address', '100 Example St'], () => assert.ok(draft().fields.every(({ value }) => !value)));
+      const fill = (revision) => invoke('pdf.fill_fields', { id, revision, values: [{ fieldId: address.id, value: answered.value }] });
+      const beforeFill = draft();
+      assert.ok(beforeFill.fields.every(({ value }) => !value));
+      const pending = fixture.page.waitForFunction(() => window.coverageCards.length || window.coverageCardError, null, { timeout: 7000 });
+      const first = await Promise.race([
+        fill(ready.revision).then((result) => ({ result })),
+        pending.then((handle) => handle.dispose()).then(() => ({})),
+      ]);
+      assert.ok('result' in first, 'Filling a draft should complete without an approval card.');
+      assert.deepEqual(await fixture.page.evaluate(() => window.coverageCards), []);
+      assert.equal(first.result.revision, ready.revision + 1);
+      assert.equal(draft().fields[0].label, 'Address');
+      assert.equal(draft().fields[0].value.text, '100 Example St');
+
+      await invoke('undo.apply');
+      const undone = draft();
+      assert.equal(undone.revision, first.result.revision + 1);
+      assert.deepEqual(undone.fields, beforeFill.fields);
+      const filled = await fill(undone.revision);
       assert.equal(draft().fields[0].value.text, '100 Example St');
       const formattedDate = '12/09/2026';
       const signed = await approved('pdf.fill_and_sign', { id, revision: filled.revision, values: [{ fieldId: date.id, value: '2026-12-09' }] },
@@ -149,6 +174,7 @@ test('PDF autofill asks for unknown values and artwork, then can start a fresh d
           assert.ok(draft().fields.slice(1).every(({ value }) => !value));
         });
       assert.ok(signed.signedCopy.signed);
+      await reopenSignedCopy(invoke, signed.signedCopy);
       assert.deepEqual(draft().fields.map(({ value }) => value.kind), ['text', 'text', 'mark', 'mark']);
       assert.equal(draft().fields[1].value.text, formattedDate);
       assert.deepEqual(audit(), { source_sha256: source.sha256, signed_id: signed.signedCopy.id });
@@ -194,6 +220,8 @@ test('Find, open, edit, undo and trash a specific to-do without touching its nei
       const found = await get('task.list', { query: title, typeId: 'to-do', status: 'open' });
       assert.equal(found.total, 2);
       assert.deepEqual(found.rows.map(({ id }) => id).sort(), [picked.id, spare.id].sort());
+      const upcoming = await get('task.list', { query: title, due: 'next-7-days' });
+      assert.deepEqual(upcoming.rows.map(({ id }) => id), [picked.id]);
       const saved = await get('task.get', task(picked.id));
       assert.equal(saved.task.title, title);
       assert.equal(saved.task.fields['due-date'], due);
@@ -227,6 +255,22 @@ test('Find, open, edit, undo and trash a specific to-do without touching its nei
       assert.deepEqual((await get('task.get', task(spare.id))).task, { ...spare, slug: 'coverage-print-pickup-backup' });
     }, { workspace: { page: 'tasks', recordId: picked.id } });
   });
+
+test('Set, read, filter and clear prerequisites through the existing task commands',
+  ['task.create', 'task.update', 'task.get', 'task.list', 'task.run'],
+  () => fixture.turn(async (turn) => {
+    const { get, invoke } = mcp(turn);
+    const title = 'Coverage binding';
+    const first = await invoke('task.create', { title: title + ' prerequisite' });
+    const second = await invoke('task.create', { title: title + ' dependent' });
+    await invoke('task.update', { id: second.id, dependencyIds: [first.id] });
+    assert.deepEqual((await get('task.get', task(second.id))).task.waitsFor.map(({ id }) => id), [first.id]);
+    assert.deepEqual((await get('task.list', { query: title, readiness: 'waiting' })).rows.map(({ id }) => id), [second.id]);
+    await assert.rejects(invoke('task.run', { id: second.id }), /waiting for unfinished prerequisites\. Read it with task\.get/u);
+    assert.equal(row('SELECT id FROM task_attempts WHERE task_id=?', second.id), undefined);
+    await invoke('task.update', { id: second.id, dependencyIds: [] });
+    assert.equal((await get('task.list', { query: title, readiness: 'ready' })).total, 2);
+  }));
 
 test('Keep application steps, draft revisions, activity and human status tied to one job',
   ['task.setStep', 'task.saveDraft', 'task.editDraft', 'task.log', 'task.approveDraft', 'task.confirmStatus'],
@@ -316,7 +360,7 @@ test('Start a real task review at the human step, refresh it and reject just tha
     const id = chosen.id;
     for (const key of ['intake', 'screen', 'draft']) await invoke('task.setStep', { id, key, state: 'done' });
     const draft = await invoke('task.saveDraft', { id, kind: 'Cover letter', content: 'Review my sample portfolio.' });
-    const start = await approved('task.run', { id, agentId: 'claude' }, ['Run task', chosen.title, 'claude']);
+    const start = await approved('task.run', { id, agentId: 'claude' }, ['Run task', chosen.title, 'Claude Code']);
     assert.equal(start.state, 'waiting');
     assert.equal(start.agentId, 'claude');
     const read = async () => (await get('task.get', { id })).execution;
@@ -346,9 +390,9 @@ test('Start a real task review at the human step, refresh it and reject just tha
     assert.equal(taskStatus(spare.id), spare.status);
   }));
 
-test('Route to a capable plugin, and refuse approval for a website outside the shared fixture',
+test('Route to a capable plugin and review an explicit AINSEP purchase without executing it',
   ['action.route', 'action.settings', 'action.reviewBrowser'], () => fixture.turn(async (turn) => {
-    const { get, invoke } = mcp(turn);
+    const { get, invoke, approved } = mcp(turn);
     const state = await invoke('action.settings', { action: 'state' });
     assert.equal(state.enabled.plugin, true);
     assert.equal(state.enabled['browser-tab'], true);
@@ -359,8 +403,9 @@ test('Route to a capable plugin, and refuse approval for a website outside the s
     const route = await get('action.route', { plugin, site });
     assert.deepEqual(route, { choice: { mode: 'plugin', target: plugin.id, active: true, permission: 'ask' }, announcement: null });
     assert.deepEqual(await get('action.route', { plugin: { ...plugin, tool: 'unknown' }, site }), { choice: null, announcement: null });
-    const review = await invoke('action.reviewBrowser', { url: site, action: 'Confirm the sample order' });
-    assert.deepEqual(review, { approved: false });
+    const action = 'Buy the sample for $10';
+    const review = await approved('action.reviewBrowser', { url: site, action }, ['Browser action', site, action]);
+    assert.deepEqual(review, { approved: true });
     assert.deepEqual(await invoke('action.settings', { action: 'state' }), state);
     assert.equal(await fixture.page.evaluate(() => window.coverageCards.length), 0);
   }));
@@ -465,9 +510,8 @@ test('Stage, save, reschedule, run, open and trash one reminder, and pin only th
       const proposal = await invoke('schedule.propose', input);
       assert.deepEqual((await overview()).proposals.find(({ id }) => id === proposal.id), { id: proposal.id, input });
       assert(!(await overview()).schedules.some((schedule) => schedule.name === name));
-      const chosen = await approved('schedule.create', { name, text, at }, [name, text]);
-      const spare = await approved('schedule.create', { name: name + ' backup', text: 'Keep the spare plates', at: at + 60_000 },
-        [name + ' backup', 'Keep the spare plates']);
+      const chosen = await invoke('schedule.create', { name, text, at });
+      const spare = await invoke('schedule.create', { name: name + ' backup', text: 'Keep the spare plates', at: at + 60_000 });
       const unchanged = scheduleRow(spare.id);
       assert.deepEqual(JSON.parse(scheduleRow(chosen.id).input).timing, input.timing);
       assert.equal(scheduleRow(chosen.id).next_at, at);
@@ -475,7 +519,7 @@ test('Stage, save, reschedule, run, open and trash one reminder, and pin only th
       const renamed = name + ' revised';
       const moved = { ...input, name: renamed, timing: { kind: 'daily', time: '09:30' } };
       const clock = new Intl.DateTimeFormat('en-GB', { timeZone: context.timeZone, hour: '2-digit', minute: '2-digit' });
-      await approved('schedule.update', { id: chosen.id, input: moved }, [renamed]);
+      await invoke('schedule.update', { id: chosen.id, input: moved });
       assert.equal(JSON.parse(scheduleRow(chosen.id).input).name, renamed);
       assert.equal(clock.format(scheduleRow(chosen.id).next_at), moved.timing.time);
       await invoke('schedule.setPaused', { id: chosen.id, paused: true });
@@ -500,7 +544,7 @@ test('Stage, save, reschedule, run, open and trash one reminder, and pin only th
       assert.equal(opened.run.id, run.id);
       expectRecordHref(fixture, opened.path, '#/schedules?run=' + history[0].cursor);
       await waitForRecordHref(fixture, '#/schedules?run=' + history[0].cursor);
-      await invoke('schedule.delete', { id: chosen.id });
+      await approved('schedule.delete', { id: chosen.id }, ['Move schedule to Trash?']);
       assert.equal(scheduleRow(chosen.id).deleted, 1);
       assert.equal(row('SELECT record_id FROM trash_items WHERE record_id=?', chosen.id).record_id, chosen.id);
       assert(!(await overview()).schedules.some(({ id }) => id === chosen.id));
@@ -521,10 +565,10 @@ test('Stage, save, reschedule, run, open and trash one reminder, and pin only th
     });
   });
 
-test('List recipes, preview a Daily task digest, and save only that preview through its approval card',
+test('List recipes, preview a Daily task digest, and save only that preview directly',
   ['schedule.recipes', 'schedule.previewRecipe', 'schedule.createFromRecipe'], async () => {
     await fixture.turn(async (turn) => {
-      const { get, invoke, approved } = mcp(turn);
+      const { get, invoke } = mcp(turn);
       const ready = await get('schedule.recipes', {});
       const digest = ready.find(({ recipe }) => recipe.id === 'daily-task-digest');
       assert.equal(digest?.source, 'builtin');
@@ -549,7 +593,7 @@ test('List recipes, preview a Daily task digest, and save only that preview thro
       assert(staged.proposals.some(({ id }) => id === decoy.previewId));
       assert(!staged.schedules.some(({ name }) => name === 'Daily task digest' || name === 'Weekly review'));
 
-      const saved = await approved('schedule.createFromRecipe', { previewId: preview.previewId }, ['Daily task digest', '07:45']);
+      const saved = await invoke('schedule.createFromRecipe', { previewId: preview.previewId });
       const stored = JSON.parse(scheduleRow(saved.id).input);
       assert.deepEqual(stored.timing, { kind: 'daily', time: '07:45' });
       assert.equal(stored.recipe.id, 'daily-task-digest');
@@ -561,6 +605,38 @@ test('List recipes, preview a Daily task digest, and save only that preview thro
       await assert.rejects(invoke('schedule.createFromRecipe', { previewId: preview.previewId }), /expired|already reviewed/iu);
     });
   });
+
+test('Approval applies or dismisses only the named pending schedule proposal',
+  ['schedule.reviewProposal'], () => fixture.turn(async (turn) => {
+    const { get, invoke, approved } = mcp(turn);
+    const config = (name, time) => ({ name, enabled: false, catchUp: false, timezone: 'UTC',
+      timing: { kind: 'daily', time }, delivery: { kind: 'desktop' },
+      job: { kind: 'model-free', handler: 'reminder', input: { text: name } },
+      limits: { timeMs: 30_000, tokens: 0, costMicros: 0 } });
+    const original = await invoke('schedule.create', { input: config('Water the herbs', '06:15') });
+    const save = await invoke('schedule.propose', config('Water the herbs', '08:30'));
+    const dismiss = await invoke('schedule.propose', config('Check the shed', '08:30'));
+    const overview = () => get('schedule.overview');
+    const beforeDecision = async () => {
+      const visible = await fixture.page.evaluate(() => window.difm.schedules.request({ action: 'list' }));
+      assert(visible.proposals.some(({ id }) => id === dismiss.id));
+      assert(!visible.schedules.some(({ name }) => name === 'Check the shed'));
+    };
+    const saved = await approved('schedule.reviewProposal', { id: save.id, action: 'apply' },
+      ['Save proposed schedule', 'Update existing schedule: Water the herbs', 'Daily at 08:30 (UTC)', 'Desktop notification'],
+      async () => {
+        await beforeDecision();
+        assert.equal(JSON.parse(scheduleRow(original.id).input).timing.time, '06:15');
+      });
+    assert.equal(saved.id, original.id);
+    assert.equal(saved.enabled, false);
+    assert.deepEqual(JSON.parse(scheduleRow(saved.id).input).timing, { kind: 'daily', time: '08:30' });
+    assert.deepEqual(await approved('schedule.reviewProposal', { id: dismiss.id, action: 'dismiss' },
+      ['Dismiss schedule proposal', 'Check the shed'], beforeDecision), { id: dismiss.id, dismissed: true });
+    const settled = await overview();
+    assert(!settled.proposals.some(({ id }) => id === save.id || id === dismiss.id));
+    assert(!settled.schedules.some(({ name }) => name === 'Check the shed'));
+  }));
 
 test('A browser-only host refuses to change native desktop background behavior',
   ['schedule.background'], () => fixture.turn(async (turn) => {
@@ -635,6 +711,24 @@ test('Review one plan and authorize only the exact task status selected in its c
     assert.equal(await fixture.page.evaluate(() => window.coverageCards.length), 0);
   }));
 
+test('Ask again when a task changed after its status was selected in a reviewed plan',
+  ['chat.reviewActions'], () => fixture.turn(async (turn) => {
+    const { invoke, get } = mcp(turn);
+    const task = await invoke('task.create', job('Batch changed target'));
+    const target = { id: task.id, status: 'follow-up' };
+    const review = invoke('chat.reviewActions', { actions: [
+      { tool: 'task.confirmStatus', target, label: 'Review Batch changed target', recommended: true },
+    ] });
+    await answerSigningChoice(review, 'Batch changed target', { selected: ['action-0'] });
+    assert.deepEqual((await review).approved, [0]);
+    await invoke('task.update', { id: task.id, title: 'Batch changed target, edited' });
+    const confirm = invoke('task.confirmStatus', target);
+    const declined = assert.rejects(() => confirm, /\[DIFM_APPROVAL\]/u);
+    await answerSigningChoice(confirm, 'Batch changed target, edited', { decision: 'cancel' });
+    await declined;
+    assert.equal((await get('task.get', { id: task.id })).task.status, 'new');
+  }));
+
 test('Set the exact saved task and scheduled-job browser access through their approval cards',
   ['work.setBrowserAccess'], () => fixture.turn(async (turn) => {
     const { invoke, get } = mcp(turn);
@@ -648,13 +742,11 @@ test('Set the exact saved task and scheduled-job browser access through their ap
     await set('task', chosen.id, 'full', 'none');
     assert.equal((await get('task.get', { id: chosen.id })).task.browserAccess, 'none');
     assert.equal((await get('task.get', { id: spare.id })).task.browserAccess ?? 'read-only', 'read-only');
-    const create = invoke('schedule.create', { input: {
+    const schedule = await invoke('schedule.create', { input: {
       name: 'Browser setting schedule', timezone: 'UTC', timing: { kind: 'hourly', minute: 15 }, enabled: false, catchUp: false,
-      job: { kind: 'agent', handler: 'run-prompt', input: { engine: 'claude', prompt: 'Read the public status page.' } },
+      job: { kind: 'agent', handler: 'run-prompt', input: { engine: 'claude', prompt: 'Read the public status page.', browserAccess: 'read-only' } },
       limits: { timeMs: 30_000, tokens: 2000, costMicros: 0 },
     } });
-    await answerSigningChoice(create, 'Browser access', { browserAccess: 'read-only' });
-    const schedule = await create;
     assert.equal(schedule.job.input.browserAccess, 'read-only');
     await set('schedule', schedule.id, 'full', 'full');
     assert.equal((await get('schedule.overview')).schedules.find(({ id }) => id === schedule.id).job.input.browserAccess, 'full');

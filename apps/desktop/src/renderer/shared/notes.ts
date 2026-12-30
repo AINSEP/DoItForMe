@@ -1,12 +1,12 @@
 import { officeHref } from '../../contracts/office.ts';
 import { useEffect, useMemo, useState } from 'react';
 import { noteId, type NoteLink, type NotesOperations } from '@difm/contracts';
-import type { EditorImageSource } from '@difm/editor';
+import type { EditorImageSource } from '@jini-ai/office/docs/tiptap';
 import { sourceReference, type SourceRef } from '../../contracts/notes.ts';
 import type { LibraryBridge } from '../../contracts/library.ts';
 import { readBridge, readLegacyNoteImage } from '../bridge.ts';
 import { usePageHash } from './page-hash.ts';
-import { operationError } from './operation-error.ts';
+import { operationError } from '@difm/contracts';
 
 export function useRecordId({ route }: { route: string }) {
   const hash = usePageHash();

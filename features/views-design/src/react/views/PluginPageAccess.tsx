@@ -1,8 +1,8 @@
+import { operationError } from '@difm/contracts';
 import type { Translate } from '../types.ts';
 import { useState } from 'react';
 import type { PluginPageEntry } from '@difm/contracts';
 type Access = (input: { contribution: string; digest: string; grant: boolean }) => Promise<unknown>;
-import { describeError } from '../../core/errors.ts';
 import type { PageDialog as Dialog } from '../types.ts';
 
 export function PluginPageAccess({ t, PageDialog, changeAccess, page }: { t: Translate; PageDialog: Dialog; changeAccess: Access; page: PluginPageEntry }) {
@@ -26,7 +26,7 @@ function AccessReview({ t, PageDialog, page, changeAccess, close }: { t: Transla
     try {
       await changeAccess({ contribution: page.qualifiedId, digest: page.digest, grant });
       close();
-    } catch (problem) { report(describeError(problem, 'Could not change page access.')); }
+    } catch (problem) { report(operationError({ error: problem, fallback: 'Could not change page access.' })); }
     finally { setBusy(false); }
   };
   return <PageDialog title={t('{title} access', { title: page.title })} close={() => { if (!busy) close(); }}>

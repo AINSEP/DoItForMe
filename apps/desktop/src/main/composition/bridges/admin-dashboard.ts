@@ -1,5 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
-import { chatApprovalHref, phoneRunHash, redactSecrets, actionItemHref, todoTypeId, type ApprovalNotice, type DashboardItem } from '@difm/contracts';
+import { assistantDashboardItem, chatApprovalHref, phoneRunHash, redactSecrets, actionItemHref, learningItemHref, todoTypeId,
+  type ApprovalNotice, type DashboardItem } from '@difm/contracts';
+import type { LearningEvent, LearningFeedPage } from '@difm/contracts/learning';
 import { liveRecord } from '@difm/admin/adapters';
 import type { AdminFailure, DashboardPorts } from '@difm/admin';
 import { calendarHash } from '@difm/contracts/calendar';
@@ -7,6 +9,7 @@ import type { CalendarBinding } from '../slices/calendar.ts';
 import type { DesktopNotesWiring } from './notes-office.ts';
 import type { createDesktopNotifications } from './messaging-resources.ts';
 import { filterTasks } from '@difm/tasks';
+import { assistantNotifications } from './assistant-tasks.ts';
 import type { TaskService } from './tasks-persistence.ts';
 
 const dayMs = 24 * 60 * 60_000;
@@ -57,29 +60,43 @@ function bindCalendar(calendar: CalendarBinding | undefined): DashboardPorts['ca
   };
 }
 
-function bindApprovals({ actionItems, pendingChat }: Pick<DashboardSources, 'actionItems' | 'pendingChat'>) {
-  return (limit: number) => {
-    const pending = pendingChat();
-    const items: DashboardItem[] = pending ? [{ id: pending.cardId, title: safeText(pending.title, 240),
-      kind: 'chat-approval', href: chatApprovalHref(pending) }] : [];
+/** A skill change is named by its skill; a memory shows the text it would save. */
+function learnedRow({ id, kind, targetKey, afterText, beforeText }: LearningEvent): DashboardItem {
+  const skill = kind !== 'memory';
+  const title = skill ? targetKey.replace(/^[a-z-]+:/u, '') : afterText ?? beforeText ?? '';
+  return { id, title: safeText(title, 240), kind: skill ? 'learned-skill' : 'learned-memory', href: learningItemHref(id) };
+}
+
+export function bindApprovals({ actionItems, pendingChat, pendingLearning }: Pick<DashboardSources, 'actionItems' | 'pendingChat' | 'pendingLearning'>) {
+  return (limit: number, actor: 'user' | 'agent') => {
+    const items: DashboardItem[] = pendingChat().map((pending) => ({ id: pending.cardId, title: safeText(pending.title, 240),
+      kind: 'chat-approval', href: chatApprovalHref(pending) }));
     const chat = items.length;
+    const learning = pendingLearning?.() ?? { events: [], pendingCount: 0 };
+    // Ahead of Action Items, which run long enough to push every learned item past the limit.
+    items.push(...learning.events.map(learnedRow));
     const proposals = actionItems.enabled() ? actionItems.review.listPage({}) : { items: [], total: 0 };
     items.push(...proposals.items.map(({ id, title }): DashboardItem =>
       ({ id, title: safeText(title, 240), kind: 'action-item', href: actionItemHref(id) })));
-    return { count: chat + proposals.total, chat, actionItems: proposals.total, items: items.slice(0, limit) };
+    const shown = items.slice(0, limit);
+    return { count: chat + proposals.total + learning.pendingCount, chat, actionItems: proposals.total, learned: learning.pendingCount,
+      items: actor === 'agent' ? shown.map(assistantDashboardItem) : shown };
   };
 }
 
 
 type DashboardSources = {
   db: DatabaseSync; chatDb: DatabaseSync; tasks: TaskService; actionItems: DesktopNotesWiring['actionItems'];
-  pendingChat: () => (ApprovalNotice & { title: string }) | undefined;
+  pendingChat: () => (ApprovalNotice & { title: string })[];
+  /** Learned items that wait for the person's OK; absent when the app runs without learning. */
+  pendingLearning?: () => Pick<LearningFeedPage, 'events' | 'pendingCount'>;
   notifications: ReturnType<typeof createDesktopNotifications>; calendar?: CalendarBinding; report?: AdminFailure;
 };
 
 export function bindAdminDashboard(sources: DashboardSources): DashboardPorts {
-  return { records: bindRecords(sources), tasks: () => sources.tasks.list({}),
+  const assistantView = assistantNotifications(sources.tasks);
+  return { records: bindRecords(sources), tasks: () => sources.tasks.list({}), assistantTitle: sources.tasks.assistantTitle,
     openTodos: (tasks) => filterTasks(tasks.filter(({ typeId }) => typeId === todoTypeId), { status: 'open', sort: 'due-asc' }),
     approvals: bindApprovals(sources), calendar: bindCalendar(sources.calendar),
-    notifications: sources.notifications.dashboard, calendarHref: calendarHash };
+    notifications: (limit, actor) => sources.notifications.dashboard(limit, actor === 'agent' ? assistantView : undefined), calendarHref: calendarHash };
 }

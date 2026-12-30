@@ -1,15 +1,45 @@
 import { createWriteStream } from 'node:fs';
-import { rename, writeFile } from 'node:fs/promises';
-import path from 'node:path';
 import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import type { ReadableStream as NodeStream } from 'node:stream/web';
+import { createMediaDispatchEngine, createMediaProviderRegistry, MediaProviderError, type MediaProviderErrorCode } from '@jini-ai/integrations/media-providers';
+import { createNodeMediaHttpClient, nodeMediaGuardedFetch } from '@jini-ai/integrations/media-providers/node';
+
+const mediaRegistry = createMediaProviderRegistry();
+const providerFailure = {
+  fallback: 'The provider request did not complete. Check provider history before submitting again.',
+  invalid_download_url: 'The provider returned an unsupported image download address. Check provider history before submitting again.',
+  invalid_response: 'The provider returned an invalid image response. Check provider history before submitting again.',
+} as { fallback: string } & Partial<Record<MediaProviderErrorCode, string>>;
+
+export async function deepInfraImages(
+  { model, prompt, size, count, seed, apiKey, source, mime, signal }: {
+    model: string; prompt: string; size: string; count: number; seed: unknown;
+    apiKey: string; source?: Buffer; mime?: string; signal: AbortSignal;
+  },
+  guardedFetch: Parameters<typeof createMediaDispatchEngine>[0]['guardedFetch'] = nodeMediaGuardedFetch,
+) {
+  const media = createMediaDispatchEngine({
+    registry: mediaRegistry, httpClient: createNodeMediaHttpClient({}), guardedFetch,
+  }, { credentials: { deepinfra: { apiKey } }, catalog: mediaRegistry });
+  const imageRef = source && { dataUrl: `data:${mime};base64,${source.toString('base64')}` };
+  const result = await media.generate({ surface: 'image', model }, {
+    prompt, size, count, ...(typeof seed === 'number' ? { seed } : {}),
+    ...(imageRef ? { imageRef } : {}), signal,
+  }).catch((error: unknown) => {
+    // Provider response bodies may contain credentials. Use the error code and keep the original as the cause.
+    const copy = error instanceof MediaProviderError ? providerFailure[error.code] : undefined;
+    throw new Error(copy ?? providerFailure.fallback, { cause: error });
+  });
+  if (!result.images) throw new Error('The provider returned no images.');
+  return result.images;
+}
 
 export function actionContext() {
   const key = process.env['DIFM_PLUGIN_API_KEY'];
   const directory = process.env['DIFM_PLUGIN_OUTPUT_DIR'];
   if (!key || !directory) throw new Error('Generation requires an approved host request and a configured API key.');
-  return { directory, headers: { Authorization: `Bearer ${key}` } };
+  return { directory, key, headers: { Authorization: `Bearer ${key}` } };
 }
 
 export async function checkedFetch(url: string, options: RequestInit & { signal: AbortSignal }) {
@@ -45,9 +75,4 @@ export async function saveResponse(response: Response, file: string, limit: numb
     else next(null, chunk);
   } });
   await pipeline(Readable.fromWeb(response.body as unknown as NodeStream<Uint8Array>), bounded, createWriteStream(file, { flags: 'wx', mode: 0o600 }), { signal });
-}
-
-export async function progress(directory: string, message: string) {
-  await writeFile(path.join(directory, 'progress.tmp'), message, { mode: 0o600 });
-  await rename(path.join(directory, 'progress.tmp'), path.join(directory, 'progress.txt'));
 }

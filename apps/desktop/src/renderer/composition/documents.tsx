@@ -2,23 +2,29 @@ import { lazy, type ComponentProps } from 'react';
 import { useT } from '@jini-ai/ui';
 import { formatSize, libraryError, useLibraryAction, useLibraryQuery, ViewerSheet } from '@difm/library-media/react';
 import { loadPdfFile, loadPdfsPage, loadSlidesPage, type DocumentsUi } from '@difm/documents/react';
+import type { ChartSource } from '@difm/contracts';
 import { pageContextMarks } from './page-context.ts';
 import { clearAssistantObject, selectAssistantObject } from '../assistant-context.ts';
 import { deliverDownload, dropLibraryFiles, invoke, pickPdfFiles } from '../bridge.ts';
-import { FileDropHint, useFileDrop } from '../components/FileDrop.tsx';
+import { FileDropHint, ImportButton, useFileDrop } from '../components/FileDrop.tsx';
 import { TabBar, TabPanel } from '../components/SectionTabs.tsx';
 import { useFormats } from '../i18n/index.ts';
 import { diagnostic } from '../i18n/diagnostics.ts';
 import { composeForAssistant } from './command-effects.ts';
 import { Glyph, IconButton } from '../shared/IconButton.tsx';
+import { DatePicker } from '../shared/DatePicker.tsx';
 import { importMessage } from '../shared/library-ui.ts';
 import { usePageHash } from '../shared/page-hash.ts';
 import { EmptyState, PageHeading } from '../shared/PageLayout.tsx';
 import { DialogX } from '../shared/WorkspaceDialog.tsx';
-import { signatureFontStacks, signatureInitialsFont, signatureInk } from '../theme/difm-theme.ts';
+import { signatureFontStacks, signatureInitialsFont, signatureInk } from '../theme/signature.ts';
 import { PageDialog } from '../views/PageDialog.tsx';
-import { slideAssets } from './documents-export.ts';
 import { RecordBacklinks } from './notes-task-links.tsx';
+
+export const slideAssets = {
+  image: (reference: string) => invoke('deck.image', { reference }),
+  chart: (source: ChartSource) => invoke('deck.chart', { source }),
+};
 
 export const documentsUi: DocumentsUi = {
   ViewerSheet, bindPdfViewer: ({ bridge }) => ({
@@ -35,12 +41,13 @@ export const documentsUi: DocumentsUi = {
   trashLibraryFile: (id) => invoke('library.delete', { id }),
   exportLibraryFile: (id) => invoke('library.export', { id }),
   createDeck: (title) => invoke('deck.create', { title }),
+  importDeck: (source) => invoke('deck.import', { source }),
   editDeck: ({ type, ...input }) => invoke(`deck.${type}`, input),
   exportDeck: (input) => invoke('deck.export', input),
   useT, useFormats, usePageHash, useLibraryAction, useLibraryQuery, useFileDrop, invoke,
   diagnostic, pageEntity: pageContextMarks.entity, pageTab: pageContextMarks.tab, clearAssistantObject, selectAssistantObject, composeForAssistant,
   importMessage, formatSize, libraryError, dropLibraryFiles, signatureFontStacks, signatureInitialsFont, signatureInk,
-  IconButton, Glyph, DialogX, FileDropHint, RecordBacklinks, PageHeading, EmptyState, PageDialog, TabBar, TabPanel,
+  IconButton, DatePicker, Glyph, DialogX, FileDropHint, ImportButton, RecordBacklinks, PageHeading, EmptyState, PageDialog, TabBar, TabPanel,
 };
 
 const File = lazy(loadPdfFile);

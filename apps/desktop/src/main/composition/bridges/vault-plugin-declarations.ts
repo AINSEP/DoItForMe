@@ -1,5 +1,5 @@
 import type { PluginCredentialCard } from '@jini-ai/core/contracts/credentials';
-import type { VaultDiagnostics } from '@difm/contracts';
+import { redactSecrets, type VaultDiagnostics } from '@difm/contracts';
 import type { ApiKeyProbe, KeyDeclaration, VaultMcpServer as Server } from '@difm/secrets-vault';
 import type { InstalledPackage } from '../../../contracts/plugins.ts';
 import { readAgentPackageServers, readPluginCredentials, type PluginServerRecord, type PluginPackages } from './extensions-adapters.ts';
@@ -84,17 +84,48 @@ async function installedServers(plugin: InstalledPackage, packages: PluginPackag
   });
 }
 
+const unreadPluginNotice = '[difm] Could not read what a plugin declares:';
+
+// Every credential listing reads each package again, so a broken one is recorded once until its read succeeds.
+const recorded = new WeakMap<PluginPackages, Set<string>>();
+
+function safeReadFailure(error: unknown) {
+  const message = error instanceof Error ? error.message : 'Unknown failure';
+  const path = (error as NodeJS.ErrnoException | null)?.path;
+  const withoutPath = path ? message.replaceAll(path, '[path]') : message;
+  return redactSecrets({ input: withoutPath }, { redactPii: true }).slice(0, 300);
+}
+
+async function readOr<T>({ packages, pluginId, operation, report, read, fallback }: {
+  packages: PluginPackages; pluginId: string; operation: string; report: VaultDiagnostics; read: () => Promise<T>; fallback: T;
+}): Promise<T> {
+  const seen = recorded.get(packages) ?? new Set<string>();
+  recorded.set(packages, seen);
+  const key = `${operation} ${pluginId}`;
+  try {
+    const value = await read();
+    seen.delete(key);
+    return value;
+  } catch (error) {
+    if (!seen.has(key)) {
+      seen.add(key);
+      // The incident history has no plugin field; the id is a package name, not a credential.
+      const redacted = safeReadFailure(error);
+      console.warn(unreadPluginNotice, operation, pluginId, redacted);
+      report({ operation, error });
+    }
+    return fallback;
+  }
+}
+
 export async function pluginKeyDeclarations(packages: PluginPackages, report: VaultDiagnostics, installed: readonly InstalledPackage[] = packages.list()): Promise<KeyDeclaration[]> {
   const plugins = await Promise.all(installed.map(async (plugin) => {
-    const { cards, aliases } = await readPluginCredentials({ packages, pluginId: plugin.id }).catch((error: unknown) => {
-      report({ operation: 'vault.read-plugin-credentials', error });
-      return { cards: [], aliases: [] };
-    });
-    const installed = await installedServers(plugin, packages).catch((error: unknown) => {
-      report({ operation: 'vault.read-plugin-servers', error });
-      return plugin.mcpServers;
-    });
-    const servers = installed.flatMap((server) => serverKey(plugin, server, cards));
+    const shared = { packages, pluginId: plugin.id, report };
+    const { cards, aliases } = await readOr({ ...shared, operation: 'vault.read-plugin-credentials',
+      read: () => readPluginCredentials({ packages, pluginId: plugin.id }), fallback: { cards: [], aliases: [] } });
+    const declared = await readOr({ ...shared, operation: 'vault.read-plugin-servers',
+      read: () => installedServers(plugin, packages), fallback: plugin.mcpServers });
+    const servers = declared.flatMap((server) => serverKey(plugin, server, cards));
     const rows = [...channelKey(plugin), ...servers, ...cardOnlyRows(plugin, cards, servers)];
     return aliases.length ? rows.map((row) => ({ ...row, credentialAliases: aliases })) : rows;
   }));

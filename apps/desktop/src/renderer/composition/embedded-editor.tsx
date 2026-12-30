@@ -6,6 +6,7 @@ import { invoke, readBridge } from '../bridge.ts';
 import { pageContextMarks } from './page-context.ts';
 import { registerLiveDocument } from '../live-document.ts';
 import { clearAssistantObject, focusAssistantDocument, selectAssistantObject } from '../assistant-context.ts';
+import { FileTools } from '../components/FileTools.tsx';
 import { NumericChart } from '../components/ChatCharts.tsx';
 import { Glyph, IconButton } from '../shared/IconButton.tsx';
 import { useImageSource } from '../shared/notes.ts';
@@ -39,13 +40,14 @@ function useEditorUi(bridge: ViewsBridge) {
   const t = useT();
   const notes = readBridge({ win: window })?.notes;
   const operations = useMemo<Omit<EditorUi, 't'>>(() => ({
-    useImageSource: useEditorImages, Glyph, EditorGlyph, IconButton, FileDropHint, NumericChart, Workbook, useFileDrop,
+    useImageSource: useEditorImages, Glyph, EditorGlyph, IconButton, FileDropHint, FileTools, NumericChart, Workbook, useFileDrop,
     patch: (input) => requestViewEffect(bridge, { type: 'editorPatch', ...input }),
     open: (input) => bridge.request({ type: 'editorOpen', ...input }),
     selection: (input) => bridge.request({ type: 'editorSelection', ...input }),
     onChanged: (listener) => bridge.onChanged({ listener }),
     onNotesChanged: (listener) => notes?.onChanged({ listener }),
     reportSelection: (error) => { console.warn('Could not update the editor selection.', error instanceof Error ? error.name : typeof error); },
+    readImageUrl: (url) => invoke('doc.insert_image', { local: { url } }),
     exportFile: (input) => invoke('office.export', input),
     download: downloadOfficeFile,
     registerLiveDocument, focusDocument: focusAssistantDocument, selectObject: selectAssistantObject,

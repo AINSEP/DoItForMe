@@ -35,5 +35,9 @@ export async function migrateCalendar(source: Parameters<typeof sqliteKernel>[0]
   ALTER TABLE difm_calendar_events DROP COLUMN last_synced;
   ALTER TABLE difm_calendar_events DROP COLUMN pending;
   ALTER TABLE difm_calendar_events DROP COLUMN notify;`),
+    step('0003_source_visibility', `CREATE TABLE difm_calendar_visibility (
+    source TEXT PRIMARY KEY CHECK (source IN ('task', 'event', 'schedule')),
+    visible INTEGER NOT NULL CHECK (visible IN (0, 1))
+  ) STRICT;`),
   ] }, { appName: 'DIFM Calendar', atomicity: 'batch', historyCheck: 'ordered-prefix' });
 }

@@ -1,4 +1,4 @@
-import type { DuckDBAppender, DuckDBConnection, DuckDBResult, DuckDBValue } from '@duckdb/node-api';
+import type { DuckDBAppender, DuckDBConnection, DuckDBDataChunk, DuckDBResult, DuckDBValue } from '@duckdb/node-api';
 import { sheetLimits } from '../limits.js';
 import type { SheetAnalysis, SheetResult, SheetTable, SheetValue } from '../ports.js';
 
@@ -45,25 +45,30 @@ function boundedRow({ cells }: { cells: DuckDBValue[] }) {
   return row;
 }
 
+function appendResultChunk(chunk: DuckDBDataChunk, limit: number, result: { rows: SheetValue[][]; remaining: number }) {
+  for (let n = 0; n < chunk.rowCount; n++) {
+    if (result.rows.length === limit) return false;
+    const row = boundedRow({ cells: chunk.getRowValues(n) });
+    if (!row) return false;
+    result.remaining -= Buffer.byteLength(JSON.stringify(row)) + 1;
+    if (result.remaining < 0) return false;
+    result.rows.push(row);
+  }
+  return true;
+}
+
 async function readRows({ stream, limit, signal }: Pick<Query, 'limit' | 'signal'> & { stream: DuckDBResult }): Promise<SheetResult> {
   const columns = stream.deduplicatedColumnNames();
   if (columns.length > sheetLimits.columns) throw new Error('Select up to 256 result columns.');
-  let remaining = limit <= sheetLimits.queryRows ? 96_000 : 1_000_000;
+  let remaining = 10_000_000;
   remaining -= Buffer.byteLength(JSON.stringify(columns));
   if (remaining < 0) throw new Error('Shorten the query’s column names.');
-  const rows: SheetValue[][] = [];
+  const result = { rows: [] as SheetValue[][], remaining };
   for await (const chunk of stream) {
     signal.throwIfAborted();
-    for (let n = 0; n < chunk.rowCount; n++) {
-      if (rows.length === limit) return { columns, rows, truncated: true };
-      const row = boundedRow({ cells: chunk.getRowValues(n) });
-      if (!row) return { columns, rows, truncated: true };
-      remaining -= Buffer.byteLength(JSON.stringify(row)) + 1;
-      if (remaining < 0) return { columns, rows, truncated: true };
-      rows.push(row);
-    }
+    if (!appendResultChunk(chunk, limit, result)) return { columns, rows: result.rows, truncated: true };
   }
-  return { columns, rows, truncated: false };
+  return { columns, rows: result.rows, truncated: false };
 }
 
 async function select({ connection, sql, limit, signal, selectType }: Omit<Query, 'table'> & {

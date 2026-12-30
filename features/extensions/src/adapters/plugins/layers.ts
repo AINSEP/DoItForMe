@@ -80,6 +80,9 @@ export function bindPluginLayers({ layers, get, read, data }: {
     },
     effectiveFile: async ({ id, file }: File) => {
       const record = get({ id });
+      // User improvements are keyed by plugin ID and path across immutable package revisions.
+      const override = layers.read({ id, file });
+      if (override !== undefined) return override;
       const upstream = await read({ record, file });
       if (get({ id }).root !== record.root) throw new Error('The package changed. Read the file again.');
       return layers.read({ id, file }) ?? upstream;

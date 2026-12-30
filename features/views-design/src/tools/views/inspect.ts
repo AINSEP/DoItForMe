@@ -8,7 +8,7 @@ import { resolveNodeDisplay } from '../../core/node-display.ts';
 type Access = { actor: 'user' | 'agent'; chatId?: string; timeZone?: string; signal?: AbortSignal };
 type Ports = {
   read: (target: InspectViewInput, access: Access) => PersistedView;
-  resolve: (input: { type: 'resolve'; id: string; revision: number; node: string; slot: string; timeZone?: string }) => Promise<{ value: ViewJson }>;
+  resolve: (input: { type: 'resolve'; id: string; revision: number; node: string; slot: string; timeZone?: string }, reader: Access['actor']) => Promise<{ value: ViewJson }>;
   redactText: (text: string) => string;
 };
 type Row = NonNullable<ViewInspection['components'][number]['sampleRows']>[number];
@@ -142,7 +142,7 @@ export function bindViewInspection({ read, resolve, redactText }: Ports) {
     const slots = await Promise.all(view.bindings.filter(({ source }) => source.kind !== 'literal').map(async (binding) => {
       const { node, slot } = binding;
       try {
-        return [bindingKey(binding), await resolve({ type: 'resolve', id, revision, node, slot, timeZone })] as const;
+        return [bindingKey(binding), await resolve({ type: 'resolve', id, revision, node, slot, timeZone }, access.actor)] as const;
       } catch (problem) {
         const error = problem instanceof Error ? problem.message : 'Could not refresh this slot.';
         return [bindingKey(binding), { error: redactText(error).slice(0, 300) }] as const;

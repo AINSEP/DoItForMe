@@ -1,8 +1,10 @@
 import { createNodePdf, openPdfRaster, readPdfViewerAsset } from '@difm/pdf/node';
+import { readFile } from 'node:fs/promises';
+import { CommandRefusal } from '@difm/commands';
 import { startLocalOcr } from '@difm/library-media/adapters';
 import { deckChannels, deckRequest, PDF_CHANNELS, SHEETS_CHANNEL } from '@difm/contracts';
-import { type DesktopSheets, type DocumentFailure, type PdfPageReader, type PdfSigningService } from '@difm/documents';
-import { compileSlideCss, createPdfSigning, createPdfPageReader, createSlideDocuments, createSlideRenderer, openSlideDecks, openSlideMarkups } from '@difm/documents/adapters';
+import { type DesktopSheets, type DocumentFailure, type PdfPageReader, type PdfSigningService, type Presentations } from '@difm/documents';
+import { compileSlideCss, createPdfSigning, createPdfPageReader, createSlideDocuments, createSlideRenderer, readPresentation, openSlideDecks, openSlideMarkups } from '@difm/documents/adapters';
 import { allowChatPdf, buildSheetTools, registerDeckCommands, registerLocalSheetCommands, registerPdfAgentCommands,
   registerPdfCommands, registerSlideReview, sheetRequest, type PdfCommandPorts } from '@difm/documents/tools';
 import type { DatabaseSync } from 'node:sqlite';
@@ -14,6 +16,7 @@ import { bindPdfDialogs, readPickedPdf } from '../../pdf/dialogs.ts';
 import type { DesktopLibrary } from '../bridges/library-resources.ts';
 import { visibleDocument } from '../bridges/library-documents.ts';
 import { saveOfficeExports } from '../bridges/library-io.ts';
+import { libraryItem } from '../bridges/library-files.ts';
 import { createCheckedIpc, type AssertSender } from '../transport/handle-ipc.ts';
 import { mountPdfCommands } from '../transport/pdf.ts';
 import type { ServicePorts } from '../ports.ts';
@@ -55,6 +58,14 @@ export function mountSheets({ ipcMain, assertSender, registry, sheets, library }
   });
 }
 
+function bindPresentationFiles({ library, files }: DesktopLibrary): Presentations['open'] {
+  return async ({ reference, chatId, approved }) => {
+    const item = chatId ? visibleDocument(library)({ reference, chatId, approved }) : libraryItem({ library, id: reference.slice(4) });
+    if (!/\.(?:pptx|potx)$/iu.test(item.name)) throw new CommandRefusal('INPUT', 'Choose a PowerPoint (.pptx) file from the Library.');
+    return { name: item.name, bytes: await readFile(files.blobPath(item)) };
+  };
+}
+
 export function mountDocumentSurfaces({ db, publishChange, ipcMain, assertSender, library, registry, commands, diagnostics }: IpcPorts &
   Pick<ServicePorts, 'publishChange' | 'diagnostics'> & { db: DatabaseSync; library: DesktopLibrary; commands: DesktopCommands }) {
   const report: DocumentFailure | undefined = diagnostics?.record;
@@ -63,6 +74,8 @@ export function mountDocumentSurfaces({ db, publishChange, ipcMain, assertSender
   const documents = createSlideDocuments({ assets, compileCss: (sources, style) => compileSlideCss(sources, style, report) });
   const renderer = createSlideRenderer({ open: openSlideCapture, report });
   registerDeckCommands({ store, assets, documents, registry, renderer, report,
+    presentations: { open: bindPresentationFiles(library), read: readPresentation,
+      saveImages: async (images, options) => (await saveOfficeExports(library, images, options)).map(({ reference }) => reference) },
     navigate: (page) => { commands.navigate({ page }); },
     setWorkspace: (caller, context) => { if (caller.chatScope) updateRunWorkspace(caller.chatScope, context); },
     exportFile: async (file, options) => (await saveOfficeExports(library, [file], options))[0]!,

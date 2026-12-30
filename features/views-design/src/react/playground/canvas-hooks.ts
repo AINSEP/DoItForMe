@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react';
 import type { CanvasCard, SavedChart } from '@difm/contracts';
 import type { CanvasCommands } from './ports.ts';
-import { dragPlace, keyPlace, rowHeight, samePlace, type Place } from '../../core/canvas-grid.ts';
+import { dragPlace, keyPlace, rowHeight, samePlace, type Place } from './canvas-grid.ts';
 
 export type Board = { columns: number; cards: CanvasCard[] };
 
@@ -9,6 +9,7 @@ export type Board = { columns: number; cards: CanvasCard[] };
 export function useCanvasCards(canvas: CanvasCommands) {
   const [board, setBoard] = useState<Board>();
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let current = true;
     let sequence = 0;
@@ -21,10 +22,11 @@ export function useCanvasCards(canvas: CanvasCommands) {
     load();
     const stop = canvas.onChanged({ listener: load });
     return () => { current = false; stop(); };
-  }, [canvas]);
+  }, [canvas, attempt]);
+  const retry = () => { setFailed(false); setAttempt((value) => value + 1); };
   const place = (id: string, next: Place) => setBoard((value) => value &&
     { ...value, cards: value.cards.map((card) => card.id === id ? { ...card, ...next } : card) });
-  return { board, failed, place };
+  return { board, failed, place, retry };
 }
 
 type Mode = 'move' | 'resize';
@@ -79,6 +81,7 @@ export function useToast() {
 export function useChartSearch(canvas: CanvasCommands, query: string, charts?: SavedChart[]) {
   const [found, setFound] = useState<SavedChart[]>();
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const text = query.trim();
   useEffect(() => {
     if (!text) return;
@@ -89,6 +92,32 @@ export function useChartSearch(canvas: CanvasCommands, query: string, charts?: S
       }).catch((error: unknown) => { if (current && error !== undefined) setFailed(true); });
     }, 160);
     return () => { current = false; window.clearTimeout(timer); };
-  }, [canvas, text, charts]);
-  return { charts: text ? found : charts, failed: Boolean(text) && failed };
+  }, [canvas, text, charts, attempt]);
+  const retry = () => { setFailed(false); setFound(undefined); setAttempt((count) => count + 1); };
+  return { charts: text ? found : charts, failed: Boolean(text) && failed, retry };
+}
+
+export type HistoryDirection = 'undo' | 'redo';
+
+/** Cmd or Ctrl with Z undoes; with Shift as well, or Ctrl+Y, redoes. */
+function historyKey({ metaKey, ctrlKey, altKey, shiftKey, key }: globalThis.KeyboardEvent): HistoryDirection | undefined {
+  if (altKey || !(metaKey || ctrlKey)) return undefined;
+  if (key.toLowerCase() === 'z') return shiftKey ? 'redo' : 'undo';
+  return ctrlKey && !shiftKey && key.toLowerCase() === 'y' ? 'redo' : undefined;
+}
+
+/** Typing fields, dialogs and the developer canvas keep their own undo. */
+const ownUndo = 'input, textarea, select, [contenteditable]:not([contenteditable="false"]), dialog, [role="dialog"], details';
+
+export function useHistoryKeys(run: (direction: HistoryDirection) => void) {
+  useEffect(() => {
+    const down = (event: globalThis.KeyboardEvent) => {
+      const direction = historyKey(event);
+      if (!direction || event.defaultPrevented || (event.target as Partial<Element> | null)?.closest?.(ownUndo)) return;
+      event.preventDefault();
+      run(direction);
+    };
+    window.addEventListener('keydown', down);
+    return () => window.removeEventListener('keydown', down);
+  }, [run]);
 }

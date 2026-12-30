@@ -35,9 +35,20 @@ function readPairs(sheet: Worksheet, { start, end }: Range) {
   return rows;
 }
 
+// Spreadsheet text such as "$1,234" or "12%". Comma groups are checked before removal so other separators stay invalid.
+function chartNumber(text: string): number {
+  const trimmed = text.trim();
+  const formatted = /^([+-]?)\s*([$€£¥]?)\s*(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?\s*(%?)$/u.exec(trimmed);
+  // A percent is plotted in percentage points because chart labels use plain numbers.
+  if (formatted && !(formatted[2] && formatted[5])) {
+    return Number(formatted[1]! + formatted[3]!.replaceAll(',', '') + (formatted[4] ?? ''));
+  }
+  return Number(trimmed);
+}
+
 function chartPoint([label, raw]: Pair, row: number) {
   if (raw === null || raw === '') return;
-  const value = typeof raw === 'string' && raw.trim() ? Number(raw) : raw;
+  const value = typeof raw === 'string' && raw.trim() ? chartNumber(raw) : raw;
   if (typeof value !== 'number' || !Number.isFinite(value)) throw new CommandRefusal('INPUT', `The value on row ${row + 1} must be a number.`);
   return { label: String(label ?? '').trim().slice(0, 80) || `Row ${row + 1}`, value };
 }

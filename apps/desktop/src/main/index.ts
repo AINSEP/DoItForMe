@@ -1,6 +1,7 @@
 import { NOTES_CHANNELS } from '../contracts/notes.ts';
 import { attachStickyWindows } from './stickies/windows.ts';
 import { installMainStallWatchdog } from './composition/diagnostics/stall-watchdog.ts';
+import { bindProcessIncidents } from './composition/diagnostics/process-incidents.ts';
 import { diagnosticId } from './composition/diagnostics/reporter.ts';
 import { catalogStartupCopy } from './composition/diagnostics/catalog.ts';
 import { createDiagnostics, installHostFatalHandlers, type Diagnostics } from './composition/diagnostics/index.ts';
@@ -16,15 +17,16 @@ import { openExternalSafe } from '../contracts/external-link.ts';
 import { hashFromWorkspaceLink } from '@difm/contracts';
 import { pathToFileURL } from 'node:url';
 import { startServices, type CompositionServices } from './composition/index.ts';
+import { dispatchIpc } from './composition/transport/dispatch-ipc.ts';
 import { registerLibraryScheme } from './composition/transport/library-video.ts';
 import { isTrustedFrameUrl, resolveRendererTarget } from './renderer-target.ts';
 import { masterKeyEnv } from '@difm/contracts';
 import { claimProfile, ProfileInUse } from './profile-lease.ts';
 import { bindBackgroundResidency } from './background-residency.ts';
 import { nativeComputerControls } from './computer-use/native-controls.ts';
-import { bindDownloads } from './downloads.ts';
+import { bindDownloads, trackDownload } from './downloads.ts';
 import { COMMAND_CHANNELS } from '../contracts/commands.ts';
-import { bindWindowDrain, createMainWindow } from './window.ts';
+import { bindHeldUnload, bindWindowDrain, createMainWindow, holdQuit, type HeldUnload } from './window.ts';
 
 const distDir = path.resolve(import.meta.dirname, '..');
 const devIcon = app.isPackaged ? undefined : path.join(distDir, '..', 'build', 'icon.png');
@@ -36,6 +38,7 @@ const target = resolveRendererTarget({
 const isTrustedFrame = ({ frameUrl }: { frameUrl: string }): boolean => isTrustedFrameUrl({ target, frameUrl });
 let diagnostics: Diagnostics | undefined;
 let mainWindow: BrowserWindow | undefined;
+let heldUnload: HeldUnload | undefined;
 let stickyWindows: ReturnType<typeof attachStickyWindows> | undefined;
 let desktopServicesReady = false;
 let prepareWindowClose: CompositionServices['closeWindow'] | undefined;
@@ -73,6 +76,7 @@ function openMainWindow(): void {
   const contents = mainWindow.webContents;
   contents.on('did-finish-load', showWorkspaceRoute);
   bindWindowDrain(mainWindow, () => prepareWindowClose?.(contents), diagnostics?.record);
+  heldUnload = bindHeldUnload(mainWindow, ipcMain);
   mainWindow.once('closed', () => { mainWindow = undefined; });
 }
 
@@ -98,28 +102,21 @@ function desktopMetrics() {
 function startDesktopDownloads() {
   const downloads = bindDownloads({ directory: app.getPath('downloads'), reveal: (file) => shell.showItemInFolder(file),
     openFolder: (folder) => shell.openPath(folder), changed: () => publishChange({ channel: COMMAND_CHANNELS.changed }) });
-  session.defaultSession.on('will-download', (_event, item, source) => {
-    if (source !== mainWindow?.webContents) return;
-    item.setSaveDialogOptions({ defaultPath: downloads.defaultPath(item.getFilename()) });
-    item.once('done', (_event, state) => {
-      if (state === 'completed' && item.getSavePath()) downloads.completed(item.getSavePath());
-    });
-  });
+  // Every app window shares this session, so a download from any of them is recorded.
+  session.defaultSession.on('will-download', (_event, item) => trackDownload(item, downloads));
   return downloads;
 }
 
 function closeServicesOnQuit({ close, diagnostics }: { close: () => Promise<void>; diagnostics: Diagnostics }): void {
-  let closing = false;
-  const drain = (event: Event) => {
-    event.preventDefault();
-    if (closing) return;
-    closing = true;
+  const stop = () => close().catch((error: unknown) => diagnostics.record({ operation: 'desktop.shutdown', error }))
     // Trace rows from the shutdown itself are committed last; closeTraces is bounded and never rejects.
-    void close().catch((error: unknown) => diagnostics.record({ operation: 'desktop.shutdown', error })).then(() => diagnostics.closeTraces()).finally(() => {
+    .then(() => diagnostics.closeTraces()).finally(() => {
       app.removeListener('before-quit', drain);
+      // A page still waiting on a save that never answered would cancel this quit.
+      mainWindow?.destroy();
       app.quit();
     });
-  };
+  const drain = holdQuit({ window: () => mainWindow, unload: () => heldUnload, stop });
   app.on('before-quit', drain);
 }
 
@@ -161,9 +158,8 @@ function notificationSettingsAction() {
   return () => shell.openExternal('x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=' + encodeURIComponent(bundleId));
 }
 
-function bindProcessIncidents(diagnostics: Diagnostics) {
-  app.on('render-process-gone', () => { diagnostics.incident({ operation: 'process.renderer_gone' }); });
-  app.on('child-process-gone', () => { diagnostics.incident({ operation: 'process.child_gone' }); });
+function stickyWindowIpc(dispatch: Diagnostics['dispatch']) {
+  return { ...dispatchIpc({ ipcMain, dispatch }), removeHandler: (channel: string) => ipcMain.removeHandler(channel) };
 }
 
 registerLibraryScheme({ protocol });
@@ -195,9 +191,9 @@ if (!app.requestSingleInstanceLock()) {
     }
     const userData = app.getPath('userData');
     claimProfile({ userData, mode: 'Desktop' });
-    diagnostics = await createDiagnostics({ userData, version: app.getVersion(), isPackaged: app.isPackaged, env: process.env });
+    diagnostics = await createDiagnostics({ userData, version: app.getVersion(), isPackaged: app.isPackaged, env: process.env, role: 'main' });
     installHostFatalHandlers({ reporter: diagnostics.reporter, exit: ({ code }) => app.exit(code) });
-    bindProcessIncidents(diagnostics);
+    bindProcessIncidents({ app, diagnostics, userData, version: app.getVersion() });
     const { log } = diagnostics;
     const stalls = installMainStallWatchdog((stall) => log.add({
       ...stall, id: diagnosticId(), time: new Date().toISOString(), code: 'MAIN_STALL',
@@ -226,8 +222,8 @@ if (!app.requestSingleInstanceLock()) {
       },
     });
     prepareWindowClose = services.closeWindow;
-    const windows = stickyWindows = attachStickyWindows({ ...services.stickyDesktop, target, preload: path.join(distDir, 'preload', 'sticky-window.cjs'),
-      report: (error) => diagnostics?.record({ operation: 'sticky.window', error }) });
+    const windows = stickyWindows = attachStickyWindows({ ...services.stickyDesktop, target, ipcMain: stickyWindowIpc(diagnostics.dispatch),
+      preload: path.join(distDir, 'preload', 'sticky-window.cjs'), report: (error) => diagnostics?.record({ operation: 'sticky.window', error }) });
     closeServicesOnQuit({ diagnostics, close: async () => {
       desktopServicesReady = false;
       windows.close();

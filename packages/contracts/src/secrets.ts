@@ -14,6 +14,8 @@ export const loginRedact = z.union([
 ]);
 /** Extra fields on website-login rows (logins.ts imports this file). */
 export type LoginRedactState = { redactInChat?: boolean; redactable?: boolean };
+/** One saved website login, named as the approval card shows it. */
+export const loginDelete = z.strictObject({ site: z.string().trim().min(1).max(2048), username: z.string().max(320).optional() });
 export type LoginRedactResult = { id: string; site: string; username: string; redactInChat: boolean };
 export const secretRotate = secretVersion.extend({ value: secretValue });
 export const secretAnswer = z.strictObject({ id: z.uuid(), value: secretValue.nullable(),
@@ -23,7 +25,7 @@ const cardField = z.strictObject({ name: z.string(), label: z.string(), hint: z.
 const cardTitle = { id: z.uuid(), title: z.string() };
 export const secretCard = z.discriminatedUnion('status', [
   z.strictObject({ ...cardTitle, status: z.literal('pending'), description: z.string(), submitLabel: z.string().optional(), fields: z.array(cardField).optional() }),
-  z.strictObject({ ...cardTitle, title: z.string().optional(), status: z.enum(['saved', 'closed', 'failed']) }),
+  z.strictObject({ ...cardTitle, title: z.string().optional(), status: z.enum(['saved', 'closed', 'failed', 'expired']) }),
 ]);
 
 export type SecretSummary = {
@@ -39,6 +41,10 @@ export type SecretSummary = {
   redactable?: boolean;
 };
 
+export const secretCardQuery = z.strictObject({ id: z.uuid() });
+/** Whether a card can still be answered, or how it ended. */
+export const secretCardState = z.strictObject({ status: z.enum(['pending', 'saved', 'closed', 'failed', 'expired']) });
+
 export const secretCardSavedEvent = 'difm:secret-card:saved';
 
 export const SECRET_CHANNELS = {
@@ -47,6 +53,7 @@ export const SECRET_CHANNELS = {
   rotate: 'difm:secrets:rotate',
   delete: 'difm:secrets:delete',
   answer: 'difm:secrets:answer',
+  cardStatus: 'difm:secrets:card-status',
 } as const;
 
 export interface SecretsBridge {
@@ -55,4 +62,5 @@ export interface SecretsBridge {
   rotate: (input: z.infer<typeof secretRotate>) => Promise<void>;
   delete: (input: z.infer<typeof secretVersion>) => Promise<void>;
   answer: (input: z.infer<typeof secretAnswer>) => Promise<void>;
+  cardStatus: (input: z.infer<typeof secretCardQuery>) => Promise<z.infer<typeof secretCardState>>;
 }

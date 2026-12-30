@@ -30,6 +30,7 @@ What carries over to any task:
 |---|---|
 | `task_types` | id, name, plugin id, field schema (JSON), status list, gate rules |
 | `tasks` | id, type, title, status, fields (JSON, validated against the type), source URL, created/updated |
+| `task_dependencies` | task id and prerequisite task id (one row per link) |
 | `task_steps` | task id, step, state (todo/doing/waiting-on-you/done/failed), attempt, notes |
 | `task_artifacts` | task id, kind (cover letter, answer, PDF), draft or approved, file reference |
 | `task_events` | task id, time, what happened, evidence (screenshot or confirmation URL) |
@@ -44,6 +45,20 @@ Secrets (logins) never go here. The agent never types passwords: the user logs i
 `new → screening → skipped(reason) | drafting → waiting on you → in progress → ready for you to submit → submitted (confirmed) → follow-up/interview → done`
 
 A task type may rename these (e.g. "Applied") but maps them onto this shared list, so the Work views can show every task together.
+
+## Task dependencies
+
+A task is ready when every task it waits for has status `done`. A task with no prerequisites is ready. Readiness is separate from a task's own status and its playbook's run requirements. A prerequisite marked submitted or skipped still blocks readiness.
+
+Moving a prerequisite to Trash keeps the link and blocks readiness. Restoring it makes its current status count again. Permanent deletion leaves the prerequisite ID in the link with no task record or title attached. It blocks readiness until someone explicitly removes or replaces the link. Purging the waiting task removes its outgoing links. Reopening a done prerequisite makes its dependents wait again. The next agent start checks the new status. A run already in progress can finish.
+
+When completing a prerequisite makes its dependent ready, the same transaction records one readiness activity entry. Saving a done prerequisite again leaves the activity unchanged. Reopening and then completing it can record a new readiness transition. Restoring a previously completed prerequisite or explicitly removing a link recalculates readiness. A readiness transition never starts a run.
+
+## Interrupted task runs
+
+An interrupted run keeps completed steps and saved drafts. Its active step is marked failed, open external-read receipts become unknown, and the task returns to Drafting or another status allowed by its playbook. The existing interruption activity is recorded in the same transaction. On restart, an older task whose latest attempt was interrupted can still show In progress. Startup corrects its status and keeps its existing interruption entry.
+
+A person can start a fresh attempt after checking what the previous run did. An interrupted run blocks its task goal until a person resumes it. Startup applies the same rule before considering any reserved goal continuations.
 
 ## Nav
 

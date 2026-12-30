@@ -19,6 +19,7 @@ test('Escape in Find closes it and returns focus before Escape collapses the vie
   const t = (message: string) => message;
   const ui = { useT: () => t, useFormats: () => ({ t, number: String }), pageEntity: () => ({}), pageTab: () => ({}),
     IconButton: ({ label, icon: _icon, ...props }) => <button type="button" aria-label={label} {...props} />,
+    Glyph: () => null,
   } satisfies Partial<DocumentsUi>;
   const viewer: PdfViewerPort<HTMLCanvasElement> = { open: async () => ({ kind: 'ok', value: {
     pageCount: 1, text: async () => ({ kind: 'error', message: 'No page text' }),

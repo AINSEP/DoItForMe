@@ -1,3 +1,4 @@
+import { collectTurnGuidance } from './composition/turn-guidance.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { browserAccessDetail, browserEs, type BrowserAccess } from '@difm/contracts';
@@ -12,7 +13,7 @@ const availability = {
   playwrightAvailable: () => true,
 };
 const policy = bindDesktopTurnPolicy({
-  readPath: () => undefined,
+  routing: collectTurnGuidance(), readPath: () => undefined,
   taskTurnPlan: (input) => {
     const plan = taskTurnPlan(input);
     // The desktop policy must add guidance without modifying the task planner's options.
@@ -56,17 +57,22 @@ for (const [kind, run] of [
     });
   }
 }
-test('None and channel messages do not acquire a provider even when a browser is available', async () => {
-  for (const run of [{ scheduled: true, browserAccess: 'none' as BrowserAccess }, { channelMessage: true, browserAccess: 'full' as BrowserAccess }] as const) {
-    const { scope } = await planRun({ ...base, ...run });
-    assert.equal(scope.browserControl, 'none');
-  }
+test('None does not acquire a provider even when a browser is available', async () => {
+  const { scope } = await planRun({ ...base, scheduled: true, browserAccess: 'none' as BrowserAccess });
+  assert.equal(scope.browserControl, 'none');
+});
+
+test('a channel message browses read-only, even if it asks for more', async () => {
+  const { scope } = await planRun({ ...base, channelMessage: true, browserAccess: 'full' as BrowserAccess });
+  assert.equal(scope.browserAccess, 'read-only');
+  assert.equal(scope.browserControl, 'playwright');
+  assert.equal(permitsBackgroundTab(scope.browserAccess, 'click'), false);
 });
 
 test('scheduled Claude tries AINSEP, scoped Claude in Chrome, then Playwright without native tools', async () => {
   for (const provider of ['ainsep', 'claude-in-chrome', 'playwright'] as const) {
     const probes: string[] = [];
-    const bound = bindDesktopTurnPolicy({ readPath: () => undefined, taskTurnPlan, browserAvailability: {
+    const bound = bindDesktopTurnPolicy({ routing: collectTurnGuidance(), readPath: () => undefined, taskTurnPlan, browserAvailability: {
       ...availability,
       ainsepConnected: async () => { probes.push('ainsep'); return provider === 'ainsep'; },
       claudeInChromeAvailable: async () => { probes.push('claude-in-chrome'); return provider === 'claude-in-chrome'; },

@@ -1,3 +1,4 @@
+import { operationError } from '@difm/contracts';
 import { useEffect, useState } from 'react';
 import type { useT } from '@jini-ai/ui';
 import { maxChatFiles, type ChatFilesBridge, type ChatReference } from '@difm/contracts';
@@ -6,7 +7,6 @@ export type ReferenceUi = {
   useT: typeof useT;
   find: (query: string) => Promise<ChatReference[]>;
   save: (input: { conversationId: string; references: string[] }) => Promise<unknown>;
-  error: (input: { error: unknown }) => string;
   DialogForm: React.ComponentType<{ onSubmit: React.FormEventHandler<HTMLFormElement>; actions: React.ReactNode; children: React.ReactNode }>;
   WorkspaceDialog: React.ComponentType<{ title: string; size: 'small'; pending: boolean; onClose: () => void; children: React.ReactNode }>;
 };
@@ -17,7 +17,7 @@ function useReferenceResults(query: string, ui: ReferenceUi) {
     let current = true;
     void ui.find(query).then(
       (rows) => { if (current) setResult({ query, rows }); },
-      (error: unknown) => { if (current) setResult({ query, error: ui.error({ error }) }); },
+      (error: unknown) => { if (current) setResult({ query, error: operationError({ error, fallback: 'The operation could not finish.' }) }); },
     );
     return () => { current = false; };
   }, [query, ui]);
@@ -32,7 +32,7 @@ function useReferenceDraft({ bridge, conversationId, close, ui }: PickerProps) {
     let current = true;
     void bridge.references({ conversationId }).then(
       (items) => { if (current) setSelected(items); },
-      (error: unknown) => { if (current) setError(ui.error({ error })); },
+      (error: unknown) => { if (current) setError(operationError({ error, fallback: 'The operation could not finish.' })); },
     );
     return () => { current = false; };
   }, [bridge, conversationId, ui]);
@@ -46,7 +46,7 @@ function useReferenceDraft({ bridge, conversationId, close, ui }: PickerProps) {
       await ui.save({ conversationId, references: selected.map(({ reference }) => reference) });
       close();
     } catch (error) {
-      setError(ui.error({ error }));
+      setError(operationError({ error, fallback: 'The operation could not finish.' }));
       setSaving(false);
     }
   }

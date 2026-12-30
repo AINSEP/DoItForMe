@@ -7,7 +7,7 @@ import { isAudioCancelled, type AudioBridge, type AudioPreferences, type AudioPr
 import type { SecretsBridge, SecretSummary } from '@difm/contracts';
 import type { ReadBrowserAudio } from './voice-ports.js';
 import type { AudioState } from './use-audio-settings.js';
-import { pushToTalkShortcut } from './use-push-to-talk.js';
+import { pushToTalkShortcut } from './voice-shortcut.js';
 import './audio.css';
 
 function ProviderPicker({ label, value, options, change, ui }: { ui: TextUi;
@@ -39,7 +39,7 @@ function PrepareBrowser({ provider, ui }: { provider?: AudioProvider; ui: TextUi
     <button type="button" className="difm-button" disabled={busy} onClick={() => void install()}>
       {busy ? t('Preparing…') : t('Prepare on-device speech')}
     </button>
-    {result && <p role={result.error ? 'alert' : 'status'}>{result.message}</p>}
+    {result && <p role={result.error ? 'alert' : 'status'}>{t(result.message)}</p>}
   </div>;
 }
 
@@ -175,7 +175,7 @@ function VoiceForm({ saveSettings, settings, accept, secrets, ui, useForm = useV
     </fieldset>
     <VaultFields ui={ui} providers={providers} list={list} error={error} credentials={credentials} change={connect} busy={busy} />
     <div className="difm-page-actions"><button type="submit" className="difm-button is-primary" disabled={busy || !dirty}>{t('Save voice settings')}</button></div>
-    {result && <p role={result.error ? 'alert' : 'status'}>{result.message}</p>}
+    {result && <p role={result.error ? 'alert' : 'status'}>{t(result.message)}</p>}
   </form>;
 }
 

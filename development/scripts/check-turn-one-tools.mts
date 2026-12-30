@@ -9,6 +9,7 @@ import { gapListDescriptor } from '../../apps/desktop/src/main/composition/bridg
 import { commandToolIds } from '../../apps/desktop/src/main/commands/mcp.ts';
 import { renderUiToolId } from '../../apps/desktop/src/contracts/chat-chart.ts';
 import { bindDesktopTurnPolicy } from '../../apps/desktop/src/main/desktop-agent-turn-policy.ts';
+import { collectTurnGuidance } from '../../apps/desktop/src/main/composition/turn-guidance.ts';
 
 import { describeBrowserControl, exposesTabTool } from '../../apps/desktop/src/main/desktop-browser-policy.ts';
 
@@ -21,12 +22,13 @@ const catalogOnly = ['mcp__ainsep-browser__browser_snapshot', 'tab.snapshot', 'b
 assert.deepEqual([...projectionIds].sort(), [...desktopStartupIds].sort());
 const startupToolIds = desktopStartupToolIds([...projectionIds, ...catalogOnly]);
 assert.deepEqual(startupToolIds, [...desktopStartupIds]);
-const turnPorts = { readPath: () => undefined, toolIds: [...startupToolIds, ...commandToolIds] };
+const turnPorts = { readPath: () => undefined, toolIds: [...startupToolIds, ...commandToolIds], routing: collectTurnGuidance(),
+  taskTurnPlan: () => assert.fail('A startup browser check should plan a chat turn.') };
 const policy = bindDesktopTurnPolicy(turnPorts);
-async function plannedTurn({ policy, id, browserChat = true }: { policy: ReturnType<typeof bindDesktopTurnPolicy>; id: string; browserChat?: boolean }) {
+async function plannedTurn({ policy, id, browserChat = true, prompt = '' }: { policy: ReturnType<typeof bindDesktopTurnPolicy>; id: string; browserChat?: boolean; prompt?: string }) {
   const scope = policy.snapshotScope({ scope: { externalWritesAllowed: true, browserChat: browserChat ? true : undefined,
     toolProfile: 'full', libraryChatId: 'turn-one-gate' } });
-  const plan = await policy.plan({ input: { agentId: id, prompt: '' }, workDir: '.', scope, signals: null } as Parameters<typeof policy.plan>[0]);
+  const plan = await policy.plan({ input: { agentId: id, prompt }, workDir: '.', scope, signals: null } as Parameters<typeof policy.plan>[0]);
   return { scope, ...plan };
 }
 
@@ -42,7 +44,7 @@ async function checkBrowserOrder(id: string) {
       codexBrowserAvailable: (chatId) => chatId === 'turn-one-gate' && codex,
       playwrightAvailable: () => { playwrightProbes++; return playwright; },
     } });
-    const { scope, runOptions } = await plannedTurn({ policy: configured, id });
+    const { scope, runOptions } = await plannedTurn({ policy: configured, id, prompt: 'Open the video at https://example.com/demo and tell me what appears on screen.' });
     const expected = ainsep ? 'ainsep' : id === 'claude' && claude ? 'claude-in-chrome'
       : id === 'codex' && codex ? 'codex-browser' : playwright ? 'playwright' : 'none';
     const active = [
@@ -56,6 +58,7 @@ async function checkBrowserOrder(id: string) {
     assert.equal(describeBrowserControl(expected).status, expected === 'none' ? 'unavailable' : 'selected');
     assert.equal(playwrightProbes, Number(expected === 'playwright' || expected === 'none'));
     assert.match(runOptions.systemPromptOverlay ?? '', /\(1\).*AINSEP.*\(2\).*Claude in Chrome.*\(3\).*on Codex.*\(4\).*Playwright/u);
+    assert.match(runOptions.systemPromptOverlay ?? '', /browser\.control_status.*open the source in the connected browser.*inspect the page or video frames/u);
     if (expected === 'playwright') assert.match(runOptions.systemPromptOverlay ?? '', /connecting AINSEP gives the AI access to their real Chrome/u);
     if (id === 'claude') assert.equal(runOptions.disallowedTools?.includes(claudeInChromeTools), expected !== 'claude-in-chrome');
   }
@@ -77,7 +80,8 @@ for (const id of ['claude', 'codex']) {
   const overlay = runOptions.systemPromptOverlay ?? '';
   assert.match(overlay, /actionItems\.inspect.*actionItems\.readSource.*actionItems\.decide.*confirmation card/u);
   assert.match(overlay, /deck\.list.*deck\.open.*not the Library page/u);
-  assert.match(overlay, /schedule\.create directly with text and at.*Do not ask an extra question.*approval card collect consent/u);
+  assert.match(overlay, /schedule\.create directly with text and at.*Do not ask an extra question.*The command saves the reminder directly/u);
+  assert.doesNotMatch(overlay, /Let the approval card collect consent/u);
   assert.doesNotMatch(overlay, /schedule\.overview before saving any schedule/u);
   assert.match(overlay, /call memory\.search.*even in a new chat/u);
   if (id === 'claude') {
@@ -95,7 +99,7 @@ const bridgeToolIds = [
   'search_components', 'describe_component', 'execute_delegated_tool', 'execute_readonly_delegated_tool', 'wait_for',
 ];
 
-for (const id of ['claude', 'codex', 'antigravity']) {
+async function checkEngine(id: string) {
   const def = AGENT_DEFS.find((entry) => entry.id === id);
   assert.ok(def?.externalMcpInjection, `${id} must use the Jini MCP bridge`);
   await checkBrowserOrder(id);
@@ -109,7 +113,7 @@ for (const id of ['claude', 'codex', 'antigravity']) {
       const url = new URL(String(request));
       const toolId = decodeURIComponent(url.pathname.split('/').at(-1) ?? '');
       assert.ok(startupToolIds.includes(toolId), `unexpected descriptor fetch: ${toolId}`);
-      return Response.json({ id: toolId, description: 'Static gate descriptor', inputSchema: { type: 'object', properties: {} } });
+      return Response.json({ id: toolId, description: 'Test fixture descriptor stub returned in memory during the turn-one launch-budget gate.\nUse when: Running check-turn-one-tools.mts to assemble the Jini bridge manifest and count turn-one MCP schemas without starting live tools.\nDon\'t use when: A real startup tool call is needed — this test stub has no handler; invoke the real startup tools assistant_render_ui, assistant_ask_choice, or tool_gaps_list instead.\nArguments: None (empty object {} in the stub inputSchema).\nReturns: Static descriptor metadata only ({ id, description, inputSchema }); never executes or returns a tool result.\nSide effects: None (in-memory test stub).\nFails when: Descriptor fetch throws an assertion error if toolId is not in startupToolIds; this stub cannot be executed as a live tool.\nKeywords: turn-one gate stub, startup descriptor fixture, mcp schema count test. Examples: "Fetch an in-memory startup tool descriptor in the turn-one gate"; "Count turn-one bridge schemas with stubbed startup descriptors".', inputSchema: { type: 'object', properties: {} } });
     },
   });
   const canonical = new Set<string>(Object.values(META_TOOLS));
@@ -123,4 +127,12 @@ for (const id of ['claude', 'codex', 'antigravity']) {
   assert.equal(concrete, startupToolIds.length, `${id} startup manifest omitted configured tools`);
   assert.ok(total <= limit, `${id} turn-1 MCP schema count ${total} exceeds ${limit}`);
   console.log(`${id}: ${total}/${limit} turn-1 MCP schemas (${base} bridge, ${concrete} DIFM, 0 startup browser schemas)`);
+}
+
+// Every engine is checked, even after one fails.
+for (const id of ['claude', 'codex', 'antigravity']) {
+  await checkEngine(id).catch((error: unknown) => {
+    console.error(error);
+    process.exitCode = 1;
+  });
 }

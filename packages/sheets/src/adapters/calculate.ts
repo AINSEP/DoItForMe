@@ -9,15 +9,21 @@ import '@univerjs/sheets-formula/facade';
 import type { SheetDocument } from '../ports.js';
 import { idFor, initialWorkbook, readGridCell } from './workbook.js';
 
-export async function calculateWorkbook(document: SheetDocument): Promise<SheetDocument> {
-  if (!document.worksheets.some(({ cells }) => cells.some(({ formula }) => formula))) return document;
+export async function withSheetEngine<T>(work: (univer: Univer, api: FUniver) => Promise<T>) {
   const univer = new Univer({ locale: LocaleType.EN_US, locales: { [LocaleType.EN_US]: {} } });
   try {
     univer.registerPlugin(UniverFormulaEnginePlugin);
     univer.registerPlugin(UniverSheetsPlugin);
     univer.registerPlugin(UniverSheetsFormulaPlugin);
+    return await work(univer, FUniver.newAPI(univer));
+  } finally { univer.dispose(); }
+}
+
+export async function calculateWorkbook(document: SheetDocument): Promise<SheetDocument> {
+  if (!document.worksheets.some(({ cells }) => cells.some(({ formula }) => formula))) return document;
+  return withSheetEngine(async (univer, api) => {
     const sheet = univer.createUnit<IWorkbookData, Workbook>(UniverInstanceType.UNIVER_SHEET, initialWorkbook({ name: 'Workbook', worksheets: document.worksheets }));
-    const formula = FUniver.newAPI(univer).getFormula();
+    const formula = api.getFormula();
     const calculated = formula.onCalculationResultApplied(6_000);
     formula.executeCalculation();
     await calculated;
@@ -29,5 +35,5 @@ export async function calculateWorkbook(document: SheetDocument): Promise<SheetD
         return cell ? { ...original, value: readGridCell({ row, column, cell }).value } : original;
       }),
     })) };
-  } finally { univer.dispose(); }
+  });
 }
