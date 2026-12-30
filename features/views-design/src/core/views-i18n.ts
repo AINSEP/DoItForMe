@@ -148,6 +148,7 @@ export const viewsEs = {
   'Selector': 'Selector',
   'Arguments': 'Argumentos',
   'Data settings for {field}': 'Ajustes de datos de {field}',
+  '{words}, or a date (YYYY-MM-DD)': '{words}, o una fecha (AAAA-MM-DD)',
   'Container': 'Contenedor',
   'Editor title': 'Título del editor',
   'Properties': 'Propiedades',
