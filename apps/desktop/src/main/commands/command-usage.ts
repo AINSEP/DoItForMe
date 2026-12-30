@@ -201,7 +201,7 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'chat.excludeAgentPlugins': 'Change plugin exclusions for one chat. Send the full list or an empty array to re-enable all.',
   'chat.setSelection': 'Save a supported engine and model selection. Choose an available agent from chat.agents.',
   'chat.retryApproval': 'Only for an expired card in the current chat. Pass cardId from chat.pendingApproval as id to request a fresh human review. This never grants approval. Only the person can approve.',
-  'chat.reviewActions': 'Ask the user to approve up to 12 planned actions. Use it before changes that save directly when the user asks for approval first. Give a reason for each action you advise against.',
+  'chat.reviewActions': 'Ask the user to approve up to 12 actions that spend money, delete, send, or post or publish. Only when the user asks to be asked first, also use it before changes that save directly. Give a reason for each action you advise against.',
 
   'app.search': 'Search every area at once when the user has not said where something is. Open a result by its href; use an area\'s own search for filters or more pages.',
   'memory.search': 'Recall up to six accepted memories by keyword. Use the returned IDs for memory changes.',
