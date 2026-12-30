@@ -37,7 +37,7 @@ export function SettingsMenu({ theme, font, locale, onThemeChange, onFontChange,
   }} onKeyDown={(event) => { if (event.key === 'Escape' && open) { event.stopPropagation(); dismiss(); } }}>
     <IconButton ref={trigger} label={t('Settings')} icon="settings-3-line" aria-expanded={open}
       aria-controls={open ? panelId : undefined} onClick={() => setOpen(!open)} />
-    {open && <section className="difm-settings-popover" id={panelId} aria-label={t('Quick settings')}>
+    {open && <section className="difm-settings-popover" role="dialog" id={panelId} aria-label={t('Quick settings')}>
       <header><h2>{t('Settings')}</h2><IconButton icon="close-line" label={t('Close settings')} onClick={dismiss} /></header>
       <div className="difm-settings-row">
         <span id={`${panelId}-theme`}>{t('Color scheme')}</span>

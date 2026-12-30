@@ -58,7 +58,8 @@ async function mount(t: TestContext) {
 
 test('the block dialog edits settings as fields, not as JSON text', async (t) => {
   const editor = await mount(t);
-  await editor.click('total');
+  // A block's button names its kind; a block with no label of its own never shows its ID.
+  await editor.click('Statistic');
   const dialog = editor.dialog();
   assert.ok(dialog);
   assert.equal(dialog.querySelector('textarea[name="props"]'), null);

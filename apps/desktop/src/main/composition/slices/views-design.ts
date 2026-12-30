@@ -50,7 +50,7 @@ export function bindViewsDesign({ db, publishChange, ipcMain, sender, shell, mcp
     }
   } });
   const { editors, officeSession } = bindViewEditors({ sources, db, store, changed, registry, report: diagnostics?.record });
-  mountOfficeEditor(registry, { ...sources, ready: catalog.ready, editors, officeSession, store });
+  mountOfficeEditor(registry, { ...sources, observability: diagnostics?.queryObservability, ready: catalog.ready, editors, officeSession, store });
   registerViewCommands({ registry, editors, pages, effects, bundles, store, records, catalog, templates, widgets, resolve,
     user: userCall, openExternal: (href) => shell.openExternal(href),
     saveExport: async ({ name, bytes }, chatId) => {

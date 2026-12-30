@@ -1,7 +1,9 @@
 /*
  * Base element styles: page defaults and every native form control, so nothing renders as a bare
- * browser control. Rules use :where() (zero specificity), so any page or component class wins.
+ * browser control. Rules use :where() (zero specificity) and sit in @layer host-base, so any page, component
+ * or plugin rule wins; see the layer order in ../styles.css. The exceptions are unlayered, after the layer.
  */
+@layer host-base {
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; margin: 0; }
 body {
@@ -13,8 +15,6 @@ code, kbd, pre, samp { font-family: var(--font-mono); font-feature-settings: nor
 button, input, textarea, select { font: inherit; letter-spacing: inherit; }
 a { color: var(--link); text-decoration: none; }
 :where(a:not([class])):hover { text-decoration: underline; }
-:focus-visible:not(:where(dialog, [role="dialog"], [role="alertdialog"])) { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset); }
-:where(dialog, [role="dialog"], [role="alertdialog"]):focus-visible { outline: none; }
 /* The theme's button ink on yellow is white, too faint for selected text, so this takes the dark ink the yellow sticky uses. */
 ::selection { background: var(--accent); color: var(--difm-sticky-yellow-ink); }
 
@@ -37,21 +37,10 @@ a { color: var(--link); text-decoration: none; }
 }
 :where(textarea) { padding-block: var(--space-2); line-height: var(--leading-relaxed); resize: vertical; }
 :where(select[multiple], select[size]:not([size='0'], [size='1'])) { padding: var(--space-1); }
-:where(input, textarea)::placeholder { color: var(--placeholder); opacity: 1; }
 :where(
   input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color']),
   select, textarea
 ):where(:hover:not(:disabled, :focus)) { border-color: color-mix(in srgb, var(--border-strong) 70%, var(--fg)); }
-/* Fields: accent border plus a soft halo. The transparent outline still shows in forced colors. */
-:where(input, select, textarea):focus-visible {
-  outline: var(--focus-ring-width) solid transparent;
-  outline-offset: 0;
-  border-color: var(--focus-ring);
-  box-shadow: 0 0 0 1px var(--focus-ring);
-}
-/* Error state outranks page field rules on purpose (doubled attribute). */
-:is(input, select, textarea)[aria-invalid='true'][aria-invalid] { border-color: var(--danger); }
-:is(input, select, textarea)[aria-invalid='true'][aria-invalid]:focus-visible { box-shadow: 0 0 0 1px var(--danger); }
 :where(input:read-only:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color']), textarea:read-only) {
   background-color: var(--surface-2);
 }
@@ -123,6 +112,27 @@ a { color: var(--link); text-decoration: none; }
 }
 
 strong, b, th { font-weight: var(--weight-semibold); }
+} /* @layer host-base */
+
+/* Unlayered on purpose: unlayered rules beat layered ones. Jini's own unlayered zero-specificity focus and
+   placeholder rules would otherwise win over these, giving dialogs a second ring and fields another colour. */
+:focus-visible:not(:where(dialog, [role="dialog"], [role="alertdialog"])) { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+:where(dialog, [role="dialog"], [role="alertdialog"]):focus-visible { outline: none; }
+:where(input, textarea)::placeholder { color: var(--placeholder); opacity: 1; }
+/* Jini's command palette restyles its input and keycaps; revert-layer hands them back to the defaults above.
+   Keep this before the field focus rule, which has the same specificity. */
+.jini-command-palette__input { padding: revert-layer; color: revert-layer; font: revert-layer; background: revert-layer; border: revert-layer; }
+.jini-command-palette__footer kbd { font-family: revert-layer; }
+/* Fields: accent border plus a soft halo. The transparent outline still shows in forced colors. */
+:where(input, select, textarea):focus-visible {
+  outline: var(--focus-ring-width) solid transparent;
+  outline-offset: 0;
+  border-color: var(--focus-ring);
+  box-shadow: 0 0 0 1px var(--focus-ring);
+}
+/* The error state must outrank page field rules (doubled attribute for specificity among unlayered rules). */
+:is(input, select, textarea)[aria-invalid='true'][aria-invalid] { border-color: var(--danger); }
+:is(input, select, textarea)[aria-invalid='true'][aria-invalid]:focus-visible { box-shadow: 0 0 0 1px var(--danger); }
 
 .difm-download-notice {
   position: fixed;
@@ -138,7 +148,8 @@ strong, b, th { font-weight: var(--weight-semibold); }
   border: 1px solid var(--jini-border);
   border-radius: var(--jini-radius-md);
   box-shadow: var(--jini-shadow-md);
-  background: var(--jini-surface);
+  /* A toast covers the page, and some themes' surfaces are see-through: lay the surface over the page fill. */
+  background: linear-gradient(var(--jini-surface), var(--jini-surface)), var(--jini-bg);
   color: var(--jini-text);
 }
 .difm-download-path { overflow-wrap: anywhere; }

@@ -13,6 +13,7 @@ import { configureApiKeyProviders } from '@difm/secrets-vault';
 import { createNodeGuardedHttpPorts } from '@jini-ai/platform/http/guarded';
 import { bindPublicHttpsProbe } from '../../adapters/public-web.ts';
 import { pluginKeyDeclarations } from './vault-plugin-declarations.ts';
+import type { ObservabilityPort } from '@jini-ai/core/contracts/observability';
 import type { DatabaseSync } from 'node:sqlite';
 
 const apiKeyProviders = configureApiKeyProviders(DEFAULT_PROVIDER_PRESETS);
@@ -20,12 +21,13 @@ const apiKeyProviders = configureApiKeyProviders(DEFAULT_PROVIDER_PRESETS);
 export function bindWorkspaceCredentials(ports: {
   db: DatabaseSync; mcp: ExternalMcp; secrets: DesktopSecrets; pluginRefs: PluginSecretRefs; fastApi: FastApiKeys;
   messaging: VaultMessagingConnection; packages: PluginPackages; report: VaultDiagnostics;
+  observability?: ObservabilityPort;
   cards: SecretCards; registry: DesktopRegistry; pluginsChanged: () => void; scoped: ScopedControls;
   controlStore: PluginControlStore; health: Parameters<typeof bindPluginSetup>[0]['health'];
 }) {
   const { mcp, packages, report } = ports;
   const apiKeys = bindApiKeys<InstalledPackage>({
-    ...ports, providers: apiKeyProviders, probePublicHttps: bindPublicHttpsProbe(createNodeGuardedHttpPorts({})), assertBearerToken,
+    ...ports, providers: apiKeyProviders, probePublicHttps: bindPublicHttpsProbe({ ...createNodeGuardedHttpPorts({}), observability: ports.observability }), assertBearerToken,
     packages: { list: packages.list, get: (input) => ({ root: packages.get(input).root }),
       declarations: (plugins) => pluginKeyDeclarations(packages, report, plugins) },
     mcp: {

@@ -1,14 +1,16 @@
-import { type ComponentProps } from 'react';
+import { lazy, Suspense, type ComponentProps } from 'react';
 import { useT } from '@jini-ai/ui';
-import { NumericChart as Chart, PieChartFigure as Pie, type ChartUi } from '@difm/chat/react';
+import { loadNumericChart, loadPieChartFigure, type ChartUi } from '@difm/chat/react';
 import { useFormats } from '../i18n/index.ts';
 import { displayValue } from '../i18n/numbers.ts';
 
+const Chart = lazy(loadNumericChart);
+const Pie = lazy(loadPieChartFigure);
 const ui: ChartUi = { useT, useFormats, displayValue };
 export function NumericChart(props: Omit<ComponentProps<typeof Chart>, 'ui'>) {
-  return <Chart {...props} ui={ui} />;
+  return <Suspense fallback={null}><Chart {...props} ui={ui} /></Suspense>;
 }
 
 export function PieChartFigure(props: Omit<ComponentProps<typeof Pie>, 'ui'>) {
-  return <Pie {...props} ui={ui} />;
+  return <Suspense fallback={null}><Pie {...props} ui={ui} /></Suspense>;
 }

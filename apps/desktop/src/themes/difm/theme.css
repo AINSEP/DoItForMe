@@ -1,0 +1,42 @@
+/* DoItForMe, the default theme. `:root` is light; the dark block overrides what differs.
+   Every design-system token Jini's fallback sheet declares is set here, so none of its neutral
+   defaults show through. `initial` leaves a token unset, so each component keeps its own default.
+   --font-sans and --density come from the app's styles, which keeps the interface font choice. */
+:root {
+  --font-ui: var(--font-sans); --font-display: var(--font-sans);
+  --font-mono: 'Geist Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --weight-strong: 600; --weight-display: initial; --weight-heading: initial; --weight-body: initial;
+  --tracking-display: initial;
+  --text-2xs: 11px; --text-xs: 12px; --text-sm: 13px; --text-md: 14px; --text-base: 14px;
+  --text-lg: 16px; --text-xl: 18px; --text-display: 36px;
+  --space-0-5: calc(2px * var(--density)); --space-1: calc(4px * var(--density));
+  --space-2: calc(8px * var(--density)); --space-3: calc(12px * var(--density));
+  --space-4: calc(16px * var(--density)); --space-5: calc(20px * var(--density));
+  --space-6: calc(24px * var(--density)); --space-7: calc(2rem * var(--density)); --space-8: calc(32px * var(--density));
+  --r-sm: 8px; --r-md: 12px; --r-lg: 16px; --r-pill: 999px; --r-control: initial;
+  --shadow-sm: none; --shadow-md: 0 4px 10px -2px #0c0c1024; --overlay: initial;
+
+  --bg: #ffffff; --surface: #ffffff; --surface-2: #f6f6f8; --surface-3: color-mix(in srgb, #f6f6f8 86%, #0e0e11);
+  --fg: #0e0e11; --fg-2: color-mix(in srgb, #0e0e11 88%, #ffffff);
+  --muted: #5b5b66; --faint: color-mix(in srgb, #5b5b66 92%, #ffffff);
+  --border: #e3e3e8; --border-strong: #cfcfd6;
+  --primary: #ffc629; --primary-ink: #000000; --primary-dim: #ffc62938;
+  --highlight: initial; --highlight-ink: initial;
+  --accent-text: #0e0e11; --accent-dim: #ffc62938;
+  --focus-ring: #8a5a00; --selected-ring: initial; --selected-text: var(--fg); --selected-text-on-tint: var(--fg);
+  --nav-bg: initial; --nav-border: initial; --nav-active-bg: initial; --nav-active-fg: initial; --nav-active-marker: initial;
+  --ok: #1b6b4e; --ok-bg: #e8f5ee; --danger: #b3261e; --danger-bg: #fceceb; --warning: #8a5a00;
+  --chat-user-bubble: initial; --chat-user-bubble-ink: initial;
+}
+
+:root[data-color-scheme="dark"] {
+  --shadow-md: 0 4px 10px -2px #00000066;
+  --bg: #0a0a0c; --surface: #111114; --surface-2: #18181c; --surface-3: color-mix(in srgb, #18181c 92%, #ffc629);
+  --fg: #ededf0; --fg-2: color-mix(in srgb, #ededf0 88%, #0a0a0c);
+  --muted: #9b9ba5; --faint: color-mix(in srgb, #9b9ba5 92%, #0a0a0c);
+  --border: #212126; --border-strong: #303037;
+  --primary-dim: #ffc6291f;
+  --accent-text: #ffd25e; --accent-dim: #ffc6291f;
+  --focus-ring: #ffd25e;
+  --ok: #8fd8b8; --ok-bg: #16342a; --danger: #f4857e; --danger-bg: #3d1f1d; --warning: #e8bf68;
+}

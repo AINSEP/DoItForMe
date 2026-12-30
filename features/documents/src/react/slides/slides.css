@@ -87,7 +87,8 @@
 .difm-slide-stage {
   display: flex; flex-direction: column; justify-content: safe center; padding: var(--difm-compact-page-gutter, var(--jini-space-4)); min-width: 0; overflow: auto;
 }
-.difm-slide-stage .difm-slide-preview {
+/* An embedded deck fills its page, but the whole slide and its controls must stay within the window height. */
+.difm-slide-stage .difm-slide-preview, .difm-slide-embed .difm-slide-preview {
   width: min(100%, 1250px, calc(max(240px, 100dvh - 190px) * 16 / 9)); margin-inline: auto;
 }
 .difm-slide-stage-caption {
@@ -162,10 +163,10 @@
 .difm-slide-notes { white-space: pre-wrap; overflow-wrap: anywhere; }
 .difm-slide-embed {
   border: 1px solid var(--border); border-radius: var(--r-md);
-  padding: var(--space-3); background: var(--surface); max-width: 840px;
+  padding: var(--space-3); background: var(--surface);
 }
 .difm-slide-embed h3 { margin: 0 0 var(--space-2); color: var(--fg); overflow-wrap: anywhere; }
-.difm-slide-embed-controls { margin-block-start: var(--space-2); }
+.difm-slide-embed-controls { margin-block-start: var(--space-2); justify-content: center; }
 .difm-slide-nav span { min-width: 3.25em; text-align: center; font-variant-numeric: tabular-nums; }
 
 @container difm-content (max-width: 740px) {

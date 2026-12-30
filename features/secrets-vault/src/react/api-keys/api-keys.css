@@ -36,7 +36,7 @@
 }
 
 /* Light theme chips are white with a hairline; the coloured states below keep their soft fill. */
-:root[data-theme='light'] .difm-key-status:not([data-status='connected'], [data-status='saved'], [data-status='invalid']) {
+:root[data-theme='light']:where([data-jini-theme='difm']) .difm-key-status:not([data-status='connected'], [data-status='saved'], [data-status='invalid']) {
   background: var(--surface);
   border: var(--border-width) solid var(--border);
 }

@@ -1,4 +1,4 @@
-.difm-dashboard { max-inline-size: 76rem; container-type: inline-size; }
+.difm-dashboard { container-type: inline-size; }
 .difm-dashboard-summary {
   display: flex; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-4); color: var(--fg);
   font-size: var(--text-lg); font-weight: var(--weight-semibold);

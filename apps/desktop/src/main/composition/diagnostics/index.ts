@@ -8,7 +8,7 @@ import { openErrorLog } from './local-log.ts';
 import { makeReporter, type DiagnosticPorts } from './reporter.ts';
 import type { EventLog } from '@jini-ai/protocol';
 import { knownSecretValues, masterKeyEnv, redactSecrets } from '@difm/contracts';
-import { combineObservabilityPorts } from '@jini-ai/observability';
+import { combineObservabilityPorts, trackFetch } from '@jini-ai/observability';
 import type { ObservabilityPort } from '@jini-ai/core/contracts/observability';
 import { runEvents } from './traces/trace-session.ts';
 import { startObservability } from './observability.ts';
@@ -57,6 +57,7 @@ function tracingPorts(live: ReturnType<typeof liveObservability>, traces: Awaite
       const observed = traces?.wrap(events) ?? events;
       return live?.runs.wrap(observed) ?? observed;
     },
+    observeFetch: (fetch: typeof globalThis.fetch) => live ? trackFetch({ fetch, observability: live.port }) : fetch,
     incidentSpan: (id: string) => traces?.incidentSpan(id),
     localObservability: live?.server, bindTraceDatabase: live?.bindDatabase, startupSpanSink: live?.startupSpanSink,
     /** Present only while trace recording is on. */

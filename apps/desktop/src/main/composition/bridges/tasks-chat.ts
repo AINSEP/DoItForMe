@@ -35,7 +35,7 @@ export function bindTasksChat({ userData, browserUrl, env, registry, ipcMain, pu
     readTracker(reference, { chatId: chatScope?.libraryChatId, approved: workspaceFileGrants(chatScope) }) });
   registerAgentPickerCommands({ registry, supportsTaskRuns, listAgents: inventory.listAgents, ...selection, validate: (input) => readAgentSelection({ input }),
     fastModelAvailable: fastApi.supports, changed: () => publishChange({ channel: agentSelectionChanged }) });
-  const eventLinks = openEventLinks({ db, tasks, userData, configuredPort: env['DIFM_EVENT_LINK_PORT'], registry, nativeReveal: browserUrl === undefined, ipc: { ipcMain, assertSender },
+  const eventLinks = openEventLinks({ db, tasks, userData, diagnostics, configuredPort: env['DIFM_EVENT_LINK_PORT'], registry, nativeReveal: browserUrl === undefined, ipc: { ipcMain, assertSender },
     changed: () => publishChange({ channel: scheduleChangedChannel }) });
   return { tracker, drainTasks, goals, eventLinks };
 }

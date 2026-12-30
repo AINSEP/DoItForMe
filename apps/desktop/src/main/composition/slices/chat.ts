@@ -1,4 +1,5 @@
 import type { ActiveChatApproval, ApprovalRelay, CommandContribution } from '@difm/contracts';
+import { allowedBySchedule } from '../../schedule-approval-relay.ts';
 import { approvalChannels } from '../../../contracts/chat-approval.ts';
 import { createChatApprovalCards, type ChatApprovalCards, createChatRunStore, createChatAgUiApprovals } from '../bridges/chat-adapters.ts';
 import { type DesktopCommands, type CommandCaller } from '../../commands/service.ts';
@@ -16,8 +17,8 @@ import { mountChatCommands, mountChatStreams } from '../transport/chat.ts';
 import { createCheckedIpc, type AssertSender } from '../transport/handle-ipc.ts';
 import type { ServicePorts } from '../ports.ts';
 
-export function openChatHistory({ userData, packages, report }: Parameters<typeof createChatDatabase>[0]) {
-  const chats = createChatDatabase({ userData, packages, report });
+export function openChatHistory({ userData, packages, report, diagnostics }: Parameters<typeof createChatDatabase>[0]) {
+  const chats = createChatDatabase({ userData, packages, report, diagnostics });
   const { conversations } = chats;
   const runs = createChatRunStore({ db: chats.db, saveMessage: conversations.saveMessage, ...chats.sessions, report });
   const historyReady = chats.eventLog.then(async (eventLog) => {
@@ -47,7 +48,9 @@ export function bindChatApproval({ publishChange, diagnostics }: Pick<ServicePor
   let chat: ChatAgUi | undefined;
   let scopeOf: DesktopChat['scopeOf'] | undefined;
   const request: ApprovalRelay = (request) => {
-    const ask = request.daemonRunId && scopeOf?.({ runId: request.daemonRunId })?.approveInChat;
+    const scope = request.daemonRunId ? scopeOf?.({ runId: request.daemonRunId }) : undefined;
+    if (allowedBySchedule(scope, request.proposal)) return Promise.resolve(true);
+    const ask = scope?.approveInChat;
     if (ask) return request.proposal ? ask(request.proposal) : Promise.resolve(false);
     return chat?.approve(request);
   };

@@ -73,7 +73,7 @@ export function bindMessagingNotify({ ports, integrations, values, conversations
     listChannels: () => packages.list().flatMap(({ id, name, bundled, contributions, i18n }) => bundled && contributions?.channel
       ? [{ id, name, config: contributions.channel, i18n }] : []),
     channelEnabled: (id) => packages.enabled({ id }),
-    openVault: (input) => bindMessagingVault({ userData, ...input }),
+    openVault: (input) => bindMessagingVault({ userData, diagnostics: ports.diagnostics, ...input }),
     openPlugin: (input) => bindPluginChannel({ ...input, call: mcp.callPlugin, report }),
     taskApprovals: bindMessagingApprovals({ db, decide: (input) => tasks.runner.decide(input), now: Date.now, report }),
     receive: incoming.receive, phone, usePhoneTasks: () => selection.read()?.agentId !== fastApiId,

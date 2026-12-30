@@ -58,6 +58,7 @@ type OnChanged = Pick<TasksBridge, 'onChanged'>;
 
 /** Renderer host contributions are props. No desktop singletons, sibling views, or hook provider. */
 export interface TaskUi {
+  Button: ComponentType<{ children: ReactNode; variant: 'secondary'; className?: string; disabled?: boolean; onPress: () => void }>;
   useT: typeof useT;
   useI18n: typeof useI18n;
   ConfirmDialog: ComponentType<{ open: boolean; title: string; confirmLabel: string; cancelLabel: string;
