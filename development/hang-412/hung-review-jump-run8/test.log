@@ -1,0 +1,24 @@
+✔ a review card is framed, reads in words and keeps the exact call under View raw (6649.128294ms)
+✖ the jump button leaves a queued message's buttons free (20072.853451ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 1
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 27638.812696
+
+✖ failing tests:
+
+test at development/tool-coverage/chat-card-replies.test.mjs:31:3
+✖ the jump button leaves a queued message's buttons free (20072.853451ms)
+  locator.waitFor: Timeout 20000ms exceeded.
+  Call log:
+  [2m  - waiting for locator('section.difm-chat[data-view=page]:visible').first().getByText('Long answer, part one of many.').last() to be visible[22m
+  
+      at ./development/tool-coverage/chat-card-replies.test.mjs:87:85
+      at async TestContext.<anonymous> (./development/tool-coverage/chat-card-replies.test.mjs:32:11) {
+    name: 'TimeoutError',
+    log: [ "  - waiting for locator('section.difm-chat[data-view=page]:visible').first().getByText('Long answer, part one of many.').last() to be visible" ]
+  }

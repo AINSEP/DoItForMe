@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
-import { existsSync } from 'node:fs';
+import { appendFileSync, existsSync } from 'node:fs';
 import { chmod, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { DatabaseSync } from 'node:sqlite';
@@ -14,6 +14,7 @@ import { chromium } from 'playwright-core';
 import { createToolNameMap } from '@jini-ai/core';
 import { captureFailure, publish, waitForJson } from './artifacts.mjs';
 import { watchHost } from './host-start.mjs';
+import { keep, watchPage } from './hang-412-capture.mjs';
 
 const app = resolve(import.meta.dirname, '../../apps/desktop');
 const owner = 'http://localhost';
@@ -59,12 +60,14 @@ async function startHost(root, port, withCompanion, ranker, hostChromium, telegr
       DIFM_AGENT_PATH: bin, DIFM_USER_DATA_DIR: profile, DIFM_DEV_OPEN: '0', ELECTRON_RUN_AS_NODE: '1',
       // Keeps the thrown message and stack of a failed turn, which the failure report below prints.
       DIFM_AI_TRACE: '1',
+      ...(process.env.DIFM_HANG_PENDING && { DIFM_HANG_PENDING: '1' }),
       DIFM_CHROMIUM_PATH: hostChromium,
       ...(telegramOrigin && { TOOL_COVERAGE_TELEGRAM_ORIGIN: telegramOrigin }),
       DIFM_DEV_PORT: String(port), TOOL_COVERAGE_FIXTURE: root,
       ...(process.env.DIFM_COMMAND_CONFORMANCE && { DIFM_COMMAND_CONFORMANCE: process.env.DIFM_COMMAND_CONFORMANCE }),
       ...(ranker && { DIFM_COMMAND_RANKER: ranker, DIFM_COMMAND_RANKING_AUDIT: '1' }),
     }, stdio: ['ignore', 'pipe', 'pipe'] });
+  for (const name of ['stdout', 'stderr']) child[name].on('data', (chunk) => appendFileSync(join(root, 'hang-server.log'), chunk));
   const { started, stop, errors } = watchHost(child);
   try {
     await started(url);
@@ -94,7 +97,7 @@ export async function createFixture(directory, label = 'fixture', { withCompanio
     finally {
       try { await host?.stop(); }
       // bug#8913: a host child can still write into root/data after stop(), so retry the ENOTEMPTY removal.
-      finally { await clean(root); await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); }
+      finally { keep(root); await clean(root); await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); }
     }
   }
   try {
@@ -105,6 +108,7 @@ export async function createFixture(directory, label = 'fixture', { withCompanio
     browser = await chromium.launch({ headless: true, executablePath: chromiumPath,
       env: { HOME: join(root, 'home'), PATH: '/usr/bin:/bin', LANG: 'C.UTF-8' } });
     page = await browser.newPage();
+    watchPage(page, root);
     await page.route('**/*', (route) => new URL(route.request().url()).origin === host.url ? route.continue() : route.abort());
     await page.goto(host.url);
     const later = page.getByRole('button', { name: 'Set up later', exact: true });

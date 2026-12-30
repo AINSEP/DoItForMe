@@ -5,9 +5,11 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { publish, waitForJson } from './artifacts.mjs';
+import { append } from './hang-412-capture.mjs';
 
 const [root, ...args] = process.argv.slice(2);
-const send = (frame) => console.log(JSON.stringify(frame));
+const log = (value) => append(join(root, 'hang-engine.jsonl'), { pid: process.pid, ...value });
+const send = (frame) => { log({ out: frame }); console.log(JSON.stringify(frame)); };
 const model = 'claude-tool-coverage-fixture';
 
 async function launchServers() {
@@ -69,8 +71,13 @@ function answerControl({ request_id, request }) {
 
 async function run() {
   let servers;
+  log({ start: args.filter((arg) => arg.startsWith('--')) });
+  process.on('exit', (code) => log({ exit: code }));
+  for (const signal of ['SIGTERM', 'SIGINT', 'SIGHUP']) process.once(signal, () => { log({ signal }); process.kill(process.pid, signal); });
+  process.stdin.on('end', () => log({ stdin: 'end' }));
   for await (const line of createInterface({ input: process.stdin })) {
     const frame = JSON.parse(line);
+    log({ in: frame });
     if (frame.type === 'control_request') servers = answerControl(frame) ?? servers;
     if (frame.type !== 'user') continue;
     // The live session shows a reply only after the CLI echoes the owner's message back.

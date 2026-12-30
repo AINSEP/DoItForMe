@@ -1,7 +1,6 @@
 import { writeFileSync } from 'node:fs';
 import { cp, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { runBrowserHost } from '../../apps/desktop/dist/web/web-host/index.js';
 
 // In the fixture, even an accidentally invoked provider cannot fetch a vendor.
 const fetchLocal = globalThis.fetch;
@@ -34,6 +33,8 @@ async function telegramBundle(origin) {
   return { bundledDir: bundle };
 }
 
+if (process.env.DIFM_HANG_PENDING) await import('./hang-412-pending.mjs');
+const { runBrowserHost } = await import('../../apps/desktop/dist/web/web-host/index.js');
 const telegram = process.env.TOOL_COVERAGE_TELEGRAM_ORIGIN;
 await runBrowserHost({ env: process.env, appRoot: process.cwd(),
   ...(telegram && await telegramBundle(telegram)),

@@ -1,0 +1,4 @@
+[@jini-ai/core] tool "observability_clear_trace" (delete) declares approval confirmation 'policy' but was registered without applyApprovalPolicy. It will run with no approval card unless the host gates it another way.
+DIFM browser listening at http://localhost:36297/ (PID 28489)
+[agent-executor] The agent cannot accept its system prompt flag; sending system instructions before the user message instead.
+[agent-executor] The agent cannot accept its system prompt flag; sending system instructions before the user message instead.

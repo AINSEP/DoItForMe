@@ -1,0 +1,35 @@
+✔ words typed while a question card waits answer it (8544.946868ms)
+✖ a review card is framed, reads in words and keeps the exact call under View raw (20072.257081ms)
+✖ the jump button leaves a queued message's buttons free (20080.137743ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 1
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 49607.343102
+
+✖ failing tests:
+
+test at development/tool-coverage/chat-card-replies.test.mjs:31:3
+✖ a review card is framed, reads in words and keeps the exact call under View raw (20072.257081ms)
+  Error: Fixture timed out waiting for /tmp/difm-tool-coverage-lHq6wm/bac1131e-8cff-4752-b9f3-2709ddcf8e42/mcp.json
+      at waitForJson (file://./development/tool-coverage/artifacts.mjs:28:9)
+      at async connectTurn (file://./development/tool-coverage/fixture.mjs:275:30)
+      at async file://./development/tool-coverage/chat-card-replies.test.mjs:58:3
+      at async TestContext.<anonymous> (file://./development/tool-coverage/chat-card-replies.test.mjs:32:11)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+
+test at development/tool-coverage/chat-card-replies.test.mjs:31:3
+✖ the jump button leaves a queued message's buttons free (20080.137743ms)
+  locator.waitFor: Timeout 20000ms exceeded.
+  Call log:
+  [2m  - waiting for locator('section.difm-chat[data-view=page]:visible').first().getByText('Long answer, part one of many.').last() to be visible[22m
+  
+      at ./development/tool-coverage/chat-card-replies.test.mjs:87:85
+      at async TestContext.<anonymous> (./development/tool-coverage/chat-card-replies.test.mjs:32:11) {
+    name: 'TimeoutError',
+    log: [ "  - waiting for locator('section.difm-chat[data-view=page]:visible').first().getByText('Long answer, part one of many.').last() to be visible" ]
+  }
