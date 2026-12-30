@@ -7,7 +7,9 @@ source of truth, and DIFM only adds a small theme on top.
 
 `styles.css` first declares the cascade layers `host-base, jini-plugin, host-match, overrides, custom` (the
 Jini plugin CSS contract). Only `base.css` element defaults are layered (`host-base`); everything else stays
-unlayered, and unlayered rules beat every layer.
+unlayered, and unlayered rules beat every layer. The focus ring, placeholder and error-state rules in `base.css`
+are unlayered too, so Jini's zero-specificity rules don't replace them. The command palette's field and keycaps use
+`revert-layer` to get those defaults back.
 
 1. `@jini-ai/ui/styles/variables.css`: the `--jini-*` token contract.
 2. `@jini-ai/ui/admin-widgets.css`, `@jini-ai/ui-kit/react/native/styles.css`: Jini widget styles.
