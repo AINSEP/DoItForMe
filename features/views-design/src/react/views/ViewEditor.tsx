@@ -4,7 +4,7 @@ import type { Translate } from '../types.ts';
 import { SchemaForm, hasUnparsedInput } from '@jini-ai/canvas/settings-form';
 import { CanvasNodeControls, CanvasParentControl } from '@jini-ai/canvas/views';
 import type { CanvasEdit } from '@jini-ai/canvas/views/core';
-import { applyBlockEdit, blockWords, containerCatalog, pageDocument, parentDocument } from './block-controls.ts';
+import { applyBlockEdit, blockLabel, blockWords, componentTitle, containerCatalog, pageDocument, parentDocument } from './block-controls.ts';
 import { useState, type FormEvent } from 'react';
 import { componentName, componentSlots, type ViewComponent, type ViewNode } from '@difm/contracts';
 import { checkViewDraft, draftOf, type PersistedView, type ViewDraft } from '@difm/contracts';
@@ -93,7 +93,7 @@ function ComponentPicker({ add, ui }: { ui: ViewEditorUi; add: (component: ViewC
   const decks = ui.useDeckList(slides);
   return <div className="difm-view-component-picker">
     <label>{t('Component')}{' '}<select value={component} onChange={(event) => select(componentName.parse(event.currentTarget.value))}>
-      {componentName.options.map((name) => <option key={name} value={name}>{t(name)}</option>)}
+      {componentName.options.map((name) => <option key={name} value={name}>{componentTitle(name, t)}</option>)}
     </select></label>
     {slides && <DeckPicker t={t} deckId={deckId} select={setDeckId} list={decks} />}
     <button type="button" className="difm-button" disabled={slides && !deckId}
@@ -112,7 +112,7 @@ function ParameterMap({ params, change, t }: { params: ViewDraft['params']; chan
 function NodeFields({ draft, index, sources, t, edit }: { draft: ViewDraft; index: number; sources: BlockSources; t: Translate; edit(draft: ViewDraft): void }) {
   const node = draft.spec.nodes[index]!;
   const own = draft.bindings.filter((binding) => binding.node === node.id);
-  const name = (item: ViewNode) => item.label ?? (item.id === draft.spec.root ? t('Page layout') : t(item.component));
+  const name = (item: ViewNode) => blockLabel(draft, item, t);
   const document = pageDocument(draft, name);
   const shown = document.nodes[index]!;
   const change = (next: ViewNode) => edit({ ...draft, spec: { ...draft.spec, nodes: draft.spec.nodes.map((old) => old === node ? next : old) } });
@@ -123,7 +123,7 @@ function NodeFields({ draft, index, sources, t, edit }: { draft: ViewDraft; inde
     return true;
   };
   return <fieldset>
-    <legend>{node.label ? `${node.label} · ${t(node.component)}` : t(node.component)}</legend>
+    <legend>{node.label ? `${node.label} · ${componentTitle(node.component, t)}` : componentTitle(node.component, t)}</legend>
     <label>{t('Component label')} <input value={node.label ?? ''} maxLength={120} onChange={(event) => {
       const { label: _label, ...rest } = node;
       change({ ...rest, ...(event.currentTarget.value && { label: event.currentTarget.value }) });

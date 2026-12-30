@@ -6,7 +6,7 @@ import { selectAssistantObject } from '../assistant-context.ts';
 import { EmbeddedSource } from './EmbeddedSource.tsx';
 import { useState, type ComponentProps, type ComponentType, type FormEvent } from 'react';
 import { hasUnparsedInput } from '@jini-ai/canvas/settings-form';
-import { applyBlockEdit, blockProblems, blockWords, containerCatalog, pageDocument, parentDocument, parentOf, type BlockSources } from '@difm/views-design/react';
+import { applyBlockEdit, blockLabel, blockProblems, blockWords, componentTitle, containerCatalog, pageDocument, parentDocument, parentOf, type BlockSources } from '@difm/views-design/react';
 import { CanvasNodeControls, CanvasParentControl } from '@jini-ai/canvas/views';
 import { componentName, viewContainers, type ViewComponent } from '../../contracts/view-catalog.ts';
 import { checkViewDraft, draftOf, type PersistedView, type ViewDraft, type ViewNode, type ViewsBridge } from '../../contracts/views.ts';
@@ -18,17 +18,6 @@ import { BlockFields, ViewEditor } from './ViewEditor.tsx';
 type DraftEdit = { draft: ViewDraft; base: ViewDraft; revision: number };
 type Selection = { dialog?: ViewNode; active: string };
 type Translate = ReturnType<typeof useTranslation>;
-
-const componentLabels: Partial<Record<ViewComponent, string>> = {
-  Stack: 'Stacked layout', Stat: 'Statistic', Markdown: 'Text block', DataTable: 'Data table',
-  SlideDeck: 'Slide deck', DateTime: 'Date and time', Diff: 'Text comparison', McpUi: 'MCP widget',
-};
-
-function blockLabel(draft: ViewDraft, node: ViewNode, t: Translate) {
-  if (node.label) return node.label;
-  if (node.id === draft.spec.root && viewContainers.has(node.component)) return t('Page layout');
-  return t(componentLabels[node.component] ?? node.component);
-}
 
 /** The settings being edited. Half-typed text stays in its own field, so nothing typed there is lost. */
 function useBlockDraft(draft: ViewDraft, node: ViewNode) {
@@ -114,7 +103,7 @@ function AddBlock({ add, useT }: { add: (component: ViewComponent) => void; useT
   const [component, select] = useState<ViewComponent>('Markdown');
   return <div className="difm-view-controls">
     <label>{t('Component')} <select value={component} onChange={(event) => select(componentName.parse(event.currentTarget.value))}>
-      {componentName.options.map((name) => <option key={name} value={name}>{t(componentLabels[name] ?? name)}</option>)}
+      {componentName.options.map((name) => <option key={name} value={name}>{componentTitle(name, t)}</option>)}
     </select></label>
     <Button variant="secondary" className="difm-button" onPress={() => add(component)}>{t('Add component')}</Button>
   </div>;

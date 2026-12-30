@@ -1,8 +1,22 @@
 import type { CanvasCatalog, CanvasDocument, CanvasEdit } from '@jini-ai/canvas/views/core';
-import { viewContainers, type ViewDraft, type ViewNode } from '@difm/contracts';
+import { viewContainers, type ViewComponent, type ViewDraft, type ViewNode } from '@difm/contracts';
 import type { Translate } from '../types.ts';
 
 /** What lets Jini's move, remove and container controls work on a view draft. Both editors use it. */
+
+const componentTitles: Partial<Record<ViewComponent, string>> = {
+  Stack: 'Stacked layout', Stat: 'Statistic', Markdown: 'Text block', DataTable: 'Data table',
+  SlideDeck: 'Slide deck', DateTime: 'Date and time', Diff: 'Text comparison', McpUi: 'MCP widget',
+};
+
+/** The words people see for a block type; the raw component name is for data and the assistant. */
+export const componentTitle = (component: ViewComponent, t: Translate) => t(componentTitles[component] ?? component);
+
+export function blockLabel({ spec }: ViewDraft, node: ViewNode, t: Translate) {
+  if (node.label) return node.label;
+  if (node.id === spec.root && viewContainers.has(node.component)) return t('Page layout');
+  return componentTitle(node.component, t);
+}
 
 /** A view's spec is already Jini's node tree. */
 export function pageDocument({ spec }: ViewDraft, label: (node: ViewNode) => string = (node) => node.label ?? node.id): CanvasDocument {
