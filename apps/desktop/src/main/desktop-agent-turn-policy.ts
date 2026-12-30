@@ -134,7 +134,6 @@ function withChatTurnTime({ plan, scope, agentId, routing }: { plan: TurnPlan; s
   return scope && scopedToolsAvailable({ id: agentId, model: scope.model }) ? withTurnTime(plan, scope, routing) : plan;
 }
 
-/** What an unattended run needs besides its request: calendar use and public sources. */
 function backgroundGuidance(scope: DesktopRunScope, routing: TurnGuidance) {
   return [routing.background, routing.calendar,
     // The phone system prompt already names the source reader, and only a schedule leaves out scheduling.
@@ -142,6 +141,7 @@ function backgroundGuidance(scope: DesktopRunScope, routing: TurnGuidance) {
 }
 
 /** Scoped schedules and paired messages may invoke background plugin actions. Paid actions still ask the owner. */
+/** What an unattended run needs besides its request: the current time, calendar use and public sources. */
 function withBackgroundTools({ plan, scope, pluginGuidance, routing }: Omit<ChatPlanPorts, 'toolIds'> & { plan: TurnPlan; scope: DesktopRunScope }): TurnPlan {
   const background = (scope.scheduled || scope.channelMessage) && scope.toolProfile === 'full';
   if (!background && !scope.phone) return plan;
