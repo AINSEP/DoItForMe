@@ -1,3 +1,7 @@
+/* Cascade layers for Jini plugin CSS. Unlayered CSS beats every layer, so DIFM's own class rules keep winning;
+   base.css element defaults sit in host-base so plugin UI mounted in the page is not restyled by them.
+   Keep this order in step with the canonical one from @jini-ai/ui. */
+@layer host-base, jini-plugin, host-match, overrides, custom;
 @import '@jini-ai/ui/styles/variables.css';
 @import '@jini-ai/ui/admin-widgets.css';
 @import '@jini-ai/ui-kit/react/native/styles.css';
