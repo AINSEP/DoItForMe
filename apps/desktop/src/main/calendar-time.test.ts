@@ -139,16 +139,54 @@ it('uses a one-hour default for a timed create when only the start is known', as
   await verify(eventId, [gapEnd, afterGap], [shown('3:30 AM'), shown('4:30 AM')]);
 });
 
+async function plannedTurn(scope: object, { agentId = 'codex', calendar = true } = {}) {
+  const policy = bindDesktopTurnPolicy({ routing: collectTurnGuidance(calendar ? calendarTurnRouting : undefined), readPath: () => undefined, taskTurnPlan });
+  const snapshot = policy.snapshotScope({ scope: {
+    externalWritesAllowed: false, libraryChatId: 'calendar-test-chat', toolProfile: 'full',
+    workspace: { page: 'dashboard', timeZone: zone }, ...scope,
+  } });
+  const input = { agentId, prompt: 'Add dentist tomorrow at 3pm' };
+  const plan = await policy.plan({ input, scope: snapshot, workDir: '.', signals: null } as Parameters<typeof policy.plan>[0]);
+  // The chat saves and shows what the person typed, never what was sent to the model.
+  assert.equal(input.prompt, 'Add dentist tomorrow at 3pm');
+  return { prompt: plan.prompt, system: plan.runOptions.systemPromptOverlay };
+}
+
+const clockLine = (now: [string, string]) => 'Current workspace time: ' + now[berlin ? 1 : 0] + ' (' + zone + ').';
+const evening = clockLine(['2026-12-07 18:00:00', '2026-12-08 03:00:00']);
+const later = clockLine(['2026-12-07 18:07:09', '2026-12-08 03:07:09']);
+
 it('supplies the local date and zone to the assistant before resolving relative dates', async (test) => {
   test.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-08T02:00:00Z') });
-  const policy = bindDesktopTurnPolicy({ routing: collectTurnGuidance(calendarTurnRouting), readPath: () => undefined, taskTurnPlan });
-  const scope = policy.snapshotScope({ scope: {
-    externalWritesAllowed: false, libraryChatId: 'calendar-test-chat', toolProfile: 'full',
-    workspace: { page: 'dashboard', timeZone: zone },
-  } });
-  const plan = await policy.plan({ input: { agentId: 'codex', prompt: 'Add dentist tomorrow at 3pm' }, scope, workDir: '.', signals: null } as Parameters<typeof policy.plan>[0]);
-  const expected = 'Current workspace time: ' + (berlin ? '2026-12-08 03:00:00' : '2026-12-07 18:00:00') + ' (' + zone + ')';
-  assert.ok((plan.runOptions.systemPromptOverlay ?? plan.prompt).includes(expected), 'Missing ' + expected);
+  const first = await plannedTurn({});
+  assert.equal(first.prompt, evening + '\n\nAdd dentist tomorrow at 3pm');
+  assert.ok(first.system?.includes('Resolve relative dates from the current workspace time'), 'Missing calendar guidance');
+  test.mock.timers.setTime(Date.parse('2026-12-08T02:07:09Z'));
+  const next = await plannedTurn({});
+  assert.equal(next.prompt, later + '\n\nAdd dentist tomorrow at 3pm');
+  // Jini starts a fresh CLI whenever this text changes.
+  assert.equal(next.system, first.system);
+  assert.doesNotMatch(String(next.system), /Current workspace time:/u);
+});
+
+it('supplies the time to background, scheduled, phone and resumed turns', async (test) => {
+  test.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-08T02:00:00Z') });
+  for (const scope of [{ scheduled: true }, { channelMessage: true }, { phone: {} }]) {
+    const turn = await plannedTurn(scope);
+    assert.ok(turn.prompt.startsWith(evening + '\n\n'), JSON.stringify(scope) + ' got ' + turn.prompt);
+    assert.ok(turn.system?.includes('calendar.create'), 'Missing calendar guidance for ' + JSON.stringify(scope));
+    assert.doesNotMatch(turn.system, /Current workspace time:/u);
+  }
+  const resumed = await plannedTurn({ resumeSessionId: 'earlier' });
+  assert.equal(resumed.system, undefined);
+  assert.ok(resumed.prompt.startsWith(evening + '\n\nCurrent turn context:\n'), resumed.prompt);
+  assert.equal(resumed.prompt.split('Current workspace time:').length, 2);
+});
+
+it('adds no time line when the calendar plugin is absent', async () => {
+  for (const scope of [{}, { scheduled: true }]) {
+    assert.equal((await plannedTurn(scope, { calendar: false })).prompt, 'Add dentist tomorrow at 3pm');
+  }
 });
 
 it('preserves explicit offset timestamps and 90 minutes in a start-only move across DST', async (test) => {

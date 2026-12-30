@@ -122,9 +122,21 @@ type TurnPolicy = AssistantHostRequired<DesktopRunScope, null, never>['turn'];
 type ChatPlan = Pick<Parameters<TurnPolicy['plan']>[0], 'input' | 'workDir' | 'scope'> & { path?: string };
 type ChatPlanPorts = { routing: TurnGuidance; evalBrowser?: EvalBrowser; toolIds: readonly string[]; pluginGuidance: (scope: DesktopRunScope) => string; cliAccess?: () => CliAccess | undefined };
 
-/** What an unattended run needs besides its request: the current time, calendar use and public sources. */
+/** Sends the clock with the message, never in the system prompt. A leading slash command stays first. */
+function withTurnTime(plan: TurnPlan, scope: DesktopRunScope, routing: TurnGuidance): TurnPlan {
+  const time = routing.calendarTime({ timeZone: scope.workspace?.timeZone });
+  if (!time) return plan;
+  return { ...plan, prompt: plan.prompt.startsWith('/') ? plan.prompt + '\n\n' + time : time + '\n\n' + plan.prompt };
+}
+
+/** Only chat turns with the scoped tools are given the calendar guidance, so only they need the time. */
+function withChatTurnTime({ plan, scope, agentId, routing }: { plan: TurnPlan; scope: DesktopRunScope | null; agentId: string; routing: TurnGuidance }): TurnPlan {
+  return scope && scopedToolsAvailable({ id: agentId, model: scope.model }) ? withTurnTime(plan, scope, routing) : plan;
+}
+
+/** What an unattended run needs besides its request: calendar use and public sources. */
 function backgroundGuidance(scope: DesktopRunScope, routing: TurnGuidance) {
-  return [routing.background, routing.calendar({ timeZone: scope.workspace?.timeZone }),
+  return [routing.background, routing.calendar,
     // The phone system prompt already names the source reader, and only a schedule leaves out scheduling.
     !scope.phone && routing.sourceRead, !scope.scheduled && routing.schedule].filter(Boolean).join(' ');
 }
@@ -133,9 +145,9 @@ function backgroundGuidance(scope: DesktopRunScope, routing: TurnGuidance) {
 function withBackgroundTools({ plan, scope, pluginGuidance, routing }: Omit<ChatPlanPorts, 'toolIds'> & { plan: TurnPlan; scope: DesktopRunScope }): TurnPlan {
   const background = (scope.scheduled || scope.channelMessage) && scope.toolProfile === 'full';
   if (!background && !scope.phone) return plan;
-  return { ...plan, runOptions: { ...plan.runOptions,
+  return withTurnTime({ ...plan, runOptions: { ...plan.runOptions,
     ...(background ? { allowedTools: ['mcp__jini__*'] } : {}),
-    systemPromptOverlay: plan.runOptions?.systemPromptOverlay + backgroundGuidance(scope, routing) + pluginGuidance(scope) } };
+    systemPromptOverlay: plan.runOptions?.systemPromptOverlay + backgroundGuidance(scope, routing) + pluginGuidance(scope) } }, scope, routing);
 }
 
 function refreshInPrompt(agentId: string, scope: DesktopRunScope | null) {
@@ -179,7 +191,7 @@ function chatBrowserOptions(scope: DesktopRunScope | null, evalBrowser?: EvalBro
 }
 
 function chatTurnContext(scope: DesktopRunScope | null, scopedMcp: boolean, routing: TurnGuidance, evalBrowser?: EvalBrowser) {
-  return [workspaceGuidance(scope, scopedMcp, routing), scopedMcp && routing.calendar(scope && { timeZone: scope.workspace?.timeZone }),
+  return [workspaceGuidance(scope, scopedMcp, routing), scopedMcp && routing.calendar,
     scopedMcp && activeEditorGuidance(scope, routing), scopedMcp && routing.actionItems, scopedMcp && routing.destination,
     browserRunGuidance(scope, evalBrowser), ...interactivePageGuidance(scope, scopedMcp, routing)].filter(Boolean);
 }
@@ -392,7 +404,7 @@ export function bindDesktopTurnPolicy({ routing, readPath, taskTurnPlan, toolIds
       // Jini plans before it prepares the run's catalog. Both receive this same scope.
       if (scope?.browserChat && !evalBrowser) scope.browserControl = await selectBrowserControl(input.agentId, scope.libraryChatId, browserAvailability);
       const plan = addMemory({ plan: chatPlan({ input, workDir, scope, path }), scope, prompt: input.prompt, memoryDigest });
-      return withLoginEnv(await withAgentPlugins({ planned: withSelectedSkill(plan, { scope, agentId: input.agentId, runId }, skillInstructions), scope, agentId: input.agentId }, agentPluginGuidance), readLoginEnv);
+      return withLoginEnv(withChatTurnTime({ scope, agentId: input.agentId, routing, plan: await withAgentPlugins({ planned: withSelectedSkill(plan, { scope, agentId: input.agentId, runId }, skillInstructions), scope, agentId: input.agentId }, agentPluginGuidance) }), readLoginEnv);
     },
   };
 }
