@@ -86,13 +86,18 @@ async function extendedRecording({ data, mime, extension, model, signal }) {
   return readJson(await request({ path: 'transcriptions', body: form, signal }));
 }
 
-async function transcribe({ audio }, signal) {
+function recording(audio) {
   const extension = formats.get(audio?.mime);
   if (!extension || typeof audio.base64 !== 'string' || audio.base64.length > Math.ceil(byteLimit / 3) * 4) {
     throw new Error('Unsupported recording format or size.');
   }
   const data = Buffer.from(audio.base64, 'base64');
   if (!data.length || data.length > byteLimit) throw new Error('Invalid recording.');
+  return { data, extension };
+}
+
+async function transcribe({ audio }, signal) {
+  const { data, extension } = recording(audio);
   const model = await audioModel('transcription', signal);
   const { text } = extension === 'ogg' || extension === 'flac'
     ? await extendedRecording({ data, mime: audio.mime, extension, model, signal })

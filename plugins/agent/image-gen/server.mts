@@ -51,16 +51,28 @@ function estimate(provider: string, model: string, size: unknown, count: number,
   return result.maxUsd;
 }
 
-function quote(args: Record<string, unknown>) {
-  const { provider = 'deepinfra', prompt, size = '1024x1024', count = 1, seed, imageReference } = args;
+function defaultModel(provider: unknown) {
   const options = models.filter((row) => row.provider === provider);
-  const model = args['model'] ?? (options.find((row) => row.default) ?? options[0])?.id;
-  if (typeof prompt !== 'string' || !prompt.trim() || prompt.length > 4000 ||
-      !sizes.some((value) => value === size) || !validInteger(count, 1, 4) ||
+  return (options.find((row) => row.default) ?? options[0])?.id;
+}
+
+function validPrompt(prompt: unknown): prompt is string {
+  return typeof prompt === 'string' && Boolean(prompt.trim()) && prompt.length <= 4000;
+}
+
+function imageOptions(args: Record<string, unknown>) {
+  const { provider, prompt, size, count, seed, imageReference } = { provider: 'deepinfra', size: '1024x1024', count: 1, ...args } as Record<string, unknown>;
+  const model = args['model'] ?? defaultModel(provider);
+  if (!validPrompt(prompt) || !sizes.some((value) => value === size) || !validInteger(count, 1, 4) ||
       !validProviderOptions(provider, model, seed) || !validReference(imageReference) ||
       Object.keys(args).some((key) => !Object.hasOwn(parameters.properties, key))) {
     throw new Error('Check the prompt, provider, model, size, count, image reference and seed. OpenAI does not support seed.');
   }
+  return { provider, prompt, size, count, seed, imageReference, model };
+}
+
+function quote(args: Record<string, unknown>) {
+  const { provider, prompt, size, count, seed, imageReference, model } = imageOptions(args);
   return {
     credential: provider, estimatedUsd: estimate(String(provider), model, size, count, imageReference),
     label: imageReference ? 'Edit image' : 'Generate images',
@@ -83,6 +95,15 @@ async function requestOpenAI(
   return checkedFetch('https://api.openai.com/v1/images/edits', { method: 'POST', headers, body, signal });
 }
 
+function downloadAddress(value: unknown) {
+  const url = typeof value === 'string' ? URL.parse(value) : null;
+  if (!url || url.protocol !== 'https:' || url.port || url.username || url.password ||
+      !['api.deepinfra.com', 'images.deepinfra.com', 'shared.deepinfra.com', 'cdn.deepinfra.com'].includes(url.hostname)) {
+    throw new Error('The provider returned an unsupported image download address.');
+  }
+  return url;
+}
+
 async function saveOpenAIImage(image: { b64_json?: unknown; url?: unknown }, file: string, signal: AbortSignal) {
   if (typeof image?.b64_json === 'string') {
     const bytes = Buffer.from(image.b64_json, 'base64');
@@ -91,11 +112,7 @@ async function saveOpenAIImage(image: { b64_json?: unknown; url?: unknown }, fil
     await writeFile(file, bytes, { flag: 'wx', mode: 0o600 });
     return extension;
   }
-  const url = typeof image?.url === 'string' ? URL.parse(image.url) : null;
-  if (!url || url.protocol !== 'https:' || url.port || url.username || url.password ||
-      !['api.deepinfra.com', 'images.deepinfra.com', 'shared.deepinfra.com', 'cdn.deepinfra.com'].includes(url.hostname)) {
-    throw new Error('The provider returned an unsupported image download address.');
-  }
+  const url = downloadAddress(image?.url);
   const download = await checkedFetch(url.href, { signal });
   await saveResponse(download, file, maxImage, signal);
   return imageExtension(await readFile(file));
