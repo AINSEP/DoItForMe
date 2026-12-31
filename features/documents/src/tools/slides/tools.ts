@@ -309,7 +309,7 @@ function registerHtmlDisplay({ registry, store }: Ports & { registry: DesktopReg
 function registerDeckDelete({ registry, store, reviewTrash }: Ports & { registry: DesktopRegistry }) {
   registry.register(command({
     id: 'deck.delete', input: deckUndo, output: z.strictObject({ id: z.uuid(), deleted: z.literal(true) }),
-    description: 'Move a saved presentation and its history to Trash after approval. Pass the deck id and current revision from deck.get. For one slide use deck.remove_slide. Returns the deleted id. A stale revision leaves the deck unchanged.',
+    description: 'Move a saved presentation and its history to Trash after approval. Pass the deck id and current revision from deck.get. For one slide use deck.remove_slide. Returns the deleted id. A stale revision leaves the deck unchanged.\nExamples: "Delete this entire slide deck"; "Move my saved presentation to Trash".',
     example: { id: '00000000-0000-4000-8000-000000000001', revision: 1 },
     risk: 'destructive', agentNeedsPerson: true, requiresRendererApproval: true,
     approvalBinding: revisionBinding('1', 'deck.delete', deckUndo, ({ id }) => String(store.get({ id }).revision)),
