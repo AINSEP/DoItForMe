@@ -1,3 +1,7 @@
+import { CommandRegistry } from '@difm/commands';
+import { registerScheduleCatalog } from '@difm/tasks/tools';
+import { userCall, type DesktopRegistry } from '../../commands/service.ts';
+import { randomUUID } from 'node:crypto';
 import { migrateScheduler } from '@difm/scheduler/sqlite';
 import { createDesktopSchedules, type ScheduledEngine } from '@difm/tasks/adapters';
 import { migrateAppStorage } from '../../app-storage-migrations.ts';
@@ -111,7 +115,7 @@ test('a dropped connection keeps the outbound call and one incident', async t =>
   assert.doesNotMatch(JSON.stringify(calls), /private-fixture-value/u);
 });
 
-async function scheduled(t: TestContext, runEngine: ScheduledEngine) {
+async function scheduled(t: TestContext, runEngine: ScheduledEngine, watch = false) {
   const local = await fixture(t);
   const { userData, diagnostics } = local;
   const file = join(userData, 'app.db');
@@ -119,25 +123,42 @@ async function scheduled(t: TestContext, runEngine: ScheduledEngine) {
   t.after(() => db.close());
   migrateScheduler({ db });
   await migrateAppStorage({ db, file });
+  const source = await listen(t);
+  source.server.on('request', req => req.socket.destroy());
+  const readWeb = async () => diagnostics.observeFetch(fetch)('http://127.0.0.1:' + source.port);
   const schedules = createDesktopSchedules({
-    db, runEngine, report: diagnostics.record, jobSignals: diagnostics.jobSignals, observability: diagnostics.queryObservability,
+    db, runEngine, readWeb, report: diagnostics.record, jobSignals: diagnostics.jobSignals, observability: diagnostics.queryObservability,
     engines: () => [{ id: 'fixture', name: 'Fixture' }], historyReady: Promise.resolve(),
     changed: () => {}, packages: { list: () => [] }, deliveryTargets: () => [],
     trash: { live: '1', register: () => {}, importDeleted: () => {} },
     createDelivery: () => ({ record: () => {}, status: () => undefined }),
   } as unknown as Parameters<typeof createDesktopSchedules>[0]);
   t.after(() => schedules.close());
-  const { id } = schedules.save({ input: {
+  const { id } = schedules.save({ input: watch ? {
+    name: 'Feed', timing: { kind: 'hourly', minute: 0 }, timezone: 'UTC', enabled: true, catchUp: true,
+    job: { kind: 'model-free', handler: 'watch-feed', input: {
+      url: 'https://example.invalid/feed', everyMinutes: 60, top: 5, keywords: [], fallbackUrls: [],
+    } },
+    limits: { timeMs: 60_000, tokens: 0, costMicros: 0 },
+  } : {
     name: 'Daily report', timing: { kind: 'hourly', minute: 0 }, timezone: 'UTC', enabled: true, catchUp: true,
     job: { kind: 'agent', handler: 'run-prompt', input: { engine: 'fixture', prompt: 'private-fixture-value' } },
     limits: { timeMs: 60_000, tokens: 6144, costMicros: 0 },
   } });
-  schedules.runNow({ id });
-  await schedules.waitForRun({ id });
+  const registry: DesktopRegistry = new CommandRegistry({
+    newId: randomUUID, now: Date.now, log: () => {}, run: diagnostics.dispatch,
+    approve: async () => true,
+  });
+  registerScheduleCatalog(schedules, { registry, navigate: () => {}, watchTrashPreview: () => assert.fail() });
+  const result = watch
+    ? await registry.invoke('watch.run_now', { id }, { ...userCall(), actor: 'agent', origin: 'ai-run' })
+    : await registry.invoke('schedule.run', { id, wait: true }, userCall());
+  assert.ok(result && typeof result === 'object' && 'status' in result);
   const [run] = schedules.history({ id, limit: 1 });
   const { rows } = await local.reader.readJobs!({});
   assert.equal(rows.length, 1);
   assert.doesNotMatch(JSON.stringify(rows), /private-fixture-value/u);
+  assert.equal(result.status, run?.status);
   return { ...local, run: run!, job: rows[0]! };
 }
 
@@ -147,6 +168,7 @@ test('a failed schedule identifies its reason and the failed operation', async t
   assert.equal(job.state, 'failed');
   const row = await incident(/Engine unavailable/u);
   const timings = await reader.readTimings({});
+  assert.equal(timings.rows.find(item => item.name === 'schedule.run')?.failed, 1);
   const operation = timings.rows.find(item => item.name === 'schedule.run_job');
   const { spans } = await reader.readTraceSpans!({ traceId: row.traceId! });
   assert.ok(spans.some(span => span.spanId === row.spanId && span.name === 'schedule.run_job' && span.failed));
@@ -162,4 +184,11 @@ test('a scheduled token stop agrees with the cancelled engine run', async t => {
   assert.equal(run.summary, 'Token limit reached.');
   assert.equal(job.errorCode, 'limited');
   assert.equal(job.state, 'canceled');
+});
+
+test('a failed watch returns its history and counts the waiting command as failed', async t => {
+  const { run, reader } = await scheduled(t, async () => assert.fail(), true);
+  assert.equal(run.status, 'failed');
+  const timings = await reader.readTimings({});
+  assert.equal(timings.rows.find(item => item.name === 'watch.run_now')?.failed, 1);
 });
