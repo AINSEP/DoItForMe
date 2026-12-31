@@ -6,7 +6,7 @@ import type { VoiceInputSource } from '@jini-ai/voice';
 import { PushToTalkMicButton, usePushToTalk, type PushToTalkController } from '@jini-ai/voice/react';
 import { SpeechPackFailure, useSpeechReadiness } from './speech-readiness.js';
 import { selectMicrophoneSource, stopPlaybackOnCapture, type MicrophonePorts } from './microphone-source.js';
-import { pushToTalkShortcut, useVoiceShortcut } from './voice-shortcut.js';
+import { useVoiceShortcut } from './voice-shortcut.js';
 import { useSpokenReply, type ReplyListener } from './use-spoken-reply.js';
 import '@jini-ai/voice/react/styles.css';
 import './audio.css';
@@ -16,37 +16,21 @@ type ChatAudioIcon = import('react').ComponentType<import('react').ComponentProp
 
 type TextUi = { useT: typeof useT; IconButton: ChatAudioIcon };
 
-function isHoldKey(key: string) { return key === ' ' || key === 'Enter'; }
-
 type PreviewFactory = NonNullable<Parameters<typeof usePushToTalk>[1]>['createPreview'];
 
+// Jini's button holds by pointer and keys itself. It stays unwrapped: Jini's footer styles match it only as a
+// direct child, and a box around it clips the recording dot.
 function Microphone({ mic, source, insert, preview, ui }: {
   mic: PushToTalkController; source: Parameters<typeof usePushToTalk>[0]['source']; insert: (text: string) => void; ui: TextUi;
   preview: MutableRefObject<PreviewFactory>;
 }) {
-  return <span aria-keyshortcuts={pushToTalkShortcut}
-    onPointerDownCapture={(event) => {
-      if (!event.isPrimary || event.button !== 0) event.stopPropagation();
-    }}
-    onKeyDown={(event) => {
-      if (!isHoldKey(event.key)) return;
-      event.preventDefault();
-      if (!event.repeat) mic.startHold();
-    }}
-    onKeyUp={(event) => {
-      if (!isHoldKey(event.key)) return;
-      event.preventDefault();
-      mic.endHold();
-    }}
-    onBlur={() => mic.endHold()}>
-    {/* keepHoldOutside: a status line appearing under the composer moves the button out from under a held pointer. */}
-    <PushToTalkMicButton source={source} onTranscript={insert} keepHoldOutside useTHook={ui.useT} usePushToTalkHook={(_, options) => {
-      // The button builds the preview that shows words in the composer during a hold. Our controller lives
-      // outside the button (shortcut and status need it), so hand the preview on; without it no words appear.
-      preview.current = options?.createPreview;
-      return mic;
-    }} />
-  </span>;
+  // keepHoldOutside: a status line appearing under the composer moves the button out from under a held pointer.
+  return <PushToTalkMicButton source={source} onTranscript={insert} keepHoldOutside useTHook={ui.useT} usePushToTalkHook={(_, options) => {
+    // The button builds the preview that shows words in the composer during a hold. Our controller lives
+    // outside the button (shortcut and status need it), so hand the preview on; without it no words appear.
+    preview.current = options?.createPreview;
+    return mic;
+  }} />;
 }
 
 function ReplyControls({ speech, recording, ui }: { speech: ReturnType<typeof useSpokenReply>; recording: boolean; ui: TextUi }) {
@@ -122,10 +106,10 @@ export function useChatAudio({ bridge, settings, active, conversationId, listen,
   const speech = useSpokenReply({ ...voicePorts, bridge, provider: replies, preferences, active, recording, conversationId, listen });
   stopPlayback.current = speech.stop;
   return {
-    controls: bridge && <span className="difm-voice-controls">
+    controls: bridge && <>
       <Microphone ui={ui} mic={mic} source={source} insert={insert} preview={preview} />
       {replies?.enabled && speech.reply && <ReplyControls ui={ui} speech={speech} recording={recording} />}
-    </span>,
+    </>,
     status: bridge && <VoiceStatus ui={ui} mic={mic} speech={speech} recognizer={recognizer} />,
   };
 }
