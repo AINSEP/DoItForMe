@@ -54,6 +54,7 @@ function discoveredModels(probe?: ModelProbe) {
 
 function inventoryModels({ row, probe }: { row: AgentInventorySummary; probe?: ModelProbe }) {
   const discovered = probe?.catalog?.models ?? probe?.models;
+  /** Models the owner always wants offered, even before (or without) a live CLI catalog. */
   // Only the person's saved choice should remain available without a live CLI catalog.
   // The inventory overlays it separately so fallback names never become selectable.
   if (row.id === 'codex') return discoveredModels(probe).map(pickerModel);

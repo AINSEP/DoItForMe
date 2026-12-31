@@ -285,6 +285,7 @@ function withSelectedSkill(plan: TurnPlan, { scope, agentId, runId }: { scope: D
 
 type AgentPluginGuidance = (input: { scope: Pick<DesktopRunScope, 'agentPlugins' | 'libraryChatId'>; query: string; agentId: string }) => Promise<string>;
 
+/** Appends this turn's automatic Agent Plugin guidance to the chat system prompt. */
 /** Automatic Agent Plugin guidance depends on this turn's query, so send it with the message to keep the chat system prompt stable. */
 async function withAgentPlugins({ planned, scope, agentId }: { planned: TurnPlan | Promise<TurnPlan>; scope: DesktopRunScope | null; agentId: string }, guidance?: AgentPluginGuidance): Promise<TurnPlan> {
   const plan = await planned;
