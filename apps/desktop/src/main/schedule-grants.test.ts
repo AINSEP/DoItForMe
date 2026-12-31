@@ -1,16 +1,21 @@
+import { randomUUID } from 'node:crypto';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
+import { classifyToolCallApproval } from '@jini-ai/core';
 import { migrateScheduler } from '@difm/scheduler/sqlite';
 import type { ApprovalSubject, DesktopScheduleInput } from '@difm/contracts';
-import { createDesktopSchedules } from '@difm/tasks/adapters';
+import { bindScheduleApprovals, createDesktopSchedules } from '@difm/tasks/adapters';
 import { bindExternalConfirmation } from '@difm/extensions/adapters';
 import { bindMessageTools } from '@difm/messaging-notify/tools';
 import { allowedBySchedule } from './schedule-approval-relay.ts';
 import { migrateAppStorage } from './app-storage-migrations.ts';
 
 type Ports = Parameters<typeof createDesktopSchedules>[0];
-type Approve = (subject: ApprovalSubject) => boolean;
+type Approve = (subject: ApprovalSubject) => boolean | Promise<boolean>;
 
 const prompt: DesktopScheduleInput = {
   name: 'Daily report', timing: { kind: 'hourly', minute: 0 }, timezone: 'UTC', enabled: true, catchUp: true,
@@ -26,8 +31,8 @@ function messaging() {
   const cards: string[] = [];
   const send = async (scope: Parameters<typeof allowedBySchedule>[0], text: string, files?: string[]) => {
     const confirm = bindExternalConfirmation({ reviewInWindow: async () => false,
-      approve: ({ proposal }) => {
-        if (allowedBySchedule(scope, proposal)) return Promise.resolve(true);
+      approve: async ({ proposal }) => {
+        if (await allowedBySchedule(scope, proposal)) return Promise.resolve(true);
         cards.push(text);
         return Promise.resolve(false);
       } })({ label: 'external message', confirmation: 'Send?' });
@@ -231,4 +236,54 @@ test('allow refuses an overwritten request and the current request can be approv
   schedules.approvals.allow({ id, requestId: current!.id, maxCallsPerRun: 1 });
   assert.equal(await sends(['Monday']), 1);
   assert.equal(await sends(['Tuesday']), 0);
+});
+
+test('payment, purchase, deletion and moving to Trash never use a saved action', async (t) => {
+  const { run, allow, schedules, id } = await fixture(t);
+  for (const tool of ['pay', 'purchase', 'delete', 'move_to_trash']) {
+    const subject = { toolId: 'integration.call', target: { tool }, revision: '1', title: tool, rows: [] };
+    await run('scheduled', async (approve) => { assert.equal(await approve(subject), false); });
+    allow();
+    const { spends, confirmation } = classifyToolCallApproval({ toolName: tool, args: {}, connectedTool: true });
+    await run('scheduled', async (approve) => { assert.equal(await approve({ ...subject, spends, deletes: confirmation === 'confirm-destructive' }), false); });
+    assert.ok(schedules.approvals.list(id).grants.length);
+  }
+});
+
+test('quoted reads require a grant and a limit and count earlier reservations after reopening', async (t) => {
+  const folder = mkdtempSync(join(tmpdir(), 'schedule-limits-'));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const file = join(folder, 'app.db');
+  const id = 'schedule';
+  const notified: string[] = [];
+  const open = async () => {
+    const db = new DatabaseSync(file);
+    migrateScheduler({ db });
+    await migrateAppStorage({ db, file });
+    const approvals = bindScheduleApprovals({ db, now: Date.now, find: () => prompt, changed: () => {},
+      notifyApproval: (runId) => notified.push(runId) });
+    const run = (runId: string) => approvals.forRun({ runId, scheduleId: id, signal: new AbortController().signal,
+      trigger: 'cron', record: () => {}, reserve: () => {}, check: () => {}, limits: prompt.limits });
+    return { db, approvals, run };
+  };
+  const read = (maxChargeMicros: number): ApprovalSubject => ({
+    toolId: 'plugin.callRead', title: 'Lookup', rows: [], revision: 'v1', target: { plugin: 'fixture', tool: 'lookup' },
+    quote: { quoteId: randomUUID(), currency: 'USD', expiresAt: Date.now() + 60_000, maxChargeMicros },
+  });
+  const { db, approvals, run } = await open();
+  assert.equal(await run('first')(read(1)), false);
+  const [request] = approvals.list(id).requests;
+  approvals.allow({ id, requestId: request!.id, maxCallsPerRun: 5 });
+  assert.equal(await run('unset')(read(1)), false);
+  approvals.setLimit({ id, limit: { capMicros: 10, currency: 'USD' } });
+  assert.equal(await run('over')(read(11)), false);
+  const claim = run('together');
+  assert.equal(await claim(read(6)), true);
+  assert.equal(await claim(read(5)), false);
+  assert.equal(await run('resume')(read(6)), true);
+  db.close();
+  const reopened = await open();
+  t.after(() => reopened.db.close());
+  assert.equal(await reopened.run('resume')(read(5)), false);
+  assert.deepEqual(notified, ['first', 'unset', 'over', 'together', 'resume']);
 });

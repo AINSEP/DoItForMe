@@ -102,15 +102,32 @@ function checkScheduleAccess({ input, previous }: { input: DesktopScheduleInput;
   }
 }
 
-// Only a person allows, lists and removes grants: every one of these is hidden from the assistant.
+// Only the person can grant actions. Changes to a spending limit need their own card.
+function registerScheduleLimit(registry: DesktopRegistry, schedules: Schedules) {
+  const input = z.strictObject({ id: z.uuid(), limit: z.strictObject({
+    currency: z.string().regex(/^[A-Z]{3}$/u), capMicros: z.number().int().nonnegative(),
+  }).nullable() });
+  const current = ({ id }: { id: string }) => schedules.list().find((schedule) => schedule.id === id);
+  const revision = ({ id }: { id: string }) => JSON.stringify([current({ id }), schedules.approvals.list(id).limit]);
+  registry.register(command({ id: 'schedule.setSpendLimit', input, output: jsonOutput, risk: 'external',
+    description: 'Set or clear a scheduled job’s spending limit with owner approval.\nUse when: The owner specifies a maximum per run for quoted plugin reads.\nArguments: id (schedule UUID), limit (currency and capMicros in millionths of one currency unit, or null to clear).\nReturns: Updated schedule approvals.\nSide effects: Changes this schedule’s spending limit after approval. Payments and purchases still ask.\nFails when: The job is missing or approval is declined.\nKeywords: schedule spending budget, cap. Examples: "Limit this schedule to two dollars per run".',
+    approvalBinding: revisionBinding('1', 'schedule.setSpendLimit', input, revision),
+    approval: ({ id, limit }) => ({ title: 'Change scheduled spending?', confirmLabel: 'Change limit',
+      detail: 'Only previously approved, quoted plugin reads may use this amount.',
+      rows: [{ label: 'Schedule', value: current({ id })?.name ?? id },
+        { label: 'Maximum per run', value: limit ? limit.currency + ' ' + (limit.capMicros / 1_000_000).toFixed(6) : 'Ask every time' }] }),
+    apply: schedules.approvals.setLimit }));
+}
+
+
 function registerScheduleApprovals(registry: DesktopRegistry, schedules: Schedules) {
   const [approvals, allow, remove, content, dismiss] = scheduleApprovalActions;
-  registry.register(command({ output: jsonOutput, id: 'schedule.approvals', description: 'Read what a schedule may do without asking, and what its runs asked for.\nUse when: The owner opens the schedule editor.\nDon\'t use when: acting as the assistant — only a person reads this; ask the owner to open the schedule in Work → Scheduled Jobs.\nArguments: id (schedule UUID).\nReturns: The content setting, allowed requests and requests waiting for a decision.\nSide effects: None (read-only).\nFails when: The assistant calls it, or the schedule is unavailable.\nKeywords: schedule approvals, allowed actions. Examples: "Show what this schedule may do by itself".',
-    input: approvals.omit({ action: true }), risk: 'read', uiOnly: true, apply: ({ id }) => schedules.approvals.list(id) }));
+  registry.register(command({ output: jsonOutput, id: 'schedule.approvals', description: 'Read what a schedule may do without asking, and what its runs asked for.\nUse when: Review allowed actions and the spending limit.\nArguments: id (schedule UUID).\nReturns: The content setting, allowed requests and requests waiting for a decision.\nSide effects: None (read-only).\nFails when: The schedule is unavailable.\nKeywords: schedule approvals, allowed actions. Examples: "Show what this schedule may do by itself".',
+    input: approvals.omit({ action: true }), risk: 'read', apply: ({ id }) => schedules.approvals.list(id) }));
   registry.register(command({ output: jsonOutput, id: 'schedule.allowApproval', description: 'Allow one request on a schedule\'s own runs, up to a number of calls per run.\nUse when: The owner presses Allow in the schedule editor.\nDon\'t use when: acting as the assistant — the assistant can never grant itself approval; run the schedule once so the request appears, then ask the owner to allow it.\nArguments: id (schedule UUID), requestId (from schedule.approvals), maxCallsPerRun (1 to 20).\nReturns: The updated approvals.\nSide effects: Scheduled runs stop asking for this request.\nFails when: The assistant calls it, or the request is gone or spends money.\nKeywords: allow scheduled action, preapprove. Examples: "Let the morning schedule send this without asking".',
     input: allow.omit({ action: true }), risk: 'local-reversible', uiOnly: true, apply: (input) => schedules.approvals.allow(input) }));
-  registry.register(command({ output: jsonOutput, id: 'schedule.removeApproval', description: 'Remove one allowed request from a schedule.\nUse when: The owner presses Remove in the schedule editor.\nDon\'t use when: acting as the assistant — ask the owner to remove it in the schedule editor, or pause the schedule with schedule.setPaused.\nArguments: id (schedule UUID), grantId (from schedule.approvals).\nReturns: The updated approvals.\nSide effects: Scheduled runs ask again for this request.\nFails when: The assistant calls it.\nKeywords: revoke approval, remove allowed action. Examples: "Stop letting that schedule send by itself".',
-    input: remove.omit({ action: true }), risk: 'local-reversible', uiOnly: true, apply: (input) => schedules.approvals.remove(input) }));
+  registry.register(command({ output: jsonOutput, id: 'schedule.removeApproval', description: 'Remove one allowed request from a schedule.\nUse when: Revoke a saved schedule approval.\nArguments: id (schedule UUID), grantId (from schedule.approvals).\nReturns: The updated approvals.\nSide effects: Scheduled runs ask again for this request.\nFails when: The schedule is unavailable.\nKeywords: revoke approval, remove allowed action. Examples: "Stop letting that schedule send by itself".',
+    input: remove.omit({ action: true }), risk: 'local-reversible', apply: (input) => schedules.approvals.remove(input) }));
   registry.register(command({ output: jsonOutput, id: 'schedule.dismissApproval', description: 'Dismiss a waiting approval request for a scheduled run.\nUse when: The owner presses Dismiss in the schedule editor.\nArguments: id (schedule UUID), requestId (from schedule.approvals).\nReturns: The updated approvals.\nSide effects: Clears the waiting request and keeps any existing allowance. A later run may ask again.\nFails when: The assistant calls it, or the request changed or is gone.\nKeywords: dismiss scheduled request, decline scheduled approval.',
     input: dismiss.omit({ action: true }), risk: 'local-reversible', uiOnly: true, apply: (input) => schedules.approvals.dismiss(input) }));
   registry.register(command({ output: jsonOutput, id: 'schedule.setApprovalContent', description: 'Choose whether allowed requests may change their content without asking again.\nUse when: The owner changes the setting in the schedule editor.\nDon\'t use when: acting as the assistant — only a person changes what a schedule may do by itself.\nArguments: id (schedule UUID), allow (boolean, on by default).\nReturns: The updated approvals.\nSide effects: Saves the setting for this schedule.\nFails when: The assistant calls it, or the schedule is unavailable.\nKeywords: content changes, ask again. Examples: "Ask me again when the message text changes".',
@@ -203,6 +220,7 @@ export function registerScheduleCatalog(schedules: Schedules, ports: Ports) {
   registerScheduleUpdate(ports.registry, schedules);
   registerScheduleChanges(ports.registry, schedules);
   registerScheduleApprovals(ports.registry, schedules);
+  registerScheduleLimit(ports.registry, schedules);
   registerScheduleProposalReview(ports.registry, schedules);
   registerRecipeCatalog(ports.registry, schedules);
 }
