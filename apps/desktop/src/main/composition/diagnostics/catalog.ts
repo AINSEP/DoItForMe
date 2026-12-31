@@ -1,6 +1,7 @@
 import { CredentialCardClosed, credentialCardClosed, CredentialChanged, credentialChanged } from '@difm/secrets-vault';
 import { ToolInputError } from '@jini-ai/core';
-import { CommandApprovalError, CommandRefusal } from '@difm/commands';
+import { OfficeError } from '@difm/notes-office/adapters';
+import { CommandApprovalError, CommandRefusal, StaleInverseError } from '@difm/commands';
 import { McpSourceUnreadableError } from '@difm/extensions';
 import { createErrorCatalog } from '@jini-ai/core/errors/catalog';
 import { defineErrorScope } from '@jini-ai/core/errors/bindings';
@@ -37,6 +38,7 @@ const codes = {
   DIFM_UNAVAILABLE: sentence(404, { message: 'This command is not available.', action: 'Refresh the available commands.' }),
   DIFM_HUMAN_REQUIRED: sentence(403, { message: 'This action needs the workspace operator.', action: 'Complete it in the app.' }),
   DIFM_BUSY: sentence(409, { message: 'Another change is still running.', action: 'Wait for it to finish before retrying.' }),
+  DIFM_STALE_REVISION: sentence(409, { message: 'This item changed.', action: 'Read the latest revision and review the changes before editing again.' }),
   DIFM_CHANGED: sentence(409, { message: 'The target changed while awaiting approval.', action: 'Review a new proposal.' }),
   DIFM_APPROVAL: sentence(403, { message: 'The owner declined the proposal, so nothing ran.', action: 'Do not ask again unless the owner wants it.' }),
   DIFM_APPROVAL_EXPIRED: sentence(403, { message: 'Nobody answered the proposal in time, so nothing ran.', action: 'Ask again if the change is still wanted.' }),
@@ -75,6 +77,10 @@ export const catalog = createErrorCatalog({
     { error: CredentialCardClosed, code: 'DIFM_CREDENTIAL_CARD_CLOSED', text },
     { error: CredentialChanged, code: 'DIFM_VAULT_CHANGED', text },
     { error: McpSourceUnreadableError, code: 'DIFM_MCP_SOURCE_UNREADABLE', text },
+    { error: StaleInverseError, code: 'DIFM_STALE_REVISION', text },
+    { error: OfficeError, codes: ['DIFM_STALE_REVISION'], text,
+      codeOf: ({ error }) => error instanceof OfficeError && (error.code === 'stale-revision' || error.code === 'stale-delete-revision')
+        ? 'DIFM_STALE_REVISION' : undefined },
     { error: CommandRefusal, codes: ['DIFM_INPUT', 'DIFM_UNAVAILABLE', 'DIFM_HUMAN_REQUIRED', 'DIFM_BUSY', 'DIFM_CHANGED'],
       codeOf: ({ error }) => 'DIFM_' + (error as CommandRefusal).code, text },
     { error: CommandApprovalError, codes: ['DIFM_APPROVAL', 'DIFM_APPROVAL_EXPIRED', 'DIFM_APPROVAL_MISSING', 'DIFM_CANCELLED'],

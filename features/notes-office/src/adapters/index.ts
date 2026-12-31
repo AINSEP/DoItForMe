@@ -8,3 +8,6 @@ export { bindOfficeCatalog, type OfficeBlock } from './office.js';
 export { createLimitedNotes, createStickies } from './jini-notes.js';
 
 export { registerNotesTrash } from './workspace-trash.ts';
+
+// The error catalog needs the same constructor as the notes adapter across peer installations.
+export { OfficeError } from '@jini-ai/office/storage';

@@ -23,7 +23,7 @@ export interface DeckPersistence {
 export type DeckSanitizer = { sanitizeSlide(content: DeckSlide['content']): DeckSlide['content']; sanitizeStyle(style: DeckStyle): DeckStyle };
 
 export function staleDeck() {
-  return new Error('This deck changed. Load the latest revision before applying your edit.');
+  return new CommandRefusal('INPUT', 'This deck changed. Load the latest revision before applying your edit.');
 }
 
 function newSlide(newId: () => string, sanitizeSlide: DeckSanitizer['sanitizeSlide'], content: DeckSlide['content']): DeckSlide {
