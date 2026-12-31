@@ -34,5 +34,7 @@ export function InlinePageTabs({ route, label, tabs, groups, aliases = {}, useTH
 }
 
 function tabGroups({ groups, tabs }: Pick<Props, 'groups' | 'tabs'>): TabGroup[] {
-  return (groups ?? []).map(({ label, ids }) => ({ label, tabs: ids.flatMap((id) => tabs.filter((tab) => tab.id === id)) }));
+  // A group whose sections are all absent (their plugins are not installed) gets no tab.
+  return (groups ?? []).map(({ label, ids }) => ({ label, tabs: ids.flatMap((id) => tabs.filter((tab) => tab.id === id)) }))
+    .filter((group) => group.tabs.length > 0);
 }
