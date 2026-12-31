@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { allocateRecordSlug, type DeckDraft, type DeckSummary, type DeckTarget } from '@difm/contracts';
-import { createDeckStore, type DeckPersistence, type DeckStore } from '../../core/deck-store.js';
+import { createDeckStore, type DeckPersistence, type DeckStore, type DeckTrash } from '../../core/deck-store.js';
 import { sanitizeSlide, sanitizeStyle } from './static-html.js';
 
 export function sqliteDeckPersistence(db: DatabaseSync): DeckPersistence {
@@ -44,6 +44,6 @@ export function sqliteDeckPersistence(db: DatabaseSync): DeckPersistence {
   };
 }
 
-export function openSlideDecks({ db, changed }: { db: DatabaseSync; changed: () => void }): DeckStore {
-  return createDeckStore({ storage: sqliteDeckPersistence(db), changed, newId: randomUUID, sanitizer: { sanitizeSlide, sanitizeStyle } });
+export function openSlideDecks({ db, changed, trash }: { trash?: DeckTrash; db: DatabaseSync; changed: () => void }): DeckStore {
+  return createDeckStore({ trash, storage: sqliteDeckPersistence(db), changed, newId: randomUUID, sanitizer: { sanitizeSlide, sanitizeStyle } });
 }

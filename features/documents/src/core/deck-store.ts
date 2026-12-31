@@ -1,3 +1,5 @@
+import { createDeckStore as createOfficeStore, type DeckDeleteRequest } from '@jini-ai/office/slides';
+import type { TrashActor } from '@difm/contracts';
 import { CommandRefusal } from '@difm/commands';
 import type { z } from 'zod';
 import {
@@ -103,9 +105,28 @@ function deckDraftOperations(newId: () => string, { sanitizeSlide, sanitizeStyle
   };
 }
 
-export function createDeckStore({ storage, changed, newId, sanitizer }: {
+export type DeckTrash = (id: string, actor: TrashActor, verify: () => void) => void;
+
+type StorePorts = {
+  trash?: DeckTrash;
   storage: DeckPersistence; changed: () => void; newId: () => string; sanitizer: DeckSanitizer;
-}) {
+};
+
+function bindDeckDelete({ storage, newId, sanitizer, trash }: Omit<StorePorts, 'changed'>) {
+  return function deleteDeck(target: Pick<DeckDeleteRequest, 'deckId' | 'expectedRevision'>, actor: TrashActor) {
+    if (!trash) throw new CommandRefusal('UNAVAILABLE', 'Deck Trash is unavailable.');
+    // Bind the actor per call. Trash owns the transaction and publishes the change on move and restore.
+    const office = createOfficeStore({ storage, newId, sanitizer, changed: () => {}, trash: ({ deckId, expectedRevision }) => {
+      trash(deckId, actor, () => {
+        if (storage.read({ id: deckId })?.revision !== expectedRevision) throw staleDeck();
+      });
+      return true;
+    } });
+    office.deleteDeck({ ...target, workspaceId: office.workspaceId });
+  };
+}
+
+export function createDeckStore({ storage, changed, newId, sanitizer, trash }: StorePorts) {
   const { newSlide, applyStyle, nextDraft } = deckDraftOperations(newId, sanitizer);
   const read = (target: { id: string }) => {
     const record = storage.read(target);
@@ -141,7 +162,8 @@ export function createDeckStore({ storage, changed, newId, sanitizer }: {
     if (JSON.stringify(next) === JSON.stringify(draft)) return reply(change.id, record);
     return commit(change, next, [...history, draft].slice(-20));
   };
-  return { list: storage.list, get, create, edit };
+  const deleteDeck = bindDeckDelete({ storage, newId, sanitizer, trash });
+  return { list: storage.list, get, create, edit, deleteDeck };
 }
 
 export type DeckStore = ReturnType<typeof createDeckStore>;
