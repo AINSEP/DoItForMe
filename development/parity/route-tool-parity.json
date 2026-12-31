@@ -3763,6 +3763,7 @@
         "task.open",
         "task.list",
         "task.types",
+        "task.importTodos",
         "task.previewTracker",
         "task.confirmTracker",
         "get_page_context",
