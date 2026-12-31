@@ -183,3 +183,12 @@ test('an eval run gets no CLI access, with nothing saved or with every switch on
     }
   }
 });
+
+test('only OpenCode turns receive the key used by discovery', async () => {
+  const policy = bindDesktopTurnPolicy({ routing: collectTurnGuidance(), readPath: () => '/bin',
+    readOpenCodeKey: () => 'fixture', taskTurnPlan: () => { throw new Error('Unexpected task'); } });
+  const env = async (agentId: string) => (await policy.plan({ input: { agentId, prompt: 'Hello' },
+    signals: null, workDir: '/tmp', runId: 'run', scope: { externalWritesAllowed: false } })).runOptions.credentialEnv;
+  assert.deepEqual(await env('opencode'), { PATH: '/bin', OPENCODE_API_KEY: 'fixture' });
+  assert.deepEqual(await env('codex'), { PATH: '/bin' });
+});

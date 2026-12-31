@@ -359,7 +359,7 @@ function assertEvalEngine(evalBrowser: EvalBrowser | undefined, agentId: string,
   if (evalBrowser?.ainsep && agentId === 'antigravity') throw new Error('AINSEP fixture runs require Claude Code or Codex. Gemini cannot enforce per-run browser isolation.');
 }
 
-export function bindDesktopTurnPolicy({ routing, readPath, taskTurnPlan, toolIds = [renderUiToolId], isPdfShared, pluginGuidance = () => '', skillInventory = () => '', memoryDigest = () => '', skillInstructions, agentPluginGuidance, evalBrowser, browserAvailability, cliAccess, readLoginEnv }: {
+type TurnPolicyPorts = {
   routing: TurnGuidance; readPath: () => string | undefined; taskTurnPlan: TaskTurnPlanner; toolIds?: readonly string[]; agentPluginGuidance?: AgentPluginGuidance;
   isPdfShared?: (input: { id: string }) => boolean;
   skillInventory?: () => string;
@@ -370,8 +370,11 @@ export function bindDesktopTurnPolicy({ routing, readPath, taskTurnPlan, toolIds
   skillInstructions?: SkillInstructions;
   /** The person's saved Full CLI access switches. */
   cliAccess?: () => CliAccess | undefined;
+  readOpenCodeKey?: () => string | undefined;
   readLoginEnv?: () => Promise<Record<string, string>>;
-}): TurnPolicy {
+};
+
+export function bindDesktopTurnPolicy({ routing, readPath, readOpenCodeKey, taskTurnPlan, toolIds = [renderUiToolId], isPdfShared, pluginGuidance = () => '', skillInventory = () => '', memoryDigest = () => '', skillInstructions, agentPluginGuidance, evalBrowser, browserAvailability, cliAccess, readLoginEnv }: TurnPolicyPorts): TurnPolicy {
   // AI test and eval runs never get the CLI's own tools, whatever the switches say.
   const access = evalBrowser ? undefined : cliAccess;
   const chatPlan = bindChatPlan({ toolIds, pluginGuidance, skillInventory, evalBrowser, routing, cliAccess: access });
@@ -388,6 +391,13 @@ export function bindDesktopTurnPolicy({ routing, readPath, taskTurnPlan, toolIds
     readSignals: () => null,
     plan: async ({ input, workDir, scope, runId }) => {
       assertEvalEngine(evalBrowser, input.agentId, scope?.model);
+      const credentials = async (plan: TurnPlan) => {
+        const planned = await withLoginEnv(plan, readLoginEnv);
+        const key = input.agentId === 'opencode' && readOpenCodeKey?.();
+        if (!key) return planned;
+        const options = planned.runOptions;
+        return { ...planned, runOptions: { ...options, credentialEnv: { ...options.credentialEnv, OPENCODE_API_KEY: key } } };
+      };
       const path = readPath();
       const browserGuidance = await prepareBackgroundBrowser({ scope, agentId: input.agentId, evalBrowser, browserAvailability });
       if (isTextScope(scope)) {
@@ -395,17 +405,17 @@ export function bindDesktopTurnPolicy({ routing, readPath, taskTurnPlan, toolIds
         const plan = withBrowserGuidance(text, browserGuidance);
         const background = withUnattendedBrowser(withBackgroundTools({ plan, scope, pluginGuidance, routing }), scope);
         const granted = withCliAccess({ plan: background, scope, agentId: input.agentId, saved: access });
-        return withLoginEnv(addMemory({ plan: granted, scope, prompt: input.prompt, memoryDigest }), readLoginEnv);
+        return credentials(addMemory({ plan: granted, scope, prompt: input.prompt, memoryDigest }));
       }
       if (scope?.task) {
         const plan = withBrowserGuidance(taskTurnPlan({ input, workDir, path }), browserGuidance);
         const granted = withCliAccess({ plan: withUnattendedBrowser(plan, scope), scope, agentId: input.agentId, saved: access });
-        return withLoginEnv(addMemory({ plan: granted, scope, prompt: input.prompt, memoryDigest }), readLoginEnv);
+        return credentials(addMemory({ plan: granted, scope, prompt: input.prompt, memoryDigest }));
       }
       // Jini plans before it prepares the run's catalog. Both receive this same scope.
       if (scope?.browserChat && !evalBrowser) scope.browserControl = await selectBrowserControl(input.agentId, scope.libraryChatId, browserAvailability);
       const plan = addMemory({ plan: chatPlan({ input, workDir, scope, path }), scope, prompt: input.prompt, memoryDigest });
-      return withLoginEnv(withChatTurnTime({ scope, agentId: input.agentId, routing, plan: await withAgentPlugins({ planned: withSelectedSkill(plan, { scope, agentId: input.agentId, runId }, skillInstructions), scope, agentId: input.agentId }, agentPluginGuidance) }), readLoginEnv);
+      return credentials(withChatTurnTime({ scope, agentId: input.agentId, routing, plan: await withAgentPlugins({ planned: withSelectedSkill(plan, { scope, agentId: input.agentId, runId }, skillInstructions), scope, agentId: input.agentId }, agentPluginGuidance) }));
     },
   };
 }
