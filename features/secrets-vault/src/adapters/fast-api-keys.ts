@@ -1,23 +1,46 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
-import type { ProviderProtocol } from '@jini-ai/agent-runtime/providers/tool-turn';
+import { listModels } from '@jini-ai/agent-harness';
 import { z } from 'zod';
 import type { VaultCredentialUse, VaultFastApiUse } from '@difm/contracts';
 import { fastApiId, fastApiLabel } from '@difm/contracts';
 import { apiKeysVaultScope } from './desktop-vault.ts';
 
 const presetsSchema = z.array(z.strictObject({
-  id: z.string(), vaultProvider: z.string().optional(), label: z.string(), protocol: z.enum(['anthropic', 'openai', 'google'] satisfies ProviderProtocol[]),
-  model: z.string(), modelLabel: z.string(),
-}));
+  id: z.string(), vaultProvider: z.string().optional(), label: z.string(), protocol: z.enum(['anthropic', 'openai', 'google']),
+})).refine((rows) => rows.every(({ id, protocol, vaultProvider }) =>
+  protocol === 'google' ? id === 'gemini' && vaultProvider === 'google-gemini' : id === protocol && !vaultProvider));
 
-export async function loadFastApiKeys({ db, bundledDir, secrets }: { db: DatabaseSync; bundledDir: string; secrets: VaultCredentialUse }) {
-  const file = await readFile(path.join(bundledDir, fastApiId, 'presets.json'), 'utf8');
-  return bindFastApiKeys({ db, presets: presetsSchema.parse(JSON.parse(file)), secrets });
+type Preset = z.infer<typeof presetsSchema>[number];
+
+// Older selections stored only the provider's native ID. These namespaces are
+// needed to route them offline. New choices explicitly record their provider.
+function nativeId(preset: Preset, model: string) {
+  const prefix = preset.id + '/';
+  if (model.startsWith(prefix)) return model.slice(prefix.length);
+  const legacy = { anthropic: 'claude-', google: 'gemini-', openai: 'gpt-' };
+  return model.startsWith(legacy[preset.protocol]) ? model : undefined;
 }
 
-function bindFastApiKeys({ db, presets, secrets }: {
+type Listing = typeof listModels;
+async function choices(preset: Preset, resolve: () => Promise<string | undefined>, list: Listing) {
+  const key = (await resolve())?.trim();
+  if (!key) return [];
+  const result = await list(preset.protocol, key);
+  if (!result.ok) return [];
+  return (result.models ?? []).flatMap(({ id, label }) => {
+    if (!id || id.includes(key) || label.includes(key)) return [];
+    return [{ id: preset.id + '/' + id, label: preset.label + ' · ' + label }];
+  });
+}
+
+export async function loadFastApiKeys({ db, bundledDir, secrets, list = listModels }: { list?: Listing; db: DatabaseSync; bundledDir: string; secrets: VaultCredentialUse }) {
+  const file = await readFile(path.join(bundledDir, fastApiId, 'presets.json'), 'utf8');
+  return bindFastApiKeys({ db, list, presets: presetsSchema.parse(JSON.parse(file)), secrets });
+}
+
+function bindFastApiKeys({ db, list, presets, secrets }: { list: Listing;
   db: DatabaseSync; presets: z.infer<typeof presetsSchema>; secrets: VaultCredentialUse;
 }) {
   db.exec(`CREATE TABLE IF NOT EXISTS fast_api_keys (
@@ -25,30 +48,42 @@ function bindFastApiKeys({ db, presets, secrets }: {
   ) STRICT`);
   const lookup = db.prepare(`SELECT id FROM secrets_vault WHERE workspace_id = ? AND owner_key = ? AND kind = 'vendor'
     AND principal_id IS NULL AND binding IS NULL AND provider = ? ORDER BY updated_at DESC, id DESC LIMIT 1`);
-  const legacy = db.prepare('SELECT secret_id AS id FROM fast_api_keys WHERE provider = ?');
+  const legacy = db.prepare('SELECT secret_id AS id FROM fast_api_keys k JOIN secrets_vault v ON v.id = k.secret_id WHERE k.provider = ? AND v.provider IN (?, ?)');
   const presetForProvider = (provider: string) => presets.find((preset) => (preset.vaultProvider ?? preset.id) === provider);
   const legacyIdFor = (provider: string) => {
     const preset = presetForProvider(provider);
-    return preset && (legacy.get(preset.id) as { id: string } | undefined)?.id;
+    return preset && (legacy.get(preset.id, preset.id, provider) as { id: string } | undefined)?.id;
   };
   const secretId = (preset: typeof presets[number]) =>
     (lookup.get(apiKeysVaultScope.workspaceId, apiKeysVaultScope.ownerKey, preset.vaultProvider ?? preset.id) as { id: string } | undefined)?.id
       ?? legacyIdFor(preset.vaultProvider ?? preset.id);
   const configured = () => presets.filter((preset) => secretId(preset));
-  const modelFor = (model?: string) => configured().find((preset) => !model || preset.model === model);
+  const modelFor = (model?: string) => configured().find((preset) => !model || nativeId(preset, model));
+  const keyFor = async (preset: Preset) => {
+    const id = secretId(preset);
+    return id && secrets.resolve({ id });
+  };
+  const discover = async () => {
+    // A failure belongs to one provider. Never forward its response or thrown error.
+    const results = await Promise.allSettled(configured().map((preset) => choices(preset, () => keyFor(preset), list)));
+    return results.flatMap((result) => result.status === 'fulfilled' ? result.value : []);
+  };
   return {
-    engine: () => {
-      const models = configured().map(({ model, label, modelLabel }) => ({ id: model, label: `${label} · ${modelLabel}` }));
+    engine: async (selected?: string) => {
+      const models = await discover();
+      const preset = selected && modelFor(selected);
+      if (preset && !models.some(({ id }) => id === selected)) models.push({ id: selected, label: preset.label + ' · ' + selected });
       if (!models.length) return;
       return { id: fastApiId, name: fastApiLabel, available: true, version: null, supportsTools: true, models, reasoningOptions: [], supportsCustomModel: false } as const;
     },
     supports: (model?: string) => Boolean(modelFor(model)),
     resolve: async (model?: string): ReturnType<VaultFastApiUse['resolve']> => {
-      const preset = modelFor(model);
-      const id = preset && secretId(preset);
-      const apiKey = id && await secrets.resolve({ id });
-      if (!preset || !apiKey) return;
-      return { protocol: preset.protocol, model: preset.model, apiKey: apiKey.trim() };
+      const choice = model ?? (await discover())[0]?.id;
+      const preset = choice && modelFor(choice);
+      if (!preset) return;
+      const apiKey = (await keyFor(preset))?.trim();
+      const id = nativeId(preset, choice);
+      if (apiKey && id) return { protocol: preset.protocol, model: id, apiKey };
     },
     presetForProvider,
     legacyIdFor,

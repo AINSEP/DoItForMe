@@ -1149,6 +1149,9 @@ importers:
       '@difm/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@jini-ai/agent-harness':
+        specifier: 0.7.69
+        version: 0.7.69(kysely@0.29.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@jini-ai/agent-runtime':
         specifier: 0.7.69
         version: 0.7.69(kysely@0.29.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
