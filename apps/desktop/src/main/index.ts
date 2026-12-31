@@ -1,3 +1,4 @@
+import { restoreBeforeOpen } from './search/database-write.ts';
 import { NOTES_CHANNELS } from '../contracts/notes.ts';
 import { attachStickyWindows } from './stickies/windows.ts';
 import { installMainStallWatchdog } from './composition/diagnostics/stall-watchdog.ts';
@@ -208,7 +209,7 @@ if (!app.requestSingleInstanceLock()) {
       ...stall, id: diagnosticId(), time: new Date().toISOString(), code: 'MAIN_STALL',
     }));
     app.once('will-quit', stalls.close);
-    await recoverWorkspaceRestore(userData, diagnostics.record);
+    await recoverDatabases(userData, diagnostics);
     const env = { ...process.env };
     delete process.env[masterKeyEnv];
     const services = await startServices({ downloads: startDesktopDownloads(),
@@ -246,5 +247,13 @@ if (!app.requestSingleInstanceLock()) {
     else console.error(catalogStartupCopy(error instanceof ProfileInUse));
     await diagnostics?.closeTraces();
     app.exit(1);
+  });
+}
+
+async function recoverDatabases(userData: string, diagnostics: Diagnostics) {
+  await recoverWorkspaceRestore(userData, diagnostics.record);
+  await restoreBeforeOpen(path.join(userData, 'app.db'), dialog).catch((error: unknown) => {
+    diagnostics.record({ operation: 'storage.sql.restore', error });
+    dialog.showErrorBox('Database restore failed', 'The requested snapshot could not be restored. Check the snapshot and try again.');
   });
 }

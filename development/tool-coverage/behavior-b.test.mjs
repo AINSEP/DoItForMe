@@ -800,3 +800,17 @@ test('Set the exact saved task and scheduled-job browser access through their ap
     await set('schedule', schedule.id, 'full', 'full');
     assert.equal((await get('schedule.overview')).schedules.find(({ id }) => id === schedule.id).job.input.browserAccess, 'full');
   }));
+
+test('SQL shows one change and separately requests a restore', ['sqlite_write', 'sqlite_restore_snapshot'], () => fixture.turn(async (turn) => {
+  const { approved } = mcp(turn);
+  const sql = "INSERT INTO file_folder_labels VALUES ('fixture','Travel')";
+  const operation = mcp(turn).invoke('sqlite_write', { sql });
+  const dialog = fixture.page.locator('[role=alertdialog], [role=dialog], dialog').filter({ hasText: 'Rows affected: 1' }).last();
+  await dialog.getByText(sql, { exact: false }).waitFor({ timeout: 10000 });
+  await dialog.getByRole('button', { name: 'Apply change' }).click();
+  const receipt = await operation;
+  assert.equal(row('SELECT label FROM file_folder_labels WHERE folder_id=?', 'fixture').label, 'Travel');
+  const { snapshotId } = receipt;
+  assert.ok(snapshotId);
+  assert.deepEqual(await approved('sqlite_restore_snapshot', { snapshotId }, ['Request database restore']), { pending: true });
+}));
