@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { visitRoute } from '../../evals/lib/route-url.mjs';
+import { createFixture } from './fixture.mjs';
+
+const cases = [
+  ['/office-docs', 'New document'],
+  ['/office-sheets', 'New workbook'],
+  ['/settings?tab=workspace', 'Run setup wizard'],
+];
+
+test('Dismissing a workspace dialog returns to its keyboard launcher', async (t) => {
+  const fixture = await createFixture(process.env.DIFM_COVERAGE_EVIDENCE ?? '.difm-integration/tool-coverage', 'dialog-keyboard');
+  const { page } = fixture;
+  try {
+    for (const [route, name] of cases) {
+      await t.test(name, async () => {
+        await visitRoute({ page, route });
+        const trigger = page.getByRole('button', { name, exact: true }).first();
+        const dialog = page.getByRole('dialog');
+        await trigger.press('Enter');
+        await dialog.first().waitFor();
+        await page.keyboard.press('Escape');
+        await dialog.first().waitFor({ state: 'hidden' });
+        await page.waitForFunction(() => document.activeElement !== document.body, undefined, { timeout: 2000 });
+        assert.ok(await trigger.evaluate((element) => document.activeElement === element));
+      });
+    }
+  } finally {
+    await fixture.close();
+  }
+});

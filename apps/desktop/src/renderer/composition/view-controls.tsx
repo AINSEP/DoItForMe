@@ -1,5 +1,6 @@
+import { useNativeDialog } from '@jini-ai/ui-kit/react/native';
 import { useT } from '@jini-ai/ui';
-import { createContext, lazy, Suspense, useContext, useEffect, useState, type ComponentProps, type SyntheticEvent } from 'react';
+import { createContext, lazy, Suspense, useRef, useContext, useEffect, useState, type ComponentProps, type SyntheticEvent } from 'react';
 import type { OfficeKind } from '@difm/contracts';
 import { CollectionView as Collection, EmbeddedSource as Source, PageDialog as Dialog,
   ViewEditor as Editor, ViewTable as Table, BlockFields as Fields, noImage, type BlockSources, type DataTool } from '@difm/views-design/react';
@@ -18,8 +19,14 @@ export function CollectionView(props: Omit<ComponentProps<typeof Collection>, 't
   return <Collection {...props} target={useContext(ViewTargetRow)} t={useT()} DialogX={DialogX} />;
 }
 
-export function PageDialog({ close, ...props }: Omit<ComponentProps<typeof Dialog>, 'DialogX'>) {
-  return <Dialog {...props} close={close} DialogX={DialogX} />;
+export function PageDialog({ close, ...props }: Omit<ComponentProps<typeof Dialog>, 'DialogX' | 'binding'>) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const dialog = useNativeDialog({ open: true, title: props.title, onClose: close, ref, agentHandle: false }, {
+    // showModal() focuses the first button (Close), so typing was lost; start in the first field instead.
+    initialFocus: () => ref.current?.querySelector<HTMLElement>('input, select, textarea')?.focus(),
+  });
+  const { ref: element, onCancel } = dialog.props;
+  return <Dialog {...props} close={close} DialogX={DialogX} binding={{ ref: element, onCancel }} />;
 }
 
 export function ViewTable(props: Omit<ComponentProps<typeof Table>, 'formats' | 'useTaskTableWindow'>) {
