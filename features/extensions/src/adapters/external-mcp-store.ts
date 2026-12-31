@@ -54,6 +54,7 @@ export function createExternalMcpStore({ db, trash }: { db: DatabaseSync; trash?
   const live = trash ? trash.live('integration', 'mcp_servers.id') : '1';
   const rows = db.prepare(`SELECT id, config FROM mcp_servers WHERE ${live} ORDER BY rowid`);
   const insert = db.prepare('INSERT INTO mcp_servers (id, config) VALUES (?, ?)');
+  const update = db.prepare('UPDATE mcp_servers SET config = ? WHERE id = ?');
   const remove = db.prepare('DELETE FROM mcp_servers WHERE id = ?');
   const catalog = db.prepare('SELECT tools_json AS tools, verified_at AS verifiedAt FROM mcp_tool_catalogs WHERE server_id = ?');
   const saveCatalog = db.prepare(`
@@ -64,6 +65,8 @@ export function createExternalMcpStore({ db, trash }: { db: DatabaseSync; trash?
     onAddressPurged: addressSignIn,
     list: () => (rows.all() as SourceRow[]).map(decodeSource),
     add: ({ id, config, pluginId, managedStdio }: McpSource) => { insert.run(id, JSON.stringify({ ...config, pluginId, managedStdio })); },
+    /** Replaces the saved declaration. The connection keeps its id, grants, catalog and sign-in. */
+    update: ({ id, config, pluginId, managedStdio }: McpSource) => { update.run(JSON.stringify({ ...config, pluginId, managedStdio }), id); },
     remove: ({ id }: { id: string }) => { remove.run(id); },
     catalog: ({ id }: { id: string }) => {
       const row = catalog.get(id) as { tools: string; verifiedAt: string } | undefined;

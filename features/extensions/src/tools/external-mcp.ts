@@ -5,10 +5,10 @@ import { z } from 'zod';
 import { approvalRows, mcpToolInput, type ApprovalSubject, type PhoneScope } from '@difm/contracts';
 import { chatRun, command, jsonOutput, type CommandCaller } from './commands.ts';
 import type { ActionRouter } from '../adapters/action-modes/router.ts';
-import { classifiedToolConfirmation, extensionApprovalCards, externalToolConfirmation, wirePayment } from '../core/approval-cards.ts';
-import { mcpLimits } from '../core/mcp-limits.ts';
+import { classifiedToolConfirmation, extensionApprovalCards, externalToolConfirmation, usesFederatedWireCard, wirePayment } from '../core/approval-cards.ts';
+import { gmailResultBytes, mcpLimits } from '../core/mcp-limits.ts';
 import type { ExternalMcp } from '../adapters/external-mcp.ts';
-import { chooseFiles, confirmFiles, fileMetadata, filesPreview, type ChosenFiles, type PluginFiles } from './plugin-files.ts';
+import { carriesFiles, chooseFiles, confirmFiles, fileMetadata, filesPreview, type ChosenFiles, type PluginFiles } from './plugin-files.ts';
 
 const callInput = mcpToolInput.extend({ arguments: z.record(z.string(), z.unknown()) });
 export type ExternalWriteGate = (input: { runId: string }) => boolean;
@@ -133,7 +133,7 @@ function resolveExternalTool(ports: ExternalToolCall) {
   const { connection, risk } = externalTarget(ports);
   const { tools, source, accessFor } = connection;
   const names = tools.map(({ name }) => name);
-  const config = { ...mcpLimits, connectionId: id, label: source.config.label, allowedToolNames: names,
+  const config = { ...mcpLimits, ...(source.managedStdio && source.pluginId === 'gmail' ? { maxResultBytes: gmailResultBytes } : {}), connectionId: id, label: source.config.label, allowedToolNames: names,
     writeAllowedToolNames: names,
     readOnlyRemoteNames: new Set(tools.filter((entry) => accessFor(entry, args) === 'read').map(({ name }) => name)) };
   const policy = withSubject(approvalPolicy({ mcp, connection, phone }), () => externalSubject(ports, connection));
@@ -169,7 +169,8 @@ function externalRisk(mcp: ExternalMcp) {
       // Additional argument-sensitive cards belong to federation, where it can show the exact live call.
       const confirmation = classifiedToolConfirmation({ remoteName: input.tool, arguments: input.arguments, declaredAnnotations: descriptor.annotations });
       if (confirmation === 'confirm-destructive') return 'destructive' as const;
-      if (confirmation !== 'none' || (connection.source.managedStdio && input.arguments['files'] !== undefined)) return 'external' as const;
+      // Jini now recognizes wire payments. Federation still owns their original, fresh per-call card.
+      if ((confirmation !== 'none' && !usesFederatedWireCard(input.tool)) || carriesFiles(connection, input)) return 'external' as const;
       if (access === 'read') return 'read' as const;
       return 'local-reversible' as const;
     },

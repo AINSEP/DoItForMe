@@ -10,7 +10,10 @@ import { taskTurnGuidance } from '@difm/tasks/tools';
 import { viewTurnGuidance } from '@difm/views-design/tools';
 
 export type CalendarTurnRouting = {
-  turn: (context: { timeZone?: string } | null) => string;
+  /** Stable guidance for the system prompt. */
+  turn: string;
+  /** The clock line that goes with each turn's message. */
+  time: (context: { timeZone?: string }) => string;
   move: string;
 };
 
@@ -34,7 +37,8 @@ export function collectTurnGuidance(calendar?: CalendarTurnRouting) {
     pdfSigning: documentTurnGuidance.pdfSigning,
     openPdf: openPdfTurnGuidance,
     destination: [documentTurnGuidance.namedDeck, taskTurnGuidance.open, taskTurnGuidance.reminder].join(' '),
-    calendar: calendar?.turn ?? (() => ''),
+    calendar: calendar?.turn ?? '',
+    calendarTime: calendar?.time ?? (() => ''),
     watch: taskTurnGuidance.watch,
     schedule: taskTurnGuidance.schedule,
     actionItems: taskTurnGuidance.actionItems,
