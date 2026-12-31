@@ -1,7 +1,7 @@
 import type { DocumentsUi } from '../ports.js';
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type RefObject } from 'react';
-import { pdfSigningLabels, type PdfSignatureAppearance, type PdfSigningField, type PdfSigningKind, type PdfSigningRect, type PdfSigningSuggestion } from '@difm/pdf';
-import { pdfSigningKinds } from '@difm/pdf';
+import { pdfSigningLabels, type PdfSignatureAppearance, type PdfSigningField, type PdfSigningKind, type PdfSigningRect, type PdfSigningSuggestion } from '@jini-ai/office/pdf';
+import { pdfSigningKinds } from '@jini-ai/office/pdf';
 import { clamp, fieldGeometry, geometryChanged, pdfPoint, type FieldGesture } from './field-geometry.js';
 import { SignaturePreview } from './SignatureDialog.js';
 

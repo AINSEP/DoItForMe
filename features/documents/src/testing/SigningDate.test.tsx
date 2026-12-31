@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { act } from 'react';
 import * as React from 'react';
 import { JSDOM } from 'jsdom';
-import { formatPdfSigningDate, type PdfSigningField } from '@difm/pdf';
+import { formatPdfSigningDate, type PdfSigningField } from '@jini-ai/office/pdf';
 import type { DocumentsUi } from '../react/ports.js';
 import { ApplySigningField } from '../react/pdf/SigningFieldDialogs.js';
 

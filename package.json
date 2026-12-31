@@ -41,7 +41,6 @@
   },
   "devDependencies": {
     "@difm/contracts": "workspace:*",
-    "@difm/pdf": "workspace:*",
     "@difm/storage": "workspace:*",
     "@jini-ai/agent-runtime": "0.7.69",
     "@jini-ai/core": "0.7.69",

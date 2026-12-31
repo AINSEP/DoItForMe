@@ -17,9 +17,6 @@ importers:
       '@difm/contracts':
         specifier: workspace:*
         version: link:packages/contracts
-      '@difm/pdf':
-        specifier: workspace:*
-        version: link:packages/pdf
       '@difm/storage':
         specifier: workspace:*
         version: link:packages/storage
@@ -227,9 +224,6 @@ importers:
       '@difm/notes-office':
         specifier: workspace:*
         version: link:../../features/notes-office
-      '@difm/pdf':
-        specifier: workspace:*
-        version: link:../../packages/pdf
       '@difm/scheduler':
         specifier: workspace:*
         version: link:../../packages/scheduler
@@ -332,9 +326,18 @@ importers:
       '@mcp-ui/client':
         specifier: 7.1.1
         version: 7.1.1(@cfworker/json-schema@4.1.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@napi-rs/canvas':
+        specifier: 1.2.1
+        version: 1.2.1
+      '@pdf-lib/fontkit':
+        specifier: 1.1.1
+        version: 1.1.1
       csv-parse:
         specifier: 7.0.3
         version: 7.0.3
+      dejavu-fonts-ttf:
+        specifier: 2.37.3
+        version: 2.37.3
       electron-updater:
         specifier: 6.8.11
         version: 6.8.11
@@ -353,6 +356,9 @@ importers:
       pdf-lib:
         specifier: 1.17.1
         version: 1.17.1
+      pdfjs-dist:
+        specifier: 6.5.438
+        version: 6.5.438
       playwright-core:
         specifier: 1.65.2
         version: 1.65.2
@@ -549,9 +555,6 @@ importers:
       open:
         specifier: ^11.0.4
         version: 11.0.4
-      pdfjs-dist:
-        specifier: 6.5.438
-        version: 6.5.438
       postcss:
         specifier: 8.5.34
         version: 8.5.34
@@ -716,9 +719,6 @@ importers:
       '@difm/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
-      '@difm/pdf':
-        specifier: workspace:*
-        version: link:../../packages/pdf
       '@difm/sheets':
         specifier: workspace:*
         version: link:../../packages/sheets
@@ -749,12 +749,24 @@ importers:
       '@jini-ai/ui':
         specifier: 0.7.69
         version: 0.7.69(@dnd-kit/core@6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@dnd-kit/sortable@10.0.0(@dnd-kit/core@6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1))(@dnd-kit/utilities@3.2.2(react@19.3.1))(@mcp-ui/client@7.1.1(@cfworker/json-schema@4.1.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.7)
+      '@napi-rs/canvas':
+        specifier: 1.2.1
+        version: 1.2.1
+      '@pdf-lib/fontkit':
+        specifier: 1.1.1
+        version: 1.1.1
+      dejavu-fonts-ttf:
+        specifier: 2.37.3
+        version: 2.37.3
       parse5:
         specifier: 8.0.1
         version: 8.0.1
       pdf-lib:
         specifier: 1.17.1
         version: 1.17.1
+      pdfjs-dist:
+        specifier: 6.5.438
+        version: 6.5.438
       pptxgenjs:
         specifier: 4.0.1
         version: 4.0.1
@@ -1459,9 +1471,6 @@ importers:
       '@difm/memory':
         specifier: workspace:*
         version: link:../memory
-      '@difm/pdf':
-        specifier: workspace:*
-        version: link:../pdf
       '@difm/scheduler':
         specifier: workspace:*
         version: link:../scheduler
@@ -1536,6 +1545,9 @@ importers:
 
   packages/pdf:
     dependencies:
+      '@jini-ai/office':
+        specifier: 0.7.69
+        version: 0.7.69(e58de647540892c8063e4f192761c39e)
       '@napi-rs/canvas':
         specifier: 1.2.1
         version: 1.2.1

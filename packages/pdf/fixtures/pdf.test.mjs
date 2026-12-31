@@ -4,9 +4,9 @@ import { test } from 'node:test';
 import { createCanvas } from '@napi-rs/canvas';
 import fontkit from '@pdf-lib/fontkit';
 import { PDFBool, PDFDocument, PDFName } from 'pdf-lib';
-import { createNodePdf } from '../dist/adapters/node.js';
-import { loadNodePdf } from '../dist/adapters/node-document.js';
-import { pdfSignatureFonts } from '../dist/signing.js';
+import { createNodePdf } from '@jini-ai/office/pdf/pdfjs-node';
+import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
+import { pdfSignatureFonts } from '@jini-ai/office/pdf';
 import { scanImage } from './image.mjs';
 
 const api = createNodePdf();
@@ -245,14 +245,13 @@ function measureInk(canvas) {
 }
 
 const signatureFontFiles = {
-  'Great Vibes': new URL('../assets/signature-fonts/GreatVibes-Regular.ttf', import.meta.url),
-  Allura: new URL('../assets/signature-fonts/Allura-Regular.ttf', import.meta.url),
-  Sacramento: new URL('../assets/signature-fonts/Sacramento-Regular.ttf', import.meta.url),
+  'Great Vibes': new URL(import.meta.resolve('@jini-ai/office/pdf/fonts/GreatVibes-Regular.ttf')),
+  Allura: new URL(import.meta.resolve('@jini-ai/office/pdf/fonts/Allura-Regular.ttf')),
+  Sacramento: new URL(import.meta.resolve('@jini-ai/office/pdf/fonts/Sacramento-Regular.ttf')),
 };
 
 async function signatureInk(bytes) {
-  const { load } = await loadNodePdf();
-  const task = load({ bytes });
+  const task = getDocument({ data: new Uint8Array(bytes), stopAtErrors: true });
   try {
     const page = await (await task.promise).getPage(1);
     const viewport = page.getViewport({ scale: 2 });

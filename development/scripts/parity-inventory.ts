@@ -22,7 +22,7 @@ const multiplexers = {
   'messaging:request': ['contracts/messaging.ts', 'messagingRequest', 'action'],
   'notes:mutate': ['packages/contracts/src/notes.ts', 'notesMutation', 'operation'],
   'notifications:request': ['contracts/notifications.ts', 'notificationRequest', 'action'],
-  'pdf:sign-update': ['features/documents/src/tools/pdf/signing-schemas.ts', 'updateSigning', 'change.action'],
+  'pdf:sign-update': ['features/documents/node_modules/@jini-ai/office/dist/pdf/tools/signing-schemas.d.ts', 'updateSigning', 'change.action'],
   'phone-runs:request': ['packages/contracts/src/phone-runs.ts', 'phoneRunRequest', 'action'],
   'plugins:control-settings': ['packages/contracts/src/plugin-control.ts', 'pluginControlRequest', 'type'],
   'recording:request': ['packages/contracts/src/recording.ts', 'recordingRequest', 'action'],
@@ -53,7 +53,9 @@ function strings(type: ts.Type) {
 }
 
 export function analyzeContracts(root: string, files: string[]) {
-  const program = ts.createProgram(files.map((file) => path.join(root, file)), {
+  // A schema that ships inside a package is not among the app's sources.
+  const packaged = Object.values(multiplexers).map(([file]) => file).filter((file) => file.includes('/node_modules/'));
+  const program = ts.createProgram([...files, ...packaged].map((file) => path.join(root, file)), {
     module: ts.ModuleKind.NodeNext, moduleResolution: ts.ModuleResolutionKind.NodeNext, strict: true,
     allowImportingTsExtensions: true, noEmit: true, skipLibCheck: true, customConditions: ['@difm/source'],
     // Parity runs before the workspace builds, so resolve command schemas from source.
@@ -73,7 +75,7 @@ export function analyzeContracts(root: string, files: string[]) {
 
   const schemaActions = ([file, symbol, field]: readonly [string, string, string]) => {
     let actions: string[] = [];
-    walk(source(/^(?:packages\/|features\/[^/]+\/src\/)/u.test(file) ? file : `${app}/${file}`), (node) => {
+    walk(source(/^(?:packages\/|features\/[^/]+\/(?:src|node_modules)\/)/u.test(file) ? file : `${app}/${file}`), (node) => {
       if (!ts.isVariableDeclaration(node) || node.name.getText() !== symbol) return;
       const type = property(checker.getTypeAtLocation(node.name), '_output', node);
       if (!type) return;

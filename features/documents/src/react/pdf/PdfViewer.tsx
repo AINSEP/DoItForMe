@@ -2,8 +2,7 @@ import { IconButton as ToolButton, ToolRow, type ToolItem } from '@jini-ai/offic
 import type { DocumentsUi } from '../ports.js';
 import '@jini-ai/office/editor-toolbar.css';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEventHandler, type ReactNode } from 'react';
-import type { PdfResult, PdfSigningRect, PdfViewDocument, PdfViewerPort } from '@difm/pdf';
-import type { PdfBridge, PdfFindMatch } from '@difm/contracts';
+import type { PdfResult, PdfSigningRect, PdfViewDocument, PdfViewerPort, PdfBridge, PdfFindMatch } from '@jini-ai/office/pdf';
 import { signingError } from './signing-state.js';
 import { pdfScrollWindow } from './scroll-pages.js';
 import type { PdfView } from './view-state.js';

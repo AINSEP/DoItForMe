@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { it } from 'node:test';
-import { createNodePdf } from '@difm/pdf/node';
+import { createNodePdf } from '@jini-ai/office/pdf/pdfjs-node';
 import { PDFDocument } from 'pdf-lib';
 
 it('flattens field widgets while preserving unrelated page annotations and pages without annotations', async () => {
