@@ -5,11 +5,13 @@ import {
   type ElectronUpdater,
 } from '@jini-ai/desktop-host/electron/updates';
 import { createAutoUpdateController } from '@jini-ai/desktop-host/shell/auto-update-controller';
-import type { AppUpdater } from 'electron-updater';
 import { z } from 'zod';
 import { command, type DesktopRegistry } from './commands/service.ts';
 
-type NativeUpdater = ElectronUpdater & Pick<AppUpdater, 'on'>;
+type NativeUpdater = ElectronUpdater & {
+  on(event: 'checking-for-update' | 'update-not-available' | 'update-cancelled', listener: () => void): unknown;
+  on(event: 'update-available', listener: (info: { version: string }) => void): unknown;
+};
 type UpdateHost = {
   isPackaged: boolean;
   windowsStore: boolean;
