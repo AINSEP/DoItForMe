@@ -56,10 +56,11 @@ function sizeReport(current, initial) {
   }
 }
 
-// Reviewed changes to these two frozen sources: hook injection, the block dialog's settings fields, and readable
-// block names with no move or remove on the page itself.
+// Changes to these frozen sources: hook injection, the block dialog's settings fields, and readable
+// block names with no move or remove on the page itself. The draft now delegates edits to the shared controls.
 // Continue checking their exact bytes.
 const frozenReviewed = new Map([
+  ['apps/desktop/src/renderer/views/canvas-draft.ts', 'e8ec5f3a444e68141ecf0a1266a8eeb55da741e9f945bd27efd1ceaf0255ebb8'],
   ['apps/desktop/src/renderer/views/CanvasEditor.tsx', 'ef85974331b7f6a215ec83d7c8facf1d0d2b5c3425e6ebbe0359b2c7c21ebd16'],
   ['apps/desktop/src/renderer/views/ViewCanvas.tsx', 'a3e9f6d8807d429c16aefcd6a16c02bb5171a8056b83a24eb481cf96d78177e3'],
 ]);
