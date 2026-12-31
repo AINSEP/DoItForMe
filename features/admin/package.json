@@ -42,6 +42,7 @@
     "@difm/commands": "workspace:*",
     "@difm/contracts": "workspace:*",
     "@jini-ai/agent-plugins": "0.7.69",
+    "@jini-ai/agentic": "0.7.69",
     "@jini-ai/core": "0.7.69",
     "@jini-ai/daemon": "0.7.69",
     "@jini-ai/platform": "0.7.69",
