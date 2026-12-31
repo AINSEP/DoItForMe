@@ -15,7 +15,7 @@ type Block = { component: ViewComponent; props: ViewDraft['params']; bindings: V
 
 const heading = (key: string) => key.charAt(0).toUpperCase() + key.slice(1).replace(/([A-Z])/g, ' $1').toLowerCase();
 
-type Node = { properties?: Record<string, Node>; items?: Node };
+type Node = { title?: string; properties?: Record<string, Node>; items?: Node };
 
 /** Names each field from its key, so a row reads "Name" and not "name". */
 function titled({ properties, items, ...rest }: Node): Node {
