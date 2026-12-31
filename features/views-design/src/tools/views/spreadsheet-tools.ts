@@ -109,6 +109,7 @@ async function planImport(ports: Ports, runId: string, input: z.output<typeof ro
   return { target, snapshot, sheet };
 }
 
+/** Previews and batches with nothing new finish without a write, so a retry never duplicates rows. */
 function appendCommand(ports: Ports, jini: Jini) {
   const id = 'sheet.add_rows';
   return ports.scopedCommand({ id, description: 'Append one or more rows of values or formulas to an embedded worksheet.\nUse when: Adding new data rows to the end of a worksheet without overwriting existing rows.\nDon\'t use when: Writing to specific cell coordinates — use sheet.set_range instead; creating a new worksheet tab — use sheet.add_sheet instead.\nArguments: Required revision (integer from sheet.read_range) and values (1-500 rows of scalar or {"formula":"=..."} cells), plus optional id/officeId/node (defaults to active sheet), sheet (worksheet name; defaults to active sheet), keyColumns (1-based columns that together identify a row, such as [1,3], so existing or repeated keys are skipped) and preview (true reports without writing). To import extracted rows, preview with keyColumns first, then repeat without preview; retrying with keyColumns adds nothing twice.\nReturns: Object with id (and officeId or node), revision, pending, and undoable, plus newRows, addedRows and skippedRows when keyColumns or preview is given.\nSide effects: Appends rows to the worksheet at the next revision (undoable). Does not format columns or create a new tab.\nFails when: Throws CommandRefusal with code INPUT if there is no active chat, missing spreadsheet, invalid values, or stale revision; BUSY while undoing; UNAVAILABLE if disabled.\nKeywords: append spreadsheet rows, add table entries, insert sheet rows. Examples: "Add three new expense rows to my budget sheet"; "Append this week\'s sales to the bottom of the sheet".',
@@ -305,7 +306,7 @@ function deletionCommand(ports: Ports, jini: Jini, id: keyof typeof deletions) {
 /** Jini names these when it registers them, so the parity gate cannot read them from this source. */
 export { jiniSheetCommandIds } from './spreadsheet-command-ids.ts';
 
-/** The assistant's sheet commands, registered by Jini. */
+/** The assistant's sheet commands, registered by Jini. The host keeps the preview reply because it carries the app's row counts. */
 export function sheetTools(ports: Ports): Command<ChatRunCaller>[] {
   const jini = jiniTools(ports);
   return [

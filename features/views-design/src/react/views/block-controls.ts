@@ -73,10 +73,11 @@ export function appendComponent(draft: ViewDraft, component: ViewComponent, prop
   return node.id;
 }
 
-/** Applies an editor operation in place. Display labels must never become saved node labels. */
+/** Applies a move or a removal from Jini's controls to the draft, in place. The root stays. */
 export function applyBlockEdit(draft: ViewDraft, edit: CanvasEdit) {
   if ((edit.kind === 'move' || edit.kind === 'remove') && !parentOf(draft, edit.id)) return;
   if (edit.kind === 'move') edit = moveBlock(draft, edit);
+  // Display labels must never become saved node labels.
   const result = editCanvas({ document: viewDocument(draft), edit, catalog: containerCatalog });
   if (!result.ok) throw new Error(edit.kind === 'move' ? 'Choose a container outside this block.' : 'Could not change the layout.');
   // Edits only introduce host components. The editor can still contain unfinished fields until Save.
