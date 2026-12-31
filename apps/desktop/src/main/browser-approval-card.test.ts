@@ -106,6 +106,8 @@ const approvalCases = [
   { toolName: 'generate_media', input: { prompt: 'A blue square' }, asks: true },
   { toolName: 'send_message', input: { recipient: 'test-recipient', body: 'Hello' }, asks: true },
   { toolName: 'get_table', input: { operation: 'delete' }, asks: false },
+  { toolName: 'table_operation', input: { operation: 'cancel', id: 'row-1' }, asks: false },
+  { toolName: 'table_operation', input: { operation: 'remove_permission', id: 'row-1' }, asks: false },
   { toolName: 'table_operation', input: { operation: 'update', id: 'row-1', title: 'Revised' }, asks: false },
   { toolName: 'generate_media_sitemap', input: {}, asks: false },
 ];
