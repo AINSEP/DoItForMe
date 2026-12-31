@@ -1,3 +1,4 @@
+import { classifyAgentServiceFailure } from '@jini-ai/agent-runtime';
 import { redactCardNumbers } from '@jini-ai/core/redaction';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -17,7 +18,7 @@ type BindExecutor = (ports: {
     request: { name: string; input?: unknown; signal?: AbortSignal }) => Promise<ProviderToolResult> | undefined;
   report?: VaultDiagnostics;
 }) => ReturnType<Factory>['run'];
-const runtime = { z, fastApiLabel, providerTurnAdapters, runProviderToolTurn, redactSecrets, redactCardNumbers, rememberSecret };
+const runtime = { z, fastApiLabel, classifyAgentServiceFailure, providerTurnAdapters, runProviderToolTurn, redactSecrets, redactCardNumbers, rememberSecret };
 
 export async function loadFastApiExecutor(bundledDir: string) {
   const root = join(bundledDir, 'fast-api');

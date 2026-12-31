@@ -14,6 +14,7 @@ type Provider = Pick<Parameters<typeof runProviderToolTurn>[0], 'protocol' | 'mo
 type FastApiKeys = { resolve: (model?: string) => Promise<Provider | undefined> };
 type Runtime = {
   z: typeof z;
+  classifyAgentServiceFailure: typeof import('@jini-ai/agent-runtime').classifyAgentServiceFailure;
   fastApiLabel: string;
   providerTurnAdapters: typeof providerTurnAdapters;
   runProviderToolTurn: typeof runProviderToolTurn;
@@ -28,12 +29,17 @@ function countTokens(value: unknown) {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : 0;
 }
 
+function serviceError(event: Extract<ProviderTurnEvent, { type: 'error' }>) {
+  // HTTP adapters also send the status on the event, outside the common turn type.
+  return 'code' in event && typeof event.code === 'string' ? `HTTP ${event.code} ${event.message}` : event.message;
+}
+
 function bindProviderEvents({ lifecycle, runId, report }: {
   lifecycle: Lifecycle; runId: string; report?: ExtensionReporter;
 }) {
   let writes = Promise.resolve<unknown>(undefined);
   let writeFailed = false;
-  let providerFailed = false;
+  let providerError: string | undefined;
   let completedTokens = 0;
   let requestTokens = 0;
   const emit = (data: RunAgentPayload) => {
@@ -42,7 +48,7 @@ function bindProviderEvents({ lifecycle, runId, report }: {
   return {
     emit,
     onEvent: (event: ProviderTurnEvent) => {
-      if (event.type === 'error') providerFailed = true;
+      if (event.type === 'error') providerError ??= serviceError(event);
       if (event.type === 'text_delta') emit({ type: 'text_delta', delta: event.delta });
       if (event.type === 'tool_result') {
         completedTokens += requestTokens;
@@ -54,13 +60,14 @@ function bindProviderEvents({ lifecycle, runId, report }: {
         emit({ type: 'usage', usage: { input_tokens: completedTokens + requestTokens, output_tokens: 0 } });
       }
     },
-    successful: async () => { await writes; return !writeFailed && !providerFailed; },
+    error: () => providerError,
+    successful: async () => { await writes; return !writeFailed && providerError === undefined; },
   };
 }
 
 const turnFailed = 'The API turn could not finish. Check the provider key, model access and connection.';
 
-type TurnOutcome = { failure?: string; reason?: 'output_limit' };
+type TurnOutcome = { code?: string; failure?: string; reason?: 'output_limit' };
 
 // A cut-off reply ends as succeeded with its reason, so chat can say it is incomplete.
 function turnOutcome({ stopReason, successful }: { stopReason: string | null; successful: boolean }): TurnOutcome {
@@ -74,7 +81,7 @@ function apiFailure(stopReason: string | null) {
 }
 
 // The unpacked adapter cannot resolve the application dependencies inside ASAR.
-export function bindFastApiRuntime({ z, fastApiLabel, providerTurnAdapters, runProviderToolTurn, redactSecrets, redactCardNumbers, rememberSecret }: Runtime) {
+export function bindFastApiRuntime({ z, fastApiLabel, classifyAgentServiceFailure, providerTurnAdapters, runProviderToolTurn, redactSecrets, redactCardNumbers, rememberSecret }: Runtime) {
   const blockSchema = z.union([
     z.object({ type: z.literal('text'), text: z.string() }),
     z.object({ type: z.literal('image'), mimeType: z.string(), data: z.string() }),
@@ -142,7 +149,10 @@ export function bindFastApiRuntime({ z, fastApiLabel, providerTurnAdapters, runP
           tools: snapshot(), executeTool: bindDelegatedCall({ runId, bearer, bridge, signal, scrub, report, executeCommand }),
           onEvent: events.onEvent,
         }, { signal, maxTokens: 2048, maxToolTurns: 6, getToolSnapshot: snapshot });
-        return turnOutcome({ stopReason: result.stopReason, successful: await events.successful() });
+        const outcome = turnOutcome({ stopReason: result.stopReason, successful: await events.successful() });
+        // Keep only the service category. Provider text may quote the request.
+        const code = classifyAgentServiceFailure({ text: events.error() ?? '' });
+        return code ? { ...outcome, code } : outcome;
       } finally {
         await events.successful();
       }
@@ -164,9 +174,9 @@ export function bindFastApiRuntime({ z, fastApiLabel, providerTurnAdapters, runP
       finally {
         unsubscribe();
         if (timeout.aborted) outcome = { failure: 'The API turn timed out.' };
-        const { failure, reason } = outcome;
+        const { failure, reason, code } = outcome;
         try {
-          if (failure && !controller.signal.aborted) await lifecycle.emit({ runId, input: { event: 'error', data: { message: failure } } });
+          if (failure && !controller.signal.aborted) await lifecycle.emit({ runId, input: { event: 'error', data: { message: failure, failure: code ? { code } : undefined } } });
         } finally {
           await lifecycle.finish({ runId, status: controller.signal.aborted ? 'cancelled' : failure ? 'failed' : 'succeeded',
             code: null, signal: null, resumable: false }, reason && !controller.signal.aborted ? { reason } : {});
