@@ -38,9 +38,7 @@ function visibleSteps({ steps, type }: { steps: TaskStep[]; type: ListedTaskType
   return [...current, ...steps.filter(({ key }) => !type.steps.some((step) => step.key === key))];
 }
 
-function eventMessage(message: string, t: ReturnType<TaskUi['useT']>, type: ListedTaskType) {
-  const draft = /^Draft (saved|edited): (.+)\.$/u.exec(message);
-  if (draft) return t(draft[1] === 'saved' ? 'Draft saved: {kind}.' : 'Draft edited: {kind}.', { kind: t(draft[2] ?? '') });
+function statusChange(message: string, t: ReturnType<TaskUi['useT']>, type: ListedTaskType) {
   // The log stores status ids (the weekly report and the runner query them), so they are named only here.
   const name = (id = '') => {
     const status = taskStatus.safeParse(id).data;
@@ -50,11 +48,20 @@ function eventMessage(message: string, t: ReturnType<TaskUi['useT']>, type: List
   if (created) return t('Task created ({status}).', { status: name(created[1]) });
   const moved = /^Status changed from (.+) to (.+)\.$/u.exec(message);
   if (moved) return t('Status changed from {from} to {to}.', { from: name(moved[1]), to: name(moved[2]) });
+}
+
+function stepMessage(message: string, t: ReturnType<TaskUi['useT']>, type: ListedTaskType) {
   const step = /^Step (.+): (.+)\.$/u.exec(message);
   if (!step) return t(message);
   const label = type.steps.find(({ key }) => key === step[1])?.label ?? step[1] ?? '';
   const state = stepState.safeParse(step[2]).data;
   return t('Step {name}: {state}.', { name: t(label), state: state ? t(stepLabels[state]) : step[2] ?? '' });
+}
+
+function eventMessage(message: string, t: ReturnType<TaskUi['useT']>, type: ListedTaskType) {
+  const draft = /^Draft (saved|edited): (.+)\.$/u.exec(message);
+  if (draft) return t(draft[1] === 'saved' ? 'Draft saved: {kind}.' : 'Draft edited: {kind}.', { kind: t(draft[2] ?? '') });
+  return statusChange(message, t, type) ?? stepMessage(message, t, type);
 }
 
 function TaskWork({ ui, detail, type }: Omit<DetailPorts, 'bridge'> & { ui: TaskUi }) {
