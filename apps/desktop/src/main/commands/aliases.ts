@@ -48,7 +48,7 @@ const historicNames = {
   'page.create': 'page.create', 'page.update': 'page.update', 'page.rename': 'page.rename',
   'page.undo': 'page.undo', 'page.preview': 'page.preview', 'page.pin': 'page.pin', 'page.list': 'page.list', 'page.manage': 'page.manage',
   'template.search': 'template.search', 'template.install': 'template.install',
-  'collection.list': 'collection.list', 'collection.query': 'collection.query', 'collection.write': 'collection.write', 'widget.search': 'widget.search',
+  'collection.create': 'collection.create', 'collection.list': 'collection.list', 'collection.query': 'collection.query', 'collection.write': 'collection.write', 'widget.search': 'widget.search',
   'doc.list': 'doc.list', 'doc.create': 'doc.create', 'doc.open': 'doc.open', 'doc.read': 'doc.read',
   'doc.insert': 'doc.insert', 'doc.replace_section': 'doc.replace_section', 'doc.rewrite_selection': 'doc.rewrite_selection', 'doc.replace_text': 'doc.replace_text',
   'doc.format': 'doc.format', 'doc.undo': 'doc.undo',

@@ -6,7 +6,7 @@ Pages come from renderer panels, aliases, parity routes and bundled plugin manif
 
 An eval reference means scenario intent, the starting page, or an explicit check, not a passing run. A dash means no explicit reference was found, not that a prompt could never use the tool indirectly. The page mappings come from the parity manifest, with its separate IPC gaps below.
 
-**39 page families, 480 registry IDs, 20 declared parity gaps.**
+**39 page families, 481 registry IDs, 20 declared parity gaps.**
 
 ## Pages
 
@@ -146,6 +146,7 @@ Calendar delete is a limitation for both AI and UI, not a parity gap. Signing, O
 | `chat.reviewActions` | Chat / scope-dependent | Show one checkbox approval card for several planned actions. For each action supply the actual tool ID and exact input object as target, including the destination and effect. Set recommended true only for actions you recommend and give a short reason for the others. Wait for the owner to submit. Execute only the returned zero-based approved indices with those exact targets; do not retry omitted items. This command does not execute the actions or grant permission by itself. `main/desktop-chat-main.ts` | — |
 | `chat.search` | Chat / scope-dependent |  | `cross-chat-recall` |
 | `chat.setSelection` | Chat / scope-dependent |  | `tasks-read-and-set-picker`, `tasks-run-engine-override` |
+| `collection.create` | Chat / scope-dependent |  | — |
 | `collection.list` | Chat / scope-dependent |  | — |
 | `collection.query` | Chat / scope-dependent |  | — |
 | `collection.write` | Chat / scope-dependent |  | — |

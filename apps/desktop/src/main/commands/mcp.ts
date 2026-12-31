@@ -173,6 +173,7 @@ const desktopKeywords = { get_page_context: 'current workspace route tab visible
   'workspace.setup.complete': 'finish setup complete onboarding skip first-run setup mark done',
   'skill.status': 'skill learning status marked reply proposal progress',
   'skill.mark': 'mark reply successful save as skill that worked remember this',
+  'collection.create': 'create new empty collection define schema fields custom page data table',
   'page.run_action': 'press click page button submit page form run action',
   'page.export': 'export download share custom page file',
   'page.plugin_pages': 'plugin pages add page picker available panels',
