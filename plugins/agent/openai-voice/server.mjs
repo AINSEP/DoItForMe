@@ -3,6 +3,11 @@ import { createOpenAITranscriptionProvider } from '@jini-ai/voice/providers/open
 import { serve } from './rpc.mjs';
 
 const api = 'https://api.openai.com/v1/audio';
+const failures = {
+  offline: 'The audio service could not be reached.',
+  response: 'The audio service returned an invalid response.',
+  format: 'The audio service returned unreadable data.',
+};
 const byteLimit = 2 * 1024 * 1024;
 const formats = new Map([
   ['audio/webm', 'webm'], ['audio/ogg', 'ogg'], ['audio/mp4', 'm4a'], ['audio/mpeg', 'mp3'],
@@ -18,8 +23,8 @@ function token() {
 async function audioFetch(url, options) {
   try { return await fetch(url, options); } catch (error) {
     if (options.signal.aborted) options.signal.throwIfAborted();
-    if (error instanceof Error) throw new Error('The audio service could not be reached.');
-    throw new Error('The audio service returned an invalid response.');
+    if (error instanceof Error) throw new Error(failures.offline);
+    throw new Error(failures.response);
   }
 }
 
@@ -55,7 +60,7 @@ async function readBytes({ body, limit }) {
 async function readJson(body) {
   const bytes = await readBytes({ body, limit: 160_000 });
   try { return JSON.parse(bytes.toString('utf8')); } catch (error) {
-    if (error instanceof SyntaxError) throw new Error('The audio service returned unreadable data.');
+    if (error instanceof SyntaxError) throw new Error(failures.format);
     throw error;
   }
 }
