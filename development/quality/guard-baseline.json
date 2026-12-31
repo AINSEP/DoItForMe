@@ -130,13 +130,6 @@
     },
     {
       "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/SideTabs.tsx",
-      "key": "[\"SideTabs\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
       "file": "apps/desktop/src/renderer/main.tsx",
       "key": "[\"BrowserReconnect\",\"useT\",\"8194346b15aa4dd78726\"]",
       "related": [],

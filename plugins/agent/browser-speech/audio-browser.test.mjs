@@ -53,6 +53,15 @@ test('a refused microphone is reported as such', async (t) => {
   await assert.rejects(capture.stopAndTranscribe(), { code: 'microphone-access-denied' });
 });
 
+test('a headless browser is never asked about on-device speech, which would crash its page', async (t) => {
+  const { installed } = recognizer(t, { status: 'downloadable' });
+  install(t, 'navigator', { language: 'fr-FR', userAgent: 'Mozilla/5.0 HeadlessChrome/159.0.0.0' });
+  const available = t.mock.method(globalThis.SpeechRecognition, 'available');
+  await assert.rejects(audioProvider.prepare(), /does not support on-device/u);
+  assert.equal(available.mock.callCount(), 0);
+  assert.deepEqual(installed, []);
+});
+
 test('preparing installs a downloadable language and reports one that cannot be had', async (t) => {
   const { installed } = recognizer(t, { status: 'downloadable' });
   await audioProvider.prepare();
