@@ -1,1 +1,1 @@
-export { PageDialog } from '../composition/view-controls.tsx';
+export { PageDialog } from '../composition/view-parts.tsx';

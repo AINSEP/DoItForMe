@@ -1,29 +1,19 @@
 import { useT } from '@jini-ai/ui';
 import { createContext, lazy, Suspense, useContext, useEffect, useState, type ComponentProps, type SyntheticEvent } from 'react';
 import type { OfficeKind } from '@difm/contracts';
-import { CollectionView as Collection, EmbeddedSource as Source, PageDialog as Dialog,
-  ViewEditor as Editor, ViewTable as Table, BlockFields as Fields, noImage, type BlockSources, type DataTool } from '@difm/views-design/react';
-import { useTaskTableWindow } from './page-check.ts';
+import { CollectionView as Collection, EmbeddedSource as Source,
+  ViewEditor as Editor, BlockFields as Fields, noImage, type BlockSources, type DataTool } from '@difm/views-design/react';
 import { loadAssetPicker, useDeckList } from '@difm/documents/react';
 import { documentsUi } from './documents.tsx';
 import { LibraryImage } from './chat-data-view.tsx';
 import { readBridge } from '../bridge.ts';
 import { requestViewEffect } from './command-effects.ts';
-import { useFormats } from '../i18n/index.ts';
 import { DialogForm, DialogX, WorkspaceDialog } from '../shared/WorkspaceDialog.tsx';
 
 export const ViewTargetRow = createContext<string | undefined>(undefined);
 
 export function CollectionView(props: Omit<ComponentProps<typeof Collection>, 't' | 'DialogX'>) {
   return <Collection {...props} target={useContext(ViewTargetRow)} t={useT()} DialogX={DialogX} />;
-}
-
-export function PageDialog({ close, ...props }: Omit<ComponentProps<typeof Dialog>, 'DialogX'>) {
-  return <Dialog {...props} close={close} DialogX={DialogX} />;
-}
-
-export function ViewTable(props: Omit<ComponentProps<typeof Table>, 'formats' | 'useTaskTableWindow'>) {
-  return <Table {...props} formats={useFormats()} useTaskTableWindow={useTaskTableWindow} />;
 }
 
 async function listSources(kind: OfficeKind, query: string) {
