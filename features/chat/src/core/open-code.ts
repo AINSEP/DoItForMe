@@ -16,7 +16,16 @@ export function isAppToolOpenCodeModel(model?: string) {
 }
 
 /** What a paired phone or messaging channel answers when the chosen engine cannot run its messages. */
-export const appToolEngineNotice = 'Choose Claude Code, Codex or a free OpenCode model in the Do It For Me assistant picker.';
+export const appToolEngineNotice = 'Choose Claude Code, Codex, Gemini (agy) or a free OpenCode model in the Do It For Me assistant picker.';
+
+const engineNames = new Map([
+  ['claude', 'Claude Code'], ['codex', 'Codex'], ['antigravity', 'Gemini (agy)'], ['opencode', 'OpenCode'],
+  ['fast-api', 'Fast (API key)'], ['external-driver', 'External driver'],
+]);
+
+export function missingEngineNotice(id: string) {
+  return `${engineNames.get(id) ?? 'The selected engine'} is not installed. ${appToolEngineNotice}`;
+}
 
 export const managedOpenCodeNotice = 'This computer has a managed OpenCode configuration, so free OpenCode models cannot run with the app’s tools here. Choose another model or engine.';
 
