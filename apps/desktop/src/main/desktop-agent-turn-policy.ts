@@ -386,7 +386,7 @@ type TurnPolicyPorts = {
   skillInstructions?: SkillInstructions;
   /** The person's saved Full CLI access switches. */
   cliAccess?: () => CliAccess | undefined;
-  readOpenCodeKey?: () => string | undefined;
+  readOpenCodeKey?: () => string | undefined | Promise<string | undefined>;
   readLoginEnv?: () => Promise<Record<string, string>>;
 };
 
@@ -409,7 +409,7 @@ export function bindDesktopTurnPolicy({ routing, readPath, readOpenCodeKey, task
       assertEvalEngine(evalBrowser, input.agentId, scope?.model);
       const credentials = async (plan: TurnPlan) => {
         const planned = await withLoginEnv(plan, readLoginEnv);
-        const key = input.agentId === 'opencode' && readOpenCodeKey?.();
+        const key = input.agentId === 'opencode' && await readOpenCodeKey?.();
         if (!key) return planned;
         const options = planned.runOptions;
         return { ...planned, runOptions: { ...options, credentialEnv: { ...options.credentialEnv, OPENCODE_API_KEY: key } } };

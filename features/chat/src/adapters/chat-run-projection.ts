@@ -26,6 +26,7 @@ const authError = /\b(?:not logged in|please run \/login|unauthorized|authentica
 const authCodes = new Set(['UNAUTHORIZED', 'AUTH_REQUIRED', 'AGENT_AUTH_REQUIRED', 'AUTHENTICATION_FAILED']);
 const signIn: Readonly<Record<string, string>> = {
   claude: 'Sign in to Claude Code. Run claude in your terminal and enter /login, then send your message again.',
+  opencode: 'OpenCode could not authenticate. Check its saved key in API keys or sign in to the selected provider in your terminal, then retry.',
   'fast-api': 'Check the saved provider key and model access in API keys, then retry.',
   codex: 'Sign in to Codex. Run codex login in your terminal, then send your message again.',
 };

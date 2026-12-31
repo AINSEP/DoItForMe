@@ -41,12 +41,12 @@ async function writeCli(bin, root, name, script) {
   await writeFile(join(bin, name), wrapper, { mode: 0o700 });
 }
 
-async function startHost(root, port, withCompanion, ranker, hostChromium, telegramOrigin, openCode) {
+async function startHost(root, port, withCompanion, ranker, hostChromium, telegramOrigin, openCode, providerPort) {
   const home = join(root, 'home');
   const bin = join(root, 'bin');
   const profile = join(root, 'data');
   const discovery = join(home, '.local/share/ainsep');
-  await Promise.all([mkdir(discovery, { recursive: true }), mkdir(bin), mkdir(profile)]);
+  await Promise.all([mkdir(discovery, { recursive: true }), mkdir(bin, { recursive: true }), mkdir(profile, { recursive: true })]);
   await writeCli(bin, root, 'claude', 'fixture-engine.mjs');
   if (openCode) await writeCli(bin, root, 'opencode', 'fixture-opencode.mjs');
   // The companion offers only local metadata, and never forwards a browser call.
@@ -59,7 +59,7 @@ async function startHost(root, port, withCompanion, ranker, hostChromium, telegr
       XDG_CONFIG_HOME: join(home, '.config'), XDG_CACHE_HOME: join(home, '.cache'), XDG_DATA_HOME: join(home, '.local/share'),
       DIFM_AGENT_PATH: bin, DIFM_USER_DATA_DIR: profile, DIFM_DEV_OPEN: '0', ELECTRON_RUN_AS_NODE: '1',
       // Keeps the thrown message and stack of a failed turn, which the failure report below prints.
-      DIFM_AI_TRACE: '1',
+      DIFM_AI_TRACE: '1', TOOL_COVERAGE_PROVIDER_PORT: providerPort,
       DIFM_CHROMIUM_PATH: hostChromium,
       ...(telegramOrigin && { TOOL_COVERAGE_TELEGRAM_ORIGIN: telegramOrigin }),
       DIFM_DEV_PORT: String(port), TOOL_COVERAGE_FIXTURE: root,
@@ -85,7 +85,7 @@ function parseResult(result, name) {
   return content.output;
 }
 
-export async function createFixture(directory, label = 'fixture', { withCompanion = true, ranker = process.env.DIFM_COMMAND_RANKER, builtInBrowser = false, telegramOrigin, openCode = false } = {}) {
+export async function createFixture(directory, label = 'fixture', { withCompanion = true, ranker = process.env.DIFM_COMMAND_RANKER, builtInBrowser = false, telegramOrigin, openCode = false, providerPort } = {}) {
   const root = await mkdtemp(join(tmpdir(), 'difm-tool-coverage-'));
   let browser;
   let host;
@@ -102,7 +102,15 @@ export async function createFixture(directory, label = 'fixture', { withCompanio
     const chromiumPath = process.env.DIFM_CHROMIUM_PATH || (process.env.DIFM_COVERAGE_CHROMIUM
       ?? (!existsSync(chromium.executablePath()) && existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined));
     const hostChromium = builtInBrowser ? chromiumPath ?? chromium.executablePath() : undefined;
-    host = await startHost(root, await loopbackPort(), withCompanion, ranker, hostChromium, telegramOrigin, openCode);
+    const port = await loopbackPort();
+    if (providerPort) await publish(join(root, 'provider.json'), { port: providerPort });
+    const start = () => startHost(root, port, withCompanion, ranker, hostChromium, telegramOrigin, openCode, providerPort);
+    host = await start();
+    async function restart() {
+      await host.stop();
+      host = await start();
+      await page.reload();
+    }
     browser = await chromium.launch({ headless: true, executablePath: chromiumPath,
       env: { HOME: join(root, 'home'), PATH: '/usr/bin:/bin', LANG: 'C.UTF-8' } });
     page = await browser.newPage();
@@ -112,7 +120,7 @@ export async function createFixture(directory, label = 'fixture', { withCompanio
     await later.click({ timeout: 35_000 });
     // The modal closes only after the choice is saved. Until then the page is inert and fill() there is silently lost.
     await later.waitFor({ state: 'hidden', timeout: 35_000 });
-    return { page, host, root, close, phoneTurn: (send, work) => runPhoneTurn({ host, root, send, work }), scheduleTurn: (work) => runScheduleTurn({ page, host, root, work }), taskTurn: (input, work) => runTaskTurn({ page, host, root, input, work }), turn: (work, context, says, threadId) => runTurn({ page, host, root, work, context, says, threadId }),
+    return { page, get host() { return host; }, root, close, restart, phoneTurn: (send, work) => runPhoneTurn({ host, root, send, work }), scheduleTurn: (work) => runScheduleTurn({ page, host, root, work }), taskTurn: (input, work) => runTaskTurn({ page, host, root, input, work }), turn: (work, context, says, threadId) => runTurn({ page, host, root, work, context, says, threadId }),
       typedTurn: (submit, work) => runTypedTurn({ host, root, submit, work }) };
   } catch (error) {
     await captureFailure(page, directory, label + '-setup');
@@ -327,4 +335,15 @@ export function expectRecordHref(fixture, actual, legacy) {
 
 export function waitForRecordHref(fixture, legacy) {
   return fixture.page.waitForURL(({ href }) => matchesRecordHash(fixture.host.profile, routeOfUrl(href), legacy));
+}
+
+export async function runModel(page, agentId, model) {
+  return page.evaluate(async ({ agentId, model }) => {
+    const threadId = (await window.difm.chat.history.create()).id;
+    const response = await window.difm.chat.agUiHttp({ signal: AbortSignal.timeout(20000), input: {
+      threadId, runId: crypto.randomUUID(), state: null, tools: [], context: [], forwardedProps: { agentId, model, typed: true },
+      messages: [{ id: crypto.randomUUID(), role: 'user', content: 'Review the delivery checklist.' }],
+    } });
+    return response.text();
+  }, { agentId, model });
 }

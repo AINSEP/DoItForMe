@@ -116,6 +116,10 @@ function bindFastApiKeys({ db, list, loadCatalog, presets, secrets }: { list: Li
       const id = nativeId(preset, choice);
       if (apiKey && id) return { protocol: preset.protocol, model: id, apiKey };
     },
+    openCodeKey: async () => {
+      const row = lookup.get(apiKeysVaultScope.workspaceId, apiKeysVaultScope.ownerKey, 'opencode') as { id: string } | undefined;
+      return row && secrets.resolve({ id: row.id });
+    },
     presetForProvider,
     legacyIdFor,
     usedBy: ({ id }: { id: string }) => presets.some((preset) => secretId(preset) === id) ? [fastApiLabel] : [],

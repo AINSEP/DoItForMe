@@ -8,6 +8,7 @@ import type { CommandCaller, DesktopRegistry } from '../../commands/service.ts';
 import { registerPluginCatalog } from '@difm/extensions/tools';
 import { assertBearerToken, mcpTokenForm } from '../../external-mcp-elicitation.ts';
 import { type ExternalMcp, type PluginControlStore, type ScopedControls, bindPluginSetup, type PluginPackages } from './extensions-adapters.ts';
+import { OPENCODE_PROVIDER_KEYS } from '@jini-ai/agent-runtime/provider-env';
 import { DEFAULT_PROVIDER_PRESETS } from '@jini-ai/integrations/media-providers/catalog';
 import { configureApiKeyProviders } from '@difm/secrets-vault';
 import { createNodeGuardedHttpPorts } from '@jini-ai/platform/http/guarded';
@@ -17,6 +18,10 @@ import type { ObservabilityPort } from '@jini-ai/core/contracts/observability';
 import type { DatabaseSync } from 'node:sqlite';
 
 const apiKeyProviders = configureApiKeyProviders(DEFAULT_PROVIDER_PRESETS);
+const cliKey = OPENCODE_PROVIDER_KEYS.find(({ providerId }) => providerId === 'opencode');
+const providers = cliKey && !apiKeyProviders.some(({ id }) => id === cliKey.providerId)
+  ? [...apiKeyProviders, { id: cliKey.providerId, title: cliKey.label, apiKeyConsoleUrl: cliKey.helpUrl }]
+  : apiKeyProviders;
 
 export function bindWorkspaceCredentials(ports: {
   db: DatabaseSync; mcp: ExternalMcp; secrets: DesktopSecrets; pluginRefs: PluginSecretRefs; fastApi: FastApiKeys;
@@ -27,7 +32,7 @@ export function bindWorkspaceCredentials(ports: {
 }) {
   const { mcp, packages, report } = ports;
   const apiKeys = bindApiKeys<InstalledPackage>({
-    ...ports, providers: apiKeyProviders, probePublicHttps: bindPublicHttpsProbe({ ...createNodeGuardedHttpPorts({}), observability: ports.observability }), assertBearerToken,
+    ...ports, providers, probePublicHttps: bindPublicHttpsProbe({ ...createNodeGuardedHttpPorts({}), observability: ports.observability }), assertBearerToken,
     packages: { list: packages.list, get: (input) => ({ root: packages.get(input).root }),
       declarations: (plugins) => pluginKeyDeclarations(packages, report, plugins) },
     mcp: {

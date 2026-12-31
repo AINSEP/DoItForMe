@@ -1,3 +1,4 @@
+import { runModel } from './fixture.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createFixture } from './fixture.mjs';
@@ -11,17 +12,6 @@ test('selecting an unconfigured API model explains how to add the missing key', 
     await assert.rejects(invoke(turn, 'chat.setSelection', { agentId: 'fast-api', model: 'openai/test' }), /secrets.requestCredential/u);
   });
 });
-
-async function runModel(page, agentId, model) {
-  return page.evaluate(async ({ agentId, model }) => {
-    const threadId = (await window.difm.chat.history.create()).id;
-    const response = await window.difm.chat.agUiHttp({ signal: AbortSignal.timeout(20000), input: {
-      threadId, runId: crypto.randomUUID(), state: null, tools: [], context: [], forwardedProps: { agentId, model },
-      messages: [{ id: crypto.randomUUID(), role: 'user', content: 'Review the delivery checklist.' }],
-    } });
-    return response.text();
-  }, { agentId, model });
-}
 
 test('starting a chat with a missing provider key points to API keys', async (t) => {
   const f = await createFixture(undefined, 'empty', { withCompanion: false });
