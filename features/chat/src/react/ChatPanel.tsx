@@ -197,7 +197,7 @@ function AssistantPane<B extends ChatBridge, R>({ ui, useDiscovery, useCompose, 
       agents={agents} scanningAgents={inventory.loading} onRescanAgents={inventory.rescan}
       selection={localSelection(picker.selection, agents)} onSelectionChange={picker.changeSelection} runContext={(input) => agentRunContext(input, ui.readContext)}
       agentHandle="difm-assistant" workingDirectoryControlPlacement="none" disabled={waiting}
-      agentPluginsMode={agentPluginsMode} {...paneDisplay(chatDisplay)} header={header}
+      agentPluginsMode={agentPluginsMode} {...paneDisplay(chatDisplay)} header={header} onConfigureApi={() => ui.openPage('settings?tab=execution-byok')}
       placeholder={t('Ask the assistant to do something…')}
       emptyState={<h1 className="difm-chat-welcome">{t('What can I help you with?')}</h1>}
       {...fileAccess} composerHandle={composer} leadingAccessory={<ChatSteps messages={session.messages} busy={busy} useT={ui.useT} />}
