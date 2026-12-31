@@ -37,3 +37,13 @@ test('a root-relative saved link with an old hash opens its page through the int
   equal(win.location.hash, '');
   deepStrictEqual(seen, ['/tasks?view=needs-you']);
 });
+
+test('the packaged app opens a saved /#/ link without nesting the old address inside its hash', (context) => {
+  const dom = new JSDOM('<a href="/#/tasks?view=needs-you">Saved tasks</a>', { url: 'file:///index.html#/dashboard' });
+  const win = dom.window as unknown as Window;
+  const stop = installRouteLinks(win);
+  context.after(() => { stop(); dom.window.close(); });
+  win.document.querySelector('a')!.click();
+  equal(readRoute(win), '/tasks?view=needs-you');
+  equal(win.location.pathname, '/index.html');
+});

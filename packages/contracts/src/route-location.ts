@@ -76,7 +76,8 @@ function fileLinkHandler(win: Window) {
     const route = clickedRoute(event);
     if (!route) return;
     event.preventDefault();
-    openRoute(route, { win });
+    // A saved web link already carries its route after the hash.
+    openRoute(route.startsWith('/#/') ? route.slice(2) : route, { win });
   };
 }
 
