@@ -1,3 +1,4 @@
+import type { TrashActor } from '@difm/contracts';
 import { CommandRefusal } from '@difm/commands';
 import type { z } from 'zod';
 import {
@@ -21,7 +22,7 @@ export interface DeckPersistence {
 }
 export type DeckSanitizer = { sanitizeSlide(content: DeckSlide['content']): DeckSlide['content']; sanitizeStyle(style: DeckStyle): DeckStyle };
 
-function staleDeck() {
+export function staleDeck() {
   return new Error('This deck changed. Load the latest revision before applying your edit.');
 }
 
@@ -103,9 +104,11 @@ function deckDraftOperations(newId: () => string, { sanitizeSlide, sanitizeStyle
   };
 }
 
-export function createDeckStore({ storage, changed, newId, sanitizer }: {
+type StorePorts = {
   storage: DeckPersistence; changed: () => void; newId: () => string; sanitizer: DeckSanitizer;
-}) {
+};
+
+export function createDeckStore({ storage, changed, newId, sanitizer }: StorePorts) {
   const { newSlide, applyStyle, nextDraft } = deckDraftOperations(newId, sanitizer);
   const read = (target: { id: string }) => {
     const record = storage.read(target);
@@ -144,4 +147,6 @@ export function createDeckStore({ storage, changed, newId, sanitizer }: {
   return { list: storage.list, get, create, edit };
 }
 
-export type DeckStore = ReturnType<typeof createDeckStore>;
+export type DeckStore = ReturnType<typeof createDeckStore> & {
+  deleteDeck(target: { deckId: string; expectedRevision: number }, actor: TrashActor): void;
+};

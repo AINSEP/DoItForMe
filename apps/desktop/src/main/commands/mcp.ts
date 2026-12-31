@@ -70,7 +70,7 @@ function session({ scopeOf, registry, context, options, guidance, report }: {
     if (!info || !permitted(id)) throw new RegistryRefusal('UNAVAILABLE');
     scope?.phone?.check();
     scope?.reportCommand?.(id);
-    const output = registry.invoke(id, normalizeCommandInput(id, input), caller);
+    const output = registry.invoke(id, input, caller);
     const capabilities = info.guidanceCapabilities;
     const failed = (error: unknown) => {
       if (!context.signal.aborted) report?.({ operation: 'commands.guidance', step: 'commands.guidance', error });
@@ -195,7 +195,7 @@ const jsonRecord = z.record(z.string(), z.json());
 const record = z.record(z.string(), z.unknown());
 const commitInput = z.strictObject({ token: z.uuid(), toolId: z.string(), input: record });
 type CommandBinding = { runId: string; commit: (input: z.input<typeof commitInput>, signal?: AbortSignal) => Promise<unknown>; forward?: (input: { toolId: string; input: unknown; readOnly: boolean }, signal?: AbortSignal) => Promise<unknown> };
-export type SurfaceContext = CommandBinding & { raw?: unknown };
+export type SurfaceContext = CommandBinding;
 
 function usageFor(info: CommandInfo) {
   // Human steps already carry the instructions for handing control back to the user.
@@ -256,9 +256,9 @@ function makeDispatchBridge({ registry, scopeOf, guidance, report }: {
   }) => {
     const token = randomUUID();
     pending.set(token, { runId: context.runId, id: toolId });
-    const original = z.object({ input: record }).safeParse(context.raw).data?.input;
     try {
-      const reply = await context.commit({ token, toolId, input: original ?? record.parse(input) }, signal) as DispatchReply;
+      // Commit the arguments Jini validated, including its field-name and value corrections.
+      const reply = await context.commit({ token, toolId, input: record.parse(input) }, signal) as DispatchReply;
       if (!reply.ok) throw new CommandRefusal({ code: reply.code, message: reply.message });
       // A void command still needs a JSON value for the MCP text block.
       return reply.output ?? null;
@@ -357,6 +357,8 @@ export function bindCommandSurface({ registry, scopeOf, guidance, report, keywor
   const ranker = catalog?.(live.listRanked, live.revision, live.vocabulary);
   const surface = createCommandSurface<SurfaceContext, ReturnType<typeof live.list>[number]>({
     commands: live,
+    // App-specific aliases must run before the strict command schema checks its fields.
+    normalizeInput: ({ toolId, input }) => ({ input: normalizeCommandInput(toolId, input), notes: [] }),
     ...(ranker && { catalog: ranker }),
     dispatch: (call) => {
       const info = registry.describe(call.toolId);
@@ -369,7 +371,6 @@ export function bindCommandSurface({ registry, scopeOf, guidance, report, keywor
     },
     observe: ({ call }) => observe?.({ name: call.name, runId: call.context.runId }),
   });
-  const contextOf = (binding: CommandBinding, raw?: unknown): SurfaceContext => ({ ...binding, raw });
   return {
     surface, refresh: live.refresh, inspect: () => inspectCommands(registry, surface.call), bridge: bridge.tool,
     inspectRanking: (runId: string) => {
@@ -377,12 +378,9 @@ export function bindCommandSurface({ registry, scopeOf, guidance, report, keywor
       return ranker && inspectRanking(surface.call, context, ranker.ids(), live.list().map(({ id }) => id));
     },
     publishPlugins: live.publishPlugins,
-    mcp: (binding: CommandBinding): McpToolDef[] => surface.toolsFor({ context: contextOf(binding) }).map((tool, index) => ({
-      ...tool,
-      handler: (request) => surface.toolsFor({ context: contextOf(binding, request.args) })[index]!.handler(request),
-    })),
+    mcp: (binding: CommandBinding): McpToolDef[] => surface.toolsFor({ context: binding }),
     executeTool: (binding: CommandBinding, request: { name: string; input?: unknown; signal?: AbortSignal }) =>
-      surface.executeTool(request, { context: contextOf(binding, request.input) }),
+      surface.executeTool(request, { context: binding }),
   };
 }
 

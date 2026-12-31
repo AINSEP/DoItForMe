@@ -36,7 +36,8 @@ test('rationale checks read unstaged edits and recognize moves to untracked file
   const body = 'export const value = 1;\n';
   writeFileSync(path.join(repo, file), reason + body);
   git(repo, ['add', file]);
-  const base = git(repo, ['write-tree']).trim();
+  git(repo, ['-c', 'user.name=Guard fixture', '-c', 'user.email=guard@example.invalid', 'commit', '--quiet', '--no-gpg-sign', '-m', 'rationale fixture']);
+  const base = git(repo, ['rev-parse', 'HEAD']).trim();
   writeFileSync(path.join(repo, file), body);
   assert.deepEqual(scanWhy(repo, base, [file]).map(({ rule }) => rule), ['why/lost-rationale']);
   writeFileSync(path.join(repo, moved), reason + body);

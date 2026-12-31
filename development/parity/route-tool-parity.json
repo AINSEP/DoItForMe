@@ -4544,6 +4544,11 @@
         "deck.get"
       ]
     },
+    "ipc difm:commands:invoke/deck.delete": {
+      "tools": [
+        "deck.delete"
+      ]
+    },
     "ipc difm:commands:invoke/deck.create": {
       "tools": [
         "deck.create"

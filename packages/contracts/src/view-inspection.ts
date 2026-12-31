@@ -13,6 +13,8 @@ export const inspectViewInput = z.strictObject({
   id: z.uuid(),
   revision: z.number().int().positive(),
   timeZone: workspaceTimeZone.optional(),
+  binding: z.strictObject({ node: viewKey, slot: viewKey, offset: z.number().int().nonnegative().optional() })
+    .optional().describe('Read the selected slot as redacted JSON. Continue with nextOffset for long results.'),
   sampleOffset: z.number().int().nonnegative().max(maxViewTableRows).optional(),
 });
 export type InspectViewInput = z.infer<typeof inspectViewInput>;
@@ -21,6 +23,7 @@ const label = z.string().max(160);
 export const inspectViewOutput = z.strictObject({
   id: z.uuid(),
   revision: z.number().int().positive(),
+  binding: z.strictObject({ node: viewKey, slot: viewKey, json: z.string().max(8000), nextOffset: z.number().int().optional() }).optional(),
   visibleLabels: z.array(label).max(80),
   components: z.array(z.strictObject({
     node: viewKey, component: componentName, visible: z.boolean(),

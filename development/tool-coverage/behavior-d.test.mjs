@@ -301,6 +301,25 @@ async function approve(request, target, beforeApproval) {
   return result;
 }
 
+test('Slides moves the named deck to Trash only after approval', ['deck.delete'], async () => {
+  await observeApprovalCards();
+  try {
+    await fixture.turn(async (turn) => {
+      const { invoke, get } = tools(turn);
+      const title = 'Retired itinerary';
+      const deck = await invoke('deck.create', { title, slides: [structured('Departure')] });
+      const trash = () => row('SELECT title FROM trash_items WHERE record_id = ?', deck.id);
+      const removed = await approve(() => invoke('deck.delete', version(deck)), { id: title }, () => {
+        assert.equal(row('SELECT revision FROM office_slide_decks WHERE id = ?', deck.id).revision, deck.revision);
+        assert.equal(trash(), undefined);
+      });
+      assert.deepEqual(removed, { id: deck.id, deleted: true });
+      assert.equal(trash().title, title);
+      assert(!ids((await get('deck.list', { query: title })).decks).includes(deck.id));
+    });
+  } finally { await fixture.page.evaluate(() => window.restoreCoverageFetch()); }
+});
+
 const tableDraft = (title, rows) => ({
   spec: { title, root: 'table', nodes: [{ id: 'table', component: 'DataTable', label: 'Dock manifest',
     props: { title: 'Dock assignments', columns: ['Boat', 'Dock'], rows: [] } }] },

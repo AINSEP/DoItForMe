@@ -6,10 +6,11 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 function mockProvider() {
+  let reverse = false;
   async function transcript(body) {
     const file = body.get('file');
-    const expected = { 'audio/ogg': 'clip.ogg', 'audio/flac': 'clip.flac' }[file?.type];
-    if (!expected || file.name !== expected || typeof body.get('model') !== 'string') {
+    const expected = { 'audio/ogg': 'clip.ogg', 'audio/flac': 'clip.flac', 'audio/webm': 'recording.webm' }[file?.type];
+    if (!expected || file.name !== expected || body.get('model') !== 'fixture-transcribe') {
       throw new Error('Unexpected recording form.');
     }
     if (await file.text() === 'silent fixture') return Response.json({ text: ' ' });
@@ -24,13 +25,19 @@ function mockProvider() {
       signal.throwIfAborted();
       return new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true }));
     }
-    if (settings.voice !== 'coral' || settings.speed !== 1.5 || settings.response_format !== 'mp3') {
+    if (settings.model !== 'fixture-tts' || settings.voice !== 'coral' || settings.speed !== 1.5 || settings.response_format !== 'mp3') {
       throw new Error('Unexpected speech settings.');
     }
     return new Response(new Uint8Array(32_000).fill(31));
   }
 
   globalThis.fetch = (url, { body, headers, method, redirect, signal }) => {
+    if (String(url) === 'https://api.openai.com/v1/models' && method === 'GET' && redirect === 'error' &&
+        headers.Authorization === 'Bearer fixture-key') {
+      const data = [{ id: 'fixture-chat' }, { id: 'fixture-tts' }, { id: 'fixture-transcribe' }, { id: 'other-transcribe' }];
+      reverse = !reverse;
+      return Response.json({ data: reverse ? data.reverse() : data });
+    }
     if (headers.Authorization !== 'Bearer fixture-key' || method !== 'POST' || redirect !== 'error') {
       throw new Error('Unexpected request options.');
     }
@@ -83,7 +90,7 @@ test('voice server keeps its registered tools and transcribes Ogg and FLAC recor
     assert.deepEqual((await request('ping')).result, {});
     const listed = await request('tools/list');
     assert.deepEqual(listed.result.tools.map(({ name }) => name), ['audio_transcribe', 'audio_synthesize']);
-    for (const type of ['audio/ogg', 'audio/flac']) {
+    for (const type of ['audio/ogg', 'audio/flac', 'audio/webm']) {
       const result = await call('audio_transcribe', recording(type));
       assert.deepEqual(result.structuredContent, { text: 'Fixture transcript' });
     }

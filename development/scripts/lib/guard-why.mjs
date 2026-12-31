@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { classifyBlock, extractComments, normalizeText, scanRationale } from '@jini-ai/devops/host-checks';
+import { classifyBlock, extractComments, normalizeText, scanGitRationale } from '@jini-ai/devops/host-checks';
 import { code, finding, git, readSource, sourceFiles } from './guard-source.mjs';
 
 export { normalizeText };
@@ -103,14 +103,11 @@ function reviewRewordings(root, base, working, baseFiles) {
 }
 
 export function scanWhy(root, base, workingFiles) {
-  const target = workingFiles ? [] : ['HEAD'];
   const files = new Set(sourceFiles(root, base).filter((file) => code.test(file) || /\.d\.[cm]?ts$/u.test(file)));
   const { accepted, stale } = reviewRewordings(root, base, Boolean(workingFiles), files);
   // A file deleted outright takes the code its comments explained with it, so its rationale is not lost.
   // Rename detection stays on here: renaming a file and dropping its comments is still a finding.
-  const deleted = new Set(git(root, ['diff', '--name-only', '-z', '--diff-filter=D', '-M', base, ...target, '--']).split('\0'));
-  const changed = git(root, ['diff', '--name-only', '-z', '--no-renames', base, ...target, '--'])
-    .split('\0').filter((file) => files.has(file) && !deleted.has(file));
+  const current = new Set(workingFiles ?? sourceFiles(root, 'HEAD'));
   const selected = new Set(workingFiles);
   if (workingFiles) {
     const moves = git(root, ['diff', '--name-status', '-z', '--diff-filter=R', '-M', base, '--']).split('\0');
@@ -118,15 +115,10 @@ export function scanWhy(root, base, workingFiles) {
       if (selected.has(moves[i + 2])) selected.add(moves[i + 1]);
     }
   }
-  const candidates = changed.filter((file) => !workingFiles || selected.has(file));
-  if (!candidates.length) return stale;
-  const baseCorpus = committedCorpus(root, base, candidates);
-  const corpus = workingFiles
-    ? new Map(workingFiles.filter((file) => code.test(file)).map((file) => [file, readSource(root, file)]))
-    : committedCorpus(root, 'HEAD', sourceFiles(root, 'HEAD').filter((file) => code.test(file)));
-  const lost = scanRationale({
-    changedBase: [...baseCorpus].map(([path, text]) => ({ path, text })),
-    current: [...corpus].map(([path, text]) => ({ path, text })),
+  const lost = scanGitRationale({
+    root, baseRef: base, ...(workingFiles ? {} : { targetRef: 'HEAD' }),
+    includeBase: (file) => files.has(file) && (!workingFiles || selected.has(file)),
+    include: (file) => code.test(file) && current.has(file),
   }).filter(({ file, message }) => !accepted.get(file)?.has(message));
   return [...stale, ...lost];
 }

@@ -159,6 +159,7 @@ export interface DesktopAgentRuntime {
   dispose: () => ReturnType<NativeRuntime['dispose']>;
   execution: ReturnType<typeof bindDesktopExecution>;
   geminiTools?: GeminiTools;
+  readOpenCodeKey: () => string | undefined;
   readPath: () => string | undefined;
   /** The login shell's environment, for turns that may use it; nothing named for the app or the host comes with it. */
   readLoginEnv: () => Promise<Record<string, string>>;
@@ -185,6 +186,7 @@ export async function createDesktopAgentRuntime({ baseEnv, bundledDir, userData,
   return {
     hostEnv, bindings, scanAgents, setupEngines, dispose: () => runtime.dispose({}),
     execution, geminiTools: adapters?.geminiTools,
+    readOpenCodeKey: () => readEnv()['OPENCODE_API_KEY'],
     readPath: () => readEnv().PATH,
     readLoginEnv: async () => Object.fromEntries(Object.entries(await readLoginShell({ baseEnv, readLogin }))
       .filter((entry): entry is [string, string] => entry[1] !== undefined)),

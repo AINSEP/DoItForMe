@@ -463,5 +463,20 @@
     "file": "plugins/agent/browser-speech/audio-browser.mjs",
     "from": "the browser wants a click or key press first; the app waits for one and asks again.",
     "to": "one for the page, made when first asked for: each one jini makes installs its speech pack on the next click or key press."
+  },
+  {
+    "file": "apps/desktop/src/main/desktop-agent-turn-policy.ts",
+    "from": "appends this turn's automatic agent plugin guidance to the chat system prompt.",
+    "to": "automatic agent plugin guidance depends on this turn's query, so send it with the message to keep the chat system prompt stable."
+  },
+  {
+    "file": "features/chat/src/adapters/desktop-agent-inventory.ts",
+    "from": "models the owner always wants offered, even before (or without) a live cli catalog.",
+    "to": "only the person's saved choice should remain available without a live cli catalog. the inventory overlays it separately so fallback names never become selectable."
+  },
+  {
+    "file": "features/learning/src/core/review-model.ts",
+    "from": "cheaper model of the same engine. codex has no cheaper model at the same price tier, so the lever is reasoning effort.",
+    "to": "stay on the same engine. when prices cannot distinguish models, the lever is reasoning effort."
   }
 ]

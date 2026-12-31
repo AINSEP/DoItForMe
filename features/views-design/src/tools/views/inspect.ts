@@ -1,6 +1,6 @@
 import { marked } from 'marked';
 import {
-  bindingKey, circularChart, validSlices, viewCatalog,
+  bindingKey, lookupBinding, redactData, circularChart, validSlices, viewCatalog,
   type InspectViewInput, type PersistedView, type SlotState, type ViewInspection, type ViewJson, type ViewNode,
 } from '@difm/contracts';
 import { resolveNodeDisplay } from '../../core/node-display.ts';
@@ -134,6 +134,19 @@ function invalidChart(props: ViewNode['props']) {
   return circularChart(style) && !validSlices(rows);
 }
 
+function bindingResult(view: PersistedView, states: Record<string, SlotState>, request: NonNullable<InspectViewInput['binding']>) {
+  const { node, slot, offset = 0 } = request;
+  const binding = lookupBinding(view.bindings, node, slot);
+  if (!binding) throw new Error('No binding at ' + node + '.' + slot + '. Check view.get for node and slot names.');
+  const value = binding.source.kind === 'literal' ? binding.source.value : states[bindingKey(binding)]?.value;
+  // Failures already carry the node and slot in bindingErrors. Never substitute the component default.
+  if (value === undefined) return;
+  const result = JSON.stringify(redactData(value));
+  const json = result.slice(offset, offset + 8000);
+  const end = offset + json.length;
+  return { node, slot, json, ...(end < result.length && { nextOffset: end }) };
+}
+
 export function bindViewInspection({ read, resolve, redactText }: Ports) {
   return async (target: InspectViewInput, access: Access) => {
     access.signal?.throwIfAborted();
@@ -150,6 +163,9 @@ export function bindViewInspection({ read, resolve, redactText }: Ports) {
     }));
     access.signal?.throwIfAborted();
     read(target, access);
-    return summarize(view, Object.fromEntries(slots), sampleOffset, redactText);
+    const states = Object.fromEntries(slots);
+    const result = summarize(view, states, sampleOffset, redactText);
+    if (target.binding) result.binding = bindingResult(view, states, target.binding);
+    return result;
   };
 }
