@@ -76,6 +76,7 @@ import { measureInvokes, summaryLines } from './lib/invoke-metrics.mjs';
 import { errorMessage, redactText, safeDiagnostic } from './lib/redact.mjs';
 import { saveAttempts, saveBrowserRecords, saveResult } from './lib/reduced-attempt.mjs';
 import { attachCaptureError, failureStatus, flagMissingCapture } from './lib/attempt-errors.mjs';
+import { routeOfUrl } from './lib/route-url.mjs';
 
 const repo = path.resolve(import.meta.dirname, '..');
 const { values: opt } = parseArgs({
@@ -528,7 +529,7 @@ async function failureMetrics({ dataDir, since, r, page, state, drive }) {
       log(catalogCleanupFailure('collect invoke metrics after the case error', error));
       return undefined;
     }) : undefined;
-  const navigation = r.c.suite === 'nav-matrix' ? { reached: false, hash: page && new URL(page.url()).hash } : undefined;
+  const navigation = r.c.suite === 'nav-matrix' ? { reached: false, hash: page && routeOfUrl(page.url()) } : undefined;
   const seconds = state.startedAt ? Math.round((state.nowElapsed() - state.startedAt) / 100) / 10 : 0;
   const efficiency = await failureEfficiency({ dataDir, since, drive, state, r, seconds });
   return { invokeMetrics, navigation, efficiency, seconds };

@@ -36,7 +36,7 @@ test('generic Office export cannot stage Library bytes while suggestions remain'
   assert.equal(saves, 0);
   pendingSuggestions = 0;
   assert.deepEqual(await action.apply(input, caller),
-    { name: 'Fixture.pdf', reference: `LIB:${id}`, page: `#/library/${id}`, pendingSuggestions: 0 });
+    { name: 'Fixture.pdf', reference: `LIB:${id}`, page: `/library/${id}`, pendingSuggestions: 0 });
   assert.equal(saves, 1);
 });
 

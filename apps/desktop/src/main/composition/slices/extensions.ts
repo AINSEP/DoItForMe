@@ -32,7 +32,7 @@ function saveSharedSkill({ library, files }: DesktopLibrary): SaveSharedSkill {
     const item = await library.save({ name, source: 'artifact',
       ...(caller.origin === 'renderer' ? {} : { link: { kind: 'chat', targetId: caller.scope } }),
       stage: ({ name: staged }) => files.stageBytes({ name: staged, bytes }) });
-    return { name: item.name, reference: `LIB:${item.id}`, page: `#/library/${item.id}` };
+    return { name: item.name, reference: `LIB:${item.id}`, page: `/library/${item.id}` };
   };
 }
 

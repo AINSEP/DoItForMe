@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { captureFailure, publish } from './artifacts.mjs';
 import { createFixture } from './fixture.mjs';
+import { visitRoute } from '../../evals/lib/route-url.mjs';
 
 let fixture;
 let directory;
@@ -33,7 +34,7 @@ function observeChat(page) {
       const send = panel?.querySelector('.jini-composer-send--send');
       const engine = panel?.querySelector('.jini-runtime-trigger');
       return {
-        atMs: Math.round(performance.now()), route: location.hash,
+        atMs: Math.round(performance.now()), route: location.pathname + location.search,
         conversationId: sessionStorage.getItem('difm-active-chat'),
         composer: input ? { disabled: input.disabled, readOnly: input.readOnly, draft: input.value } : null,
         sendDisabled: send?.disabled ?? null,
@@ -73,7 +74,7 @@ test('a stopped long answer is kept as context and only the next message is answ
   let observer;
   try {
     observer = await observeChat(fixture.page);
-    await fixture.page.evaluate(() => { location.hash = '/chat'; });
+    await visitRoute({ page: fixture.page, route: '/chat' });
     await send('tool-coverage long answer about the harbour');
     await chat().getByText('Long answer, part one of many.', { exact: false }).waitFor({ timeout: 20_000 });
     await chat().locator('button.jini-composer-send--stop').click();
@@ -112,7 +113,7 @@ test('each card of a turn with several approvals keeps its own outcome after a r
     // Cards draw in the app's own sandbox page, served on the other loopback name of the same host.
     const sandbox = fixture.host.url.replace('localhost', '127.0.0.1');
     await fixture.page.route((url) => url.origin === sandbox, (route) => route.continue());
-    await fixture.page.evaluate(() => { location.hash = '/chat'; });
+    await visitRoute({ page: fixture.page, route: '/chat' });
     await fixture.page.reload();
     await fixture.page.getByRole('button', { name: /^tool-coverage fixture/u }).first().click();
     await chat().locator('iframe').nth(1).waitFor({ timeout: 20_000 });

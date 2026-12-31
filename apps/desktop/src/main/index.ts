@@ -53,8 +53,9 @@ function showWorkspaceRoute() {
   const hash = pendingWorkspaceRoute;
   if (!window || !hash || window.webContents.isLoadingMainFrame()) return;
   pendingWorkspaceRoute = undefined;
-  const url = new URL(target.kind === 'url' ? target.url : pathToFileURL(target.file));
-  url.hash = hash;
+  // A served page has the route as its path. A file page cannot, so it follows `#` there.
+  const url = target.kind === 'url' ? new URL(hash, target.url) : pathToFileURL(target.file);
+  if (target.kind !== 'url') url.hash = hash;
   void window.loadURL(url.href).catch((error: unknown) => diagnostics?.record({ operation: 'workspace.deep_link', error }));
 }
 

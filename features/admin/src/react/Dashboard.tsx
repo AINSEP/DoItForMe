@@ -5,7 +5,7 @@ import { notificationSeverityLabels, statusLabels } from '@difm/contracts';
 import './dashboard.css';
 
 function markOpened(event: MouseEvent<HTMLAnchorElement>, item: DashboardItem, markRead: MarkRead) {
-  if (item.kind !== 'notification' || item.href.startsWith('#/' + dashboardPage)
+  if (item.kind !== 'notification' || item.href.startsWith('/' + dashboardPage)
     || event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
   void markRead(item.id).catch((error: unknown) => { if (!(error instanceof Error)) return; });
 }

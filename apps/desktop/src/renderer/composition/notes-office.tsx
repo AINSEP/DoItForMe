@@ -1,3 +1,4 @@
+import { openRoute } from '@difm/contracts/route-location';
 import { lazy, useMemo, type ComponentProps, type ReactNode } from 'react';
 import { Backlinks as Links, NoteEditor as Editor, TaskArtifactDraft as Draft, type NotesUi } from '@jini-ai/office/notes/react';
 import { useI18n, useT } from '@jini-ai/ui';
@@ -19,7 +20,7 @@ import { useOfficeDrop, FileDropHint, ImportButton } from './office-drop.ts';
 import { useOfficeList, useOpenOffice } from './office-query.ts';
 import { guardClose, keepLeftBody, onLeaveSave } from '../shared/note-saves.ts';
 
-const returnTo = (href: string) => { location.hash = href; };
+const returnTo = (href: string) => { openRoute(href); };
 
 function mutateNote(input: NotesMutation) {
   // Said in the app's words; the store would refuse it with its own.

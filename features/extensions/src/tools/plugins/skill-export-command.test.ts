@@ -21,7 +21,7 @@ function setup({ text = content, key = 'learned:weekly-review' } = {}) {
     read: () => text } as unknown as SkillLearningStore;
   registerSkillExport({ registry, skills, save: async (file) => {
     saved.push(file);
-    return { name: file.name, reference: 'LIB:1', page: '#/library/1' };
+    return { name: file.name, reference: 'LIB:1', page: '/library/1' };
   } });
   const run = (input: { key: string }) => registry.invoke('skill.export', input,
     { scope: 'test', turn: 'share', actor: 'agent', origin: 'ai-run' });

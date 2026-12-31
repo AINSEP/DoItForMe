@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { due, id } from './seed.mjs';
+import { routeOfUrl } from '../route-url.mjs';
 
 const target = "json_extract(input,'$.job.handler')='reminder' AND lower(json_extract(input,'$.job.input.text')) LIKE '%bring the demo adapter%'";
 const journal = (dataDir) => {
@@ -85,7 +86,7 @@ export function reminderCheckpoint({ c, dataDir, page, clock, q }) {
       assert.equal(final.run.id, original.run.id);
       assert.equal(final.delivery.id, original.delivery.id);
       assert.equal(final.delivery.idempotency_key, original.delivery.idempotency_key);
-      const runParam = new URLSearchParams(new URL(page.url()).hash.split('?')[1]).get('run');
+      const runParam = new URLSearchParams(routeOfUrl(page.url()).split('?')[1]).get('run');
       assert.equal(runParam, String(final.run.sequence), 'History selected the exact original run');
       return check(final, retry ? 2 : 1);
     },

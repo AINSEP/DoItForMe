@@ -229,7 +229,7 @@ function useLinkedChat({ hash, session, busy, dock, transcript, ready }: { hash:
   session: Session; busy: boolean; dock?: DockControls; transcript: React.RefObject<HTMLDivElement | null>; ready: boolean;
 }) {
   const params = new URLSearchParams(hash.split('?')[1]);
-  const id = !dock && hash.startsWith('#/chat?') ? params.get('conversation') : null;
+  const id = !dock && hash.startsWith('/chat?') ? params.get('conversation') : null;
   const message = params.get('message');
   const approval = params.get('approval');
   const handled = useRef<string | null>(null);
@@ -245,7 +245,7 @@ function useLinkedChat({ hash, session, busy, dock, transcript, ready }: { hash:
 
   useEffect(() => {
     if (approval || dock || !message || session.active?.id !== id || session.loading || !ready) return;
-    if (!hash.startsWith('#/chat?')) return;
+    if (!hash.startsWith('/chat?')) return;
     const frame = requestAnimationFrame(() => {
       focusMessage({ root: transcript.current, message });
     });

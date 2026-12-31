@@ -133,7 +133,7 @@ function bindDashboard(service: Service) {
     const { critical, high, events } = service.urgent({ channel, limit });
     const items = events.map(view).map(({ id, title, body, at, severity, target }): DashboardItem => ({
       id, title: safe(title, 240), detail: safe(body, 400), at, severity, kind: 'notification',
-      href: target.kind === 'inbox' ? '#/dashboard?notification=' + encodeURIComponent(id) : notificationHash({ target }),
+      href: target.kind === 'inbox' ? '/dashboard?notification=' + encodeURIComponent(id) : notificationHash({ target }),
     }));
     return { count: critical + high, critical, high, items };
   };

@@ -100,7 +100,7 @@ function CredentialLinks({ ui }: { ui: SecretCardUi }) {
   const { openKeys } = ui.actions();
   return <nav className="difm-mcp-actions" aria-label={t('Manage credentials')}>
     {openKeys && <button type="button" className="difm-button" onClick={() => { void openKeys().catch((error: unknown) => reportRendererFailure(error, 'Open API Keys')); }}>{t('Open API Keys')}</button>}
-    <a href="#/secrets">{t('Open Secrets')}</a>
+    <a href="/secrets">{t('Open Secrets')}</a>
   </nav>;
 }
 

@@ -22,6 +22,11 @@
       "types": "./dist/files.d.ts",
       "default": "./dist/files.js"
     },
+    "./route-location": {
+      "@difm/source": "./src/route-location.ts",
+      "types": "./dist/route-location.d.ts",
+      "default": "./dist/route-location.js"
+    },
     "./learning": {
       "@difm/source": "./src/learning.ts",
       "types": "./dist/learning.d.ts",
@@ -53,14 +58,14 @@
     "@difm/commands": "workspace:*",
     "@difm/memory": "workspace:*",
     "@difm/scheduler": "workspace:*",
-    "@jini-ai/admin": "0.7.63",
-    "@jini-ai/chat": "0.7.63",
-    "@jini-ai/computer-use": "0.7.63",
-    "@jini-ai/core": "0.7.63",
-    "@jini-ai/observability": "0.7.63",
-    "@jini-ai/office": "0.7.63",
-    "@jini-ai/protocol": "0.7.63",
-    "@jini-ai/ui": "0.7.63",
+    "@jini-ai/admin": "0.7.65",
+    "@jini-ai/chat": "0.7.65",
+    "@jini-ai/computer-use": "0.7.65",
+    "@jini-ai/core": "0.7.65",
+    "@jini-ai/observability": "0.7.65",
+    "@jini-ai/office": "0.7.65",
+    "@jini-ai/protocol": "0.7.65",
+    "@jini-ai/ui": "0.7.65",
     "zod": "4.6.7"
   }
 }

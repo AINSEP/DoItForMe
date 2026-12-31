@@ -50,7 +50,7 @@ function AddFolderDialog({ ui, onPick, close, useFolders = useLoadedFolders }: {
       <button type="submit" className="difm-button is-primary" disabled={!chosen}>{t(copy.add)}</button>
     </>}>
       {loaded?.error && <p role="alert">{t(loaded.error)}</p>}
-      {folders && !folders.length && <p role="status">{t(copy.none)} <a href="#/folders" onClick={close}>{t(copy.open)}</a></p>}
+      {folders && !folders.length && <p role="status">{t(copy.none)} <a href="/folders" onClick={close}>{t(copy.open)}</a></p>}
       {!!folders?.length && <FolderPicker folders={folders} value={chosen} onChange={setChosen} label={t('Folder')} t={t} />}
     </ui.DialogForm>
   </ui.WorkspaceDialog>;

@@ -63,4 +63,4 @@ export const defaultLearningSettings: LearningSettings = { autoApply: true, paus
 
 export type LearningSettingsState = LearningSettings & { reviewsToday: number; effectiveModel: string | null };
 
-export const learningItemHref = (id: string) => `#/learning?item=${encodeURIComponent(id)}`;
+export const learningItemHref = (id: string) => `/learning?item=${encodeURIComponent(id)}`;

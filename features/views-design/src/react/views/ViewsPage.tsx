@@ -1,3 +1,4 @@
+import { openRoute, readRoute } from '@difm/contracts/route-location';
 import { operationError } from '@difm/contracts';
 import { useId, useState, type ComponentType, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { viewHash, viewIdFromHash, type PersistedView, type ViewDraft, type ViewSummary, type ViewTarget, type ViewsBridge } from '@difm/contracts';
@@ -37,14 +38,14 @@ export type ViewsUi = {
 /** Opened from Views it returns to the saved list; opened from the sidebar it returns to all saved pages. */
 function BackLink({ back, t }: { back?: Section; t: Translate }) {
   if (back === 'saved') return <a href={sectionHash.saved}>{t('Back to saved views')}</a>;
-  return back ? null : <a href="#/custom">{t('All saved pages')}</a>;
+  return back ? null : <a href="/custom">{t('All saved pages')}</a>;
 }
 
 function ViewWorkspace({ bridge, id, ui, back }: { bridge: ViewsBridge; id: string; ui: ViewsUi; back?: Section }) {
   const { t, PageHeading, CanvasEditor, ViewCanvas, ViewEditor, commands } = ui;
   const { view, error, setView, retry } = ui.useView(bridge, id, true);
   const [editor, openEditor] = useState<'canvas' | 'settings' | undefined>(() =>
-    new URLSearchParams(location.hash.split('?')[1]).has('edit') ? 'canvas' : undefined);
+    new URLSearchParams(readRoute().split('?')[1]).has('edit') ? 'canvas' : undefined);
   const [status, report] = useState('');
   const [working, setWorking] = useState(false);
   if (error) return <><p role="alert">{t(error)}</p>
@@ -54,7 +55,7 @@ function ViewWorkspace({ bridge, id, ui, back }: { bridge: ViewsBridge; id: stri
   const disabled = Boolean(editor) || working;
   const pin = async (current: PersistedView) => {
     const updated = await commands.pin({ ...target, pinned: !current.pinned });
-    location.hash = viewHash(id, updated.pinned);
+    openRoute(viewHash(id, updated.pinned));
     return updated;
   };
   const change = async (perform: () => Promise<PersistedView>) => {
@@ -118,8 +119,8 @@ function WorkspaceControls({ ui, view, disabled, edit, settings, undo, pin, save
 }
 
 type Section = 'new' | 'saved' | 'samples';
-const sectionHash: Record<Section, string> = { new: '#/views?tab=new', saved: '#/views?tab=saved', samples: '#/views?tab=samples' };
-const draftHash = (id: string) => `#/views?tab=new&view=${encodeURIComponent(id)}`;
+const sectionHash: Record<Section, string> = { new: '/views?tab=new', saved: '/views?tab=saved', samples: '/views?tab=samples' };
+const draftHash = (id: string) => `/views?tab=new&view=${encodeURIComponent(id)}`;
 
 /** A view link without a tab opens in Saved; a loaded sample or a new draft opens in New. */
 function activeSection(query: URLSearchParams): Section {
@@ -140,7 +141,7 @@ function NewView({ ui }: { ui: ViewsUi }) {
     {creating && <ViewEditor onClose={() => setCreating(false)} onSave={async (draft) => {
       const { id } = await commands.create(draft);
       setCreating(false);
-      location.hash = draftHash(id);
+      openRoute(draftHash(id));
     }} />}
   </div>;
 }
@@ -184,7 +185,7 @@ function ViewSamples({ ui }: { ui: ViewsUi }) {
   const load = async (sample: string) => {
     setLoading(sample);
     report('');
-    try { location.hash = draftHash((await commands.loadSample(sample)).id); }
+    try { openRoute(draftHash((await commands.loadSample(sample)).id)); }
     catch (problem) { report(operationError({ error: problem, fallback: 'Could not copy this sample.' })); }
     finally { setLoading(''); }
   };
@@ -214,7 +215,7 @@ function ViewsHome({ bridge, saved, ui, hash }: { bridge: ViewsBridge; saved: Sa
     <PageHeading title={t('Views')}
       description={t('A view is a page built from your live app data, like open tasks or today’s calendar, that you can save and pin to the sidebar.')} />
     <TabBar tabs={sections} active={active} group={group} label={t('Views sections')}
-      select={(id) => { if (id !== active || open) location.hash = sectionHash[id as Section]; }} />
+      select={(id) => { if (id !== active || open) openRoute(sectionHash[id as Section]); }} />
     <TabPanel group={group} active={active}>
       {open && active !== 'samples' ? <ViewWorkspace ui={ui} key={open} bridge={bridge} id={open} back={active} />
         : active === 'new' ? <NewView ui={ui} />

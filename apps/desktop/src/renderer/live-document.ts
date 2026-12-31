@@ -1,3 +1,4 @@
+import { readRoute } from '@difm/contracts/route-location';
 import { waitForLiveEditor } from '@difm/notes-office/react';
 import { offScreenChatMessage } from '@difm/contracts';
 import { operateWorkspacePage } from './page-controls.ts';
@@ -13,7 +14,7 @@ type Editor = { address: EditorAddress; hash: string;
 const editors = new Set<Editor>();
 
 export function registerLiveDocument(address: EditorAddress, handlers: Pick<Editor, 'apply' | 'save'>) {
-  const editor = { address, hash: location.hash, ...handlers };
+  const editor = { address, hash: readRoute(), ...handlers };
   editors.add(editor);
   return () => { editors.delete(editor); };
 }
@@ -45,7 +46,7 @@ async function runOperation(token: string, operation: TimedLiveDocumentOperation
   }
   if (operation.type === 'exportDeck') return exportDeck(token, operation);
   const { id, node } = operation.address;
-  const isCurrent = () => editorHash === location.hash;
+  const isCurrent = () => editorHash === readRoute();
   const findEditor = () => isCurrent()
     ? [...editors].find(({ address, hash }) => hash === editorHash && address.id === id && address.node === node)
     : undefined;

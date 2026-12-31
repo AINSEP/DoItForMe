@@ -1,3 +1,4 @@
+import { openRoute, readRoute } from '@difm/contracts/route-location';
 import { useEffect } from 'react';
 import { deckIdFromHash, type DecksBridge } from '@difm/contracts';
 
@@ -8,12 +9,10 @@ export function readSlideRoute(hash: string) {
   return record && address && (record.address === address || record.slug === address) ? record : undefined;
 }
 
-export function replaceSlideAddress(slug: string, win: Pick<Window, 'location' | 'history' | 'dispatchEvent'> = window) {
-  const hash = win.location.hash.replace(/^#\/?slides\/[^/?]+/u, '#/slides/' + slug);
-  if (hash === win.location.hash) return;
-  const oldURL = win.location.href;
-  win.history.replaceState(win.history.state, '', hash);
-  win.dispatchEvent(new HashChangeEvent('hashchange', { oldURL, newURL: win.location.href }));
+export function replaceSlideAddress(slug: string, win: Window = window) {
+  const current = readRoute(win);
+  const next = current.replace(/^\/slides\/[^/?]+/u, '/slides/' + slug);
+  if (next !== current) openRoute(next, { replace: true, win });
 }
 
 function reportSlideRouteFailure(error: unknown) {
@@ -29,7 +28,7 @@ export function useSlideRoute(hash: string, bridge: DecksBridge | undefined) {
     const refresh = () => {
       const current = ++generation;
       void bridge.request({ type: 'get', id: address }).then(({ id, slug }) => {
-        if (!live || generation !== current || deckIdFromHash(location.hash) !== address) return;
+        if (!live || generation !== current || deckIdFromHash(readRoute()) !== address) return;
         record = { address, id, slug };
         if (slug && slug !== address) replaceSlideAddress(slug);
       }).catch((error: unknown) => {

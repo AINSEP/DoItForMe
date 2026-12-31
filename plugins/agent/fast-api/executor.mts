@@ -17,6 +17,7 @@ type Runtime = {
   fastApiLabel: string;
   providerTurnAdapters: typeof providerTurnAdapters;
   runProviderToolTurn: typeof runProviderToolTurn;
+  redactCardNumbers: (input: { input: string }) => string;
   redactSecrets: (input: { input: string }, options?: { exactSecrets: readonly string[] }) => string;
   rememberSecret: (value: string) => void;
 };
@@ -73,7 +74,7 @@ function apiFailure(stopReason: string | null) {
 }
 
 // The unpacked adapter cannot resolve the application dependencies inside ASAR.
-export function bindFastApiRuntime({ z, fastApiLabel, providerTurnAdapters, runProviderToolTurn, redactSecrets, rememberSecret }: Runtime) {
+export function bindFastApiRuntime({ z, fastApiLabel, providerTurnAdapters, runProviderToolTurn, redactSecrets, redactCardNumbers, rememberSecret }: Runtime) {
   const blockSchema = z.union([
     z.object({ type: z.literal('text'), text: z.string() }),
     z.object({ type: z.literal('image'), mimeType: z.string(), data: z.string() }),
@@ -128,7 +129,9 @@ export function bindFastApiRuntime({ z, fastApiLabel, providerTurnAdapters, runP
       if (!provider || !bearer) return { failure: 'Save an API key for the selected preset in API keys.' };
       signal.throwIfAborted();
       rememberSecret(bearer);
-      const scrub = (text: string) => redactSecrets({ input: text }, { exactSecrets: [provider.apiKey, bearer] });
+      const scrub = (text: string) => redactCardNumbers({
+        input: redactSecrets({ input: text }, { exactSecrets: [provider.apiKey, bearer] }),
+      });
       const snapshot = () => catalog({ runId });
       const events = bindProviderEvents({ lifecycle, runId, report });
       events.emit({ type: 'status', label: fastApiLabel, model: provider.model });

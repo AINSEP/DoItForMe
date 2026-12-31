@@ -2,7 +2,7 @@ import type { CalendarEventFields } from './calendar-provider.ts';
 
 export const calendarChannel = 'difm:calendar:request';
 export const calendarChanged = 'difm:calendar:changed';
-export const calendarHash = (date: string, id: string) => '#/calendar?' + new URLSearchParams({ date, event: id });
+export const calendarHash = (date: string, id: string) => '/calendar?' + new URLSearchParams({ date, event: id });
 
 export type View = 'month' | 'week' | 'day' | 'list';
 export type Span = { start: string; end: string };

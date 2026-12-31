@@ -99,8 +99,8 @@ function confirmConnection({ req, res, access }: Request & Pick<Ports, 'access'>
 }
 
 function serveRenderer({ req, res, access, renderer, widgetFrame }: Request & Pick<Ports, 'access' | 'renderer' | 'widgetFrame'>) {
-  const route = req.url?.split('?')[0];
-  if (isDocument(route)) {
+  const route = reqPath(req.url);
+  if (isDocument(req)) {
     if (!access.document({ req, res })) throw new RequestRefusal('UNTRUSTED');
     if (res.writableEnded) return;
     return renderer.document({ req, res });
@@ -127,7 +127,14 @@ function upgrade({ req, socket, head, access, clients }: Pick<Ports, 'access' | 
 }
 
 function reqPath(url: string | undefined) { return url?.split('?')[0]; }
-function isDocument(route: string | undefined) { return route === '/' || route === '/index.html'; }
+/**
+ * Every page of the app is the same document, so a reload or a typed address asks for its own path.
+ * The browser says when it is loading a page; a widget frame loads with another destination.
+ */
+function isDocument(req: IncomingMessage) {
+  const route = reqPath(req.url);
+  return route === '/' || route === '/index.html' || req.headers['sec-fetch-dest'] === 'document';
+}
 
 function isDocumentNavigation(req: IncomingMessage) {
   return req.method === 'GET' && req.headers['sec-fetch-mode'] === 'navigate' && req.headers['sec-fetch-dest'] === 'document';
@@ -138,14 +145,15 @@ function isObservabilityRoute(url: string | undefined) {
   return path === observabilityPath || path?.startsWith(observabilityPath + '/');
 }
 
-function requestOperation(url: string | undefined) {
+function requestOperation(req: IncomingMessage) {
+  const { url } = req;
   if (isObservabilityRoute(url)) return 'http.observability';
   if (url === webBridge.connection) return 'http.bridge.connect';
   if (url?.startsWith(webBridge.rpc + '/')) return 'http.bridge.rpc';
   if (url === agUiPath) return 'http.chat.open';
   if (url === agUiPath + '/stop') return 'http.chat.stop';
   if (url?.startsWith(widgetFramePath)) return 'http.widget.frame';
-  return isDocument(reqPath(url)) ? 'http.renderer.document' : 'http.renderer.asset';
+  return isDocument(req) ? 'http.renderer.document' : 'http.renderer.asset';
 }
 
 function sendFailure({ req, res, error, operation }: Request & { error: unknown; operation: string }) {
@@ -173,7 +181,7 @@ export function createHttpServer(ports: Ports, { makeServer = createServer } = {
   const { dispatch, localObservability } = ports.diagnostics;
   const observability = bindObservabilityHttp(ports.diagnostics, ports.access);
   const server = makeServer({ requestTimeout: 180_000 }, (req, res) => {
-    const operation = requestOperation(req.url);
+    const operation = requestOperation(req);
     const work = () => dispatch(operation, () => serve({ req, res, ...ports, observability }))
       .catch((error: unknown) => sendFailure({ req, res, error, operation }));
     const tracked = localObservability && !isObservabilityRoute(req.url) && trackNodeRequest({

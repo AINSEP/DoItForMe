@@ -83,7 +83,7 @@ export function createFileExporterDouble() {
     signal?.throwIfAborted();
     files.push({ ...file, bytes: file.bytes.slice(), chatId });
     const id = String(files.length);
-    return { libraryId: id, name: file.name, reference: `LIB:${id}`, path: `#/library/${id}` };
+    return { libraryId: id, name: file.name, reference: `LIB:${id}`, path: `/library/${id}` };
   };
   return { files, exportFile };
 }

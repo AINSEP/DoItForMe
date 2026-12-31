@@ -105,7 +105,7 @@ export function ScanReview({ library, id, review, defaultName, save, busy, sheet
         <span role="status" className="difm-scan-progress">{reviewed} {t('of')} {count} {t('fields reviewed')}</span>
         <button className="difm-button is-primary" disabled={!canSave || busy}>{t('Save as Sheet')}</button>
       </footer>}
-      {sheetId && <a href={`#/library/${sheetId}`}>{t('Open saved Sheet')}</a>}
+      {sheetId && <a href={`/library/${sheetId}`}>{t('Open saved Sheet')}</a>}
     </form>
   </div>;
 }

@@ -1,3 +1,4 @@
+import { openRoute } from '@difm/contracts/route-location';
 import { useT } from '@jini-ai/ui';
 import { z } from 'zod/v3';
 import { editableViewComponentId, type ViewRequest, type ViewsBridge } from '@difm/contracts';
@@ -46,7 +47,7 @@ export function CustomPage(props: Omit<ComponentProps<typeof Custom>, 'ui'>) {
     ImportPage, PluginPageAccess, PageDialog, IconButton, review, change: (input) => requestViewEffect(props.bridge, input),
     create: (draft) => requestViewEffect(props.bridge, { type: 'create', draft }),
     install: (token) => requestViewEffect(props.bridge, { type: 'templateInstall', token }),
-    navigate: (hash) => { location.hash = hash; },
+    navigate: (hash) => { openRoute(hash); },
   }} />;
 }
 

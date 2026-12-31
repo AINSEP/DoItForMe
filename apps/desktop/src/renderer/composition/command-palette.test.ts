@@ -14,7 +14,7 @@ const pluginPanel = {
 const groupsOf = (panels: typeof DIFM_PANELS) => createNavModel({ panels, defaultPanelId: HOME_PANEL_ID }).groups;
 
 async function mount(test: TestContext, props: Partial<CommandPaletteProps> = {}) {
-  const { window } = new JSDOM('<main><button id="before">Before</button><div id="root"></div></main>', { url: 'http://localhost/#/chat' });
+  const { window } = new JSDOM('<main><button id="before">Before</button><div id="root"></div></main>', { url: 'http://localhost/chat' });
   const { document } = window;
   // JSDOM does no layout, so it has nothing to scroll.
   window.HTMLElement.prototype.scrollIntoView = () => {};
@@ -78,7 +78,7 @@ it('goes to the picked page and closes', async (test) => {
   const { window, shortcut, input, pick } = await mount(test);
   await shortcut();
   await pick('Settings');
-  assert.equal(window.location.hash, '#/settings');
+  assert.equal(window.location.pathname, '/settings');
   assert.equal(input(), null);
 });
 

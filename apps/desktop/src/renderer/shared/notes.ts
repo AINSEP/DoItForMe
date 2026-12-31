@@ -10,17 +10,17 @@ import { operationError } from '@difm/contracts';
 
 export function useRecordId({ route }: { route: string }) {
   const hash = usePageHash();
-  const [panel, candidate] = hash.replace(/^#\//u, '').split('/');
+  const [panel, candidate] = hash.replace(/^#?\//u, '').split('/');
   return panel === route && noteId.safeParse(candidate).success ? candidate : undefined;
 }
 
 export function linkHref({ kind, id }: NoteLink | SourceRef) {
   switch (kind) {
-    case 'task': return `#/tasks/${id}`;
+    case 'task': return `/tasks/${id}`;
     case 'note': return officeHref({ id, kind: 'Document' });
-    case 'pdf': return `#/library/${id}?tab=documents`;
+    case 'pdf': return `/library/${id}?tab=documents`;
     case 'library':
-    case 'document': return `#/library/${id}`;
+    case 'document': return `/library/${id}`;
   }
 }
 

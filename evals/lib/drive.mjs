@@ -5,6 +5,7 @@ import path from 'node:path';
 import { finishApprovals, pollApproval } from './turn-approval.mjs';
 import { runOwnerSetup } from './owner-setup.mjs';
 import { engineId, inventoryModel, requestedSelection, waitForEngine } from './preflight.mjs';
+import { routeOfUrl, visitRoute } from './route-url.mjs';
 
 const ENGINE_LABEL = { claude: 'Claude Code', codex: 'Codex CLI', agy: 'Gemini (agy)', opencode: 'OpenCode' };
 const APPROVE = /^(Start recording|Discard recording|Upload recording|Share transcript|Approve all|Approve|Allow once|Allow|Confirm and create|Confirm|Apply image edit|Accept|Continue|Yes)$/;
@@ -18,8 +19,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export const chatSection = ({ page, surface }) => page.locator(`section.difm-chat[data-view=${surface === 'main' ? 'page' : 'dock'}]:visible`).first();
 
 export async function goto({ page, route }) {
-  const hash = route.startsWith('#') ? route : `#/${route}`;
-  await page.evaluate((h) => { location.hash = h; }, hash);
+  await visitRoute({ page, route: route.startsWith('/') ? route : `/${route}` });
   await page.waitForTimeout(1200);
 }
 
@@ -28,7 +28,7 @@ export async function gotoFromHarness({ page, route, routes, civilNow, reveal })
   const before = routes.length;
   await goto({ page, route });
   await reveal?.();
-  if (routes.length === before) routes.push({ hash: new URL(page.url()).hash, at: civilNow(), actor: 'harness' });
+  if (routes.length === before) routes.push({ hash: routeOfUrl(page.url()), at: civilNow(), actor: 'harness' });
 }
 
 /** Accepts the app's own "Confirm action" dialog (used for deletes and similar) if one is open. */
@@ -67,7 +67,7 @@ export async function openSurface({ page, surface }) {
     await goto({ page, route: 'chat' });
   } else if (!(await chatSection({ page, surface }).isVisible().catch(fallback('inspect control', false)))) {
     // The Chat page has no side assistant, so a dock case whose route is `chat` must leave it first.
-    if (new URL(page.url()).hash.split('?')[0] === '#/chat') await goto({ page, route: 'dashboard' });
+    if (routeOfUrl(page.url()).split('?')[0] === '/chat') await goto({ page, route: 'dashboard' });
     await page.locator('button[aria-controls="difm-assistant"]:visible').first().click();
     await page.waitForTimeout(800);
   }
@@ -83,7 +83,7 @@ async function visibleSurface({ page, surface }) {
     const sec = chatSection({ page, surface: candidate });
     if (await sec.isVisible()) return { sec, surface: candidate };
   }
-  const fallback = new URL(page.url()).hash.split('?')[0] === '#/chat' ? 'main' : 'dock';
+  const fallback = routeOfUrl(page.url()).split('?')[0] === '/chat' ? 'main' : 'dock';
   return { sec: await openSurface({ page, surface: fallback }), surface: fallback };
 }
 
@@ -469,9 +469,10 @@ export async function runTurns(options) {
   const drive = { routes: [], approvals: [], turnTimes: [], turnWindows: [], checkpoints: [] };
   if (progress) progress.drive = drive;
   const state = { civilNow: Date.now, nowElapsed: Date.now, ...options, ...drive, n: 0, shots: [], actor: 'harness',
-    activeEngine: engine, surface: c.surface, dockRoute: page.url().split('#/')[1] };
+    activeEngine: engine, surface: c.surface, dockRoute: routeOfUrl(page.url()).slice(1) };
   state.record = (url) => {
-    const hash = new URL(url).hash || '#/chat';
+    const route = routeOfUrl(url);
+    const hash = route === '/' ? '/chat' : route;
     if (drive.routes.at(-1)?.hash !== hash) drive.routes.push({ hash, at: state.civilNow(), actor: state.actor });
   };
   const onNavigate = (frame) => { if (frame === page.mainFrame()) state.record(frame.url()); };

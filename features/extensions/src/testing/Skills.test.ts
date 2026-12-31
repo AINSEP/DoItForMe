@@ -22,6 +22,6 @@ it('offers adding a skill as one link on the Skills tab, not as a tab', async ()
   const html = renderToStaticMarkup(React.createElement(Skills, { ui }));
   Reflect.deleteProperty(globalThis, 'React');
   assert.deepEqual(ids, ['skills', 'import']);
-  assert.equal(html.match(/href="#\/agent-plugins\?tab=add"/gu)?.length, 1);
+  assert.equal(html.match(/href="\/agent-plugins\?tab=add"/gu)?.length, 1);
   assert.match(html, />Add a skill<\/a>/u);
 });

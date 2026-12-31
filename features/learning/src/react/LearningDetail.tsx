@@ -20,7 +20,7 @@ function SourceChat({ ui, event }: { ui: LearningUi; event: LearningEvent }) {
   const { sourceConversationId, sourceMessageId } = event;
   if (!sourceConversationId) return null;
   const message = sourceMessageId ? '&message=' + encodeURIComponent(sourceMessageId) : '';
-  return <div><dt>{t('From')}</dt><dd><a href={'#/chat?conversation=' + encodeURIComponent(sourceConversationId) + message}>{t('Open the chat')}</a></dd></div>;
+  return <div><dt>{t('From')}</dt><dd><a href={'/chat?conversation=' + encodeURIComponent(sourceConversationId) + message}>{t('Open the chat')}</a></dd></div>;
 }
 
 function Facts({ ui, event }: { ui: LearningUi; event: LearningEvent }) {

@@ -51,7 +51,7 @@ test('registered deck reads and navigation resolve UUIDs, current slugs and reta
   for (const address of [deckId, 'demo-briefing']) {
     assert.equal(storage.read({ id: address })?.id, deckId);
     assert.equal((await invoke('deck.get', address)).id, deckId);
-    assert.equal((await invoke('deck.open', address)).route, '#/slides/demo-briefing');
+    assert.equal((await invoke('deck.open', address)).route, '/slides/demo-briefing');
   }
   assert.deepEqual(routes, ['slides/demo-briefing', 'slides/demo-briefing']);
   const beforeFormat = storage.read({ id: deckId });
@@ -63,7 +63,7 @@ test('registered deck reads and navigation resolve UUIDs, current slugs and reta
   for (const address of ['demo-briefing', 'renamed-briefing', deckId]) {
     assert.equal(storage.read({ id: address })?.slug, 'renamed-briefing');
     assert.equal((await invoke('deck.get', address)).slug, 'renamed-briefing');
-    assert.equal((await invoke('deck.open', address)).route, '#/slides/renamed-briefing');
+    assert.equal((await invoke('deck.open', address)).route, '/slides/renamed-briefing');
   }
   assert.equal(storage.read({ id: randomUUID() }), undefined);
   assert.equal(storage.read({ id: 'no-such-deck' }), undefined);

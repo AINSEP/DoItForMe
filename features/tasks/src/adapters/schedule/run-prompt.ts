@@ -93,7 +93,7 @@ function recordPromptOutput({ ports, context, template, text, commit, documentTi
   if (documentTitle) {
     if (!ports.createDocument) throw new Error('Office document output is unavailable.');
     const { id } = ports.createDocument(documentTitle, text);
-    context.record({ text: 'Saved document: #/office-docs?id=' + id });
+    context.record({ text: 'Saved document: /office-docs?id=' + id });
   }
   if (skillKey) ports.skills?.usage.used({ key: skillKey, runId: context.runId });
   recordDraft({ tasks: ports.tasks, context, template, text, commit });

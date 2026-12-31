@@ -1,3 +1,4 @@
+import { openRoute } from '@difm/contracts/route-location';
 import type { DocumentsUi } from '../ports.js';
 import { lazy, Suspense, useEffect, useRef, useState, type DragEvent } from 'react';
 import type { LibraryBridge } from '../ports.js';
@@ -256,7 +257,7 @@ function PdfOpen({ ui, id, signRoute, entry, notices, ...tools }: { id: string; 
         {entry && <EntryMeta ui={ui} entry={entry} />}
       </div>
       {entry && <StatusBadges ui={ui} entry={entry} />}
-      {signedCopy && <IconButton label={t('Open the signed copy')} icon="quill-pen-line" onClick={() => { location.hash = pdfsHash(signedCopy); }} />}
+      {signedCopy && <IconButton label={t('Open the signed copy')} icon="quill-pen-line" onClick={() => { openRoute(pdfsHash(signedCopy)); }} />}
       {entry && <EntryTools ui={ui} entry={entry} {...tools} />}
     </header>
     <PageNotices ui={ui} notices={notices} />
@@ -271,7 +272,7 @@ function PdfsHome({ ui, tab, entries, retry, notices, imports, ...tools }: { ui:
   const [query, setQuery] = useState('');
   return <section className="difm-pdfs-list" {...pageTab(tab)}>
     <PageHeading title={t('PDFs')} showCaption={false} />
-    <TabBar label={t('PDFs')} group="difm-pdfs" active={tab} select={(next) => { location.hash = pdfsTabHash(next === 'add' ? 'add' : 'list'); }}
+    <TabBar label={t('PDFs')} group="difm-pdfs" active={tab} select={(next) => { openRoute(pdfsTabHash(next === 'add' ? 'add' : 'list')); }}
       tabs={[{ id: 'list', label: 'PDFs', icon: <Glyph name="file-pdf-2-line" size={16} /> }, { id: 'add', label: 'Add PDF', icon: <Glyph name="add-line" size={16} /> }]} />
     <PageNotices ui={ui} notices={notices} />
     <TabPanel group="difm-pdfs" active={tab}>
@@ -301,7 +302,7 @@ export default function PdfsPage(ports: Ports & { ui: DocumentsUi; usePdfListHoo
   const imports = useImportsHook(ui, ports, action, () => {
     setRevision((current) => current + 1);
     // Show the new files in the list, unless the user is reading a PDF.
-    if (!id) location.hash = pdfsTabHash('list');
+    if (!id) openRoute(pdfsTabHash('list'));
   });
   const [dialog, choose] = useState<Dialog>();
   const tools = { ports, action, choose };
@@ -309,7 +310,7 @@ export default function PdfsPage(ports: Ports & { ui: DocumentsUi; usePdfListHoo
   const done = (message: string) => {
     const leaving = dialog?.type === 'trash' && dialog.entry.id === id;
     void action.run({ work: async () => message, scope: leaving ? undefined : id });
-    if (leaving) location.hash = pdfsHash();
+    if (leaving) openRoute(pdfsHash());
   };
   const notices = [action.error || error, action.status];
   return <div className="difm-pdfs" onDragOver={(event) => { if (event.dataTransfer.types.includes('Files')) event.preventDefault(); }}

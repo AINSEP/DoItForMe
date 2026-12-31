@@ -13,7 +13,7 @@ function SkillInventory({ ui }: { ui: ExtensionUi }) {
   // Skills only come from agent plugins, so adding one is a link to that page and not a tab of its own.
   // An old ?tab=add address names no tab here and therefore opens Skills, where this is.
   const toolbar = <>
-    <a className="difm-button difm-skill-add" href={`#${addPlugin}`}><ui.Glyph name="add-line" />{t('Add a skill')}</a>
+    <a className="difm-button difm-skill-add" href={addPlugin}><ui.Glyph name="add-line" />{t('Add a skill')}</a>
     {ui.skillGroups && <SkillGroups ui={ui} actions={ui.skillGroups} />}
   </>;
   return <InstalledSkills ui={ui} toolbar={toolbar}>{bridge && <SkillLearning ui={ui} bridge={bridge} />}</InstalledSkills>;

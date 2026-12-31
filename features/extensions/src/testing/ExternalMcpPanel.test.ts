@@ -5,7 +5,7 @@ import * as React from 'react';
 import type { ExtensionUi } from '../react/ui.ts';
 
 async function mount(test: TestContext) {
-  const dom = new JSDOM('<main></main>', { url: 'http://localhost/#/connectors' });
+  const dom = new JSDOM('<main></main>', { url: 'http://localhost/connectors' });
   const { window } = dom;
   const { document } = window;
   const globals = { React, window, document, HTMLElement: window.HTMLElement, Element: window.Element,

@@ -1,3 +1,4 @@
+import { openRoute } from '@difm/contracts/route-location';
 import { useId } from 'react';
 import { NewChart } from './NewChart.tsx';
 import { SavedCharts } from './SavedCharts.tsx';
@@ -7,7 +8,7 @@ import type { CanvasCommands, ChartSources, ChartStore, PlaygroundUi } from './p
 import './playground.css';
 
 type Section = 'canvas' | 'manual' | 'saved';
-const sectionHash: Record<Section, string> = { canvas: canvasHash, manual: '#/playground?tab=manual', saved: chartHash() };
+const sectionHash: Record<Section, string> = { canvas: canvasHash, manual: '/playground?tab=manual', saved: chartHash() };
 
 /** Canvas is the default; a chart link or the Saved tab opens Saved; old "New" links land on Manual. */
 function activeSection(query: URLSearchParams): Section {
@@ -31,7 +32,7 @@ export function PlaygroundPage({ hash, sources, store, canvas, ui }: {
   return <section className="difm-page difm-playground">
     <PageHeading title={t('Playground')} />
     <TabBar tabs={sections} active={active} group={group} label={t('Playground sections')}
-      select={(id) => { if (id !== active) location.hash = sectionHash[id as Section]; }} />
+      select={(id) => { if (id !== active) openRoute(sectionHash[id as Section]); }} />
     <TabPanel group={group} active={active}>
       <PlaygroundBody ui={ui} active={active} chart={query.get('chart') ?? ''} sources={sources} store={store} canvas={canvas} />
     </TabPanel>
@@ -47,7 +48,7 @@ function PlaygroundBody({ active, chart, ui, sources, store, canvas }: {
     {active === 'canvas' && <CanvasBoard ui={ui} canvas={canvas} />}
     <div hidden={active !== 'manual'}>
       <NewChart ui={ui} bridge={sources} add={(chart) => canvas.add({ spec: { chart } })}
-        onAdded={() => { location.hash = canvasHash; }} />
+        onAdded={() => { openRoute(canvasHash); }} />
     </div>
     {active === 'saved' && <SavedCharts ui={ui} bridge={store} canvas={canvas} active={chart} />}
   </>;

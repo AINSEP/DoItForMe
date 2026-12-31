@@ -26,7 +26,7 @@ export function ScheduleNotificationRun({ ui, bridge, cursor }: { bridge: Schedu
   };
   return <div className="difm-schedules">
     <PageHeading title={t('Schedules')} actions={
-      <a href="#/schedules" className="difm-icon-button" aria-label={t('Back to schedules')} title={t('Back to schedules')}>
+      <a href="/schedules" className="difm-icon-button" aria-label={t('Back to schedules')} title={t('Back to schedules')}>
         <Glyph name="arrow-left-line" size={16} />
       </a>} />
     {error && <p role="alert">{t(error)}</p>}

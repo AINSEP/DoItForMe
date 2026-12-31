@@ -6,13 +6,14 @@ import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { captureFailure } from './artifacts.mjs';
 import { createFixture } from './fixture.mjs';
+import { visitRoute } from '../../evals/lib/route-url.mjs';
 
 let fixture;
 let directory;
 before(async () => {
   directory = process.env.DIFM_COVERAGE_EVIDENCE ?? await mkdtemp(join(tmpdir(), 'difm-chat-evidence-'));
   fixture = await createFixture(directory, 'chat-card-replies', { withCompanion: false });
-  await fixture.page.evaluate(() => { location.hash = '/chat'; });
+  await visitRoute({ page: fixture.page, route: '/chat' });
 });
 after(async () => {
   await fixture?.close();

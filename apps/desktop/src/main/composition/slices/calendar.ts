@@ -35,7 +35,7 @@ function pluginPorts({ ports, commands, integrations, schedules }: Host) {
       report: (error: unknown) => { report({ operation: 'calendar.schedule_occurrences', error }); } },
     changed: () => ports.publishChange({ channel: calendarChanged }),
     show: (href: string | undefined, caller: CommandCaller) => {
-      const page = (href ?? '#/calendar').slice(2);
+      const page = (href ?? '/calendar').slice(1);
       if (caller.chatScope?.openPage) caller.chatScope.openPage(page);
       else commands.navigate({ page });
     },

@@ -261,12 +261,12 @@ function registerNavigation<C extends Caller>({ registry, command, service, navi
       return { key: entry.key, id: entry.id, href: destination.href, name: entry.name, kind: entry.kind, folderId: folder };
     } }));
   registry.register(command({ output: jsonOutput, id: 'files.back', risk: 'local-reversible', input: backInput,
-    description: 'Navigate back from the Files Viewer to the previous workspace page or a specified folder.\nUse when: closing the Viewer to return to where the user came from, or jumping back to a folder.\nDon\'t use when: opening a new item or folder forward (use files.open).\nArguments: all optional — folderId (destination folder UUID or null), key (item key to highlight), fromViewer (use browser history when available), fallback ("pdfs" to fall back to #/pdfs).\nReturns: `{ fallback, history: true }` when navigating via history, or `{ href, folderId }` when navigating directly.\nSide effects: navigates the workspace UI; does not modify files or folders.\nFails when: CommandRefusal(\'INPUT\') on invalid argument types; CommandRefusal(\'BUSY\') during undo.\nKeywords: close viewer, go back to folder, return from file. Example requests: "go back to the folder I was in"; "close this file and return to the previous page".',
+    description: 'Navigate back from the Files Viewer to the previous workspace page or a specified folder.\nUse when: closing the Viewer to return to where the user came from, or jumping back to a folder.\nDon\'t use when: opening a new item or folder forward (use files.open).\nArguments: all optional — folderId (destination folder UUID or null), key (item key to highlight), fromViewer (use browser history when available), fallback ("pdfs" to fall back to /pdfs).\nReturns: `{ fallback, history: true }` when navigating via history, or `{ href, folderId }` when navigating directly.\nSide effects: navigates the workspace UI; does not modify files or folders.\nFails when: CommandRefusal(\'INPUT\') on invalid argument types; CommandRefusal(\'BUSY\') during undo.\nKeywords: close viewer, go back to folder, return from file. Example requests: "go back to the folder I was in"; "close this file and return to the previous page".',
     apply: ({ folderId, key, fromViewer, fallback }, caller) => {
       const origin = returnDestination(turnScope(caller), opened);
       const current = folderId === undefined ? origin.folderId : folderId;
       const folder = current && service.folders.list().some(({ id }) => id === current) ? current : null;
-      const href = fallback === 'pdfs' ? '#/pdfs' : filesHash({ folder, item: key ?? origin.key });
+      const href = fallback === 'pdfs' ? '/pdfs' : filesHash({ folder, item: key ?? origin.key });
       if (backInHistory && (fromViewer || (folderId === undefined && key === undefined))) {
         backInHistory(href, caller);
         return { fallback: href, history: true };

@@ -15,7 +15,7 @@ it('lists waiting learned items with a link to each, counted as the Learning pag
   assert.equal(approvals.count, 33);
   assert.equal(approvals.learned, 33);
   assert.deepEqual(approvals.items.map(({ kind, href }) => [kind, href]),
-    [['learned-memory', '#/learning?item=one'], ['learned-skill', '#/learning?item=two']]);
+    [['learned-memory', '/learning?item=one'], ['learned-skill', '/learning?item=two']]);
   const [memory, skill] = approvals.items;
   // The same redaction as every other row: secrets go.
   assert.match(memory!.title, /^Use api_key/u);
@@ -33,7 +33,7 @@ it('limits the rows but not the count', () => {
 it('keeps learned text out of what the assistant is shown', () => {
   const approvals = bindApprovals({ actionItems, pendingChat: () => [], pendingLearning: () => ({ events, pendingCount: 2 }) })(5, 'agent');
   assert.deepEqual(approvals.items.map(({ id, title }) => [id, title]), [['one', 'Learned item'], ['two', 'Learned skill']]);
-  assert.equal(assistantDashboardItem({ id: 'a', title: 'Mine', kind: 'action-item', href: '#/action-items?item=a' }).title, 'Mine');
+  assert.equal(assistantDashboardItem({ id: 'a', title: 'Mine', kind: 'action-item', href: '/action-items?item=a' }).title, 'Mine');
 });
 
 it('works without the learning feature', () => {

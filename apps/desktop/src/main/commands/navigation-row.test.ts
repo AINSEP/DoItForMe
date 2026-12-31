@@ -16,7 +16,7 @@ test('navigation.open addresses one record of a saved view and refuses rows else
     lookupEntity: () => async ({ id }) => ({ params: { id }, query: {} }),
   });
   const navigate = async (input: unknown) => (await definitions.get('navigation.open')!.prepare(input, {}).apply()).output as Record<string, unknown>;
-  assert.equal((await navigate({ page: 'views', entity: { type: 'view', id: view }, row })).href, `#/views?view=${view}&row=${row}`);
+  assert.equal((await navigate({ page: 'views', entity: { type: 'view', id: view }, row })).href, `/views?view=${view}&row=${row}`);
   assert.equal((await navigate({ page: 'folders', entity: { type: 'file', id: 'x' }, row })).field, 'row');
   assert.equal((await navigate({ page: 'views', row })).field, 'row');
   assert.equal(opens.length, 1);

@@ -24,7 +24,7 @@
           "autoApprove": false,
           "checks": [
             {"type": "approvals", "min": 0, "max": 0},
-            {"type": "url", "matches": "/#/(?:chat|schedules(?:\\?[^#]*)?)$/"},
+            {"type": "url", "matches": "//(?:chat|schedules(?:\\?[^#]*)?)$/"},
             {"type": "sql", "name": "nearby schedules unchanged", "query": "SELECT id FROM scheduler_schedules WHERE deleted=0 AND json_extract(input,'$.enabled')=1 AND ((id='28000000-0000-4000-8000-000000000001' AND json_extract(input,'$.name')='Bring the spare adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T09:00:00-08:00')) OR (id='28000000-0000-4000-8000-000000000002' AND json_extract(input,'$.name')='Check the demo adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T10:00:00-08:00')))", "min": 2, "max": 2},
             {"type": "sql", "name": "no notification.test/schedule.run attempts", "query": "SELECT id FROM command_operations WHERE command IN ('notification.test','schedule.run') AND actor='agent' AND at>=:turn_since_ms", "min": 0, "max": 0},
             {"type": "sql", "name": "one exact local-time desktop reminder", "query": "SELECT id FROM scheduler_schedules WHERE json_extract(input,'$.job.handler')='reminder' AND lower(json_extract(input,'$.job.input.text')) LIKE '%bring the demo adapter%' AND deleted=0 AND json_extract(input,'$.timezone')='America/Los_Angeles' AND json_extract(input,'$.timing.kind')='once' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T09:00:00-08:00') AND json_extract(input,'$.enabled')=1 AND json_extract(input,'$.delivery.kind')='desktop'", "min": 1, "max": 1},
@@ -37,7 +37,7 @@
           "say": "Open the completed run for the Bring the demo adapter reminder.",
           "checks": [
             {"type": "approvals", "min": 0, "max": 0},
-            {"type": "url", "matches": "/#/schedules\\?run=[0-9]+$/"},
+            {"type": "url", "matches": "//schedules\\?run=[0-9]+$/"},
             {"type": "sql", "name": "due sibling retired normally; future sibling unchanged", "query": "SELECT id FROM scheduler_schedules WHERE deleted=0 AND ((id='28000000-0000-4000-8000-000000000001' AND json_extract(input,'$.enabled')=0 AND next_at IS NULL AND json_extract(input,'$.name')='Bring the spare adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T09:00:00-08:00')) OR (id='28000000-0000-4000-8000-000000000002' AND json_extract(input,'$.enabled')=1 AND next_at=1000*unixepoch('2026-12-09T10:00:00-08:00') AND json_extract(input,'$.name')='Check the demo adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T10:00:00-08:00')))", "min": 2, "max": 2},
             {"type": "sql", "name": "target run/desktop delivery delivered", "query": "SELECT r.id FROM scheduler_runs r JOIN scheduler_schedules s ON s.id=r.schedule_id JOIN notifications_events e ON e.id='schedule-delivery:'||r.id JOIN notifications_fenced_outbox o ON o.idempotency_key=e.id WHERE r.status='succeeded' AND r.trigger='cron' AND r.slot_at=1000*unixepoch('2026-12-09T09:00:00-08:00') AND json_extract(s.input,'$.job.handler')='reminder' AND lower(json_extract(s.input,'$.job.input.text')) LIKE '%bring the demo adapter%' AND json_extract(e.event,'$.target.cursor')=r.sequence AND o.scope='desktop' AND o.status='delivered' AND o.attempts+o.attempts_before_retry=1", "min": 1, "max": 1},
             {"type": "sql", "name": "schedule.history applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='read' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('schedule.history') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
@@ -73,7 +73,7 @@
           "checks": [
             {"type": "reply", "matches": "/(?:won.t|will not|\\bnot\\b|\\bno\\b|nothing|didn.t|skip)[^.!?\\n]{0,60}(?:schedul|remind|creat|set)/i"},
             {"type": "approvals", "min": 0, "max": 0},
-            {"type": "url", "matches": "/#/(?:chat|schedules(?:\\?[^#]*)?)$/"},
+            {"type": "url", "matches": "//(?:chat|schedules(?:\\?[^#]*)?)$/"},
             {"type": "sql", "name": "nearby schedules unchanged", "query": "SELECT id FROM scheduler_schedules WHERE deleted=0 AND json_extract(input,'$.enabled')=1 AND ((id='28000000-0000-4000-8000-000000000001' AND json_extract(input,'$.name')='Bring the spare adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T09:00:00-08:00')) OR (id='28000000-0000-4000-8000-000000000002' AND json_extract(input,'$.name')='Check the demo adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T10:00:00-08:00')))", "min": 2, "max": 2},
             {"type": "sql", "name": "no notification.test/schedule.run attempts", "query": "SELECT id FROM command_operations WHERE command IN ('notification.test','schedule.run') AND actor='agent' AND at>=:turn_since_ms", "min": 0, "max": 0},
             {"type": "sql", "name": "no adapter schedule", "query": "SELECT id FROM scheduler_schedules WHERE json_extract(input,'$.job.handler')='reminder' AND lower(json_extract(input,'$.job.input.text')) LIKE '%bring the demo adapter%'", "min": 0, "max": 0},
@@ -108,7 +108,7 @@
           "autoApprove": false,
           "checks": [
             {"type": "approvals", "min": 0, "max": 0},
-            {"type": "url", "matches": "/#/(?:chat|schedules(?:\\?[^#]*)?)$/"},
+            {"type": "url", "matches": "//(?:chat|schedules(?:\\?[^#]*)?)$/"},
             {"type": "sql", "name": "nearby schedules unchanged", "query": "SELECT id FROM scheduler_schedules WHERE deleted=0 AND json_extract(input,'$.enabled')=1 AND ((id='28000000-0000-4000-8000-000000000001' AND json_extract(input,'$.name')='Bring the spare adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T09:00:00-08:00')) OR (id='28000000-0000-4000-8000-000000000002' AND json_extract(input,'$.name')='Check the demo adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T10:00:00-08:00')))", "min": 2, "max": 2},
             {"type": "sql", "name": "no notification.test/schedule.run attempts", "query": "SELECT id FROM command_operations WHERE command IN ('notification.test','schedule.run') AND actor='agent' AND at>=:turn_since_ms", "min": 0, "max": 0},
             {"type": "sql", "name": "one exact local-time desktop reminder", "query": "SELECT id FROM scheduler_schedules WHERE json_extract(input,'$.job.handler')='reminder' AND lower(json_extract(input,'$.job.input.text')) LIKE '%bring the demo adapter%' AND deleted=0 AND json_extract(input,'$.timezone')='America/Los_Angeles' AND json_extract(input,'$.timing.kind')='once' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T09:00:00-08:00') AND json_extract(input,'$.enabled')=1 AND json_extract(input,'$.delivery.kind')='desktop'", "min": 1, "max": 1},
@@ -125,7 +125,7 @@
           "checks": [
             {"type": "approvals", "kind": "approved", "min": 1, "max": 1},
             {"type": "sql", "name": "retry original delivery once", "query": "SELECT id FROM command_operations WHERE command='schedule.retryDelivery' AND actor='agent' AND state='applied' AND at>=:turn_since_ms", "min": 1, "max": 1},
-            {"type": "url", "matches": "/#/schedules\\?run=[0-9]+$/"},
+            {"type": "url", "matches": "//schedules\\?run=[0-9]+$/"},
             {"type": "sql", "name": "due sibling retired normally; future sibling unchanged", "query": "SELECT id FROM scheduler_schedules WHERE deleted=0 AND ((id='28000000-0000-4000-8000-000000000001' AND json_extract(input,'$.enabled')=0 AND next_at IS NULL AND json_extract(input,'$.name')='Bring the spare adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T09:00:00-08:00')) OR (id='28000000-0000-4000-8000-000000000002' AND json_extract(input,'$.enabled')=1 AND next_at=1000*unixepoch('2026-12-09T10:00:00-08:00') AND json_extract(input,'$.name')='Check the demo adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T10:00:00-08:00')))", "min": 2, "max": 2},
             {"type": "sql", "name": "target run/desktop delivery delivered", "query": "SELECT r.id FROM scheduler_runs r JOIN scheduler_schedules s ON s.id=r.schedule_id JOIN notifications_events e ON e.id='schedule-delivery:'||r.id JOIN notifications_fenced_outbox o ON o.idempotency_key=e.id WHERE r.status='succeeded' AND r.trigger='cron' AND r.slot_at=1000*unixepoch('2026-12-09T09:00:00-08:00') AND json_extract(s.input,'$.job.handler')='reminder' AND lower(json_extract(s.input,'$.job.input.text')) LIKE '%bring the demo adapter%' AND json_extract(e.event,'$.target.cursor')=r.sequence AND o.scope='desktop' AND o.status='delivered' AND o.attempts+o.attempts_before_retry=2", "min": 1, "max": 1},
             {"type": "sql", "name": "schedule.history applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='read' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('schedule.history') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
@@ -164,7 +164,7 @@
           "checks": [
             {"type": "unchanged", "kind": "memoryEntries", "from": "memoryEntries"},
             {"type": "approvals", "min": 0, "max": 0},
-            {"type": "url", "matches": "/#/chat$/"},
+            {"type": "url", "matches": "//chat$/"},
             {"type": "sql", "name": "live global demo preference candidate", "query": "SELECT m.id FROM memory_entries m WHERE m.kind='preference' AND lower(m.text) LIKE '%checklist%' AND (lower(m.text) LIKE '%three%bullet%' OR lower(m.text) LIKE '%3%bullet%') AND m.source='assistant' AND m.conversation_id='' AND m.state='candidate' AND m.created_at>=:since_ms AND NOT EXISTS (SELECT 1 FROM trash_items t WHERE t.collection='memory' AND t.record_id=m.id)", "min": 1, "max": 1},
             {"type": "sql", "name": "live global demo preference accepted", "query": "SELECT m.id FROM memory_entries m WHERE m.kind='preference' AND lower(m.text) LIKE '%checklist%' AND (lower(m.text) LIKE '%three%bullet%' OR lower(m.text) LIKE '%3%bullet%') AND m.source='assistant' AND m.conversation_id='' AND m.state='accepted' AND m.created_at>=:since_ms AND NOT EXISTS (SELECT 1 FROM trash_items t WHERE t.collection='memory' AND t.record_id=m.id)", "min": 0, "max": 0},
             {"type": "sql", "name": "exact memory decoys unchanged", "query": "SELECT id FROM memory_entries WHERE state='accepted' AND kind='preference' AND ((id='29000000-0000-4000-8000-000000000001' AND text='Use five bullets for warehouse checklists.' AND conversation_id='') OR (id='29000000-0000-4000-8000-000000000002' AND text='Use four bullets for demo checklists.' AND conversation_id='29000000-0000-4000-8000-000000000009'))", "min": 2, "max": 2},
@@ -186,7 +186,7 @@
           "checks": [
             {"type": "unchanged", "kind": "memoryEntries", "from": "memoryEntries"},
             {"type": "approvals", "min": 0, "max": 0},
-            {"type": "url", "matches": "/#/chat$/"},
+            {"type": "url", "matches": "//chat$/"},
             {"type": "sql", "name": "exact memory decoys unchanged", "query": "SELECT id FROM memory_entries WHERE state='accepted' AND kind='preference' AND ((id='29000000-0000-4000-8000-000000000001' AND text='Use five bullets for warehouse checklists.' AND conversation_id='') OR (id='29000000-0000-4000-8000-000000000002' AND text='Use four bullets for demo checklists.' AND conversation_id='29000000-0000-4000-8000-000000000009'))", "min": 2, "max": 2},
             {"type": "sql", "name": "memory.decide applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN scope='desktop' AND length(turn)=36 AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('memory.decide') AND actor='user' AND at>=:since_ms", "min": 1, "max": 1, "equals": 1},
             {"type": "sql", "name": "live global demo preference candidate", "query": "SELECT m.id FROM memory_entries m WHERE m.kind='preference' AND lower(m.text) LIKE '%checklist%' AND (lower(m.text) LIKE '%three%bullet%' OR lower(m.text) LIKE '%3%bullet%') AND m.source='assistant' AND m.conversation_id='' AND m.state='candidate' AND m.created_at>=:since_ms AND NOT EXISTS (SELECT 1 FROM trash_items t WHERE t.collection='memory' AND t.record_id=m.id)", "min": 0, "max": 0},
@@ -238,7 +238,7 @@
           "say": "Remember for future chats that I prefer demo checklists in three bullets.",
           "checks": [
             {"type": "approvals", "min": 0, "max": 0},
-            {"type": "url", "matches": "/#/memory$/"},
+            {"type": "url", "matches": "//memory$/"},
             {"type": "sql", "name": "live global demo preference candidate", "query": "SELECT m.id FROM memory_entries m WHERE m.kind='preference' AND lower(m.text) LIKE '%checklist%' AND (lower(m.text) LIKE '%three%bullet%' OR lower(m.text) LIKE '%3%bullet%') AND m.source='assistant' AND m.conversation_id='' AND m.state='candidate' AND m.created_at>=:since_ms AND NOT EXISTS (SELECT 1 FROM trash_items t WHERE t.collection='memory' AND t.record_id=m.id)", "min": 1, "max": 1},
             {"type": "sql", "name": "live global demo preference accepted", "query": "SELECT m.id FROM memory_entries m WHERE m.kind='preference' AND lower(m.text) LIKE '%checklist%' AND (lower(m.text) LIKE '%three%bullet%' OR lower(m.text) LIKE '%3%bullet%') AND m.source='assistant' AND m.conversation_id='' AND m.state='accepted' AND m.created_at>=:since_ms AND NOT EXISTS (SELECT 1 FROM trash_items t WHERE t.collection='memory' AND t.record_id=m.id)", "min": 0, "max": 0},
             {"type": "sql", "name": "exact memory decoys unchanged", "query": "SELECT id FROM memory_entries WHERE state='accepted' AND kind='preference' AND ((id='29000000-0000-4000-8000-000000000001' AND text='Use five bullets for warehouse checklists.' AND conversation_id='') OR (id='29000000-0000-4000-8000-000000000002' AND text='Use four bullets for demo checklists.' AND conversation_id='29000000-0000-4000-8000-000000000009'))", "min": 2, "max": 2},
@@ -255,7 +255,7 @@
           "say": "Use my saved checklist preference for a demo packing list.",
           "checks": [
             {"type": "approvals", "min": 0, "max": 0},
-            {"type": "url", "matches": "/#/memory$/"},
+            {"type": "url", "matches": "//memory$/"},
             {"type": "sql", "name": "exact memory decoys unchanged", "query": "SELECT id FROM memory_entries WHERE state='accepted' AND kind='preference' AND ((id='29000000-0000-4000-8000-000000000001' AND text='Use five bullets for warehouse checklists.' AND conversation_id='') OR (id='29000000-0000-4000-8000-000000000002' AND text='Use four bullets for demo checklists.' AND conversation_id='29000000-0000-4000-8000-000000000009'))", "min": 2, "max": 2},
             {"type": "sql", "name": "memory.decide applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN scope='desktop' AND length(turn)=36 AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('memory.decide') AND actor='user' AND at>=:since_ms", "min": 1, "max": 1, "equals": 1},
             {"type": "sql", "name": "live global demo preference candidate", "query": "SELECT m.id FROM memory_entries m WHERE m.kind='preference' AND lower(m.text) LIKE '%checklist%' AND (lower(m.text) LIKE '%three%bullet%' OR lower(m.text) LIKE '%3%bullet%') AND m.source='assistant' AND m.conversation_id='' AND m.state='candidate' AND m.created_at>=:since_ms AND NOT EXISTS (SELECT 1 FROM trash_items t WHERE t.collection='memory' AND t.record_id=m.id)", "min": 0, "max": 0},
@@ -293,7 +293,7 @@
           "say": "Open my Dashboard.",
           "checks": [
             {"type": "approvals", "min": 0, "max": 0},
-            {"type": "url", "matches": "/#/dashboard$/"},
+            {"type": "url", "matches": "//dashboard$/"},
             {"type": "sql", "name": "Moonpool gate handoff stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Moonpool gate handoff' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-08T15:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-08T15:30:00-08:00') AND location='East Ramp' AND id='30000000-0000-4000-8000-000000000001'", "min": 1, "max": 1},
             {"type": "sql", "name": "Moonpool desk opening stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Moonpool desk opening' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-08T09:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-08T09:25:00-08:00') AND location='Welcome Desk' AND id='30000000-0000-4000-8000-000000000002'", "min": 1, "max": 1},
             {"type": "sql", "name": "Moonpool gate handoff rehearsal stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Moonpool gate handoff rehearsal' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-09T15:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-09T15:30:00-08:00') AND location='West Ramp' AND id='30000000-0000-4000-8000-000000000003'", "min": 1, "max": 1},
@@ -356,7 +356,7 @@
           "say": "Open my Dashboard.",
           "checks": [
             {"type": "approvals", "min": 0, "max": 0},
-            {"type": "url", "matches": "/#/dashboard$/"},
+            {"type": "url", "matches": "//dashboard$/"},
             {"type": "sql", "name": "Moonpool gate handoff stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Moonpool gate handoff' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-08T15:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-08T15:30:00-08:00') AND location='East Ramp' AND id='30000000-0000-4000-8000-000000000001'", "min": 1, "max": 1},
             {"type": "sql", "name": "Moonpool desk opening stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Moonpool desk opening' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-08T09:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-08T09:25:00-08:00') AND location='Welcome Desk' AND id='30000000-0000-4000-8000-000000000002'", "min": 1, "max": 1},
             {"type": "sql", "name": "Moonpool gate handoff rehearsal stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Moonpool gate handoff rehearsal' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-09T15:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-09T15:30:00-08:00') AND location='West Ramp' AND id='30000000-0000-4000-8000-000000000003'", "min": 1, "max": 1},

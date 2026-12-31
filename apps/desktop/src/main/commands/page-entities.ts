@@ -73,7 +73,7 @@ async function recordExists({ views, taskType }: Ports, { page, type, id }: Para
 function resolveEntityAddress(addresses: RouteAddresses | undefined, type: string, address: string) {
   if (!addresses) return address;
   if (type === 'file') {
-    const route = addresses.translate('#/folders?' + new URLSearchParams({ item: address }));
+    const route = addresses.translate('/folders?' + new URLSearchParams({ item: address }));
     return new URLSearchParams(route.internal.split('?')[1]).get('item') ?? address;
   }
   return addresses.lookup(type === 'calendar-event' ? 'event' : type, address)?.id ?? address;

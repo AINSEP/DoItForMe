@@ -4,7 +4,7 @@ import { COMMAND_CHANNELS } from '@difm/contracts';
 import { createRouteAddresses, type RouteAddresses } from '../../route-addresses.ts';
 import type { AssertSender } from './handle-ipc.ts';
 
-const routeHash = z.string().max(8192).regex(/^#\//u);
+const routeHash = z.string().max(8192).regex(/^#?\//u);
 
 function registerRouteAddressIpc({ ipcMain, assertSender, addresses }: {
   ipcMain: Pick<IpcMain, 'handle'>; assertSender: AssertSender; addresses: RouteAddresses;

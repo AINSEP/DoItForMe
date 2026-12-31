@@ -24,6 +24,12 @@ registerHooks({
       }
       return { format: 'module', source: '', shortCircuit: true };
     }
+    // Jini's navigate() makes its event with the global Event, which in a browser is the window's own.
+    // Here the global is Node's and jsdom rejects it, so take the class from the window it is given.
+    if (url.endsWith('/@jini-ai/admin/dist/browser/navigation.js')) {
+      const loaded = nextLoad(url, context);
+      return { ...loaded, source: Buffer.from(loaded.source).toString('utf8').replaceAll('new Event(', 'new (window.Event ?? Event)('), shortCircuit: true };
+    }
     try {
       return nextLoad(url, context);
     } catch (error) {

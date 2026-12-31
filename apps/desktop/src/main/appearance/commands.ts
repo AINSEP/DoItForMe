@@ -31,6 +31,8 @@ function registerTools(registry: DesktopRegistry, appearance: AppearanceService)
     return result.output;
   };
   for (const registration of createAppearanceToolRegistrations({ appearance, policy })) {
+    // Jini 0.7.65 also offers appearance.remove. The one below carries this app's delete card and revision check.
+    if (registration.descriptor.id === 'appearance.remove') continue;
     tools.register(registration);
     const { id, description, inputSchema, sideEffects, metadata } = registration.descriptor;
     const { keywords, queries } = searchSchema.parse(metadata).search;

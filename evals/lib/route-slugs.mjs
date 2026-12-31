@@ -15,7 +15,7 @@ export function slugRecord({ dataDir, family, slug, parent }) {
 
 /** Resolve route addresses for identity checks without reusing application resolution. */
 export function routeHashWithRecordIds(dataDir, hash) {
-  if (!hash.startsWith('#/')) return hash;
+  if (!hash.startsWith('/')) return hash;
   // Evaluate the canonical route against retained stable IDs without reusing application resolution.
   return translateRouteHash(hash, (family, slug, parent) => {
     // A legacy UUID already names the record. Local events may also carry a type prefix.

@@ -37,7 +37,7 @@ export function ActionRunModes({ ui, useActionDataHook = useActionData }: { ui: 
     <ul className="difm-action-runs">{value.runs.map(({ id, at, modes, conversationId, messageId }) => <li key={id}>
       <time dateTime={new Date(at).toISOString()}>{new Date(at).toLocaleString(locale)}</time>
       {conversationId && messageId
-        ? <a href={`#/chat?conversation=${encodeURIComponent(conversationId)}&message=${encodeURIComponent(messageId)}`}>{t('Open run in chat')}</a>
+        ? <a href={`/chat?conversation=${encodeURIComponent(conversationId)}&message=${encodeURIComponent(messageId)}`}>{t('Open run in chat')}</a>
         : <code>{id}</code>}
       <span>{modes.map((mode) => t(modeCopy[mode].title)).join(' · ')}</span>
     </li>)}</ul>

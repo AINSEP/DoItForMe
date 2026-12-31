@@ -3,6 +3,8 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
 
+import { visitRoute } from '../../../../../evals/lib/route-url.mjs';
+
 const url = process.argv[2];
 assert.ok(url, 'Pass the browser-mode URL for a throwaway DIFM profile.');
 const browser = await chromium.launch({ executablePath: process.env['CHROMIUM_PATH'] });
@@ -140,7 +142,7 @@ try {
       shown: link.getClientRects().length > 0 && inner.top >= outer.top - 1 && inner.bottom <= outer.bottom + 1 };
   });
   const open = async (href) => {
-    await page.evaluate((hash) => { location.hash = hash; }, href);
+    await visitRoute({ page, route: href });
     await box.locator(`a[href="${href}"][aria-current="page"]`).waitFor({ state: 'attached' });
     await settle();
     await settle();
@@ -182,8 +184,8 @@ try {
     await toggle.click();
     await scrollTo(0);
     // A closed section has no current row to wait for, so wait for the page itself.
-    await page.evaluate((hash) => { location.hash = hash; }, last);
-    await page.locator(`.difm-page-content[data-agent-page="${last.slice(2)}"]`).waitFor({ state: 'attached' });
+    await visitRoute({ page, route: last });
+    await page.locator(`.difm-page-content[data-agent-page="${last.slice(1)}"]`).waitFor({ state: 'attached' });
     await settle();
     await settle();
     assert.deepEqual({ top: await box.evaluate((node) => node.scrollTop), expanded: await toggle.getAttribute('aria-expanded'),

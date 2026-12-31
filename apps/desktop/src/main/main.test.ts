@@ -39,7 +39,7 @@ describe('isTrustedFrameUrl', () => {
   });
   it('matches the dev server by origin', () => {
     const urlTarget = { kind: 'url', url: 'http://127.0.0.1:5176/' } as const;
-    assert.equal(isTrustedFrameUrl({ target: urlTarget, frameUrl: 'http://127.0.0.1:5176/#/chat' }), true);
+    assert.equal(isTrustedFrameUrl({ target: urlTarget, frameUrl: 'http://127.0.0.1:5176/chat' }), true);
     assert.equal(isTrustedFrameUrl({ target: urlTarget, frameUrl: 'http://127.0.0.1:9999/' }), false);
   });
 });

@@ -5,7 +5,7 @@ import { boardRows, freePlace, rowHeight, type Place } from './canvas-grid.ts';
 import { useCanvasCards, useCardDrag, useHistoryKeys, useToast, type HistoryDirection, type Toast } from './canvas-hooks.ts';
 import { ChartNotesDialog } from './ChartNotesDialog.tsx';
 
-export const canvasHash = '#/playground?tab=canvas';
+export const canvasHash = '/playground?tab=canvas';
 
 type CardActions = { commit: (card: CanvasCard, next: Place) => void; save: (card: CanvasCard) => void; trash: (card: CanvasCard) => void };
 
@@ -118,7 +118,7 @@ export function CanvasBoard({ ui, canvas, useCanvasCardsHook = useCanvasCards, u
     {cards.length ? <div ref={ref} className="difm-canvas-board" style={{ height: boardRows(cards) * rowHeight }}>
       {cards.map((card) => <CanvasTile key={card.id} ui={ui} card={card} columns={columns} board={ref} actions={actions} />)}
     </div> : <EmptyState title={t('The canvas is empty')}
-      action={<a className="difm-button" href="#/playground?tab=manual">{t('Make a chart')}</a>} />}
+      action={<a className="difm-button" href="/playground?tab=manual">{t('Make a chart')}</a>} />}
     {saving && <ChartNotesDialog ui={ui} title={saving.savedId ? t('Update saved chart') : t('Save chart')}
       initial={savedNotes(saving, charts)} submitLabel={t('Save')} submit={saveNotes} close={closeSave} />}
     <CanvasToast ui={ui} toast={toasts.toast} hide={toasts.hide} />

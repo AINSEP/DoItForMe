@@ -3,6 +3,7 @@ import { hasApprovalReceipt, query, repliesSince } from './db.mjs';
 import { collectFailures } from './tool-failures.mjs';
 import { measureInvokes } from './invoke-metrics.mjs';
 import { secretCheck } from './checks.mjs';
+import { routeOfUrl } from './route-url.mjs';
 
 function approvalReceipts({ drive, dataDir, civilNow }) {
   const decisions = drive.approvals.filter(({ cardId, kind }) => cardId && ['approved', 'denied'].includes(kind));
@@ -18,7 +19,7 @@ function approvalReceipts({ drive, dataDir, civilNow }) {
 async function measureNavigation({ cc, drive, checks, dataDir, since, page }) {
   const navigation = cc.suite === 'nav-matrix' ? {
     reached: checks.length > 0 && checks.every(({ pass }) => pass),
-    hash: new URL(page.url()).hash,
+    hash: routeOfUrl(page.url()),
   } : undefined;
   const invokeMetrics = ['nav-matrix', 'first-call'].includes(cc.suite) ? await measureInvokes({
     dataDir, since, command: cc.command, successAt: navigation?.reached ? drive.routes.filter(({ actor }) => actor === 'assistant').at(-1)?.at : undefined,

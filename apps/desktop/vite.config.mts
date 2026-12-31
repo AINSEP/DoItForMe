@@ -31,6 +31,15 @@ function contentSecurityPolicy(): Plugin {
   };
 }
 
+/** A reload of a two-part path would otherwise resolve `./main.tsx` under that path. */
+function rootAssetLinksInDev(): Plugin {
+  return {
+    name: 'difm-root-asset-links',
+    apply: 'serve',
+    transformIndexHtml: { order: 'pre', handler: (html) => html.replaceAll(/ (href|src)="\.\//gu, ' $1="/') },
+  };
+}
+
 export default defineConfig(({ command }) => ({
   root: path.join(here, 'src/renderer'),
   // Loaded over file:// when packaged, so every asset reference must be relative.
@@ -45,7 +54,7 @@ export default defineConfig(({ command }) => ({
   optimizeDeps: { include: [
     'csv-parse/browser/esm/sync', '@jini-ai/ui/tab-strip', '@jini-ai/infra/events/outbox', 'pdfjs-dist/build/pdf.worker.min.mjs',
   ] },
-  plugins: [react(), contentSecurityPolicy()],
+  plugins: [react(), contentSecurityPolicy(), rootAssetLinksInDev()],
   worker: { format: 'es' },
   build: {
     outDir: path.join(here, 'dist/renderer'),

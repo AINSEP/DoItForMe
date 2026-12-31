@@ -15,7 +15,7 @@ test('closing the shown tab moves to the next open file, then to the one before 
 
 test('the Add tab has its own address and is not mistaken for the viewer', () => {
   const hash = filesHash({ add: true });
-  assert.equal(hash, '#/folders?tab=add');
+  assert.equal(hash, '/folders?tab=add');
   assert.equal(filesRoute(hash)?.add, true);
   assert.equal(filesRoute(hash)?.viewer, false);
   assert.equal(filesRoute(filesHash({ item: key(1), viewer: true }))?.add, false);

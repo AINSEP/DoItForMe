@@ -39,14 +39,14 @@ export function viewPanels(views: readonly NavSavedView[]): DifmPanel[] {
   }));
 }
 
-export const viewHash = (id: string, pinned = false) => pinned ? `#/${viewPrefix}${id}` : `#/${viewsPanelId}?view=${id}`;
+export const viewHash = (id: string, pinned = false) => pinned ? `/${viewPrefix}${id}` : `/${viewsPanelId}?view=${id}`;
 
 function validId(input: unknown) {
   return z.uuid().safeParse(input).data;
 }
 
 export function viewIdFromHash(hash: string) {
-  const [panel, search] = hash.replace(/^#\/?/u, '').split('?');
+  const [panel, search] = hash.replace(/^#?\/?/u, '').split('?');
   return panel === viewsPanelId ? validId(new QueryParams(search).get('view'))
     : panel?.startsWith(viewPrefix) ? validId(panel.slice(viewPrefix.length)) : undefined;
 }

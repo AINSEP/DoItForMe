@@ -97,7 +97,7 @@ function VaultFields({ providers, list, error, credentials, change, busy, ui }: 
   if (!needsKey.length) return null;
   return <fieldset className="difm-card difm-voice-fields" disabled={busy}>
     <legend>{t('Provider credentials')}</legend>
-    <p>{t('Create or rotate keys in')} <a href="#/secrets">{t('Secrets')}</a>{t(', then select a saved key here.')}</p>
+    <p>{t('Create or rotate keys in')} <a href="/secrets">{t('Secrets')}</a>{t(', then select a saved key here.')}</p>
     {error && <p role="alert">{t('Could not list saved vault secrets.')}</p>}
     {needsKey.map(({ id, name, credentialId, credentialLabel }) => {
       const selected = Object.hasOwn(credentials, id) ? credentials[id] : credentialId;
@@ -155,7 +155,7 @@ function VoiceForm({ saveSettings, settings, accept, secrets, ui, useForm = useV
   const microphone = transcribers.find(({ id }) => id === preferences.microphone);
   const replies = speakers.find(({ id }) => id === preferences.replies);
   return <form className="difm-voice-settings" onSubmit={(event) => void form.save(event)}>
-    <p>{t('Manage providers in')} <a href="#/agent-plugins">{t('Agent Plugins')}</a>.</p>
+    <p>{t('Manage providers in')} <a href="/agent-plugins">{t('Agent Plugins')}</a>.</p>
     <fieldset className="difm-card difm-voice-fields" disabled={busy}>
       <legend>{t('Microphone and voice notes')}</legend>
       <ProviderPicker ui={ui} label={t('Microphone provider')} value={preferences.microphone} options={transcribers}

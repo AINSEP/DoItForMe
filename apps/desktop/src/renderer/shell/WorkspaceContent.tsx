@@ -1,3 +1,4 @@
+import { readRoute } from '@difm/contracts/route-location';
 import type { ComponentProps } from 'react';
 import type { DifmBridge } from '../../contracts/bridge.ts';
 import type { useViewerSession } from '../composition/files.ts';
@@ -30,7 +31,7 @@ type WorkspaceContentProps = {
 export function WorkspaceContent({ activeId, panel, recovery, secretsVersion, viewer, hasFilePage, bridge, saved, tasks, settings, draftExample }: WorkspaceContentProps) {
   const { views, activity, phoneRuns, chat, pdf, memory, notes, library, schedules, calendar, notifications, messaging, audio, secrets, backups, trash } = bridge ?? {};
   // Stickies is a panel of the Tasks page, with its own examples.
-  const examplePage = panel.id === 'stickies' || new URLSearchParams(location.hash.split('?')[1]).get('panel') === 'stickies' ? 'stickies' : activeId;
+  const examplePage = panel.id === 'stickies' || new URLSearchParams(readRoute().split('?')[1]).get('panel') === 'stickies' ? 'stickies' : activeId;
   return <ExamplePageContext.Provider value={examplePage}><ExampleDraftContext.Provider value={draftExample}>
     <PageContentRecovery route={activeId} port={recovery} resetKey={secretsVersion} viewer={hasFilePage}
       publication={workspacePagePublication.revision} render={() => renderActivePage({ activeId, panel, bridge, views, saved,
