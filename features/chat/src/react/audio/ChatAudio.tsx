@@ -1,6 +1,6 @@
 import type { useT } from '@jini-ai/ui';
 
-import { useMemo, useRef } from 'react';
+import { useMemo, useRef, type MutableRefObject } from 'react';
 import type { AudioBridge, AudioSettings } from '@difm/contracts/audio';
 import { PushToTalkMicButton, usePushToTalk, type PushToTalkController } from '@jini-ai/voice/react';
 import { selectMicrophoneSource, stopPlaybackOnCapture, type MicrophonePorts } from './microphone-source.js';
@@ -16,8 +16,11 @@ type TextUi = { useT: typeof useT; IconButton: ChatAudioIcon };
 
 function isHoldKey(key: string) { return key === ' ' || key === 'Enter'; }
 
-function Microphone({ mic, source, insert, ui }: {
+type PreviewFactory = NonNullable<Parameters<typeof usePushToTalk>[1]>['createPreview'];
+
+function Microphone({ mic, source, insert, preview, ui }: {
   mic: PushToTalkController; source: Parameters<typeof usePushToTalk>[0]['source']; insert: (text: string) => void; ui: TextUi;
+  preview: MutableRefObject<PreviewFactory>;
 }) {
   return <span aria-keyshortcuts={pushToTalkShortcut}
     onPointerDownCapture={(event) => {
@@ -34,7 +37,12 @@ function Microphone({ mic, source, insert, ui }: {
       mic.endHold();
     }}
     onBlur={() => mic.endHold()}>
-    <PushToTalkMicButton source={source} onTranscript={insert} useTHook={ui.useT} usePushToTalkHook={() => mic} />
+    <PushToTalkMicButton source={source} onTranscript={insert} useTHook={ui.useT} usePushToTalkHook={(_, options) => {
+      // The button builds the preview that shows words in the composer during a hold. Our controller lives
+      // outside the button (shortcut and status need it), so hand the preview on; without it no words appear.
+      preview.current = options?.createPreview;
+      return mic;
+    }} />
   </span>;
 }
 
@@ -72,9 +80,13 @@ function useMicrophone({ bridge, microphone, active, insert, ports, conversation
     return stopPlaybackOnCapture(selectMicrophoneSource({ provider, bridge, ports: { browserProvider, createServerSource } }),
       () => stopPlayback.current?.());
   }, [active, bridge, id, kind, enabled, credentialId, credentialLabel, browserProvider, createServerSource, conversationId]);
-  const mic = usePushToTalk({ source, onTranscript: insert }, { describeUnavailable: ({ reason }) => reason?.endsWith('.') ? reason : undefined });
+  const preview = useRef<PreviewFactory>(undefined);
+  const mic = usePushToTalk({ source, onTranscript: insert }, {
+    describeUnavailable: ({ reason }) => reason?.endsWith('.') ? reason : undefined,
+    createPreview: () => preview.current?.(),
+  });
   useVoiceShortcut(mic, Boolean(source));
-  return { mic, source, stopPlayback };
+  return { mic, source, stopPlayback, preview };
 }
 
 export function useChatAudio({ bridge, settings, active, conversationId, listen, insert, ui, voicePorts }: {
@@ -85,13 +97,13 @@ export function useChatAudio({ bridge, settings, active, conversationId, listen,
   const { preferences, providers } = settings ?? { preferences: undefined, providers: [] };
   const microphone = providers.find(({ id, transcribe }) => id === preferences?.microphone && transcribe);
   const replies = providers.find(({ id, synthesize }) => id === preferences?.replies && synthesize);
-  const { mic, source, stopPlayback } = useMicrophone({ bridge, microphone, active, insert, ports: voicePorts, conversationId });
+  const { mic, source, stopPlayback, preview } = useMicrophone({ bridge, microphone, active, insert, ports: voicePorts, conversationId });
   const recording = mic.indicator.isRecording || mic.indicator.label === 'Transcribing…' || mic.indicator.label === 'Requesting microphone…';
   const speech = useSpokenReply({ ...voicePorts, bridge, provider: replies, preferences, active, recording, conversationId, listen });
   stopPlayback.current = speech.stop;
   return {
     controls: bridge && <span className="difm-voice-controls">
-      <Microphone ui={ui} mic={mic} source={source} insert={insert} />
+      <Microphone ui={ui} mic={mic} source={source} insert={insert} preview={preview} />
       {replies?.enabled && speech.reply && <ReplyControls ui={ui} speech={speech} recording={recording} />}
     </span>,
     status: bridge && <VoiceStatus ui={ui} mic={mic} speech={speech} />,

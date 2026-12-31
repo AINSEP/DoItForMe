@@ -25,6 +25,7 @@ import { claimProfile, ProfileInUse } from './profile-lease.ts';
 import { bindBackgroundResidency } from './background-residency.ts';
 import { nativeComputerControls } from './computer-use/native-controls.ts';
 import { bindDownloads, trackDownload } from './downloads.ts';
+import { restrictMediaPermission } from './media-permission.ts';
 import { COMMAND_CHANNELS } from '../contracts/commands.ts';
 import { bindHeldUnload, bindWindowDrain, createMainWindow, holdQuit, type HeldUnload } from './window.ts';
 
@@ -183,6 +184,8 @@ if (!app.requestSingleInstanceLock()) {
   app.on('activate', () => {
     if (desktopServicesReady && !mainWindow) openMainWindow();
   });
+  // Registered first, so no window ever loads with Electron's grant-everything default.
+  void app.whenReady().then(() => restrictMediaPermission(session.defaultSession, isTrustedFrame));
   void app.whenReady().then(async () => {
     bindDesktopMcpUiSandbox(protocol, target);
     if (devIcon) {

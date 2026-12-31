@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { JSDOM } from 'jsdom';
 import type { AudioBridge, AudioProvider } from '@difm/contracts/audio';
+import { createFakeVoiceSource, performSpaceHold } from '@jini-ai/voice/testing';
 import { selectMicrophoneSource, stopPlaybackOnCapture } from '../react/audio/microphone-source.ts';
 import { bindVoiceShortcut } from '../react/audio/voice-shortcut.ts';
 
@@ -98,7 +99,7 @@ function installVoiceDom(t: TestContext, window: JSDOM['window']) {
   installProperty(t, globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
 }
 
-async function mountVoiceComposer(t: TestContext) {
+async function mountVoiceComposer(t: TestContext, previews: readonly string[] = []) {
   const { window } = new JSDOM('<main></main>');
   let unmount: (() => Promise<void>) | undefined;
   t.after(async () => {
@@ -112,14 +113,12 @@ async function mountVoiceComposer(t: TestContext) {
   const { createRoot } = await import('react-dom/client');
   const { useChatAudio } = await import('../react/audio/ChatAudio.tsx');
   const start = t.mock.fn();
+  const fake = createFakeVoiceSource({ transcript: previews.at(-1) ?? 'dictated', previews });
   const source = {
-    async isAvailable() { return { available: true as const }; },
+    isAvailable: () => fake.isAvailable(),
     createCapture() {
-      return {
-        async start() { start(); },
-        async stopAndTranscribe() { return { text: 'dictated', elapsedMs: 1 }; },
-        async cancel() {},
-      };
+      const capture = fake.createCapture();
+      return { ...capture, start: (options?: Parameters<typeof capture.start>[0]) => { start(); return capture.start(options); } };
     },
   };
   const insert = t.mock.fn();
@@ -156,12 +155,6 @@ test('an empty composer handles Space hold through Jini and inserts only after r
   await act(waitForHold);
   assert.equal(start.mock.callCount(), 0);
 
-  textarea.value = 'Existing draft';
-  space('keydown');
-  await act(waitForHold);
-  space('keyup');
-  assert.equal(start.mock.callCount(), 0);
-
   textarea.value = '';
   space('keydown', { isComposing: true });
   await act(waitForHold);
@@ -176,4 +169,22 @@ test('an empty composer handles Space hold through Jini and inserts only after r
   assert.equal(insert.mock.callCount(), 0);
   await act(async () => { space('keyup'); });
   assert.deepEqual(insert.mock.calls[0]?.arguments, ['dictated']);
+});
+
+test('holding Space in a draft shows the words as they are heard and leaves one final copy', async (t) => {
+  const { act, textarea, start, insert } = await mountVoiceComposer(t, ['buy', 'buy oat milk']);
+  textarea.value = 'Remind me to';
+  textarea.setSelectionRange(textarea.value.length, textarea.value.length);
+  let heard = '';
+  await act(() => performSpaceHold({ textarea }, {
+    holdMs: 700,
+    wait: async (ms) => {
+      await new Promise((resolve) => setTimeout(resolve, ms));
+      heard = textarea.value;
+    },
+  }));
+  assert.equal(start.mock.callCount(), 1);
+  assert.equal(heard, 'Remind me to buy oat milk');
+  assert.equal(textarea.value, 'Remind me to');
+  assert.deepEqual(insert.mock.calls.map((call) => call.arguments), [['buy oat milk']]);
 });
