@@ -38,7 +38,7 @@ export function wireNativeSpeech({ ipcMain, isTrustedFrame, userData, resources,
     },
     mac: {
       binaryPath: path.join(userData, 'speech-helper', 'speech-helper'),
-      ...(resources && { prebuiltBinaryPath: path.join(resources, 'speech-helper') }),
+      prebuiltBinaryPath: resources && path.join(resources, 'speech-helper'),
       messages: transcriberMessages,
       tempFilePrefix: 'difm-speech-',
     },
