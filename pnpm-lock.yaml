@@ -1146,6 +1146,9 @@ importers:
       '@difm/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@jini-ai/agent-harness':
+        specifier: 0.7.69
+        version: 0.7.69(kysely@0.29.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@jini-ai/agent-runtime':
         specifier: 0.7.69
         version: 0.7.69(kysely@0.29.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -2469,6 +2472,27 @@ packages:
       react:
         optional: true
       react-dom:
+        optional: true
+
+  '@jini-ai/agent-harness@0.7.69':
+    resolution: {integrity: sha512-kBT/IO/tj7Fm4MggRrrFlSUwBcJiA50W55CLXCRNE7oXKr8OqX1Xuqq2iwlDHHxssW+AwNQNK+ze5jmQKo2L8w==}
+    engines: {node: '>=22.19.0'}
+    peerDependencies:
+      '@earendil-works/pi-ai': 1.12.0
+      '@earendil-works/pi-coding-agent': 1.12.0
+      '@opencode-ai/plugin': 1.19.6
+      '@opencode-ai/sdk': 1.19.6
+      opencode-ai: 1.19.6
+    peerDependenciesMeta:
+      '@earendil-works/pi-ai':
+        optional: true
+      '@earendil-works/pi-coding-agent':
+        optional: true
+      '@opencode-ai/plugin':
+        optional: true
+      '@opencode-ai/sdk':
+        optional: true
+      opencode-ai:
         optional: true
 
   '@jini-ai/agent-plugins@0.7.69':
@@ -6593,6 +6617,9 @@ packages:
     engines: {node: '>=6'}
     hasBin: true
 
+  jsonc-parser@3.3.1:
+    resolution: {integrity: sha512-HUgH65KyejrUFPvHFPbqOY0rsFip3Bo5wb4ngvdi1EpCYWUQDC5V+Y7mZws+DLkr4M//zQJoanu1SP+87Dv1oQ==}
+
   jsonfile@4.0.0:
     resolution: {integrity: sha512-m6F1R3z8jjlf2imQHS2Qez5sjKWQzbuuhuJ/FKYFRZvPE3PuHcSMVZzfsLhGVOkfd20obL5SWEBew5ShlquNxg==}
 
@@ -9202,6 +9229,19 @@ snapshots:
       '@jini-ai/agentic': 0.7.69(@jini-ai/core@0.7.69)(react@19.3.1)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
+
+  '@jini-ai/agent-harness@0.7.69(kysely@0.29.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+    dependencies:
+      '@jini-ai/agent-runtime': 0.7.69(kysely@0.29.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@jini-ai/core': 0.7.69
+      '@jini-ai/platform': 0.7.69(kysely@0.29.9)
+      jsonc-parser: 3.3.1
+    transitivePeerDependencies:
+      - better-sqlite3
+      - kysely
+      - react
+      - react-dom
+      - supports-color
 
   '@jini-ai/agent-plugins@0.7.69(@jini-ai/core@0.7.69)(imapflow@1.7.8)(mailparser@3.15.2)(nodemailer@10.6.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
@@ -13400,6 +13440,8 @@ snapshots:
     optional: true
 
   json5@2.2.3: {}
+
+  jsonc-parser@3.3.1: {}
 
   jsonfile@4.0.0:
     optionalDependencies:

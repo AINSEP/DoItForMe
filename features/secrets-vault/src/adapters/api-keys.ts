@@ -162,7 +162,7 @@ function readChannelRow(ports: Ports, view: Omit<ApiKeyRow, 'status'>, row: Vaul
 
 function fastPresetLabels(ports: Ports, provider: KeyDeclaration['provider']) {
   const preset = provider && ports.fastApi.presetForProvider(provider);
-  return preset ? { description: preset.modelLabel + ' · Fast (API key)', worksFor: ['Fast (API key)'] } : {};
+  return preset ? { description: preset.label + ' · Fast (API key)', worksFor: ['Fast (API key)'] } : {};
 }
 
 function readRow(ports: Ports, declaration: KeyDeclaration, summaries: VaultSummary[], checks: ReturnType<typeof bindApiKeyChecks>): ApiKeyRow {

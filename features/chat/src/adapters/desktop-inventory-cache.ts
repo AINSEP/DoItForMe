@@ -1,5 +1,5 @@
 import { setTimeout as delay } from 'node:timers/promises';
-import type { ChatAppValues } from '@difm/contracts';
+import { fastApiId, type ChatAppValues } from '@difm/contracts';
 import type { DesktopAgentSummary } from '@difm/contracts';
 import { desktopAgentDef, type ScanAgents } from './desktop-agent-inventory.ts';
 
@@ -29,19 +29,42 @@ async function settledWithin({ work, limitMs }: { work: unknown[]; limitMs: numb
   ]);
 }
 
-export function startDesktopInventory({ readLegacy, values, scan, publish, additional, report, drainLimitMs = defaultDrainLimitMs }: {
-  readLegacy: (key: 'agent-selection' | 'agent-inventory') => unknown; values: ChatAppValues; scan: ScanAgents; publish?: (agents: Agents) => void; additional?: () => DesktopAgentSummary | undefined; report?: import('@difm/contracts').ChatFailureReporter; drainLimitMs?: number;
-}) {
+type InventoryPorts = {
+  readLegacy: (key: 'agent-selection' | 'agent-inventory') => unknown; values: ChatAppValues; scan: ScanAgents; publish?: (agents: Agents) => void; additional?: (selected?: string) => Promise<DesktopAgentSummary | undefined>; report?: import('@difm/contracts').ChatFailureReporter; drainLimitMs?: number;
+};
+
+function inventoryView({ additional, readLegacy, publish, report }: InventoryPorts, current: () => Agents, stopped: () => boolean) {
+  let extra: DesktopAgentSummary | undefined;
+  let pending: Promise<void> | undefined;
+  function loadAdditional() {
+    extra = undefined;
+    if (!additional) return;
+    const selected = readAgentSelection({ input: readLegacy('agent-selection') });
+    const work = additional(selected?.agentId === fastApiId ? selected.model : undefined).then((agent) => {
+      // A key change can supersede a slower response for the previous key.
+      if (pending !== work || stopped()) return;
+      extra = agent;
+      publish?.(withAdditional(current()));
+    }, (error: unknown) => {
+      if (error instanceof Error) report?.({ operation: 'chat.inventory.scan', error: new Error('Could not list provider models.') });
+    });
+    pending = work;
+    return work;
+  }
+  const withAdditional = (agents: Agents) => {
+    return extra ? [...agents, extra] : agents;
+  };
+  return { withAdditional, loadAdditional, pending: () => pending };
+}
+
+export function startDesktopInventory(ports: InventoryPorts) {
+  const { readLegacy, values, scan, publish, report, drainLimitMs = defaultDrainLimitMs } = ports;
   const key = 'agent-inventory';
   let latest = cachedAgents({ value: readLegacy(key) });
   let forced: Promise<Agents> | undefined;
   let scanned: Agents | undefined;
   let abandoned = false;
-
-  const withAdditional = (agents: Agents) => {
-    const extra = additional?.();
-    return extra ? [...agents, extra] : agents;
-  };
+  const { withAdditional, loadAdditional, pending } = inventoryView(ports, () => latest ?? [], () => abandoned);
   function update({ agents }: { agents: Agents }) {
     latest = agents;
     publish?.(withAdditional(agents));
@@ -61,6 +84,7 @@ export function startDesktopInventory({ readLegacy, values, scan, publish, addit
     return agents;
   }
 
+  void loadAdditional();
   const startup = refresh({ rescan: false }).catch((error: unknown) => {
     report?.({ operation: 'chat.inventory.scan', error });
     return refresh({ rescan: true });
@@ -70,12 +94,16 @@ export function startDesktopInventory({ readLegacy, values, scan, publish, addit
   return {
     modelsReady,
     listAgents: async ({ rescan }: { rescan: boolean }) => {
-      if (!rescan) return withAdditional(await modelsReady());
-      forced ??= startup.then(() => undefined, () => undefined).then(() => refresh({ rescan: true })).finally(() => { forced = undefined; });
-      return withAdditional(await forced);
+      if (rescan) {
+        void loadAdditional();
+        forced ??= startup.then(() => undefined, () => undefined).then(() => refresh({ rescan: true })).finally(() => { forced = undefined; });
+      }
+      const agents = await modelsReady();
+      await pending();
+      return withAdditional(agents);
     },
     available: () => withAdditional(latest ?? []),
-    publish: () => publish?.(withAdditional(latest ?? [])),
-    drain: async () => { if (!await settledWithin({ work: [startup, forced], limitMs: drainLimitMs })) abandoned = true; },
+    publish: () => { void loadAdditional(); publish?.(withAdditional(latest ?? [])); },
+    drain: async () => { if (!await settledWithin({ work: [startup, forced, pending()], limitMs: drainLimitMs })) abandoned = true; },
   };
 }
