@@ -1,12 +1,11 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { debtAtBase, findingBaseline, readFindingRows, resolveTrustedDebtBase } from '@jini-ai/devops/host-checks';
+import { debtAtBase, findingBaseline, parseFindingBaseline, resolveTrustedDebtBase } from '@jini-ai/devops/host-checks';
 
 export { compareDebt, exactRenames } from '@jini-ai/devops/host-checks';
 
 export const baselineFile = 'development/quality/guard-baseline.json';
 export const adoptionSource = '6df266481b0312ff1a37fdefc1eada68ef1a415c';
-const version = 1;
 
 export function resolvedBase(root, ref = process.env.DIFM_GUARD_BASE) {
   if (!ref) throw new Error('Set DIFM_GUARD_BASE to the trusted integration base from Cloud metadata.');
@@ -26,20 +25,22 @@ export function snapshot(findings, sizes) {
   return findingBaseline(adoptionSource, findings, sizes);
 }
 
-function validate(data, origin) {
-  if (data?.version !== version || data.source !== adoptionSource || !Array.isArray(data.findings) ||
-      !data.sizes || typeof data.sizes !== 'object' || Array.isArray(data.sizes)) {
-    throw new Error(`Missing or invalid ${origin} guard baseline. Follow the Cloud adoption runbook.`);
+function parseBaseline(text, origin) {
+  try {
+    return parseFindingBaseline(text, adoptionSource);
+  } catch (cause) {
+    throw new Error(`Missing or invalid ${origin} guard baseline. ${cause.message}`, { cause });
   }
-  readFindingRows(data.findings);
-  return data;
 }
 
 export function trustedSnapshot(root, base) {
-  return validate(debtAtBase({ root, file: baselineFile }, { baseRef: base }), `trusted base ${base}`);
+  const result = debtAtBase({ root, file: baselineFile }, {
+    baseRef: base, parse: (text) => parseBaseline(text, `trusted base ${base}`),
+  });
+  if (!result) throw new Error(`Missing guard baseline at trusted base ${base}.`);
+  return result;
 }
 
 export function workingSnapshot(root) {
-  const file = path.join(root, baselineFile);
-  return validate(JSON.parse(readFileSync(file, 'utf8')), 'working');
+  return parseBaseline(readFileSync(path.join(root, baselineFile), 'utf8'), 'working');
 }

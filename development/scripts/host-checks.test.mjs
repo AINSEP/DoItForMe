@@ -7,6 +7,7 @@ import { parseHostProfile } from '@jini-ai/devops/host-checks';
 import { checkErrorRatchet } from './lib/guard-error-ratchet.mjs';
 import { scanErrorSource } from './lib/guard-errors.mjs';
 import { adoptionSource, baselineFile, resolvedBase, snapshot, trustedSnapshot, workingSnapshot } from './lib/guard-ratchet.mjs';
+import { scanWhy } from './lib/guard-why.mjs';
 import { git } from './lib/guard-source.mjs';
 import { checkStorageRatchet, scanStorageSource } from './lib/guard-storage.mjs';
 
@@ -132,4 +133,18 @@ test('error debt preparation removes fixed findings and refuses a new unreviewed
     save: () => assert.fail('Unreviewed error copy must never become baseline debt.') });
   assert.equal(refused.filter((issue) => issue.includes('errors/catch-reporter-copy regressions')).length, 1);
   assert.deepEqual(read(ledger).findings, []);
+});
+
+test('committed rationale follows a rename even when the worktree restores the comment', (t) => {
+  const { root, write, commit } = fixture(t);
+  const why = '// Keep updates ordered because an older reply can finish after the latest request.\n';
+  const body = 'export const version = 1;\n'.repeat(10);
+  write('scripts/old.mjs', why + body);
+  const base = commit();
+  git(root, ['mv', 'scripts/old.mjs', 'scripts/current.mjs']);
+  write('scripts/current.mjs', body);
+  commit();
+  write('scripts/current.mjs', why + body);
+  assert.deepEqual(scanWhy(root, base).map(({ file, rule }) => [file, rule]), [['scripts/old.mjs', 'why/lost-rationale']]);
+  assert.deepEqual(scanWhy(root, base, ['scripts/current.mjs']), []);
 });
