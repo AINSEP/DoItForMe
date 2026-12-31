@@ -53,7 +53,7 @@ function runOutcome(status: unknown) {
 }
 
 /** Keep the same opaque correlation the plugin writes, without a second database reader. */
-function incidentIndex(port: ObservabilityPort) {
+export function incidentIndex(port: ObservabilityPort) {
   const recent = new Map<string, TraceIds>();
   const remember = (id: string, trace: TraceIds) => {
     recent.set(id, trace);

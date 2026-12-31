@@ -10,7 +10,7 @@ import type { EventLog } from '@jini-ai/protocol';
 import { knownSecretValues, masterKeyEnv, redactSecrets } from '@difm/contracts';
 import { combineObservabilityPorts, trackFetch } from '@jini-ai/observability';
 import type { ObservabilityPort } from '@jini-ai/core/contracts/observability';
-import { runEvents } from './traces/trace-session.ts';
+import { incidentIndex, runEvents } from './traces/trace-session.ts';
 import { startObservability } from './observability.ts';
 
 export type { DiagnosticPorts } from './reporter.ts';
@@ -41,10 +41,12 @@ function liveObservability(userData: string, version: string, env: NodeJS.Proces
   if (!role) return;
   const exactSecrets = [env[masterKeyEnv], env['DIFM_AG_UI_EXTERNAL_TOKEN']].filter((value): value is string => Boolean(value));
   const live = startObservability({ userData, version, role, exactSecrets, localProductAnalytics });
-  const port = maskLocalErrors(live.server.recorder.observability);
+  const masked = maskLocalErrors(live.server.recorder.observability);
+  const { reportError, incidentSpan } = incidentIndex(masked);
+  const port = { ...masked, reportError };
   const runs = runEvents(live.server.recorder.aiTraceSink, port, { exactSecrets, onTurnStart: live.onTurnStart, onFailure: () => console.warn('[difm] Could not record an AI trace event.') });
   const detach = live.monitorFatal();
-  return { ...live, port, runs, close: async () => {
+  return { ...live, port, incidentSpan, runs, close: async () => {
     detach();
     runs.clear();
     await live.server.close();
@@ -58,7 +60,7 @@ function tracingPorts(live: ReturnType<typeof liveObservability>, traces: Awaite
       return live?.runs.wrap(observed) ?? observed;
     },
     observeFetch: (fetch: typeof globalThis.fetch) => live ? trackFetch({ fetch, observability: live.port }) : fetch,
-    incidentSpan: (id: string) => traces?.incidentSpan(id),
+    incidentSpan: (id: string) => traces?.incidentSpan(id) ?? live?.incidentSpan(id),
     localObservability: live?.server, jobSignals: live?.jobSignals, bindTraceDatabase: live?.bindDatabase, startupSpanSink: live?.startupSpanSink,
     /** Present only while trace recording is on. */
     queryObservability: live && traces ? combineObservabilityPorts({ ports: [traces.port, live.port] }) : live?.port ?? traces?.port,
