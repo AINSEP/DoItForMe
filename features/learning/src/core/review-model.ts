@@ -21,6 +21,7 @@ function cheaperModel({ models, selectedModel }: Pick): Omit<ReviewModelChoice, 
 }
 
 // Cheaper model of the same engine. Codex has no cheaper model at the same price tier, so the lever is reasoning effort.
+
 // Stay on the same engine. When prices cannot distinguish models, the lever is reasoning effort.
 export function pickReviewModel({ overrideModel, overrideReasoning, reasoningOptions = [], ...rest }: Pick & {
   reasoningOptions?: readonly string[]; overrideModel?: string | null; overrideReasoning?: string | null;
