@@ -29,19 +29,19 @@ function address(link: string) {
 
 /** Links the app builds for its own screens. The ones with a builder use it. */
 const links = [
-  '#/tasks?view=needs-you', phoneQueueHash, phoneRunHash(id), taskHash({ panel: 'stickies' }), taskHash({ panel: 'stickies', stickyId: id }),
+  '/tasks?view=needs-you', phoneQueueHash, phoneRunHash(id), taskHash({ panel: 'stickies' }), taskHash({ panel: 'stickies', stickyId: id }),
   taskHash({ panel: 'references' }), taskHash({ layout: 'board' }), taskHash({ id }), taskHash({ status: 'done', offset: 50 }),
   taskHash({ typeId: 'to-do', typePage: true, layout: 'board' }), taskHash({ typeId: 'to-do' }),
   notificationHash({ target: { kind: 'task', id } }), notificationHash({ target: { kind: 'schedule-run', cursor: 12 } }),
-  '#/dashboard?notification=' + encodeURIComponent('test:' + id),
+  '/dashboard?notification=' + encodeURIComponent('test:' + id),
   chatMessageLink({ conversationId: 'chat-1', messageId: 'reply-1' }), chatApprovalHref({ conversationId: 'chat-1', messageId: 'reply-1', cardId: id }),
   calendarHash('2026-12-24', 'event:' + id), actionItemHref(id),
-  '#/custom?catalog=1', '#/custom?template=' + encodeURIComponent('difm-tracker/reading-list'),
-  '#/views?tab=new', '#/views?tab=saved', '#/views?tab=new&view=' + id, '#/views?view=' + id,
-  '#/playground?tab=canvas', '#/playground?tab=manual', '#/playground?tab=saved', '#/playground?tab=saved&chart=' + id,
-  '#/schedules?tab=history', '#/schedules?tab=settings', '#/schedules?tab=watches', '#/schedules?run=12',
-  '#/settings?tab=voice', '#/settings?tab=execution', '#/connectors?tab=external-mcp',
-  '#/plugins?tab=add', '#/agent-plugins?tab=add', '#/office-docs?id=' + id,
+  '/custom?catalog=1', '/custom?template=' + encodeURIComponent('difm-tracker/reading-list'),
+  '/views?tab=new', '/views?tab=saved', '/views?tab=new&view=' + id, '/views?view=' + id,
+  '/playground?tab=canvas', '/playground?tab=manual', '/playground?tab=saved', '/playground?tab=saved&chart=' + id,
+  '/schedules?tab=history', '/schedules?tab=settings', '/schedules?tab=watches', '/schedules?run=12',
+  '/settings?tab=voice', '/settings?tab=execution', '/connectors?tab=external-mcp',
+  '/plugins?tab=add', '/agent-plugins?tab=add', '/office-docs?id=' + id,
 ];
 
 for (const link of links) {
@@ -56,13 +56,13 @@ for (const link of links) {
 }
 
 const refused: [string, unknown][] = [
-  ['an unknown name', { page: '#/tasks?sort=name' }],
-  ['an unknown value', { page: '#/tasks?view=everything' }],
-  ['a value that is not an id', { page: '#/tasks?panel=stickies&sticky=..%2Fsecrets' }],
-  ['a run id that is not an id', { page: '#/tasks?view=needs-you&phoneRun=%3Cscript%3E' }],
-  ['a name another page reads', { page: '#/memory?panel=stickies' }],
-  ['the Stickies board on a type page', { page: '#/tasks-to-do?panel=stickies' }],
-  ['an unknown name beside a known one', { page: '#/custom?catalog=1&debug=1' }],
+  ['an unknown name', { page: '/tasks?sort=name' }],
+  ['an unknown value', { page: '/tasks?view=everything' }],
+  ['a value that is not an id', { page: '/tasks?panel=stickies&sticky=..%2Fsecrets' }],
+  ['a run id that is not an id', { page: '/tasks?view=needs-you&phoneRun=%3Cscript%3E' }],
+  ['a name another page reads', { page: '/memory?panel=stickies' }],
+  ['the Stickies board on a type page', { page: '/tasks-to-do?panel=stickies' }],
+  ['an unknown name beside a known one', { page: '/custom?catalog=1&debug=1' }],
   ['a web address', { page: 'https://example.com/?view=needs-you' }],
 ];
 for (const [what, input] of refused) {

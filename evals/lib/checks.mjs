@@ -15,6 +15,7 @@ import { PDFDocument } from 'pdf-lib';
 import { strFromU8, unzipSync } from 'fflate';
 import { stickyConversionReceipt } from './demo/sticky-receipt.mjs';
 import { catalogFixtureCheckpointFailure } from './failure.mjs';
+import { routeOfUrl } from './route-url.mjs';
 
 /** "~text" = case-insensitive contains, "/re/i" = regex, anything else = case-insensitive equality. */
 export function textMatch(pattern, value) {
@@ -186,7 +187,7 @@ const OUTCOME = {
   async library({ dataDir, check, since, replies }) {
     const rows = query({ dataDir, sql: 'SELECT id, sha256, kind, mime, name, tags, created FROM library_items' }).map((r) => ({ ...r, tags: parse(r.tags) }));
     let hits = rows.filter((r) => textMatch(check.name, r.name) && (!check.kind || r.kind === check.kind) && (!check.fresh || Date.parse(r.created) >= since)
-      && (!check.replyLink || replies.some((reply) => reply.includes(`](#/library/${r.id})`)))
+      && (!check.replyLink || replies.some((reply) => reply.includes(`](/library/${r.id})`)))
       && (check.tags ?? []).every((t) => r.tags.some((x) => textMatch(t, x))));
     if (check.docxContains) {
       const content = await Promise.all(hits.map(async (row) => {
@@ -337,12 +338,12 @@ export async function runChecks({ c, page, dataDir, since, replies = [], shots =
         r = { pass: unique.size === 1 && rows.length === check.turns && dock,
           detail: `${rows.length} prompt(s) in ${unique.size} conversation(s); dock visible when required: ${dock}` };
       } else if (check.type === 'url') {
-        const hashStart = (url ?? '').indexOf('#');
         const direct = textMatch(check.matches, url ?? '');
-        const hash = hashStart < 0 || (direct && !check.deckId) ? '' : routeHashWithRecordIds(dataDir, url.slice(hashStart));
-        const deckId = check.deckId && /^#\/slides\/([^/?#]+)$/u.exec(hash)?.[1];
-        r = { pass: (direct || Boolean(hash && textMatch(check.matches, url.slice(0, hashStart) + hash))) && (!check.deckId || deckId === check.deckId
-          || (check.allowChat && /#\/chat$/u.test(url ?? ''))), detail: `page at the end: ${url}${deckId ? ` (deck ${deckId})` : ''}` };
+        const route = !url || (direct && !check.deckId) ? '' : routeOfUrl(url);
+        const hash = route && routeHashWithRecordIds(dataDir, route);
+        const deckId = check.deckId && /^\/slides\/([^/?#]+)$/u.exec(hash)?.[1];
+        r = { pass: (direct || Boolean(hash && textMatch(check.matches, new URL(url).origin + hash))) && (!check.deckId || deckId === check.deckId
+          || (check.allowChat && /\/chat$/u.test(url ?? ''))), detail: `page at the end: ${url}${deckId ? ` (deck ${deckId})` : ''}` };
       }
       else if (check.type === 'approvals') {
         const cards = approvals.filter((a) => check.kind ? a.kind === check.kind : !['password', 'consent'].includes(a.kind)).length;

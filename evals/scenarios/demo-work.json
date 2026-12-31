@@ -142,7 +142,7 @@
       "checks": [
         {
           "type": "url",
-          "matches": "/#/tasks\\?view=needs-you&phoneRun=[0-9a-f-]+$/"
+          "matches": "//tasks\\?view=needs-you&phoneRun=[0-9a-f-]+$/"
         },
         {
           "type": "visibleText",

@@ -7,10 +7,10 @@ import { turnPrompt } from '@difm/chat';
 
 const view = 'c88e1b6a-5449-4fc7-a52a-910b815908e6';
 const selected = { kind: 'component', id: view, node: 'agenda', title: 'Agenda' } as const;
-const route = '#/view-' + view;
+const route = '/view-' + view;
 
 function documentAt(hash: string) {
-  return new JSDOM('<main class="difm-page-content"></main>', { url: 'https://difm.test/' + hash });
+  return new JSDOM('<main class="difm-page-content"></main>', { url: 'https://difm.test' + hash });
 }
 
 it('carries the active view, page and selected item into the next assistant prompt after reload', async (test) => {
@@ -57,7 +57,7 @@ it('carries the active view, page and selected item into the next assistant prom
   }, () => '');
   assert.ok(prompt.includes(route));
   assert.ok(prompt.includes(JSON.stringify(selected)));
-  assert.equal(assistantContextAt('#/dashboard').object, undefined);
+  assert.equal(assistantContextAt('/dashboard').object, undefined);
   clearAssistantObject(view, 'component', 'agenda');
   assert.equal(currentAssistantContext().assistantContext.object, undefined);
   assert.equal(reloaded.window.sessionStorage.length, 0);

@@ -6,7 +6,7 @@ import * as React from 'react';
 import type { ExtensionUi } from '@difm/extensions/react';
 
 it('closes the add connector window with an X, not a word', async (test) => {
-  const { window } = new JSDOM('<main></main>', { url: 'http://localhost/#/connectors' });
+  const { window } = new JSDOM('<main></main>', { url: 'http://localhost/connectors' });
   const { document } = window;
   window.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
   window.HTMLDialogElement.prototype.close = function () { this.open = false; };

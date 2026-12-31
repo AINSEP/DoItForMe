@@ -1,3 +1,4 @@
+import { openRoute } from '@difm/contracts/route-location';
 import { LostNoteSaves } from './composition/notes-lost-saves.tsx';
 import { openPageEventName } from '@difm/contracts';
 import type { RecoveryPort } from './diagnostics/boundaries.tsx';
@@ -105,7 +106,7 @@ function useWorkspaceSetup({ bridge, presentation }: { bridge?: DifmBridge; pres
 }
 
 function showChat(bridge: DifmBridge['commands']) {
-  const fallback = () => { location.hash = '/' + HOME_PANEL_ID; };
+  const fallback = () => { openRoute('/' + HOME_PANEL_ID); };
   if (bridge) void bridge.navigate({ page: HOME_PANEL_ID }).catch(fallback);
   else fallback();
 }

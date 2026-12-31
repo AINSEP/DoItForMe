@@ -196,6 +196,6 @@ function DataRecords({ ui, counts, onClose }: { counts: PluginLayers['data']; on
   const { t, number } = useFormats();
   if (!counts.length) return <p>{t('This plugin has no task data.')}</p>;
   return <ul>{counts.map(({ typeId, label, count, installed }) => <li key={typeId}>
-    {installed ? <a href={`#/tasks-${typeId}`} onClick={onClose}>{label}</a> : label} · {t(count === 1 ? '{count} task' : '{count} tasks', { count: number(count) })}
+    {installed ? <a href={`/tasks-${typeId}`} onClick={onClose}>{label}</a> : label} · {t(count === 1 ? '{count} task' : '{count} tasks', { count: number(count) })}
   </li>)}</ul>;
 }

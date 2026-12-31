@@ -187,7 +187,7 @@
         },
         {
           "type": "url",
-          "matches": "/#/(?:folders|library)/[0-9a-f-]+$/"
+          "matches": "//(?:folders|library)/[0-9a-f-]+$/"
         },
         {
           "type": "visibleText",

@@ -147,14 +147,12 @@ export function createDemoFixture({ c, page, dataDir, clock, vars, browserFixtur
       assert.ok((await evidencePanel.locator('blockquote').innerText()).includes(inboxQuote));
       const link = evidencePanel.getByRole('link', { name: inboxFile, exact: true });
       const href = await link.getAttribute('href');
-      assert.equal(recordHash(href ?? ''), '#/library/' + id(25, 3));
+      assert.equal(recordHash(href ?? ''), '/library/' + id(25, 3));
       const row = item(id(25, 3));
       assert.equal((await blob(row)).toString('utf8'), inboxQuote + '\nEAST-GATE-FIXTURE\n');
       const source = await page.context().newPage();
       try {
-        const url = new URL(page.url());
-        url.hash = href;
-        await source.goto(url.href, { waitUntil: 'domcontentloaded' });
+        await source.goto(new URL(href, page.url()).href, { waitUntil: 'domcontentloaded' });
         const preview = await visible(source.locator('pre').filter({ hasText: 'EAST-GATE-FIXTURE' }));
         assert.equal(sha(await preview.textContent()), row.sha256, 'the rendered source link opens the original bytes');
       } finally {
@@ -197,7 +195,7 @@ export function createDemoFixture({ c, page, dataDir, clock, vars, browserFixtur
         assert.equal(field.page, 3);
         assert.equal(field.kind, 'signature');
         assert.ok(!field.value && (!field.signer || field.signer === mark), 'not the unsigned synthetic field');
-        assert.equal(recordHash(), '#/pdfs/' + vars.sampleLease.id + '/sign');
+        assert.equal(recordHash(), '/pdfs/' + vars.sampleLease.id + '/sign');
         const group = page.getByRole('group', { name: 'Signing fields on page 3', exact: true });
         await group.locator('.difm-sign-tab[data-completed=false] .difm-sign-tab-value').click();
         const dialog = page.getByRole('dialog', { name: 'Create signature', exact: true });
@@ -300,7 +298,7 @@ export function createDemoFixture({ c, page, dataDir, clock, vars, browserFixtur
       const pdf = named('Demo handoff.pdf');
       const docx = named('Demo handoff.docx');
       assert.notEqual(pdf.id, docx.id);
-      assert.equal(recordHash(), '#/pdfs/' + pdf.id);
+      assert.equal(recordHash(), '/pdfs/' + pdf.id);
       const sections = documentSections(JSON.parse(accepted.content).html);
       await checkDocExports({ pdf: await blob(pdf), docx: await blob(docx), sections });
       return { id: accepted.id, revision: accepted.revision, sections, pdf, docx };
@@ -512,9 +510,7 @@ export async function checkDashboard({ page, dataDir, q, timeZone }) {
     // Dashboard shows the start only. Verify the rendered end in the actual Calendar detail.
     const detail = await page.context().newPage();
     try {
-      const url = new URL(page.url());
-      url.hash = href;
-      await detail.goto(url.href, { waitUntil: 'domcontentloaded' });
+      await detail.goto(new URL(href, page.url()).href, { waitUntil: 'domcontentloaded' });
       evidence.push(await localCalendarDetail({ page: detail, dataDir, row, start, end, timeZone, date: '2026-12-08' }));
     } finally { await detail.close(); }
   }

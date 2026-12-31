@@ -6,7 +6,7 @@ import * as React from 'react';
 import { act } from 'react';
 
 it('a failed Set up says what to do next, without the raw error', async (test) => {
-  const { window } = new JSDOM('<main></main>', { url: 'http://localhost/#/settings' });
+  const { window } = new JSDOM('<main></main>', { url: 'http://localhost/settings' });
   Object.assign(globalThis, { React, window, document: window.document, location: window.location, HTMLElement: window.HTMLElement,
     Element: window.Element, Node: window.Node, IS_REACT_ACT_ENVIRONMENT: true });
   const { createRoot } = await import('react-dom/client');
@@ -33,7 +33,7 @@ it('a failed Set up says what to do next, without the raw error', async (test) =
 });
 
 it('says one thing, and names what is switched on beside it', async (test) => {
-  const { window } = new JSDOM('<main></main>', { url: 'http://localhost/#/settings' });
+  const { window } = new JSDOM('<main></main>', { url: 'http://localhost/settings' });
   Object.assign(globalThis, { React, window, document: window.document, location: window.location, HTMLElement: window.HTMLElement,
     Element: window.Element, Node: window.Node, IS_REACT_ACT_ENVIRONMENT: true });
   const { createRoot } = await import('react-dom/client');

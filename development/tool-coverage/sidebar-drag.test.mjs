@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { createFixture } from './fixture.mjs';
+import { visitRoute } from '../../evals/lib/route-url.mjs';
 
 const viewport = { width: 1280, height: 800 };
 const rowSelector = '.difm-sidebar-scroll [data-part="item"][data-handle]';
@@ -18,8 +19,8 @@ before(async () => {
 after(async () => { await fixture?.close(); });
 
 const show = async (hash) => {
-  await page.evaluate((next) => { location.hash = next; }, hash);
-  await page.waitForFunction((next) => location.hash.startsWith(next), hash);
+  await visitRoute({ page, route: hash });
+  await page.waitForFunction((next) => location.pathname.startsWith(next), hash);
 };
 
 async function assertGone(when) {
@@ -32,9 +33,9 @@ async function assertGone(when) {
 async function startDrag() {
   await page.mouse.up();
   await page.setViewportSize(viewport);
-  await show('#/chat');
-  // The hash changes before the sidebar commits the route and reveals the active link.
-  await page.locator('#difm-sidebar:not(.is-rail) a[href="#/chat"][aria-current="page"]').waitFor();
+  await show('/chat');
+  // The address changes before the sidebar commits the route and reveals the active link.
+  await page.locator('#difm-sidebar:not(.is-rail) a[href="/chat"][aria-current="page"]').waitFor();
   const source = page.locator(rowSelector).nth(2);
   const destination = page.locator(rowSelector).nth(4);
   await destination.waitFor();
@@ -55,9 +56,9 @@ const endings = [
     await page.setViewportSize({ width: 560, height: viewport.height });
     await page.locator('.cms-nav.is-rail').waitFor();
   }],
-  ['released after moving to another page', async () => { await show('#/calendar'); await page.mouse.up(); }],
+  ['released after moving to another page', async () => { await show('/calendar'); await page.mouse.up(); }],
   ['released after moving to a file page, which collapses the sidebar', async () => {
-    await show('#/library');
+    await show('/library');
     await page.locator('.cms-nav.is-rail').waitFor();
     await page.mouse.up();
   }],
@@ -69,7 +70,7 @@ for (const [name, end] of endings) {
     await end();
     await assertGone('after it was ' + name);
     await page.mouse.up();
-    await show('#/calendar');
+    await show('/calendar');
     await assertGone('after a page change');
   });
 }

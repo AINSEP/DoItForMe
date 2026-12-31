@@ -51,7 +51,7 @@ function VoiceStatus({ mic, speech, ui }: { mic: PushToTalkController; speech: R
   const { isRecording, ariaLive, label } = mic.indicator;
   const captureError = ariaLive === 'assertive' && !isRecording;
   return <div className="difm-voice-status">
-    {captureError && <p role="alert">{t(label)} <a href="#/settings?tab=voice">{t('Voice settings')}</a></p>}
+    {captureError && <p role="alert">{t(label)} <a href="/settings?tab=voice">{t('Voice settings')}</a></p>}
     {speech.phase === 'blocked' && <p role="status">{t('Select Play reply to allow audio.')}</p>}
     {speech.error && <p role="alert">{speech.error}</p>}
   </div>;

@@ -44,7 +44,7 @@ async function mount(test: TestContext, html: string, readOnly = false) {
   const changed = test.mock.fn((_html: string) => {});
   await React.act(async () => root.render(React.createElement(WordProcessor, {
     html, readOnly, label: 'Report', Glyph: () => null, handle: handle as never, onChange: changed, onSelection: () => {},
-    allowLocalLink: (href: string) => href.startsWith('#/library/'),
+    allowLocalLink: (href: string) => /^#?\/library\//u.test(href),
     imageSource: { images: [], resolve: async () => undefined },
   })));
   const editor = () => document.querySelector<EditorElement>('.tiptap')!.editor!;

@@ -143,7 +143,7 @@ export function ApiKeysDialog({ actions, close, managed, openLink, initialSectio
       </div>
       <footer className="difm-dialog-footer difm-key-footer">
         <span><Glyph name="lock-2-line" /> {translate(keyText.vault)}</span>
-        <a href="#/secrets" onClick={() => { managed(); close(); }}>{translate(keyText.manage)} <Glyph name="arrow-right-line" /></a>
+        <a href="/secrets" onClick={() => { managed(); close(); }}>{translate(keyText.manage)} <Glyph name="arrow-right-line" /></a>
       </footer>
     </div>
   </WorkspaceDialog>;

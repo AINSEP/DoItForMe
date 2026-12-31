@@ -31,10 +31,10 @@ export interface PhoneRunsBridge {
   onChanged(input: { listener: () => void }): () => void;
 }
 
-export const phoneQueueHash = '#/tasks?view=needs-you&queue=phone';
+export const phoneQueueHash = '/tasks?view=needs-you&queue=phone';
 
 export function phoneRunHash(id: string) {
-  return `#/tasks?view=needs-you&phoneRun=${encodeURIComponent(id)}`;
+  return `/tasks?view=needs-you&phoneRun=${encodeURIComponent(id)}`;
 }
 
 export function phoneRunFromLink(value: string) {

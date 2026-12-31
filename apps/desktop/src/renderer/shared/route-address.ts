@@ -1,3 +1,4 @@
+import { openRoute, readRoute, subscribeRoute } from '@difm/contracts/route-location';
 import { useEffect } from 'react';
 import { hasRouteAddress, type RouteTranslation } from '@difm/contracts';
 import type { CommandBridge } from '../../contracts/commands.ts';
@@ -5,28 +6,29 @@ import type { CommandBridge } from '../../contracts/commands.ts';
 let resolved: { raw: string; route: RouteTranslation } | undefined;
 const routeChanged = 'difm:route-address-changed';
 
-export function currentRouteHash(raw = location.hash) {
+export function currentRouteHash(raw = readRoute()) {
   return resolved?.raw === raw ? resolved.route.internal : raw;
 }
 
-export function currentRouteRecords(raw = location.hash) {
+export function currentRouteRecords(raw = readRoute()) {
   return resolved?.raw === raw ? resolved.route.records : [];
 }
 
 export function subscribeRouteAddress(listener: () => void, win: Window = window) {
   win.addEventListener(routeChanged, listener);
-  win.addEventListener('hashchange', listener);
+  const stop = subscribeRoute(listener, win);
   return () => {
     win.removeEventListener(routeChanged, listener);
-    win.removeEventListener('hashchange', listener);
+    stop();
   };
 }
 
 function publishRoute(raw: string, route: RouteTranslation) {
-  if (raw !== route.canonical) history.replaceState(history.state, '', route.canonical);
   const changed = resolved?.raw !== route.canonical || resolved.route.internal !== route.internal ||
     JSON.stringify(resolved.route.records) !== JSON.stringify(route.records);
   resolved = { raw: route.canonical, route };
+  // After `resolved`: route listeners run inside this call and read it.
+  if (raw !== route.canonical) openRoute(route.canonical, { replace: true });
   if (changed) window.dispatchEvent(new Event(routeChanged));
 }
 
@@ -40,21 +42,21 @@ export function useRouteAddress(resolve: CommandBridge['resolveRouteAddress']) {
     let generation = 0;
     let pending: string | undefined;
     const refresh = () => {
-      const raw = location.hash;
+      const raw = readRoute();
       if (pending === raw || !hasRouteAddress(raw)) return;
       pending = raw;
       const request = ++generation;
       void resolve(raw).then((route) => {
-        if (request === generation && raw === location.hash) publishRoute(raw, route);
+        if (request === generation && raw === readRoute()) publishRoute(raw, route);
       }).catch(routeFailure).finally(() => { if (request === generation) pending = undefined; });
     };
-    window.addEventListener('hashchange', refresh);
+    const stop = subscribeRoute(refresh);
     // Open record titles can change from another window or a background command.
     const timer = window.setInterval(refresh, 1500);
     refresh();
     return () => {
       generation++;
-      window.removeEventListener('hashchange', refresh);
+      stop();
       window.clearInterval(timer);
     };
   }, [resolve]);

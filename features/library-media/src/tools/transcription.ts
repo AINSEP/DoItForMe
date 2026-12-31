@@ -100,7 +100,7 @@ function bindTranscription<C extends Caller>(ports: Ports<C>) {
       const saved = await library.save({ name: `${name} (transcript).vtt`, source: transcriptSource,
         ...(chatId ? { link: { kind: 'chat', targetId: chatId } } : {}),
         stage: ({ name }) => files.stageBytes({ name, bytes: Buffer.from(vtt) }), validate });
-      return { status: 'saved', reference: libraryReference(saved), name: saved.name, path: `#/library/${saved.id}` } as const;
+      return { status: 'saved', reference: libraryReference(saved), name: saved.name, path: `/library/${saved.id}` } as const;
     } finally {
       inFlight.delete(key);
     }

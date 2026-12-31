@@ -46,10 +46,10 @@ function UsedIn({ useTHook = useT, useLibraryQueryHook = useLibraryQuery, librar
     <h3>{t('Used in')}</h3>
     {links.length === 0 ? <p>{t('No references yet.')}</p> : <ul>
       {links.map(({ kind, targetId }) => <li key={kind + ':' + targetId}>
-        {kind === 'chat' && <a href={'#/chat?conversation=' + encodeURIComponent(targetId)}>
+        {kind === 'chat' && <a href={'/chat?conversation=' + encodeURIComponent(targetId)}>
           {chats?.find(({ id }) => id === targetId)?.title || t('Chat')}
         </a>}
-        {kind === 'task' && <a href={'#/tasks?task=' + encodeURIComponent(targetId)}>
+        {kind === 'task' && <a href={'/tasks?task=' + encodeURIComponent(targetId)}>
           {tasks?.find(({ id }) => id === targetId)?.title || t('Task')}
         </a>}
         {kind === 'plugin' && <span>{targetId}</span>}

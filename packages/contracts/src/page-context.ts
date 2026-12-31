@@ -26,7 +26,7 @@ export const libraryFilters = z.strictObject({
 export type LibraryFilters = z.infer<typeof libraryFilters>;
 
 const workspaceSnapshot = z.strictObject({
-  route: z.string().max(320).regex(/^#\/[\w:/?=&%-]*$/u),
+  route: z.string().max(320).regex(/^#?\/(?!\/)[\w:/?=&%-]*$/u),
   tab: z.string().max(24).nullable(),
   workspace: workspaceContext.optional(), assistant: assistantContext.optional(),
   selection: contextEntity.optional(),

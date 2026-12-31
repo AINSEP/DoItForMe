@@ -6,7 +6,7 @@ import { defaultSidebarOrder } from '../../apps/desktop/src/contracts/sidebar.ts
 import { todoDefinition } from '../../apps/desktop/src/main/composition/bridges/tasks-persistence.ts';
 
 const manifest = async (file) => JSON.parse(await readFile(file, 'utf8'));
-const routeId = (case_) => case_.openDemo?.type === 'views' ? 'view-*' : (case_.route ?? 'chat').replace(/^#\/?/, '').split(/[/?]/)[0];
+const routeId = (case_) => case_.openDemo?.type === 'views' ? 'view-*' : (case_.route ?? 'chat').replace(/^#?\/?/, '').split(/[/?]/)[0];
 
 async function seededNav(repo) {
   const root = path.join(repo, 'plugins', 'agent');

@@ -20,7 +20,7 @@
       "checks": [
         {
           "type": "url",
-          "matches": "/#/pdfs/[0-9a-f-]+/sign/"
+          "matches": "//pdfs/[0-9a-f-]+/sign/"
         },
         {
           "type": "sql",

@@ -119,7 +119,7 @@ function MountedPage({ bridge, route, page, ui }: { bridge: ViewsBridge; route: 
 export function PluginFullPage({ bridge, route, page, ui }: { bridge: ViewsBridge; route: string; page?: PluginPageEntry; ui: PluginUi }) {
   const { t, PageHeading } = ui;
   return <section className="difm-views-page">
-    <a href="#/custom?catalog=1">{t('Back to template catalog')}</a>
+    <a href="/custom?catalog=1">{t('Back to template catalog')}</a>
     {page && <MountedPage ui={ui} key={page.digest ?? route} bridge={bridge} route={route} page={page} />}
     {!page && <><PageHeading title={t('Plugin page unavailable')} />
       <p role="status">{t('Open the catalog to review access for this plugin page.')}</p></>}

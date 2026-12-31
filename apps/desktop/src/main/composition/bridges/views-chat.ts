@@ -15,7 +15,7 @@ export type ChatPages = Pick<Parameters<typeof buildViewTools>[0], 'store' | 'ca
 function openWorkspaceTarget(scope: DesktopRunScope | null, route: string, fallback: ChatPages['openPage']) {
   if (!scope?.openPage) return fallback(route);
   updateRunWorkspace(scope, readWorkspaceContext(route));
-  scope.openPage(route.replace(/^#\//u, ''));
+  scope.openPage(route.replace(/^#?\//u, ''));
 }
 
 export function bindChatPages({ scopeOf, library, views }: { scopeOf: ScopeOf; library: DesktopLibrary; views: ChatPages }) {
@@ -38,7 +38,7 @@ export function bindChatPages({ scopeOf, library, views }: { scopeOf: ScopeOf; l
     openPage: (route: string, runId: string) => openWorkspaceTarget(scopeOf({ runId }), route, views.openPage),
     openOffice: (route: string, runId: string) => {
       const openPage = scopeForRun(runId)?.openPage;
-      if (openPage) openPage(route.slice(2));
+      if (openPage) openPage(route.slice(1));
       else views.openPage(route);
     },
   };

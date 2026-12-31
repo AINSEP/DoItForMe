@@ -24,7 +24,7 @@ test('rejects a first-call case graded only on text or consent', async (t) => {
 
 test('rejects unscoped interruption', async (t) => {
   await rejectsCase(t, { turns: [{ say: 'Do this', interrupt: true }],
-    checks: [{ type: 'url', matches: '~#/calendar' }] }, /interruption needs a prompt and a scoped approval checkpoint/);
+    checks: [{ type: 'url', matches: '~/calendar' }] }, /interruption needs a prompt and a scoped approval checkpoint/);
 });
 
 test('requires a nonblank document title and a prompt for Office references', async (t) => {

@@ -71,9 +71,9 @@ export const journeys = {
       await show(page.getByRole('heading', { name: /To-dos due today/ }));
       const item = main(page).getByRole('link', { name: 'Moonpool desk opening', exact: true });
       await show(item);
-      assert.match(await item.getAttribute('href'), /^#\/calendar/);
+      assert.match(await item.getAttribute('href'), /^\/calendar/);
       await item.click();
-      await page.waitForURL(/#\/calendar/);
+      await page.waitForURL(/\/calendar/);
       await show(main(page).getByText('Moonpool desk opening', { exact: true }));
       await go('dashboard');
       await show(item);
@@ -83,7 +83,7 @@ export const journeys = {
       await show(page.getByRole('heading', { name: /Schedule errors in the last 24 hours/ }));
       const item = main(page).getByRole('link', { name: /East Ramp weekly audit/ });
       await item.click();
-      await page.waitForURL(/#\/schedules/);
+      await page.waitForURL(/\/schedules/);
       await show(main(page).getByText(/training desk did not return the lighting checklist/i));
     });
   },
@@ -296,7 +296,7 @@ export const journeys = {
       await createNamed(page, { open: 'New deck', field: 'Deck title', name: title('briefing deck'), submit: 'Create deck' });
       const [item] = read("SELECT id, draft FROM office_slide_decks WHERE json_extract(draft,'$.title')=?", [title('briefing deck')]);
       assert.ok(JSON.parse(item.draft).slides.length > 0);
-      const slug = new URL(page.url()).hash.match(/^#\/slides\/([^/]+)$/u)?.[1];
+      const slug = new URL(page.url()).pathname.match(/^\/slides\/([^/]+)$/u)?.[1];
       assert.ok(slug, 'Expected a slide deck slug in the URL');
       assert.equal(read('SELECT id FROM office_slide_decks WHERE slug=?', [slug])[0]?.id, item.id);
     });
@@ -513,7 +513,7 @@ export const journeys = {
       await show(main(page).getByRole('tabpanel'));
       await tab(main(page), 'Add a skill').click();
       const add = main(page).getByRole('link', { name: 'Add an agent plugin' });
-      assert.equal(await add.getAttribute('href'), '#/agent-plugins?tab=add');
+      assert.equal(await add.getAttribute('href'), '/agent-plugins?tab=add');
     });
   },
   integrations: async ({ page, read, step }) => {

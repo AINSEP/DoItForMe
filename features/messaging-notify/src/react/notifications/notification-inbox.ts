@@ -1,3 +1,4 @@
+import { openRoute } from '@difm/contracts/route-location';
 import { operationError } from '@difm/contracts';
 import { useEffect, useState } from 'react';
 import type { InboxActions, NotificationReads } from '../ports.ts';
@@ -11,7 +12,7 @@ function navigate(action: NotificationOpen, setOpen: (open: boolean) => void) {
   setOpen(false);
   const post = action.postUrl && externalLink(action.postUrl);
   if (post) window.open(post.href, '_blank', 'noopener,noreferrer');
-  else window.location.hash = notificationHash({ target: action.target });
+  else openRoute(notificationHash({ target: action.target }));
 }
 
 function subscribeInbox({ reads, update, report, setOpen, actions }: {

@@ -40,5 +40,5 @@ export type PendingApproval = ApprovalNotice & { waiting?: ApprovalNotice[] };
 
 export function chatApprovalHref({ conversationId, messageId, cardId }: ApprovalNotice) {
   const query = new URLSearchParams({ conversation: conversationId, message: messageId, approval: cardId });
-  return `#/chat?${query}`;
+  return `/chat?${query}`;
 }

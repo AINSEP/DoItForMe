@@ -218,7 +218,7 @@ export function createDesktopCommands({ db, changed, approve, navigationTarget, 
   const navigation = rendererRelay<PageNavigation>({ changed, navigationTarget });
   let readDownload: (() => CommandUiState['download']) | undefined;
   const assistant = rendererRelay<NonNullable<CommandUiState['assistant']>>({ changed, navigationTarget });
-  const canonicalPage = (page: string) => addresses?.translate('#/' + page).canonical.slice(2) ?? page;
+  const canonicalPage = (page: string) => addresses?.translate('/' + page).canonical.slice(1) ?? page;
   return {
     registry, canonicalPage,
     setDownloadReader: (read: typeof readDownload) => { readDownload = read; },

@@ -1,3 +1,4 @@
+import { openRoute } from '@difm/contracts/route-location';
 import type { DocumentsUi } from '../ports.js';
 import { useCallback, useState } from 'react';
 import type { LibraryBridge } from '../ports.js';
@@ -46,7 +47,7 @@ function usePresentationDrop(ui: DocumentsUi, library?: LibraryBridge) {
     const notes = presentationNotes(outcome, { t, number });
     const [only] = outcome.decks;
     // A single deck opens straight away, unless there is something to read on this page first.
-    if (only && accepted.length === 1 && !notes.length) location.hash = slidesHash(only.slug ?? only.id);
+    if (only && accepted.length === 1 && !notes.length) openRoute(slidesHash(only.slug ?? only.id));
     const skipped = accepted.length !== files.length ? t('Skipped unsupported files.') : '';
     return [importMessage(outcome.result, t, locale), ...notes, skipped].filter(Boolean).join(' ');
   } });
@@ -101,7 +102,7 @@ function DeckList({ ui, useDeckListHook = useDeckList, usePresentationDropHook =
       : <EmptyState title={t('No decks yet')} hint={t('Create a deck or ask the assistant to outline one.')} />) : !error && <p role="status">{t('Loading decks…')}</p>}
     {creating && <DeckTitleDialog ui={ui} onClose={() => setCreating(false)} onSave={async (title) => {
       const { id, slug } = await ui.createDeck(title);
-      location.hash = slidesHash(slug ?? id);
+      openRoute(slidesHash(slug ?? id));
     }} />}
   </section>;
 }

@@ -43,7 +43,7 @@ test('view.samples.load makes an unsaved, editable copy and never touches the sa
   const before = structuredClone(viewSamples[0]!.draft);
   const loaded = await registry.invoke('view.samples.load', { sample: viewSamples[0]!.id }, user) as { id: string; saved: boolean; route: string };
   equal(loaded.saved, false);
-  equal(loaded.route, `#/views?tab=new&view=${loaded.id}`);
+  equal(loaded.route, `/views?tab=new&view=${loaded.id}`);
   equal(created[0]!.saved, false);
   equal(created[0]!.conversationId, undefined);
   notStrictEqual(created[0]!.draft, viewSamples[0]!.draft);

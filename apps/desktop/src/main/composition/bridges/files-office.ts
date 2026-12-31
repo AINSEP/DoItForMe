@@ -49,10 +49,10 @@ export function wireFilesPage({ commands, views, library, trash, fileActions, re
       readDeck: async (id) => await ports.registry.invoke('deck.get', { id }, userCall()) as { revision: number },
       renameDeck: (input) => ports.registry.invoke('deck.rename', input, userCall()),
     },
-    backInHistory: (fallback) => { commands.stepHistory('back', fallback.slice(2)); },
+    backInHistory: (fallback) => { commands.stepHistory('back', fallback.slice(1)); },
     turnScope: (caller) => caller.chatScope,
     navigate: (href, caller) => {
-      const page = href.slice(2);
+      const page = href.slice(1);
       if (caller.chatScope?.openPage) caller.chatScope.openPage(page);
       else commands.navigate({ page });
     },

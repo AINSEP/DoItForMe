@@ -22,7 +22,7 @@ const connectorTabs = (ui: ExtensionUi) => [
 
 function connectorCopy(t: (text: string) => string): ConnectorsCopy {
   return {
-    pageTitle: t('Connectors'), settingsLink: '#/connectors?tab=external-mcp', settingsLabel: t('Settings'),
+    pageTitle: t('Connectors'), settingsLink: '/connectors?tab=external-mcp', settingsLabel: t('Settings'),
     searchPlaceholder: t('Search connectors'), showCommunityLabel: t('Show community connectors'),
     pasteUrlLabel: t('Server URL'), urlPlaceholder: t('https://example.com/mcp'),
     connectAction: t('Connect'), connectingAction: t('Connecting…'), connectedStatus: t('Added'),

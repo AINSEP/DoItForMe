@@ -66,7 +66,7 @@ export async function startServices(input: ServicePorts): Promise<CompositionSer
   const library = await slices.libraryMedia.startDesktopLibrary({ db, file, userData, changed: libraryDocumentChanged({ publishChange }),
     report: diagnostics.record, readWord, readExcerpt: bindHostFileReader(word, diagnostics.record), vision: bindScanVision({ current: selection.read, chat: () => ready, userData, report: diagnostics.record }) }).then(startupMilestone('libraryReady', startupPhase));
   const { commands, registry } = await withAppearance(bindCommands(integrations, diagnostics, ports), { userData, values, changed: () => publishChange({ channel: APP_DATA_CHANNELS.changed }) });
-  const navigate = (href: string) => commands.navigate({ page: href.slice(2) });
+  const navigate = (href: string) => commands.navigate({ page: href.slice(1) });
   const workspace = await prepareWorkspace({ ports, integrations, library, commands, registry, values, selection }).then(startupMilestone('workspaceReady', startupPhase));
   const { pluginTools, views, readyRuntime, inventory, chats, conversations, runs, historyReady, pdf, memory, learning: selfLearning, notes,
     assertSender, browser, cleanup, computer, closeLogins } = workspace;
@@ -94,7 +94,7 @@ export async function startServices(input: ServicePorts): Promise<CompositionSer
   const learning = connectSkillChanges({ learning: selfLearning, skills, packages, changed: pluginsUpdated, skillLearning: slices.extensions.wireSkillLearning({ ipcMain, assertSender, registry, skills, packages, conversations, runs,
     eventLog: historyReady, chat: () => ready, publishChange, pluginsChanged: pluginsUpdated, sharedFiles: library }) });
   const { chat, detachReaders } = approval.bindChat({ turnSettled: goals.chatSettled, typed: selfLearning.service.typedMessage, canonicalPage: commands.canonicalPage, assistantPage: assistantPage(tasks), credentialRequests, openApproval: (notice) => navigate(chatApprovalHref(notice)),
-    ipcMain, assertSender, ready, registry, conversations, runs, historyReady, forkChat: conversations.fork, openFork: (id) => navigate('#/chat?conversation=' + id), testAgentSelfApprove: ports.env['DIFM_TEST_AGENT_SELF_APPROVE'] === '1', report: diagnostics.record, search: chats.search, usage: chats.usage, selection,
+    ipcMain, assertSender, ready, registry, conversations, runs, historyReady, forkChat: conversations.fork, openFork: (id) => navigate('/chat?conversation=' + id), testAgentSelfApprove: ports.env['DIFM_TEST_AGENT_SELF_APPROVE'] === '1', report: diagnostics.record, search: chats.search, usage: chats.usage, selection,
     fastModelAvailable: fastApi.supports, files: chatFiles, references, trashChat: (id, caller) => { trash.move('chat', [id], caller); },
   }, integrations);
   slices.admin.mountDashboard({ commands, db, chatDb: chats.db, tasks, notifications, calendar, actionItems: notes.actionItems, pendingChat: () => chat.pendingApprovalSummaries(), pendingLearning: () => selfLearning.service.feed({ status: 'pending' }), report: diagnostics.record });

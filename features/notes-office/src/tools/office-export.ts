@@ -70,7 +70,7 @@ function exportFor({ open, check, save }: Ports, input: ExportInput, { actor, si
     conversationId = chatId;
     validate();
     return { ref: input.id as never, expectedRevision: null };
-  }, ({ ref, name }) => ({ libraryId: ref, name, reference: `LIB:${ref}`, path: `#/library/${ref}` }));
+  }, ({ ref, name }) => ({ libraryId: ref, name, reference: `LIB:${ref}`, path: `/library/${ref}` }));
 }
 
 /** Jini's refusal for a missing chat and its cancellation, in the forms commands report. */

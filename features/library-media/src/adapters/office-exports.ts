@@ -19,5 +19,5 @@ export async function saveOfficeExports({ library, files }: { library: Library; 
       if (item.mime !== mime) throw new Error('The export did not produce the requested file format.');
     },
   })) });
-  return items.map((item) => ({ libraryId: item.id, name: item.name, reference: libraryReference(item), path: `#/library/${item.id}` }));
+  return items.map((item) => ({ libraryId: item.id, name: item.name, reference: libraryReference(item), path: `/library/${item.id}` }));
 }

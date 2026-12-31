@@ -16,7 +16,7 @@ const composed = () => Promise.all([import('./composition/extensions.tsx'), impo
 type Composed = Awaited<ReturnType<typeof composed>>;
 
 async function mount(test: TestContext, hash: string, page: (pages: Composed) => ReactNode) {
-  const { window } = new JSDOM('<main></main>', { url: 'http://localhost/' + hash, pretendToBeVisual: true });
+  const { window } = new JSDOM('<main></main>', { url: 'http://localhost' + hash, pretendToBeVisual: true });
   Object.assign(globalThis, { React, window, document: window.document, location: window.location, HTMLElement: window.HTMLElement,
     Element: window.Element, Node: window.Node, MutationObserver: window.MutationObserver, getComputedStyle: window.getComputedStyle,
     ResizeObserver: class { observe() {} disconnect() {} }, requestAnimationFrame: window.requestAnimationFrame.bind(window),
@@ -56,7 +56,7 @@ const pages: [page: WorkspaceContext['page'], selector: string, render: (pages: 
 
 for (const [name, selector, render, noTab = []] of pages) {
   test(`every ${name} tab is a listed section, and the address switches to each`, async (context) => {
-    const page = await mount(context, '#/' + name, render);
+    const page = await mount(context, '/' + name, render);
     const buttons = () => [...page.host.querySelectorAll<HTMLButtonElement>(selector)];
     const selected = () => buttons().findIndex((button) => (button.getAttribute('aria-selected') ?? button.getAttribute('aria-pressed')) === 'true');
     const ids: string[] = [];
@@ -64,11 +64,14 @@ for (const [name, selector, render, noTab = []] of pages) {
     for (let at = buttons().length - 1; at >= 0; at -= 1) {
       await act(async () => buttons()[at]!.click());
       await page.settle();
-      ids.unshift(new URLSearchParams(page.window.location.hash.split('?')[1]).get('tab') ?? '');
+      ids.unshift(new URLSearchParams(page.window.location.search).get('tab') ?? '');
     }
     assert.deepEqual(ids, sectionsFor(name).filter((id) => !noTab.includes(id)));
     for (const [at, id] of ids.entries()) {
-      await act(async () => { page.window.location.hash = `/${name}?tab=${id}`; });
+      await act(async () => {
+        page.window.history.pushState(null, '', `/${name}?tab=${id}`);
+        page.window.dispatchEvent(new page.window.PopStateEvent('popstate'));
+      });
       await page.settle();
       assert.equal(selected(), at, id);
     }
@@ -76,12 +79,12 @@ for (const [name, selector, render, noTab = []] of pages) {
 }
 
 test('the Folders context names the Add tab, which the assistant can also choose', () => {
-  assert.equal(readWorkspaceContext('#/folders?tab=add')?.section, 'add');
-  assert.equal(readWorkspaceContext('#/folders')?.section, 'folders');
+  assert.equal(readWorkspaceContext('/folders?tab=add')?.section, 'add');
+  assert.equal(readWorkspaceContext('/folders')?.section, 'folders');
 });
 
 test('Integrations renders the configured content for the addressed tab', async (context) => {
-  const { host } = await mount(context, '#/integrations?tab=webhooks', ([x]) => <x.Integrations />);
+  const { host } = await mount(context, '/integrations?tab=webhooks', ([x]) => <x.Integrations />);
   const panel = host.querySelector('[role="tabpanel"]');
   assert.match(panel?.textContent ?? '', /Webhooks are coming soon/u);
   assert.match(panel?.textContent ?? '', /Send workspace events to another application/u);

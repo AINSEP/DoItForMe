@@ -13,7 +13,7 @@ export function registerTaskNavigation({ registry, tasks, navigate }: { registry
       if (input.id) tasks.typeFor({ id: input.id, actor });
       const href = taskHash(input);
       if (actor === 'agent') {
-        if (caller.chatScope?.openPage) caller.chatScope.openPage(href.slice(2));
+        if (caller.chatScope?.openPage) caller.chatScope.openPage(href.slice(1));
         else navigate(href);
       }
       return { href };

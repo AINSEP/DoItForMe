@@ -94,7 +94,7 @@ function ChatSource({ ui }: { ui: PlaygroundUi }) {
   const { t, Glyph } = ui;
   return <>
     <p>{t('Ask the assistant to chart your data. It can put the chart on the canvas for you, or use Add to canvas under the chart.')}</p>
-    <a className="difm-button is-primary" href="#/chat"><Glyph name="chat-3-line" />{t('Go to chat')}</a>
+    <a className="difm-button is-primary" href="/chat"><Glyph name="chat-3-line" />{t('Go to chat')}</a>
   </>;
 }
 

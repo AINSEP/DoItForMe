@@ -57,7 +57,7 @@ export function SettingsMenu({ theme, font, locale, onThemeChange, onFontChange,
       <MenuLanguage ui={adminUi} panelId={panelId} locale={locale} onLocaleChange={onLocaleChange} />
       <MemoryMenuEntry ui={adminUi} snapshot={memory} open={openMemory} />
       <UpdateMenuEntry t={t} run={run} />
-      <a className="difm-settings-all" href="#/settings" onClick={() => setOpen(false)}>
+      <a className="difm-settings-all" href="/settings" onClick={() => setOpen(false)}>
         {t('All settings')}<Glyph name="arrow-right-s-line" size={16} />
       </a>
     </section>}

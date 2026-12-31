@@ -1,3 +1,4 @@
+import { openRoute } from '@difm/contracts/route-location';
 import type { AdminNavItem } from '@jini-ai/core/contracts/site/nav';
 import { reportRendererFailure } from '@difm/chat/react';
 import { DIFM_PANELS } from '@difm/contracts';
@@ -15,6 +16,6 @@ export function itemLabel(item: AdminNavItem, t: (key: string) => string) {
 export function openCalendarPage(calendar: CalendarBridge) {
   void calendar.request({ action: 'open', input: {} }).catch((error: unknown) => {
     reportRendererFailure(error, 'Open the calendar');
-    location.hash = '/calendar';
+    openRoute('/calendar');
   });
 }

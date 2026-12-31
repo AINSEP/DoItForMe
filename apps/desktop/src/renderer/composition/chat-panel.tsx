@@ -1,3 +1,4 @@
+import { openRoute } from '@difm/contracts/route-location';
 import { useI18n, useT } from '@jini-ai/ui';
 import { ChatPanel as Panel, type ChatPanelUi } from '@difm/chat/react';
 import type { ChatBridge } from '../../contracts/bridge.ts';
@@ -31,7 +32,7 @@ const ui: ChatPanelUi<ChatBridge, MeetingReviewDraft> = {
   forkChat: (input) => invoke('chat.fork', input),
   answerChoice: (input) => invoke('chat.answerChoice', input),
   readContext: currentAssistantContext, followAnchor: followExternalAnchor,
-  openPage: (id) => { location.hash = `/${id}`; }, useNarrow: () => useNarrowWindow({ below: DRAWER_BELOW }),
+  openPage: (id) => { openRoute(`/${id}`); }, useNarrow: () => useNarrowWindow({ below: DRAWER_BELOW }),
   useMeetingReview: useMeetingReviewDraft, useAttachmentAccess: useBoundAttachmentAccess, useAgentPluginExclusions: useBoundPluginExclusions,
   createTransport: createChatTransport, useSkillGroupDiscovery,
   AssistantHeader, ChatHistory, ChatApprovalNotice, ChatProgressLine, ChatQueueBoundary, ChatQueueFooter,

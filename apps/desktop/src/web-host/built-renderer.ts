@@ -2,7 +2,7 @@ import { sendFileResponse } from '@jini-ai/http-kit/node-bridge';
 import { open, readFile, realpath, stat } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import path from 'node:path';
-import { sendDocument, tokenTag, type WebRenderer } from './renderer.ts';
+import { rootAssetLinks, sendDocument, tokenTag, type WebRenderer } from './renderer.ts';
 
 type ManifestEntry = { file: string; css?: string[]; assets?: string[] };
 
@@ -36,7 +36,7 @@ async function readPage({ folder, port }: { folder: string; port: string }) {
   }
   if (!html.includes(lastFrameSource) || !html.includes('</head>')) throw new Error(`The built page in ${folder} is not the expected build.`);
   const token = `<meta name="${tokenTag.attrs.name}" content="">`;
-  return html.replace(lastFrameSource, `difm-mcp-ui: http://127.0.0.1:${port};`).replace('</head>', `${token}\n  </head>`);
+  return rootAssetLinks(html).replace(lastFrameSource, `difm-mcp-ui: http://127.0.0.1:${port};`).replace('</head>', `${token}\n  </head>`);
 }
 
 /** The real file behind a request, or undefined when it is not a servable file inside the folder. */

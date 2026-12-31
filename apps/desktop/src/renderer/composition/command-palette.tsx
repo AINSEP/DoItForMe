@@ -1,3 +1,4 @@
+import { openRoute } from '@difm/contracts/route-location';
 import { CommandPalette, useCommandPaletteView, useT, useWiredCommandPalette, type CommandPaletteItem } from '@jini-ai/ui';
 import type { AdminNavGroup } from '@jini-ai/core/contracts/site/nav';
 import type { CalendarBridge } from '@difm/contracts/calendar';
@@ -47,7 +48,7 @@ function pageEntries({ groups, calendar }: CommandPaletteProps, t: Translate): E
     id: `page:${item.id}`, name: itemLabel(item, t), kind: group.label ? t(group.label) : t('Page'), keywords: item.id,
     run: () => {
       if (item.id === 'calendar' && calendar) openCalendarPage(calendar);
-      else location.hash = item.href;
+      else openRoute(item.href);
     },
   })));
 }

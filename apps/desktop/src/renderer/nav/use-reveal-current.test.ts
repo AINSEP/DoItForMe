@@ -5,7 +5,7 @@ import { revealCurrent } from './use-reveal-current.ts';
 
 /** A 100px box with one current entry at a given offset; `height: 0` is a hidden entry. */
 function sidebar({ top, height = 20, dragging = false }: { top: number; height?: number; dragging?: boolean }) {
-  const { window } = new JSDOM(`<div id="box"><div data-part="root"${dragging ? ' data-dragging="group"' : ''}><a href="#/a" aria-current="page">A</a></div></div>`);
+  const { window } = new JSDOM(`<div id="box"><div data-part="root"${dragging ? ' data-dragging="group"' : ''}><a href="/a" aria-current="page">A</a></div></div>`);
   const box = window.document.querySelector<HTMLElement>('#box')!;
   const entry = box.querySelector('a')!;
   const rect = (y: number, tall: number) => ({ top: y, bottom: y + tall }) as DOMRect;

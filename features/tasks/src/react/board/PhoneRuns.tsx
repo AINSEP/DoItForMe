@@ -1,3 +1,4 @@
+import { openRoute } from '@difm/contracts/route-location';
 import type { TaskUi } from '../ui.ts';
 import { QueuePagination } from './Pagination.tsx';
 import { useCallback, useState } from 'react';
@@ -48,7 +49,7 @@ function PhoneQueueRows({ ui, runs, open, showError }: {
     <a href={phoneRunHash(run.id)} title={run.title} onClick={(event) => {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
-      showError({ work: async () => { location.hash = (await open({ id: run.id })).href; } });
+      showError({ work: async () => { openRoute((await open({ id: run.id })).href); } });
     }}>{run.title}</a>
     <span className="difm-task-status">{t(runLabel(run))}</span>
     <time dateTime={new Date(run.at).toISOString()}>{date(new Date(run.at), { dateStyle: 'short', timeStyle: 'short' })}</time>
@@ -83,7 +84,7 @@ function Transcript({ ui, detail }: { detail: PhoneRunDetail } & { ui: TaskUi })
     </details>}
     {detail.result && <><h4>{t('Assistant')}</h4><p className="difm-task-prose">{detail.result}</p></>}
     {!!detail.files.length && <><h4>{t('Attachments')}</h4><ul>{detail.files.map(({ id, name }) =>
-      <li key={id}><a href={`#/library/${encodeURIComponent(id)}`}>{name}</a></li>)}</ul></>}
+      <li key={id}><a href={`/library/${encodeURIComponent(id)}`}>{name}</a></li>)}</ul></>}
   </section>;
 }
 

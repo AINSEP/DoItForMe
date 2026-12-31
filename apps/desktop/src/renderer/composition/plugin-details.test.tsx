@@ -13,7 +13,7 @@ const installed = ([
 }));
 
 async function openWorkspace(t: TestContext) {
-  const { window } = new JSDOM('<main></main>', { url: 'http://localhost/#/plugins', pretendToBeVisual: true });
+  const { window } = new JSDOM('<main></main>', { url: 'http://localhost/plugins', pretendToBeVisual: true });
   const { document } = window;
   Object.assign(window, { difm: { plugins: {
     list: async () => installed, layers: async () => ({ overrides: [], notes: '', data: [] }),
@@ -60,7 +60,7 @@ test('keeps or discards a note draft when closing plugin and agent plugin detail
   const { window, document, render } = await openWorkspace(t);
   const { Plugins, AgentPlugins } = await import('./extensions.tsx');
   for (const [View, route, pkg] of [[Plugins, 'plugins', installed[0]!], [AgentPlugins, 'agent-plugins', installed[1]!]] as const) {
-    window.location.hash = '/' + route;
+    window.history.pushState(null, '', '/' + route);
     await render(<View />);
     await clickButton(document, 'Details for ' + pkg.name);
     const modal = document.querySelector('.jini-agent-plugin-source-modal');

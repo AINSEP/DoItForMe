@@ -358,5 +358,40 @@
     "file": "features/admin/src/adapters/run-activity.ts",
     "from": "codex exec reports every agent_message whole, so each text_delta is its own message.",
     "to": "only a step breaks the text here: a delta may be a single token, and jini already puts the break between codex messages."
+  },
+  {
+    "file": "apps/desktop/src/main/commands/navigation.ts",
+    "from": "the app writes its links as `#/page?name=value`. a record key in one goes through the authorized lookup like any item.",
+    "to": "the app writes its links as `/page?name=value`. a record key in one goes through the authorized lookup like any item."
+  },
+  {
+    "file": "apps/desktop/src/renderer/hooks/use-hash-route.ts",
+    "from": "the active panel id from `location.hash` (`#/skills`). hash routing works over `file: `, so the packaged app and the dev server behave the same. `win` is injectable for tests.",
+    "to": "the active panel id from the address (`/skills`). `win` is injectable for tests."
+  },
+  {
+    "file": "evals/lib/redact.mjs",
+    "from": "jini's path rule would also blank app routes (#/tasks) and the ' / ' between joined notes. neither is a path on this machine, so their slash is set aside while the rule runs.",
+    "to": "jini's path rule would also blank app routes (/tasks) and the ' / ' between joined notes. neither is a path on this machine, so their slash is set aside while the rule runs."
+  },
+  {
+    "file": "features/tasks/src/react/board/TasksPage.tsx",
+    "from": "all tasks shows the needs you tab when its route says so (#/tasks?view=needs-you).",
+    "to": "all tasks shows the needs you tab when its route says so (/tasks?view=needs-you)."
+  },
+  {
+    "file": "packages/contracts/src/nav/model.ts",
+    "from": "`#/skills` -> `skills`. empty, malformed, or unknown routes resolve to the default panel.",
+    "to": "`/skills` -> `skills`. empty, malformed, or unknown routes resolve to the default panel."
+  },
+  {
+    "file": "apps/desktop/src/renderer/page-history.ts",
+    "from": "older browsers and opaque origins track the app's hash entries with an index on each entry.",
+    "to": "older browsers and opaque origins track the app's history entries with an index on each entry."
+  },
+  {
+    "file": "apps/desktop/src/renderer/page-history.ts",
+    "from": "keep redirects and page corrections in the current slot, including in the hash fallback.",
+    "to": "keep redirects and page corrections in the current slot, including in the fallback."
   }
 ]

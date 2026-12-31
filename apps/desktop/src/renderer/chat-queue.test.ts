@@ -47,7 +47,7 @@ async function closeQueue(root: { unmount: () => void }, dom: JSDOM, globals: st
 }
 
 async function mountQueue(test: TestContext, { redact }: Pick<SurfaceProps, 'redact'> = {}) {
-  const dom = new JSDOM('<main></main>', { url: 'http://localhost/#/chat' });
+  const dom = new JSDOM('<main></main>', { url: 'http://localhost/chat' });
   const globals = { window: dom.window, document: dom.window.document, location: dom.window.location, IS_REACT_ACT_ENVIRONMENT: true };
   Object.assign(globalThis, globals);
   const { createRoot } = await import('react-dom/client');

@@ -9,7 +9,7 @@ export const dashboardInput = z.strictObject({ limit: z.number().int().min(1).ma
 const item = z.strictObject({
   id: z.string().min(1).max(1024),
   title: z.string().max(240),
-  href: z.string().max(4096).startsWith('#/'),
+  href: z.string().max(4096).regex(/^\/(?!\/)/u),
   kind: z.enum(['notification', 'chat-approval', 'action-item', 'task', 'calendar-event', 'schedule-run', 'pdf-signing', 'phone-run',
     'learned-memory', 'learned-skill']),
   detail: z.string().max(400).optional(),

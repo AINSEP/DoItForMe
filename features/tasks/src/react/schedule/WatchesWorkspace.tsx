@@ -13,8 +13,8 @@ export function ScheduleViewTabs({ ui, watches }: { watches: boolean } & { ui: T
   const { useT } = ui;
   const t = useT();
   return <nav className="difm-tab-bar" aria-label={t('Schedule views')}>
-    <a href="#/schedules" aria-current={!watches ? 'page' : undefined}>{t('Schedules')}</a>
-    <a href="#/schedules?tab=watches" aria-current={watches ? 'page' : undefined}>{t('Watches')}</a>
+    <a href="/schedules" aria-current={!watches ? 'page' : undefined}>{t('Schedules')}</a>
+    <a href="/schedules?tab=watches" aria-current={watches ? 'page' : undefined}>{t('Watches')}</a>
   </nav>;
 }
 
@@ -163,7 +163,7 @@ function WatchHistory({ ui, useScheduleHistoryHook = useScheduleHistory, watch, 
     {!page && !error && <p role="status">{t('Loading run history…')}</p>}
     {page && !page.length && <p>{t('No runs recorded.')}</p>}
     {page && page.length > 0 && <ol className="difm-schedule-rows">{page.map((run) =>
-      <li key={run.id}><a className="difm-watch-history-link" href={`#/schedules?run=${run.cursor}`}>
+      <li key={run.id}><a className="difm-watch-history-link" href={`/schedules?run=${run.cursor}`}>
         <span>{t(run.summary || 'Running')}</span><RunStatus ui={ui} status={run.status} />
       </a></li>)}</ol>}
     {next && <small>{t('Open a run to view its details.')}</small>}

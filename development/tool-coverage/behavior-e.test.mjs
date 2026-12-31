@@ -9,6 +9,7 @@ import { strToU8, zipSync } from 'fflate';
 import { PDFDocument, StandardFonts } from 'pdf-lib';
 import { createFixture, expectRecordHref, waitForRecordHref } from './fixture.mjs';
 import { coverageTests } from './record.mjs';
+import { routeOfUrl, visitRoute } from '../../evals/lib/route-url.mjs';
 
 const test = coverageTests(process.env.DIFM_COVERAGE_EVIDENCE);
 let fixture;
@@ -124,7 +125,7 @@ test('Assistant commands open, move, close and toggle the rendered dock without 
     await fixture.turn(async (turn) => {
       const { act } = commands(turn);
       await act('navigation.open', { page: 'calendar' });
-      await fixture.page.waitForURL('**/#/calendar');
+      await fixture.page.waitForURL('**/calendar');
       const launcher = fixture.page.locator('.difm-assistant-toggle');
       const floating = fixture.page.locator('.difm-assistant-fab');
       const dock = fixture.page.locator('#difm-assistant');
@@ -141,7 +142,7 @@ test('Assistant commands open, move, close and toggle the rendered dock without 
       await act('assistant.toggle');
       await dock.waitFor({ state: 'visible', timeout: 3000 });
       assert.equal(await fixture.page.locator('#main-content').getAttribute('data-dock-side'), 'left');
-      assert.equal(new URL(fixture.page.url()).hash, '#/calendar');
+      assert.equal(routeOfUrl(fixture.page.url()), '/calendar');
       await act('assistant.close');
     });
   });
@@ -184,7 +185,7 @@ test('The live chat returns its user message, search link and only its granted r
     const hits = await read('chat.search', { query: 'tool coverage fixture', conversationId });
     assert.deepEqual(hits.map(({ conversationId, messageId, role }) => ({ conversationId, messageId, role })),
       [{ conversationId, messageId: user.id, role: 'user' }]);
-    expectRecordHref(fixture, hits[0].href, '#/chat?' + new URLSearchParams({ conversation: conversationId, message: user.id }));
+    expectRecordHref(fixture, hits[0].href, '/chat?' + new URLSearchParams({ conversation: conversationId, message: user.id }));
     assert.match(hits[0].snippet, /tool-coverage fixture/u);
     const other = await act('chat.create');
     await assert.rejects(read('chat.history', { conversationId: other.id }), (error) => {
@@ -206,8 +207,8 @@ test('One app search returns saved items with their links and keeps a waiting me
     const waiting = db('SELECT id FROM memory_entries WHERE text=?', ['Quillwort parcels go to the side door.']);
     const reply = await read('app.search', { query: 'Quillwort', areas: ['memory', 'waiting-memory', 'notes', 'tasks'] });
     const hit = (area) => reply.results.filter((result) => result.area === area);
-    assert.deepEqual(hit('notes').map(({ id, href }) => ({ id, href })), [{ id: 'note:' + note.id, href: '#/notes/' + note.id }]);
-    assert.deepEqual(hit('tasks').map(({ id, href }) => ({ id, href })), [{ id: 'task:' + task.id, href: '#/tasks/' + task.id }]);
+    assert.deepEqual(hit('notes').map(({ id, href }) => ({ id, href })), [{ id: 'note:' + note.id, href: '/notes/' + note.id }]);
+    assert.deepEqual(hit('tasks').map(({ id, href }) => ({ id, href })), [{ id: 'task:' + task.id, href: '/tasks/' + task.id }]);
     assert.deepEqual(hit('waiting-memory').map(({ id, status }) => ({ id, status })),
       [{ id: 'memory:' + waiting.id, status: 'waiting-for-review' }]);
     assert.deepEqual(hit('memory'), []);
@@ -496,14 +497,14 @@ test('Custom pages create, preview, revise, rename, undo, pin, render and trash 
     assert.equal(storedPage(first.id).draft.spec.title, 'Updated rehearsal');
     const pinned = await act('page.pin', target(undone));
     assert.equal(storedPage(first.id).pinned, 1);
-    assert.equal(pinned.route, '#/view-' + first.id);
+    assert.equal(pinned.route, '/view-' + first.id);
     assert.deepEqual(storedPage(decoy.id), { revision: 1, pinned: 0, saved: 0,
       draft: { ...pageDraft(title + ' backup', 'Backup briefing'), params: {} } });
     const saved = await read('page.list');
     assert.equal(saved.find(({ id }) => id === first.id).title, 'Updated rehearsal');
     assert.ok(!saved.some(({ id }) => id === decoy.id));
     await act('page.manage', { id: first.id, action: 'open' });
-    await waitForRecordHref(fixture, '#/view-' + first.id);
+    await waitForRecordHref(fixture, '/view-' + first.id);
     await fixture.page.getByText('First briefing', { exact: true }).waitFor();
     await review(act('page.manage', { ...target(pinned), action: 'trash', trashed: true }), { title: /Move page to Trash\?/u, detail: /Updated rehearsal/u });
     assert.equal(trash('view', first.id), first.id);
@@ -549,7 +550,7 @@ test('A scripted assistant edits a static custom page and can trash it after a r
   });
 
 async function assertPluginSidebarFollowsState(act, route, id) {
-  const link = fixture.page.locator('#difm-sidebar a[href="#/' + route + '"]');
+  const link = fixture.page.locator('#difm-sidebar a[href="/' + route + '"]');
   await link.waitFor({ state: 'visible' });
   await act('plugin.enable', { id, enabled: false });
   await link.waitFor({ state: 'detached' });
@@ -572,7 +573,7 @@ test('Catalog separates a template review from a plugin page, whose grant is app
     const views = count();
     const reviewInput = await act('template.install', { contribution: tracker.qualifiedId });
     assert.equal(reviewInput.title, 'Project Tracker');
-    assert.equal(reviewInput.route, '#/custom?template=workspace-starter%2Ftracker');
+    assert.equal(reviewInput.route, '/custom?template=workspace-starter%2Ftracker');
     assert.deepEqual(reviewInput.blockers, []);
     assert.ok(reviewInput.components.includes('workspace-starter/board'));
     assert.equal(count(), views);
@@ -593,11 +594,11 @@ test('Catalog separates a template review from a plugin page, whose grant is app
     assert.ok(granted(simulator.qualifiedId));
     assert.equal(granted(tracker.qualifiedId), undefined);
     assert.equal(await read('chat.pendingApproval'), null);
-    const route = new URL(fixture.page.url()).hash;
+    const route = routeOfUrl(fixture.page.url());
     assert.equal(await act('chat.openPendingApproval', { id: cardId }), false);
     assert.equal(await act('chat.retryApproval', { id: cardId }), false);
     assert.equal(await read('chat.pendingApproval'), null);
-    assert.equal(new URL(fixture.page.url()).hash, route);
+    assert.equal(routeOfUrl(fixture.page.url()), route);
     const budgetReview = await act('template.install', { contribution: 'workspace-starter/budget' });
     const installation = { reviewId: budgetReview.reviewId };
     await assert.rejects(review(act('template.commit', installation), {
@@ -608,14 +609,14 @@ test('Catalog separates a template review from a plugin page, whose grant is app
     });
     assert.equal(count(), views + 1);
     assert.equal(installed.title, 'Budget Tracker');
-    assert.equal(installed.route, '#/view-' + installed.id);
+    assert.equal(installed.route, '/view-' + installed.id);
     assert.equal(storedPage(installed.id).pinned, 1);
     await assertPluginSidebarFollowsState(act, result.page, simulator.qualifiedId.split('/')[0]);
   }, { workspace: { page: 'dashboard' } }));
 
 test('Published live controls find, highlight, click, fill and scroll only the addressed calendar field',
   ['page.context', 'page.find_elements', 'page.highlight', 'page.click', 'page.fill', 'page.scroll_to'], async () => {
-    await fixture.page.evaluate(() => { location.hash = '/calendar'; });
+    await visitRoute({ page: fixture.page, route: '/calendar' });
     const button = fixture.page.locator('[data-agent-element="calendar-new-event"]');
     await button.waitFor({ state: 'visible' });
     await fixture.turn(async (turn) => {
@@ -660,7 +661,7 @@ test('Published live controls find, highlight, click, fill and scroll only the a
 
 test('Page select changes the published memory-kind dropdown without changing its scope',
   ['page.select_option'], async () => {
-    await fixture.page.evaluate(() => { location.hash = '/memory'; });
+    await visitRoute({ page: fixture.page, route: '/memory' });
     await fixture.page.getByRole('button', { name: 'Add memory', exact: true }).click();
     const kind = fixture.page.getByLabel('Kind');
     const scope = fixture.page.getByLabel('Scope');
@@ -872,7 +873,7 @@ test('A saved skill is exported to Library as a file for a teammate',
     await review(act('skill.create', { name, description: 'Share me.', instructions: 'Shared steps.' }), { detail: /Shared steps/u });
     const file = await act('skill.export', { key: 'learned:' + name });
     assert.equal(file.name, name + '.skill.zip');
-    assert.match(file.page, /^#\/library\//u);
+    assert.match(file.page, /^\/library\//u);
   }));
 
 test('A pending skill proposal is read in full and left for the user to decide',

@@ -108,7 +108,7 @@ for (const [id, description] of [...pages].sort(([a], [b]) => a.localeCompare(b)
   const tools = new Set(entries.flatMap(([, row]) => [...(row.tools ?? []), ...(row.assistedBy ?? [])]).map(canonical));
   const plugin = pluginPages.find((p) => id === 'plugin/' + p.pluginId + '/' + p.routeKey);
   if (plugin) for (const cmd of ['template.search', 'template.install', 'page.open']) tools.add(cmd);
-  const covered = cases.filter((c) => id === c.route?.replace(/^#\//u, '').split('?')[0] || c.sections?.includes(id) || c.coverage?.includes(id) ||
+  const covered = cases.filter((c) => id === c.route?.replace(/^#?\//u, '').split('?')[0] || c.sections?.includes(id) || c.coverage?.includes(id) ||
     c.featureCoverage?.includes(id) || (id === 'view-:id' && c.openDemo?.type === 'views')).map((c) => c.id);
   const actions = plugin ? ' Frame controls: ' + list(plugin.commands.map((p: { id: string; scope: string }) => p.id + ' (' + p.scope + ')')) + '.' : '';
   lines.push([code(id), strip(description) + actions, list(tools) + (plugin ? ' (discovery/review/navigation)' : ''), list(covered)].join(' | ').replace(/^/u, '| ') + ' |');

@@ -56,7 +56,7 @@ export function bindViewsDesign({ db, publishChange, ipcMain, sender, shell, mcp
     saveExport: async ({ name, bytes }, chatId) => {
       const item = await sources.library.save({ name, source: 'artifact', link: { kind: 'chat', targetId: chatId },
         stage: ({ name }) => sources.files.stageBytes({ name, bytes }) });
-      return { name: item.name, reference: `LIB:${item.id}`, page: `#/library/${item.id}` };
+      return { name: item.name, reference: `LIB:${item.id}`, page: `/library/${item.id}` };
     } });
   const ipc = createCheckedIpc({ ipcMain, assertSender: ({ event }) => assertChatSender({ event, ports: sender }) });
   ipc.handlePort(viewChannels.request, viewRequest, (request) => invokeViewRequest(request, (id, input) => registry.invoke(id, input, userCall())));

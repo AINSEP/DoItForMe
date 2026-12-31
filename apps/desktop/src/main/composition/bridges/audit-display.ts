@@ -23,11 +23,11 @@ export function displayAuditRows({ registry, tasks, packages, mcp, conversations
       const title = link && titles.get(link.conversationId);
       const chat = link && titles.has(link.conversationId) ? {
         ...(title ? { title } : {}),
-        href: `#/chat?conversation=${encodeURIComponent(link.conversationId)}&message=${encodeURIComponent(link.messageId)}`,
+        href: `/chat?conversation=${encodeURIComponent(link.conversationId)}&message=${encodeURIComponent(link.messageId)}`,
       } : undefined;
       const task = tasks.summaryForRun(id);
       const display: ActivityRunDisplay | undefined = task
-        ? { title: task.title, href: `#/tasks/${encodeURIComponent(task.id)}` }
+        ? { title: task.title, href: `/tasks/${encodeURIComponent(task.id)}` }
         : chat;
       return [id, display] as const;
     }));

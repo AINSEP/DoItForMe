@@ -24,7 +24,7 @@ const tabs = [
 type LibraryTab = typeof tabs[number];
 
 function libraryRoute({ hash, navigate }: { hash: string; navigate: (hash: string) => void }) {
-  const [route = '', query] = hash.replace(/^#\/?/u, '').split('?');
+  const [route = '', query] = hash.replace(/^#?\/?/u, '').split('?');
   const [panel] = route.split('/');
   const requestedTab = new URLSearchParams(query).get('tab');
   const defaultTab = panel === MEDIA_PANEL_ID ? tabs[1] : ['sheets', 'library-documents'].includes(panel ?? '') ? tabs[4] : tabs[0];
@@ -32,7 +32,7 @@ function libraryRoute({ hash, navigate }: { hash: string; navigate: (hash: strin
   const open = ({ targetTab = tab }: { targetTab?: LibraryTab }) => {
     const panelId = targetTab.id === 'media' && panel === MEDIA_PANEL_ID ? MEDIA_PANEL_ID : LIBRARY_PANEL_ID;
     const filter = targetTab.id === 'all' || panelId === MEDIA_PANEL_ID ? '' : '?tab=' + targetTab.id;
-    navigate('#/' + panelId + filter);
+    navigate('/' + panelId + filter);
   };
   return { tab, open };
 }

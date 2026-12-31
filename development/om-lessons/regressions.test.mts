@@ -62,8 +62,10 @@ test('OM36: transient native probe retries once and a permanent fallback stays u
   }
 });
 
-test('A2: accepted client stream timeout reattaches once without sending a prompt', async () => {
-  Object.defineProperty(globalThis, 'location', { configurable: true, value: { hash: '#/chat' } });
+test('A2: accepted client stream timeout reattaches once without sending a prompt', async (t) => {
+  // The transport reads the page address through `window`; this page is the packaged app's chat.
+  Object.defineProperty(globalThis, 'window', { configurable: true, value: { location: { protocol: 'file:', hash: '#/chat' } } });
+  t.after(() => { Reflect.deleteProperty(globalThis, 'window'); });
   const bodies: { threadId: string; runId: string; parentRunId?: string; messages: unknown[] }[] = [];
   const stream = (frames: unknown[], interrupt: boolean) => {
     const encoded = new TextEncoder();
@@ -122,8 +124,8 @@ test('OM15: tab and entity mistakes have a field and a concrete alternative', as
   assert.equal(badEntity.field, 'entity.type');
   assert.equal(badEntity.example, '{"page":"folders","entity":{"type":"file","id":"<file id>"}}');
   assert.deepEqual(opens, []);
-  assert.equal((await navigate({ page: 'folders', tab: 'viewer' })).href, '#/folders?tab=viewer');
-  assert.equal((await navigate({ page: 'folders', entity: { type: 'file', id: 'x' } })).href, '#/folders?item=x');
+  assert.equal((await navigate({ page: 'folders', tab: 'viewer' })).href, '/folders?tab=viewer');
+  assert.equal((await navigate({ page: 'folders', entity: { type: 'file', id: 'x' } })).href, '/folders?item=x');
 });
 
 test('OM16: render_ui teaches a valid chart and pinpoints unsupported nested props', async () => {

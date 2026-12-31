@@ -1,3 +1,4 @@
+import { openRoute } from '@difm/contracts/route-location';
 import { libraryFileHref, viewerRoute } from '@difm/contracts/files';
 import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { MenuAction, ToolMenu } from '@jini-ai/canvas/document-editor';
@@ -166,16 +167,20 @@ function printDocument(section: HTMLElement | null) {
   window.print();
 }
 
+// Documents saved before plain paths hold `#/library/...`. Refusing those would drop the link on the next save.
+const libraryRoute = (href: string) => href.replace(/^#(?=\/)/u, '');
+
 function isLibraryFileLink(href: string) {
-  const route = viewerRoute(href);
-  return route?.type === 'library' && href === libraryFileHref(route.id);
+  const link = libraryRoute(href);
+  const route = viewerRoute(link);
+  return route?.type === 'library' && link === libraryFileHref(route.id);
 }
 
 function openLibraryFileLink(event: React.MouseEvent<HTMLDivElement>) {
   const href = (event.target as Element).closest('a')?.getAttribute('href');
   if (!href || !isLibraryFileLink(href)) return;
   event.preventDefault();
-  location.hash = href;
+  openRoute(libraryRoute(href));
 }
 
 type DocumentProps = { ui: EditorUi; editor: Controls; snapshot: DocumentSnapshot; readOnly: boolean; draft: React.RefObject<string>; address: EditorAddress };

@@ -1,5 +1,6 @@
 import { query } from './db.mjs';
 import { routeHashWithRecordIds } from './route-slugs.mjs';
+import { routeOfUrl } from './route-url.mjs';
 
 const itemQueries = {
   calendarEvent: 'SELECT id, title, start FROM difm_calendar_events WHERE deleted=0',
@@ -37,7 +38,7 @@ function matchingItems({ dataDir, item, textMatch }) {
 }
 
 function matchRoute({ check, hash, dataDir, textMatch }) {
-  const [path, search] = routeHashWithRecordIds(dataDir, hash).replace(/^#\/?/, '').split('?', 2);
+  const [path, search] = routeHashWithRecordIds(dataDir, hash).replace(/^#?\/?/, '').split('?', 2);
   const [route, segment, mode] = path.split('/');
   const params = new URLSearchParams(search);
   const filesViewer = check.filesViewer && check.item?.kind === 'pdf' && route === 'folders' && !segment && params.get('tab') === 'viewer';
@@ -66,7 +67,7 @@ export function endsOn({ check, routes, dataDir, turnSince, textMatch, url }) {
   if (assistant) {
     const result = match(assistant.hash);
     if ((!check.acceptAlreadyThere && !check.filesViewer) || !result.pass) return result;
-    const hash = url ? new URL(url).hash : '';
+    const hash = url ? routeOfUrl(url) : '';
     if (currentTurn.at(-1) === assistant && hash && match(hash).pass) return result;
     return { pass: false, detail: `Assistant reached ${assistant.hash}, but did not leave the current page at that destination` };
   }
@@ -75,7 +76,7 @@ export function endsOn({ check, routes, dataDir, turnSince, textMatch, url }) {
   if (currentTurn.length || last?.actor !== 'assistant' || !check.item) {
     return { pass: false, detail: 'No unchanged destination reached by the assistant' };
   }
-  const hash = url ? new URL(url).hash : '';
+  const hash = url ? routeOfUrl(url) : '';
   if (!match(last.hash).pass || !match(hash).pass) {
     return { pass: false, detail: `Previous assistant route ${last.hash} and current route ${hash} must both name the exact destination` };
   }
