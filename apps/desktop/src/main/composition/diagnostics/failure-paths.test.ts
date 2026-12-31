@@ -1,10 +1,12 @@
+import { bindTaskEventLinks } from '../bridges/task-event-links.ts';
+import { bindEventLinkVault } from '../bridges/vault-event-links.ts';
 import { CommandRegistry } from '@difm/commands';
 import { registerScheduleCatalog } from '@difm/tasks/tools';
 import { userCall, type DesktopRegistry } from '../../commands/service.ts';
 import { randomUUID } from 'node:crypto';
 import { migrateScheduler } from '@difm/scheduler/sqlite';
-import { createDesktopSchedules, type ScheduledEngine } from '@difm/tasks/adapters';
-import { migrateAppStorage } from '../../app-storage-migrations.ts';
+import { createDesktopSchedules, createTaskService, desktopTaskState, type ScheduledEngine } from '@difm/tasks/adapters';
+import { initializeAppStorage, migrateAppStorage } from '../../app-storage-migrations.ts';
 import { imageProcessor } from '@difm/library-media/adapters';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
@@ -191,4 +193,83 @@ test('a failed watch returns its history and counts the waiting command as faile
   assert.equal(run.status, 'failed');
   const timings = await reader.readTimings({});
   assert.equal(timings.rows.find(item => item.name === 'watch.run_now')?.failed, 1);
+});
+
+async function eventLinks(t: TestContext, port: number) {
+  const { diagnostics, userData, incident } = await fixture(t);
+  const { db } = openDesktopDatabase({ userData, name: 'app.db' }, { diagnostics });
+  t.after(() => db.close());
+  await initializeAppStorage({ db, file: join(userData, 'app.db'), report: diagnostics.record });
+  const vault = bindEventLinkVault({ userData, diagnostics });
+  t.after(() => vault.close());
+  const runtime = bindTaskEventLinks({ db, configuredPort: String(port), secrets: vault.keys,
+    tasks: createTaskService({ db, liveTask: '1', changed: () => {}, pluginState: () => desktopTaskState }), changed: () => {}, report: diagnostics.record });
+  t.after(runtime.close);
+  const id = randomUUID();
+  runtime.links.add(id, { name: 'private-fixture-value', targetId: 'to-do',
+    profile: 'standard', fields: { title: 'title', fallbackTitle: 'Task' } });
+  runtime.listener.sync();
+  return { runtime, db, incident, id };
+}
+
+test('event links report one port conflict across retries and recover automatically', async t => {
+  const { server, port } = await listen(t);
+  const { runtime, incident } = await eventLinks(t, port);
+  for (let i = 0; i < 100 && !runtime.listener.problem(); i++) await delay(10);
+  assert.match(runtime.listener.problem() ?? '', /Could not open/u);
+  await delay(2200);
+  server.close();
+  for (let i = 0; i < 100 && !runtime.listener.origin(); i++) await delay(50);
+  assert.ok(runtime.listener.origin());
+  assert.equal(runtime.listener.problem(), null);
+  await incident(/EADDRINUSE|already in use/u);
+});
+
+test('a failed startup migration closes the database and leaves one failed step', async t => {
+  const { diagnostics, userData, incident, reader } = await fixture(t);
+  const { db } = openDesktopDatabase({ userData, name: 'app.db' }, { diagnostics });
+  db.exec('PRAGMA query_only = ON');
+  await assert.rejects(initializeAppStorage({ db, file: join(userData, 'app.db'), report: diagnostics.record }));
+  assert.equal(db.isOpen, false);
+  const row = await incident(/read.?only|migration/iu);
+  const { spans } = await reader.readTraceSpans!({ traceId: row.traceId! });
+  assert.ok(spans.some(span => span.name === 'storage.app.migrate' && span.failed));
+});
+
+test('an event link lookup failure returns a fixed response and reports the storage cause', async t => {
+  const { server, port } = await listen(t);
+  server.close();
+  const { runtime, db, incident, id } = await eventLinks(t, port);
+  for (let i = 0; i < 100 && !runtime.listener.origin(); i++) await delay(10);
+  db.exec('ALTER TABLE task_event_links RENAME TO offline');
+  const res = await fetch(runtime.address(id), { method: 'POST', body: 'private-fixture-value' });
+  db.exec('ALTER TABLE offline RENAME TO task_event_links');
+  assert.equal(res.status, 503);
+  assert.equal(await res.text(), '');
+  await incident(/no such table/u);
+});
+
+test('an unavailable event link reports the cause without keeping the incoming body', async t => {
+  const { server, port } = await listen(t);
+  server.close();
+  const { runtime, incident, id } = await eventLinks(t, port);
+  for (let i = 0; i < 100 && !runtime.listener.origin(); i++) await delay(10);
+  const res = await fetch(runtime.address(id), { method: 'POST', body: 'private-fixture-value' });
+  assert.equal(res.status, 503);
+  assert.equal(await res.text(), '');
+  await incident(/Event link credential is unavailable/u);
+});
+
+test('listener polling survives an unavailable links table', async t => {
+  const { server, port } = await listen(t);
+  server.close();
+  const { runtime, db, incident } = await eventLinks(t, port);
+  for (let i = 0; i < 100 && !runtime.listener.origin(); i++) await delay(10);
+  db.exec('ALTER TABLE task_event_links RENAME TO offline');
+  try { runtime.listener.sync(); runtime.listener.sync(); }
+  finally { db.exec('ALTER TABLE offline RENAME TO task_event_links'); }
+  assert.match(runtime.listener.problem() ?? '', /check/u);
+  runtime.listener.sync();
+  assert.equal(runtime.listener.problem(), null);
+  await incident(/no such table/u);
 });
