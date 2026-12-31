@@ -5,6 +5,10 @@
 //   window.__fakeSpeech.words = 'call the dentist'
 //   window.__fakeSpeech.error = 'not-allowed'   // any Web Speech error code; null to speak again
 // Needs Settings > Voice > Microphone provider set to "On-device browser speech".
+// The Mac desktop app recognizes speech with macOS instead, so this file does nothing there. To test that
+// app without a microphone, make a recording with `say -o phrase.wav --data-format=LEI16@16000 "buy oat milk"`
+// and start Electron with --use-fake-device-for-media-stream --no-sandbox
+// --use-file-for-fake-audio-capture=/full/path/phrase.wav%noloop
 (() => {
   window.__fakeSpeech = { words: 'buy oat milk tomorrow morning', wordMs: 250, startMs: 100, error: null };
 

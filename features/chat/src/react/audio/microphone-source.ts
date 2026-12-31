@@ -33,9 +33,10 @@ export function selectMicrophoneSource({ provider, bridge, ports }: {
   if (!provider) return unavailable('Choose a microphone provider in Voice settings.');
   if (!provider.enabled) return unavailable('Enable the selected microphone plugin in Agent Plugins.');
   if (provider.kind === 'browser') {
-    const createCapture = ports.browserProvider(provider)?.createCapture;
+    const browser = ports.browserProvider(provider);
+    const createCapture = browser?.createCapture;
     return createCapture ? {
-      async isAvailable() { return { available: true }; },
+      async isAvailable() { return browser.isAvailable?.() ?? { available: true }; },
       createCapture: () => browserCapture(createCapture()),
     } : unavailable('The browser microphone provider is unavailable.');
   }

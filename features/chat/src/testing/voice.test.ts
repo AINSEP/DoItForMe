@@ -27,6 +27,18 @@ test('server capture stays bound to the selected settings ID and vault requireme
   assert.deepEqual(chosen, ['chosen-provider']);
 });
 
+test('a recognizer on this device that cannot run gives its own reason instead of offering the mic', async () => {
+  const reason = 'no-recognizer-for-locale';
+  const source = selectMicrophoneSource({ provider: { ...provider, kind: 'browser' }, ports: {
+    browserProvider: () => ({
+      async isAvailable() { return { available: false, reason }; },
+      createCapture: () => assert.fail('An unavailable recognizer must not record'),
+    }),
+    createServerSource: () => assert.fail('A browser provider records on this device'),
+  } });
+  assert.deepEqual(await source.isAvailable(), { available: false, reason });
+});
+
 test('browser settings select the same installed capture and starting it stops spoken replies', async () => {
   const calls: string[] = [];
   let heard = 'hello';

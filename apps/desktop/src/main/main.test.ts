@@ -11,6 +11,7 @@ import { APP_DATA_CHANNELS } from '../contracts/app-data.ts';
 import { SECRET_CHANNELS } from '../contracts/secrets.ts';
 import { MCP_CHANNELS } from '../contracts/external-mcp.ts';
 import { APP_VERSION_CHANNEL, BRIDGE_GLOBAL, CHAT_CHANNELS } from '../contracts/bridge.ts';
+import { SPEECH_BRIDGE } from '../contracts/speech.ts';
 import { scheduleChangedChannel, scheduleChannel } from '../contracts/schedules.ts';
 import { registerAppVersionIpc } from './app-version-ipc.ts';
 import { isTrustedFrameUrl, resolveRendererTarget } from './renderer-target.ts';
@@ -74,5 +75,6 @@ describe('preload bridge contract', () => {
       assert.ok(preload.includes(`'${channel}'`), `channel literal drifted for ${channel}`);
     }
     assert.ok(preload.includes(`exposeInMainWorld('${BRIDGE_GLOBAL}'`), 'global name drifted');
+    assert.ok(preload.includes(`globalName: '${SPEECH_BRIDGE.globalName}', channelNamespace: '${SPEECH_BRIDGE.channelNamespace}'`), 'speech bridge drifted');
   });
 });

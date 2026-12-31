@@ -9,6 +9,9 @@ import type { ChatAgUiFrame } from '../contracts/chat-ag-ui.ts';
 import type { DesktopAgentSummary, DifmBridge } from '../contracts/bridge.ts';
 
 const { contextBridge, ipcRenderer, webUtils } = require('electron') as typeof import('electron');
+// `scripts/build-preload.ts` inlines this package, so the sandboxed preload still requires only `electron`.
+const { exposeNativeSpeechBridge } = require('@jini-ai/voice/macos/desktop/preload') as
+  typeof import('@jini-ai/voice/macos/desktop/preload');
 
 const library: DifmBridge['library'] = {
   request: (input) => ipcRenderer.invoke('difm:library:request', input),
@@ -425,3 +428,5 @@ const bridge: DifmBridge = {
 };
 
 contextBridge.exposeInMainWorld('difm', bridge);
+// The page uses macOS recognition where this exists, and the browser's recognizer everywhere else.
+if (process.platform === 'darwin') exposeNativeSpeechBridge({ globalName: 'difmSpeech', channelNamespace: 'difm:speech' });
