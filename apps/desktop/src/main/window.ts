@@ -101,16 +101,16 @@ export function closeBeforeQuit(window: ClosingWindow | undefined,
 
 /** The `before-quit` listener: `stop` runs once the window has closed, or has twice not answered. */
 export function holdQuit({ window, unload, stop, waitMs }: {
-  window: () => ClosingWindow | undefined; unload: () => HeldUnload | undefined; stop: () => unknown; waitMs?: number;
+  window: () => ClosingWindow | undefined; unload: () => HeldUnload | undefined; stop: (afterDrain?: () => boolean) => unknown; waitMs?: number;
 }) {
   let closing = false;
   let timedOut = false;
-  return (event: Pick<Event, 'preventDefault'>) => {
-    event.preventDefault();
+  return (event?: Pick<Event, 'preventDefault'>, afterDrain?: () => boolean) => {
+    event?.preventDefault();
     if (closing) return;
     closing = true;
     void closeBeforeQuit(window(), { unload: unload(), ...(waitMs === undefined ? {} : { waitMs }) }).then((outcome) => {
-      if (outcome === 'closed' || (outcome === 'timeout' && timedOut)) return stop();
+      if (outcome === 'closed' || (outcome === 'timeout' && timedOut)) return stop(afterDrain);
       // A refused save stays on screen; the page itself lets the next quit through. Only silence is counted.
       timedOut = outcome === 'timeout';
       closing = false;

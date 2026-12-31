@@ -1,3 +1,4 @@
+import { desktopUpdates } from './app-updates.ts';
 import { NOTES_CHANNELS } from '../contracts/notes.ts';
 import { attachStickyWindows } from './stickies/windows.ts';
 import { installMainStallWatchdog } from './composition/diagnostics/stall-watchdog.ts';
@@ -93,6 +94,14 @@ function focusExistingWindow(): void {
   window.focus();
 }
 
+function watchMainStalls(diagnostics: Diagnostics) {
+  const { log } = diagnostics;
+  const stalls = installMainStallWatchdog((stall) => log.add({
+    ...stall, id: diagnosticId(), time: new Date().toISOString(), code: 'MAIN_STALL',
+  }));
+  app.once('will-quit', stalls.close);
+}
+
 function desktopMetrics() {
   return {
     backupConditions: () => ({
@@ -110,17 +119,31 @@ function startDesktopDownloads() {
   return downloads;
 }
 
-function closeServicesOnQuit({ close, diagnostics }: { close: () => Promise<void>; diagnostics: Diagnostics }): void {
-  const stop = () => close().catch((error: unknown) => diagnostics.record({ operation: 'desktop.shutdown', error }))
+function bindUpdates(userData: string, quitForUpdate: (afterDrain: () => boolean) => void) {
+  const updates = desktopUpdates({
+    isPackaged: app.isPackaged, windowsStore: Boolean(process.windowsStore), platform: process.platform, userData,
+    quitIdle: () => desktopServicesReady,
+    // Once drained, a failed or timed-out native handoff just finishes quitting.
+    quit: (afterDrain) => desktopServicesReady ? quitForUpdate(afterDrain) : app.quit(),
+    changed: () => publishChange({ channel: COMMAND_CHANNELS.changed }),
+  });
+  app.once('will-quit', updates.willQuit);
+  return updates;
+}
+
+function closeServicesOnQuit({ close, diagnostics }: { close: () => Promise<void>; diagnostics: Diagnostics }) {
+  const stop = (afterDrain?: () => boolean) => close().catch((error: unknown) => diagnostics.record({ operation: 'desktop.shutdown', error }))
     // Trace rows from the shutdown itself are committed last; closeTraces is bounded and never rejects.
     .then(() => diagnostics.closeTraces()).finally(() => {
       app.removeListener('before-quit', drain);
       // A page still waiting on a save that never answered would cancel this quit.
       mainWindow?.destroy();
-      app.quit();
+      if (!afterDrain?.()) app.quit();
     });
   const drain = holdQuit({ window: () => mainWindow, unload: () => heldUnload, stop });
   app.on('before-quit', drain);
+  // Scope the handoff to this save attempt. A refused save must leave a later ordinary quit alone.
+  return (afterDrain: () => boolean) => drain(undefined, afterDrain);
 }
 
 function publishInventory({ agents }: { agents: DesktopAgentSummary[] }): void {
@@ -203,15 +226,12 @@ if (!app.requestSingleInstanceLock()) {
     diagnostics = await createDiagnostics({ userData, version: app.getVersion(), isPackaged: app.isPackaged, env: process.env, role: 'main' });
     installHostFatalHandlers({ reporter: diagnostics.reporter, exit: ({ code }) => app.exit(code) });
     bindProcessIncidents({ app, diagnostics, userData, version: app.getVersion() });
-    const { log } = diagnostics;
-    const stalls = installMainStallWatchdog((stall) => log.add({
-      ...stall, id: diagnosticId(), time: new Date().toISOString(), code: 'MAIN_STALL',
-    }));
-    app.once('will-quit', stalls.close);
+    watchMainStalls(diagnostics);
     await recoverWorkspaceRestore(userData, diagnostics.record);
     const env = { ...process.env };
     delete process.env[masterKeyEnv];
-    const services = await startServices({ allowReleaseCheck: app.isPackaged, downloads: startDesktopDownloads(),
+    const updates = bindUpdates(userData, (afterDrain) => quitForUpdate(afterDrain));
+    const services = await startServices({ updates, allowReleaseCheck: app.isPackaged, downloads: startDesktopDownloads(),
       ...desktopMetrics(),
       diagnostics, userData, appVersion: app.getVersion(), bundledDir: path.join(app.isPackaged ? process.resourcesPath : distDir, 'agent-plugins'),
       unshareableOrigin: target.kind === 'url' ? new URL(target.url).origin : undefined,
@@ -233,13 +253,14 @@ if (!app.requestSingleInstanceLock()) {
     prepareWindowClose = services.closeWindow;
     const windows = stickyWindows = attachStickyWindows({ ...services.stickyDesktop, target, ipcMain: stickyWindowIpc(diagnostics.dispatch),
       preload: path.join(distDir, 'preload', 'sticky-window.cjs'), report: (error) => diagnostics?.record({ operation: 'sticky.window', error }) });
-    closeServicesOnQuit({ diagnostics, close: async () => {
+    const quitForUpdate = closeServicesOnQuit({ diagnostics, close: async () => {
       desktopServicesReady = false;
       windows.close();
       await services.close();
     } });
     if (app.isPackaged) app.setAsDefaultProtocolClient('difm');
     desktopServicesReady = true;
+    updates.start();
     if (!background.startHidden()) openMainWindow();
   }).catch(async (error: unknown) => {
     if (diagnostics) diagnostics.record({ operation: 'desktop.startup', error });
