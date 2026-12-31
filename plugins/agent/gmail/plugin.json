@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "gmail",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Search and triage Gmail, read threads, and prepare or send replies through Do It For Me.",
   "keywords": [
     "email",
