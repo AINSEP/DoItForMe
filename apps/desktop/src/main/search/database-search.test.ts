@@ -1,3 +1,4 @@
+import { contentReader } from '@difm/chat/adapters';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -114,7 +115,7 @@ function commands(paths: Record<SearchDatabase, string>) {
   const registry = new CommandRegistry<CommandCaller>({
     now: Date.now, newId: randomUUID, log: () => {}, approve: async () => assert.fail('Unexpected approval'),
   });
-  for (const command of databaseSearch(paths)) registry.register(command);
+  for (const command of databaseSearch(paths, contentReader)) registry.register(command);
   const signal = new AbortController().signal;
   const caller: CommandCaller = {
     actor: 'agent', origin: 'ai-run', scope: 'chat', turn: 'run', signal,

@@ -1,3 +1,4 @@
+import { contentReader } from '@difm/chat/adapters';
 import type { ObservabilityPort } from '@jini-ai/core/contracts/observability';
 import type { CommandRunBinding } from '../desktop-chat-main.ts';
 import { buildWorkspaceSectionTool } from '@difm/chat/tools';
@@ -64,7 +65,7 @@ export function bindRunCommands({ integrations, workspace, library, credentialRe
       commandContribution('schedules', slices.schedules.scheduleCommands({ schedules })),
       commandContribution('memory', memory.tools(chatForRun)),
       commandContribution('app', [appSearch({ registry, waiting: memory.waiting(chatForRun),
-        report: (error) => console.warn('[difm] app search area failed', error) }), ...databaseSearch({ app: integrations.file, chats: workspace.chats.file })]),
+        report: (error) => console.warn('[difm] app search area failed', error) }), ...databaseSearch({ app: integrations.file, chats: workspace.chats.file }, contentReader)]),
       commandContribution('library-media', slices.libraryMedia.libraryCommands({ library, tasks, packages, scopeOf, stickies: notes.stickies })),
       commandContribution('documents', slices.documents.sheetCommands({ ...library,
         chatForRun: (input) => scopeOf(input)?.libraryChatId, approvedFiles: (input) => workspaceFileGrants(scopeOf(input)),

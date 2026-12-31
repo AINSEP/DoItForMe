@@ -2,6 +2,8 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
+import { openNodeSqliteClient, sqliteKernel, type NodeSqliteClient } from '@jini-ai/db/kernel/sqlite';
+import { executeDdl, migrate, sourceChecksum } from '@jini-ai/db/migrate';
 import { createSqliteReadQuery, type SqliteReadQuery } from '@jini-ai/db/sql-query';
 
 // The source columns mix personal records with private routing and approval data.
@@ -42,12 +44,11 @@ function publicLink(value: unknown) {
   return url && ['https:', 'http:'].includes(url.protocol) ? url.origin + url.pathname : null;
 }
 
-function project(source: DatabaseSync, output: DatabaseSync, entries: typeof app | typeof chats, signal?: AbortSignal) {
+function project(source: DatabaseSync, output: NodeSqliteClient, entries: typeof app | typeof chats, signal?: AbortSignal) {
   const tables = new Set(source.prepare('PRAGMA main.table_list').all()
     .filter(({ schema, type }) => schema === 'main' && type === 'table').map(({ name }) => name));
   source.function('public_link', publicLink);
   for (const [from, table, columns, sql] of entries) {
-    output.exec(`CREATE TABLE ${table} (${columns})`);
     if (!tables.has(from)) continue;
     const insert = output.prepare(`INSERT INTO ${table} VALUES (${columns.split(', ').map(() => '?').join(', ')})`);
     const rows = source.prepare(sql);
@@ -61,13 +62,26 @@ function project(source: DatabaseSync, output: DatabaseSync, entries: typeof app
 
 async function snapshot(paths: { app: string; chats: string }, filePath: string, signal?: AbortSignal) {
   const { DatabaseSync } = await import('node:sqlite');
-  using output = new DatabaseSync(filePath);
-  output.exec('BEGIN');
-  for (const [file, entries] of [[paths.app, app], [paths.chats, chats]] as const) {
-    using source = new DatabaseSync(file, { readOnly: true });
-    project(source, output, entries, signal);
+  const output = openNodeSqliteClient(filePath);
+  try {
+    // The snapshot is fresh for each query. Only the projected tables are granted to the reader.
+    await migrate({
+      kernel: sqliteKernel({ source: output }), ledgerTable: 'content_migrations',
+      steps: readable.map(({ table, columns }, index) => {
+        const ddl = `CREATE TABLE ${table} (${columns.join(', ')})`;
+        return { id: `000${index + 1}_${table}`, checksum: sourceChecksum({ text: ddl }), up: (kernel) => executeDdl({ kernel, ddl }) };
+      }),
+    }, { appName: 'Do It For Me', atomicity: 'batch' });
+    const populate = output.transaction(() => {
+      for (const [file, entries] of [[paths.app, app], [paths.chats, chats]] as const) {
+        using source = new DatabaseSync(file, { readOnly: true });
+        project(source, output, entries, signal);
+      }
+    });
+    populate();
+  } finally {
+    output.close();
   }
-  output.exec('COMMIT');
 }
 
 export function contentReader(paths: { app: string; chats: string }): SqliteReadQuery {

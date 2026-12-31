@@ -3,7 +3,6 @@ import { chatRun, type CommandCaller } from '@difm/contracts';
 import { createSqliteReadQuery, type SqliteReadQuery } from '@jini-ai/db/sql-query';
 import { createSqliteReadQueryTools, SQLITE_READ_QUERY_CHAT_INSTRUCTIONS } from '@jini-ai/db/tools/sql-query';
 import { z } from 'zod';
-import { contentReader } from './database-content.ts';
 import { readableDatabase, type SearchDatabase } from './database-search-projection.ts';
 
 const command = defineCommand<CommandCaller>();
@@ -31,7 +30,7 @@ function registeredTools(reader: SqliteReadQuery) {
   return { list, query };
 }
 
-export function databaseSearch(paths: Record<SearchDatabase, string>) {
+export function databaseSearch(paths: Record<SearchDatabase, string>, contentReader: (files: Record<SearchDatabase, string>) => SqliteReadQuery) {
   const tools = {
     app: databaseTools(paths.app, 'app'), chats: databaseTools(paths.chats, 'chats'), content: registeredTools(contentReader(paths)),
   };
