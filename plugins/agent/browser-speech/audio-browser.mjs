@@ -10,10 +10,15 @@ const playbackFailures = {
   'playback-failed': 'Could not play the browser voice. Use Play reply to retry.',
 };
 
+const noRecognition = 'This browser does not support on-device speech recognition.';
+
 async function prepare() {
+  // Chromium's headless shell kills the page on any on-device speech call, so it cannot be caught
+  // afterwards. Voice prepares itself at app start, which would crash every page a script drives.
+  if (/HeadlessChrome/u.test(navigator.userAgent)) throw new Error(noRecognition);
   const { available, reason } = await recognition().prepare();
   if (available) return;
-  if (unsupported.has(reason)) throw new Error('This browser does not support on-device speech recognition.');
+  if (unsupported.has(reason)) throw new Error(noRecognition);
   // Still asking for the pack after an install means the download did not happen. The browser gives no cause.
   if (reason === 'browser-language-pack-required') throw new Error('The browser could not download its speech pack. Check your internet connection and try again.');
   throw new Error('On-device speech is unavailable for your browser language.');
