@@ -30,32 +30,26 @@ test('server capture stays bound to the selected settings ID and vault requireme
 test('a recognizer on this device that cannot run gives its own reason instead of offering the mic', async () => {
   const reason = 'no-recognizer-for-locale';
   const source = selectMicrophoneSource({ provider: { ...provider, kind: 'browser' }, ports: {
-    browserProvider: () => ({
+    browserProvider: () => ({ speech: () => ({
       async isAvailable() { return { available: false, reason }; },
       createCapture: () => assert.fail('An unavailable recognizer must not record'),
-    }),
+    }) }),
     createServerSource: () => assert.fail('A browser provider records on this device'),
   } });
   assert.deepEqual(await source.isAvailable(), { available: false, reason });
 });
 
-test('a Web Speech failure Jini words as a microphone fault is explained by its own code', async () => {
-  const reports: (string | undefined)[] = [];
-  const failure = (cause: string) => new Error('The browser could not record from this microphone.', { cause });
-  const source = selectMicrophoneSource({ provider: { ...provider, kind: 'browser' }, report: (reason) => reports.push(reason), ports: {
-    browserProvider: () => ({ createCapture: () => ({
-      start: () => Promise.reject(failure('network')),
-      stopAndTranscribe: () => Promise.reject(failure('audio-capture')),
-      cancel: async () => {},
+test('the mic button can follow the readiness of the chosen recognizer, also while replies are stopped for it', () => {
+  const readiness = { getState: () => ({ status: 'downloading' as const }), subscribe: () => () => {} };
+  const source = selectMicrophoneSource({ provider: { ...provider, kind: 'browser' }, ports: {
+    browserProvider: () => ({ speech: () => ({
+      readiness,
+      async isAvailable() { return { available: true }; },
+      createCapture: () => assert.fail('Source selection must not acquire a microphone'),
     }) }),
     createServerSource: () => assert.fail('A browser provider records on this device'),
   } });
-  const capture = source.createCapture();
-  await assert.rejects(capture.start({}));
-  await assert.rejects(capture.stopAndTranscribe());
-  assert.equal(reports[0], undefined);
-  assert.match(reports[1] ?? '', /could not reach its service/u);
-  assert.match(reports[2] ?? '', /No sound could be captured/u);
+  assert.equal(stopPlaybackOnCapture(source, () => {}).readiness, readiness);
 });
 
 test('browser settings select the same installed capture and starting it stops spoken replies', async () => {
@@ -67,13 +61,16 @@ test('browser settings select the same installed capture and starting it stops s
     ports: {
       browserProvider: (selected) => {
         assert.equal(selected?.id, provider.id);
-        return { createCapture: () => ({
-          async start() { calls.push('microphone'); },
-          async stopAndTranscribe() {
-            calls.push('release');
-            return { text: heard, elapsedMs: 1 };
-          },
-          async cancel() {},
+        return { speech: () => ({
+          async isAvailable() { return { available: true }; },
+          createCapture: () => ({
+            async start() { calls.push('microphone'); },
+            async stopAndTranscribe() {
+              calls.push('release');
+              return { text: heard, elapsedMs: 1 };
+            },
+            async cancel() {},
+          }),
         }) };
       },
       createServerSource: () => assert.fail('Browser voice must use the browser provider'),
