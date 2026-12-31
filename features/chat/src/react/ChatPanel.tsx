@@ -225,7 +225,7 @@ function ChatReferences({ open, files, conversationId, close, Picker }: {
   return <Picker bridge={files} conversationId={conversationId} close={close} />;
 }
 
-function useLinkedChat({ hash, session, busy, dock, transcript, ready }: { hash: string;
+function useLinkedChat({ hash, session, dock, transcript, ready }: { hash: string;
   session: Session; busy: boolean; dock?: DockControls; transcript: React.RefObject<HTMLDivElement | null>; ready: boolean;
 }) {
   const params = new URLSearchParams(hash.split('?')[1]);
@@ -238,10 +238,10 @@ function useLinkedChat({ hash, session, busy, dock, transcript, ready }: { hash:
       handled.current = null;
       return;
     }
-    if ((busy && !approval) || session.loading || handled.current === hash) return;
+    if (session.loading || handled.current === hash) return;
     handled.current = hash;
     if (!approval || session.active?.id !== id) session.select({ id, refresh: Boolean(message) });
-  }, [approval, busy, hash, id, message, session]);
+  }, [approval, hash, id, message, session]);
 
   useEffect(() => {
     if (approval || dock || !message || session.active?.id !== id || session.loading || !ready) return;
