@@ -1,3 +1,4 @@
+import { startNotificationOutbox } from '../bridges/notification-outbox.ts';
 import { FILES_CHANNELS } from '@difm/contracts/files';
 import { readInvocation } from '../../../web-host/request-files.ts';
 import { bindTaskEventLinks } from '../bridges/task-event-links.ts';
@@ -294,4 +295,23 @@ test('an upload staging failure reports a storage problem and the next attempt s
   assert.match(failure, /could not save the uploaded file/u);
   assert.match(failure, /Retry/u);
   await incident(/ENOENT/u);
+});
+
+test('notification storage reports one outage over worker restarts and recovers', { timeout: 20000 }, async t => {
+  const { userData, diagnostics, incident } = await fixture(t);
+  const directory = join(userData, 'unavailable');
+  const file = join(directory, 'app.db');
+  const worker = startNotificationOutbox(file, diagnostics.record);
+  t.after(worker.stop);
+  const recover = () => worker.outbox.recoverExpired({ scope: 'fixture', nowIso: new Date().toISOString(), limit: 1 });
+  // Restart timers are unreferenced so they cannot keep a closing desktop alive.
+  const keepAlive = setTimeout(() => {}, 20000);
+  t.after(() => clearTimeout(keepAlive));
+  await assert.rejects(recover(), /unable to open database/iu);
+  await assert.rejects(recover(), /unable to open database/iu);
+  const { db } = openDesktopDatabase({ userData: directory, name: 'app.db' }, { diagnostics });
+  t.after(() => db.close());
+  await initializeAppStorage({ db, file, report: diagnostics.record });
+  assert.equal(await recover(), 0);
+  await incident(/unable to open database/iu);
 });
