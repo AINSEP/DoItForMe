@@ -4,7 +4,7 @@ import { fastApiId } from '../../../contracts/fast-api.ts';
 import { randomUUID } from 'node:crypto';
 import { MAX_CONVERSATION_TITLE_LENGTH } from '@jini-ai/chat';
 import { abortable } from '@jini-ai/core/provider-entry';
-import { appToolEngineNotice, runFailureNotice } from '@difm/chat';
+import { appToolEngineNotice, missingEngineNotice, runFailureNotice } from '@difm/chat';
 import type { ChatDatabasePorts } from '../../chat-database.ts';
 import { streamChatRun, type Reply } from './chat-adapters.ts';
 import type { DesktopChat } from '../../desktop-chat-main.ts';
@@ -23,12 +23,12 @@ function bindAnswer({ conversations, selection, chat, report }: Ports) {
   return async ({ conversationId, text, signal }: { conversationId: string; text: string; signal: AbortSignal }) => {
     const selected = selection.read() ?? { agentId: 'codex' };
     const { agentId, model, reasoning } = selected;
-    if (agentId !== fastApiId && !usesScopedChatMcp({ id: agentId, model })) return appToolEngineNotice;
     const deadline = AbortSignal.any([signal, AbortSignal.timeout(backgroundToolProfile({ id: agentId, model }) === 'full' ? 10 * 60_000 : 90_000)]);
     return abortable(deadline, async () => {
       const { host, isAgentInstalled } = await chat();
       deadline.throwIfAborted();
-      if (!isAgentInstalled({ id: agentId })) return appToolEngineNotice;
+      if (!isAgentInstalled({ id: agentId })) return missingEngineNotice(agentId);
+      if (agentId !== fastApiId && !usesScopedChatMcp({ id: agentId, model })) return appToolEngineNotice;
       const { runId } = await host.startTurn({ prompt: text, agentId }, {
         conversationId, model, reasoning, scope: { externalWritesAllowed: false, channelMessage: true, libraryChatId: conversationId, toolProfile: backgroundToolProfile({ id: agentId, model }) },
       });

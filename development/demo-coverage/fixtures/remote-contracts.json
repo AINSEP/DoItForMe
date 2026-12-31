@@ -6,10 +6,14 @@
     "calendar.propose_event": [["title", "start", "end"], "proposeEvent"]
   },
   "anchors": [
-    ["features/extensions/src/tools/external-mcp.ts", "assertGrant", ["current?.grantFor(advertised)", "grant !== connection.grantFor(original)", "current?.session !== connection.session"]],
-    ["features/extensions/src/tools/external-mcp.ts", "resolveExternalTool", ["allowedToolNames: tools.filter((tool) => grantFor(tool)).map(({ name }) => name)", "descriptor.id === federatedToolId({ connectionId: id, remoteName: tool })"]],
-    ["features/extensions/src/tools/external-mcp.ts", "listCommand", ["grant: connection.grantFor(tool)", "inputSchema: tool.inputSchema"]],
-    ["features/extensions/src/tools/external-mcp.ts", "callIntegration", ["registration.handler({ ...context, input: input.arguments }, options)"]],
+    ["features/extensions/src/tools/external-mcp.ts", "assertAdvertised", ["current?.tools.find(({ name }) => name === tool)", "connection.tools.find(({ name }) => name === tool)", "[entry.name, entry.inputSchema, entry.annotations]", "!original || !advertised || current?.session !== connection.session || shape(advertised) !== shape(original)", "throw new ToolInputError({ message: 'This tool is unavailable or changed. Check Connectors.' });"]],
+    ["features/extensions/src/tools/external-mcp.ts", "externalTarget", ["assertAdvertised({ mcp, connection, tool })", "connection.accessFor(selected, args)", "assertWriteAllowed({ connection, tool, args, externalWritesAllowed })"]],
+    ["features/extensions/src/tools/external-mcp.ts", "bindExternalSession", ["assertAdvertised({ mcp, connection, tool: required.name })", "assertWriteAllowed({ connection, tool: required.name, args: input.arguments, externalWritesAllowed })", "checkTarget()"]],
+    ["features/extensions/src/tools/external-mcp.ts", "target", ["connection.accessFor(descriptor, args)", "[session && sessionIds.get(session), access, descriptor, mcp.credentialRef({ id })]"]],
+    ["features/extensions/src/tools/external-mcp.ts", "callCommand", ["approvalBinding: revisionBinding('1', id, callInput, (input) => target(mcp, input).revision)"]],
+    ["features/extensions/src/tools/external-mcp.ts", "resolveExternalTool", ["externalTarget(ports)", "names = tools.map(({ name }) => name)", "allowedToolNames: names", "tools.filter((entry) => accessFor(entry, args) === 'read').map(({ name }) => name)", "descriptor.id === federatedToolId({ connectionId: id, remoteName: tool })"]],
+    ["features/extensions/src/tools/external-mcp.ts", "listCommand", ["access: connection.accessFor(tool)", "inputSchema: tool.inputSchema"]],
+    ["features/extensions/src/tools/external-mcp.ts", "callIntegration", ["await mcp.refreshTool({ id: input.id, name: input.tool, signal })", "registration.handler({ ...context, input: input.arguments }, options)"]],
     ["plugins/agent/google-calendar/server.mjs", "runTool", ["!required.every((key) => Object.hasOwn(args, key))", "!Object.hasOwn(properties, key)", "tool.run(args, context)"]],
     ["evals/lib/ainsep-mcp.mjs", "serveFixtureMcp", ["!accepts(name, args, { origin, browser, upload })", "response.result.tools.filter(({ name }) => tools.has(name))", "input.write(encodeMessage(request))"]],
     ["evals/lib/ainsep-mcp.mjs", "accepts", ["!tools.has(name)", "Array.isArray(args)", "!fixtureURL(args.url, origin)"]]

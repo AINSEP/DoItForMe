@@ -4,12 +4,15 @@ import { defaultFederationMessages, type McpSessionPort } from '@jini-ai/mcp/fed
 import { createDefaultConnect, IDENTITY_STDIO_LAUNCH_RESOLVER } from '@jini-ai/mcp/federation/stdio';
 import { z } from 'zod';
 import { mcpLimits } from '../../core/mcp-limits.ts';
+import { stdioConnectTimeoutMs } from '../external-mcp-connection.ts';
 import { mcpLogger } from '../external-mcp-credentials.ts';
 import type { PluginPackages } from './packages.ts';
 import { idleSession } from './idle-session.ts';
 import { bindScopedPluginCalls } from './scoped-mcp.ts';
 import type { PluginRecord } from './registry.ts';
 
+// Local channels also start a child process before the first inspection can answer.
+const localLimits = { ...mcpLimits, connectTimeoutMs: stdioConnectTimeoutMs };
 const resultText = z.array(z.object({ type: z.literal('text'), text: z.string().max(300) })).length(1);
 type Call = { id: string; server: string; tool: string; args: Record<string, unknown>; signal: AbortSignal; maxResultChars?: number; maxResultBytes?: number; callTimeoutMs?: number };
 type Output = { directory: string; inputMime?: string };
@@ -107,13 +110,13 @@ export function bindLocalPluginMcp({ packages, appVersion }: { packages: PluginP
     messages: defaultFederationMessages, bearerToken: async () => undefined }, { logger: mcpLogger });
   const launch = ({ plugin, entry, id, tool, credential, endpoint, output, env, maxResultBytes, callTimeoutMs }: Launch) => open({ connection: {
     launch: { command: process.execPath, args: [path.join(plugin.root, entry)], cwd: plugin.root, env: pluginEnvironment({ credential, endpoint, output, env }) },
-    config: { ...mcpLimits, maxResultBytes, callTimeoutMs, connectionId: id, label: plugin.name, allowedToolNames: [tool], writeAllowedToolNames: [] },
+    config: { ...localLimits, maxResultBytes, callTimeoutMs, connectionId: id, label: plugin.name, allowedToolNames: [tool], writeAllowedToolNames: [] },
   } });
   const hold = bindHeldSessions(launch);
   const idle = bindIdleSessions(launch, packages);
   const scoped = bindScopedPluginCalls({ packages, launchEnv, open: ({ id, label, tool, maxResultBytes = mcpLimits.maxResultBytes, launch: { command, args, cwd, env } }) =>
     open({ connection: { launch: { command, args: [...args], cwd, env: { ...env } },
-      config: { ...mcpLimits, maxResultBytes, connectionId: id, label, allowedToolNames: [tool], writeAllowedToolNames: [tool] } } }) });
+      config: { ...localLimits, maxResultBytes, connectionId: id, label, allowedToolNames: [tool], writeAllowedToolNames: [tool] } } }) });
   const call = async ({ id, server, credential, endpoint, output, expectedRoot, beforeCall, sessionSignal, env, maxResultBytes = mcpLimits.maxResultBytes,
     callTimeoutMs = mcpLimits.callTimeoutMs, ...request }: Call & LaunchOptions & { sessionSignal?: AbortSignal }) => {
     request.signal.throwIfAborted();

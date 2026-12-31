@@ -196,9 +196,9 @@ test('a paid OpenCode phone scope would run under the switches: delete card on t
 });
 
 /** Sends one message to each paired entry and returns what each sent back. No engine run may start. */
-async function pairedReplies(model: string, installed: boolean) {
+async function pairedReplies(model: string, installed: boolean, agentId = 'opencode') {
   const chat = async () => ({ host: { startTurn: async () => assert.fail('A run started') }, isAgentInstalled: () => installed }) as never;
-  const selection = { read: () => ({ agentId: 'opencode', model }) };
+  const selection = { read: () => ({ agentId, model }) };
   const sent = { phone: [] as string[], messaging: [] as string[] };
 
   const db = new DatabaseSync(':memory:');
@@ -228,7 +228,10 @@ const refusedEngines = [
 for (const { name, model, installed } of refusedEngines) {
   test(`phone and messaging answer in the same words, and start no run, for ${name}`, async () => {
     const { phone, messaging } = await pairedReplies(model, installed);
-    assert.deepEqual(messaging, [appToolEngineNotice]);
+    assert.match(appToolEngineNotice, /Claude Code.*Codex.*Gemini.*free OpenCode/u);
+    const expected = installed ? appToolEngineNotice : `OpenCode is not installed. ${appToolEngineNotice}`;
+    assert.deepEqual(messaging, [expected]);
+    assert.ok(phone.some((text) => text.includes(expected)));
     assert.ok(phone.some((text) => text.includes(appToolEngineNotice)), phone.join('\n'));
   });
 }
@@ -259,4 +262,10 @@ test('a permission rule in the person\'s own OpenCode setup for that server repl
   assert.equal(finished.state, 'succeeded', events);
   assert.deepEqual(cards, []);
   assert.ok(events.includes('ran unasked: mail_send_message'), events);
+});
+
+test('phone and messaging answer with the missing engine’s picker name', async () => {
+  const { phone, messaging } = await pairedReplies('default', false, 'antigravity');
+  assert.match(messaging[0]!, /Gemini.*is not installed/u);
+  assert.ok(phone.some((text) => text.includes(messaging[0]!)));
 });
