@@ -42,7 +42,7 @@ const summary = z.object({
 
 function reviewLink({ review, id }: { review: ExtractReview; id: string }) {
   return { reviewId: review.id, pages: review.pages, columns: review.columns.map(({ name }) => name),
-    rowCount: review.rows.length, libraryPath: `#/library/${id}`, status: 'Awaiting field review in Scan & extract' };
+    rowCount: review.rows.length, libraryPath: `/library/${id}`, status: 'Awaiting field review in Scan & extract' };
 }
 
 export function scanCommands<C extends Caller>({ library, scan, access }: {

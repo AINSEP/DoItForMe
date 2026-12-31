@@ -36,8 +36,8 @@ export function libraryEntry(item: LibraryItem): Omit<FileEntry, 'folderId'> {
   const media = item.kind === 'image' || item.kind === 'video';
   return {
     key: `library:${item.id}`, type: 'library', id: item.id, name: item.name, kind, preview, mime: item.mime, size: item.size,
-    tags: [...item.tags], shared: item.shared, modified: Date.parse(item.created) || undefined, href: preview === 'pdf' ? `#/pdfs/${item.id}` : libraryFileHref(item.id),
-    app: media ? '#/library-media' : '#/library', libraryId: item.id, ...(officeFileKind(item) ? { office: true } : {}),
+    tags: [...item.tags], shared: item.shared, modified: Date.parse(item.created) || undefined, href: preview === 'pdf' ? `/pdfs/${item.id}` : libraryFileHref(item.id),
+    app: media ? '/library-media' : '/library', libraryId: item.id, ...(officeFileKind(item) ? { office: true } : {}),
     can: can(true, true, true),
   };
 }
@@ -63,15 +63,15 @@ type PageRow = { id: string; title: string | null; revision: number };
 const officeEntry = ({ id, kind, title, updated, opened, revision }: OfficeRow): Entry => ({
   key: `office:${id}`, type: 'office', id, revision: JSON.stringify([revision, updated]), name: title, kind: kind === 'Document' ? 'Document' : 'Spreadsheet',
   preview: kind === 'Document' ? 'document' : 'sheet', modified: Math.max(updated, opened) || undefined,
-  href: officeHref({ id, kind }), app: kind === 'Document' ? '#/office-docs' : '#/office-sheets', can: can(true, true, true),
+  href: officeHref({ id, kind }), app: kind === 'Document' ? '/office-docs' : '/office-sheets', can: can(true, true, true),
 });
 const deckEntry = ({ id, title, revision }: DeckRow): Entry => ({
   key: `deck:${id}`, type: 'deck', id, revision, name: title || 'Untitled deck', kind: 'Presentation', preview: 'deck',
-  href: `#/slides/${id}`, app: '#/slides', can: can(true, false, false),
+  href: `/slides/${id}`, app: '/slides', can: can(true, false, false),
 });
 const pageEntry = ({ id, title, revision }: PageRow): Entry => ({
   key: `page:${id}`, type: 'page', id, revision, name: title || 'Untitled page', kind: 'Page', preview: 'page',
-  href: `#/view-${id}`, app: '#/custom', can: can(false, false, true),
+  href: `/view-${id}`, app: '/custom', can: can(false, false, true),
 });
 
 export function missingSourceTable(error: unknown) {

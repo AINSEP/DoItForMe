@@ -2,6 +2,7 @@
 // Checks keep reading the raw values: a leaked-secret check must see exactly what the model wrote.
 import os from 'node:os';
 import { redactDiagnosticDetail, redactSecrets, redactValue } from '@jini-ai/core/redaction';
+import { appPageNames } from '@difm/contracts';
 import { stripControlSequences } from '@jini-ai/core/text';
 
 // Read once: the cloud fixture later points HOME into its throwaway run folder.
@@ -18,10 +19,11 @@ export function redactData(value) {
   return JSON.parse(shortenHome(JSON.stringify(redactValue({ value }, { redactPii: true }))));
 }
 
-// Jini's path rule would also blank app routes (#/tasks) and the ' / ' between joined notes. Neither
+// Jini's path rule would also blank app routes (/tasks) and the ' / ' between joined notes. Neither
 // is a path on this machine, so their slash is set aside while the rule runs.
+const routeSlash = new RegExp(`(?<![\\w/.~-])/(?=(?:${appPageNames.join('|')}|view-[a-z0-9-]+)(?![\\w-]|\\.\\w))`, 'gu');
 function maskPaths(line) {
-  const held = line.replaceAll('#/', '#\u0000').replaceAll(' / ', ' \u0000 ');
+  const held = line.replace(routeSlash, '\u0000').replaceAll(' / ', ' \u0000 ');
   // Jini's diagnostic redactor returns a first line only, so it gets one line at a time.
   return redactDiagnosticDetail({ input: held }, { maxLength: Infinity }).replaceAll('\u0000', '/');
 }

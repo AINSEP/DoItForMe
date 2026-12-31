@@ -4,6 +4,6 @@
   "type": "module",
   "main": "providers.mjs",
   "dependencies": {
-    "@jini-ai/computer-use": "0.7.64"
+    "@jini-ai/computer-use": "0.7.65"
   }
 }

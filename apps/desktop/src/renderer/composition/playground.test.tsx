@@ -6,7 +6,7 @@ import * as React from 'react';
 import { act } from 'react';
 
 it('shows one Playground: the app canvas, with no second developer copy under it', async (test) => {
-  const { window } = new JSDOM('<main></main>', { url: 'http://localhost/#/playground' });
+  const { window } = new JSDOM('<main></main>', { url: 'http://localhost/playground' });
   Object.assign(globalThis, { React, window, document: window.document, location: window.location, HTMLElement: window.HTMLElement,
     Element: window.Element, Node: window.Node, IS_REACT_ACT_ENVIRONMENT: true });
   const changed = () => () => {};

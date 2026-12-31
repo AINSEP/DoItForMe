@@ -14,6 +14,7 @@ import { chromium } from 'playwright-core';
 import { createToolNameMap } from '@jini-ai/core';
 import { captureFailure, publish, waitForJson } from './artifacts.mjs';
 import { watchHost } from './host-start.mjs';
+import { routeOfUrl } from '../../evals/lib/route-url.mjs';
 
 const app = resolve(import.meta.dirname, '../../apps/desktop');
 const owner = 'http://localhost';
@@ -149,10 +150,13 @@ async function runTurn({ page, host, root, work, context = {}, says = '', thread
         const event = JSON.parse(line.slice(6));
         events.push(event);
         recordApproval(event);
-        if (event.type === 'CUSTOM' && event.name === 'difm.open-page') location.hash = '/' + event.value;
+        if (event.type === 'CUSTOM' && event.name === 'difm.open-page') {
+          history.pushState(null, '', '/' + event.value);
+          dispatchEvent(new PopStateEvent('popstate'));
+        }
         if (event.type === 'CUSTOM' && event.name === 'difm.live-document') {
           live.push(window.difmHarness.answerLiveDocument({
-            token: event.value, bridge: window.difm.chat, editorHash: location.hash, signal: AbortSignal.timeout(10_000),
+            token: event.value, bridge: window.difm.chat, editorHash: location.pathname + location.search, signal: AbortSignal.timeout(10_000),
           }));
         }
       }
@@ -322,5 +326,5 @@ export function expectRecordHref(fixture, actual, legacy) {
 }
 
 export function waitForRecordHref(fixture, legacy) {
-  return fixture.page.waitForURL(({ hash }) => matchesRecordHash(fixture.host.profile, hash, legacy));
+  return fixture.page.waitForURL(({ href }) => matchesRecordHash(fixture.host.profile, routeOfUrl(href), legacy));
 }

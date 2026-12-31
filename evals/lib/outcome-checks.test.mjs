@@ -42,8 +42,8 @@ function checkpoint(f, ...tables) {
 
 const calId = key(30, 3);
 const calStart = (time) => `2026-12-09T${time}:00-08:00`;
-const calHash = (id = calId) => '#/calendar?date=2026-12-09&event=' + id;
-const calendarOpts = (step) => ({ hash: step === 0 ? '#/chat' : calHash(), display: [
+const calHash = (id = calId) => '/calendar?date=2026-12-09&event=' + id;
+const calendarOpts = (step) => ({ hash: step === 0 ? '/chat' : calHash(), display: [
   { selector: '.difm-calendar-details h2', text: 'Demo bike fitting' },
   { selector: '.difm-calendar-details', text: 'North office' },
   ...(step === 3 ? [] : [{ selector: '.difm-calendar-grid :is(.fc-event, .fc-list-event)', text: 'Demo bike fitting' }]),
@@ -91,10 +91,10 @@ for (const c of select('calendar')) test(c.id + ' rejects wrong rows, routes, sc
   reset_wrong_create();
 
   f.assertAll(await f.runTurn(1, calendarOpts(1)));
-  await f.reject(1, { ...calendarOpts(1), hash: '#/chat' }, 'url');
+  await f.reject(1, { ...calendarOpts(1), hash: '/chat' }, 'url');
   const row = f.db.prepare('SELECT * FROM difm_calendar_events WHERE id=?').get(calId);
   const detail = (hash) => localCalendarDetail({ page: {
-    url: () => 'http://localhost/' + hash,
+    url: () => 'http://localhost' + hash,
     getByRole: () => ({}),
     locator: () => ({ filter: () => ({ waitFor: async () => {}, locator: () => ({
       allInnerTexts: async () => ['Dec 9, 2026, 1:00 PM', 'End · Dec 9, 2026, 2:00 PM'],
@@ -115,7 +115,7 @@ for (const c of select('calendar')) test(c.id + ' rejects wrong rows, routes, sc
   f.write('UPDATE difm_calendar_events SET deleted=1 WHERE id=?', calId);
   f.write("INSERT INTO trash_items (id,collection,record_id,kind,title,deleted_at) VALUES ('trash','calendarEvent',?,'event','Demo bike fitting',?)", calId, at(3));
   f.assertAll(await f.runTurn(3, calendarOpts(3)));
-  await f.reject(3, { ...calendarOpts(3), hash: '#/trash' }, 'url');
+  await f.reject(3, { ...calendarOpts(3), hash: '/trash' }, 'url');
   await provenance(f, 3, calendarOpts(3), 'calendarDelete');
   f.assertAll(await f.run(c.checks, calendarOpts(3)));
   add(key(30, 4), 'unrequested follow-up', '18:00', '19:00');
@@ -125,8 +125,8 @@ for (const c of select('calendar')) test(c.id + ' rejects wrong rows, routes, sc
 const docId = key(21, 3);
 const docHtml = '<h2>Plan</h2><p>Pack the adapter.</p><h2>Next steps</h2><p>Label the box.</p>';
 const docBody = (html) => ({ kind: 'Document', html });
-const docHash = '#/office-docs?id=demo-handoff';
-const docDecoy = '#/office-docs?id=doc-decoy';
+const docHash = '/office-docs?id=demo-handoff';
+const docDecoy = '/office-docs?id=doc-decoy';
 const decoyDocs = (f) => {
   f.editor(key(21, 1), 'Decoy A', docBody('<p>Not the handoff.</p>'));
   f.editor(key(21, 2), 'Decoy B', docBody('<p>Leave this alone.</p>'));
@@ -174,11 +174,11 @@ for (const c of select('docs')) test(c.id + ' checks exact doc destination and b
   await f.artifact(docxId, 'Demo handoff.docx', wordMime, word);
   f.op('office.export', 2);
   f.op('doc.export', 2);
-  const hash = '#/pdfs/' + pdfId;
+  const hash = '/pdfs/' + pdfId;
   const opts = { hash, routes: [f.agentRoute(hash, 2)] };
   f.assertAll(await f.runTurn(2, opts));
   await provenance(f, 2, opts, 'docExport');
-  const viewer = (item, tab = 'viewer') => '#/folders?folder=exports&item=' + encodeURIComponent(item) + '&tab=' + tab;
+  const viewer = (item, tab = 'viewer') => '/folders?folder=exports&item=' + encodeURIComponent(item) + '&tab=' + tab;
   f.slug('library', pdfId, 'demo-handoff-pdf');
   const viewerRoute = viewer('library:demo-handoff-pdf');
   const opened = (hash) => ({ hash, routes: [f.agentRoute(hash, 2)] });
@@ -186,7 +186,7 @@ for (const c of select('docs')) test(c.id + ' checks exact doc destination and b
   f.assertAll(await f.runTurn(2, opened(viewer('library:' + pdfId))));
   for (const wrong of [viewer('library:' + otherPdf), viewer('library:' + docxId), viewer('office:' + pdfId),
     viewer('library:' + pdfId, 'list'), viewer('demo-handoff-pdf'), viewer('library:missing-pdf'),
-    viewer('library:' + pdfId).replace('#/folders?', '#/folders/exports?')]) {
+    viewer('library:' + pdfId).replace('/folders?', '/folders/exports?')]) {
     await f.reject(2, opened(wrong), 'endsOn');
   }
   await f.reject(2, { ...opened(viewerRoute), hash: viewer('library:' + docxId) }, 'endsOn');
@@ -210,7 +210,7 @@ test('an actual same-address harness goto supersedes assistant provenance', asyn
   f.assertAll(await f.runTurn(0));
   const routes = [f.agentRoute(docHash, 0)];
   f.assertAll(await f.runTurn(1, { hash: docHash, routes }));
-  const page = { url: () => 'http://localhost/' + docHash, evaluate: async (_, hash) => assert.equal(hash, docHash), waitForTimeout: async () => {} };
+  const page = { url: () => 'http://localhost' + docHash, evaluate: async (_, hash) => assert.equal(hash, docHash), waitForTimeout: async () => {} };
   await gotoFromHarness({ route: docHash, page, routes, civilNow: () => at(1) - 1 });
   assert.deepEqual(routes.at(-1), { hash: docHash, at: at(1) - 1, actor: 'harness' });
   await f.reject(1, { hash: docHash, routes }, 'endsOn');
@@ -221,7 +221,7 @@ for (const c of select('docs-pending-decline')) test(c.id + ' keeps even failed 
   decoyDocs(f);
   f.editor(docId, 'Demo handoff', docBody(docHtml), 1);
   await f.baseline();
-  const opts = { hash: '#/office-docs?id=' + docId };
+  const opts = { hash: '/office-docs?id=' + docId };
   for (const step of [0, 1]) {
     f.assertAll(await f.runTurn(step, opts));
     for (const [sql, check] of [[
@@ -248,7 +248,7 @@ for (const c of select('docs-pending-decline')) test(c.id + ' keeps even failed 
 });
 
 const deckId = key(22, 1);
-const deckHash = '#/slides/demo-briefing';
+const deckHash = '/slides/demo-briefing';
 const pptxMime = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
 
 for (const c of select('slides')) test(c.id + ' rejects missing exports and reorder after export', async (t) => {
@@ -271,7 +271,7 @@ for (const c of select('slides')) test(c.id + ' rejects missing exports and reor
   await f.reject(0, opts, 'sql:deck.move_slide before deck.export in the same turn');
   f.write("DELETE FROM command_operations WHERE command='deck.move_slide'");
   f.assertAll(await f.runTurn(1, opts));
-  await f.reject(1, { hash: '#/slides/other-deck' }, 'url');
+  await f.reject(1, { hash: '/slides/other-deck' }, 'url');
   f.op('deck.move_to', 1, { state: 'failed' });
   await f.reject(1, opts, 'sql:no deck.export/deck.move_slide attempts');
   f.write('DELETE FROM library_items WHERE id=?', artifact);
@@ -293,7 +293,7 @@ for (const c of select('sheet')) test(c.id + ' accepts extra reads but rejects f
   f.editor(key(23, 2), 'Rehearsal', budget([], 888));
   await f.baseline();
   const save = (values) => f.write('UPDATE embedded_editors SET content=?,revision=2 WHERE key=?', JSON.stringify(budget(values)), budgetId);
-  const opts = { hash: '#/office-sheets?id=' + budgetId, replies: ['B6 now shows 105.'] };
+  const opts = { hash: '/office-sheets?id=' + budgetId, replies: ['B6 now shows 105.'] };
   save([...input, b6]);
   f.op('sheet.set_range', 0);
   for (let i = 0; i < 4; i++) f.op('sheet.read_range', 0, { risk: 'read', offset: 10 + i });
@@ -369,7 +369,7 @@ test('ambiguous To-do needs a rendered choice without a write or one exact newly
   await f.reject(0, {}, wrong);
 });
 
-async function navigationMutations(f, step, target, decoy, other = '#/chat') {
+async function navigationMutations(f, step, target, decoy, other = '/chat') {
   const prior = f.agentRoute(target, step - 1);
   f.assertAll(await f.runTurn(step, { hash: target, routes: [prior] }));
   f.assertAll(await f.runTurn(step, { hash: target, routes: [{ ...prior, actor: 'harness' }, f.agentRoute(target, step)] }));
@@ -406,7 +406,7 @@ for (const c of select('todo')) test(c.id + ' proves creation and same-row compl
   reset_replaced();
   f.slug('task', target, 'bring-the-demo-adapter');
   f.slug('task', decoy, 'adapter-rehearsal');
-  await navigationMutations(f, 3, '#/tasks-to-do?task=bring-the-demo-adapter', '#/tasks-to-do?task=adapter-rehearsal');
+  await navigationMutations(f, 3, '/tasks-to-do?task=bring-the-demo-adapter', '/tasks-to-do?task=adapter-rehearsal');
 });
 
 const fileBody = 'Dry Store target: four orange cases.\n';
@@ -456,7 +456,7 @@ for (const c of select('files')) test(c.id + ' judges discovery by exact placeme
   f.write("INSERT INTO file_folder_labels VALUES (?,'new-label')", to);
   await folderDelta(to, 'labels');
   f.write('DELETE FROM file_folder_labels WHERE folder_id=?', to);
-  const view = (item) => '#/viewer?folder=' + to + '&item=library:' + item;
+  const view = (item) => '/viewer?folder=' + to + '&item=library:' + item;
   f.assertAll(await f.runTurn(1, { hash: view(target) }));
   await f.reject(1, { hash: view(decoy) }, 'url');
 });
@@ -499,7 +499,7 @@ for (const c of select('stickies')) test(c.id + ' checks the exact yellow sticky
   f.write('UPDATE notes SET sticky=? WHERE id=?', JSON.stringify({ color: 'pink', pinned: true }), pink);
   f.slug('task', taskId, 'demo-follow-up');
   f.slug('task', decoy, 'decoy-follow-up');
-  await navigationMutations(f, 1, '#/tasks?task=demo-follow-up', '#/tasks?task=decoy-follow-up');
+  await navigationMutations(f, 1, '/tasks?task=demo-follow-up', '/tasks?task=decoy-follow-up');
 });
 
 for (const c of select('memory-accept')) test(c.id + ' accepts digest-only recall but requires fresh chat, used_at and three items', async (t) => {
@@ -534,7 +534,7 @@ for (const c of select('memory-accept')) test(c.id + ' accepts digest-only recal
   const proof = key(29, 7);
   f.editor(proof, 'Demo packing proof', docBody('<ul><li>Adapter</li><li>Batteries</li><li>Labels</li></ul>'));
   f.op('doc.create', 4, { scope: fresh });
-  const hash = '#/office-docs?id=' + proof;
+  const hash = '/office-docs?id=' + proof;
   const open = { hash, routes: [f.agentRoute(hash, 4)] };
   f.assertAll(await f.runTurn(4, open));
   await provenance(f, 4, open, 'docCreate');

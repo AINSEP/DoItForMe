@@ -44,7 +44,7 @@ function ruleFor(name: string) {
 }
 
 function resolveFile(addresses: RouteAddresses, key: string) {
-  const route = addresses.translate('#/folders?' + new URLSearchParams({ item: key }));
+  const route = addresses.translate('/folders?' + new URLSearchParams({ item: key }));
   return route.records[0] && { id: new URLSearchParams(route.internal.split('?')[1]).get('item') ?? key, slug: route.records[0].slug };
 }
 
@@ -54,7 +54,7 @@ function inputRecord(raw: unknown): raw is Record<string, unknown> {
 }
 
 function calendarAddress(addresses: RouteAddresses, address: string) {
-  const route = addresses.translate('#/calendar?' + new URLSearchParams({ event: address }));
+  const route = addresses.translate('/calendar?' + new URLSearchParams({ event: address }));
   const id = new URLSearchParams(route.internal.split('?')[1]).get('event') ?? address;
   return route.records[0] && { id, slug: route.records[0].slug };
 }
@@ -126,7 +126,7 @@ function addRelatedSlugs(row: Record<string, unknown>, addresses: RouteAddresses
 function addLinks(row: Record<string, unknown>, addresses: RouteAddresses) {
   for (const key of ['href', 'path', 'route']) {
     const link = row[key];
-    if (typeof link === 'string' && link.startsWith('#/')) row[key] = addresses.translate(link).canonical;
+    if (typeof link === 'string' && /^#?\/(?!\/)/u.test(link)) row[key] = addresses.translate(link).canonical;
   }
 }
 

@@ -132,11 +132,11 @@ export function filesHash({ folder, item, viewer, add }: { folder?: string | nul
   if (viewer) query.set('tab', 'viewer');
   else if (add) query.set('tab', 'add');
   const text = query.toString();
-  return `#/${FILES_PANEL_ID}${text ? `?${text}` : ''}`;
+  return `/${FILES_PANEL_ID}${text ? `?${text}` : ''}`;
 }
 
 export function filesRoute(hash: string) {
-  const [path = '', query] = hash.replace(/^#\/?/u, '').split('?', 2);
+  const [path = '', query] = hash.replace(/^#?\/?/u, '').split('?', 2);
   if (path !== FILES_PANEL_ID && path !== 'files') return;
   const params = new QueryParams(query);
   return { folder: folderId.safeParse(params.get('folder')).data ?? null,
@@ -155,7 +155,7 @@ export const viewerContext = z.strictObject({
 export type ViewerContext = z.infer<typeof viewerContext>;
 
 export function libraryFileHref(id: string) {
-  return `#/${FILES_PANEL_ID}/${id}`;
+  return `/${FILES_PANEL_ID}/${id}`;
 }
 
 const libraryRoutes = new Set(['folders', 'files', 'pdfs', 'library', 'library-media', 'library-documents', 'sheets']);
@@ -165,7 +165,7 @@ type ViewerRoute = { key: string; id: string; home: string; type: FileItemType; 
 
 function officeViewerRoute(route: string, query?: string): ViewerRoute | undefined {
   const id = z.uuid().safeParse(new QueryParams(query).get('id')).data;
-  return id ? { key: `office:${id}`, id, home: '#/' + route, type: 'office' } : undefined;
+  return id ? { key: `office:${id}`, id, home: '/' + route, type: 'office' } : undefined;
 }
 
 function libraryViewerRoute(path: string): ViewerRoute | undefined {
@@ -173,24 +173,24 @@ function libraryViewerRoute(path: string): ViewerRoute | undefined {
   const sign = route === 'pdfs' && extra === 'sign';
   if (!libraryRoutes.has(route) || trailing !== undefined || (extra !== undefined && !sign)) return;
   const id = z.uuid().safeParse(candidate).data;
-  return id ? { key: `library:${id}`, id, home: '#/' + route, type: 'library', sign } : undefined;
+  return id ? { key: `library:${id}`, id, home: '/' + route, type: 'library', sign } : undefined;
 }
 
 function workspaceFileRoute(path: string): ViewerRoute | undefined {
   if (path.startsWith('view-')) {
     const id = z.uuid().safeParse(path.slice(5)).data;
-    return id ? { key: `page:${id}`, id, home: '#/custom', type: 'page' } : undefined;
+    return id ? { key: `page:${id}`, id, home: '/custom', type: 'page' } : undefined;
   }
   const [route = '', candidate, extra] = path.split('/');
   const type = workspaceFiles[route];
   if (!type || extra !== undefined) return;
   const id = z.uuid().safeParse(candidate).data;
-  return id ? { key: `${type}:${id}`, id, home: '#/' + route, type } : undefined;
+  return id ? { key: `${type}:${id}`, id, home: '/' + route, type } : undefined;
 }
 
 /** File links converge on one viewer, including legacy Library and Office URLs. */
 export function viewerRoute(hash: string): ViewerRoute | undefined {
-  const [path = '', query] = hash.replace(/^#\/?/u, '').split('?', 2);
+  const [path = '', query] = hash.replace(/^#?\/?/u, '').split('?', 2);
   const place = filesRoute(hash);
   if (place?.viewer && place.item) {
     const [type, id] = place.item.split(':') as [FileItemType, string];

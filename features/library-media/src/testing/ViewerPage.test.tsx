@@ -21,7 +21,7 @@ const view = { sort: 'name', direction: 'asc', inspector: 'details', sheetHeight
 const id = '00000000-0000-4000-8000-000000000001';
 const entry: FileEntry = {
   key: `library:${id}`, type: 'library', id, name: 'Notes.bin', kind: 'File', preview: 'none',
-  folderId: null, href: '#/files', app: '#/library', can: { rename: false, duplicate: false, delete: false },
+  folderId: null, href: '/files', app: '/library', can: { rename: false, duplicate: false, delete: false },
 };
 
 function fakePorts(): FilesPorts {

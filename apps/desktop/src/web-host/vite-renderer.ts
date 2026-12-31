@@ -5,7 +5,7 @@ import { createServer as createUpgradeTarget, type IncomingMessage, type ServerR
 import type { Duplex } from 'node:stream';
 import path from 'node:path';
 import { createServer, normalizePath } from 'vite';
-import { rendererHmrPath, sendDocument, tokenTag, type WebRenderer } from './renderer.ts';
+import { rendererHmrPath, rootAssetLinks, sendDocument, tokenTag, type WebRenderer } from './renderer.ts';
 
 /** The live-reload server behind `pnpm run dev`. Without live reload Vite is not loaded at all, so it has no client socket to switch off. */
 export async function createViteRenderer({ appRoot, userData, port }: { appRoot: string; userData: string; port: string }): Promise<WebRenderer> {
@@ -40,7 +40,7 @@ export async function createViteRenderer({ appRoot, userData, port }: { appRoot:
     }],
   });
   const document = async ({ req, res }: { req: IncomingMessage; res: ServerResponse }) => {
-    const html = await readFile(path.join(renderer, 'index.html'), 'utf8');
+    const html = rootAssetLinks(await readFile(path.join(renderer, 'index.html'), 'utf8'));
     sendDocument({ res, nonce, page: await server.transformIndexHtml('/', html, req.url) });
   };
   return { document, assets: (req: IncomingMessage, res: ServerResponse) => server.middlewares(req, res), close: () => server.close(),

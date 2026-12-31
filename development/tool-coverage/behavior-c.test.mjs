@@ -61,10 +61,10 @@ test('Docs lists, opens, renames, duplicates, and trashes a handoff without touc
     assert.deepEqual(new Set(listed.map(({ id }) => id)), new Set([original.officeId, decoy.officeId]));
     const entry = listed.find(({ id }) => id === original.officeId);
     assert.equal(entry.reference, 'OFFICE:' + original.officeId);
-    expectRecordHref(fixture, entry.route, '#/office-docs?id=' + original.officeId);
+    expectRecordHref(fixture, entry.route, '/office-docs?id=' + original.officeId);
     const opened = await invoke('doc.open', target);
     assert.equal(opened.route, entry.route);
-    await waitForRecordHref(fixture, '#/office-docs?id=' + original.officeId);
+    await waitForRecordHref(fixture, '/office-docs?id=' + original.officeId);
     assert.ok(officeRow(original.officeId).opened > 0);
     assert.match(JSON.stringify(await get('doc.read', {})), /Deliver the blue proof/u);
 
@@ -144,7 +144,7 @@ test('Docs imports a Library file, edits its exact section and selection, undoes
       const saved = await invoke('doc.save', { ...target, revision: edit.revision });
       const output = await invoke('office.export', { id: doc.id, revision: saved.revision, format: 'md' });
       const exported = refId(output.reference);
-      assert.equal(output.page, '#/library/' + exported);
+      assert.equal(output.page, '/library/' + exported);
       assert.equal(output.pendingSuggestions, 0);
       assert.equal(libraryRow(exported).name, output.name);
       assert.equal(libraryRow(exported).source, 'office-export');
@@ -259,8 +259,8 @@ test('Sheets builds a budget, checks formulas, formatting and a chart, then undo
     assert.deepEqual(new Set(list.map(({ id }) => id)), new Set([book.id, decoy.id]));
     assert.equal(list.find(({ id }) => id === book.id).reference, 'OFFICE:' + book.id);
     const opened = await invoke('sheet.open', target);
-    expectRecordHref(fixture, opened.route, '#/office-sheets?id=' + book.id);
-    await waitForRecordHref(fixture, '#/office-sheets?id=' + book.id);
+    expectRecordHref(fixture, opened.route, '/office-sheets?id=' + book.id);
+    await waitForRecordHref(fixture, '/office-sheets?id=' + book.id);
     assert.ok(officeRow(book.id).opened > 0);
 
     const read = (range, sheet = 'Sheet1', officeId = book.id) => get('sheet.read_range', { officeId, sheet, range });
@@ -281,7 +281,7 @@ test('Sheets builds a budget, checks formulas, formatting and a chart, then undo
     });
     // XLSX styles and per-cell style assignments prove the format survived export.
     const zip = unzipSync(await libraryBytes(refId(workbookRef)));
-    assert.match(strFromU8(zip['xl/styles.xml']), /numFmt[^>]*€[^>]*#/u);
+    assert.match(strFromU8(zip['xl/styles.xml']), /numFmt[^>]*€[^>]*/u);
     const xml = strFromU8(zip['xl/worksheets/sheet1.xml']);
     assert.match(xml, /<c\b[^>]*\br="B2"[^>]*\bs="[1-9]\d*"/u);
 
@@ -398,7 +398,7 @@ test('PDFs resolves a shared Library reference, opens its viewer, searches the s
       await assert.rejects(invoke('pdf.open', { id: decoy }), /\[DIFM_INPUT\]/u);
       const opened = await invoke('pdf.open', target);
       assert.equal(opened.opened.id, source);
-      await waitForRecordHref(fixture, '#/pdfs/' + source);
+      await waitForRecordHref(fixture, '/pdfs/' + source);
 
       const found = await get('pdf.find_text', { ...target, query: 'ring FITTING', pages: [2], includeLines: false });
       assert.deepEqual(found.map(({ page, text, source }) => [page, text, source]), [[2, 'Ring fitting appointment', 'text']]);
@@ -537,7 +537,7 @@ test('Signing detects a candidate, edits exact fields, and refuses to sign or fi
       const handoff = await invoke('pdf.start_signing', { id });
       assert.equal(handoff.guided, true);
       assert.equal(handoff.panel, 'sign');
-      await waitForRecordHref(fixture, '#/pdfs/' + id + '/sign');
+      await waitForRecordHref(fixture, '/pdfs/' + id + '/sign');
       assert.deepEqual(persisted(), beforeRefusal);
     });
   });
@@ -577,7 +577,7 @@ test('OCR scans one selected PDF page, then prepares exact labeled and tabular r
         fields: [{ name: 'Order number', type: 'number', labels: ['Order'] }],
       } });
       assert.deepEqual({ pages: fields.pages, columns: fields.columns, rowCount: fields.rowCount, libraryPath: fields.libraryPath },
-        { pages: [2], columns: ['Order number'], rowCount: 1, libraryPath: '#/library/' + id });
+        { pages: [2], columns: ['Order number'], rowCount: 1, libraryPath: '/library/' + id });
       const fieldReview = readReview();
       assert.equal(fieldReview.id, fields.reviewId);
       assert.equal(fieldReview.rows[0][0].raw, '4827');

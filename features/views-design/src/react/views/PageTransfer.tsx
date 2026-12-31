@@ -1,3 +1,4 @@
+import { openRoute } from '@difm/contracts/route-location';
 import { operationError } from '@difm/contracts';
 import type { Translate } from '../types.ts';
 import { useState, type FormEvent } from 'react';
@@ -74,7 +75,7 @@ export function ImportPage({ t, PageDialog, reviewImport, applyImport, close }: 
         references: read(review.dependencies.filter(({ needsMapping }) => needsMapping).map(({ key }) => key)),
       });
       close();
-      location.hash = viewHash(page.id);
+      openRoute(viewHash(page.id));
     })} /> : <BundleInput t={t} source={source} setSource={setSource} report={report} busy={busy}
       inspect={() => void run(async () => setReview(await reviewImport(source)))} />}
     {error && <p role="alert">{error}</p>}

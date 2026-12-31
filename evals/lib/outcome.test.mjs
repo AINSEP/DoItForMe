@@ -7,7 +7,7 @@ import { gradeChecks, traceResult } from './outcome.mjs';
 import { aggregate, hasFailingOutcome, writeReport } from './report.mjs';
 
 const attempt = (checks, timedOut = false) => ({ id: 'task', engine: 'test', command: 'task.list', seconds: 1, checks,
-  navigation: { reached: true, hash: '#/tasks' }, ...gradeChecks({ checks, timedOut }) });
+  navigation: { reached: true, hash: '/tasks' }, ...gradeChecks({ checks, timedOut }) });
 const pass = attempt([{ name: 'destination', pass: true }]);
 const fail = attempt([{ name: 'destination', pass: false }]);
 const empty = attempt([]);
@@ -25,7 +25,7 @@ test('only completed behavior enters denominators and flaky counts', async (t) =
   assert.match(text, /FLAKY \| 1\/2 \| 4 \| 1/u);
   assert.match(text, /test \| 1\/2 \(50%\)/u);
   assert.match(text, /task.list \| test .*1\/2 \(50%\)/u);
-  assert.equal(text.match(/#\/tasks/gu).length, 2);
+  assert.equal(text.match(/\/tasks/gu).length, 2);
   assert.match(text, /## Flaky\s+- task \(test\): 1\/2/u);
   assert.equal(aggregate([pass, timeout])[0].status, 'pass');
   assert.equal(aggregate([empty, timeout])[0].status, 'error');

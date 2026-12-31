@@ -39,7 +39,7 @@ export function bindRunCommands({ integrations, workspace, library, credentialRe
   const { messaging, phoneArtifacts, report } = communication;
   const read = bindPublicWeb({ ...createNodeGuardedHttpPorts({}), observability });
   return ({ scopeOf, stop, externalWritesAllowed }) => {
-    const pages = bindChatPages({ scopeOf, library, views: { ...views, openPage: (route) => integrations.commands.navigate({ page: route.slice(2) }) } });
+    const pages = bindChatPages({ scopeOf, library, views: { ...views, openPage: (route) => integrations.commands.navigate({ page: route.slice(1) }) } });
     const { chatForRun, allowedImage } = pages;
     const taskScopeOf = (input: { runId: string }) => taskInvocationScope(scopeOf(input));
     const backgroundScope = (input: { runId: string }) => {

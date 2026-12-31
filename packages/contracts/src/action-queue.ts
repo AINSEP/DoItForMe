@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const actionItemRoute = '#/action-items';
+export const actionItemRoute = '/action-items';
 export const actionItemHref = (id: string) => `${actionItemRoute}?item=${id}`;
 
 export const actionItemsQuery = z.strictObject({

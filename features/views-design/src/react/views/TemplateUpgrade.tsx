@@ -41,7 +41,7 @@ function UpgradePreview({ t, preview, template, busy, apply, dismiss }: { t: Tra
       <button type="button" className="difm-button" disabled={busy}
         onClick={() => apply(hasConflicts)}>{hasConflicts ? t('Apply and keep my edits at conflicts') : t('Apply template update')}</button>
       <button type="button" className="difm-button" onClick={dismiss}>{t('Keep my version')}</button>
-      <a className="difm-button" href={`#/custom?template=${encodeURIComponent(template.contribution)}`}>{t('Install as another page')}</a>
+      <a className="difm-button" href={`/custom?template=${encodeURIComponent(template.contribution)}`}>{t('Install as another page')}</a>
     </div>}
   </>;
 }

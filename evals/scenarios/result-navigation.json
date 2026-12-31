@@ -25,10 +25,10 @@
         {
           "type": "navigation",
           "sequence": [
-            "#/dashboard",
-            "#/settings?tab=interface",
-            "#/calendar",
-            "#/tasks-to-do"
+            "/dashboard",
+            "/settings?tab=interface",
+            "/calendar",
+            "/tasks-to-do"
           ]
         },
         {

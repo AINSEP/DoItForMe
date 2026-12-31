@@ -1,3 +1,4 @@
+import { openRoute } from '@difm/contracts/route-location';
 import { StickySearchResults } from './stickies.tsx';
 import { bindFilesActions, libraryViewActions, readBridge } from '../bridge.ts';
 import { LibraryPage, cardFileActions } from '@difm/library-media/react';
@@ -13,7 +14,7 @@ import { usePageHash } from '../shared/page-hash.ts';
 import { IconButton } from '../shared/IconButton.tsx';
 import { WorkspaceDialog } from '../shared/WorkspaceDialog.tsx';
 
-const navigate = (hash: string) => { window.location.hash = hash; };
+const navigate = (hash: string) => { openRoute(hash); };
 async function readImage(id: string) {
   const files = readBridge({ win: window })?.files;
   return (await files?.request({ type: 'preview', key: 'library:' + id }))?.bytes;

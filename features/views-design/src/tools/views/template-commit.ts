@@ -33,7 +33,7 @@ export function templateCommit({ templates, chatForRun }: { templates: TemplateS
     },
     apply: async ({ reviewId }, caller) => {
       const view = await templates.install(reviewId, owner(caller));
-      return { id: view.id, title: view.spec.title, revision: view.revision, route: '#/view-' + view.id };
+      return { id: view.id, title: view.spec.title, revision: view.revision, route: '/view-' + view.id };
     },
   });
 }

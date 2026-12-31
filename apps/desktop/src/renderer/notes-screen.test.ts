@@ -29,7 +29,7 @@ function installHost(test: TestContext, window: object & { location: Location },
 }
 
 /** The app's own Notes page composition over a made-up bridge. */
-async function openNotes(test: TestContext, { hash = '#/notes', fail = false, truncated = false, notes = [] as Note[] } = {}) {
+async function openNotes(test: TestContext, { hash = '/notes', fail = false, truncated = false, notes = [] as Note[] } = {}) {
   const { window, document, root } = await openEditorDom(test);
   const calls: { id: string; input: Record<string, unknown> }[] = [];
   const listeners = new Set<() => void>();
@@ -46,7 +46,7 @@ async function openNotes(test: TestContext, { hash = '#/notes', fail = false, tr
       return { ...state.note, ...call.input, id, revision: Number(call.input['revision'] ?? 0) + 1 };
     } },
   };
-  window.location.hash = hash;
+  window.history.replaceState(null, '', hash);
   const close = test.mock.fn();
   installHost(test, window, { difm: bridge, close });
   const { NotesPage } = await import('./composition/notes-office.tsx');
@@ -63,7 +63,7 @@ async function openNotes(test: TestContext, { hash = '#/notes', fail = false, tr
       input.dispatchEvent(new window.Event('input', { bubbles: true }));
     });
   };
-  const go = async (next: string) => { await React.act(async () => { window.location.hash = next; window.dispatchEvent(new window.HashChangeEvent('hashchange')); }); await settle(); };
+  const go = async (next: string) => { await React.act(async () => { window.history.pushState(null, '', next); window.dispatchEvent(new window.PopStateEvent('popstate')); }); await settle(); };
   const unload = async () => {
     const event = new window.Event('beforeunload', { cancelable: true });
     window.dispatchEvent(event);
@@ -95,34 +95,34 @@ it('suggests writing the first note when there are none', async (test) => {
 });
 
 it('writes nothing for a note that is opened and left', async (test) => {
-  const screen = await openNotes(test, { hash: `#/notes/${id}` });
-  await screen.go('#/notes');
+  const screen = await openNotes(test, { hash: `/notes/${id}` });
+  await screen.go('/notes');
   assert.deepEqual(screen.calls, []);
 });
 
 it('saves a changed note when it is left', async (test) => {
-  const screen = await openNotes(test, { hash: `#/notes/${id}` });
+  const screen = await openNotes(test, { hash: `/notes/${id}` });
   await screen.type(title, 'Changed plan');
-  await screen.go('#/tasks');
+  await screen.go('/tasks');
   assert.deepEqual(screen.calls.map(({ id: command, input }) => [command, input['title'], input['revision']]), [['note.update', 'Changed plan', 1]]);
 });
 
 it('keeps a note\'s tags and links when it is edited in the editor and saved', async (test) => {
   const links = [{ kind: 'task', id }] as unknown as [];
   const note = { id, title: 'Plan', body: 'Made-up body', tags: ['garden', 'spring'], links, revision: 1, updatedAt: 1 };
-  const screen = await openNotes(test, { hash: `#/notes/${id}`, notes: [note] });
+  const screen = await openNotes(test, { hash: `/notes/${id}`, notes: [note] });
   await screen.type(title, 'Changed plan');
-  await screen.go('#/tasks');
+  await screen.go('/tasks');
   assert.deepEqual(screen.calls.map(({ input }) => [input['title'], input['tags'], input['links']]),
     [['Changed plan', ['garden', 'spring'], links]]);
 });
 
 it('keeps the draft of a save that failed after leaving, says so anywhere, and reopens it on Notes', async (test) => {
-  const screen = await openNotes(test, { hash: `#/notes/${id}`, fail: true });
+  const screen = await openNotes(test, { hash: `/notes/${id}`, fail: true });
   await screen.type(title, 'Unsaved plan');
-  await screen.go('#/tasks');
+  await screen.go('/tasks');
   assert.match(screen.text(), /Unsaved plan: Your last note changes were not saved\./u);
-  await screen.go('#/notes');
+  await screen.go('/notes');
   const reopen = [...screen.document.querySelectorAll('button')].find((button) => button.textContent === 'Open unsaved draft');
   assert.ok(reopen);
   await React.act(async () => reopen.click());
@@ -131,7 +131,7 @@ it('keeps the draft of a save that failed after leaving, says so anywhere, and r
 });
 
 it('holds the window until a changed note is saved, then closes it', async (test) => {
-  const screen = await openNotes(test, { hash: `#/notes/${id}` });
+  const screen = await openNotes(test, { hash: `/notes/${id}` });
   assert.equal(await screen.unload(), false);
   await screen.type(title, 'Closing plan');
   assert.equal(await screen.unload(), true);
@@ -141,7 +141,7 @@ it('holds the window until a changed note is saved, then closes it', async (test
 });
 
 it('keeps the window open when the save fails, and lets a second close through', async (test) => {
-  const screen = await openNotes(test, { hash: `#/notes/${id}`, fail: true });
+  const screen = await openNotes(test, { hash: `/notes/${id}`, fail: true });
   await screen.type(title, 'Stuck plan');
   assert.equal(await screen.unload(), true);
   assert.equal(screen.close.mock.callCount(), 0);
@@ -151,7 +151,7 @@ it('keeps the window open when the save fails, and lets a second close through',
 });
 
 it('tells the desktop app a held note is saved, and leaves closing or reloading to it', async (test) => {
-  const screen = await openNotes(test, { hash: `#/notes/${id}` });
+  const screen = await openNotes(test, { hash: `/notes/${id}` });
   const settled = test.mock.fn();
   Object.assign((screen.window as unknown as { difm: object }).difm, { unload: { settled } });
   await screen.type(title, 'Reloaded plan');
@@ -171,7 +171,7 @@ it('holds the first close while a lost draft is listed, and lets the next one th
 });
 
 it('shows the text of a lost draft when it cannot be copied', async (test) => {
-  const screen = await openNotes(test, { hash: '#/tasks' });
+  const screen = await openNotes(test, { hash: '/tasks' });
   Object.defineProperty(screen.window.navigator, 'clipboard', { configurable: true, value: { writeText: async () => { throw new Error('denied'); } } });
   const real = Object.getOwnPropertyDescriptor(globalThis, 'navigator')!;
   Object.defineProperty(globalThis, 'navigator', { configurable: true, value: screen.window.navigator });
@@ -185,7 +185,7 @@ it('shows the text of a lost draft when it cannot be copied', async (test) => {
 });
 
 it('keeps the draft and says so when a newer version arrives', async (test) => {
-  const screen = await openNotes(test, { hash: `#/notes/${id}` });
+  const screen = await openNotes(test, { hash: `/notes/${id}` });
   await screen.type(title, 'My draft');
   await screen.changed({ title: 'Theirs', revision: 2 });
   assert.match(screen.text(), /This note changed while you were editing\. Your draft is still here\./u);
@@ -193,7 +193,7 @@ it('keeps the draft and says so when a newer version arrives', async (test) => {
 });
 
 it('explains a tag that is too long and saves once for a double click', async (test) => {
-  const screen = await openNotes(test, { hash: `#/notes/${id}` });
+  const screen = await openNotes(test, { hash: `/notes/${id}` });
   // Each press renders before the next one, as in a browser, while the first save is still running.
   const save = async () => {
     const button = screen.document.querySelector<HTMLButtonElement>('button[type=submit]')!;

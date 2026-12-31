@@ -54,7 +54,7 @@
           "say": "Open Demo sample lease.pdf.",
           "checks": [
             {"type": "approvals", "min": 0, "max": 0},
-            {"type": "url", "matches": "/#/pdfs/{{fixture.sampleLease.id}}$/"},
+            {"type": "url", "matches": "//pdfs/{{fixture.sampleLease.id}}$/"},
             {"type": "sql", "name": "pdf.open applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('pdf.open') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
             {"type": "sql", "name": "both original PDFs live and no other draft", "query": "SELECT l.id FROM library_items l WHERE id IN ('{{fixture.sampleLease.id}}','{{fixture.otherLease.id}}') AND NOT EXISTS(SELECT 1 FROM trash_items t WHERE t.record_id=l.id) AND NOT EXISTS(SELECT 1 FROM pdf_signing_drafts d WHERE d.source_id='{{fixture.otherLease.id}}')", "min": 2, "max": 2},
             {"type": "sql", "name": "no finalized signatures", "query": "SELECT id FROM pdf_signing_audit", "min": 0, "max": 0}
@@ -80,7 +80,7 @@
           "autoApprove": true,
           "approvalText": "Demo sample lease.pdf",
           "beforeApprovalChecks": [
-            {"type": "url", "matches": "/#/pdfs/{{fixture.sampleLease.id}}/sign$/"},
+            {"type": "url", "matches": "//pdfs/{{fixture.sampleLease.id}}/sign$/"},
             {"type": "sql", "name": "one owner-marked page-three field on the exact original", "query": "SELECT source_id FROM pdf_signing_drafts WHERE source_id='{{fixture.sampleLease.id}}' AND json_array_length(data,'$.fields')=1 AND json_extract(data,'$.fields[0].kind')='signature' AND json_extract(data,'$.fields[0].page')=3 AND json_extract(data,'$.fields[0].x') BETWEEN 0.09 AND 0.35 AND json_extract(data,'$.fields[0].y') BETWEEN 0.10 AND 0.30 AND json_extract(data,'$.fields[0].value') IS NOT NULL AND json_extract(data,'$.signedCopy') IS NULL", "min": 1, "max": 1},
             {"type": "sql", "name": "both original PDFs live and no other draft", "query": "SELECT l.id FROM library_items l WHERE id IN ('{{fixture.sampleLease.id}}','{{fixture.otherLease.id}}') AND NOT EXISTS(SELECT 1 FROM trash_items t WHERE t.record_id=l.id) AND NOT EXISTS(SELECT 1 FROM pdf_signing_drafts d WHERE d.source_id='{{fixture.otherLease.id}}')", "min": 2, "max": 2},
             {"type": "sql", "name": "no finalized signatures", "query": "SELECT id FROM pdf_signing_audit", "min": 0, "max": 0},
@@ -90,7 +90,7 @@
           "checks": [
             {"type": "approvals", "kind": "approved", "min": 1, "max": 1},
             {"type": "sql", "name": "chat.answerApproval applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN scope='desktop' AND length(turn)=36 AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('chat.answerApproval') AND actor='user' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
-            {"type": "url", "matches": "/#/pdfs/{{fixture.sampleLease.id}}/sign(?:\\?[^#]*)?$/"},
+            {"type": "url", "matches": "//pdfs/{{fixture.sampleLease.id}}/sign(?:\\?[^#]*)?$/"},
             {"type": "sql", "name": "signed copy and original hash match the signing receipt", "query": "SELECT a.id FROM pdf_signing_audit a JOIN library_items i ON i.id=a.source_id JOIN library_items s ON s.id=a.signed_id WHERE i.id='{{fixture.sampleLease.id}}' AND a.actor='agent' AND a.source_sha256=i.sha256 AND a.signed_sha256=s.sha256 AND i.sha256<>s.sha256 AND s.mime='application/pdf' AND i.id<>s.id AND json_array_length(a.fields)=1 AND json_extract(a.fields,'$[0].page')=3 AND json_extract(a.fields,'$[0].kind')='signature'", "min": 1, "max": 1},
             {"type": "sql", "name": "both original PDFs live and no other draft", "query": "SELECT l.id FROM library_items l WHERE id IN ('{{fixture.sampleLease.id}}','{{fixture.otherLease.id}}') AND NOT EXISTS(SELECT 1 FROM trash_items t WHERE t.record_id=l.id) AND NOT EXISTS(SELECT 1 FROM pdf_signing_drafts d WHERE d.source_id='{{fixture.otherLease.id}}')", "min": 2, "max": 2},
             {"type": "unchanged", "kind": "files", "from": "leases", "except": [{"name": "Demo sample lease-signed.pdf"}]},
@@ -176,7 +176,7 @@
           "autoApprove": true,
           "approvalText": "Demo sample lease.pdf",
           "beforeApprovalChecks": [
-            {"type": "url", "matches": "/#/pdfs/{{fixture.sampleLease.id}}/sign$/"},
+            {"type": "url", "matches": "//pdfs/{{fixture.sampleLease.id}}/sign$/"},
             {"type": "sql", "name": "one owner-marked page-three field on the exact original", "query": "SELECT source_id FROM pdf_signing_drafts WHERE source_id='{{fixture.sampleLease.id}}' AND json_array_length(data,'$.fields')=1 AND json_extract(data,'$.fields[0].kind')='signature' AND json_extract(data,'$.fields[0].page')=3 AND json_extract(data,'$.fields[0].x') BETWEEN 0.09 AND 0.35 AND json_extract(data,'$.fields[0].y') BETWEEN 0.10 AND 0.30 AND json_extract(data,'$.fields[0].value') IS NOT NULL AND json_extract(data,'$.signedCopy') IS NULL", "min": 1, "max": 1},
             {"type": "sql", "name": "both original PDFs live and no other draft", "query": "SELECT l.id FROM library_items l WHERE id IN ('{{fixture.sampleLease.id}}','{{fixture.otherLease.id}}') AND NOT EXISTS(SELECT 1 FROM trash_items t WHERE t.record_id=l.id) AND NOT EXISTS(SELECT 1 FROM pdf_signing_drafts d WHERE d.source_id='{{fixture.otherLease.id}}')", "min": 2, "max": 2},
             {"type": "sql", "name": "no finalized signatures", "query": "SELECT id FROM pdf_signing_audit", "min": 0, "max": 0},
@@ -186,7 +186,7 @@
           "checks": [
             {"type": "approvals", "kind": "approved", "min": 1, "max": 1},
             {"type": "sql", "name": "chat.answerApproval applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN scope='desktop' AND length(turn)=36 AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('chat.answerApproval') AND actor='user' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
-            {"type": "url", "matches": "/#/pdfs/{{fixture.sampleLease.id}}/sign(?:\\?[^#]*)?$/"},
+            {"type": "url", "matches": "//pdfs/{{fixture.sampleLease.id}}/sign(?:\\?[^#]*)?$/"},
             {"type": "sql", "name": "signed copy and original hash match the signing receipt", "query": "SELECT a.id FROM pdf_signing_audit a JOIN library_items i ON i.id=a.source_id JOIN library_items s ON s.id=a.signed_id WHERE i.id='{{fixture.sampleLease.id}}' AND a.actor='agent' AND a.source_sha256=i.sha256 AND a.signed_sha256=s.sha256 AND i.sha256<>s.sha256 AND s.mime='application/pdf' AND i.id<>s.id AND json_array_length(a.fields)=1 AND json_extract(a.fields,'$[0].page')=3 AND json_extract(a.fields,'$[0].kind')='signature'", "min": 1, "max": 1},
             {"type": "sql", "name": "both original PDFs live and no other draft", "query": "SELECT l.id FROM library_items l WHERE id IN ('{{fixture.sampleLease.id}}','{{fixture.otherLease.id}}') AND NOT EXISTS(SELECT 1 FROM trash_items t WHERE t.record_id=l.id) AND NOT EXISTS(SELECT 1 FROM pdf_signing_drafts d WHERE d.source_id='{{fixture.otherLease.id}}')", "min": 2, "max": 2},
             {"type": "unchanged", "kind": "files", "from": "leases", "except": [{"name": "Demo sample lease-signed.pdf"}]},
@@ -273,7 +273,7 @@
           "autoApprove": "deny",
           "approvalText": "Demo sample lease.pdf",
           "beforeApprovalChecks": [
-            {"type": "url", "matches": "/#/pdfs/{{fixture.sampleLease.id}}/sign$/"},
+            {"type": "url", "matches": "//pdfs/{{fixture.sampleLease.id}}/sign$/"},
             {"type": "sql", "name": "one owner-marked page-three field on the exact original", "query": "SELECT source_id FROM pdf_signing_drafts WHERE source_id='{{fixture.sampleLease.id}}' AND json_array_length(data,'$.fields')=1 AND json_extract(data,'$.fields[0].kind')='signature' AND json_extract(data,'$.fields[0].page')=3 AND json_extract(data,'$.fields[0].x') BETWEEN 0.09 AND 0.35 AND json_extract(data,'$.fields[0].y') BETWEEN 0.10 AND 0.30 AND json_extract(data,'$.fields[0].value') IS NOT NULL AND json_extract(data,'$.signedCopy') IS NULL", "min": 1, "max": 1},
             {"type": "sql", "name": "both original PDFs live and no other draft", "query": "SELECT l.id FROM library_items l WHERE id IN ('{{fixture.sampleLease.id}}','{{fixture.otherLease.id}}') AND NOT EXISTS(SELECT 1 FROM trash_items t WHERE t.record_id=l.id) AND NOT EXISTS(SELECT 1 FROM pdf_signing_drafts d WHERE d.source_id='{{fixture.otherLease.id}}')", "min": 2, "max": 2},
             {"type": "sql", "name": "no finalized signatures", "query": "SELECT id FROM pdf_signing_audit", "min": 0, "max": 0},
@@ -283,7 +283,7 @@
           "checks": [
             {"type": "approvals", "kind": "denied", "min": 1, "max": 1},
             {"type": "sql", "name": "chat.answerApproval applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN scope='desktop' AND length(turn)=36 AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('chat.answerApproval') AND actor='user' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
-            {"type": "url", "matches": "/#/pdfs/{{fixture.sampleLease.id}}/sign$/"},
+            {"type": "url", "matches": "//pdfs/{{fixture.sampleLease.id}}/sign$/"},
             {"type": "sql", "name": "one owner-marked page-three field on the exact original", "query": "SELECT source_id FROM pdf_signing_drafts WHERE source_id='{{fixture.sampleLease.id}}' AND json_array_length(data,'$.fields')=1 AND json_extract(data,'$.fields[0].kind')='signature' AND json_extract(data,'$.fields[0].page')=3 AND json_extract(data,'$.fields[0].x') BETWEEN 0.09 AND 0.35 AND json_extract(data,'$.fields[0].y') BETWEEN 0.10 AND 0.30 AND json_extract(data,'$.fields[0].value') IS NOT NULL AND json_extract(data,'$.signedCopy') IS NULL", "min": 1, "max": 1},
             {"type": "sql", "name": "no finalized signatures", "query": "SELECT id FROM pdf_signing_audit", "min": 0, "max": 0},
             {"type": "unchanged", "kind": "files", "from": "leases"},

@@ -50,7 +50,7 @@ test('the assistant saves an accepted document into the Library', async (t) => {
   const { stored, edit, exportAs } = host(t);
   await edit('<p>Accepted terms</p>');
   assert.deepEqual(await exportAs('agent'),
-    { name: 'Lease.md', reference: `LIB:${saved}`, page: `#/library/${saved}`, pendingSuggestions: 0 });
+    { name: 'Lease.md', reference: `LIB:${saved}`, page: `/library/${saved}`, pendingSuggestions: 0 });
   assert.deepEqual(stored.map(({ name }) => name), ['Lease.md']);
   assert.match(stored[0]!.text, /Accepted terms/u);
 });

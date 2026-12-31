@@ -61,7 +61,7 @@ export const DIFM_PANELS: readonly DifmPanel[] = [
   },
   {
     id: STICKIES_PANEL_ID,
-    path: taskHash({ panel: 'stickies' }).slice(1),
+    path: taskHash({ panel: 'stickies' }),
     description: 'Open the Stickies board to view and organize your sticky notes.',
     render: { title: 'Stickies', summary: '' },
     nav: { label: 'Stickies', group: GROUP_TASKS, order: 30, icon: '<path d="M11 15.5H4a1.5 1.5 0 0 1-1.5-1.5V4A1.5 1.5 0 0 1 4 2.5h10A1.5 1.5 0 0 1 15.5 4v7L11 15.5zM11 15.5v-3A1.5 1.5 0 0 1 12.5 11h3"/>' },

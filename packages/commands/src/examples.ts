@@ -2,7 +2,7 @@ type Schema = Record<string, unknown>;
 type SchemaNode = Schema | boolean;
 
 const uuid = '00000000-0000-4000-8000-000000000001';
-const words = ['Example', 'example', 'example-id', 'openai', 'web-search', 'A1', 'A1:B2', 'run-1', '#/tasks', 'https://example.com'];
+const words = ['Example', 'example', 'example-id', 'openai', 'web-search', 'A1', 'A1:B2', 'run-1', '/tasks', 'https://example.com'];
 const stringExamples = [...words, uuid, `LIB:${uuid}`, `NOTE:${uuid}`, '2026-01-01', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00+00:00'];
 
 function stringSamples(pattern: unknown, min: number, format: string | undefined) {

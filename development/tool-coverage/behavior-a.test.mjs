@@ -159,11 +159,11 @@ test('Folder paths, labels and placements follow the chosen file, including the 
     assert.deepEqual(located.matches.map(({ key }) => key), [item.key]);
     // Enter from a different folder so a jump to the file's folder cannot pass as Back.
     const origin = await invoke('files.open', { folderId: standby.id });
-    const originHref = '#/folders?' + new URLSearchParams({ folder: standby.id });
+    const originHref = '/folders?' + new URLSearchParams({ folder: standby.id });
     expectRecordHref(fixture, origin.href, originHref);
     await waitForRecordHref(fixture, originHref);
     const opened = await invoke('files.open', { key: item.key, target: 'viewer' });
-    const exact = '#/folders?' + new URLSearchParams({ folder: folder.id, item: item.key, tab: 'viewer' });
+    const exact = '/folders?' + new URLSearchParams({ folder: folder.id, item: item.key, tab: 'viewer' });
     expectRecordHref(fixture, opened.href, exact);
     await waitForRecordHref(fixture, exact);
     await waitForSavedFileTab(item.key);
@@ -175,7 +175,7 @@ test('Folder paths, labels and placements follow the chosen file, including the 
     await waitForRecordHref(fixture, originHref);
     assert.deepEqual(back, {
       history: true,
-      fallback: '#/folders?' + new URLSearchParams({ folder: folder.id, item: item.key }),
+      fallback: '/folders?' + new URLSearchParams({ folder: folder.id, item: item.key }),
     });
 
     const view = await invoke('files.view');

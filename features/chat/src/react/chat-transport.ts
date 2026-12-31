@@ -1,3 +1,4 @@
+import { openRoute, readRoute, subscribeRoute } from '@difm/contracts/route-location';
 import { interpolate } from '@jini-ai/core/text';
 import { pageReloadEvent, renderRecoveryEvent } from '@difm/contracts';
 import { isAgentPageDestination } from '@difm/contracts';
@@ -56,26 +57,26 @@ function ipcAgent({ bridge, wire, t, failed }: { bridge: ChatRendererDelivery['i
 }
 
 function switchWorkspaceSection({ section, originalHash }: { section: string; originalHash: string }) {
-  if (location.hash !== originalHash) return;
+  if (readRoute() !== originalHash) return;
   const current = readWorkspaceContext(originalHash);
   if (!current || current.recordId || !sectionsFor(current.page).includes(section) || current.section === section) return;
   const [path, query] = originalHash.split('?', 2);
   const params = new URLSearchParams(query);
   params.set('tab', section);
-  location.hash = `${path}?${params}`;
+  openRoute(`${path}?${params}`);
 }
 
 /** Open a requested page only in the window running this chat. */
 function openRequestedPage(page: unknown) {
   if (typeof page !== 'string' || page.length > 1800 || !isAgentPageDestination(page)) return;
-  const fromMainChat = /^#\/chat(?:[?]|$)/u.test(location.hash);
+  const fromMainChat = /^#?\/chat(?:[?]|$)/u.test(readRoute());
   // Main Chat closes the dock while active. Wait until the destination mounts
   // before revealing the same conversation alongside the requested page.
   if (fromMainChat && /^(?:calendar|tasks[?](?:[^#]*&)?view=needs-you|action-items)(?:[?&]|$)/u.test(page)) {
-    window.addEventListener('hashchange', () => window.dispatchEvent(new window.Event(openPageEventName)), { once: true });
+    const stop = subscribeRoute(() => { stop(); window.setTimeout(() => window.dispatchEvent(new window.Event(openPageEventName))); });
   }
-  location.hash = '/' + page;
-  return location.hash;
+  openRoute('/' + page);
+  return readRoute();
 }
 
 function segmentAgent({ bridge, wire, t, failed }: { bridge: ChatRendererDelivery; wire: RunAgentInput; t: Translate; failed?: DeliveryError }): AgUiClient {
@@ -157,7 +158,7 @@ function consumeLiveEvent(event: AGUIEvent, originalHash: string, onScreen: () =
   if (refusedMove(event.name, onScreen)) return true;
   if (event.name === pageReloadEvent) {
     // Do not remount a different page if the operator navigated during the chat turn.
-    if (location.hash === originalHash) window.dispatchEvent(new Event(renderRecoveryEvent));
+    if (readRoute() === originalHash) window.dispatchEvent(new Event(renderRecoveryEvent));
     return true;
   }
   if (event.name === openPageEventName) { openPage(event.value); return true; }
@@ -175,7 +176,7 @@ function observeSegment({ bridge, wire, signal, handlers, t, observeReply, answe
   wire: RunAgentInput; signal: AbortSignal; handlers: RunHandlers; t: Translate; observeReply?: (event: AGUIEvent) => void;
 }) {
   const { viewChanged } = bridge;
-  const originalHash = location.hash;
+  const originalHash = readRoute();
   let editorHash = originalHash;
   const onScreen = () => mayMovePage(wire.threadId);
   const client = createAgUiRunClient({ ports: {

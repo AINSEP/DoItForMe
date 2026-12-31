@@ -30,12 +30,12 @@ function testUi(deleted: string[], readDetail: () => TaskDetail, goal?: null): T
     useFormats: () => ({ t: translate, locale: 'en', number: String, date: String }),
     useTaskAction,
     useTaskQuery,
-    usePageHash: () => `#/tasks?task=${id}`,
+    usePageHash: () => `/tasks?task=${id}`,
     useNotificationParameter: () => undefined,
     invoke: async (command: string, input: { id: string }) => {
       if (command === 'task.get') return readDetail();
       if (command === 'goal.get') return goal;
-      if (command === 'task.open') return { href: '#/tasks' };
+      if (command === 'task.open') return { href: '/tasks' };
       assert.equal(command, 'task.delete');
       deleted.push(input.id);
     },

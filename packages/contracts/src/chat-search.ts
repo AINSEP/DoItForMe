@@ -11,5 +11,5 @@ export type ChatSearchHit = {
 };
 
 export function chatMessageLink({ conversationId, messageId }: Pick<ChatSearchHit, 'conversationId' | 'messageId'>) {
-  return '#/chat?' + new URLSearchParams({ conversation: conversationId, message: messageId });
+  return '/chat?' + new URLSearchParams({ conversation: conversationId, message: messageId });
 }

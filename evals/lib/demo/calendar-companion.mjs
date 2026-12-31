@@ -9,6 +9,7 @@ import { hasSettledReply, query, repliesSince } from '../db.mjs';
 import { bridge, goto, runTurns } from '../drive.mjs';
 import { startHost, stopHost } from '../server.mjs';
 import { moonpool, seedDemo } from './seed.mjs';
+import { routeOfUrl } from '../route-url.mjs';
 
 async function ephemeralPort() {
   const bound = net.createServer();
@@ -105,7 +106,7 @@ async function compareCalendar({ session: { app, clock, dataDir }, r, engine, co
       const replies = repliesSince({ dataDir, since: t0 });
       assert.equal(replies.at(-1)?.run_status, 'succeeded', 'the selected engine must finish the disabled-bundle comparison');
       if (index === 0) {
-        assert.match(app.page.url(), /#\/dashboard(?:\?[^#]*)?$/u);
+        assert.match(routeOfUrl(app.page.url()), /^\/dashboard(?:\?.*)?$/u);
         await checkDisabled();
       }
     },

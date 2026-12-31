@@ -41,7 +41,7 @@ it('saves changed sticky text when navigating away and skips an unchanged visit'
   const { usePageHash } = await import('../shared/page-hash.ts');
   Object.assign(globalThis, { location: window.location });
   test.after(() => { Reflect.deleteProperty(globalThis, 'location'); });
-  const board = '#/tasks?panel=stickies';
+  const board = '/tasks?panel=stickies';
   let saved = note;
   const updates: unknown[] = [];
   Object.assign(window, { difm: { commands: { invoke: async (call: RendererCommandCall) => {
@@ -55,14 +55,14 @@ it('saves changed sticky text when navigating away and skips an unchanged visit'
   function Workspace() {
     return usePageHash() === board ? React.createElement(StickiesRoute, {}) : null;
   }
-  const navigate = (hash: string) => React.act(async () => {
-    window.history.replaceState(null, '', hash);
-    window.dispatchEvent(new window.HashChangeEvent('hashchange'));
+  const navigate = (path: string) => React.act(async () => {
+    window.history.replaceState(null, '', path);
+    window.dispatchEvent(new window.PopStateEvent('popstate'));
   });
   await navigate(board);
   await React.act(async () => root.render(React.createElement(Workspace)));
   assert.equal(document.querySelector('textarea')?.value, note.text);
-  await navigate('#/tasks?view=needs-you');
+  await navigate('/tasks?view=needs-you');
   assert.deepEqual(updates, []);
 
   await navigate(board);
@@ -73,7 +73,7 @@ it('saves changed sticky text when navigating away and skips an unchanged visit'
     field.dispatchEvent(new window.Event('input', { bubbles: true }));
   });
   assert.deepEqual(updates, []);
-  await navigate('#/calendar');
+  await navigate('/calendar');
   assert.equal(document.querySelector('textarea'), null);
   assert.deepEqual(updates, [{ id: note.id, text: 'Spare keys', revision: note.revision }]);
   await navigate(board);

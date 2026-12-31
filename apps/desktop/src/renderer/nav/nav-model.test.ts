@@ -44,10 +44,10 @@ describe('DIFM nav model', () => {
   });
 
   it('resolves hash routes, falling back to the home page', () => {
-    assert.equal(panelIdFromHash({ model, hash: '#/skills' }), 'skills');
-    assert.equal(panelIdFromHash({ model, hash: '#/settings/agents' }), 'settings');
+    assert.equal(panelIdFromHash({ model, hash: '/skills' }), 'skills');
+    assert.equal(panelIdFromHash({ model, hash: '/settings/agents' }), 'settings');
     assert.equal(panelIdFromHash({ model, hash: '' }), HOME_PANEL_ID);
-    assert.equal(panelIdFromHash({ model, hash: '#/nope' }), HOME_PANEL_ID);
+    assert.equal(panelIdFromHash({ model, hash: '/nope' }), HOME_PANEL_ID);
     assert.equal(findPanel({ model, id: 'nope' }).id, HOME_PANEL_ID);
   });
 
@@ -62,12 +62,12 @@ it('puts Stickies after To-dos and highlights it only for the Stickies tab', () 
   const model = createNavModel({ panels, defaultPanelId: HOME_PANEL_ID });
   const tasks = model.groups.find(({ label }) => label === 'Tasks')?.items;
   assert.deepEqual(tasks?.map(({ label }) => label), ['All Tasks', 'To-dos', 'Stickies']);
-  for (const hash of ['#/tasks?panel=stickies', '#/tasks?sticky=00000000-0000-4000-8000-000000000000&panel=stickies']) {
+  for (const hash of ['/tasks?panel=stickies', '/tasks?sticky=00000000-0000-4000-8000-000000000000&panel=stickies']) {
     const page = panelIdFromHash({ model, hash });
     assert.equal(page, 'tasks');
     assert.equal(sidebarActiveId(page, hash), 'stickies');
   }
-  for (const hash of ['#/tasks', '#/tasks?panel=references', '#/tasks?task=00000000-0000-4000-8000-000000000000&panel=stickies']) {
+  for (const hash of ['/tasks', '/tasks?panel=references', '/tasks?task=00000000-0000-4000-8000-000000000000&panel=stickies']) {
     assert.equal(sidebarActiveId('tasks', hash), 'tasks');
   }
 });

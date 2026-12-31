@@ -5,7 +5,7 @@ import * as React from 'react';
 import type { CalendarPagePorts } from './composition/calendar-ui.ts';
 
 async function mountCalendar(test: TestContext) {
-  const dom = new JSDOM('<main></main>', { url: 'http://localhost/#/calendar' });
+  const dom = new JSDOM('<main></main>', { url: 'http://localhost/calendar' });
   const { window } = dom;
   const { document } = window;
   const globals = { React, window, document, HTMLElement: window.HTMLElement, Element: window.Element,
@@ -22,7 +22,7 @@ async function mountCalendar(test: TestContext) {
   });
   const t = (key: string) => key;
   const ui = {
-    usePageHash: () => '#/calendar', pageTab: () => ({}), agentControl: () => ({}),
+    usePageHash: () => '/calendar', pageTab: () => ({}), agentControl: () => ({}),
     useT: () => t, useI18n: () => ({ t, locale: 'en' }),
     IconButton: ({ label, onClick }: { label: string; onClick: () => void }) => React.createElement('button', { onClick }, label),
   } as unknown as CalendarPagePorts['ui'];

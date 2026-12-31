@@ -4,7 +4,7 @@ import type { SourceRef } from './notes.ts';
 export const actionProposalKind = z.enum(['todo', 'meeting-decision']);
 export const actionItemsPluginId = 'action-items';
 export function sourcePath({ kind, id }: SourceRef) {
-  return kind === 'note' ? `#/notes/${id}` : `#/library/${id}`;
+  return kind === 'note' ? `/notes/${id}` : `/library/${id}`;
 }
 
 export const actionItem = z.strictObject({

@@ -77,7 +77,7 @@ function mapQuery(query: string, route: string, mapAddress: MapAddress) {
 export function translateRouteHash(input: string, lookup: RouteLookup, direction: 'slug' | 'id') {
   const delimiter = input.indexOf('?');
   const path = delimiter < 0 ? input : input.slice(0, delimiter);
-  const barePath = path.replace(/^#\/?/u, '');
+  const barePath = path.replace(/^#?\/?/u, '');
   const segments = barePath.split('/');
   const route = segments[0] ?? '';
   const records: RouteAddress[] = [];
@@ -89,7 +89,7 @@ export function translateRouteHash(input: string, lookup: RouteLookup, direction
     return (key.prefix ?? '') + found[direction] + (key.suffix ?? '');
   };
   const translatedPath = mapPath(segments, mapAddress, records);
-  const hash = translatedPath === barePath ? path : '#/' + translatedPath;
+  const hash = '/' + translatedPath;
   const query = delimiter < 0 ? '' : '?' + mapQuery(input.slice(delimiter + 1), route, mapAddress);
   return { hash: hash + query, records };
 }
@@ -115,5 +115,5 @@ export function hashFromWorkspaceLink(value: string) {
   if (!path) return;
   const [route] = path.split('/');
   if (!route || !linkableRoute(route)) return;
-  return '#/' + path + (match?.[2] ?? '');
+  return '/' + path + (match?.[2] ?? '');
 }

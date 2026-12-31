@@ -1,3 +1,4 @@
+import { openRoute } from '@difm/contracts/route-location';
 import { operationError } from '@difm/contracts';
 import type { PackageActions } from './ui-actions.ts';
 import type { ExtensionUi } from './ui.ts';
@@ -64,7 +65,7 @@ function inlineServer(plugin: InstalledPackage): McpServer | undefined {
 function connectServer({ bridge, plugin, name, run, onError }: RowPorts & { name: string; onError?: (message: string) => void }) {
   run(async () => {
     await bridge.runConnect({ id: plugin.id, server: name });
-    location.hash = '/connectors?tab=external-mcp';
+    openRoute('/connectors?tab=external-mcp');
   }, onError);
 }
 
@@ -203,7 +204,7 @@ export function PackageList({ ui, useInstalledPackagesHook = useInstalledPackage
         <input type="search" aria-label={t('Search plugins')} placeholder={t('Search plugins')} value={query} onChange={(event) => setQuery(event.currentTarget.value)} />
       </label>
       <button type="button" className="difm-button is-primary"
-        onClick={() => { location.hash = `/${family === 'agent' ? 'agent-plugins' : 'plugins'}?tab=add`; }}>
+        onClick={() => { openRoute(`/${family === 'agent' ? 'agent-plugins' : 'plugins'}?tab=add`); }}>
         <ui.Glyph name="add-line" />{t('Add a plugin')}
       </button>
     </div>

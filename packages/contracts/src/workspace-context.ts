@@ -41,6 +41,8 @@ const pageSections: Partial<Record<keyof typeof pageNames, readonly string[]>> =
 
 const pageId = z.enum(Object.keys(pageNames) as [keyof typeof pageNames, ...(keyof typeof pageNames)[]]);
 const routes = new Map([['work-inbox', 'tasks'], ['files', 'folders'], ['sheets', 'library'], ['library-media', 'library'], ['library-documents', 'library']]);
+/** The first segment of every page's address, old names included. */
+export const appPageNames: readonly string[] = [...Object.keys(pageNames), ...routes.keys(), 'viewer'];
 const uuid = z.uuid();
 
 export const workspaceContext = z.strictObject({
@@ -64,15 +66,15 @@ function taskContext(task: ReturnType<typeof readTaskLocation>, params: QueryPar
 }
 
 export function legacySettingsRoute(hash: string) {
-  const [route, query] = hash.replace(/^#\/?/u, '').split('?', 2);
+  const [route, query] = hash.replace(/^#?\/?/u, '').split('?', 2);
   if (route !== 'settings') return;
   const tab = new QueryParams(query).get('tab');
-  if (tab === 'memory') return '#/memory';
-  if (tab === 'instructions') return '#/settings?tab=execution';
+  if (tab === 'memory') return '/memory';
+  if (tab === 'instructions') return '/settings?tab=execution';
 }
 
 export function readWorkspaceContext(hash: string, viewer?: ViewerContext): WorkspaceContext | undefined {
-  const [path = '', query] = hash.replace(/^#\/?/u, '').split('?', 2);
+  const [path = '', query] = hash.replace(/^#?\/?/u, '').split('?', 2);
   const [route = '', record] = path.split('/', 2);
   const taskTypeId = route.startsWith('tasks-') ? pluginId.safeParse(route.slice(6)).data : undefined;
   const page = pageId.safeParse(taskTypeId ? 'task-type' : workspacePage(route));

@@ -22,12 +22,12 @@ test('route identity resolves readable addresses and preserves legacy UUIDs', (t
   } finally { db.close(); }
 
   const toIds = (hash) => routeHashWithRecordIds(dataDir, hash);
-  const doc = (address) => `#/office-docs?id=${address}&tab=editor`;
+  const doc = (address) => `/office-docs?id=${address}&tab=editor`;
   assert.equal(toIds(doc('demo-handoff')), doc(wanted));
   assert.equal(toIds(doc(wanted)), doc(wanted));
   assert.equal(toIds(doc('not-the-handoff')), doc(other));
   assert.notEqual(toIds(doc('not-the-handoff')), doc(wanted));
   assert.notEqual(toIds(doc('unknown-slug')), doc(wanted));
-  assert.equal(toIds('#/office-sheets?id=demo-handoff'), `#/office-sheets?id=${other}`);
-  assert.equal(toIds('#/calendar?event=demo-bike-fitting&date=2026-12-09'), `#/calendar?event=event%3A${wanted}&date=2026-12-09`);
+  assert.equal(toIds('/office-sheets?id=demo-handoff'), `/office-sheets?id=${other}`);
+  assert.equal(toIds('/calendar?event=demo-bike-fitting&date=2026-12-09'), `/calendar?event=event%3A${wanted}&date=2026-12-09`);
 });

@@ -130,10 +130,10 @@ it('shares a learned skill as a file from its history, and links to it', async (
   const bridge = { onChanged: () => () => {}, run: async (request: { action: string }) => {
     if (request.action === 'history') return history;
     sent.push(request);
-    return { page: '#/library/1' };
+    return { page: '/library/1' };
   } } as unknown as SkillReviewActions;
   const view = await mount(test, <SkillHistoryDialog ui={ui as unknown as ExtensionUi} bridge={bridge} skillKey="learned:weekly-review" close={() => {}} />);
   await view.press('Share as a file');
   assert.deepEqual(sent, [{ action: 'export', key: 'learned:weekly-review' }]);
-  assert.equal(view.host.querySelector('a')?.getAttribute('href'), '#/library/1');
+  assert.equal(view.host.querySelector('a')?.getAttribute('href'), '/library/1');
 });

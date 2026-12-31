@@ -24,7 +24,7 @@ const dayMs = 86_400_000;
 // calendar.read takes at most 50 days at a time.
 const calendarChunk = { days: 50, count: 9, past: 100 };
 const actionItemPages = 5;
-const route = (path: string, id: string) => `#/${path}/${encodeURIComponent(id)}`;
+const route = (path: string, id: string) => `/${path}/${encodeURIComponent(id)}`;
 const found = <T,>(rows: readonly T[], hit: (row: T) => SearchHit, more = false): Found => ({ hits: rows.map(hit), more });
 
 function strings(value: unknown): string[] {
@@ -39,7 +39,7 @@ export function matchesWords(query: string, value: unknown) {
 }
 
 const memoryHit = ({ id, text, kind }: { id: string; text: string; kind: string }): SearchHit =>
-  ({ id: 'memory:' + id, type: kind, title: text, href: '#/memory?id=' + encodeURIComponent(id) });
+  ({ id: 'memory:' + id, type: kind, title: text, href: '/memory?id=' + encodeURIComponent(id) });
 
 async function savedMemory({ query, call }: SearchContext): Promise<Found> {
   const { entries } = await call('memory.search', { query }) as { entries: { id: string; text: string; kind: string }[] };
@@ -63,7 +63,7 @@ async function notes({ query, call }: SearchContext): Promise<Found> {
 async function folders({ query, call }: SearchContext): Promise<Found> {
   const page = await call('files.list', { query, everywhere: true }) as { folders: { id: string; path: string; items: number }[] };
   return found(page.folders, ({ id, path, items }) => ({ id: 'folder:' + id, type: 'folder', title: path,
-    href: '#/folders?folder=' + encodeURIComponent(id), snippet: `${items} items` }));
+    href: '/folders?folder=' + encodeURIComponent(id), snippet: `${items} items` }));
 }
 
 type FileRow = { key: string; name: string; kind: string; folder: string; href: string; excerpt?: string };
@@ -120,7 +120,7 @@ async function calendar({ query, call, caller }: SearchContext): Promise<Found> 
     .filter(({ title, location, notes: text }) => matchesWords(query, [title, location, text]));
   const distance = ({ start }: Entry) => Math.abs(Date.parse(start) - Date.now());
   const hits = found(events.sort((a, b) => distance(a) - distance(b)), ({ id, title, start, location }) => ({ id, type: 'event', title,
-    href: '#/calendar?' + new URLSearchParams({ date: eventDay(start, caller.timeZone), event: id }),
+    href: '/calendar?' + new URLSearchParams({ date: eventDay(start, caller.timeZone), event: id }),
     snippet: [start, location].filter(Boolean).join(' · ') }));
   return { ...hits, covers: `Events from ${at(0).slice(0, 10)} to ${at(calendarChunk.count).slice(0, 10)}.` };
 }
@@ -129,14 +129,14 @@ type Schedule = { id: string; name: string; job?: unknown };
 async function schedules({ query, call }: SearchContext): Promise<Found> {
   const page = await call('schedule.list', { limit: 100 }) as { schedules: Schedule[]; nextOffset: number | null };
   return found(page.schedules.filter(({ name, job }) => matchesWords(query, [name, job])),
-    ({ id, name }) => ({ id: 'schedule:' + id, type: 'schedule', title: name, href: '#/schedules' }), page.nextOffset !== null);
+    ({ id, name }) => ({ id: 'schedule:' + id, type: 'schedule', title: name, href: '/schedules' }), page.nextOffset !== null);
 }
 
 type Chart = { id: string; name?: string; description?: string; spec: { title?: string } };
 async function charts({ query, limit, call }: SearchContext): Promise<Found> {
   const rows = await call('visualization.search', { query, limit: limit + 1 }) as Chart[];
   return found(rows, ({ id, name, description, spec }) => ({ id: 'chart:' + id, type: 'chart', title: name ?? spec.title ?? 'Chart',
-    href: '#/playground?' + new URLSearchParams({ tab: 'saved', chart: id }), snippet: description }));
+    href: '/playground?' + new URLSearchParams({ tab: 'saved', chart: id }), snippet: description }));
 }
 
 type ActionItem = { id: string; title: string; sourceTitle: string; quote: string };
@@ -151,7 +151,7 @@ async function actionItems({ query, call }: SearchContext): Promise<Found> {
   }
   const hits = found(rows.filter(({ title, sourceTitle, quote }) => matchesWords(query, [title, sourceTitle, quote])),
     ({ id, title, sourceTitle }) => ({ id: 'action-item:' + id, type: 'action-item', title, snippet: sourceTitle, status: 'waiting-for-review',
-      href: '#/action-items?' + new URLSearchParams({ item: id, view: 'details' }) }), offset < total);
+      href: '/action-items?' + new URLSearchParams({ item: id, view: 'details' }) }), offset < total);
   return { ...hits, covers: 'Proposals waiting for review.' };
 }
 

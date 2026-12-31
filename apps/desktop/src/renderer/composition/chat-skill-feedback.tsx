@@ -1,3 +1,4 @@
+import { openRoute } from '@difm/contracts/route-location';
 import { useMemo } from 'react';
 import { useT } from '@jini-ai/ui';
 import { ChatSkillMark as Mark, type SkillMarkUi } from '@difm/chat/react';
@@ -9,7 +10,7 @@ import { IconButton } from '../shared/IconButton.tsx';
 function bindSkillMark(bridge: SkillsBridge): SkillMarkUi {
   const actions = bindSkillReviewActions(bridge);
   return {
-    useT, IconButton, openSkills: () => { location.hash = '/skills'; },
+    useT, IconButton, openSkills: () => { openRoute('/skills'); },
     useStatus: (input) => {
       // The query reloads for each new request object; a fresh one per render asks again without end.
       const request = useMemo(() => ({ action: 'status' as const, ...input }), [input]);

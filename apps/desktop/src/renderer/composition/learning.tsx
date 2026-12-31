@@ -1,3 +1,4 @@
+import { openRoute } from '@difm/contracts/route-location';
 import { lazy, useMemo } from 'react';
 import { useT } from '@jini-ai/ui';
 import { loadLearningPage, useLearningView, type LearningCommands, type LearningUi } from '@difm/learning/react';
@@ -30,7 +31,7 @@ export function LearningPage({ memory }: { memory?: MemoryBridge }) {
     useT, useFormats, IconButton, EmptyState, PageHeading,
     useLearningView: () => useLearningView({ commands, item: useNotificationParameter({ key: 'item' }),
       ...usePageTab({ route: 'learning', ids: sectionsFor('learning'), fallback: 'needs-review' }) }),
-    openPage: (page) => { window.location.hash = '#/' + page; },
+    openPage: (page) => { openRoute('/' + page); },
   }, [commands]);
   if (!ui) return <div className="difm-card"><EmptyState title={t('Open Do It For Me in the desktop app to see what the assistant learned')} /></div>;
   return <Learning ui={ui} />;

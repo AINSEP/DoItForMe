@@ -48,7 +48,7 @@ export function pageQueryRules(route: string): PageQueryRules {
   // A type's own page has no Stickies board and no Needs you tab.
   if (route.startsWith('tasks-')) return { ...taskRules, panel: panels.filter((panel) => panel !== 'stickies') };
   const name = route === 'files' ? 'folders' : route;
-  const sections = sectionsFor(readWorkspaceContext('#/' + name)?.page ?? 'chat');
+  const sections = sectionsFor(readWorkspaceContext('/' + name)?.page ?? 'chat');
   return { ...(sections.length ? { tab: sections } : {}), ...(Object.hasOwn(pages, name) ? pages[name] : {}) };
 }
 

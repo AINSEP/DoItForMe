@@ -179,7 +179,7 @@ async function discovery(page, host, root) {
   samples['retried model inventory settled'] = measure(retried);
   await page.evaluate(async () => {
     await window.difm.chat.saveSelection({ agentId: 'claude' });
-    location.hash = '/chat';
+    history.pushState(null, '', '/chat'); dispatchEvent(new PopStateEvent('popstate'));
   });
   const chat = page.locator('section.difm-chat:visible');
   const picker = chat.getByRole('button', { name: /^Model:/u });
@@ -260,7 +260,7 @@ async function turns(page, host) {
 }
 
 async function toggle(page, host) {
-  await page.evaluate(() => { location.hash = '/agent-plugins'; });
+  await page.evaluate(() => { history.pushState(null, '', '/agent-plugins'); dispatchEvent(new PopStateEvent('popstate')); });
   const control = page.getByRole('switch', { name: 'Enable AINSEP in Browsers', exact: true });
   await control.waitFor();
   const before = await host.events();
@@ -295,7 +295,7 @@ async function mountedMedia(page) {
     const result = await window.difm.library.drop({ files: [file] });
     if (result.imported !== 1) throw new Error('Could not import fixture image');
     const found = await window.difm.library.request({ type: 'list', filter: { query: name } });
-    location.hash = '/library?tab=media';
+    history.pushState(null, '', '/library?tab=media'); dispatchEvent(new PopStateEvent('popstate'));
     return found.items.find((row) => row.name === name)?.id;
   }, name);
   assert(id);
@@ -317,7 +317,7 @@ async function mountedTranscript(page, host, root) {
   const threadId = await page.evaluate(async () => {
     const chat = await window.difm.chat.history.create();
     await window.difm.chat.saveSelection({ agentId: 'claude', model: 'claude-om-fixture-third' });
-    location.hash = '/chat?conversation=' + chat.id;
+    history.pushState(null, '', '/chat?conversation=' + chat.id); dispatchEvent(new PopStateEvent('popstate'));
     return chat.id;
   });
   await writeFile(join(root, 'show-chart'), '');
@@ -385,7 +385,7 @@ async function main() {
     page.setDefaultTimeout(10_000);
     host = await launchHost(root);
     const navigated = performance.now();
-    await page.goto(host.url + '/#/settings?tab=execution', { waitUntil: 'domcontentloaded' });
+    await page.goto(host.url + '/settings?tab=execution', { waitUntil: 'domcontentloaded' });
     await page.getByRole('heading', { name: 'Your CLIs' }).waitFor({ timeout: 35_000 });
     samples['cold process to Settings rendered'] = measure(host.start);
     const later = page.getByRole('button', { name: 'Set up later', exact: true });
@@ -394,7 +394,7 @@ async function main() {
     await page.getByRole('tab', { name: 'User Interface' }).click();
     await page.getByRole('switch', { name: 'Wrap tabs instead of scrolling' }).waitFor();
     samples['cold process to interactive Settings'] = measure(host.start);
-    await page.evaluate(() => { location.hash = '/settings?tab=execution'; });
+    await page.evaluate(() => { history.pushState(null, '', '/settings?tab=execution'); dispatchEvent(new PopStateEvent('popstate')); });
     samples['host phases'] = host.phases;
     samples['cold navigation to Settings'] = measure(navigated);
     samples['navigation phases'] = await page.evaluate(() => {

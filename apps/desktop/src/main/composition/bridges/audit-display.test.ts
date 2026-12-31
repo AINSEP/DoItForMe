@@ -36,8 +36,8 @@ test('audit rows get the names of their targets, operations, chats and tasks', a
     ['Calendar helper', 'My tracker', undefined, 'shop.example.com', undefined, 'Notes']);
   assert.equal(rows[0]!.operationLabel, 'Move a file to Trash.');
   assert.deepEqual(rows.slice(0, 4).map(({ runDisplay }) => runDisplay), [
-    { title: 'Plan the launch', href: '#/tasks/t%2F1' },
-    { title: 'Morning chat', href: '#/chat?conversation=c%202&message=m2' },
+    { title: 'Plan the launch', href: '/tasks/t%2F1' },
+    { title: 'Morning chat', href: '/chat?conversation=c%202&message=m2' },
     undefined,
     undefined,
   ]);

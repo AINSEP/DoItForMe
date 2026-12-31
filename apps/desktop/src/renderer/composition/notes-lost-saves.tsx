@@ -26,7 +26,7 @@ function LostSave({ draft }: { draft: LostDraft }) {
 
 export function LostNoteSaves() {
   const drafts = useSyncExternalStore(subscribeLostDrafts, readLostDrafts, readLostDrafts);
-  const onNotes = usePageHash().startsWith('#/notes');
+  const onNotes = usePageHash().startsWith('/notes');
   // The Notes page offers to reopen these itself.
   const shown = drafts.filter((draft) => !onNotes || draft.body !== undefined);
   if (!shown.length) return null;

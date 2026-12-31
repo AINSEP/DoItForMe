@@ -5,7 +5,7 @@ import { act } from 'react';
 import * as React from 'react';
 
 async function openSettings(test: TestContext, hash: string) {
-  const { window } = new JSDOM('<main></main>', { url: 'http://localhost/' + hash, pretendToBeVisual: true });
+  const { window } = new JSDOM('<main></main>', { url: 'http://localhost' + hash, pretendToBeVisual: true });
   Object.assign(globalThis, { React, window, document: window.document, location: window.location, HTMLElement: window.HTMLElement,
     Element: window.Element, Node: window.Node, MutationObserver: window.MutationObserver, getComputedStyle: window.getComputedStyle,
     ResizeObserver: class { observe() {} disconnect() {} }, requestAnimationFrame: window.requestAnimationFrame.bind(window),
@@ -37,11 +37,11 @@ async function openSettings(test: TestContext, hash: string) {
 }
 
 test('a link opens BYOK, the buttons write the address, and Back returns', async (context) => {
-  const page = await openSettings(context, '#/settings?tab=execution-byok');
+  const page = await openSettings(context, '/settings?tab=execution-byok');
   assert.equal(page.mode(), 'BYOK');
   const local = [...page.host.querySelectorAll<HTMLButtonElement>('.difm-execution-modes button')][0]!;
   await page.go(() => local.click());
-  assert.deepEqual([page.window.location.hash, page.mode()], ['#/settings?tab=execution', 'Local CLI']);
+  assert.deepEqual([page.window.location.pathname + page.window.location.search, page.mode()], ['/settings?tab=execution', 'Local CLI']);
   // The test browser goes back on a later task, so wait for its event instead of a fixed time.
   const returned = new Promise((resolve) => page.window.addEventListener('popstate', resolve, { once: true }));
   await page.go(() => { page.window.history.back(); return returned; });
@@ -49,8 +49,11 @@ test('a link opens BYOK, the buttons write the address, and Back returns', async
 });
 
 test('an existing link and an unknown value show Local CLI', async (context) => {
-  const page = await openSettings(context, '#/settings?tab=execution');
+  const page = await openSettings(context, '/settings?tab=execution');
   assert.equal(page.mode(), 'Local CLI');
-  await page.go(() => { page.window.location.hash = '/settings?tab=nothing'; });
+  await page.go(() => {
+    page.window.history.pushState(null, '', '/settings?tab=nothing');
+    page.window.dispatchEvent(new page.window.PopStateEvent('popstate'));
+  });
   assert.equal(page.mode(), 'Local CLI');
 });

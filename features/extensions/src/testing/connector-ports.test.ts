@@ -76,8 +76,8 @@ it('refuses an address that is not https without saving anything', async () => {
 });
 
 it('sends old links to the moved tabs to the Connectors page', () => {
-  assert.equal(movedIntegrationHash('#/integrations?tab=external-mcp'), '#/connectors?tab=external-mcp');
-  assert.equal(movedIntegrationHash('#/integrations?tab=always-allow'), '#/connectors?tab=external-mcp');
-  assert.equal(movedIntegrationHash('#/integrations?tab=webhooks'), undefined);
-  assert.equal(movedIntegrationHash('#/integrations'), undefined);
+  assert.equal(movedIntegrationHash('/integrations?tab=external-mcp'), '/connectors?tab=external-mcp');
+  assert.equal(movedIntegrationHash('/integrations?tab=always-allow'), '/connectors?tab=external-mcp');
+  assert.equal(movedIntegrationHash('/integrations?tab=webhooks'), undefined);
+  assert.equal(movedIntegrationHash('/integrations'), undefined);
 });
