@@ -25,7 +25,8 @@ export function defaultProps(component: ViewComponent, t: Translate): ViewDraft[
     case 'Grid': return { columns: 2 };
     case 'Stat': return { label: t('Total'), value: 0 };
     case 'Markdown': return { text: t('Enter Markdown here.') };
-    case 'Image': return { reference: 'LIB:REPLACE_WITH_LIBRARY_ID', alt: t('Image description') };
+    // Like Collection below: a well-formed id that names nothing, so the block can be added before an image is chosen.
+    case 'Image': return { reference: 'LIB:00000000-0000-4000-8000-000000000000', alt: t('Image description') };
     case 'DataTable': return { columns: [t('Name'), t('Value')], rows: [[t('Example'), 1]], editable: true };
     case 'Chart': return { style: 'line', rows: [{ name: t('Example'), value: 1 }] };
     case 'Button': return { label: t('Apply'), action };
