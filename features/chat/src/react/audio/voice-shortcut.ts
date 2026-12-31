@@ -2,6 +2,8 @@ import { useEffect } from 'react';
 import type { PushToTalkController } from '@jini-ai/voice/react';
 
 export const pushToTalkShortcut = 'Alt+Shift+V';
+// Name the gesture so releasing it cannot finish a Space or pointer hold.
+const shortcutHold = { trigger: 'voice-shortcut' };
 
 function isShortcut(event: KeyboardEvent) {
   return event.code === 'KeyV' && event.altKey && event.shiftKey && !event.ctrlKey && !event.metaKey;
@@ -18,13 +20,12 @@ export function bindVoiceShortcut({ startHold, endHold, cancelHold }: Pick<PushT
     if (event.defaultPrevented || !isShortcut(event) || document.querySelector('dialog[open], [aria-modal="true"]:not(dialog)')) return;
     event.preventDefault();
     if (event.repeat) return;
-    held = true;
-    startHold();
+    held = startHold(shortcutHold);
   };
   const up = (event: KeyboardEvent) => {
     if (!held || !(event.code === 'KeyV' || event.key === 'Alt' || event.key === 'Shift')) return;
     held = false;
-    endHold();
+    endHold(shortcutHold);
   };
   const visibility = () => { if (document.hidden) cancel(); };
   window.addEventListener('keydown', down, true);
