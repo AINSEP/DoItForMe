@@ -22,3 +22,18 @@ test('an old #/ link lands on the plain path, both on load and when clicked on a
   // The page must follow the address, not stay on the one the link was clicked on.
   deepStrictEqual(seen.at(-1), '/library/files?tab=recent');
 });
+
+test('a root-relative saved link with an old hash opens its page through the internal link handler', (context) => {
+  const dom = new JSDOM('<a href="/#/tasks?view=needs-you">Saved tasks</a>', { url: 'http://localhost/dashboard' });
+  const win = dom.window as unknown as Window & typeof globalThis;
+  const before = { window: globalThis.window, Event: globalThis.Event };
+  Object.assign(globalThis, { window: win, Event: win.Event });
+  const stop = installRouteLinks(win);
+  context.after(() => { stop(); Object.assign(globalThis, before); dom.window.close(); });
+  const seen: string[] = [];
+  context.after(subscribeRoute(() => seen.push(readRoute(win)), win));
+  win.document.querySelector('a')!.click();
+  equal(readRoute(win), '/tasks?view=needs-you');
+  equal(win.location.hash, '');
+  deepStrictEqual(seen, ['/tasks?view=needs-you']);
+});

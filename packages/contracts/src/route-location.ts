@@ -54,10 +54,12 @@ export function subscribeRoute(listener: () => void, win: Window = window): () =
 }
 
 /** Old saved `#/page` links, when the app is served over http. */
-function redirectOldHashLink() {
+function redirectOldHashLink(event?: Event) {
   // Any path, not only '/': an old `#/...` link in a note or chat can be clicked on any page, and the app
   // has no `#/...` in-page link to lose. Jini replaces the address silently, so subscribers are told here.
-  if (redirectLegacyHashUrl({ base, fromAnyPath: true })) window.dispatchEvent(new Event(NAVIGATION_EVENT));
+  if (!redirectLegacyHashUrl({ base, fromAnyPath: true })) return;
+  // A history push already tells subscribers. Let that event reach them with the corrected address.
+  if (event?.type !== NAVIGATION_EVENT) window.dispatchEvent(new Event(NAVIGATION_EVENT));
 }
 
 /** The route a plain click asks for, when it is on a link to one. */
@@ -83,8 +85,14 @@ export function installRouteLinks(win: Window = window): () => void {
   if (!inFile(win)) {
     redirectOldHashLink();
     win.addEventListener('hashchange', redirectOldHashLink);
+    // Internal links such as /#/tasks use pushState, which never fires hashchange.
+    win.addEventListener(NAVIGATION_EVENT, redirectOldHashLink, true);
     const stop = installInternalLinkInterceptor({ window: win, document: win.document }, { base });
-    return () => { stop(); win.removeEventListener('hashchange', redirectOldHashLink); };
+    return () => {
+      stop();
+      win.removeEventListener('hashchange', redirectOldHashLink);
+      win.removeEventListener(NAVIGATION_EVENT, redirectOldHashLink, true);
+    };
   }
   const click = fileLinkHandler(win);
   win.document.addEventListener('click', click);
