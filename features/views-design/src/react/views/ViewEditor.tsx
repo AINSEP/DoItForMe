@@ -11,7 +11,7 @@ import { checkViewDraft, draftOf, type PersistedView, type ViewDraft } from '@di
 import { PageParameterFields, pageParameterProblem } from './PageParameterFields.tsx';
 import { resolveNodeDisplay } from '../../core/node-display.ts';
 import { BlockFields } from './BlockFields.tsx';
-import { blockProblems, type BlockSources } from './block-schema.ts';
+import { blockProblems, type BlockSources, noImage } from './block-schema.ts';
 
 function blank(t: Translate): ViewDraft {
   return { spec: { title: t('Untitled view'), root: 'root', nodes: [{ id: 'root', component: 'Stack', props: {} }] },
@@ -26,7 +26,7 @@ export function defaultProps(component: ViewComponent, t: Translate): ViewDraft[
     case 'Stat': return { label: t('Total'), value: 0 };
     case 'Markdown': return { text: t('Enter Markdown here.') };
     // Like Collection below: a well-formed id that names nothing, so the block can be added before an image is chosen.
-    case 'Image': return { reference: 'LIB:00000000-0000-4000-8000-000000000000', alt: t('Image description') };
+    case 'Image': return { reference: noImage, alt: t('Image description') };
     case 'DataTable': return { columns: [t('Name'), t('Value')], rows: [[t('Example'), 1]], editable: true };
     case 'Chart': return { style: 'line', rows: [{ name: t('Example'), value: 1 }] };
     case 'Button': return { label: t('Apply'), action };

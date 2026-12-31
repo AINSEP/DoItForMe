@@ -133,6 +133,8 @@
 .difm-slide-dialog-header {
   display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
   gap: var(--space-3); margin-block-end: var(--space-4);
+  /* The dialog's own close button sits in this corner. */
+  padding-inline-end: var(--space-6);
 }
 .difm-slide-modal form .difm-slide-actions { margin-block-start: var(--space-4); }
 .difm-slide-dialog-fields { display: flex; flex-wrap: wrap; gap: var(--space-3); }

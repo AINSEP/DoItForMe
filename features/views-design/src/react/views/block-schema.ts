@@ -1,11 +1,16 @@
 import { schemaProblems, type JsonSchema, type SchemaBindingDetails, type SchemaBindingPort, type SchemaDataOption, type SchemaForNode, type SchemaProblem } from '@jini-ai/canvas/settings-form';
 import { z } from 'zod';
+import type { ComponentType } from 'react';
 import { taskDue, viewCatalog, viewTaskQuery, type ViewBinding, type ViewComponent, type ViewDraft, type WidgetEntry } from '@difm/contracts';
 import type { Translate } from '../types.ts';
 
 /** A read-only tool on a connected server; a view may show what it returns. */
 export type DataTool = { id: string; tool: string; label: string };
-export type BlockSources = { listTools(): Promise<readonly DataTool[]>; widgets: readonly Pick<WidgetEntry, 'qualifiedId' | 'version' | 'propsSchema'>[] };
+export type BlockSources = { listTools(): Promise<readonly DataTool[]>; widgets: readonly Pick<WidgetEntry, 'qualifiedId' | 'version' | 'propsSchema'>[];
+  /** The host's way to pick a Library image, so nobody types a reference. */
+  ImageField?: ComponentType<{ reference: string; alt: string; choose(reference: string): void }> };
+/** What a new image block holds until a Library image is chosen. The saved rules require a reference. */
+export const noImage = 'LIB:00000000-0000-4000-8000-000000000000';
 type Block = { component: ViewComponent; props: ViewDraft['params']; bindings: ViewBinding[] };
 
 const heading = (key: string) => key.charAt(0).toUpperCase() + key.slice(1).replace(/([A-Z])/g, ' $1').toLowerCase();
@@ -20,7 +25,10 @@ function titled({ properties, items, ...rest }: Node): Node {
 
 /** The component's own zod rules as JSON Schema, so the form and the assistant's commands read one definition. */
 export function blockSchema(component: ViewComponent): JsonSchema {
-  return titled(z.toJSONSchema(viewCatalog[component], { io: 'input', unrepresentable: 'any' }) as Node) as JsonSchema;
+  const schema = titled(z.toJSONSchema(viewCatalog[component], { io: 'input', unrepresentable: 'any' }) as Node);
+  // "Reference" is the saved setting's name; a person is choosing a picture.
+  if (component === 'Image' && schema.properties?.['reference']) schema.properties['reference'].title = 'Library image';
+  return schema as JsonSchema;
 }
 
 /** A widget's settings are described by the plugin that draws it. */

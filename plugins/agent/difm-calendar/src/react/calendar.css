@@ -162,6 +162,8 @@
 .difm-calendar-entry-text small { color: var(--muted); }
 .difm-calendar-details { display: grid; gap: var(--space-2); overflow-wrap: anywhere; }
 .difm-calendar-details h2 { margin: 0; font: var(--card-title); }
+/* The event form shows whole and the page scrolls; the panel's height cap would cut it off. */
+.difm-calendar-panel-content:has(> .difm-calendar-details > .difm-calendar-form) { max-block-size: none; overflow: visible; }
 .difm-calendar-form, .difm-calendar-form label { display: grid; gap: var(--space-2); }
 .difm-calendar-form { gap: var(--space-4); }
 .difm-calendar-form .difm-calendar-checkbox { display: flex; align-items: center; gap: var(--space-2); }

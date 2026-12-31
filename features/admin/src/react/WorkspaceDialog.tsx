@@ -11,6 +11,8 @@ export function WorkspaceDialog({ ui, title, busy, onClose, children }: {
   useEffect(() => {
     const dialog = ref.current;
     dialog?.showModal();
+    // showModal focuses the first control, the close button, unless another one claims the focus.
+    dialog?.querySelector<HTMLElement>('[data-jini-autofocus]')?.focus();
     return () => dialog?.close();
   }, []);
   return <dialog ref={ref} className="difm-card difm-workspace-dialog" aria-labelledby={id}
