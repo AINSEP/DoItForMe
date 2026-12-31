@@ -94,3 +94,19 @@ test('weeklyTasks returns waiting tasks in chat when Action Items is disabled', 
     actionItems: [], actionItemsAvailable: false,
   });
 });
+
+test('document extraction explains that Action Items is off before reading or proposing', async () => {
+  const tools = buildActionTools({
+    scopeOf: () => ({ libraryChatId: 'chat', documentRefs: [] }), enabled: () => false, allowed: () => false,
+    read: async () => assert.fail('Unexpected document read'), review: {} as never, weekly: () => assert.fail(),
+  });
+  const chat = { ...caller, tool: { context: { principal: { id: 'desktop-operator' }, run: { id: 'run' }, signal: new AbortController().signal } } } as ChatRunCaller;
+  const source = { kind: 'document', id: '85c89f22-db89-4d8e-9931-5166e4f5d7e0' };
+  const items = [{ title: 'Review agenda', quote: 'Review agenda', owner: null, dueDate: null, page: null }];
+  for (const [id, input] of [['actionItems.readSource', { source }], ['actionItems.propose', { source, items }]] as const) {
+    const tool = tools.find(({ info }) => info.id === id)!;
+    const { output } = await tool.prepare(input, chat).apply();
+    assert.partialDeepStrictEqual(output, { status: 'needs_plugin', continuation: { command: 'plugin.enable', input: { id: 'action-items', enabled: true } } });
+    assert.match(String((output as { message: string }).message), /Action Items is off.*approval/u);
+  }
+});
