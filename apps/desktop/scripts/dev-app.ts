@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import { parse } from 'yaml';
 import appMetadata from '../package.json' with { type: 'json' };
 
 const require = createRequire(import.meta.url);
@@ -18,16 +19,29 @@ function macTool(command: string, args: string[]) {
   execFileSync(command, args, { stdio: ['ignore', 'ignore', 'pipe'] });
 }
 
-function brandBundle({ bundle, icon, staging, name }: { bundle: string; icon: Buffer; staging: string; name: string }) {
-  const contents = path.join(bundle, 'Contents');
-  const plist = path.join(contents, 'Info.plist');
-  const iconFile = 'difm.icns';
-  for (const [key, value] of Object.entries({
-    CFBundleName: name,
-    CFBundleDisplayName: name,
+const iconFile = 'difm.icns';
+
+/** The dev copy's Info.plist: its own name and id, plus the permission wording the packaged app ships. */
+export function devPlist(appRoot: string): Record<string, string> {
+  const builder = parse(readFileSync(path.join(appRoot, 'electron-builder.yml'), 'utf8')) as { mac: { extendInfo: Record<string, string> } };
+  return {
+    ...builder.mac.extendInfo,
+    CFBundleName: appMetadata.productName,
+    CFBundleDisplayName: appMetadata.productName,
     CFBundleIdentifier: 'ai.doitforme.dev',
     CFBundleIconFile: iconFile,
-  })) {
+  };
+}
+
+/** Names the cached bundle after everything written into it, so a change builds a new one. */
+export function devGeneration({ version, icon, info }: { version: string; icon: Buffer; info: Record<string, string> }) {
+  return `${version}-${createHash('sha256').update(icon).update(JSON.stringify(info)).digest('hex')}`;
+}
+
+function brandBundle({ bundle, icon, staging, info }: { bundle: string; icon: Buffer; staging: string; info: Record<string, string> }) {
+  const contents = path.join(bundle, 'Contents');
+  const plist = path.join(contents, 'Info.plist');
+  for (const [key, value] of Object.entries(info)) {
     macTool('/usr/bin/plutil', ['-replace', key, '-string', value, plist]);
   }
 
@@ -48,8 +62,9 @@ export function devElectronPath(appRoot: string): string {
 
   const { version } = require('electron/package.json') as { version: string };
   const icon = readFileSync(path.join(appRoot, 'build', 'icon.png'));
+  const info = devPlist(appRoot);
   const cache = path.join(appRoot, '.dev-app');
-  const generation = path.join(cache, `${version}-${createHash('sha256').update(icon).digest('hex')}`);
+  const generation = path.join(cache, devGeneration({ version, icon, info }));
   const bundleName = `${appMetadata.productName}.app`;
   // Electron uses the executable basename to decide whether this is a packaged app.
   const executable = path.join('Contents', 'MacOS', path.basename(electron));
@@ -63,7 +78,7 @@ export function devElectronPath(appRoot: string): string {
     mkdirSync(ready);
     const bundle = path.join(ready, bundleName);
     macTool('/bin/cp', ['-cR', path.resolve(electron, '../../..'), bundle]);
-    brandBundle({ bundle, icon, staging, name: appMetadata.productName });
+    brandBundle({ bundle, icon, staging, info });
     try { renameSync(ready, generation); }
     catch (error) {
       // Another launch can publish the same complete bundle while this one is signing.

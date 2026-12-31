@@ -76,7 +76,7 @@ function packageStep(name: string) {
 
 const dist = (...parts: string[]) => path.join(app, 'dist', ...parts);
 const appFiles = (...paths: string[]) => paths.flatMap((file) => filesIn(path.join(app, file)));
-const inputsForMain = () => appFiles('src/main', 'src/contracts', 'src/features', 'package.json', 'tsconfig.main.json', 'tsconfig.base.json');
+const inputsForMain = () => appFiles('src/main', 'src/contracts', 'src/features', 'src/themes/registry.ts', 'package.json', 'tsconfig.main.json', 'tsconfig.base.json');
 const scriptPath = (name: string) => path.join(app, 'scripts', name + '.ts');
 const runScript = (name: string) => run([scriptPath(name)]);
 const featureDirectories = projectConfigs.map((config) => path.dirname(config))
@@ -103,8 +103,12 @@ const steps = [
     outputs: [dist('browser-companion')], build: () => runScript('bundle-browser-companion'),
   }),
   buildStep({
+    name: 'themes', inputs: () => [scriptPath('copy-themes'), ...appFiles('src/themes/difm')],
+    outputs: [dist('themes', 'difm')], build: () => runScript('copy-themes'),
+  }),
+  buildStep({
     name: 'desktop-main', inputs: inputsForMain, dependencies: builtNames,
-    outputs: ['main', 'contracts', 'features'].map((dir) => dist(dir)),
+    outputs: [...['main', 'contracts', 'features'].map((dir) => dist(dir)), dist('themes', 'registry.js')],
     build: () => run([tsrs, '-p', 'tsconfig.main.json']),
   }),
   buildStep({
