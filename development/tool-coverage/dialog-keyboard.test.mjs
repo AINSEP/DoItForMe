@@ -6,6 +6,10 @@ import { createFixture } from './fixture.mjs';
 const cases = [
   ['/office-docs', 'New document'],
   ['/office-sheets', 'New workbook'],
+  ['/views?tab=new', 'Start a blank view'],
+  ['/secrets', 'Add secret'],
+  ['/secrets', 'API keys'],
+  ['/schedules', 'From a recipe'],
   ['/settings?tab=workspace', 'Run setup wizard'],
 ];
 
