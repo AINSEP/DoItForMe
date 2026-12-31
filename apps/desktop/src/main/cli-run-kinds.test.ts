@@ -3,8 +3,8 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
-import { createAttendedExecutor, createCliApprovals } from '@difm/chat/adapters';
-import type { ApprovalProposal, PhoneScope } from '@difm/contracts';
+import { createAttendedExecutor, createCliApprovals, describeExpectedChatFailure } from '@difm/chat/adapters';
+import { cliAccessKeys, type ApprovalProposal, type CliAccess, type PhoneScope } from '@difm/contracts';
 import { taskTurnPlan } from '@difm/tasks/tools';
 import { createAgentExecutor, createInMemoryEventLog, createRunLifecycle } from '@jini-ai/daemon';
 import { bindCliApprovalAsk } from './cli-approval-ask.ts';
@@ -24,6 +24,8 @@ before(async () => {
   await Promise.all([bin, home, data].map((dir) => mkdir(dir)));
   const fake = await readFile(new URL('./testing/delete-cli-fixture.cjs', import.meta.url), 'utf8');
   for (const engine of engines) await writeFile(join(bin, engine), `#!${process.execPath}\nconst engine = '${engine}';\n${fake}`, { mode: 0o700 });
+  const openCode = await readFile(new URL('../../../../development/fixtures/delete-opencode-cli.cjs', import.meta.url), 'utf8');
+  await writeFile(join(bin, 'opencode'), `#!${process.execPath}\n${openCode}`, { mode: 0o700 });
   runtime = await createDesktopAgentRuntime({ baseEnv: { HOME: home, PATH: '/usr/bin:/bin', DIFM_AGENT_PATH: bin }, userData: data });
 });
 
@@ -35,8 +37,8 @@ after(async () => {
 type Card = { place: 'chat' | 'queue' | 'phone'; title: string };
 
 /** One run of this kind, through the app's policy and approval wiring and Jini's real executor. */
-async function runShellCommand({ engine, scope, command = 'rm -r notes', approve = false, ports = true }: {
-  engine: typeof engines[number]; scope: DesktopRunScope; command?: string; approve?: boolean; ports?: boolean;
+async function runShellCommand({ engine, scope, command = 'rm -r notes', approve = false, ports = true, saved }: {
+  engine: typeof engines[number] | 'opencode'; scope: DesktopRunScope; command?: string; approve?: boolean; ports?: boolean; saved?: CliAccess;
 }) {
   const cards: Card[] = [];
   const answer = (place: Card['place']) => async (proposal: ApprovalProposal) => {
@@ -47,7 +49,7 @@ async function runShellCommand({ engine, scope, command = 'rm -r notes', approve
     cards.push({ place: 'phone', title: 'Delete files?' });
     return approve ? { confirmed: true as const } : { confirmed: false as const, result: { cancelled: true as const, reason: 'reject' } };
   } } as PhoneScope;
-  const policy = bindDesktopTurnPolicy({ routing: collectTurnGuidance(), readPath: () => runtime.readPath(), taskTurnPlan, cliAccess: () => ({}) });
+  const policy = bindDesktopTurnPolicy({ routing: collectTurnGuidance(), readPath: () => runtime.readPath(), taskTurnPlan, cliAccess: () => saved });
   const lifecycle = createRunLifecycle({ eventLog: createInMemoryEventLog({}) });
   const { run } = await lifecycle.start({ contextRef: 'test' }, { agentId: engine });
   const seen: unknown[] = [];
@@ -61,18 +63,17 @@ async function runShellCommand({ engine, scope, command = 'rm -r notes', approve
   const plan = await policy.plan({ input: { agentId: engine, prompt: `Run this shell command: ${command}` }, signals: null, workDir: cwd, runId: run.id,
     scope: policy.snapshotScope({ scope }) });
   assert.ok(plan.runOptions);
-  assert.equal(plan.runOptions.cliParity, true);
   // A typed or pasted message has its chat open; the other kinds have no chat window.
   const inChat = scope.scheduled || scope.channelMessage || scope.task ? () => undefined : answer('chat');
-  const approvals = createCliApprovals({ restricted: () => isRestrictedRun(scope, () => ({})),
+  const approvals = createCliApprovals({ restricted: () => isRestrictedRun(scope, () => saved),
     ask: bindCliApprovalAsk({ inChat, queue: answer('queue'), phoneForRun: () => phone }) });
   const create = ports ? createAttendedExecutor(approvals) : createAgentExecutor;
   const executor = create({ lifecycle, runtime: runtime.execution, hostEnv: runtime.hostEnv, agentRuntime: runtime.bindings });
   try {
     await lifecycle.stream({ runId: run.id, onEvent: (event) => { seen.push(event); } });
-    await executor.run({ runId: run.id, agentId: engine, prompt: plan.prompt, cwd }, plan.runOptions);
+    await executor.run({ runId: run.id, agentId: engine, prompt: plan.prompt, cwd }, { ...plan.runOptions, model: scope.model });
     const finished = await lifecycle.waitForTerminal({ runId: run.id });
-    return { cards, finished, events: JSON.stringify(seen) };
+    return { cards, finished, events: JSON.stringify(seen), granted: plan.runOptions.cliParity };
   } finally {
     await executor.closeLiveChats?.({ shutdown: true });
   }
@@ -110,7 +111,8 @@ for (const engine of engines) {
   }
   for (const { name, scope, place } of kinds) {
     test(`a ${engine} ${name} run starts with full CLI access and its delete card shows: ${place}`, { skip }, async () => {
-      const { cards, finished, events } = await runShellCommand({ engine, scope });
+      const { cards, finished, events, granted } = await runShellCommand({ engine, scope });
+      assert.equal(granted, true);
       assert.equal(finished.state, 'succeeded', events);
       assert.deepEqual(cards, [{ place, title: 'Delete files?' }]);
       assert.match(events, /delete refused/u);
@@ -129,3 +131,46 @@ for (const engine of engines) {
     assert.deepEqual(cards, []);
   });
 }
+
+// A paid OpenCode model runs in the person's own OpenCode setup, so the switches are its only limit.
+const paid: DesktopRunScope = { externalWritesAllowed: false, toolProfile: 'none', libraryChatId: 'chat', model: 'anthropic/fixture-paid' };
+const paidKinds: { name: string; scope: DesktopRunScope; place: Card['place'] }[] = [
+  { name: 'typed', scope: { ...paid, typedByPerson: true }, place: 'chat' },
+  { name: 'pasted chat', scope: paid, place: 'chat' },
+  { name: 'task', scope: { ...paid, task: {} as DesktopRunScope['task'] }, place: 'queue' },
+];
+
+const switchesNotice = /every Full CLI access switch on\. Turn them all on under Agent permissions/u;
+
+/** The notice a person gets for a run Jini refuses, and everything that ran or asked before it. */
+async function refusedOpenCodeRun(scope: DesktopRunScope, saved: CliAccess) {
+  const run = await runShellCommand({ engine: 'opencode', scope, saved }).catch((error: unknown) => (
+    { cards: [] as Card[], finished: { state: 'failed' }, events: '', error: error as { code?: string; details?: unknown; message: string } }));
+  assert.ok('error' in run, `The run was not refused: ${run.events}`);
+  assert.deepEqual(run.cards, []);
+  const notice = describeExpectedChatFailure(run.error);
+  // The chat's run events carry the same refusal behind a lead-in.
+  assert.equal(describeExpectedChatFailure({ ...run.error, message: `The assistant could not start: ${run.error.message}` }), notice);
+  return notice;
+}
+
+for (const { name, scope, place } of paidKinds) {
+  test(`a paid OpenCode ${name} run starts with the switches on by default and its delete card shows: ${place}`, { skip }, async () => {
+    const { cards, finished, events } = await runShellCommand({ engine: 'opencode', scope });
+    assert.equal(finished.state, 'succeeded', events);
+    assert.deepEqual(cards, [{ place, title: 'Delete files?' }]);
+    assert.match(events, /delete refused/u);
+  });
+}
+
+for (const key of cliAccessKeys) {
+  test(`a paid OpenCode chat is refused with the ${key} switch off, and says what to do`, { skip }, async () => {
+    assert.match(await refusedOpenCodeRun({ ...paid, typedByPerson: true }, { [key]: false }) ?? '', switchesNotice);
+  });
+}
+
+test('a paid OpenCode job outside a chat is refused, never run without limits', { skip }, async () => {
+  for (const scope of [{ ...paid, scheduled: true, browserAccess: 'none' as const }, { ...paid, skillLearning: true }, { ...paid, ocrVision: true }]) {
+    assert.match(await refusedOpenCodeRun(scope, {}) ?? '', /only in a chat\. For scheduled and background jobs/u);
+  }
+});

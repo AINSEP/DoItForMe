@@ -203,7 +203,8 @@ const runCliAccess = (scope: DesktopRunScope | null | undefined, saved: ChatPlan
   saved && scope && !isToollessHelper(scope) ? fillNativePermissions({ capabilityKeys: cliAccessKeys,
     enabled: LOCAL_HOST_DEFAULT_PERMISSIONS.enabled, capabilities: saved() as Record<CliAccessKey, boolean> | undefined }).capabilities : undefined;
 
-const isToollessHelper = ({ skillLearning, ocrVision, toolProfile }: DesktopRunScope) => Boolean(skillLearning || ocrVision || toolProfile === 'none');
+// In a chat, 'none' only means the engine lacks the app's tools (a paid OpenCode model), not that it has none.
+const isToollessHelper = (scope: DesktopRunScope) => Boolean(scope.skillLearning || scope.ocrVision || (scope.toolProfile === 'none' && isTextScope(scope)));
 
 /** Gives a scheduled, channel, phone or task plan the same CLI access as a chat turn, in place of its restrictions. */
 function withCliAccess({ plan, scope, agentId, saved }: { plan: TurnPlan; scope: DesktopRunScope; agentId: string; saved: ChatPlanPorts['cliAccess'] }): TurnPlan {

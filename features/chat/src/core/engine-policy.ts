@@ -1,4 +1,4 @@
-import { claudeChromeRunOptions, externalDriverEngineId, fastApiId, hasCliAccess, type BrowserControl, type CliAccess, type EvalBrowser } from '@difm/contracts';
+import { claudeChromeRunOptions, cliAccessKeys, externalDriverEngineId, fastApiId, hasCliAccess, type BrowserControl, type CliAccess, type EvalBrowser } from '@difm/contracts';
 import { isAppToolOpenCodeModel } from './open-code.ts';
 
 const ainsepFixtureTools = 'mcp__ainsep-browser__*';
@@ -37,6 +37,20 @@ function scopedRunOptions(agent: EngineChoice, isolated: boolean) {
   return { nativeToolAccess: false, nativeCapabilities: { userMcp: false, userSettings: false, web: !isolated, workflows: false, subagents: false }, ...openCodeRunOptions(agent) };
 }
 
+/** An OpenCode model that runs in the person's own OpenCode setup, without the app's private configuration. */
+export function usesOwnOpenCodeSetup(agent: EngineChoice) {
+  return agent.id === 'opencode' && !usesScopedChatMcp(agent);
+}
+
+/** Jini's answer to the switches is the only limit on such a run, so every switch is always named: it starts
+ *  with all of them on and Jini refuses it otherwise. With no switches to read (a helper or an eval) it is
+ *  refused too. Leaving the options out would run it with no limit at all. */
+function ownOpenCodeRunOptions(access: CliAccess | undefined) {
+  const nativeCapabilities = Object.fromEntries(cliAccessKeys.map((key) => [key, access?.[key] === true]));
+  if (!access) return { chromeIntegration: false, nativeToolAccess: false, nativeCapabilities };
+  return { chromeIntegration: false, permissionMode: 'bypass' as const, nativeToolAccess: true, cliParity: true, nativeCapabilities };
+}
+
 /** The CLIs that enforce each switch on its own, so a row left off stays off. */
 const cliAccessEngines = new Set(['claude', 'codex']);
 
@@ -68,6 +82,13 @@ function claudeToolRules({ approvedTools, fixtureBrowser, isolated, browserDenie
   };
 }
 
+/** Engines whose options do not depend on the rest of the turn. */
+function fixedEngineOptions(agent: EngineChoice, access: CliAccess | undefined) {
+  // agy cannot enforce the other per-run native-tool switches. Its host verifies scoped MCP setup before dispatch.
+  if (agent.id === 'antigravity') return { nativeCapabilities: { userMcp: true } };
+  return usesOwnOpenCodeSetup(agent) ? ownOpenCodeRunOptions(access) : undefined;
+}
+
 export function chatEngineOptions({ agentId, model, approvedTools, evalBrowser, fixtureBrowser, browserControl, cliAccess }: {
   agentId: string; model?: string; approvedTools: string[]; evalBrowser: EvalBrowser | undefined; fixtureBrowser: boolean; browserControl: BrowserControl;
   /** The run's Full CLI access switches. A run that leaves them out stays restricted. */
@@ -75,8 +96,8 @@ export function chatEngineOptions({ agentId, model, approvedTools, evalBrowser, 
 }) {
   const isolated = Boolean(evalBrowser);
   const { chromeIntegration, browserDenies } = claudeChromeRunOptions(!isolated && agentId === 'claude' ? browserControl : 'none');
-  // agy cannot enforce the other per-run native-tool switches. Its host verifies scoped MCP setup before dispatch.
-  if (agentId === 'antigravity') return { nativeCapabilities: { userMcp: true } };
+  const fixed = fixedEngineOptions({ id: agentId, model }, isolated ? undefined : cliAccess);
+  if (fixed) return fixed;
   const granted = !isolated && cliAccessEngines.has(agentId) && hasCliAccess(cliAccess) ? cliAccess : undefined;
   return {
     chromeIntegration,

@@ -60,5 +60,20 @@ test('evaluation runs and engines that cannot enforce each switch stay restricte
   const evalBrowser = {} as NonNullable<Parameters<typeof chatEngineOptions>[0]['evalBrowser']>;
   assert.equal(typed('claude', allOn, { evalBrowser }).permissionMode, undefined);
   assert.equal(typed('claude', allOn, { evalBrowser }).nativeToolAccess, false);
-  for (const agentId of ['antigravity', 'opencode']) assert.equal(typed(agentId, allOn).permissionMode, undefined, agentId);
+  assert.equal(typed('antigravity', allOn).permissionMode, undefined);
+  assert.equal(typed('opencode', allOn, { model: 'opencode/fixture-free' }).permissionMode, undefined);
+});
+
+test('a paid OpenCode model names every switch, so it is never planned without a limit', () => {
+  const allOff = Object.fromEntries(cliAccessKeys.map((key) => [key, false]));
+  const evalBrowser = {} as NonNullable<Parameters<typeof chatEngineOptions>[0]['evalBrowser']>;
+  for (const model of ['anthropic/fixture-paid', undefined]) {
+    const run = typed('opencode', allOn, { model });
+    assert.deepEqual([run.permissionMode, run.nativeToolAccess, run.nativeCapabilities], ['bypass', true, allOn]);
+    for (const key of cliAccessKeys) assert.equal(typed('opencode', { ...allOn, [key]: false }, { model }).nativeCapabilities?.[key], false, key);
+    // No switches to read, or an eval: every capability is off, which Jini refuses.
+    for (const refused of [typed('opencode', undefined, { model }), typed('opencode', allOn, { model, evalBrowser })]) {
+      assert.deepEqual([refused.nativeToolAccess, refused.nativeCapabilities], [false, allOff]);
+    }
+  }
 });

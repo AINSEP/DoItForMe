@@ -3,6 +3,8 @@ export const failureCopy = {
   nativeApproval: 'The selected agent needs your approval to use its built-in tools.',
   nativeApprovalWithTools: 'The selected agent needs your approval to use these built-in tools',
   unsupported: 'The selected agent cannot use built-in tools with the current permissions.',
+  openCodeSwitches: 'A paid OpenCode model runs only in a chat with every Full CLI access switch on. Turn them all on under Agent permissions in chat settings, or choose a free OpenCode model or another engine.',
+  openCodeChatOnly: 'A paid OpenCode model runs only in a chat. For scheduled and background jobs, choose a free OpenCode model or another engine.',
   limit: 'The selected agent reached its usage limit.',
   limitReset: 'It was set to reset at {time}.',
   limitResetOnDay: 'It was set to reset on {time}.',
