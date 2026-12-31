@@ -16,6 +16,8 @@ import { priorFailure } from './composition/diagnostics/dispatcher.ts';
 const key = 'audio-preferences';
 const target = 'audio-api-key';
 const defaults: AudioPreferences = { microphone: null, replies: null, voiceNotes: null, voice: '', speed: 1 };
+// Free, and audio stays on this computer. Only this one is ever on without being chosen.
+const onDevice = 'browser-speech';
 type Request = z.infer<typeof audioRequest>;
 type Save = Extract<Request, { action: 'save' }>;
 type Ports = { db: DatabaseSync; values: AppValues; packages: PluginPackages; call: LocalPluginMcp;
@@ -29,7 +31,12 @@ async function finishVaultRead<T>(signal: AbortSignal, read: () => Promise<T>) {
 }
 
 function bindSettings({ db, values, packages, refs, secrets, changed }: Ports) {
-  const preferences = (): AudioPreferences => audioPreferences.safeParse(values.read({ key })).data ?? defaults;
+  // A saved choice wins, Off included. Without one, talking and Play reply work on this computer.
+  const unsaved = (): AudioPreferences => {
+    const on = providers().some(({ id, enabled }) => id === onDevice && enabled) ? onDevice : null;
+    return { ...defaults, microphone: on, replies: on };
+  };
+  const preferences = (): AudioPreferences => audioPreferences.safeParse(values.read({ key })).data ?? unsaved();
   const providers = (): AudioSettings['providers'] => packages.list().flatMap(({ id, name, enabled, bundled, contributions }) => {
     const audio = bundled ? contributions?.audio : undefined;
     if (!audio) return [];

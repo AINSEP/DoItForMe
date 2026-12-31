@@ -1,6 +1,7 @@
 import type { PushToTalkCapture, VoiceInputSource } from '@jini-ai/voice';
 import type { AudioBridge, AudioProvider } from '@difm/contracts/audio';
 import type { ReadBrowserAudio } from './voice-ports.js';
+import { NOT_READY, readinessFor, whenReady } from './voice-readiness.js';
 
 export type MicrophonePorts = {
   browserProvider: ReadBrowserAudio;
@@ -20,7 +21,9 @@ async function explained<T>(run: () => Promise<T>, report: ReportFailure): Promi
   try {
     return await run();
   } catch (error) {
-    report(SPEECH_FAILURES.get(error instanceof Error ? error.cause : undefined));
+    const cause = error instanceof Error ? error.cause : undefined;
+    // A speech pack that could not be had already says why.
+    report(cause === NOT_READY ? (error as Error).message : SPEECH_FAILURES.get(cause));
     throw error;
   }
 }
@@ -61,9 +64,13 @@ export function selectMicrophoneSource({ provider, bridge, ports, report = () =>
   if (provider.kind === 'browser') {
     const browser = ports.browserProvider(provider);
     const createCapture = browser?.createCapture;
+    const prepared = () => {
+      const capture = createCapture!();
+      return browser?.prepare ? whenReady(capture, readinessFor(browser.prepare)) : capture;
+    };
     return createCapture ? {
       async isAvailable() { return browser.isAvailable?.() ?? { available: true }; },
-      createCapture: () => browserCapture(createCapture(), report),
+      createCapture: () => browserCapture(prepared(), report),
     } : unavailable('The browser microphone provider is unavailable.');
   }
   if (!bridge) return unavailable('The microphone provider is unavailable.');
