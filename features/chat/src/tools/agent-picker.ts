@@ -3,6 +3,11 @@ import { CommandRefusal } from '@difm/commands';
 import { fastApiId, defaultAgentSelection, agentSelectionInput, type AgentSelection, type DesktopAgentSummary } from '@difm/contracts';
 import { emptyInput, jsonOutput, command, type ChatCommandRegistrar } from './command.js';
 
+function missingKey(actor: 'agent' | 'user') {
+  return new CommandRefusal('INPUT', actor === 'agent' ? 'Use secrets.requestCredential for the provider, then retry the selection.'
+    : 'Open API keys and save a key for this provider, then choose the model again.');
+}
+
 export function registerAgentPickerCommands({ registry, listAgents, read, readCli, save, validate, fastModelAvailable, changed, supportsTaskRuns }: {
   registry: ChatCommandRegistrar;
   supportsTaskRuns: (id: string) => boolean;
@@ -19,11 +24,7 @@ export function registerAgentPickerCommands({ registry, listAgents, read, readCl
     if (!resolved) throw new CommandRefusal('INPUT', 'Choose an OpenCode model.');
     const selection = validate(resolved);
     if (!selection) throw new CommandRefusal('INPUT', 'Choose a supported agent and model.');
-    if (selection.agentId === fastApiId && !fastModelAvailable(selection.model)) {
-      const guidance = actor === 'agent' ? 'Use secrets.requestCredential for the provider, then retry the selection.'
-        : 'Open API keys and save a key for this provider, then choose the model again.';
-      throw new CommandRefusal('INPUT', guidance);
-    }
+    if (selection.agentId === fastApiId && !fastModelAvailable(selection.model)) throw missingKey(actor);
     return { selection, options };
   };
   const inventory = async (rescan: boolean, actor: 'agent' | 'user') => {
