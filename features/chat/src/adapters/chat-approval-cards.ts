@@ -86,11 +86,13 @@ function readableTime(value: string, lang: string) {
   return `${text} (UTC${match[2] === 'Z' ? '' : match[2]})`;
 }
 
+/** What one reviewed action will run, in Jini's approval wording. Opaque ids stay under "View raw". */
 /** What one reviewed action will run, in Jini's approval wording. Opaque ids stay under "Details". */
 function actionRuns({ tool, target }: { tool: string; target: Record<string, unknown> }, lang: string, t: Text) {
   const spec = toolApprovalConfirmation({ descriptor: { id: tool }, input: target, locale: lang });
   const rows = spec.details.filter(({ label, value }) => !/etag$/iu.test(label) && !opaqueIds.test(String(value)));
   const shown = rows.map(({ label, value }) => {
+    // An ISO time reads as date, time and offset.
     const text = readableTime(String(value), lang);
     return `${label}: ${text.length > 200 ? text.slice(0, 200) + '…' : text}`;
   });
