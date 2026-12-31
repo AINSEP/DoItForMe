@@ -7,6 +7,10 @@ import { createObservabilityServer, createStartupStepRecorder } from '@jini-ai/o
 import { openDefaultLocalTrace } from '@jini-ai/provider-plugins/observability-sqlite-trace/default';
 import { createSqliteStorageProbe, openSqliteTraceDatabase, openSqliteTraceReadConnection } from '@jini-ai/provider-plugins/observability-sqlite-trace/load';
 
+function reportWriteFailure(error: unknown) {
+  console.warn('[difm] Could not write local observability data.', error instanceof Error ? 'error' : 'rejection');
+}
+
 const traceRetention = { maxAgeMs: 60 * 24 * 60 * 60 * 1_000, maxBytes: 250 * 1024 * 1024 };
 
 const openStore: ObservabilityStoreOpener = (input, options) => openDefaultLocalTrace(input, {
@@ -19,7 +23,7 @@ export function startObservability({ userData, version, role, exactSecrets, loca
   let probe: StorageProbe | undefined;
   const server = createObservabilityServer({ appName: 'Do It For Me', dataDir: userData, openStore }, {
     role, store: { appVersion: version, capture: 'metadata', recordAiCost: true, localProductAnalytics, exactSecrets,
-      onFailure: () => console.warn('[difm] Could not write local observability data.') },
+      onFailure: reportWriteFailure },
     warnings: { storage: { read: () => probe?.read() ?? [] } },
   });
   // Jini already counts page_view from page paints. Only add host actions here.
@@ -27,7 +31,7 @@ export function startObservability({ userData, version, role, exactSecrets, loca
     try {
       await server.recorder.productAnalytics?.capture({ name, userId: 'anonymous' });
     } catch (error) {
-      console.warn('[difm] Local usage event was lost.', error instanceof Error ? 'error' : 'rejection');
+      reportWriteFailure(error);
       server.recorder.countLost?.({ count: 1 });
     }
   };
