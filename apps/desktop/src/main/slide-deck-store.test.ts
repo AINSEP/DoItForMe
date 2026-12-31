@@ -1,3 +1,6 @@
+import { createTrashService, initializeTrash } from '@difm/admin/adapters';
+import { moveToTrashReview } from '@difm/admin/tools';
+import { deckTrash } from './composition/bridges/deck-trash.ts';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -40,7 +43,7 @@ test('registered deck reads and navigation resolve UUIDs, current slugs and reta
   const registry = new CommandRegistry<CommandCaller>({ newId: randomUUID, now: Date.now, log: () => {}, approve: unexpected });
   const routes: string[] = [];
   registerDeckCommands({
-    registry, store, navigate: (route) => routes.push(route), setWorkspace: unexpected,
+    registry, store, reviewTrash: moveToTrashReview, navigate: (route) => routes.push(route), setWorkspace: unexpected,
     assets: { authorize: unexpected, chart: unexpected, image: unexpected }, documents: unexpected,
     renderer: { render: unexpected, capture: unexpected }, exportFile: unexpected,
     presentations: { open: unexpected, read: unexpected, saveImages: unexpected },
@@ -67,4 +70,45 @@ test('registered deck reads and navigation resolve UUIDs, current slugs and reta
   }
   assert.equal(storage.read({ id: randomUUID() }), undefined);
   assert.equal(storage.read({ id: 'no-such-deck' }), undefined);
+});
+
+test('deck deletion requires one approval and restores the saved revision from Trash', async (t) => {
+  const db = await migratedDb(t);
+  initializeTrash(db);
+  const changed = () => {};
+  const trash = createTrashService({ db, retention: () => 'never', changed });
+  const store = openSlideDecks({ db, changed, trash: deckTrash(db, trash, changed) });
+  const first = store.create({ title: 'First title' });
+  const original = store.edit({ type: 'rename', id: first.id, revision: first.revision, title: 'Briefing' });
+  const { id, revision } = original;
+  let cards = 0;
+  const registry = new CommandRegistry<CommandCaller>({ newId: randomUUID, now: Date.now, log: changed,
+    approve: async ({ preview }) => {
+      assert.deepEqual(preview, moveToTrashReview('slide deck', original.title));
+      return ++cards > 1;
+    } });
+  registerDeckCommands({ registry, store, reviewTrash: moveToTrashReview, navigate: unexpected, setWorkspace: unexpected,
+    assets: { authorize: unexpected, chart: unexpected, image: unexpected }, documents: unexpected,
+    renderer: { render: unexpected, capture: unexpected }, exportFile: unexpected,
+    presentations: { open: unexpected, read: unexpected, saveImages: unexpected } });
+  const actor: CommandCaller = { actor: 'agent', origin: 'ai-run', scope: randomUUID(), turn: randomUUID() };
+  const remove = () => registry.invoke('deck.delete', { id, revision }, actor);
+  await assert.rejects(remove);
+  assert.equal(cards, 1);
+  assert.throws(() => store.deleteDeck({ deckId: id, expectedRevision: revision + 1 }, actor), /changed/u);
+  assert.deepEqual(store.get({ id }), original);
+  await remove();
+  assert.equal(cards, 2);
+  assert.deepEqual(store.list(), []);
+  const entry = trash.list({})[0]!;
+  assert.deepEqual((await trash.restore([entry.id])).completed, [entry.id]);
+  assert.deepEqual(store.get({ id }), original);
+  assert.equal(store.get({ id: 'first-title' }).id, id);
+  store.deleteDeck({ deckId: id, expectedRevision: revision }, actor);
+  const replacement = store.create({ title: 'Briefing' });
+  const second = trash.list({})[0]!;
+  assert.deepEqual((await trash.restore([second.id])).completed, [second.id]);
+  assert.deepEqual(store.get({ id }), { ...original, slug: 'briefing-2' });
+  assert.equal(store.get({ id: 'first-title' }).id, id);
+  assert.equal(store.get({ id: 'briefing' }).id, replacement.id);
 });

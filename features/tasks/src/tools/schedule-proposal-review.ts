@@ -30,16 +30,24 @@ function reviewedInput(input: DesktopScheduleInput, previous?: DesktopScheduleIn
   return { ...input, job: reviewedJob, severity: input.severity ?? previous?.severity };
 }
 
+function promptRows({ job, limits }: DesktopScheduleInput) {
+  if (job.handler !== 'run-prompt') return [];
+  const { engine, model, templateId, artifactKind, watch, skill, documentTitle } = job.input;
+  const settings = [
+    ['Engine', engine], ['Model', model], ['Model token budget', String(limits.tokens)],
+    ['Task template', templateId], ['Draft kind', artifactKind], ['Skill', skill], ['Document title', documentTitle],
+    ['Watch address', watch?.url], ['Watch format', watch?.format], ['Feed reader', watch?.reader],
+  ] as const;
+  return settings.flatMap(([label, value]) => value ? [{ label, value: cardText(value) }] : []);
+}
+
 function proposalRows(value: DesktopScheduleInput, locale?: string) {
   return [
     { label: 'When', value: cadence(value, locale) + ' (' + value.timezone + ')' },
     { label: 'Saved status', value: value.enabled ? 'Enabled' : 'Paused' },
     { label: 'Run missed occurrences', value: value.catchUp ? 'Yes' : 'No' },
     { label: 'Run time limit', value: value.limits.timeMs / 1000 + ' seconds' },
-    ...(value.job.handler === 'run-prompt' ? [{ label: 'Prompt run settings', value: cardText(JSON.stringify({
-      ...value.job.input, prompt: undefined, browserAccess: undefined,
-      'Model token budget': value.limits.tokens,
-    }, null, 2)) }] : []),
+    ...promptRows(value),
     ...(value.severity ? [{ label: 'Notification priority', value: value.severity }] : []),
   ];
 }

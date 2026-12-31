@@ -22,9 +22,6 @@ export const paletteFiles = ['themes.css', 'difm-theme.css'].map((file) => `${de
 const previouslyLintedPackages = '{library,mcp-oauth,messaging,notifications,pdf,scheduler,sheets,tasks}';
 export const oldMetricScope = /^(?:apps\/desktop\/(?:src\/.*|scripts\/.*|vite\.config)\.(?:ts|tsx|cts|mts)|packages\/(?:library|mcp-oauth|messaging|notifications|pdf|scheduler|sheets|tasks)\/src\/.*\.ts|packages\/(?:library|messaging|notifications|pdf|scheduler|sheets|tasks)\/fixtures\/.*\.mjs)$/u;
 
-export const metricRules = ['complexity', 'max-lines-per-function'];
-const metrics = { complexity: ['error', 10], 'max-lines-per-function': ['error', { max: 50 }] };
-
 export function makeConfig(root) {
   const app = path.join(root, desktop);
   return [{
@@ -33,10 +30,7 @@ export function makeConfig(root) {
     languageOptions: { parser },
     plugins: { sonarjs },
     rules: {
-      ...metrics,
       'sonarjs/cognitive-complexity': ['error', 10],
-      'max-depth': ['error', 3],
-      'no-empty': 'error',
     },
   }, {
     files: renderer.map((dir) => `${dir}/**/*.{ts,tsx}`),

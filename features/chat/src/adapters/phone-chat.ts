@@ -3,7 +3,7 @@ import { ToolInputError } from '@jini-ai/core';
 import type { EventLog, RunAgentPayload } from '@jini-ai/protocol';
 import { redactData } from '@difm/contracts';
 import { phoneRunHash, type PhoneRunStatus } from '@difm/contracts';
-import { appToolEngineNotice } from '../core/open-code.ts';
+import { appToolEngineNotice, runFailureNotice } from '../core/open-code.ts';
 import { recoveredRun } from './chat-runs.ts';
 import { streamChatRun } from './chat-run-stream.ts';
 import type { Reply } from './chat-run-projection.ts';
@@ -184,7 +184,7 @@ function bindRunWork({ ports, reviews }: { ports: Ports; reviews: ReturnType<typ
     heartbeat.unref();
     let outcome: { status: PhoneRunStatus; text: string };
     try { outcome = await execute({ run, scope, progress }); }
-    catch (error) { if (!signal.aborted) report?.({ operation: 'phone.execute', error }); outcome = { status: 'failed', text: 'The run could not finish. Check the selected agent and its login in Do It For Me.' }; }
+    catch (error) { if (!signal.aborted) report?.({ operation: 'phone.execute', error }); outcome = { status: 'failed', text: runFailureNotice }; }
     finally { clearInterval(heartbeat); }
     if (signal.aborted) outcome.status = 'stopped';
     run.controller.abort();

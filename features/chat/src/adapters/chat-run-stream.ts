@@ -1,3 +1,4 @@
+import { classifyAgentServiceFailure } from '@jini-ai/agent-runtime';
 import { createChatEventPump } from './chat-event-pump.ts';
 import { createReplyStream } from './chat-reply-stream.ts';
 import type { RunProtocolEvent } from '@jini-ai/protocol';
@@ -79,6 +80,15 @@ function runTiming(noteDuration: (durationMs: number) => void) {
   };
 }
 
+// A provider refusal can arrive without a matching end event. Let the
+// projection translate the reason so raw diagnostics never become chat text.
+function refused(agentId: string, event: RunProtocolEvent) {
+  if (agentId !== 'opencode' || event.kind !== 'error' || event.payload.error?.retryable) return false;
+  const { message, error, failure } = event.payload;
+  const code = error?.code ?? failure?.code ?? classifyAgentServiceFailure({ text: message });
+  return new Set(['RATE_LIMITED', 'AGENT_AUTH_REQUIRED', 'UPSTREAM_UNAVAILABLE']).has(code ?? '');
+}
+
 function projectChatStream({ agentId, push, finish, observe, stopSignal, allowCredentialDirective, bufferedText, rawReplyText, awaitingInput, idleWarning, cooperative }: StreamPorts) {
   let ended: Promise<void> | undefined;
   let unsubscribe: (() => void) | undefined;
@@ -88,9 +98,8 @@ function projectChatStream({ agentId, push, finish, observe, stopSignal, allowCr
   const preview = createLivePreview({ live, rawReplyText });
   const close = () => { pump?.close(); preview.close(); watchdog?.close(); const stop = unsubscribe; unsubscribe = undefined; stop?.(); };
   const completion = cooperative ? cooperativeResult() : undefined;
-  const settle = async (status: Reply['status'], forced: boolean, notice?: string) => {
-    await finish(projection.finish({ status, forced, notice }), forced);
-  };
+  const settle = async (status: Reply['status'], forced: boolean, notice?: string) =>
+    finish(projection.finish({ status, forced, notice }), forced);
   const end = (status: Reply['status'], forced = false, notice?: string) => {
     if (ended) return;
     close();
@@ -113,6 +122,7 @@ function projectChatStream({ agentId, push, finish, observe, stopSignal, allowCr
     observe?.(event);
     watchdog?.observe(event);
     accept(event);
+    if (refused(agentId, event)) return end('failed', true);
     if (event.kind === 'end') {
       if (event.payload.failure) projection.accept({ kind: 'error', payload: { message: '', failure: event.payload.failure } });
       const text = terminalReplyText(event.payload);

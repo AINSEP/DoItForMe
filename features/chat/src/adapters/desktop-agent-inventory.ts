@@ -47,18 +47,6 @@ function pickerModel({ id, label, reasoning, identityKind, resolvedId }: ModelPr
   };
 }
 
-/** Models the owner always wants offered, even before (or without) a live CLI catalog. */
-const pinnedModels: Readonly<Record<string, readonly { id: string; label: string }[]>> = {
-  codex: [{ id: 'gpt-6.2-sol', label: 'GPT-6.2-Sol' }, { id: 'gpt-6.1-sol', label: 'GPT-6.1-Sol' }],
-};
-
-function withPinnedModels<T extends { id: string }>({ agentId, models }: { agentId: string; models: readonly T[] }) {
-  const missing = (pinnedModels[agentId] ?? []).filter(({ id }) => !models.some((model) => model.id === id));
-  if (!missing.length) return models;
-  const lead = models[0]?.id === 'default' ? models.slice(0, 1) : [];
-  return [...lead, ...missing, ...models.slice(lead.length)];
-}
-
 function discoveredModels(probe?: ModelProbe) {
   if (probe?.catalog?.source === 'offline-fallback') return [];
   return probe?.catalog?.models ?? probe?.models ?? [];
@@ -66,7 +54,10 @@ function discoveredModels(probe?: ModelProbe) {
 
 function inventoryModels({ row, probe }: { row: AgentInventorySummary; probe?: ModelProbe }) {
   const discovered = probe?.catalog?.models ?? probe?.models;
-  return withPinnedModels({ agentId: row.id, models: discovered ? discovered.map(pickerModel) : row.models });
+  // Only the person's saved choice should remain available without a live CLI catalog.
+  // The inventory overlays it separately so fallback names never become selectable.
+  if (row.id === 'codex') return discoveredModels(probe).map(pickerModel);
+  return discovered ? discovered.map(pickerModel) : row.models;
 }
 
 // The public catalog includes unconfigured providers and a free CLI default.

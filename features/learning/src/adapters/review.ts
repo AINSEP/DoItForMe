@@ -2,7 +2,8 @@ import { parseReviewReply, pickReviewModel, reviewDue, reviewPrompt, userWords, 
 import type { LearningService } from './service.js';
 
 export type SettledTurn = { runId: string; conversationId: string; messageId: string; agentId: string; status: string };
-export type EngineModels = { models: readonly { id: string }[]; reasoningOptions: readonly string[]; selectedModel: string | null; fastApiOnly: boolean };
+type Models = readonly import('../core/review-model.js').ModelRow[];
+export type EngineModels = { models: Models; prices?: () => Promise<Models>; reasoningOptions: readonly string[]; selectedModel: string | null; fastApiOnly: boolean };
 
 export type ReviewPorts = {
   service: LearningService;
@@ -47,7 +48,7 @@ export function createReviewer({ service, exchange, models, run, report, propose
       limits: { paused: settings.paused, reviewsToday: settings.reviewsToday, dailyCap: settings.dailyCap, selfReview: false, fastApiOnly: engine.fastApiOnly } });
     if (!gate.due || service.alreadyLearned(turn.runId)) return;
     service.countReview();
-    const choice = pickReviewModel({ agentId: turn.agentId, models: engine.models, reasoningOptions: engine.reasoningOptions,
+    const choice = pickReviewModel({ agentId: turn.agentId, models: await engine.prices?.() ?? engine.models, reasoningOptions: engine.reasoningOptions,
       overrideModel: settings.reviewModel, overrideReasoning: settings.reviewReasoning, selectedModel: engine.selectedModel });
     const { held, exchange: input } = reviewInput({ seen, typed: service.wasTyped });
     const content = await run({ agentId: turn.agentId, model: choice.model, reasoning: choice.reasoning, prompt: reviewPrompt({ exchange: input }) });

@@ -24,7 +24,7 @@ function inspectRows(rows: unknown) {
     readConnector: async () => assert.fail('Expected a task binding'),
   });
   const inspect = bindViewInspection({ read: () => view, resolve, redactText: (text) => text });
-  return inspect({ id: view.id, revision: view.revision }, { actor: 'agent' });
+  return inspect({ id: view.id, revision: view.revision, binding: { node: 'list', slot: 'rows' } }, { actor: 'agent' });
 }
 
 test('inspection identifies the live binding and the shape of the result it needs', async () => {
@@ -38,5 +38,6 @@ test('inspection identifies the live binding and the shape of the result it need
 test('inspection shows the rows that the page renders when the binding matches', async () => {
   const inspected = await inspectRows([['Prepare the agenda']]);
   assert.deepEqual(inspected.bindingErrors, []);
+  assert.deepEqual(inspected.binding, { node: 'list', slot: 'rows', json: '[["Prepare the agenda"]]' });
   assert.deepEqual(inspected.components[0]?.sampleRows, [['Prepare the agenda']]);
 });

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { it } from 'node:test';
-import { deepInfraVideoRequest } from '../../../../plugins/agent/video-gen/request.mts';
+import { VIDEO_MODELS } from '@jini-ai/integrations/media-providers/catalog';
+import { deepInfraVideoRequest, videoModel } from '../../../../plugins/agent/video-gen/request.mts';
 
 const input = {
   prompt: 'A paper boat',
@@ -12,6 +13,7 @@ const input = {
 };
 
 it('keeps the DeepInfra endpoint, JSON fields, and one-second duration', () => {
+  assert.ok(VIDEO_MODELS.some(({ id, provider }) => id === videoModel && provider === 'deepinfra'));
   const { endpoint, contentType, body } = deepInfraVideoRequest(input);
   assert.equal(endpoint, 'https://api.deepinfra.com/v1/openai/videos');
   assert.equal(contentType, 'application/json');

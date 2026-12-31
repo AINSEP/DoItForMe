@@ -13,7 +13,7 @@ const sampleId = '00000000-0000-4000-8000-000000000001';
 export type LearningCommandPorts = {
   service: LearningService;
   /** The model the background review would use now, for display. Null when the engine is not ready. */
-  reviewModel: () => string | null;
+  reviewModel: () => string | null | Promise<string | null>;
 };
 
 function refused(error: unknown): never {
@@ -49,7 +49,7 @@ function undoReview(service: LearningService, commandId: string, group: boolean)
 }
 
 export function buildLearningCommands({ service, reviewModel }: LearningCommandPorts): Command<Caller>[] {
-  const state = () => ({ ...service.settings(), effectiveModel: reviewModel() });
+  const state = async () => ({ ...service.settings(), effectiveModel: await reviewModel() });
   return [
     command({ output: jsonOutput, id: 'learning.feed', risk: 'read', input: learningFeedInput, example: { status: 'pending' },
       description: 'List what the assistant learned from chats, newest first, including applied, pending, rejected, and undone entries.\nUse when: Checking what the assistant recently learned, viewing items waiting in Needs review (status "pending"), reading the latest tidy-up entries with kind "curator" (riskReasons includes "unused" or "overlap:learned:<kept skill>"), or finding an entry id before calling learning.get, learning.edit, learning.undo, or learning.decide.\nDon\'t use when: Reading full details of one known entry — use learning.get instead; searching or editing saved memories directly — use memory.list or memory.search instead.\nArguments: Optional status ("applied", "pending", "rejected", "undone"), kind ("memory", "skill", "curator"), query (text filter, max 240 chars), messageId, runId, targetKey (a memory id, for the history of one memory), and offset (non-negative integer). Omit all to list the newest entries.\nReturns: Object with events (array of entries with id, kind, action, targetKey, beforeText, afterText, risk, riskReasons, status, trigger, createdAt, decidedAt, canUndo), nextOffset (number or null), and pendingCount.\nSide effects: None (read-only; backfills feed records if needed).\nFails when: Throws CommandRefusal with code INPUT on invalid arguments or unknown fields, or UNAVAILABLE if disabled.\nKeywords: learning feed, what was learned, needs review, learned history. Examples: "What have you learned from our chats?"; "Show me items waiting for my review".',
