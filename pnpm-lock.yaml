@@ -1676,6 +1676,12 @@ importers:
         specifier: ^10.6.2
         version: 10.6.4
 
+  plugins/agent/gmail:
+    dependencies:
+      '@jini-ai/agent-plugins':
+        specifier: 0.7.63
+        version: 0.7.63(@jini-ai/core@0.7.63)(imapflow@1.7.8)(mailparser@3.15.2)(nodemailer@10.6.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+
   plugins/agent/image-gen:
     dependencies:
       '@jini-ai/agent-plugins':

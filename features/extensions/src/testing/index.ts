@@ -13,6 +13,7 @@ export function createMemoryMcpStore(): ExternalMcpStore {
       if (sources.has(source.id)) throw new Error('This integration already exists.');
       sources.set(source.id, structuredClone(source));
     },
+    update: (source) => { if (sources.has(source.id)) sources.set(source.id, structuredClone(source)); },
     remove: ({ id }) => { sources.delete(id); catalogs.delete(id); },
     catalog: ({ id }) => structuredClone(catalogs.get(id)),
     saveCatalog: ({ id, tools, verifiedAt }) => {
@@ -36,6 +37,8 @@ export function runExternalMcpStoreContractTests(factory: () => { store: Externa
     store.add(second);
     throws(() => store.add(first));
     deepStrictEqual(store.list().map(({ id }) => id), [first.id, second.id]);
+    store.update({ ...first, config: { ...first.config, label: 'Fixture A updated' } });
+    deepStrictEqual(store.list()[0]?.config.label, 'Fixture A updated');
     const catalog = { id: second.id, verifiedAt: '2026-12-06T00:00:00.000Z', tools: [] };
     store.saveCatalog(catalog);
     deepStrictEqual(store.catalog(second), { verifiedAt: catalog.verifiedAt, tools: catalog.tools });

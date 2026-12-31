@@ -40,15 +40,18 @@ test('a scheduled run with tools is told to act, and one without tools only draf
 });
 
 test('scheduled and phone runs are told the current time, how to use the calendar and where to read sources', async () => {
-  const calendar = { turn: () => 'CALENDAR AND TIME', move: '' };
+  const calendar = { turn: 'CALENDAR GUIDANCE', time: () => 'CURRENT TIME', move: '' };
   const policy = bindDesktopTurnPolicy({ routing: collectTurnGuidance(calendar), readPath: () => undefined, taskTurnPlan: () => { throw new Error('Not a task runner turn'); } });
   const runs: DesktopRunScope[] = [
     { externalWritesAllowed: false, scheduled: true, toolProfile: 'full', libraryChatId: 'schedule' },
     { externalWritesAllowed: false, toolProfile: 'phone', phone: { check: () => {} } as DesktopRunScope['phone'], libraryChatId: 'run' },
   ];
   for (const scope of runs) {
-    const { runOptions } = await policy.plan({ input: { agentId: 'codex', prompt: 'What is on tomorrow?' }, signals: null, workDir: '/tmp', runId: 'run', scope: policy.snapshotScope({ scope }) });
-    assert.match(runOptions?.systemPromptOverlay ?? '', /CALENDAR AND TIME/u);
+    const { prompt, runOptions } = await policy.plan({ input: { agentId: 'codex', prompt: 'What is on tomorrow?' }, signals: null, workDir: '/tmp', runId: 'run', scope: policy.snapshotScope({ scope }) });
+    // The time goes with the message; the guidance stays in the system prompt, which must not change between turns.
+    assert.equal(prompt, 'CURRENT TIME\n\nWhat is on tomorrow?');
+    assert.match(runOptions?.systemPromptOverlay ?? '', /CALENDAR GUIDANCE/u);
+    assert.doesNotMatch(runOptions?.systemPromptOverlay ?? '', /CURRENT TIME/u);
     assert.match(runOptions?.systemPromptOverlay ?? '', /source reader/u);
   }
 });
