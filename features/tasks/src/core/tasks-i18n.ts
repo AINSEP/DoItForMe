@@ -133,6 +133,8 @@ export const tasksEs = {
   'Draft edited: {kind}.': 'Se editó el borrador: {kind}.',
   'Draft approved.': 'Borrador aprobado.',
   'Step {name}: {state}.': 'Paso {name}: {state}.',
+  'Task created ({status}).': 'Tarea creada ({status}).',
+  'Status changed from {from} to {to}.': 'Estado cambiado de {from} a {to}.',
   'Phone runs': 'Ejecuciones desde el teléfono',
   'Soon': 'Próximamente',
   'Newer runs': 'Ejecuciones más recientes',
