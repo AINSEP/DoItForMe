@@ -6,7 +6,6 @@ import { editorAddress, editorRevision, embeddedPatch, officeHref, operationErro
   type AssistantContext, type AssistantObject, type ChatRunCaller, type DocumentContent, type EditorAddress, type EditorDownload, type EditorSnapshot,
   type EmbeddedPatch, type ImageUrlResult, type LibraryItem, type OfficeSession } from '@difm/contracts';
 import { z } from 'zod';
-import { newRows } from '../../core/sheet-rows.ts';
 import type { EmbeddedEditors } from '../../adapters/views/embedded.ts';
 import type { ViewStore } from '../../adapters/views/store.ts';
 import type { readDocument } from '../../adapters/views/embedded-documents.ts';
@@ -111,37 +110,16 @@ function liveFor(scope: EmbeddedRunScope | undefined, address: z.output<typeof e
 }
 
 type EditCommandId = Exclude<Extract<EmbeddedPatch['op'], `doc.${string}`>,
-  'doc.edit' | 'doc.import' | 'doc.insert_image'> | 'doc.undo' | 'sheet.add_rows';
-
-const rowImport = z.strictObject({
-  keyColumns: z.array(z.number().int().min(1).max(100)).min(1).max(5).optional()
-    .describe('1-based columns that together identify a row; rows whose key is already there are skipped.'),
-  preview: z.boolean().optional().describe('Report what would be appended without writing.'),
-});
-
-/** Previews and batches with nothing new finish without a write, so a retry never duplicates rows. */
-function planImport(current: EditorSnapshot, patch: EmbeddedPatch, { keyColumns, preview }: z.output<typeof rowImport>) {
-  const asked = keyColumns !== undefined || preview === true;
-  if (patch.op !== 'sheet.add_rows' || current.kind !== 'Spreadsheet' || !asked) return { patch, report: {}, done: false };
-  const { worksheets } = current.workbook;
-  const tab = patch.sheet ? worksheets.find(({ name }) => name === patch.sheet) : worksheets[0];
-  if (!tab) throw new CommandRefusal('INPUT', 'Choose an existing worksheet.');
-  const planned = newRows(tab, patch.values, keyColumns);
-  if (typeof planned === 'string') throw new CommandRefusal('INPUT', planned);
-  const report = { addedRows: preview ? 0 : planned.fresh.length, newRows: planned.fresh.length, skippedRows: planned.skippedRows };
-  return { patch: { ...patch, values: planned.fresh }, report, done: preview === true || planned.fresh.length === 0 };
-}
+  'doc.edit' | 'doc.import' | 'doc.insert_image'> | 'doc.undo';
 
 type EditRequest = { kind: Kind; id: string; data: unknown; runId: string; signal: AbortSignal };
 
 export async function applyEdit(ports: EditPorts, { kind, id, data, runId, signal }: EditRequest) {
   const parsed = versioned.passthrough().parse(data);
-  const { id: page, node, officeId, revision, keyColumns, preview, ...fields } = parsed as typeof parsed & z.output<typeof rowImport>;
+  const { id: page, node, officeId, revision, ...fields } = parsed;
   const selected = address(ports, runId, { id: page, node, officeId }, kind);
   const { block, snapshot: current } = await ports.editors.open(selected);
-  const requested = embeddedPatch.parse({ ...sheetDefaults(ports, runId, selected, id), ...fields, op: id });
-  const { patch, report, done } = planImport(current, requested, { keyColumns, preview });
-  if (done) return { ...replyTarget(selected), revision: current.revision, ...report };
+  const patch = embeddedPatch.parse({ ...sheetDefaults(ports, runId, selected, id), ...fields, op: id });
   const scope = ports.scopeForRun(runId);
   const live = liveFor(scope, selected, current);
   if (scope && live && isLiveDocumentPatch(patch)) {
@@ -154,7 +132,7 @@ export async function applyEdit(ports: EditPorts, { kind, id, data, runId, signa
   const snapshot = await ports.editors.execute({ address: selected, revision, patch, ai: true,
     validate: () => { address(ports, runId, selected.node ? selected : { officeId: selected.id }, kind); } });
   if (scope && current.kind === 'Document') recordPending(scope, block.key, current, snapshot);
-  const result = { ...replyTarget(selected), revision: snapshot.revision, ...suggestionStatus(snapshot.pending), undoable: snapshot.canUndo, ...report };
+  const result = { ...replyTarget(selected), revision: snapshot.revision, ...suggestionStatus(snapshot.pending), undoable: snapshot.canUndo };
   if (id === 'undo' || snapshot.revision === revision) return result;
   return withCommandUndo(result, async () => {
     const current = await ports.editors.open(selected);
@@ -170,8 +148,7 @@ export function embeddedEdits(ports: Ports, kind: Kind) {
     const base = schemas.get(id)!.omit({ op: true }).extend(versioned.shape);
     const range = base.shape['range'];
     const located = range ? base.extend({ range: range.optional() }) : base;
-    const schema = id === 'sheet.add_rows' ? located.extend(rowImport.shape) : located;
-    return ports.scopedCommand({ id: toolId, description, input: schema, inverse: id === 'undo' ? undefined : recordedInverse, risk: 'local-reversible',
+    return ports.scopedCommand({ id: toolId, description, input: located, inverse: id === 'undo' ? undefined : recordedInverse, risk: 'local-reversible',
       run: ({ data, runId, signal }) => toolId === 'doc.undo'
         ? undoDocument(ports, versioned.parse(data), runId, signal)
         : applyEdit(ports, { kind, id, data, runId, signal }) });
@@ -272,7 +249,7 @@ async function open<EditorKind extends Kind>(ports: Ports, input: z.output<typeo
   return { selected, snapshot: snapshot as Extract<EditorSnapshot, { kind: EditorKind }> };
 }
 
-function replyTarget({ id, node }: z.output<typeof editorAddress>) {
+export function replyTarget({ id, node }: z.output<typeof editorAddress>) {
   return node ? { id, node } : { id, officeId: id };
 }
 
