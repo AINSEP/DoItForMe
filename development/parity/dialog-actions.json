@@ -31,7 +31,7 @@
       "reason": "human-decision",
       "note": "The owner answers an approval request here."
     },
-    "dialog apps/desktop/src/renderer/composition/view-controls.tsx#PageDialog": {
+    "dialog apps/desktop/src/renderer/composition/view-display.tsx#PageDialog": {
       "reason": "transport",
       "note": "Shared dialog frame; the components that use it are listed with their own actions."
     },
