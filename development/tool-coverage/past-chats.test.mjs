@@ -25,3 +25,29 @@ test('Escape from chat search returns to Past chats without closing the assistan
     await fixture.close();
   }
 });
+
+test('Keyboard rename returns to the same row on cancel and save', async () => {
+  const fixture = await createFixture(process.env.DIFM_COVERAGE_EVIDENCE ?? '.difm-integration/tool-coverage', 'rename-chat');
+  const { page } = fixture;
+  try {
+    await visitRoute({ page, route: '/chat' });
+    const row = page.getByRole('list', { name: 'Chats' }).getByRole('listitem').first();
+    await row.getByRole('button').first().focus();
+    await page.keyboard.press('Tab');
+    const rename = row.getByRole('button', { name: /^Rename /u });
+    const editor = page.getByRole('textbox', { name: 'Chat name' });
+    for (const key of ['Escape', 'Enter']) {
+      assert.equal(await rename.evaluate((button) => button === document.activeElement), true);
+      await page.keyboard.press('Enter');
+      await editor.fill('Travel plans');
+      await page.keyboard.press(key);
+      await editor.waitFor({ state: 'hidden' });
+      assert.equal(await rename.evaluate((button) => button === document.activeElement), true);
+    }
+    await row.getByText('Travel plans', { exact: true }).waitFor();
+    await page.reload();
+    await row.getByText('Travel plans', { exact: true }).waitFor();
+  } finally {
+    await fixture.close();
+  }
+});
