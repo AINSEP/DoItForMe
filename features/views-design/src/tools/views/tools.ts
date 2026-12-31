@@ -296,7 +296,7 @@ function collectionTools(ports: Ports) {
   const write = z.strictObject({ collection: z.uuid(), mutation: recordMutation });
   return [
     viewCommand({ id: 'collection.create', input: collectionSchema, risk: 'local-reversible',
-      description: 'Create an empty local collection for a custom page when collection.list has no suitable match. Pass a short schema id, title and fields with unique ids, titles and types. For a status field include options and set statusField to its id. Returns the new collection UUID as id. Use that UUID for Collection props, record.query bindings and collection.write. Each call creates a separate collection.',
+      description: 'Create an empty local collection for a custom page when collection.list has no suitable match. Pass a short schema id, title and fields with unique ids, titles and types. For a status field include options and set statusField to its id. Returns the new collection UUID as id. Use that UUID for Collection props, record.query bindings and collection.write. Each call creates a separate collection.\nKeywords: create collection, define collection schema. Examples: "Create an empty collection for job applications"; "Define a new collection with company and status fields".',
       example: { id: 'jobs', title: 'Applications', fields: [{ id: 'company', title: 'Company', type: 'text' }] },
       run: (schema, runId) => {
         conversationFor(ports, runId);

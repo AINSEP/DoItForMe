@@ -16,6 +16,7 @@ export const authoredCommandExamples: Readonly<Record<string, unknown>> = {
   "chat.usage": {},
   "chat.rename": {"id":"Example","title":"Example"},
   "chat.setSelection": {"agentId":"Example"},
+  "collection.create": {"id":"jobs","title":"Applications","fields":[{"id":"company","title":"Company","type":"text"}]},
   "collection.query": {"collection":"00000000-0000-4000-8000-000000000001"},
   "collection.write": {"collection":"00000000-0000-4000-8000-000000000001","mutation":{"operation":"create","values":{}}},
   "computer.drag": {"app":"Example","window":"Example","from":{"x":0,"y":0},"to":{"x":0,"y":0}},

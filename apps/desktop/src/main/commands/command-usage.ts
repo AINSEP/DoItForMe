@@ -295,6 +295,7 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'view.undo': 'Request approval to restore the previous saved view revision. Pass the current ID and revision.',
   'view.delete': 'Trash a saved view or pinned page at its current revision. Use view.pin to remove only the sidebar pin.',
 
+  'collection.create': 'Check collection.list first. To create an empty collection, pass a schema ID, title and fields. Use the returned UUID for queries and writes.',
   'collection.query': 'Read or filter collection records before editing. Request up to 100 rows at a time.',
   'collection.write': 'Create, patch, delete or undo a collection row. Existing rows require the row ID and rowRevision. Removing a row requires approval.',
 
