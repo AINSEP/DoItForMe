@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { createServer } from 'node:http';
 import { createFixture, runModel } from './fixture.mjs';
@@ -85,4 +87,105 @@ test('the scripted CLI provider has a working key card', async (t) => {
   assert.ok(!stream.includes(value));
   assert.ok(seen.has(value), 'The key did not reach the scripted CLI provider');
   assert.match(stream, /API keys/u);
+});
+
+const delivery = [
+  ['task.create', { title: 'Collect display stands' }],
+  ['task.create', { title: 'Book courier' }],
+  ['note.create', { title: 'Loading bay', body: 'Use the ramp.' }],
+  ['files.folder.create', { name: 'Gallery dispatch' }],
+  ['doc.create', { title: 'Packing memo', markdown: 'Lift with two people.' }],
+  ['sheet.create', { title: 'Courier quotes' }],
+  ['deck.create', { title: 'Gallery briefing', slides: [{ layout: 'title', title: 'Transport', subtitle: 'Monday', notes: '' }] }],
+  ['memory.propose', { text: 'Gallery deliveries use the ramp.', kind: 'fact' }],
+  ['calendar.create', { title: 'Gallery setup', start: '2033-05-02T09:00:00Z', end: '2033-05-02T10:00:00Z', timeZone: 'UTC' }],
+  ['task.list', { query: 'courier' }],
+  ['memory.search', { query: 'Gallery deliveries' }],
+  ['schedule.list', {}],
+  ['files.list', {}],
+  ['doc.list', { query: 'Packing memo' }],
+  ['sheet.list', { query: 'Courier quotes' }],
+  ['deck.list', { query: 'Gallery briefing' }],
+];
+
+function scriptedProvider() {
+  const results = [];
+  let limited = false;
+  const server = createServer(async (request, response) => {
+    const chunks = [];
+    for await (const chunk of request) chunks.push(chunk);
+    const { messages } = JSON.parse(Buffer.concat(chunks).toString());
+    const last = messages.at(-1);
+    if (last.role === 'tool') {
+      results.push(last.content);
+      return answer(response, { content: 'Checked.' }, 'stop');
+    }
+    if (results.length === 5 && !limited) {
+      limited = true;
+      response.writeHead(429, { 'Content-Type': 'application/json' });
+      return response.end(JSON.stringify({ error: { message: 'Rate limit reached' } }));
+    }
+    const [toolId, input] = delivery[results.length];
+    return answer(response, { tool_calls: [{ index: 0, id: 'job-' + results.length, type: 'function',
+      function: { name: 'execute_delegated_tool', arguments: JSON.stringify({ toolId, input }) } }] }, 'tool_calls');
+  });
+  return { server, results };
+}
+
+function answer(response, delta, finish) {
+  response.writeHead(200, { 'Content-Type': 'text/event-stream' });
+  for (const [part, reason] of [[delta, null], [{}, finish]]) {
+    response.write('data: ' + JSON.stringify({ choices: [{ index: 0, delta: part, finish_reason: reason }] }) + '\n\n');
+  }
+  response.end('data: [DONE]\n\n');
+}
+
+test('a gallery delivery survives a mid-chat rate limit with each requested record saved once', async t => {
+  const { server, results } = scriptedProvider();
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => { server.closeAllConnections(); server.close(); });
+  const f = await createFixture(undefined, 'gallery', { withCompanion: false, providerPort: server.address().port });
+  t.after(() => f.close());
+  await visitRoute({ page: f.page, route: '/chat' });
+  await save(f, 'openai', crypto.randomUUID());
+  const thread = await f.page.evaluate(() => window.difm.chat.history.create());
+  const run = prompt => runModel(f.page, 'fast-api', 'openai/test', thread.id, prompt);
+  for (const [i, [toolId, input]] of delivery.entries()) {
+    const prompt = 'Gallery move, step ' + (i + 1) + ': ' + toolId + ' ' + JSON.stringify(input);
+    if (i === 5) assert.match(await run(prompt), /usage limit/u);
+    assert.match(await run(prompt), /RUN_FINISHED/u);
+    assert.equal(results.length, i + 1);
+  }
+  const records = results.map(text => JSON.parse(text));
+  assert.equal(records[9].rows[0].id, records[1].id);
+  assert.equal(records[10].entries[0].id, records[7].id);
+  assert.equal(records[12].folders[0].id, records[3].id);
+  assert.equal(records[13][0].id, records[4].id);
+  assert.equal(records[14][0].id, records[5].id);
+  assert.equal(records[15].decks[0].id, records[6].id);
+  const db = new DatabaseSync(join(f.host.profile, 'app.db'), { readOnly: true });
+  t.after(() => db.close());
+  assert.equal(db.prepare("SELECT count(*) n FROM tasks WHERE title IN ('Collect display stands', 'Book courier')").get().n, 2);
+  assert.equal(db.prepare("SELECT body FROM notes WHERE title='Loading bay'").get().body, 'Use the ramp.');
+  assert.ok(db.prepare('SELECT id FROM memory_entries WHERE text=?').get(delivery[7][1].text));
+  for (const title of ['Packing memo', 'Courier quotes']) {
+    assert.equal(db.prepare('SELECT count(*) n FROM office_items WHERE title=?').get(title).n, 1);
+  }
+  const chats = new DatabaseSync(join(f.host.profile, 'chats.db'), { readOnly: true });
+  t.after(() => chats.close());
+  const replies = chats.prepare("SELECT events_json FROM ai_chat_messages WHERE conversation_id=? AND role='assistant' AND run_status='succeeded' ORDER BY position").all(thread.id);
+  assert.equal(replies.length, delivery.length);
+  for (const row of replies) {
+    const events = JSON.parse(row.events_json ?? '[]');
+    assert.equal(events.filter(e => e.kind === 'tool_use').length, 1);
+    assert.equal(events.filter(e => e.kind === 'tool_result').length, 1);
+  }
+  await visitRoute({ page: f.page, route: '/chat?conversation=' + thread.id });
+  await f.page.reload();
+  await f.page.locator('[data-message-id]').filter({ hasText: 'Checked.' }).first().waitFor();
+  const reply = f.page.locator('section.difm-chat[data-view=page] [data-message-id]').filter({ hasText: 'Checked.' }).last();
+  await reply.locator('.jini-tool-group__toggle').first().click();
+  await reply.locator('.op-card-head').first().click();
+  assert.match(await reply.innerText(), /Gallery briefing/u);
+  assert.equal(await reply.locator('.op-output').innerText(), 'Returned decks, nextOffset.');
 });

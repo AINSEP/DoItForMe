@@ -19,6 +19,7 @@ type Runtime = {
   providerTurnAdapters: typeof providerTurnAdapters;
   runProviderToolTurn: typeof runProviderToolTurn;
   redactCardNumbers: (input: { input: string }) => string;
+  redactData: <T>(input: T, options: { exactSecrets: readonly string[] }) => T;
   redactSecrets: (input: { input: string }, options?: { exactSecrets: readonly string[] }) => string;
   rememberSecret: (value: string) => void;
 };
@@ -34,7 +35,8 @@ function serviceError(event: Extract<ProviderTurnEvent, { type: 'error' }>) {
   return 'code' in event && typeof event.code === 'string' ? `HTTP ${event.code} ${event.message}` : event.message;
 }
 
-function bindProviderEvents({ lifecycle, runId, report }: {
+function bindProviderEvents({ lifecycle, runId, report, safeInput }: {
+  safeInput: (input: unknown) => unknown;
   lifecycle: Lifecycle; runId: string; report?: ExtensionReporter;
 }) {
   let writes = Promise.resolve<unknown>(undefined);
@@ -50,7 +52,10 @@ function bindProviderEvents({ lifecycle, runId, report }: {
     onEvent: (event: ProviderTurnEvent) => {
       if (event.type === 'error') providerError ??= serviceError(event);
       if (event.type === 'text_delta') emit({ type: 'text_delta', delta: event.delta });
+      if (event.type === 'tool_use') emit({ type: event.type, id: event.id, name: event.name, input: safeInput(event.input) });
       if (event.type === 'tool_result') {
+        // The delegated call already scrubbed its output before returning it to the provider.
+        emit({ type: event.type, toolUseId: event.toolUseId, content: event.content, isError: event.isError });
         completedTokens += requestTokens;
         requestTokens = 0;
       }
@@ -81,7 +86,7 @@ function apiFailure(stopReason: string | null) {
 }
 
 // The unpacked adapter cannot resolve the application dependencies inside ASAR.
-export function bindFastApiRuntime({ z, fastApiLabel, classifyAgentServiceFailure, providerTurnAdapters, runProviderToolTurn, redactSecrets, redactCardNumbers, rememberSecret }: Runtime) {
+export function bindFastApiRuntime({ z, fastApiLabel, classifyAgentServiceFailure, providerTurnAdapters, runProviderToolTurn, redactData, redactSecrets, redactCardNumbers, rememberSecret }: Runtime) {
   const blockSchema = z.union([
     z.object({ type: z.literal('text'), text: z.string() }),
     z.object({ type: z.literal('image'), mimeType: z.string(), data: z.string() }),
@@ -140,7 +145,9 @@ export function bindFastApiRuntime({ z, fastApiLabel, classifyAgentServiceFailur
         input: redactSecrets({ input: text }, { exactSecrets: [provider.apiKey, bearer] }),
       });
       const snapshot = () => catalog({ runId });
-      const events = bindProviderEvents({ lifecycle, runId, report });
+      const events = bindProviderEvents({ lifecycle, runId, report,
+        safeInput: input => redactData(input, { exactSecrets: [provider.apiKey, bearer] }),
+      });
       events.emit({ type: 'status', label: fastApiLabel, model: provider.model });
       try {
         const result = await runProviderToolTurn({
