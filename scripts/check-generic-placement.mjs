@@ -49,3 +49,19 @@ for (const path of allowedPaths) {
     fail(`Stale allowlist entry: ${path}. Remove it from ${allowlistPath}.`);
   }
 }
+
+// Placement exceptions are separate from Jini's source waivers. Each must
+// resolve to the matching host integration in the maintained gap register.
+const inbox = readFileSync('development/inbox.md', 'utf8');
+const today = new Date().toISOString().slice(0, 10);
+for (const { path, reason, jiniGap, expires } of allowlist) {
+  const anchor = path.replace(/[/.]/gu, '-');
+  if (!reason?.trim() || jiniGap !== 'development/inbox.md#' + anchor ||
+      !inbox.includes('## ' + anchor + '\n\n' + reason + ' for `' + path + '`.')) {
+    fail(`Missing named Jini gap for ${path} in development/inbox.md.`);
+  }
+  const expiry = new Date(expires);
+  if (!Number.isFinite(expiry.valueOf()) || expiry.toISOString().slice(0, 10) !== expires || expires < today) {
+    fail(`Missing, invalid or expired Jini review date for ${path}.`);
+  }
+}

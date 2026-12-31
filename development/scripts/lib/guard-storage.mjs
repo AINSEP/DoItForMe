@@ -1,8 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
-import { debtAtBase } from '@jini-ai/devops/host-checks';
-import { compareDebt, exactRenames } from './guard-ratchet.mjs';
+import { compareDebt, debtAtBase, exactRenames } from '@jini-ai/devops/host-checks';
 import { code, finding, git, locate, nonproduction, parseSource, readSource, sourceFiles } from './guard-source.mjs';
 
 const adoption = 'd5c0ea32';

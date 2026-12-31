@@ -1,8 +1,9 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { debtAtBase } from '@jini-ai/devops/host-checks';
-import { compareDebt, exactRenames, snapshot } from './guard-ratchet.mjs';
+import { parseErrorBaseline } from '@jini-ai/devops/host-checks/ast';
+import { compareDebt, debtAtBase, exactRenames } from '@jini-ai/devops/host-checks';
+import { snapshot } from './guard-ratchet.mjs';
 import { sourceFiles } from './guard-source.mjs';
 import { errorSource, scanErrors, scanErrorSource } from './guard-errors.mjs';
 
@@ -31,9 +32,7 @@ function snapshotAt(root, ref) {
 }
 
 function decode(text) {
-  const { source, findings, copyTraversal } = JSON.parse(text);
-  if (source !== adoption || !Array.isArray(findings)) throw new Error('Invalid R1d error allowance.');
-  return { findings, copyTraversal };
+  return { findings: parseErrorBaseline(text, adoption), copyTraversal: JSON.parse(text).copyTraversal };
 }
 
 // The traversal fix reveals older findings in areas excluded from its rollout.

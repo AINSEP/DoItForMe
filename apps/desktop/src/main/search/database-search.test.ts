@@ -1,3 +1,4 @@
+import { contentReader } from '@difm/chat/adapters';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -114,7 +115,7 @@ function commands(paths: Record<SearchDatabase, string>) {
   const registry = new CommandRegistry<CommandCaller>({
     now: Date.now, newId: randomUUID, log: () => {}, approve: async () => assert.fail('Unexpected approval'),
   });
-  for (const command of databaseSearch(paths)) registry.register(command);
+  for (const command of databaseSearch(paths, contentReader)) registry.register(command);
   const signal = new AbortController().signal;
   const caller: CommandCaller = {
     actor: 'agent', origin: 'ai-run', scope: 'chat', turn: 'run', signal,
@@ -123,8 +124,8 @@ function commands(paths: Record<SearchDatabase, string>) {
     } },
   };
   return {
-    list: (database?: SearchDatabase) => registry.invoke('sqlite_list_readable', database ? { database } : {}, caller),
-    query: (sql: string, database?: SearchDatabase) => registry.invoke('sqlite_read_query', { sql, ...(database && { database }) }, caller),
+    list: (database?: SearchDatabase | 'content') => registry.invoke('sqlite_list_readable', database ? { database } : {}, caller),
+    query: (sql: string, database?: SearchDatabase | 'content') => registry.invoke('sqlite_read_query', { sql, ...(database && { database }) }, caller),
   };
 }
 
@@ -202,4 +203,53 @@ const deniedSql = [
 test('SQLite keeps new schema and indirect reads outside the projection', async (t) => {
   const { query } = createFixture(t);
   for (const sql of deniedSql) await t.test(sql, () => assert.rejects(query(sql), /SQL refused/u));
+});
+
+test('content SQL exposes reviewed fields without raw approval, routing, session or credential data', async (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'difm-content-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const paths = { app: join(directory, 'app.sqlite'), chats: join(directory, 'chats.sqlite') };
+  const app = new DatabaseSync(paths.app);
+  app.exec(`
+    CREATE TABLE notifications_events(id, at, read_at, event);
+    INSERT INTO notifications_events VALUES
+      ('notice', 1, NULL, '{"title":"Done","body":"Ready","messagingPairingId":"private"}'),
+      ('other', 2, NULL, '{"title":"Hidden","body":"Review","approval":{"id":"private"}}');
+    CREATE TABLE tasks(id, source_url);
+    INSERT INTO tasks VALUES ('one','https://user:private@example.org/item?signature=private#private'), ('two','data:text/plain,private');
+    CREATE TABLE plugin_installs(id, payload, enabled);
+    INSERT INTO plugin_installs VALUES ('plugin','{"name":"Calendar","setup":"private"}',1);
+    CREATE TABLE messaging_send_receipts(pairing_id,message_id,state,updated_at);
+    INSERT INTO messaging_send_receipts VALUES ('private','one','sent',3);
+    CREATE TABLE messaging_inbound_claims(key,received_at);
+    INSERT INTO messaging_inbound_claims VALUES ('private',4);
+    CREATE TABLE secrets_vault(sealed_key_id);
+    INSERT INTO secrets_vault VALUES ('private');
+  `);
+  app.close();
+  const chats = new DatabaseSync(paths.chats);
+  chats.exec(`
+    CREATE TABLE phone_runs(thread,title,at,pairingId);
+    INSERT INTO phone_runs VALUES ('thread','Shopping',1,'private');
+    CREATE TABLE desktop_chat_usage(run_id,conversation_id,at,engine,model,input_tokens,output_tokens,cached_tokens,direct_cost_usd);
+    INSERT INTO desktop_chat_usage VALUES ('run','chat',5,'fake','fixture',10,20,3,0.25);
+    CREATE TABLE desktop_chat_usage_session_charges(session_key,run_id,at,cost_usd,charged_usd);
+    INSERT INTO desktop_chat_usage_session_charges VALUES ('private','run',5,0.25,0.2);
+  `);
+  chats.close();
+  const { query } = commands(paths);
+  assert.deepEqual(await query(`SELECT title, body, source_url, installed_plugins.name, state, received_at
+    FROM notifications, task_sources, installed_plugins, sent_messages, received_messages`, 'content'), {
+    columns: ['title', 'body', 'source_url', 'name', 'state', 'received_at'],
+    rows: [['Done', 'Ready', 'https://example.org/item', 'Calendar', 'sent', 4]], truncated: null,
+  });
+  assert.deepEqual(await query(`SELECT title, input_tokens, output_tokens, cached_tokens, direct_cost_usd, charged_usd
+    FROM phone_threads, chat_usage JOIN chat_charges USING (run_id)`, 'content'), {
+    columns: ['title', 'input_tokens', 'output_tokens', 'cached_tokens', 'direct_cost_usd', 'charged_usd'],
+    rows: [['Shopping', 10, 20, 3, 0.25, 0.2]], truncated: null,
+  });
+  for (const fields of ['sealed_key_id FROM secrets_vault', 'session_key FROM chat_charges', 'payload FROM installed_plugins',
+    'pairing_id FROM sent_messages', 'key FROM received_messages', 'event FROM notifications', 'pairingId FROM phone_threads']) {
+    await assert.rejects(query('SELECT ' + fields, 'content'), /SQL refused/u);
+  }
 });

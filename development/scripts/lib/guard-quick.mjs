@@ -2,7 +2,8 @@ import { scanI18n } from '../../../apps/desktop/scripts/i18n-check.mjs';
 import { scanBoundaries } from './guard-boundaries.mjs';
 import { scanHooks } from './guard-hooks.mjs';
 import { scanLint } from './guard-lint.mjs';
-import { compareDebt, exactRenames, trustedSnapshot, workingSnapshot } from './guard-ratchet.mjs';
+import { trustedSnapshot, workingSnapshot } from './guard-ratchet.mjs';
+import { compareDebt, exactRenames } from '@jini-ai/devops/host-checks';
 import { sourceFiles } from './guard-source.mjs';
 import { scanWhy } from './guard-why.mjs';
 

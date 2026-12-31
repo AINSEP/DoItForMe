@@ -26,6 +26,10 @@ env:
 
 jobs:
   gates:
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
     if: ${{ github.event.pull_request.draft != true }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -36,6 +40,14 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup-ci
         if: ${{ !cancelled() }}
+      # Jini reads the policy from the base SHA and verifies the label actor.
+      # Re-run after the designated owner applies jini-gap-approved.
+      - name: Check Jini first
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        uses: ./node_modules/@jini-ai/devops/jini-first-action
+        with:
+          base: ${{ github.event.pull_request.base.sha }}
+          bootstrap-owner-id: '75772122'
       - name: Check that no workflow stops at the first failure
         if: ${{ !cancelled() }}
         run: pnpm exec jini-host-checks ci-workflow

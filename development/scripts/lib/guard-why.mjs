@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { classifyBlock, extractComments, normalizeText, scanRationale } from '@jini-ai/devops/host-checks';
+import { classifyBlock, extractComments, normalizeText, scanGitRationale, scanRationale } from '@jini-ai/devops/host-checks';
 import { code, finding, git, readSource, sourceFiles } from './guard-source.mjs';
 
 export { normalizeText };
@@ -102,31 +102,35 @@ function reviewRewordings(root, base, working, baseFiles) {
   return { accepted, stale };
 }
 
-export function scanWhy(root, base, workingFiles) {
-  const target = workingFiles ? [] : ['HEAD'];
-  const files = new Set(sourceFiles(root, base).filter((file) => code.test(file) || /\.d\.[cm]?ts$/u.test(file)));
-  const { accepted, stale } = reviewRewordings(root, base, Boolean(workingFiles), files);
+// Quick checks can compare against an index tree and limit survivors to selected
+// paths. Jini's Git scanner requires a commit, so pass this corpus directly.
+function quickRationale(root, base, files, workingFiles) {
   // A file deleted outright takes the code its comments explained with it, so its rationale is not lost.
   // Rename detection stays on here: renaming a file and dropping its comments is still a finding.
-  const deleted = new Set(git(root, ['diff', '--name-only', '-z', '--diff-filter=D', '-M', base, ...target, '--']).split('\0'));
-  const changed = git(root, ['diff', '--name-only', '-z', '--no-renames', base, ...target, '--'])
+  const deleted = new Set(git(root, ['diff', '--name-only', '-z', '--diff-filter=D', '-M', base, '--']).split('\0'));
+  const changed = git(root, ['diff', '--name-only', '-z', '--no-renames', base, '--'])
     .split('\0').filter((file) => files.has(file) && !deleted.has(file));
   const selected = new Set(workingFiles);
-  if (workingFiles) {
-    const moves = git(root, ['diff', '--name-status', '-z', '--diff-filter=R', '-M', base, '--']).split('\0');
-    for (let i = 0; i + 2 < moves.length; i += 3) {
-      if (selected.has(moves[i + 2])) selected.add(moves[i + 1]);
-    }
+  const moves = git(root, ['diff', '--name-status', '-z', '--diff-filter=R', '-M', base, '--']).split('\0');
+  for (let i = 0; i + 2 < moves.length; i += 3) {
+    if (selected.has(moves[i + 2])) selected.add(moves[i + 1]);
   }
-  const candidates = changed.filter((file) => !workingFiles || selected.has(file));
-  if (!candidates.length) return stale;
+  const candidates = changed.filter((file) => selected.has(file));
+  if (!candidates.length) return [];
   const baseCorpus = committedCorpus(root, base, candidates);
-  const corpus = workingFiles
-    ? new Map(workingFiles.filter((file) => code.test(file)).map((file) => [file, readSource(root, file)]))
-    : committedCorpus(root, 'HEAD', sourceFiles(root, 'HEAD').filter((file) => code.test(file)));
-  const lost = scanRationale({
+  const corpus = new Map(workingFiles.filter((file) => code.test(file)).map((file) => [file, readSource(root, file)]));
+  return scanRationale({
     changedBase: [...baseCorpus].map(([path, text]) => ({ path, text })),
     current: [...corpus].map(([path, text]) => ({ path, text })),
-  }).filter(({ file, message }) => !accepted.get(file)?.has(message));
-  return [...stale, ...lost];
+  });
+}
+
+export function scanWhy(root, base, workingFiles) {
+  const files = new Set(sourceFiles(root, base).filter((file) => code.test(file)));
+  const { accepted, stale } = reviewRewordings(root, base, Boolean(workingFiles), files);
+  const current = new Set(workingFiles ?? sourceFiles(root, 'HEAD'));
+  const lost = workingFiles ? quickRationale(root, base, files, workingFiles) : scanGitRationale({
+    root, baseRef: base, targetRef: 'HEAD', include: (file) => current.has(file), includeBase: (file) => files.has(file),
+  });
+  return [...stale, ...lost.filter(({ file, message }) => !accepted.get(file)?.has(message))];
 }
