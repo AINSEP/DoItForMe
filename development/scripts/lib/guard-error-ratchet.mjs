@@ -2,8 +2,8 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseErrorBaseline } from '@jini-ai/devops/host-checks/ast';
-import { debtAtBase } from '@jini-ai/devops/host-checks';
-import { compareDebt, exactRenames, snapshot } from './guard-ratchet.mjs';
+import { compareDebt, debtAtBase, exactRenames } from '@jini-ai/devops/host-checks';
+import { snapshot } from './guard-ratchet.mjs';
 import { sourceFiles } from './guard-source.mjs';
 import { errorSource, scanErrors, scanErrorSource } from './guard-errors.mjs';
 

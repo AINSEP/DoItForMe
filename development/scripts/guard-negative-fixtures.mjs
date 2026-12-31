@@ -1,3 +1,4 @@
+import { compareDebt, exactRenames } from '@jini-ai/devops/host-checks';
 import { appPrepareCalls, pluginAppImports, toolAdapterImports } from './lib/guard-structure.mjs';
 import { demoFixtureMetadata } from './lib/guard-demo-fixtures.mjs';
 import { scanStorageSource } from './lib/guard-storage.mjs';
@@ -11,7 +12,6 @@ import path from 'node:path';
 import { cycleFindings, scanBoundaries } from './lib/guard-boundaries.mjs';
 import { scanLint } from './lib/guard-lint.mjs';
 import { scanLocale } from './lib/guard-locale.mjs';
-import { compareDebt, exactRenames } from './lib/guard-ratchet.mjs';
 import { git, sourceFiles } from './lib/guard-source.mjs';
 import { rewordingsFile, scanWhy } from './lib/guard-why.mjs';
 

@@ -2,8 +2,6 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { debtAtBase, findingBaseline, parseFindingBaseline, resolveTrustedDebtBase } from '@jini-ai/devops/host-checks';
 
-export { compareDebt, exactRenames } from '@jini-ai/devops/host-checks';
-
 export const baselineFile = 'development/quality/guard-baseline.json';
 export const adoptionSource = '6df266481b0312ff1a37fdefc1eada68ef1a415c';
 

@@ -2,7 +2,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
 import { cssEdges, sourceEdges } from './guard-edges.mjs';
-import { compareDebt, exactRenames, snapshot } from './guard-ratchet.mjs';
+import { snapshot } from './guard-ratchet.mjs';
+import { compareDebt, exactRenames } from '@jini-ai/devops/host-checks';
 import { code, finding, git, nonproduction, parseSource, readSource, sourceFiles } from './guard-source.mjs';
 
 const baseline = 'development/quality/structure-baseline.json';
