@@ -28,7 +28,8 @@ export function bindLibraryMedia({ protocol, env, platform, ...ports }: Mount) {
   const previews = createLibraryPreviews({ files, env, platform, images: ports.images });
   const play = bindLibraryVideo({ protocol, library, files, token: randomUUID() });
   const catalog = libraryRendererCommands<CommandCaller>({ ...ports,
-    access: (caller) => ({ chatId: caller.chatScope?.libraryChatId, approved: workspaceFileGrants(caller.chatScope) }),
+    access: (caller) => ({ interactive: Boolean(caller.tool) && isInteractiveChat(caller.chatScope ?? null),
+      chatId: caller.chatScope?.libraryChatId, approved: workspaceFileGrants(caller.chatScope) }),
     validateTask: (input) => { tasks.typeFor(input); },
     moveToTrash: (id, caller) => { trash.move('library', [id], caller); },
     reviewTrash: (name) => moveToTrashReview('Library item', name),
@@ -51,7 +52,7 @@ export function libraryCommands({ library, tasks, packages, scopeOf, stickies }:
   const access = { chatForRun: (input: { runId: string }) => scopeOf(input)?.libraryChatId,
     approvedFiles: (input: { runId: string }) => workspaceFileGrants(scopeOf(input)) };
   return [...buildLibraryTools({ ...library, tasks, packages, ...access, stickies,
-    canReadStickies: (runId) => isInteractiveChat(scopeOf({ runId })),
+    interactiveChat: (runId) => isInteractiveChat(scopeOf({ runId })),
     readText: (input) => readLibraryText({ ...input, ...library }),
     supportsWord: (item) => Boolean(library.readWord && wordDocumentFormat(item)),
     readPicture: createLibraryPicture({ files: library.files, images: library.images, longEdge: pageImageLongEdge }),
@@ -59,6 +60,6 @@ export function libraryCommands({ library, tasks, packages, scopeOf, stickies }:
     ...mediaTools({ ...library, scopeOf: (input) => {
       const scope = scopeOf(input);
       const object = scope?.assistantContext?.object;
-      return { chatId: scope?.libraryChatId, selected: object?.kind === 'media' ? object.id : undefined, approved: workspaceFileGrants(scope) };
+      return { interactive: isInteractiveChat(scope), chatId: scope?.libraryChatId, selected: object?.kind === 'media' ? object.id : undefined, approved: workspaceFileGrants(scope) };
     } })];
 }
