@@ -13,13 +13,17 @@ export function registerAgentPickerCommands({ registry, listAgents, read, readCl
   fastModelAvailable: (model?: string) => boolean;
   changed: () => void;
 }) {
-  const resolve = async (input: AgentSelection) => {
+  const resolve = async (input: AgentSelection, actor: 'agent' | 'user') => {
     const options = input.agentId === 'opencode' ? await listAgents({ rescan: false }) : undefined;
     const resolved = providerSelection(input, options ?? []);
     if (!resolved) throw new CommandRefusal('INPUT', 'Choose an OpenCode model.');
     const selection = validate(resolved);
     if (!selection) throw new CommandRefusal('INPUT', 'Choose a supported agent and model.');
-    if (selection.agentId === fastApiId && !fastModelAvailable(selection.model)) throw new CommandRefusal('INPUT', 'Choose a preset with a saved API key.');
+    if (selection.agentId === fastApiId && !fastModelAvailable(selection.model)) {
+      const guidance = actor === 'agent' ? 'Use secrets.requestCredential for the provider, then retry the selection.'
+        : 'Open API keys and save a key for this provider, then choose the model again.';
+      throw new CommandRefusal('INPUT', guidance);
+    }
     return { selection, options };
   };
   const inventory = async (rescan: boolean, actor: 'agent' | 'user') => {
@@ -42,7 +46,7 @@ export function registerAgentPickerCommands({ registry, listAgents, read, readCl
     } }));
   registry.register(command({ output: jsonOutput, id: 'chat.setSelection', description: 'Set the AI engine, model, and reasoning level used for future chats.\nUse when: the user asks to switch the assistant picker to another installed engine, model, or reasoning preset.\nDon\'t use when: inspecting the current selection — use chat.getSelection instead; or discovering valid engine and model IDs — use chat.agents instead.\nArguments: agentId (installed engine ID from chat.agents), optional model (omit for the engine default), and optional reasoning level per agentSelectionInput.\nReturns: Saved AgentSelection object.\nSide effects: Persists the picker selection for future chats and notifies listeners; does not change the engine mid-turn.\nFails when: Model or engine is invalid, OpenCode model is not listed (or is omitted when only free models are listed), fast API preset has no saved key, or agent selects an unavailable engine (INPUT); or undo is running (BUSY).\nKeywords: switch model, change AI engine, set reasoning.\nExamples: "Switch my assistant to another model for new chats"; "Change the reasoning level in the picker."',
     input: agentSelectionInput, risk: 'local-reversible', apply: async (input, caller) => {
-      const { selection, options } = await resolve(input);
+      const { selection, options } = await resolve(input, caller.actor);
       if (caller.actor === 'agent') {
         const engine = (options ?? await listAgents({ rescan: false })).find(({ id }) => id === selection.agentId);
         if (!engine?.available) throw new CommandRefusal('INPUT', 'Choose an installed agent from chat.agents.');
