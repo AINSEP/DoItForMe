@@ -142,10 +142,14 @@ function useShownStatus({ ui, card, runStreaming }: {
   return { status: waiting ? waitingStatus({ runStreaming, checked, wasLive: wasLive.current }) : card?.status, recheck };
 }
 
-export function ChatSecretCard({ events, runStreaming, onAnswered, ui, useStatus = useShownStatus }: ExtEventRenderProps & { ui: SecretCardUi; useStatus?: typeof useShownStatus }) {
+export function ChatSecretCard({ events, runStreaming, answered, onAnswered, ui, useStatus = useShownStatus }: ExtEventRenderProps & { ui: SecretCardUi; useStatus?: typeof useShownStatus }) {
   const t = ui.useT();
   const card = secretCard.safeParse(events.at(-1)).data;
   const { status, recheck } = useStatus({ ui, card, runStreaming });
+  // Jini tracks answers per document. The outcome replaces the form that reported the click.
+  useEffect(() => {
+    if (status && status !== 'pending' && !answered) onAnswered?.();
+  }, [status, answered, onAnswered]);
   useEffect(() => { if (status === 'saved') ui.saved(); }, [status, ui]);
   if (!card) return null;
   const title = card.title ?? secretCard.safeParse(events[0]).data?.title;

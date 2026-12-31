@@ -29,9 +29,9 @@ async function mount(t: TestContext, status: () => Status) {
     for (const key of Object.keys(globals)) Reflect.deleteProperty(globalThis, key);
     window.close();
   });
-  const render = async (runStreaming: boolean) => {
+  const render = async (runStreaming: boolean, events: unknown[] = [pending], onAnswered?: () => void) => {
     // The chat passes each event's `data`, not the event around it.
-    const props = { ui, runStreaming, events: [pending] } as unknown as ComponentProps<typeof ChatSecretCard>;
+    const props = { ui, runStreaming, events, onAnswered } as unknown as ComponentProps<typeof ChatSecretCard>;
     await act(async () => root.render(<ChatSecretCard {...props} />));
   };
   return { container, render, input: () => container.querySelector<HTMLInputElement>('input[name="token"]') };
@@ -64,4 +64,22 @@ test('a reopened chat shows a key saved after the reply ended', async (t) => {
   await view.render(false);
   assert.equal(view.input(), null);
   assert.match(view.container.textContent!, /Credential saved\./u);
+});
+
+test('the saved replacement clears the reply footer even with a live tool call left in the transcript', async (t) => {
+  const { isAwaitingAnswer } = await import('@jini-ai/chat/react');
+  const view = await mount(t, () => 'saved');
+  const saved = { id: pending.id, status: 'saved' };
+  const events = [
+    { kind: 'tool_use', id: 'save', name: 'credential_save', input: {} },
+    { kind: 'ext', name: 'mcp-ui', data: pending },
+    { kind: 'ext', name: 'mcp-ui', data: saved },
+  ] as const;
+  let answered = false;
+  const waiting = () => isAwaitingAnswer({ events }, { isAnsweredCard: () => answered });
+  await view.render(true, [pending], () => { answered = true; });
+  assert.equal(waiting(), true);
+  await view.render(false, [pending, saved], () => { answered = true; });
+  assert.match(view.container.textContent!, /Credential saved\./u);
+  assert.equal(waiting(), false);
 });
