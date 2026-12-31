@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { draftOf, type ViewDraft } from '@difm/contracts';
 import { createViewStore } from '../adapters/views/store.ts';
 import { mergeTemplateDraft } from '../adapters/views/template-merge.ts';
-import { resolveNodeDisplay } from '../core/node-display.ts';
+import { resolveNodeDisplay } from '../react/views/node-display.ts';
 import { appendComponent, applyBlockEdit } from '../react/views/block-controls.ts';
 
 const base: ViewDraft = {

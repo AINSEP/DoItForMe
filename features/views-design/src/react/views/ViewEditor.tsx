@@ -9,7 +9,7 @@ import { useState, type FormEvent } from 'react';
 import { componentName, componentSlots, type ViewComponent, type ViewNode } from '@difm/contracts';
 import { checkViewDraft, draftOf, type PersistedView, type ViewDraft } from '@difm/contracts';
 import { PageParameterFields, pageParameterProblem } from './PageParameterFields.tsx';
-import { resolveNodeDisplay } from '../../core/node-display.ts';
+import { resolveNodeDisplay } from './node-display.ts';
 import { BlockFields } from './BlockFields.tsx';
 import { blockProblems, type BlockSources } from './block-schema.ts';
 

@@ -1,6 +1,6 @@
 import { materializeCustomView } from '@jini-ai/canvas/views/core';
 import { resolveDynamicValue } from '@jini-ai/protocol/a2ui';
-import { containerCatalog, slotBinding } from './views/custom-view.ts';
+import { containerCatalog, slotBinding } from '../../core/views/custom-view.ts';
 import { bindingKey, viewCatalog, type SlotData, type ViewBinding, type ViewInspection, type ViewNode } from '@difm/contracts';
 
 export function resolveNodeDisplay(node: ViewNode, bindings: ViewBinding[], slots: SlotData) {

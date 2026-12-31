@@ -1,3 +1,4 @@
+export { resolveNodeDisplay } from './views/node-display.ts';
 export { Calendar, DateTime, Diff, McpWidget, Timeline } from './views/ViewDisplay.tsx';
 export { EffectApproval } from './views/EffectApproval.tsx';
 export { PluginPageAccess } from './views/PluginPageAccess.tsx';
