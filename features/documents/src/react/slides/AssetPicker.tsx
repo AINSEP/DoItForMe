@@ -5,6 +5,7 @@ import type { WorkbookPickerPorts } from '../ports.js';
 import { libraryReference } from '@difm/contracts';
 import { SlideModal } from './SlideModal.js';
 import { slideError } from './live-decks.js';
+import './slides.css';
 
 type Kind = 'image' | 'csv' | 'xlsx';
 type PickerBridge = WorkbookPickerPorts;

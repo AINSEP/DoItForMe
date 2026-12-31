@@ -19,6 +19,7 @@ import type { PersistedView, ViewDraft, ViewJson, ViewNode, ViewRequest, ViewsBr
 import { DeckEmbed } from '../pages/slides/DeckEmbed.tsx';
 import { NumericChart } from '../components/ChatCharts.tsx';
 import { LibraryImage } from '../components/ChatDataView.tsx';
+import { noImage } from '@difm/views-design/react';
 import { Calendar, DateTime, Diff, McpWidget, Timeline } from './ViewDisplay.tsx';
 import { PluginWidget } from './PluginWidget.tsx';
 import { CollectionView } from './CollectionView.tsx';
@@ -108,11 +109,15 @@ function Stat({ label, value, unit, detail, useFormats }: CatalogProps<'Stat'> &
   </div>;
 }
 
+function NoImage({ useT }: Pick<CanvasHooks, 'useT'>) {
+  return <p>{useT()('No image chosen yet.')}</p>;
+}
+
 function content(component: ViewNode['component'], props: Props, hooks: CanvasHooks) {
   switch (component) {
     case 'SlideDeck': return <DeckEmbed {...viewCatalog.SlideDeck.parse(props)} />;
     case 'Markdown': return <MarkdownBlock {...viewCatalog.Markdown.parse(props)} />;
-    case 'Image': return <LibraryImage {...viewCatalog.Image.parse(props)} />;
+    case 'Image': return props['reference'] === noImage ? <NoImage useT={hooks.useT} /> : <LibraryImage {...viewCatalog.Image.parse(props)} />;
     case 'Chart': {
       return <NumericChart {...viewCatalog.Chart.parse(props)} />;
     }
@@ -221,7 +226,7 @@ function CanvasBlock({ node, ports }: { node: ViewNode; ports: NodePorts }) {
   const select = () => {
     const title = String(props['title'] ?? node.label ?? node.component).slice(0, 160) || node.component;
     const reference = props['reference'];
-    if (node.component === 'Image' && typeof reference === 'string' && /^LIB:[a-f0-9-]{36}$/u.test(reference)) {
+    if (node.component === 'Image' && typeof reference === 'string' && reference !== noImage && /^LIB:[a-f0-9-]{36}$/u.test(reference)) {
       selectAssistantObject({ kind: 'media', id: reference.slice(4), title });
     } else selectAssistantObject({ kind: 'component', id: ports.view.id, node: node.id, title });
   };

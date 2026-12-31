@@ -18,7 +18,12 @@ export function BlockFields({ node, props, bindings, params, sources, t, change 
       ? [[binding.slot, binding.source.value] as const] : []);
     change({ props: { ...props, ...Object.fromEntries(kept) }, bindings: next });
   };
-  return <div className="difm-block-fields">
+  const { ImageField } = sources;
+  const reference = props['reference'];
+  const pickable = component === 'Image' && ImageField && typeof reference === 'string' && !bindings.some(({ slot }) => slot === 'reference');
+  return <div className={pickable ? 'difm-block-fields is-image' : 'difm-block-fields'}>
+    {pickable && <ImageField reference={reference} alt={String(props['alt'] ?? '')}
+      choose={(next) => change({ props: { ...props, reference: next }, bindings })} />}
     <SchemaForm schema={blockSchema(component)} value={props} translate={t}
       onChange={(next) => change({ props: next as ViewDraft['params'], bindings })}
       schemaFor={(field) => {

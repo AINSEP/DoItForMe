@@ -124,7 +124,7 @@ function SetupActions({ ui, step, busy, back, next, close, finish }: {
   return <footer className="difm-workspace-actions">
     <button className="difm-button" type="button" disabled={busy} onClick={step ? back : close}>{t(step ? 'Back' : 'Set up later')}</button>
     {step < steps.length - 1
-      ? <button className="difm-button is-primary" type="button" disabled={busy} onClick={next}>{t('Next')}</button>
+      ? <button className="difm-button is-primary" type="button" data-jini-autofocus disabled={busy} onClick={next}>{t('Next')}</button>
       : <>
         <button className="difm-button" type="button" disabled={busy} onClick={() => finish(false)}>{t('Finish')}</button>
         <button className="difm-button is-primary" type="button" disabled={busy} onClick={() => finish(true)}>{t('Finish and open sample task')}</button>

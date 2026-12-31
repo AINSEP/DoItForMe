@@ -55,7 +55,7 @@ browserTest('words typed while a question card waits answer it', async () => {
   await idle();
 });
 
-browserTest('a review card is framed, reads in words and keeps the exact call under View raw', async () => {
+browserTest('a review card is framed, reads in words and keeps the exact call under Details', async () => {
   await fixture.typedTurn(send, async ({ call }) => {
     const pending = call('execute_delegated_tool', { toolId: 'chat.reviewActions', input: { actions: [
       { tool: 'note.remove', target: { id: '00000000-0000-4000-8000-000000000009', revision: 1 }, recommended: false, reason: 'Still wanted.' },
@@ -69,7 +69,7 @@ browserTest('a review card is framed, reads in words and keeps the exact call un
     assert.deepEqual([frame.borderTopStyle, frame.borderTopWidth, frame.padded], ['solid', '1px', true]);
     assert.notEqual(frame.backgroundColor, 'rgba(0, 0, 0, 0)');
     const raw = card.locator('details');
-    assert.equal(await raw.locator('summary').innerText(), 'View raw');
+    assert.equal(await raw.locator('summary').innerText(), 'Details');
     assert.equal(await raw.getAttribute('open'), null);
     assert.match(await raw.locator('pre').textContent(), /"tool": "note\.remove"/u);
     // The raw call sits below both decisions.

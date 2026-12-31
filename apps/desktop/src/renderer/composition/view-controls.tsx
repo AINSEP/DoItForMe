@@ -1,10 +1,12 @@
 import { useT } from '@jini-ai/ui';
-import { createContext, useContext, useEffect, useState, type ComponentProps } from 'react';
+import { createContext, lazy, Suspense, useContext, useEffect, useState, type ComponentProps } from 'react';
 import type { OfficeKind } from '@difm/contracts';
 import { CollectionView as Collection, EmbeddedSource as Source, PageDialog as Dialog,
-  ViewEditor as Editor, ViewTable as Table, BlockFields as Fields, type BlockSources, type DataTool } from '@difm/views-design/react';
+  ViewEditor as Editor, ViewTable as Table, BlockFields as Fields, noImage, type BlockSources, type DataTool } from '@difm/views-design/react';
 import { useTaskTableWindow } from './page-check.ts';
-import { useDeckList } from '@difm/documents/react';
+import { loadAssetPicker, useDeckList } from '@difm/documents/react';
+import { documentsUi } from './documents.tsx';
+import { LibraryImage } from './chat-data-view.tsx';
 import { readBridge } from '../bridge.ts';
 import { requestViewEffect } from './command-effects.ts';
 import { useFormats } from '../i18n/index.ts';
@@ -44,6 +46,23 @@ async function listTools(): Promise<DataTool[]> {
     .map(({ name }) => ({ id, tool: name, label: `${label}: ${name}` })));
 }
 
+const AssetPicker = lazy(loadAssetPicker);
+
+function ImageField({ reference, alt, choose }: ComponentProps<NonNullable<BlockSources['ImageField']>>) {
+  const t = useT();
+  const [picking, setPicking] = useState(false);
+  const library = readBridge({ win: window })?.library;
+  const chosen = reference !== noImage;
+  // The picker is a dialog inside the editor's dialog: without this, closing it closes the editor too.
+  return <div onCancel={(event) => event.stopPropagation()} onClose={(event) => event.stopPropagation()}>
+    {chosen ? <LibraryImage reference={reference as `LIB:${string}`} alt={alt} /> : <p>{t('No image chosen yet.')}</p>}
+    <button type="button" className="difm-button" disabled={!library} onClick={() => setPicking(true)}>{t(chosen ? 'Change image' : 'Choose a Library image')}</button>
+    {picking && library && <Suspense fallback={null}>
+      <AssetPicker ui={documentsUi} bridge={{ library }} chart={false} onSelect={choose} onClose={() => setPicking(false)} />
+    </Suspense>}
+  </div>;
+}
+
 export function useBlockSources(): BlockSources {
   const [widgets, setWidgets] = useState<BlockSources['widgets']>([]);
   useEffect(() => {
@@ -51,7 +70,7 @@ export function useBlockSources(): BlockSources {
     void readBridge({ win: window })?.views?.request({ type: 'widgetSearch' })
       .then(setWidgets, (error: unknown) => { console.warn('[difm]', 'widget.search', error instanceof Error ? 'error' : 'rejection'); });
   }, []);
-  return { widgets, listTools };
+  return { widgets, listTools, ImageField };
 }
 
 /** The canvas editor also passes a `t`; the fields always use the app's translator. */
