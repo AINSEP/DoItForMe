@@ -2,14 +2,12 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { sqliteKernel, withSyncSqliteTransaction } from '@jini-ai/db/kernel/sqlite';
+import { sqliteKernel, withSyncSqliteTransaction, openNodeSqliteClient, type NodeSqliteClient } from '@jini-ai/db/kernel/sqlite';
 import { migrate, sourceChecksum } from '@jini-ai/db/migrate';
-import { sqliteClient } from '../sqlite-client.ts';
 import { redactSecrets } from '@difm/contracts';
 import { createSqliteReadQuery, type SqliteReadQuery, type SqliteReadableTable } from '@jini-ai/db/sql-query';
-import type { SearchDatabase } from './database-search-projection.ts';
 
-type Paths = Record<SearchDatabase, string>;
+type Paths = Record<'app' | 'chats', string>;
 const readable = [
   { table: 'notification_content', columns: ['at', 'read_at', 'name', 'title', 'body'] },
   { table: 'installed_plugins', columns: ['id', 'name', 'enabled'] },
@@ -29,7 +27,7 @@ function numeric(value: unknown) {
   return typeof value === 'number' ? value : null;
 }
 
-function copyContent(source: DatabaseSync, target: DatabaseSync, tables: Set<string>) {
+function copyContent(source: DatabaseSync, target: NodeSqliteClient, tables: Set<string>) {
   const insert = target.prepare('INSERT INTO notification_content VALUES (?, ?, ?, ?, ?)');
   if (tables.has('notifications_events')) {
     const rows = source.prepare(`SELECT at, read_at, json_extract(event, '$.name') AS name,
@@ -49,7 +47,7 @@ function copyContent(source: DatabaseSync, target: DatabaseSync, tables: Set<str
   if (tables.has('tasks')) copyLinks(source, target);
 }
 
-function copyLinks(source: DatabaseSync, target: DatabaseSync) {
+function copyLinks(source: DatabaseSync, target: NodeSqliteClient) {
   const task = target.prepare('INSERT INTO task_links VALUES (?, ?)');
   for (const row of source.prepare('SELECT id, source_url FROM tasks WHERE source_url IS NOT NULL').iterate()) {
     const link = sourceLink(row.source_url);
@@ -61,7 +59,7 @@ function clean(value: unknown) {
   return typeof value === 'string' ? redactSecrets({ input: value }) : null;
 }
 
-function copyUsage(source: DatabaseSync, target: DatabaseSync, tables: Set<string>) {
+function copyUsage(source: DatabaseSync, target: NodeSqliteClient, tables: Set<string>) {
   if (!tables.has('desktop_chat_usage')) return;
   const session = tables.has('desktop_chat_usage_session_charges')
     ? '(SELECT SUM(cost_usd) FROM desktop_chat_usage_session_charges WHERE run_id = u.run_id)' : 'NULL';
@@ -74,7 +72,7 @@ function copyUsage(source: DatabaseSync, target: DatabaseSync, tables: Set<strin
   }
 }
 
-function projectSource(path: string, target: DatabaseSync, copy: typeof copyContent) {
+function projectSource(path: string, target: NodeSqliteClient, copy: typeof copyContent) {
   const source = new DatabaseSync(path, { readOnly: true });
   try {
     source.exec('PRAGMA trusted_schema=OFF');
@@ -87,9 +85,9 @@ function projectSource(path: string, target: DatabaseSync, copy: typeof copyCont
 }
 
 async function populate(paths: Paths, file: string, signal?: AbortSignal) {
-  const db = new DatabaseSync(file);
+  const db = openNodeSqliteClient(file);
   try {
-    const kernel = sqliteKernel({ source: sqliteClient({ db, file }) });
+    const kernel = sqliteKernel({ source: db });
     await migrate({ kernel, ledgerTable: 'projection_schema', steps: [{
       id: '0001_details', checksum: sourceChecksum({ text: JSON.stringify(readable) }),
       up: async () => {

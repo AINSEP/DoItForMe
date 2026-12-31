@@ -3,7 +3,7 @@ import { chatRun, redactData, type CommandCaller } from '@difm/contracts';
 import { createSqliteReadQuery } from '@jini-ai/db/sql-query';
 import { createSqliteReadQueryTools, SQLITE_READ_QUERY_CHAT_INSTRUCTIONS } from '@jini-ai/db/tools/sql-query';
 import { z } from 'zod';
-import { detailReader } from './database-details.ts';
+import { detailReader } from '../composition/bridges/chat-adapters.ts';
 import { readableDatabase, type SearchDatabase } from './database-search-projection.ts';
 
 const command = defineCommand<CommandCaller>();
