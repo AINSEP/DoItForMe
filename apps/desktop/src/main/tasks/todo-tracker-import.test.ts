@@ -110,6 +110,19 @@ test('a To-do CSV previews and imports through the tracker commands', async () =
   }
 });
 
+test('a To-do CSV import reports rows that were already tracked at preview', async () => {
+  const { db, tracker } = await fixture();
+  try {
+    const source = { csv: 'Title\nBuy stamps\n' };
+    const first = await tracker.preview({ typeId: todoTypeId, scope: 'agent:chat', source });
+    tracker.confirm({ token: first.token, scope: 'agent:chat' });
+    const again = await tracker.preview({ typeId: todoTypeId, scope: 'agent:chat', source: { csv: source.csv + 'Plan trip\n' } });
+    assert.deepEqual(tracker.confirm({ token: again.token, scope: 'agent:chat' }), { imported: 1, duplicates: 1 });
+  } finally {
+    db.close();
+  }
+});
+
 test('a To-do CSV confirms a skipped row that carries a reason', async () => {
   const { db, tasks, tracker } = await fixture();
   try {

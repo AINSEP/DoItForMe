@@ -53,7 +53,17 @@
 .difm-chat .jini-chat-pane .jini-composer:focus-within { border-color: var(--faint); }
 .difm-chat .jini-chat-pane .jini-composer-input { min-height: 106px; padding: var(--space-5) var(--space-3-5) var(--space-2-5); background: transparent; }
 .difm-chat .jini-chat-pane .jini-composer-input:focus { outline: none; }
+/* The draft's focus ring goes on the composer box: on the textarea its smaller corners show as a second curve. */
+.difm-chat .jini-chat-pane .jini-composer:has(.jini-composer-input:focus-visible) { border-color: var(--focus-ring); box-shadow: 0 0 0 1px var(--focus-ring); }
+.difm-chat .jini-chat-pane .jini-composer-input:focus-visible { border-color: transparent; box-shadow: none; }
+/* Opening the panel moves focus to it; its ring would only show as a stray line between page and panel. */
+.difm-chat:focus-visible { outline: none; }
 .difm-chat .jini-chat-pane .jini-composer-footer { min-height: 46px; padding: var(--space-1) var(--space-2); gap: var(--space-1); }
+/* Our span around the microphone stops Jini's own rule from matching, so a narrow panel squashed it under the
+   model picker. Keep the buttons whole and let the pickers move to a second line. */
+.difm-chat .jini-chat-pane .jini-composer-footer { flex-wrap: wrap; }
+.difm-chat .jini-chat-pane .jini-composer-footer-leading { display: contents; }
+.difm-chat .jini-chat-pane .difm-voice-controls { flex: none; }
 .difm-chat .jini-chat-pane .jini-composer-footer-trailing { gap: var(--space-1); }
 .difm-chat .jini-chat-pane .jini-composer-footer .difm-icon-button { width: 28px; height: 28px; }
 .difm-chat .jini-chat-pane .jini-composer-attach { width: 28px; height: 28px; padding: 0; }

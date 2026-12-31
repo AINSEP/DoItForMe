@@ -375,7 +375,8 @@ test('Save scoped answers and a domain note, then import only a reviewed tracker
       assert.equal(row("SELECT count(*) AS n FROM tasks WHERE title LIKE '%Typesetter%'").n, 0);
     });
     assert.equal(result.imported, 1);
-    assert.equal(result.duplicates, 0);
+    // `duplicates` counts every row already tracked, including the one the preview marked.
+    assert.equal(result.duplicates, 1);
     const imported = await before();
     assert.equal(imported.total, 1);
     assert.equal(imported.rows[0].fields.role, 'Typesetter');

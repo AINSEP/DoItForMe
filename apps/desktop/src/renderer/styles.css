@@ -211,6 +211,10 @@
 .difm-assistant-fab[data-corner^='bottom'] { inset-block-end: var(--space-3); }
 .difm-assistant-fab[data-corner$='left'] { inset-inline-start: var(--space-3); }
 .difm-assistant-fab[data-corner$='right'] { inset-inline-end: var(--space-3); }
+/* The floating button sits over the page, so the page needs room to scroll its last controls clear of it. */
+.difm-page-body:has(> .difm-assistant-fab[data-corner^='bottom']) .difm-page-content {
+  padding-block-end: calc(var(--control-size) + var(--space-3) * 2);
+}
 /* Below 760px there is no room beside the page: the assistant dock becomes an overlay drawer (visible X in its header, a backdrop, Escape). */
 @media (max-width: 759px) {
   .difm-main { position: relative; }

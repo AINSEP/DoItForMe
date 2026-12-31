@@ -123,6 +123,8 @@ strong, b, th { font-weight: var(--weight-semibold); }
    Keep this before the field focus rule, which has the same specificity. */
 .jini-command-palette__input { padding: revert-layer; color: revert-layer; font: revert-layer; background: revert-layer; border: revert-layer; }
 .jini-command-palette__footer kbd { font-family: revert-layer; }
+/* Jini's search line is full bleed; ours is a boxed field, so it needs room from the panel edges. */
+.jini-command-palette__input { width: auto; margin: var(--space-2) var(--space-2) 0; }
 /* Fields: accent border plus a soft halo. The transparent outline still shows in forced colors. */
 :where(input, select, textarea):focus-visible {
   outline: var(--focus-ring-width) solid transparent;

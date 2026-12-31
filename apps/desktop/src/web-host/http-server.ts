@@ -145,6 +145,26 @@ function isObservabilityRoute(url: string | undefined) {
   return path === observabilityPath || path?.startsWith(observabilityPath + '/');
 }
 
+// No link back into the app: following one would be a same-origin load, which is what was just refused.
+// Self-contained because a refused load may not fetch the app's styles.
+const refusedPage = `<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Do It For Me</title>
+<style>
+  :root { color-scheme: light dark; font-family: system-ui, sans-serif; line-height: 1.5; }
+  body { display: grid; place-items: center; min-height: 100vh; margin: 0; padding: 1.5rem; box-sizing: border-box; }
+  main { max-width: 26rem; padding: 2rem; border: 1px solid color-mix(in srgb, currentColor 18%, transparent); border-radius: 0.75rem; }
+  h1 { margin: 0 0 0.75rem; font-size: 1.25rem; line-height: 1.3; }
+  p { margin: 0.5rem 0 0; }
+</style>
+<main>
+  <h1>Do It For Me could not open this page</h1>
+  <p>It was opened by a link or another program, so it was not loaded.</p>
+  <p>Type the address into the address bar yourself, or open Do It For Me with its app launcher.</p>
+</main>
+</html>
+`;
+
 function requestOperation(req: IncomingMessage) {
   const { url } = req;
   if (isObservabilityRoute(url)) return 'http.observability';
@@ -163,8 +183,9 @@ function sendFailure({ req, res, error, operation }: Request & { error: unknown;
   const { message, code, requestId } = failure.error;
   res.statusCode = failure.status;
   if (code === 'DIFM_UNTRUSTED' && operation === 'http.renderer.document' && isDocumentNavigation(req)) {
-    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-    res.end('Do It For Me could not open this page.\n\nReopen the local Do It For Me window or tab using the app launcher.');
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'");
+    res.end(refusedPage);
     return;
   }
   const payload = { error: message, code, ...(requestId ? { errorId: requestId } : {}) };

@@ -131,7 +131,7 @@ function todoFields({ notes, due, line }: { notes: string; due: string; line: nu
 function todoStatusValue({ statusText, line }: { statusText: string; line: number }) {
   if (!statusText) return undefined;
   const status = todoStatus(statusText);
-  if (!status) throw Object.assign(new ToolInputError({ message: `Line ${line}: unknown status "${statusText}". Use one of: ${taskStatuses.join(', ')}.` }),
+  if (!status) throw Object.assign(new ToolInputError({ message: `Line ${line}: unknown status "${statusText}". Use one of: ${taskStatuses.map((value) => value === 'new' ? 'To do' : statusLabels[value]).join(', ')}.` }),
     { code: 'TRACKER_UNKNOWN_STATUS' });
   return status;
 }
@@ -238,7 +238,7 @@ export function bindTrackerImport({ tasks, packages, call }: { tasks: TaskServic
 
 type RequireTracker = (typeId: string) => { pluginId: string; config: Tracker };
 function bindTrackerStage({ tasks, requireTracker }: { tasks: TaskService; requireTracker: RequireTracker }) {
-  const pending = new Map<string, { token: string; typeId: string; config: Tracker; expiresAt: number; rows: TrackerTask[]; ignored: number; unknownColumns: string[] }>();
+  const pending = new Map<string, { token: string; typeId: string; config: Tracker; expiresAt: number; rows: TrackerTask[]; tracked: number; ignored: number; unknownColumns: string[] }>();
   const current = ({ token, scope }: { token: string; scope: string }) => {
     const staged = pending.get(scope);
     if (!staged || staged.token !== token || staged.expiresAt <= Date.now()) throw new Error('Preview your tracker before importing.');
@@ -263,11 +263,12 @@ function bindTrackerStage({ tasks, requireTracker }: { tasks: TaskService; requi
       };
     },
     confirm: (input: Parameters<typeof current>[0]) => {
-      const { rows } = current(input);
+      const { staged, rows } = current(input);
       const upcoming = rows.filter(({ duplicate }) => !duplicate);
       const imported = tasks.importTrackerRows({ rows: upcoming });
       pending.delete(input.scope);
-      return { imported, duplicates: rows.length - imported };
+      // Rows already tracked at preview time are not staged, so their count has to travel with the preview.
+      return { imported, duplicates: staged.tracked + rows.length - imported };
     },
   };
 }
@@ -312,7 +313,8 @@ function bindPreview({ tasks, call, controller, requireTracker, stage }: {
         rows: classified.map(({ input, trackerStatus, line, duplicate }) => ({
           line, trackerStatus, duplicate, title: input.title, status: input.status ?? 'new' as const,
         })) };
-      stage.save(scope, { token, typeId, config, rows: classified.filter(({ duplicate }) => !duplicate), ignored, unknownColumns });
+      const fresh = classified.filter(({ duplicate }) => !duplicate);
+      stage.save(scope, { token, typeId, config, rows: fresh, tracked: classified.length - fresh.length, ignored, unknownColumns });
       return preview;
     } finally {
       if (requests.get(scope) === request) requests.delete(scope);

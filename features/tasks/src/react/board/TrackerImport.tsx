@@ -26,7 +26,7 @@ function TrackerPreviewRows({ ui, preview, type }: { preview: TrackerPreview; ty
 
 function IgnoredColumns({ ui, columns }: { ui: TaskUi; columns?: string[] }) {
   const { t } = ui.useFormats();
-  return columns?.length ? <> {t('Ignored columns: {columns}.', { columns: columns.join(', ') })}</> : null;
+  return columns?.length ? <p>{t('Ignored columns: {columns}.', { columns: columns.join(', ') })}</p> : null;
 }
 
 export function TrackerImport({ ui, bridge, type }: { bridge: TasksBridge; type: ListedTaskType } & { ui: TaskUi }) {
@@ -68,9 +68,8 @@ export function TrackerImport({ ui, bridge, type }: { bridge: TasksBridge; type:
       <h2>{t('Review tracker import')}</h2>
       <p>{t('{imported} to import · {tracked} already tracked · {ignored} unreadable or incomplete', {
         imported: number(count), tracked: number(preview.rows.length - count), ignored: number(preview.ignored),
-      })}
-        <IgnoredColumns ui={ui} columns={preview.unknownColumns} />
-      </p>
+      })}</p>
+      <IgnoredColumns ui={ui} columns={preview.unknownColumns} />
       <TrackerPreviewRows ui={ui} key={preview.token} preview={preview} type={type} />
       <div className="difm-page-actions">
         <button type="button" className="difm-button is-primary" disabled={busy || !count} onClick={confirm}>{t('Confirm import')}</button>
