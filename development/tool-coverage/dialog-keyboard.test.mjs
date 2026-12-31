@@ -22,11 +22,14 @@ test('Dismissing a workspace dialog returns to its keyboard launcher', async (t)
         await visitRoute({ page, route });
         const trigger = page.getByRole('button', { name, exact: true }).first();
         const dialog = page.getByRole('dialog');
+        const opener = await trigger.elementHandle();
         await trigger.press('Enter');
         await dialog.first().waitFor();
+        const disabled = await opener.evaluate((element) => element.disabled);
         await page.keyboard.press('Escape');
         await dialog.first().waitFor({ state: 'hidden' });
         await page.waitForFunction(() => document.activeElement !== document.body, undefined, { timeout: 2000 });
+        if (name === 'Add secret' || name === 'Start a blank view') assert.equal(disabled, true);
         assert.ok(await trigger.evaluate((element) => document.activeElement === element));
       });
     }
