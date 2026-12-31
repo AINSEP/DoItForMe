@@ -4,6 +4,9 @@ import { hostname, tmpdir, totalmem, userInfo } from 'node:os';
 import { DatabaseSync } from 'node:sqlite';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
+import { CommandRegistry } from '@difm/commands';
+import type { CommandCaller } from '@difm/contracts';
+import { bindObservabilityTools } from './observability-tools.ts';
 import { createInMemoryEventLog } from '@jini-ai/daemon';
 import { openDesktopDatabase } from '../../desktop-database.ts';
 import { createChatDatabase } from '../../chat-database.ts';
@@ -244,4 +247,19 @@ test('turning local analytics off preserves counts and stops new events', async 
   } finally {
     await paused.closeTraces();
   }
+});
+
+test('the assistant reads the same filtered local usage with the existing access setting', async (t) => {
+  const { diagnostics, reader } = await localDiagnostics(t);
+  const registry = new CommandRegistry<CommandCaller>({ newId: () => 'fixture', now: Date.now,
+    log: () => {}, approve: async () => false });
+  let enabled = true;
+  bindObservabilityTools(registry, diagnostics.localObservability!, () => enabled);
+  const read = (appVersion: string) => registry.invoke('observability_read_product_usage', { appVersion, since: 0, limit: 1 },
+    { scope: 'test', turn: 'fixture', actor: 'agent', origin: 'ai-run' });
+  for (const appVersion of ['test', 'other']) {
+    assert.deepEqual(await read(appVersion), await reader.readProductUsage!({ appVersion, since: 0, limit: 1 }));
+  }
+  enabled = false;
+  await assert.rejects(read('test'), { code: 'ERROR_DETAILS_OFF' });
 });
