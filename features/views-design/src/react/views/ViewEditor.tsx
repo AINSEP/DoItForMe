@@ -4,7 +4,7 @@ import type { Translate } from '../types.ts';
 import { SchemaForm, hasUnparsedInput } from '@jini-ai/canvas/settings-form';
 import { CanvasNodeControls, CanvasParentControl } from '@jini-ai/canvas/views';
 import type { CanvasEdit } from '@jini-ai/canvas/views/core';
-import { applyBlockEdit, blockLabel, blockWords, componentTitle, containerCatalog, pageDocument, parentDocument } from './block-controls.ts';
+import { appendComponent, applyBlockEdit, blockLabel, blockWords, componentTitle, containerCatalog, pageDocument, parentDocument } from './block-controls.ts';
 import { useState, type FormEvent } from 'react';
 import { componentName, componentSlots, type ViewComponent, type ViewNode } from '@difm/contracts';
 import { checkViewDraft, draftOf, type PersistedView, type ViewDraft } from '@difm/contracts';
@@ -57,26 +57,6 @@ function dateDefaults(component: ViewComponent, day: string, t: Translate): View
     case 'Calendar': return { month: day.slice(0, 7), entries: [] };
     default: return {};
   }
-}
-
-function appendComponent(source: ViewDraft, component: ViewComponent, props: ViewDraft['params']) {
-  const draft = structuredClone(source);
-  const { nodes, root } = draft.spec;
-  const used = new Set(nodes.map(({ id }) => id));
-  const unique = (prefix: string) => {
-    let index = 1;
-    while (used.has(`${prefix}-${index}`)) index++;
-    return `${prefix}-${index}`;
-  };
-  const node = { id: unique(component), component, props };
-  const parent = nodes.find(({ id }) => id === root);
-  if (parent?.component === 'Stack') parent.children = [...parent.children ?? [], node.id];
-  else {
-    draft.spec.root = unique('stack');
-    nodes.push({ id: draft.spec.root, component: 'Stack', props: {}, children: [root, node.id] });
-  }
-  nodes.push(node);
-  return draft;
 }
 
 function DeckPicker({ deckId, select, list, t }: { deckId: string; select: (id: string) => void; list: ReturnType<ViewEditorUi['useDeckList']>; t: Translate }) {
@@ -201,7 +181,10 @@ export function ViewEditor({ view, initial, settingsOnly, onClose, onSave, ui }:
   const stale = original !== view?.revision;
   const sources = ui.useBlockSources();
   const add = (component: ViewComponent, props: ViewDraft['params']) => {
-    setDraft(appendComponent(draft, component, props));
+    const next = structuredClone(draft);
+    const parent = next.spec.nodes.find(({ id }) => id === next.spec.root);
+    appendComponent(next, component, props, parent?.component === 'Stack' ? parent.id : undefined);
+    setDraft(next);
     setStatus('');
   };
   const save = async (event: FormEvent<HTMLFormElement>) => {
