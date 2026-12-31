@@ -22,7 +22,7 @@
             },
             {
               "type": "sql",
-              "query": "SELECT id FROM difm_calendar_events WHERE deleted=0 AND date(start,'localtime')='{{date:+2}}'",
+              "query": "SELECT id FROM agent_plugin_calendar_events WHERE deleted_at IS NULL AND date(start,'localtime')='{{date:+2}}'",
               "max": 0
             }
           ]
@@ -47,7 +47,7 @@
         },
         {
           "type": "sql",
-          "query": "SELECT id FROM difm_calendar_events WHERE deleted=0 AND date(start,'localtime')='{{date:+2}}'",
+          "query": "SELECT id FROM agent_plugin_calendar_events WHERE deleted_at IS NULL AND date(start,'localtime')='{{date:+2}}'",
           "min": 1,
           "max": 1
         },

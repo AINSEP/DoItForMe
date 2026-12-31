@@ -14,7 +14,9 @@ export const appSlugSources: readonly SlugSource[] = [
   { family: 'memory', table: 'memory_entries', title: 'NULL' },
   { family: 'schedule', table: 'scheduler_schedules', title: "json_extract(row.input,'$.name')" },
   { family: 'run', table: 'scheduler_runs', id: 'sequence', title: 'row.schedule_name' },
-  { family: 'event', table: 'difm_calendar_events', title: 'row.title', when: 'row.deleted = 0' },
+  // A separate capture key: databases that already watch the older event table must watch this one too.
+  { family: 'event', capture: 'event_jini', table: 'agent_plugin_calendar_events', title: 'row.title',
+    when: "row.workspace_id = 'difm' AND row.deleted_at IS NULL" },
   { family: 'notification', table: 'notifications_events', title: "json_extract(row.event,'$.title')" },
   { family: 'action-item', table: 'action_items', title: 'row.title' },
   { family: 'chart', table: 'saved_visualizations', title: "json_extract(row.spec,'$.chart.title')" },

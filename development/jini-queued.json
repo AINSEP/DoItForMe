@@ -30,10 +30,6 @@
       "jini": "@jini-ai/core createToolRegistry (queued Jini move for previews/undo)"
     },
     {
-      "path": "plugins/agent/difm-calendar",
-      "jini": "@jini-ai/agent-plugins/calendar sqlite-store; app calendar storage still uses its own adapter"
-    },
-    {
       "path": "plugins/agent/email",
       "jini": "JINI GAP: @jini-ai/agent-plugins/email 0.7.61 returns \"uidValidity:uid\" text cursors, and the app's channel host stores numbers. Its sender name and default subject come only from the saved credential, so existing accounts would send without \"Do It For Me\""
     },

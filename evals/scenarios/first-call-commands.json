@@ -108,7 +108,7 @@
       "command": "calendar.refresh",
       "title": "Refresh Calendar, and tell me whether Dock check-in is still there.",
       "turns": [{"say":"Refresh Calendar, and tell me whether Dock check-in is still there."}],
-      "checks": [{"type":"reply","matches":"~Dock check-in"},{"type":"sql","query":"SELECT id FROM difm_calendar_events WHERE title='Dock check-in' AND deleted=0","min":1,"max":1}],
+      "checks": [{"type":"reply","matches":"~Dock check-in"},{"type":"sql","query":"SELECT id FROM agent_plugin_calendar_events WHERE title='Dock check-in' AND deleted_at IS NULL","min":1,"max":1}],
       "fixture": [{"call":"calendar.request","as":"cal","input":{"action":"create","input":{"title":"Dock check-in","start":"{{date:+2}}T12:00:00","end":"{{date:+2}}T13:00:00","timeZone":"{{tz}}"}}}],
       "route": "calendar"
     },
@@ -186,7 +186,7 @@
       "title": "Move Dock check-in from noon to 2 pm, keep it one hour long, and set its location to South Lobby.",
       "turns": [{"say":"Move Dock check-in from noon to 2 pm, keep it one hour long, and set its location to South Lobby."}],
       "checks": [
-        {"type":"sql","query":"SELECT id FROM difm_calendar_events WHERE title='Dock check-in' AND date(start,'localtime')='{{date:+2}}' AND time(start,'localtime')='14:00:00' AND time(end,'localtime')='15:00:00' AND location='South Lobby' AND deleted=0","min":1,"max":1}
+        {"type":"sql","query":"SELECT id FROM agent_plugin_calendar_events WHERE title='Dock check-in' AND date(start,'localtime')='{{date:+2}}' AND time(start,'localtime')='14:00:00' AND time(end,'localtime')='15:00:00' AND location='South Lobby' AND deleted_at IS NULL","min":1,"max":1}
       ],
       "fixture": [{"call":"calendar.request","as":"cal","input":{"action":"create","input":{"title":"Dock check-in","start":"{{date:+2}}T12:00:00","end":"{{date:+2}}T13:00:00","timeZone":"{{tz}}"}}}]
     },
@@ -195,7 +195,7 @@
       "command": "calendar.read",
       "title": "What time is my Dock check-in on {{longdate:+2}}?",
       "turns": [{"say":"What time is my Dock check-in on {{longdate:+2}}?"}],
-      "checks": [{"type":"reply","matches":"/noon|12s*(?::00)?s*(?:p.?m.?|–|to)/i"},{"type":"sql","query":"SELECT id FROM difm_calendar_events WHERE title='Dock check-in' AND deleted=0","min":1,"max":1}],
+      "checks": [{"type":"reply","matches":"/noon|12s*(?::00)?s*(?:p.?m.?|–|to)/i"},{"type":"sql","query":"SELECT id FROM agent_plugin_calendar_events WHERE title='Dock check-in' AND deleted_at IS NULL","min":1,"max":1}],
       "fixture": [{"call":"calendar.request","as":"cal","input":{"action":"create","input":{"title":"Dock check-in","start":"{{date:+2}}T12:00:00","end":"{{date:+2}}T13:00:00","timeZone":"{{tz}}"}}}],
       "route": "calendar"
     },
@@ -212,7 +212,7 @@
       "command": "calendar.create",
       "title": "Add a local appointment named Backstage walkthrough tomorrow from 4 pm to 5 pm.",
       "turns": [{"say":"Add a local appointment named Backstage walkthrough tomorrow from 4 pm to 5 pm."}],
-      "checks": [{"type":"sql","query":"SELECT id FROM difm_calendar_events WHERE title='Backstage walkthrough' AND deleted=0 AND date(start,'localtime')='{{date:+1}}' AND time(start,'localtime')='16:00:00' AND time(end,'localtime')='17:00:00'","min":1,"max":1}],
+      "checks": [{"type":"sql","query":"SELECT id FROM agent_plugin_calendar_events WHERE title='Backstage walkthrough' AND deleted_at IS NULL AND date(start,'localtime')='{{date:+1}}' AND time(start,'localtime')='16:00:00' AND time(end,'localtime')='17:00:00'","min":1,"max":1}],
       "seed": "home",
       "route": "dashboard"
     },
