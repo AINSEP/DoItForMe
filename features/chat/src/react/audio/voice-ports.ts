@@ -3,6 +3,8 @@ import type { AudioVoice } from '@difm/contracts/audio';
 import type { PushToTalkCapture, VoiceInputSource } from '@jini-ai/voice';
 
 export type ReadBrowserAudio = (provider?: AudioProvider) => {
+  sendsToBrowserService?: boolean;
+  notOffered?: boolean;
   isAvailable?: VoiceInputSource['isAvailable'];
   prepare?: () => Promise<void>;
   voices?: () => AudioVoice[];

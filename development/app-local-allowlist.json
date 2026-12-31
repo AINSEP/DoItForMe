@@ -245,6 +245,11 @@
     "jiniGap": ""
   },
   {
+    "path": "plugins/agent/web-speech",
+    "reason": "Adapter over @jini-ai/voice createWebSpeechVoiceSource, shaped like browser-speech; prepared for the owner to decide on.",
+    "jiniGap": "@jini-ai/agent-plugins ships no plugin that offers browser-managed Web Speech as a microphone choice."
+  },
+  {
     "path": "plugins/agent/whatsapp",
     "reason": "pre-12-19, queued for Jini (see audit)",
     "jiniGap": ""

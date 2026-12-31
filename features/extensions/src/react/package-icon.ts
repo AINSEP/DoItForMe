@@ -14,7 +14,7 @@ const bundledIcons: Readonly<Record<string, string>> = {
   'scan-templates': 'scan-2-line', 'security-guidance': 'shield-check-line', sentry: 'bug-line', 'shadcn-ui': 'layout-grid-line',
   signal: 'chat-private-line', slack: 'slack-line', 'slide-design': 'slideshow-line', 'software-engineering': 'code-s-slash-line',
   supabase: 'database-2-line', telegram: 'telegram-line', 'ui-ux-design': 'palette-line', 'video-gen': 'video-add-line',
-  weather: 'sun-cloudy-line', 'web-search': 'global-line', whatsapp: 'whatsapp-line', 'workspace-starter': 'folder-line',
+  weather: 'sun-cloudy-line', 'web-search': 'global-line', 'web-speech': 'voiceprint-line', whatsapp: 'whatsapp-line', 'workspace-starter': 'folder-line',
 };
 
 /** The plugin's own icon, else the one its first schedule recipe declares, else a plain puzzle piece. */

@@ -28,6 +28,8 @@ export const audioEs = {
   'Hold the microphone button or': 'Mantén pulsado el botón del micrófono o',
   ', then release to insert the transcript into your draft.': ' y suelta para insertar la transcripción en el borrador.',
   'Microphone recordings are sent to the selected provider for transcription.': 'Las grabaciones del micrófono se envían al proveedor seleccionado para su transcripción.',
+  'This choice does not work in the Mac app. Choose another microphone provider.': 'Esta opción no funciona en la app para Mac. Elige otro proveedor de micrófono.',
+  "Your microphone audio is sent to your browser's speech service, which turns it into text.": 'El audio de tu micrófono se envía al servicio de voz de tu navegador, que lo convierte en texto.',
   'Voice-note transcription provider': 'Proveedor de transcripción de notas de voz',
   'Voice notes from paired messaging accounts are sent to this provider. Their transcripts open in Chat.': 'Las notas de voz de las cuentas vinculadas se envían a este proveedor. Sus transcripciones se abren en Chat.',
   'Spoken replies': 'Respuestas de voz',

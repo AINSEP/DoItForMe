@@ -4,6 +4,8 @@ import type { AudioProvider, AudioVoice } from '../../contracts/audio.ts';
 import { SPEECH_BRIDGE } from '../../contracts/speech.ts';
 
 type BrowserAudioProvider = {
+  sendsToBrowserService?: boolean;
+  notOffered?: boolean;
   isAvailable?: VoiceInputSource['isAvailable'];
   createCapture?: () => PushToTalkCapture;
   prepare?: () => Promise<void>;
@@ -15,6 +17,9 @@ type BrowserAudioProvider = {
 const modules = import.meta.glob<BrowserAudioProvider>('../../../../../plugins/agent/browser-speech/audio-browser.mjs', {
   eager: true, import: 'audioProvider',
 });
+const serviceModules = import.meta.glob<BrowserAudioProvider>('../../../../../plugins/agent/web-speech/audio-browser.mjs', {
+  eager: true, import: 'audioProvider',
+});
 
 type SpeechBridge = Parameters<typeof createPcmVoiceSource>[0];
 
@@ -22,6 +27,8 @@ type SpeechBridge = Parameters<typeof createPcmVoiceSource>[0];
 function onThisDevice(found: BrowserAudioProvider): BrowserAudioProvider {
   const bridge = (globalThis as { [SPEECH_BRIDGE.globalName]?: SpeechBridge })[SPEECH_BRIDGE.globalName];
   if (!bridge) return found;
+  // Web Speech does not work in the Mac app's window, so a choice that relies on it is not offered there.
+  if (found.sendsToBrowserService) return { notOffered: true };
   const device = createPcmVoiceSource(bridge);
   // Downloading a browser language pack does nothing for the macOS recognizer.
   const { prepare: _browserOnly, ...rest } = found;
@@ -34,6 +41,7 @@ function onThisDevice(found: BrowserAudioProvider): BrowserAudioProvider {
 
 export function browserProvider(provider?: AudioProvider) {
   if (provider?.kind !== 'browser' || !provider.enabled) return;
-  const found = modules['../../../../../plugins/agent/' + provider.id + '/audio-browser.mjs'];
+  const path = '../../../../../plugins/agent/' + provider.id + '/audio-browser.mjs';
+  const found = modules[path] ?? serviceModules[path];
   return found && onThisDevice(found);
 }
