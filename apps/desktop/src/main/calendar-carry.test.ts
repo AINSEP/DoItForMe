@@ -443,7 +443,7 @@ it('changes all-day and back, taking the time zone of whoever makes the change',
   const app = await open(database);
   const change = (input: Omit<CalendarActions['update'][0], 'eventId' | 'etag'>) => app.invoke('update',
     { eventId: 'zoned', etag: app.calendar.findEvent('zoned')!.etag, ...input }, { timeZone: 'Europe/Berlin' });
-  assert.equal((await change({ start: '2026-05-04', end: '2026-05-05' })).timeZone, undefined);
+  assert.equal((await change({ start: '2026-05-04', end: '2026-05-05' })).timeZone, 'Europe/Berlin');
   const timed = await change({ start: '2026-05-04T09:00', end: '2026-05-04T10:00' });
   assert.deepEqual([timed.timeZone, timed.start], ['Europe/Berlin', '2026-05-04T07:00:00.000Z']);
 });
@@ -474,7 +474,7 @@ it('tells the page and the assistant in plain words why the Calendar stayed clos
   mkdirSync(path.join(bundledDir, 'difm-calendar'));
   const carry = pathToFileURL(path.resolve(import.meta.dirname, '../../../../plugins/agent/difm-calendar/src/adapters/carry.mts')).href;
   writeFileSync(path.join(bundledDir, 'difm-calendar', 'index.mjs'), `import { carryOverEvents } from ${JSON.stringify(carry)};
-    export const calendarTurnRouting = { turn: () => '', move: '' };
+    export const calendarTurnRouting = { turn: '', time: () => 'Workspace time', move: '' };
     export const mountCalendar = () => carryOverEvents({ client: null });`);
   const reported: string[] = [];
   let handler: ((event: unknown, raw: unknown) => unknown) | undefined;
@@ -485,6 +485,17 @@ it('tells the page and the assistant in plain words why the Calendar stayed clos
   } as unknown as Parameters<typeof bindCalendar>[0]);
   assert.equal(binding, undefined);
   assert.throws(() => handler!({}, { action: 'read' }), closed);
-  assert.match(routing!.turn(null), /could not be carried over/u);
+  assert.match(routing!.turn, /could not be carried over/u);
+  assert.equal(routing!.time({}), 'Workspace time');
   assert.deepEqual(reported, ['calendar.load_plugin']);
+});
+
+it('creates and moves a fixed-offset event without losing the offset across a restart', async (test) => {
+  const database = await oldDatabase(test);
+  const app = await open(database);
+  const created = await app.invoke('create', { title: 'Offset', start: '2026-05-04T09:00', timeZone: '+02:00' });
+  assert.equal(created.start, '2026-05-04T07:00:00.000Z');
+  await app.invoke('update', { eventId: created.eventId, etag: created.etag, start: '2026-05-04T10:00', timeZone: '+02:00' });
+  const moved = (await open(database)).calendar.findEvent(created.eventId);
+  assert.deepEqual([moved?.timeZone, moved?.start], ['+02:00', '2026-05-04T08:00:00.000Z']);
 });

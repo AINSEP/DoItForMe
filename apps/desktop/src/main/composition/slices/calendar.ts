@@ -70,6 +70,6 @@ export async function bindCalendar(host: Host): Promise<{ binding?: CalendarBind
     if (!(error instanceof Error) || error.name !== 'CalendarCarryError') return { routing };
     // The page and the assistant both learn why the Calendar stayed closed.
     serve(host, () => { throw error; });
-    return { routing: { turn: () => error.message, move: error.message } };
+    return { routing: { turn: error.message, time: routing?.time ?? (() => ''), move: error.message } };
   }
 }

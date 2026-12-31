@@ -27,8 +27,7 @@ The store is `createSqliteCalendarStore` / `createSqliteCalendarCore` from the p
 
 ## Calendar behavior
 
-- The current Jini release refuses UTC offsets as `timeZone` in `calendar.create` and `calendar.update`.
-  Zone names and offsets in `start` and `end` still work.
+- Creating and updating events accepts zone names and fixed UTC offsets.
 - A range covering part of a day includes that day's all-day events.
 - Older app versions read the legacy table. They show neither Jini-only events nor Jini edits.
 
@@ -65,4 +64,3 @@ edit, rollback on import or marker failure, and older-app replacement with uncha
 The review regression covers a refused Trash event and a refused event starting at the exclusive end. Both
 titles are visible on the Calendar page, and assistant reads, refreshes and range calls return only the
 active in-range entry.
-
