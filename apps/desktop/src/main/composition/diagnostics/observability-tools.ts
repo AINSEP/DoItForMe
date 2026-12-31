@@ -62,6 +62,7 @@ function bindProductUsage(registry: DesktopRegistry, server: ObservabilityServer
   if (!read) return;
   registry.register(command({
     id: 'observability_read_product_usage', risk: 'read', output: jsonOutput, example: {},
+    usageNotes: 'Omit filters for retained local counts. Use since and until in epoch milliseconds to narrow the time range.',
     description: 'Read local product event counts and first and last occurrence times. Filter by app version and time range in epoch milliseconds.',
     input: z.strictObject({
       since: z.int().nonnegative().optional(), until: z.int().nonnegative().optional(),
