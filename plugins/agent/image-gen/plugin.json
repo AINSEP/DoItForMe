@@ -21,7 +21,7 @@
   "extensions": {
     "jini": {
       "toolKeywords": {
-        "image.generate": "generate images text to image image to image edit drawing FLUX Qwen OpenAI"
+        "image.generate": "generate images text to image image to image edit drawing DeepInfra OpenAI"
       },
       "credentialCards": [
         {
