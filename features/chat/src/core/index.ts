@@ -7,4 +7,4 @@ export { previousMessages, sessionKey, existingSurfaceContext, recentAttachmentR
 export { audioEs } from './audio-i18n.js';
 export { publishedChatEs } from './published-chat-i18n.js';
 export { chatEngineOptions, scopedToolsAvailable, usesScopedChatMcp, openCodeRunOptions, desktopToolProfile, backgroundToolProfile } from './engine-policy.ts';
-export { appToolEngineNotice } from './open-code.ts';
+export { appToolEngineNotice, runFailureNotice } from './open-code.ts';
