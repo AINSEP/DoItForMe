@@ -1,3 +1,4 @@
+import { chatTitle } from '../core/chat-title.js';
 import { recordFailureCopy } from './failures.js';
 import { pruneQueues } from './queue-storage.js';
 import { useCallback, useEffect, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from 'react';
@@ -22,7 +23,7 @@ const localChat = (): ChatSummary => ({ id: crypto.randomUUID(), title: null, me
 
 function withMessages({ session, id, messages }: { session: Session; id: string; messages: ChatMessage[] }): Session {
   if (session.transcripts[id] === messages) return session;
-  const title = messages.find((message) => message.role === 'user')?.content.trim().split('\n', 1)[0]?.slice(0, 60);
+  const title = chatTitle(messages.find((message) => message.role === 'user')?.content ?? '');
   return {
     ...session,
     transcripts: { ...session.transcripts, [id]: messages },

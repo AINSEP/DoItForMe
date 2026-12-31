@@ -76,3 +76,17 @@ void test('splitting chat history copies only the prefix under new message IDs',
   assert.ok(prefix.every(({ id, runId }) => !runId && !original.some((message) => message.id === id)));
   assert.deepEqual(await conversations.loadMessages({ conversationId }), original);
 });
+
+test('a long first message ends its generated title before the URL with an ellipsis', async (t) => {
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  const { conversations } = openChatDatabase({
+    userData: '', db, client: sqliteClient({ db, file: ':memory:' }), sqliteTransaction,
+    upgrades: () => [], isBrowserTool: () => false, liveChat: '1', initializeTrash,
+  });
+  const conversationId = 'title';
+  const topic = 'Compare the two reports and check the source here';
+  await conversations.ensure({ id: conversationId });
+  await conversations.saveMessage({ conversationId, message: { id: 'first', role: 'user', content: topic + ' http://127.0.0.1/report' } });
+  assert.equal((await conversations.list({}))[0]?.title, topic + '…');
+});
