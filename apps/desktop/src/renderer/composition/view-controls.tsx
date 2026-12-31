@@ -1,5 +1,5 @@
 import { useT } from '@jini-ai/ui';
-import { createContext, lazy, Suspense, useContext, useEffect, useState, type ComponentProps } from 'react';
+import { createContext, lazy, Suspense, useContext, useEffect, useState, type ComponentProps, type SyntheticEvent } from 'react';
 import type { OfficeKind } from '@difm/contracts';
 import { CollectionView as Collection, EmbeddedSource as Source, PageDialog as Dialog,
   ViewEditor as Editor, ViewTable as Table, BlockFields as Fields, noImage, type BlockSources, type DataTool } from '@difm/views-design/react';
@@ -54,7 +54,9 @@ function ImageField({ reference, alt, choose }: ComponentProps<NonNullable<Block
   const library = readBridge({ win: window })?.library;
   const chosen = reference !== noImage;
   // The picker is a dialog inside the editor's dialog: without this, closing it closes the editor too.
-  return <div onCancel={(event) => event.stopPropagation()} onClose={(event) => event.stopPropagation()}>
+  const stop = (event: SyntheticEvent) => event.stopPropagation();
+  const dialogEvents = { onCancel: stop, onClose: stop };
+  return <div {...dialogEvents}>
     {chosen ? <LibraryImage reference={reference as `LIB:${string}`} alt={alt} /> : <p>{t('No image chosen yet.')}</p>}
     <button type="button" className="difm-button" disabled={!library} onClick={() => setPicking(true)}>{t(chosen ? 'Change image' : 'Choose a Library image')}</button>
     {picking && library && <Suspense fallback={null}>
