@@ -42,16 +42,7 @@ test('an invalid calendar date preserves the previous value and a valid leap dat
 
 // jsdom caches selectedOptions across selectedIndex changes. Check this interaction in Chromium.
 test('a repeated dropdown label requires clarification and a unique selection is reflected in the next snapshot', async (t) => {
-  const browser = await chromium.launch({ args: ['--mute-audio'] });
-  t.after(() => browser.close());
-  const tab = await browser.newPage();
-  await tab.setContent('<select><option>A</option><option>A</option><option>B</option></select>');
-  const base = new URL('../../../plugins/agent/browser-tab/', import.meta.url);
-  const protocol = readFileSync(new URL('protocol.mjs', base)).toString('base64');
-  await tab.evaluate(async (url) => { Object.assign(window, await import(url)); }, 'data:text/javascript;base64,' + protocol);
-  for (const name of ['login-document.js', 'document-policy.js']) {
-    await tab.addScriptTag({ content: readFileSync(new URL(name, base), 'utf8') });
-  }
+  const tab = await browserPage(t, '<select><option>A</option><option>A</option><option>B</option></select>');
   const result = await tab.evaluate(() => {
     const policy = window.createDocumentPolicy({ ignoredElement: () => null });
     const snapshot = () => policy.perform('tab.snapshot', {}, policy.inspect('tab.snapshot', {}));
@@ -74,4 +65,45 @@ test('reading a long table reports truncation and omits hidden rows', (t) => {
   assert.equal(table.rows.length, 30);
   assert.equal(table.rows[0][0], '0');
   assert.equal(table.rows[29][0], '29');
+});
+
+async function browserPage(t, html) {
+  const browser = await chromium.launch({ args: ['--mute-audio'] });
+  t.after(() => browser.close());
+  const tab = await browser.newPage();
+  await tab.route('https://example.test/**', (route) => route.fulfill({ contentType: 'text/html', body: html }));
+  await tab.goto('https://example.test/list');
+  const base = new URL('../../../plugins/agent/browser-tab/', import.meta.url);
+  const protocol = readFileSync(new URL('protocol.mjs', base)).toString('base64');
+  await tab.evaluate(async (url) => { Object.assign(window, await import(url)); }, 'data:text/javascript;base64,' + protocol);
+  for (const name of ['login-document.js', 'document-policy.js']) {
+    await tab.addScriptTag({ content: readFileSync(new URL(name, base), 'utf8') });
+  }
+  return tab;
+}
+
+test('the sharing banner pauses page reading, resumes on request and disappears when the person stops sharing', async (t) => {
+  const tab = await browserPage(t, '<h1>Weekend plans</h1>');
+  await tab.evaluate(() => {
+    window.chrome.runtime = { id: 'fixture', onMessage: { addListener(handler) {
+      window.documentRequest = (input) => new Promise((resolve) => handler({
+        channel: 'difm-tab-document', grant: 'fixture', ...input,
+      }, { id: 'fixture' }, resolve));
+    } } };
+  });
+  const url = new URL('../../chrome-extension/content.js', import.meta.url);
+  await tab.addScriptTag({ content: readFileSync(url, 'utf8') });
+  const request = (input) => tab.evaluate((message) => window.documentRequest(message), input);
+  const read = { method: 'probe', command: 'tab.snapshot', input: {} };
+  assert.equal((await request({ method: 'activate', origin: 'https://example.test' })).status, 'ok');
+  assert.equal(await tab.locator(':popover-open').count(), 1);
+  await request({ method: 'pause', reason: 'submit' });
+  assert.equal((await request(read)).status, 'unavailable');
+  await request({ method: 'resume' });
+  const { ticket } = await request(read);
+  const response = await request({ method: 'apply', ticket });
+  assert.equal(response.result.text, 'Weekend plans');
+  await request({ method: 'stop' });
+  assert.equal(await tab.locator(':popover-open').count(), 0);
+  assert.equal((await request(read)).status, 'unavailable');
 });
