@@ -78,7 +78,8 @@ test('deck deletion requires one approval and restores the saved revision from T
   const changed = () => {};
   const trash = createTrashService({ db, retention: () => 'never', changed });
   const store = openSlideDecks({ db, changed, trash: deckTrash(db, trash, changed) });
-  const original = store.create({ title: 'Briefing' });
+  const first = store.create({ title: 'First title' });
+  const original = store.edit({ type: 'rename', id: first.id, revision: first.revision, title: 'Briefing' });
   const { id, revision } = original;
   let cards = 0;
   const registry = new CommandRegistry<CommandCaller>({ newId: randomUUID, now: Date.now, log: changed,
@@ -102,4 +103,12 @@ test('deck deletion requires one approval and restores the saved revision from T
   const entry = trash.list({})[0]!;
   assert.deepEqual((await trash.restore([entry.id])).completed, [entry.id]);
   assert.deepEqual(store.get({ id }), original);
+  assert.equal(store.get({ id: 'first-title' }).id, id);
+  store.deleteDeck({ deckId: id, expectedRevision: revision }, actor);
+  const replacement = store.create({ title: 'Briefing' });
+  const second = trash.list({})[0]!;
+  assert.deepEqual((await trash.restore([second.id])).completed, [second.id]);
+  assert.deepEqual(store.get({ id }), { ...original, slug: 'briefing-2' });
+  assert.equal(store.get({ id: 'first-title' }).id, id);
+  assert.equal(store.get({ id: 'briefing' }).id, replacement.id);
 });
