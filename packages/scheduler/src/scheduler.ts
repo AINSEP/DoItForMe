@@ -101,7 +101,7 @@ function bindRuntime({ ports, active, changed, cutoff, canDispatch }: {
           ports.settle?.({ run: finished, schedule: claim.schedule, result });
         } });
       } catch (error) {
-        reportError({ error });
+        reportError({ error, runId: run.id });
         finished = { ...finished, status: 'failed', summary: 'Could not save the run result.' };
         store.finish({ run: finished });
       }

@@ -120,13 +120,14 @@ test('a dropped connection keeps the outbound call and one incident', async t =>
   assert.doesNotMatch(JSON.stringify(calls), /private-fixture-value/u);
 });
 
-async function scheduled(t: TestContext, runEngine: ScheduledEngine, watch = false) {
+async function scheduled(t: TestContext, runEngine: ScheduledEngine, watch = false, rejectCommit = false) {
   const local = await fixture(t);
   const { userData, diagnostics } = local;
   const file = join(userData, 'app.db');
   const { db } = openDesktopDatabase({ userData, name: 'app.db' }, { diagnostics });
   t.after(() => db.close());
   migrateScheduler({ db });
+  if (rejectCommit) db.exec("CREATE TRIGGER reject_entry BEFORE INSERT ON scheduler_run_entries BEGIN SELECT RAISE(ABORT, 'Entry write failed'); END");
   await migrateAppStorage({ db, file });
   const source = await listen(t);
   source.server.on('request', req => req.socket.destroy());
@@ -314,4 +315,15 @@ test('notification storage reports one outage over worker restarts and recovers'
   await initializeAppStorage({ db, file, report: diagnostics.record });
   assert.equal(await recover(), 0);
   await incident(/unable to open database/iu);
+});
+
+test('a failed result write keeps the storage incident on the scheduled job', async t => {
+  const { run, job, reader, incident } = await scheduled(t, async () => 'Completed draft', false, true);
+  assert.equal(run.status, 'failed');
+  assert.equal(run.summary, 'Could not save the run result.');
+  const row = await incident(/Entry write failed/u);
+  const { spans } = await reader.readTraceSpans!({ traceId: job.traceId! });
+  const operation = spans.find(span => span.name === 'schedule.run_job');
+  assert.ok(operation?.failed);
+  assert.equal(row.spanId, operation.spanId);
 });

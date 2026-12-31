@@ -225,7 +225,7 @@ function jobOutcome(status: Exclude<Schedule['lastStatus'], null | 'skipped'>) {
   return { state: status, outcome: status, failed, errorCode: failed ? 'schedule.run_job' : null };
 }
 
-function observeScheduledRuns({ jobSignals, observability }: Ports, execute: RuntimePorts['run']) {
+function observeScheduledRuns({ jobSignals, observability, report }: Ports, execute: RuntimePorts['run']) {
   // Admission and settlement bracket the whole job, including work that fails during commit.
   const active = new Map<string, OperationTracker>();
   const start = () => observability?.trackOperation({ name: 'schedule.run_job' });
@@ -248,7 +248,13 @@ function observeScheduledRuns({ jobSignals, observability }: Ports, execute: Run
     const tracker = active.get(input.context.runId);
     return tracker ? tracker.run(() => execute(input)) : execute(input);
   };
-  return { observeRun, run };
+  const reportError: RuntimePorts['reportError'] = ({ error, runId }) => {
+    const record = () => report?.({ operation: 'schedule.settle', error });
+    const tracker = runId && active.get(runId);
+    if (tracker) tracker.run(record);
+    else record();
+  };
+  return { observeRun, run, reportError };
 }
 
 export function createDesktopSchedules(ports: Ports): DesktopSchedules {
@@ -274,7 +280,6 @@ export function createDesktopSchedules(ports: Ports): DesktopSchedules {
       delivery.record({ run, schedule: desktop, text: result?.deliveryText, posts: result?.deliveryPosts, label });
     },
     after: ({ ms, fire }) => { const timer = setTimeout(fire, ms); timer.unref(); return () => clearTimeout(timer); },
-    reportError: ({ error }) => { ports.report?.({ operation: 'schedule.settle', error }); },
   } });
   bindScheduleTrash({ db, trash, changed, remove: scheduler.remove, purge: approvals.purge });
   const validate = ({ input }: { input: DesktopScheduleInput }) => {
