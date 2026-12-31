@@ -1,5 +1,5 @@
 export type ReviewModelChoice = { model: string | null; reasoning: string | null; why: string };
-export type ModelRow = { id: string; cost?: { input: number; output: number } | undefined };
+export type ModelRow = { id: string; reasoning?: readonly { id: string }[]; cost?: { input: number; output: number } | undefined };
 
 type Pick = { agentId: string; models: readonly ModelRow[]; selectedModel?: string | null };
 
@@ -24,7 +24,10 @@ function cheaperModel({ models, selectedModel }: Pick): Omit<ReviewModelChoice, 
 export function pickReviewModel({ overrideModel, overrideReasoning, reasoningOptions = [], ...rest }: Pick & {
   reasoningOptions?: readonly string[]; overrideModel?: string | null; overrideReasoning?: string | null;
 }): ReviewModelChoice {
-  const reasoning = overrideReasoning ?? (reasoningOptions.includes('low') ? 'low' : null);
-  if (overrideModel && rest.models.some(({ id }) => id === overrideModel)) return { model: overrideModel, reasoning, why: 'chosen in Learning settings' };
-  return { ...cheaperModel(rest), reasoning };
+  const override = overrideModel && rest.models.some(({ id }) => id === overrideModel);
+  const choice = override ? { model: overrideModel, why: 'chosen in Learning settings' } : cheaperModel(rest);
+  const levels = rest.models.find(({ id }) => id === choice.model)?.reasoning;
+  // An explicit empty list suppresses engine-wide effort choices for this model.
+  const low = levels ? levels.some(({ id }) => id === 'low') : reasoningOptions.includes('low');
+  return { ...choice, reasoning: overrideReasoning ?? (low ? 'low' : null) };
 }

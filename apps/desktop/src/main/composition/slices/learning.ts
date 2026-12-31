@@ -34,10 +34,10 @@ export async function bindLearning({ db, file, memory, registry, loadMessages, c
   let reviewer: Reviewer | undefined;
   const reviewModel = async () => {
     const selected = engine?.selection();
-    const picked = selected && await engineModels(engine?.agents() ?? [], selected.agentId, selected);
+    const picked = selected && engineModels(engine?.agents() ?? [], selected.agentId, selected);
     if (!selected || !picked) return null;
     const settings = service.settings();
-    return pickReviewModel({ agentId: selected.agentId, models: picked.models, reasoningOptions: picked.reasoningOptions, overrideModel: settings.reviewModel,
+    return pickReviewModel({ agentId: selected.agentId, models: await picked.prices?.() ?? picked.models, reasoningOptions: picked.reasoningOptions, overrideModel: settings.reviewModel,
       overrideReasoning: settings.reviewReasoning, selectedModel: picked.selectedModel }).model;
   };
   for (const command of buildLearningCommands({ service, reviewModel })) registry.register(command);

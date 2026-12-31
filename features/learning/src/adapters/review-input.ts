@@ -34,17 +34,20 @@ export async function pricedModels(agentId: string, models: readonly { id: strin
   if (!provider || models.length < 2) return models;
   // Share the single download within this decision only. No key goes to the public catalog.
   const catalog = load();
-  return Promise.all(models.map(async ({ id, resolvedId }) => {
+  return Promise.all(models.map(async (row) => {
+    const { id, resolvedId } = row;
     const info = await getModelInfo(provider, resolvedId ?? id, { loadCatalog: () => catalog });
-    return { id, cost: info?.cost };
+    return { ...row, cost: info?.cost };
   })).catch((error: unknown) => {
     if (error instanceof Error) return models;
     throw error;
   });
 }
 
-export async function engineModels(agents: readonly DesktopAgentSummary[], agentId: string, selection: AgentSelection | null): Promise<EngineModels | undefined> {
+export function engineModels(agents: readonly DesktopAgentSummary[], agentId: string, selection: AgentSelection | null): EngineModels | undefined {
   const agent = agents.find(({ id }) => id === agentId);
   if (!agent?.available) return undefined;
-  return { models: await pricedModels(agentId, agent.models), reasoningOptions: (agent.reasoningOptions ?? []).map(({ id }) => id), selectedModel: selection?.agentId === agentId ? selection.model ?? null : null, fastApiOnly: agentId === fastApiId };
+  // A skipped review must not download the catalog.
+  return { models: agent.models, prices: () => pricedModels(agentId, agent.models),
+    reasoningOptions: (agent.reasoningOptions ?? []).map(({ id }) => id), selectedModel: selection?.agentId === agentId ? selection.model ?? null : null, fastApiOnly: agentId === fastApiId };
 }

@@ -28,3 +28,9 @@ test('only listed models with lower prices qualify and missing prices preserve t
   const offline = await pricedModels('codex', listed, async () => { throw new Error('offline'); });
   assert.deepEqual(pick(offline), { model: 'chosen', reasoning: 'low', why: 'no cheaper model known, using the selected one' });
 });
+
+test('model-specific effort levels take precedence over the engine defaults', () => {
+  const request = { agentId: 'other', selectedModel: 'saved', reasoningOptions: ['low'] };
+  assert.equal(pickReviewModel({ ...request, models: [{ id: 'saved', reasoning: [] }] }).reasoning, null);
+  assert.equal(pickReviewModel({ ...request, reasoningOptions: [], models: [{ id: 'saved', reasoning: [{ id: 'low' }] }] }).reasoning, 'low');
+});
