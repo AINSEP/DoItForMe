@@ -1,4 +1,4 @@
-import { CommandRefusal, revisionBinding } from '@difm/commands';
+import { CommandRefusal } from '@difm/commands';
 import { appUpdateState, type AppUpdateState } from '@difm/contracts/renderer-command';
 import {
   createDesktopUpdater, createElectronUpdaterAdapter, presenceDirPath, updaterSkipReason,
@@ -86,10 +86,8 @@ export function registerUpdateCommands(registry: DesktopRegistry, updates?: Desk
     apply: async () => state(),
   }));
   registry.register(command({
-    id: 'app.installUpdate', risk: 'external', input, output: z.strictObject({ requested: z.boolean() }),
+    id: 'app.installUpdate', risk: 'local-reversible', input, output: z.strictObject({ requested: z.boolean() }),
     description: 'Install the downloaded desktop update and restart. Pass {} only when the person asks to restart and update. Check app.updateState first. Returns requested=false when no update is ready. Other open copies can block restart.',
-    approvalBinding: revisionBinding('1', 'app.installUpdate', input, () => state().version ?? 'none'),
-    approvalCopy: { title: 'Restart to update?', summary: 'Close Do It For Me, install the downloaded update and reopen it.', actionVerb: 'Restart and update' },
     apply: async () => ({ requested: updates?.install() ?? false }),
   }));
 }

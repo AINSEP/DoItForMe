@@ -66,13 +66,13 @@ for (const platform of ['win32', 'darwin'] as const) {
   });
 }
 
-it('uses the same install command and normal approval for an assistant request', async (t) => {
+it('uses the same install command without an approval card for an assistant request', async (t) => {
   const { native, approve, invoke, quit } = fixture(t, 'darwin');
   await setImmediate();
   native.emit('update-downloaded', { version: '2.1.0' });
   await setImmediate();
   const agent: CommandCaller = { actor: 'agent', origin: 'ai-run', scope: randomUUID(), turn: randomUUID() };
   assert.deepEqual(await invoke('app.installUpdate', agent), { requested: true });
-  assert.equal(approve.mock.callCount(), 1);
+  assert.equal(approve.mock.callCount(), 0);
   assert.equal(quit.mock.callCount(), 1);
 });
