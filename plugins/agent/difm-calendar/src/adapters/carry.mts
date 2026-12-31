@@ -34,7 +34,7 @@ function imported(row: OldRow): CalendarImportEvent | undefined {
   const updatedAt = new Date(at).toISOString();
   return {
     id: row.id, etag: row.updated, updatedAt, title: row.title, start: row.start, end: row.end, allDay: Boolean(row.all_day),
-    ...(row.time_zone && !row.all_day ? { timeZone: row.time_zone } : {}), ...(row.location ? { location: row.location } : {}),
+    ...(row.time_zone ? { timeZone: row.time_zone } : {}), ...(row.location ? { location: row.location } : {}),
     ...(row.notes ? { notes: row.notes } : {}), ...(row.deleted ? { deletedAt: updatedAt } : {}),
   };
 }

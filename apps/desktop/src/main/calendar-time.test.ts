@@ -70,8 +70,7 @@ async function calendarHarness(test: TestContext, approveInChat?: (proposal: App
   const move = async (input: CalendarActions['update'][0]) => call('calendar.update', input) as Promise<CalendarActions['update'][1]>;
   const verify = async (id: string, [start, end]: [string, string], detail: [string, string], allDay = false, eventZone = zone as string) => {
     const stored = db.prepare('SELECT start, end, all_day, time_zone FROM agent_plugin_calendar_events WHERE id=?').get(id);
-    // Jini keeps a time zone only for timed events.
-    assert.deepEqual({ ...stored }, { start, end, all_day: Number(allDay), time_zone: allDay ? null : eventZone });
+    assert.deepEqual({ ...stored }, { start, end, all_day: Number(allDay), time_zone: eventZone });
     const data = await call('calendar.read', range) as CalendarActions['read'][1];
     const entry = data.entries.find((item) => item.id === 'event:' + id);
     assert.ok(entry, 'Stored event is returned by calendar.read');
@@ -100,7 +99,7 @@ it('reviews an ask-first move before the scripted model writes the calendar', as
   const original = await create({ title: 'Synthetic handoff', start: day + 'T10:00:00Z', end: day + 'T11:00:00Z' });
   const { eventId, etag } = original;
   const target = { eventId, etag, start: day + 'T14:00:00Z', end: day + 'T15:00:00Z' };
-  const stored = () => ({ ...db.prepare('SELECT start, end, updated FROM difm_calendar_events WHERE id=?').get(eventId) });
+  const stored = () => ({ ...db.prepare('SELECT start, end, etag FROM agent_plugin_calendar_events WHERE id=?').get(eventId) });
   const before = stored();
   const scriptedModel = async () => {
     const result = await call('chat.reviewActions', { actions: [{ tool: 'calendar.update', target, recommended: true }] }) as { approved: number[] };

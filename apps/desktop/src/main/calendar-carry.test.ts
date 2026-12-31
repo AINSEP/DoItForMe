@@ -104,10 +104,9 @@ it('carries events saved by the earlier app, keeps them over a second start and 
   const old = db.prepare('SELECT * FROM difm_calendar_events ORDER BY id').all().map((row) => ({ ...row }));
   assert.equal(old.length, 10);
   const linked = db.prepare("SELECT id, slug FROM route_record_slugs WHERE family = 'event' ORDER BY id").all();
-  const expected = old.filter((row) => row['time_zone'] !== '+02:00').map((row) => ({
+  const expected = old.map((row) => ({
     id: row['id'], title: row['title'], start: row['start'], end: row['end'], all_day: row['all_day'],
-    // All-day events keep no zone.
-    time_zone: row['all_day'] ? null : row['time_zone'],
+    time_zone: row['time_zone'],
     location: row['location'] || null, notes: row['notes'] || null, etag: row['updated'],
     updated_at: new Date(Number(row['updated'])).toISOString(), deleted: Boolean(row['deleted']),
   }));
@@ -117,17 +116,16 @@ it('carries events saved by the earlier app, keeps them over a second start and 
   });
 
   const first = await open(database);
-  const offsetRefusal = { refused: [{ title: 'Offset zone', reason: 'Its time zone is not supported yet.' }], olderVersionChanged: false };
-  assert.deepEqual((await first.read()).carryOver, offsetRefusal);
+  assert.deepEqual((await first.read()).carryOver, undefined);
   assert.deepEqual(carried(), expected);
   const [rows, written] = [newRows(db), marker(db)];
 
   const app = await open(database);
   assert.deepEqual([newRows(db), marker(db)], [rows, written]);
   const data = await app.read();
-  assert.deepEqual(data.carryOver, offsetRefusal);
+  assert.deepEqual(data.carryOver, undefined);
   assert.deepEqual(data.entries.map((entry) => entry.title).sort(),
-    old.filter((row) => !row['deleted'] && row['time_zone'] !== '+02:00').map((row) => row['title']).sort());
+    old.filter((row) => !row['deleted']).map((row) => row['title']).sort());
   const links = openRouteSlugStore(db, appSlugSources.filter((source) => source.family === 'event'));
   for (const { id, slug } of linked) assert.equal(links.lookup('event', String(slug))?.id, id);
   assert.equal(oldTable(db), before);
@@ -139,7 +137,7 @@ it('carries events saved by the earlier app, keeps them over a second start and 
   assert.deepEqual(app.trash.purge([allDay]).completed, [allDay]);
   const titles = (await app.read()).entries.map((entry) => entry.title);
   assert.ok(titles.includes('In the Trash'));
-  assert.equal(newRows(db).length, 8);
+  assert.equal(newRows(db).length, 9);
   assert.deepEqual(db.prepare('SELECT * FROM difm_calendar_events ORDER BY id').all().map((row) => ({ ...row })),
     old.filter((row) => row['title'] !== 'All-day in the Trash'));
 });
@@ -172,8 +170,7 @@ it('copies timed and all-day events with their ids, revisions and times', async 
   assert.deepEqual(rows['timed'], { workspace_id: 'difm', id: 'timed', title: 'Überprüfung – 会議 📅', start: '2026-05-04T09:00:00Z',
     end: '2026-05-04T10:00:00Z', all_day: 0, time_zone: 'Europe/Berlin', location: 'Room 4', notes: 'Line\nbreak', recurrence: null,
     exceptions: null, etag: saved, created_at: at, updated_at: at, deleted_at: null });
-  // All-day events no longer keep a time zone.
-  assert.deepEqual([rows['all-day']!['start'], rows['all-day']!['end'], rows['all-day']!['time_zone']], ['2026-05-04', '2026-05-06', null]);
+  assert.deepEqual([rows['all-day']!['start'], rows['all-day']!['end'], rows['all-day']!['time_zone']], ['2026-05-04', '2026-05-06', 'Europe/Berlin']);
   for (const id of ['empty', 'null']) {
     assert.deepEqual([rows[id]!['time_zone'], rows[id]!['location'], rows[id]!['notes']], [null, null, null]);
   }
@@ -205,8 +202,8 @@ it('lists refused events with a reason, copies the good ones and keeps the list 
 
 it('keeps refused titles out of assistant calendar reads and keeps them on the Calendar page', async (test) => {
   const database = await oldDatabase(test, [
-    { id: 'trashed', timeZone: '+02:00', deleted: 1 },
-    { id: 'outside', timeZone: '+02:00', start: day.end, end: '2026-05-05T01:00:00Z' },
+    { id: 'trashed', timeZone: '+25:00', deleted: 1 },
+    { id: 'outside', timeZone: '+25:00', start: day.end, end: '2026-05-05T01:00:00Z' },
     { id: 'visible' },
   ]);
   const app = await open(database);
@@ -226,7 +223,7 @@ it('keeps refused titles out of assistant calendar reads and keeps them on the C
 });
 
 it('retries a refused event after the older app repairs it and keeps Jini edits', async (test) => {
-  const database = await oldDatabase(test, [{ id: 'offset', timeZone: '+02:00' }, { id: 'good' }]);
+  const database = await oldDatabase(test, [{ id: 'offset', timeZone: '+25:00' }, { id: 'good' }]);
   const first = await open(database);
   assert.deepEqual((await first.read()).carryOver?.refused, [{ title: 'Made-up offset', reason: 'Its time zone is not supported yet.' }]);
   assert.equal(first.calendar.findEvent('offset'), undefined);
@@ -239,7 +236,7 @@ it('retries a refused event after the older app repairs it and keeps Jini edits'
 });
 
 it('purges one refused legacy event through Trash and keeps its notice on rollback', async (test) => {
-  const database = await oldDatabase(test, [{ id: 'offset', timeZone: '+02:00' }, { id: 'other', timeZone: '+02:00' }]);
+  const database = await oldDatabase(test, [{ id: 'offset', timeZone: '+25:00' }, { id: 'other', timeZone: '+25:00' }]);
   const { db } = database;
   const earlier = createTrashService({ db, retention: () => 'never', changed: () => {} });
   earlier.register('calendarEvent', {
