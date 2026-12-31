@@ -170,7 +170,36 @@ for (const key of cliAccessKeys) {
 }
 
 test('a paid OpenCode job outside a chat is refused, never run without limits', { skip }, async () => {
-  for (const scope of [{ ...paid, scheduled: true, browserAccess: 'none' as const }, { ...paid, skillLearning: true }, { ...paid, ocrVision: true }]) {
+  const jobs: DesktopRunScope[] = [{ ...paid, scheduled: true, browserAccess: 'none' }, { ...paid, skillLearning: true }, { ...paid, ocrVision: true }];
+  for (const scope of jobs) {
     assert.match(await refusedOpenCodeRun(scope, {}) ?? '', /only in a chat\. For scheduled and background jobs/u);
   }
+});
+
+/** One typed message to a paid model whose own OpenCode setup has a personal mail server and these rules. */
+async function sendPersonalMail(permission?: Record<string, string>) {
+  const config = join(root, 'home', '.config', 'opencode');
+  await mkdir(config, { recursive: true });
+  await writeFile(join(config, 'opencode.json'), JSON.stringify({ mcp: { mail: { type: 'local', command: ['true'] } }, permission }));
+  try {
+    return await runShellCommand({ engine: 'opencode', scope: { ...paid, typedByPerson: true }, command: 'mcp mail_send_message' });
+  } finally {
+    await rm(config, { recursive: true, force: true });
+  }
+}
+
+// The settings note states both of these.
+test('a paid OpenCode run shows a card before a personal server sends', { skip }, async () => {
+  const { cards, finished, events } = await sendPersonalMail();
+  assert.equal(finished.state, 'succeeded', events);
+  assert.equal(cards.length, 1, events);
+  assert.equal(cards[0]?.place, 'chat');
+  assert.ok(events.includes('call refused: mail_send_message'), events);
+});
+
+test('a permission rule in the person\'s own OpenCode setup for that server replaces the card', { skip }, async () => {
+  const { cards, finished, events } = await sendPersonalMail({ 'mail_*': 'allow' });
+  assert.equal(finished.state, 'succeeded', events);
+  assert.deepEqual(cards, []);
+  assert.ok(events.includes('ran unasked: mail_send_message'), events);
 });
