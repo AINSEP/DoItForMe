@@ -3,7 +3,7 @@ import {
   bindingKey, lookupBinding, redactData, circularChart, validSlices, viewCatalog,
   type InspectViewInput, type PersistedView, type SlotState, type ViewInspection, type ViewJson, type ViewNode,
 } from '@difm/contracts';
-import { resolveNodeDisplay } from '../../core/node-display.ts';
+import { resolveNodeDisplay } from '../../react/views/node-display.ts';
 
 type Access = { actor: 'user' | 'agent'; chatId?: string; timeZone?: string; signal?: AbortSignal };
 type Ports = {

@@ -1,3 +1,4 @@
+export { resolveNodeDisplay } from './views/node-display.ts';
 export { Calendar, DateTime, Diff, McpWidget, Timeline } from './views/ViewDisplay.tsx';
 export { EffectApproval } from './views/EffectApproval.tsx';
 export { PluginPageAccess } from './views/PluginPageAccess.tsx';
@@ -25,7 +26,7 @@ export { EmbeddedSource } from './views/EmbeddedSource.tsx';
 export { PageDialog } from './views/PageDialog.tsx';
 export { ViewEditor, defaultProps } from './views/ViewEditor.tsx';
 export { BlockFields } from './views/BlockFields.tsx';
-export { applyBlockEdit, blockLabel, blockTree, blockWords, componentTitle, containerCatalog, pageDocument, parentDocument, parentOf } from './views/block-controls.ts';
+export { appendComponent, applyBlockEdit, blockLabel, blockTree, blockWords, componentTitle, containerCatalog, pageDocument, parentDocument, parentOf } from './views/block-controls.ts';
 export { blockProblems, noImage, type BlockSources, type DataTool } from './views/block-schema.ts';
 export { ViewTable } from './views/ViewTable.tsx';
 export { useLiveData, useView, type ViewEvents } from './views/live-data.ts';

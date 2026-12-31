@@ -1,3 +1,4 @@
+import { createMappedChartStore, type ChartRecordMapping, type ChartMetadataPatch, type VisualizationSnapshot, type ChartStore } from '@jini-ai/agentic/core';
 import { createCanvasHistory, type CanvasHistory } from './canvas-history.ts';
 import { createHash } from 'node:crypto';
 import { transaction } from '@difm/storage/transaction';
@@ -6,7 +7,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { chartData, chartLabel, chartSpec, type ChartChange, type ChartNotes, type ChartSearch, type ChartSpec, type SavedChart } from '@difm/contracts';
 
 type Record = {
-  id: string; spec: string; view_id: string | null; trashed_at: number | null;
+  id: string; spec: string; created_at?: number; view_id: string | null; trashed_at: number | null;
   name?: string | null; description?: string | null; notes?: string | null;
 };
 export type NamedChart = { spec: ChartSpec; name: string; description?: string; notes?: string; savedId?: string };
@@ -24,6 +25,8 @@ function prepareRecords({ db, newId }: Pick<Ports, 'db' | 'newId'>) {
   const find = db.prepare('SELECT id FROM saved_visualizations WHERE spec = ? AND trashed_at IS NULL ORDER BY rowid DESC LIMIT 1');
   const insert = db.prepare('INSERT INTO saved_visualizations (id, spec) VALUES (?, ?)');
   return {
+    read: (id: string) => read.get(id) as Record | undefined,
+    rows: () => list.all() as Record[],
     get: (id: string, action: ChartChange['action']) => {
       const record = read.get(id) as Record | undefined;
       if (!record || (record.trashed_at !== null && action !== 'restore')) throw new Error('This chart is unavailable.');
@@ -35,8 +38,7 @@ function prepareRecords({ db, newId }: Pick<Ports, 'db' | 'newId'>) {
       const record = read.get(id) as Record | undefined;
       return record && record.trashed_at === null ? { id } : undefined;
     },
-    insert: (spec: string) => {
-      const id = newId();
+    insert: (spec: string, id = newId()) => {
       insert.run(id, spec);
       return { id };
     },
@@ -81,18 +83,14 @@ function pinChart({ db, views }: Pick<Ports, 'db' | 'views'>, record: Record, ch
 }
 
 /** Edits the data in place, so the same chart, its linked cards and its pinned view survive. Name and notes are left alone. */
-function updateData({ db, changed, views, history }: Pick<Ports, 'db' | 'changed' | 'views'> & { history: CanvasHistory }, record: Record, { revision, chart }: Extract<ChartChange, { action: 'update' }>) {
-  if (revision !== dataRevision(record.spec)) throw new CommandRefusal('CHANGED', 'This chart changed since it was read. Read it again before editing.');
-  const next = chartSpec.safeParse({ chart });
-  if (!next.success) throw new CommandRefusal('INPUT', next.error.issues[0]?.message ?? 'The chart data is invalid.');
-  const spec = JSON.stringify(next.data);
+function updateData({ db, changed, views, history }: ChartPorts, record: Record, spec: string) {
   const cards = db.prepare('SELECT id, spec FROM playground_canvas WHERE saved_id = ?').all(record.id) as { id: string; spec: string }[];
   const saved = db.prepare('UPDATE saved_visualizations SET spec = ? WHERE id = ? AND spec = ? AND trashed_at IS NULL');
   const card = db.prepare('UPDATE playground_canvas SET spec = ? WHERE id = ? AND spec = ?');
   transaction(db, () => {
-    saved.run(spec, record.id, record.spec);
+    if (!saved.run(spec, record.id, record.spec).changes) throw new StaleInverseError();
     for (const previous of cards) card.run(spec, previous.id, previous.spec);
-    if (record.view_id) views.show(record.view_id, chartData(next.data));
+    if (record.view_id) views.show(record.view_id, chartData(chartSpec.parse(JSON.parse(spec))));
   }, 'deferred');
   /** Puts the saved chart back to one side of this edit, unless something else changed it since. */
   const swap = (undoing: boolean) => () => {
@@ -112,31 +110,133 @@ function updateData({ db, changed, views, history }: Pick<Ports, 'db' | 'changed
   };
   // Only an edit that reached the canvas is a canvas step.
   const step = cards.length ? history.record('edit', swap(true), swap(false)) : undefined;
-  return withCommandUndo({ id: record.id }, () => {
+  return () => {
     if (step) history.take(step, 'undo');
     else if (!swap(true)()) throw new StaleInverseError();
+  };
+}
+
+type ChartPorts = Ports & { history: CanvasHistory };
+type Records = ReturnType<typeof prepareRecords>;
+type Patch = ChartMetadataPatch & { snapshot?: VisualizationSnapshot; pinned?: boolean; trashed?: boolean };
+
+// Carry the original spec alongside the provider projection. Legacy pie charts have a different wire shape.
+function snapshot(spec: ChartSpec) {
+  const { style, rows, title, series, comparisonSeries } = chartData(spec);
+  return { kind: 'chart' as const, spec: {
+    kind: style, title, data: rows, categoryKey: 'name', native: spec,
+    series: [{ key: 'value', label: series }, ...(comparisonSeries ? [{ key: 'comparison', label: comparisonSeries }] : [])],
+  } };
+}
+
+function nativeSpec(value: VisualizationSnapshot) {
+  if (value.kind !== 'chart' || !('native' in value.spec)) throw new Error('Expected a saved chart.');
+  return chartSpec.parse(value.spec.native);
+}
+
+const mapping: ChartRecordMapping<Record, string, Patch> = {
+  read(row) {
+    const chart = savedChart(row);
+    const createdAt = new Date((row.created_at ?? 0) * 1000).toISOString();
+    return { id: row.id, revision: dataRevision(row.spec), title: chartLabel(chart), snapshot: snapshot(chart.spec),
+      ...chartNotes(row), pinned: Boolean(row.view_id), trashed: row.trashed_at !== null, createdAt, updatedAt: createdAt };
+  },
+  create: ({ snapshot, title }) => JSON.stringify({ chart: { ...chartData(nativeSpec(snapshot)), title } }),
+  patch: (_row, patch) => patch,
+};
+
+function patchRecord(ports: ChartPorts, row: Record, patch: Patch, pinTitle: string) {
+  const { db } = ports;
+  if (patch.snapshot) return { undo: updateData(ports, row, JSON.stringify(nativeSpec(patch.snapshot))) };
+  if (patch.pinned) return { view: pinChart(ports, row, chartData(savedChart(row).spec), pinTitle).id };
+  if (patch.trashed !== undefined) {
+    db.prepare('UPDATE saved_visualizations SET trashed_at = ? WHERE id = ?').run(patch.trashed ? Date.now() : null, row.id);
+  } else if (patch.title !== undefined) {
+    const spec = JSON.stringify({ chart: { ...chartData(savedChart(row).spec), title: patch.title } });
+    db.prepare('UPDATE saved_visualizations SET spec = ? WHERE id = ?').run(spec, row.id);
+  } else if (patch.name) {
+    writeNotes(db, row.id, { name: patch.name, description: patch.description ?? undefined, notes: patch.notes ?? undefined });
+  }
+  return {};
+}
+
+// The command owns its before-image. Undoing one edit must never consume a later edit's history.
+function chartWrite(ports: ChartPorts, records: Records, input: ChartChange) {
+  let previous: Record | undefined;
+  let undo: (() => void) | undefined;
+  let view: string | undefined;
+  const store = createMappedChartStore({ mapping, records: {
+    get: async ({ id }) => records.read(id) ?? null,
+    list: async ({ cursor, limit }) => {
+      const offset = Number(cursor ?? 0);
+      const rows = records.rows();
+      const end = offset + limit;
+      return { items: rows.slice(offset, end), nextCursor: rows.length > end ? String(end) : null };
+    },
+    insert: async ({ id, row }) => records.get(records.insert(row, id).id, 'edit'),
+    write: async ({ id, expectedRevision }, edit) => transaction(ports.db, () => {
+      const current = records.get(id, input.action);
+      if (dataRevision(current.spec) !== expectedRevision) return null;
+      const write = edit({ current, previous });
+      if (!write) return null;
+      if (write.kind === 'duplicate') return records.get(records.insert(write.row, write.id).id, 'edit');
+      if (write.kind === 'restore') {
+        if (!undo || write.previous !== previous) return null;
+        undo();
+        undo = undefined;
+      } else {
+        previous = current;
+        ({ undo, view } = patchRecord(ports, current, write.patch, input.action === 'pin' ? input.title : ''));
+      }
+      return records.get(id, 'restore');
+    }),
+  } });
+  return { store, result: (id: string) => ({ id: view ?? id }) };
+}
+
+function replaceChart(store: ChartStore, records: Records, input: Extract<ChartChange, { action: 'update' }>, changed: () => void) {
+  const { id, revision } = input;
+  const next = chartSpec.safeParse({ chart: input.chart });
+  if (!next.success) throw new CommandRefusal('INPUT', next.error.issues[0]?.message ?? 'The chart data is invalid.');
+  const key = { id, scope: 'saved_visualizations', expectedRevision: revision, now: new Date().toISOString() };
+  return store.replace!({ ...key, snapshot: snapshot(next.data) }).then((saved) => {
+    if (!saved) throw new StaleInverseError();
+    changed();
+    return withCommandUndo({ id }, () => {
+      if (!records.live(id) || dataRevision(records.get(id, 'edit').spec) !== saved.revision) throw new StaleInverseError();
+      return store.undo!({ ...key, expectedRevision: saved.revision }).then((restored) => {
+        if (!restored) throw new StaleInverseError();
+      });
+    });
   });
 }
 
-function changeChart(ports: Ports & { history: CanvasHistory }, records: ReturnType<typeof prepareRecords>, input: ChartChange) {
-  const { db } = ports;
+function changeChart(ports: ChartPorts, records: Records, input: ChartChange) {
   const { id, action } = input;
-  const record = records.get(id, action);
-  if (action === 'edit') {
-    writeNotes(db, id, input);
-    return { id };
+  const expectedRevision = dataRevision(records.get(id, action).spec);
+  const key = { id, scope: 'saved_visualizations', expectedRevision, now: new Date().toISOString() };
+  const { store, result } = chartWrite(ports, records, input);
+  if (action === 'update') {
+    if (input.revision !== expectedRevision) throw new CommandRefusal('CHANGED', 'This chart changed since it was read. Read it again before editing.');
+    return replaceChart(store, records, input, ports.changed);
   }
-  if (action === 'update') return updateData(ports, record, input);
-  if (action === 'trash' || action === 'restore') {
-    db.prepare('UPDATE saved_visualizations SET trashed_at = ? WHERE id = ?').run(action === 'trash' ? Date.now() : null, id);
-    return { id };
-  }
-  const chart = chartData(chartSpec.parse(JSON.parse(record.spec)));
-  if (action === 'pin') return pinChart(ports, record, chart, input.title);
-  const spec = JSON.stringify({ chart: { ...chart, title: input.title } } satisfies ChartSpec);
-  if (action === 'duplicate') return records.insert(spec);
-  db.prepare('UPDATE saved_visualizations SET spec = ? WHERE id = ?').run(spec, id);
-  return { id };
+  // The mapped store accepts the full host metadata limits, including 4,000-character notes.
+  const written = action === 'edit' ? store.editMetadata!({ ...key, patch: {
+    name: input.name, description: input.description || null, notes: input.notes || null,
+  } }) : store.change({ ...key, ...chartAction(ports, input) });
+  return written.then((saved) => {
+    if (!saved) throw new StaleInverseError();
+    ports.changed();
+    return result(saved.id);
+  });
+}
+
+function chartAction(ports: Ports, input: Exclude<ChartChange, { action: 'edit' | 'update' }>) {
+  const kind = input.action;
+  if (kind === 'duplicate') return { change: { kind, title: input.title } as const, duplicateId: ports.newId() };
+  if (kind === 'rename') return { change: { kind, title: input.title } as const };
+  if (kind === 'pin') return { change: { kind, pinned: true } as const };
+  return { change: { kind } };
 }
 
 export function createSavedCharts(ports: Ports) {
@@ -163,11 +263,7 @@ export function createSavedCharts(ports: Ports) {
       ports.changed();
       return result;
     },
-    change: (input: ChartChange) => {
-      const result = changeChart({ ...ports, history }, records, input);
-      ports.changed();
-      return result;
-    },
+    change: (input: ChartChange) => changeChart({ ...ports, history }, records, input),
     revision: ({ id, action }: ChartChange) => JSON.stringify(records.get(id, action)),
   };
 }

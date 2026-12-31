@@ -1,3 +1,4 @@
+import { convertSavedGrid } from '@jini-ai/office/spreadsheets';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { embeddedPatch, type WorkbookContent } from '@difm/contracts';
@@ -290,4 +291,26 @@ test('a width-only whole-column edit works on a 50,000-row sheet', async () => {
   const tab = grid.sheets[grid.sheetOrder[1]];
   assert.deepEqual(Object.values(tab.columnData).map((column) => (column as { w: number }).w), [140, 140, 140, 140, 140]);
   assert.deepEqual(readRange(next, 'Budget', 'A50000').values, [[1]]);
+});
+
+test('Jini converts a copy of a styled saved grid without changing its tab identity or other data', async () => {
+  const before = await patch(initial, 'sheet.set_range', { range: 'A1', values: [['Budget']] });
+  const styled = await patch(before, 'sheet.format', { range: 'A1', style: { bold: true } });
+  const { bytes } = await exportWorkbook(styled, 'xlsx');
+  const codec = createNodeSheetCodec({});
+  const worksheets = await codec.open({ format: 'xlsx', bytes });
+  const grid = (await codec.grid({ format: 'xlsx', bytes, worksheets }))!;
+  const saved = JSON.parse(grid);
+  const id = saved.sheetOrder[1];
+  assert.deepEqual(saved.sheets[id].cellData[0][0].custom.difmOrigin, [0, 0]);
+  const keys = { layout: 'difmLayout', stylesOmitted: 'difmStylesOmitted', origin: 'difmOrigin' };
+  const copy = convertSavedGrid({ grid, keys });
+  const converted = JSON.parse(copy);
+  assert.deepEqual(converted.sheetOrder, saved.sheetOrder);
+  assert.deepEqual(converted.resources, saved.resources);
+  assert.equal(converted.custom.difmFreeze, true);
+  assert.equal(converted.custom.xlsxLayout, 1);
+  assert.deepEqual(converted.sheets[id].cellData[0][0].custom.xlsx, [0, 0, 0]);
+  assert.equal(convertSavedGrid({ grid: copy, keys }), copy);
+  assert.equal(JSON.parse(grid).custom.difmLayout, true);
 });

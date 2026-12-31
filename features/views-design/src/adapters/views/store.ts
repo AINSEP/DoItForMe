@@ -1,10 +1,13 @@
+import type { mergeTemplateDraft } from './template-merge.ts';
+import { createCustomViews } from '@jini-ai/canvas/views/core';
+import { containerCatalog, slotBinding, viewDocument } from '../../core/views/custom-view.ts';
 import { transaction } from '@difm/storage/transaction';
 import { StaleInverseError } from '@difm/commands';
 import type { ViewTrash } from '../trash.ts';
 type TrashActor = Parameters<ViewTrash['move']>[2];
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import { checkViewDraft, draftOf, pageMetadataSchema, type PageMetadata, type PersistedView, type ViewDraft, type ViewPatch, type ViewSummary, type ViewTarget } from '@difm/contracts';
+import { bindingKey, checkViewDraft, draftOf, pageMetadataSchema, type PageMetadata, type PersistedView, type ViewDraft, type ViewPatch, type ViewSummary, type ViewTarget } from '@difm/contracts';
 
 type ViewRow = { id: string; conversation_id: string | null; revision: number; saved: number; pinned: number;
   draft: string; history: string; page_meta: string | null; pin_order: number; trashed: number };
@@ -32,7 +35,7 @@ function readRow(row: ViewRow): StoredView {
 function applyViewPatches(previous: ViewDraft, patches: ViewPatch[]) {
   const draft = structuredClone(draftOf(previous));
   const nodes = new Map(draft.spec.nodes.map((node) => [node.id, node]));
-  const bindings = new Map(draft.bindings.map((binding) => [`${binding.node}.${binding.slot}`, binding]));
+  const bindings = new Map(draft.bindings.map((binding) => [bindingKey(binding), binding]));
   const params = new Map(Object.entries(draft.params));
   for (const patch of patches) {
     switch (patch.op) {
@@ -40,8 +43,8 @@ function applyViewPatches(previous: ViewDraft, patches: ViewPatch[]) {
       case 'root': draft.spec.root = patch.value; break;
       case 'putNode': nodes.set(patch.node.id, patch.node); break;
       case 'removeNode': nodes.delete(patch.id); break;
-      case 'putBinding': bindings.set(`${patch.binding.node}.${patch.binding.slot}`, patch.binding); break;
-      case 'removeBinding': bindings.delete(`${patch.node}.${patch.slot}`); break;
+      case 'putBinding': bindings.set(bindingKey(patch.binding), patch.binding); break;
+      case 'removeBinding': bindings.delete(bindingKey(patch)); break;
       case 'setParam': params.set(patch.name, patch.value); break;
       case 'removeParam': params.delete(patch.name); break;
     }
@@ -141,6 +144,31 @@ function bindPageWrites({ db, changed }: StorePorts, records: Records) {
   return { current, write, commit };
 }
 
+type Edit = (target: ViewTarget, draft: ViewDraft, conversationId: undefined, origin: PageOrigin) => PersistedView;
+
+async function rebase(view: PersistedView, origin: PageOrigin, latestDigest: () => string | undefined, edit: Edit) {
+  const installed = view.template;
+  const incoming = origin.template;
+  if (!installed || !incoming) throw new Error('This page has no template provenance.');
+  let applied: PersistedView | undefined;
+  const service = createCustomViews({ catalog: containerCatalog, store: {
+    load: async () => ({
+      view: { revision: String(view.revision), rootId: view.spec.root, document: viewDocument(view),
+        bindings: view.bindings.map(slotBinding), base: { revision: installed.digest, document: viewDocument(installed.base) } },
+      latestBase: { revision: incoming.digest, document: viewDocument(incoming.base) },
+    }),
+    save: async ({ expectedRevision, expectedLatestBaseRevision, document }) => {
+      if (latestDigest() !== expectedLatestBaseRevision) return null;
+      const spec = { root: view.spec.root, title: document.title, nodes: document.nodes as ViewDraft['spec']['nodes'] };
+      applied = edit({ id: view.id, revision: Number(expectedRevision) }, { spec, bindings: view.bindings, params: view.params }, undefined, origin);
+      return { revision: String(applied.revision) };
+    },
+  } });
+  const result = await service.rebase({ id: view.id, scope: installed.contribution, expectedRevision: String(view.revision) });
+  if (!result?.ok || !applied) throw new StaleInverseError('The template or page changed. Check for updates again.');
+  return applied;
+}
+
 function bindPageContent(records: Records, { current, commit }: ReturnType<typeof bindPageWrites>) {
   const edit = (target: ViewTarget, draft: ViewDraft | ((current: PersistedView) => ViewDraft), conversationId?: string, origin?: PageOrigin) => {
     const record = current(target, conversationId);
@@ -152,6 +180,12 @@ function bindPageContent(records: Records, { current, commit }: ReturnType<typeo
   };
   return {
     edit,
+    applyTemplate: (target: ViewTarget, merged: ReturnType<typeof mergeTemplateDraft>, origin: PageOrigin, latest: () => string | undefined) => {
+      if (!merged.structural) return edit(target, merged.draft, undefined, origin);
+      const { view } = current(target);
+      if (view.template?.digest === origin.template?.digest) return edit(target, merged.draft, undefined, origin);
+      return rebase(view, origin, latest, edit);
+    },
     patch: (target: ViewTarget, patches: ViewPatch[], conversationId?: string,
       guard?: (draft: ViewDraft, current: PersistedView) => void) => edit(target, (previous) => {
       const draft = applyViewPatches(previous, patches);
