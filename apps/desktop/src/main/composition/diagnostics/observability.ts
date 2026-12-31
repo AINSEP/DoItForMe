@@ -26,7 +26,8 @@ export function startObservability({ userData, version, role, exactSecrets, loca
   const capture = async (name: 'app_started' | 'chat_turn_started' | 'scheduled_task_run') => {
     try {
       await server.recorder.productAnalytics?.capture({ name, userId: 'anonymous' });
-    } catch {
+    } catch (error) {
+      console.warn('[difm] Local usage event was lost.', error instanceof Error ? 'error' : 'rejection');
       server.recorder.countLost?.({ count: 1 });
     }
   };
