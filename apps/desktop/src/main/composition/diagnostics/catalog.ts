@@ -1,6 +1,6 @@
 import { CredentialCardClosed, credentialCardClosed, CredentialChanged, credentialChanged } from '@difm/secrets-vault';
 import { ToolInputError } from '@jini-ai/core';
-import { OfficeError } from '@difm/notes-office/adapters';
+import { OfficeError } from '@difm/notes-office/tools';
 import { CommandApprovalError, CommandRefusal, StaleInverseError } from '@difm/commands';
 import { McpSourceUnreadableError } from '@difm/extensions';
 import { createErrorCatalog } from '@jini-ai/core/errors/catalog';
