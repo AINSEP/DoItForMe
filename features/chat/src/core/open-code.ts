@@ -15,6 +15,9 @@ export function isAppToolOpenCodeModel(model?: string) {
   return Boolean(model?.startsWith('opencode/') && isFreeModel({ id: model }));
 }
 
+/** What a paired phone or messaging channel answers when the chosen engine cannot run its messages. */
+export const appToolEngineNotice = 'Choose Claude Code, Codex or a free OpenCode model in the Do It For Me assistant picker.';
+
 export const managedOpenCodeNotice = 'This computer has a managed OpenCode configuration, so free OpenCode models cannot run with the app’s tools here. Choose another model or engine.';
 
 function openCodeChoices(agents: DesktopAgentSummary[]) {
