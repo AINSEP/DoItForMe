@@ -32,9 +32,9 @@ export async function bindLearning({ db, file, memory, registry, loadMessages, c
   const service = createLearningService({ store: createLearningStore({ db }), memory, now, newId, changed });
   let engine: LearningEngine | undefined;
   let reviewer: Reviewer | undefined;
-  const reviewModel = () => {
+  const reviewModel = async () => {
     const selected = engine?.selection();
-    const picked = selected && engineModels(engine?.agents() ?? [], selected.agentId, selected);
+    const picked = selected && await engineModels(engine?.agents() ?? [], selected.agentId, selected);
     if (!selected || !picked) return null;
     const settings = service.settings();
     return pickReviewModel({ agentId: selected.agentId, models: picked.models, reasoningOptions: picked.reasoningOptions, overrideModel: settings.reviewModel,

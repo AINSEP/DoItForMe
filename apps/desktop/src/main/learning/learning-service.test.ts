@@ -173,7 +173,7 @@ function reviewer({ reply, userText, successfulTurns = 1, fastApiOnly = false, t
   const review = createReviewer({ service: env.service,
     proposeSkill: async ({ runId }) => { drafted.push(runId); },
     exchange: async () => ({ userMessageId: 'user-r', user: userText, assistant: 'the reply', successfulTurns }),
-    models: async () => ({ models: [{ id: 'sonnet' }, { id: 'haiku' }], reasoningOptions: [], selectedModel: 'sonnet', fastApiOnly }),
+    models: async () => ({ models: [{ id: 'sonnet', cost: { input: 3, output: 3 } }, { id: 'haiku', cost: { input: 1, output: 1 } }], reasoningOptions: [], selectedModel: 'sonnet', fastApiOnly }),
     run: async ({ model, reasoning, prompt }) => { prompts.push({ model, reasoning, prompt }); return reply; }, report: (error) => errors.push(error) });
   const settle = async (status = 'succeeded') => { review.onSettled({ runId: 'run-r', conversationId: 'chat-r', messageId: 'msg-r', agentId: 'claude', status }); await review.drain(); };
   return { ...env, prompts, errors, drafted, settle };

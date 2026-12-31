@@ -1,23 +1,30 @@
 export type ReviewModelChoice = { model: string | null; reasoning: string | null; why: string };
-type ModelRow = { id: string };
+export type ModelRow = { id: string; cost?: { input: number; output: number } | undefined };
 
 type Pick = { agentId: string; models: readonly ModelRow[]; selectedModel?: string | null };
 
-function cheaperModel({ agentId, models, selectedModel }: Pick): Omit<ReviewModelChoice, 'reasoning'> {
-  const has = (id: string) => models.some((item) => item.id === id);
-  if (agentId === 'claude' && has('haiku')) return { model: 'haiku', why: 'smallest Claude model' };
-  const sol = agentId === 'codex' ? ['gpt-6.2-sol', 'gpt-6.1-sol'].find(has) : undefined;
-  if (sol) return { model: sol, why: 'no cheaper Codex model, low reasoning effort instead' };
-  const low = models.find(({ id }) => /-low$/u.test(id));
-  if (low) return { model: low.id, why: 'lowest-effort variant' };
-  return { model: selectedModel ?? null, why: 'no cheaper model known, using the selected one' };
+function costsLess(cost: ModelRow['cost'], current: ModelRow['cost']) {
+  if (!cost || !current || cost.input < 0 || cost.output < 0) return false;
+  return cost.input <= current.input && cost.output <= current.output
+    && (cost.input < current.input || cost.output < current.output);
 }
 
-// Cheaper model of the same engine. Codex has no cheaper model at the same price tier, so the lever is reasoning effort.
+function cheaperModel({ models, selectedModel }: Pick): Omit<ReviewModelChoice, 'reasoning'> {
+  const baseline = selectedModel ?? models[0]?.id ?? null;
+  let choice = models.find(({ id }) => id === baseline);
+  // Without a known token mix, neither input nor output may get more expensive.
+  for (const row of models) {
+    if (costsLess(row.cost, choice?.cost)) choice = row;
+  }
+  if (choice && choice.id !== baseline) return { model: choice.id, why: 'lower published token prices' };
+  return { model: baseline, why: 'no cheaper model known, using the selected one' };
+}
+
+// Stay on the same engine. When prices cannot distinguish models, the lever is reasoning effort.
 export function pickReviewModel({ overrideModel, overrideReasoning, reasoningOptions = [], ...rest }: Pick & {
   reasoningOptions?: readonly string[]; overrideModel?: string | null; overrideReasoning?: string | null;
 }): ReviewModelChoice {
-  const reasoning = overrideReasoning ?? (rest.agentId === 'codex' && reasoningOptions.includes('low') ? 'low' : null);
+  const reasoning = overrideReasoning ?? (reasoningOptions.includes('low') ? 'low' : null);
   if (overrideModel && rest.models.some(({ id }) => id === overrideModel)) return { model: overrideModel, reasoning, why: 'chosen in Learning settings' };
   return { ...cheaperModel(rest), reasoning };
 }

@@ -2,7 +2,7 @@ import { parseReviewReply, pickReviewModel, reviewDue, reviewPrompt, userWords, 
 import type { LearningService } from './service.js';
 
 export type SettledTurn = { runId: string; conversationId: string; messageId: string; agentId: string; status: string };
-export type EngineModels = { models: readonly { id: string }[]; reasoningOptions: readonly string[]; selectedModel: string | null; fastApiOnly: boolean };
+export type EngineModels = { models: readonly import('../core/review-model.js').ModelRow[]; reasoningOptions: readonly string[]; selectedModel: string | null; fastApiOnly: boolean };
 
 export type ReviewPorts = {
   service: LearningService;
