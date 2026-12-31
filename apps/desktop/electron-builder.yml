@@ -1,5 +1,9 @@
 appId: ai.difm.desktop
 productName: Do It For Me
+publish:
+  provider: github
+  owner: AINSEP
+  repo: DoItForMe
 # Resolve the pinned Electron version from this workspace's package.json.
 protocols:
   - name: Do It For Me result
@@ -59,6 +63,7 @@ mac:
       to: speech-helper
   target:
     - dmg
+    - zip
   artifactName: "Do It For Me-mac-${arch}.${ext}"
 win:
   target:

@@ -142,6 +142,7 @@
     "@jini-ai/voice": "0.7.69",
     "@mcp-ui/client": "7.1.1",
     "csv-parse": "7.0.3",
+    "electron-updater": "6.8.11",
     "fflate": "0.8.2",
     "html2canvas-pro": "2.6.6",
     "jsdom": "29.1.1",
