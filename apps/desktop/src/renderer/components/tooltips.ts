@@ -64,7 +64,13 @@ export function installTooltips(doc: Document = document) {
   // Dialogs resize while they load, so a visible bubble follows its anchor and goes when the anchor does.
   const follow = () => {
     if (!current) return;
-    if (current.isConnected) { place({ bubble, anchor: current, doc }); requestAnimationFrame(follow); } else hide();
+    if (!current.isConnected) return hide();
+    // A label can change under the pointer (the mic goes from getting ready to recording), so the text follows too.
+    adopt(current);
+    const text = textOf(current);
+    if (text !== bubble.textContent) bubble.textContent = text;
+    place({ bubble, anchor: current, doc });
+    requestAnimationFrame(follow);
   };
   function hide() {
     clearTimeout(timer);
