@@ -297,10 +297,14 @@ async function connectTurn({ dir, root, host, work, finished }) {
         throw error;
       }
     };
-    const callRaw = async (name, args) => {
+    const startCall = async (name, args) => {
       assert(names.includes(name), 'Not advertised by tools/list: ' + name);
       const index = n++;
       await publish(join(dir, index + '-call.json'), { name, arguments: args });
+      return index;
+    };
+    const callRaw = async (name, args) => {
+      const index = await startCall(name, args);
       const { result, error: issue } = await waitForJson(join(dir, index + '-result.json'));
       assert(!issue, issue);
       return result;
@@ -319,7 +323,7 @@ async function connectTurn({ dir, root, host, work, finished }) {
       }
       return [...unique.values()].sort((a, b) => a.name.localeCompare(b.name, 'en'));
     };
-    return await work({ call, callRaw, catalog, names, inventory });
+    return await work({ call, callRaw, startCall, catalog, names, inventory });
   } finally {
     if (connected) {
       await publish(join(dir, n + '-call.json'), { end: true });
@@ -337,13 +341,13 @@ export function waitForRecordHref(fixture, legacy) {
   return fixture.page.waitForURL(({ href }) => matchesRecordHash(fixture.host.profile, routeOfUrl(href), legacy));
 }
 
-export async function runModel(page, agentId, model) {
-  return page.evaluate(async ({ agentId, model }) => {
-    const threadId = (await window.difm.chat.history.create()).id;
+export async function runModel(page, agentId, model, thread, prompt) {
+  return page.evaluate(async ({ agentId, model, thread, prompt }) => {
+    const threadId = thread ?? (await window.difm.chat.history.create()).id;
     const response = await window.difm.chat.agUiHttp({ signal: AbortSignal.timeout(20000), input: {
       threadId, runId: crypto.randomUUID(), state: null, tools: [], context: [], forwardedProps: { agentId, model, typed: true },
-      messages: [{ id: crypto.randomUUID(), role: 'user', content: 'Review the delivery checklist.' }],
+      messages: [{ id: crypto.randomUUID(), role: 'user', content: prompt ?? 'Review the delivery checklist.' }],
     } });
     return response.text();
-  }, { agentId, model });
+  }, { agentId, model, thread, prompt });
 }
