@@ -69,3 +69,18 @@ test('editor moves and removes a bound subtree while rendering a slot with no sa
   applyBlockEdit(draft, { kind: 'configure', id, props: { text: 'Done' } });
   assert.deepEqual(draft.spec.nodes[1], { id: 'Markdown-1', component: 'Markdown', props: { text: 'Done' } });
 });
+
+test('an empty image block accepts a Library selection and survives a move', async () => {
+  const { noImage } = await import('../react/views/block-schema.ts');
+  const draft = structuredClone(base);
+  const id = appendComponent(draft, 'Image', { reference: noImage, alt: 'Lake' }, 'panel');
+  const image = () => draft.spec.nodes.find((node) => node.id === id)!;
+  assert.equal(image().props['reference'], noImage);
+  const reference = 'LIB:' + crypto.randomUUID();
+  applyBlockEdit(draft, { kind: 'configure', id, props: { ...image().props, reference } });
+  applyBlockEdit(draft, { kind: 'move', id, parentId: 'details', index: 0 });
+  const result = resolveNodeDisplay(image(), [], {});
+  assert.equal(result.parsed.success, true);
+  assert.deepEqual(result.props, { reference, alt: 'Lake' });
+  assert.deepEqual(draft.bindings, base.bindings);
+});

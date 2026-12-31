@@ -463,15 +463,5 @@
     "file": "plugins/agent/browser-speech/audio-browser.mjs",
     "from": "the browser wants a click or key press first; the app waits for one and asks again.",
     "to": "one for the page, made when first asked for: each one jini makes installs its speech pack on the next click or key press."
-  },
-  {
-    "file": "features/views-design/src/tools/views/spreadsheet-tools.ts",
-    "from": "the app keeps its own library, catalog and append commands, so jini's versions are not offered.",
-    "to": "the app keeps its own library and catalog commands, so jini's versions are not offered."
-  },
-  {
-    "file": "features/views-design/src/tools/views/spreadsheet-tools.ts",
-    "from": "the assistant's sheet commands, registered by jini. appending stays the app's own command, which can preview.",
-    "to": "the assistant's sheet commands, registered by jini. the host keeps the preview reply because it carries the app's row counts."
   }
 ]

@@ -46,6 +46,7 @@ function editorHost(ports: Ports, invocations: Map<string, Invocation>): Spreads
       undo: ({ ref, expectedRevision }) => edit(ref as Ref, expectedRevision!, { op: 'undo' }),
       create: unused, readRange: unused, accept: unused, inspect: unused, query: unused, importFile: unused, export: unused,
     },
+    // The app keeps its own Library, catalog and append commands, so Jini's versions are not offered.
     // The app keeps its own Library and catalog commands, so Jini's versions are not offered.
     sheets: {} as SpreadsheetToolHost['sheets'],
     catalog: unused, load: unused, listLocal: unused, openLocal: unused, saveCopy: unused, saveResult: unused,
@@ -94,6 +95,11 @@ const rowImport = embeddedPatch.options[3].omit({ op: true }).extend(officeTarge
 
 const keyText = (value: unknown) => value === null || value === undefined || typeof value === 'object' ? '' : String(value).trim();
 
+/**
+ * Splits rows into those to append and those already present, by the exact text of the key columns together.
+ * A row repeated inside the batch counts as present, so sending the same batch again adds nothing.
+ * Returns the reason as text when a row has no usable key.
+ */
 async function planImport(ports: Ports, runId: string, input: z.output<typeof rowImport>) {
   const { keyColumns } = input;
   const target = address(ports, runId, input, 'Spreadsheet');
@@ -306,6 +312,7 @@ function deletionCommand(ports: Ports, jini: Jini, id: keyof typeof deletions) {
 /** Jini names these when it registers them, so the parity gate cannot read them from this source. */
 export { jiniSheetCommandIds } from './spreadsheet-command-ids.ts';
 
+/** The assistant's sheet commands, registered by Jini. Appending stays the app's own command, which can preview. */
 /** The assistant's sheet commands, registered by Jini. The host keeps the preview reply because it carries the app's row counts. */
 export function sheetTools(ports: Ports): Command<ChatRunCaller>[] {
   const jini = jiniTools(ports);
