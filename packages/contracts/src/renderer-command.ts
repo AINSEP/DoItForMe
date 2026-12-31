@@ -51,6 +51,12 @@ type DeckEditOperations = {
 type ViewOperation<Type extends ViewRequest['type'], Discriminated extends boolean = false> =
   [Discriminated extends true ? Extract<ViewRequest, { type: Type }> : Omit<Extract<ViewRequest, { type: Type }>, 'type'>,
     ViewReply<Extract<ViewRequest, { type: Type }>>];
+export const appUpdateState = z.strictObject({
+  status: z.enum(['unavailable', 'idle', 'checking', 'downloading', 'ready', 'error']),
+  version: z.string().nullable(),
+});
+export type AppUpdateState = z.infer<typeof appUpdateState>;
+
 export type UpdateCheck = {
   status: 'available' | 'current' | 'unpublished' | 'unavailable' | 'limited';
   installed: string;
@@ -62,6 +68,8 @@ type CanvasPlacement = { id: string; x: number; y: number; w: number; h: number 
 export type MemoryRecallSummary = MemorySummary & { recall: { used: number; limit: number } };
 
 type RendererCommands = {
+  'app.updateState': [Record<string, never>, AppUpdateState];
+  'app.installUpdate': [Record<string, never>, { requested: boolean }];
   'app.checkUpdates': [Record<string, never>, UpdateCheck];
   'diagnostics.page.reload': [Record<string, never>, { requested: true }];
   'diagnostics.memory.get': [{ panelOpen?: boolean }, MemorySnapshot];
@@ -230,6 +238,8 @@ type RendererCommands = {
 } & DeckEditOperations;
 
 export const rendererCommandId = z.enum({
+  'app.updateState': 'app.updateState',
+  'app.installUpdate': 'app.installUpdate',
   'app.checkUpdates': 'app.checkUpdates',
   'diagnostics.page.reload': 'diagnostics.page.reload',
   'diagnostics.memory.get': 'diagnostics.memory.get',

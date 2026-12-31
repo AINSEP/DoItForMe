@@ -4628,6 +4628,14 @@
       ],
       "note": "Settings, AI agent: the closed Chat usage section reads the same totals."
     },
+    "ipc difm:commands:invoke/app.updateState": {
+      "tools": ["app.updateState"],
+      "note": "Read the desktop update status and version."
+    },
+    "ipc difm:commands:invoke/app.installUpdate": {
+      "tools": ["app.installUpdate"],
+      "note": "Request installation and restart through the shared desktop command."
+    },
     "ipc difm:commands:invoke/app.checkUpdates": {
       "tools": ["app.checkUpdates"],
       "note": "Quick settings and chat check the same public release feed on request."

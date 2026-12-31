@@ -165,6 +165,8 @@ const desktopKeywords = { get_page_context: 'current workspace route tab visible
   'skill.history': 'skill version history previous versions',
   'skill.rollback': 'roll back revert skill to earlier version',
   'skill.archive': 'archive retire remove delete saved skill',
+  'app.updateState': 'desktop update download status progress ready target version',
+  'app.installUpdate': 'install downloaded desktop update restart relaunch reopen',
   'keys.status': 'api key status providers saved missing rejected invalid which keys set up',
   'computer.state': 'computer control status state enabled driver provider granted apps turned on',
   'computer.available_apps': 'which apps can be granted app picker grantable desktop apps computer control',

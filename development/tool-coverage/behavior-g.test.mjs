@@ -56,6 +56,13 @@ async function turnEvents(work, context) {
   } finally { await fixture.page.evaluate(() => window.restoreCoverageFetch()); }
 }
 
+test('Desktop update commands report no native updater in the web host',
+  ['app.updateState', 'app.installUpdate'],
+  () => fixture.turn(async (turn) => {
+    assert.deepEqual(await subject(turn).get('app.updateState'), { status: 'unavailable', version: null });
+    assert.deepEqual(await subject(turn).invoke('app.installUpdate'), { requested: false });
+  }));
+
 test('Check the installed app against a synthetic stable release',
   ['execute_delegated_tool', 'app.checkUpdates'],
   () => fixture.turn(async (turn) => {
