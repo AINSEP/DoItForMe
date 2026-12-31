@@ -26,8 +26,11 @@ export function scopedToolsAvailable(agent: EngineChoice) {
 
 /** A free OpenCode run gets a private configuration home with only OpenCode's own provider. It cannot resume. */
 export function openCodeRunOptions(agent: EngineChoice) {
-  if (agent.id !== 'opencode' || !usesScopedChatMcp(agent)) return {};
-  return { openCodeIsolatedProviders: { opencode: {} }, resumeSessionId: undefined };
+  if (agent.id !== 'opencode' || !agent.model || !usesScopedChatMcp(agent)) return {};
+  // The private home has no catalog cache. Declare the picked model in Jini's provider config
+  // so both the launch probe and the turn see it without sharing the person's config or cache.
+  const name = agent.model.slice('opencode/'.length);
+  return { openCodeIsolatedProviders: { opencode: { models: { [name]: { name } } } }, resumeSessionId: undefined };
 }
 
 // No subagents yet: browser tools that run inside the CLI ask for approval only because the instructions

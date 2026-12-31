@@ -40,6 +40,7 @@
   "dependencies": {
     "@difm/commands": "workspace:*",
     "@difm/contracts": "workspace:*",
+    "@jini-ai/agent-harness": "0.7.69",
     "@jini-ai/core": "0.7.69",
     "@jini-ai/db": "0.7.69",
     "@jini-ai/ui": "0.7.69",

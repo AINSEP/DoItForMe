@@ -25,3 +25,4 @@ export { createChatReferences, referenceContext, type ChatReferences } from './c
 export { bindChatExecutor, desktopCredentials, hostMcpPorts, hostRunPorts, type ChatStartupSlot, type ChatRunMcpSlot } from './chat-host.js';
 export { renderTurnHistory } from './turn-transcript.ts';
 export { buildChatRenderTool, chartRenderTool, chartToolCatalog, emitChatSurface } from './chat-render-tool.ts';
+export { detailReader } from './database-details.js';

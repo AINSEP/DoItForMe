@@ -83,6 +83,7 @@ const firstGuessFields = new Map([
   ['deck.open', ['id', 'deckId', 'item']],
   ['pdf.open', ['id', 'fileId', 'pdfId', 'item']],
   ['files.open', ['key', 'item', 'fileKey', 'id']],
+  ['schedule.create', ['text', 'message']],
   ['memory.search', ['query', 'text', 'q']],
 ]);
 

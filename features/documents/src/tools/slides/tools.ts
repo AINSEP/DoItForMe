@@ -1,4 +1,4 @@
-import { CommandRefusal } from '@difm/commands';
+import { CommandRefusal, revisionBinding } from '@difm/commands';
 import { workspaceFileGrants } from '../pdf/access.js';
 import { randomUUID } from 'node:crypto';
 import { validatedA2uiMessage } from '@jini-ai/agentic/render-surface';
@@ -32,7 +32,7 @@ export const deckGuidance = designedDeckGuidance + ' For structured outline deck
   'Use deck.open only on request. For export, stay on the current page and pass the saved id and latest revision directly to deck.export. Use deck.present only for presenter or audience view. deck.get, deck.save and deck.export default to the open deck. When asked to save a deck, use deck.save to confirm its persisted revision. ' +
   'Use deck.export for a full-deck PDF or PPTX, or for a single-slide PNG with slideId, and include its returned path as a Markdown link. ';
 
-type Ports = { store: DeckStore; assets: SlideAssets; documents: SlideDocuments;
+type Ports = { reviewTrash: (kind: string, name: string) => import('@difm/commands').ApprovalPreview; store: DeckStore; assets: SlideAssets; documents: SlideDocuments;
   exportFile: FileExporter; renderer: SlideRenderer; presentations: Presentations; navigate: (page: string) => void; report?: DocumentFailure;
   setWorkspace: (caller: CommandCaller, workspace: WorkspaceContext) => void; };
 const catalogId = createLabCatalog({}).catalogId;
@@ -306,8 +306,24 @@ function registerHtmlDisplay({ registry, store }: Ports & { registry: DesktopReg
   }));
 }
 
+function registerDeckDelete({ registry, store, reviewTrash }: Ports & { registry: DesktopRegistry }) {
+  registry.register(command({
+    id: 'deck.delete', input: deckUndo, output: z.strictObject({ id: z.uuid(), deleted: z.literal(true) }),
+    description: 'Move a saved presentation and its history to Trash after approval. Pass the deck id and current revision from deck.get. For one slide use deck.remove_slide. Returns the deleted id. A stale revision leaves the deck unchanged.\nExamples: "Delete this entire slide deck"; "Move my saved presentation to Trash".',
+    example: { id: '00000000-0000-4000-8000-000000000001', revision: 1 },
+    risk: 'destructive', agentNeedsPerson: true, requiresRendererApproval: true,
+    approvalBinding: revisionBinding('1', 'deck.delete', deckUndo, ({ id }) => String(store.get({ id }).revision)),
+    approval: (input, caller) => reviewTrash('slide deck', savedDeck(store, input, caller).title),
+    apply: ({ id, revision }, caller) => {
+      store.deleteDeck({ deckId: id, expectedRevision: revision }, caller);
+      return { id, deleted: true as const };
+    },
+  }));
+}
+
 export function registerDeckCommands(ports: Ports & { registry: DesktopRegistry }) {
   registerDeckReads(ports);
+  registerDeckDelete(ports);
   registerHtmlDisplay(ports);
   registerDeckNavigation(ports);
   registerDeckExport(ports);

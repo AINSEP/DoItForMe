@@ -318,7 +318,7 @@ function startHost({ routing, registry, bindCommands, runtime, workDir, appVersi
     conversations: { ...conversations, listToolGaps: async (input, options) =>
       [...gaps.entries, ...await conversations.listToolGaps(input, options)].slice(0, options?.limit ?? 100) },
     mcp: hostMcpPorts(runtime, workDir, Boolean(evalBrowser), requireGeminiTools),
-    turn: bindDesktopTurnPolicy({ routing, cliAccess, readPath: runtime.readPath, readLoginEnv: runtime.readLoginEnv, taskTurnPlan: taskRuns.plan, toolIds, evalBrowser, memoryDigest: memory.digest,
+    turn: bindDesktopTurnPolicy({ routing, cliAccess, readPath: runtime.readPath, readOpenCodeKey: runtime.readOpenCodeKey, readLoginEnv: runtime.readLoginEnv, taskTurnPlan: taskRuns.plan, toolIds, evalBrowser, memoryDigest: memory.digest,
       browserAvailability: desktopBrowserAvailability({ ainsep, browser, runtime }),
       agentPluginGuidance, skillInventory: () => describeLearnedSkills({ skills }),
       skillInstructions: (selection) => selectedSkillInstructions(packages, selection),

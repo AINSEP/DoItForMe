@@ -70,6 +70,9 @@ test('every tool the app had is still offered, with attaching and draft manageme
   assert.deepEqual(result.tools.map(({ name }) => name), ['mail.search', 'mail.list_unread', 'mail.read_thread', 'mail.create_draft',
     'mail.update_draft', 'mail.send_draft', 'mail.list_drafts', 'mail.read_draft', 'mail.attach_file']);
   assert.ok(!JSON.stringify(result.tools).includes('(?!['), 'patterns are published in their plain form');
+  const draft = result.tools.find(({ name }) => name === 'mail.create_draft');
+  assert.equal(draft.inputSchema.properties.files.maxItems, 3);
+  assert.match(draft.description, /at most 3 files/u);
 });
 
 test('a reviewed draft sends once', async (t) => {

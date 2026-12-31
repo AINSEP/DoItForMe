@@ -15,6 +15,8 @@ export function isAppToolOpenCodeModel(model?: string) {
   return Boolean(model?.startsWith('opencode/') && isFreeModel({ id: model }));
 }
 
+export const runFailureNotice = 'The run could not finish. Check the selected agent and its login in Do It For Me.';
+
 /** What a paired phone or messaging channel answers when the chosen engine cannot run its messages. */
 export const appToolEngineNotice = 'Choose Claude Code, Codex or a free OpenCode model in the Do It For Me assistant picker.';
 

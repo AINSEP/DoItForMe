@@ -52,12 +52,12 @@ test('the due gate follows cues, the daily cap and every skip reason', () => {
 });
 
 test('the review model is the cheaper one of the same engine', () => {
-  const claude = [{ id: 'claude-opus-5-5' }, { id: 'sonnet' }, { id: 'haiku' }];
+  const claude = [{ id: 'claude-opus-5-5', cost: { input: 5, output: 5 } }, { id: 'sonnet', cost: { input: 3, output: 3 } }, { id: 'haiku', cost: { input: 1, output: 1 } }];
   const codex = [{ id: 'gpt-6.2-sol' }, { id: 'gpt-6-luna' }];
   const reasoning = ['default', 'low', 'high'];
   assert.equal(pickReviewModel({ agentId: 'claude', models: claude }).model, 'haiku');
-  assert.deepEqual(pickReviewModel({ agentId: 'codex', models: codex, reasoningOptions: reasoning }), { model: 'gpt-6.2-sol', reasoning: 'low', why: 'no cheaper Codex model, low reasoning effort instead' });
-  assert.equal(pickReviewModel({ agentId: 'antigravity', models: [{ id: 'gemini-4-high' }, { id: 'gemini-4-low' }] }).model, 'gemini-4-low');
+  assert.deepEqual(pickReviewModel({ agentId: 'codex', models: codex, reasoningOptions: reasoning }), { model: 'gpt-6.2-sol', reasoning: 'low', why: 'no cheaper model known, using the selected one' });
+  assert.equal(pickReviewModel({ agentId: 'antigravity', models: [{ id: 'gemini-4-high', cost: { input: 2, output: 2 } }, { id: 'gemini-4-low', cost: { input: 1, output: 1 } }] }).model, 'gemini-4-low');
   assert.equal(pickReviewModel({ agentId: 'claude', models: [{ id: 'x' }], selectedModel: 'x' }).model, 'x');
   assert.equal(pickReviewModel({ agentId: 'claude', models: claude, overrideModel: 'sonnet' }).model, 'sonnet');
   assert.equal(pickReviewModel({ agentId: 'claude', models: claude, overrideModel: 'missing' }).model, 'haiku');

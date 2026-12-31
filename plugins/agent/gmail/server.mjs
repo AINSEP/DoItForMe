@@ -15,7 +15,7 @@ const libraryFiles = (args, meta) => ({ read: async (fileId) => {
 } });
 
 // The host starts this process with a token only for a call its grant and approval checks already passed.
-const mailboxTools = (args, meta) => new Map(createMailboxTools({ accessToken, authorizeWrite: () => true, files: libraryFiles(args, meta) })
+const mailboxTools = (args, meta) => new Map(createMailboxTools({ accessToken, maxDraftFiles: 3, authorizeWrite: () => true, files: libraryFiles(args, meta) })
   .filter((tool) => tool.name !== 'mail.delete_draft')
   .map((tool) => [tool.name, tool]));
 
