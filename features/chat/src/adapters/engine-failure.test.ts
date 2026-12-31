@@ -39,3 +39,18 @@ test('standard and weekly usage limits reach the existing fallback through the r
     assert.equal(failure?.message, notice?.label);
   }
 });
+
+test('an immediate provider refusal needs no end event and drops raw diagnostics', async () => {
+  const { streamChatRun } = await import('./chat-run-stream.ts');
+  const replies: unknown[] = [];
+  await streamChatRun({
+    agentId: 'opencode', runId: 'run', finish: (reply) => { replies.push(reply); },
+    lifecycle: { stream: async ({ onEvent }) => {
+      onEvent({ kind: 'error', payload: { message: 'Free usage limit reached /private/example token=private-value' } } as import('@jini-ai/protocol').RunProtocolEvent);
+      return { kind: 'ok', unsubscribe: () => undefined };
+    } },
+  });
+  assert.equal(replies.length, 1);
+  assert.match(JSON.stringify(replies), /reached its free usage limit/u);
+  assert.doesNotMatch(JSON.stringify(replies), /private/u);
+});
