@@ -4,7 +4,7 @@ import { fillNativePermissions } from '@jini-ai/agent-runtime/native-permissions
 import { LOCAL_HOST_DEFAULT_PERMISSIONS } from '@jini-ai/agent-runtime/native-tool-policy';
 import { claudeChromeRunOptions, cliAccessKeys, hasCliAccess, redactError, type CliAccess, type CliAccessKey, type EvalBrowser, type PhoneScope, type RunWorkspaceState } from '@difm/contracts';
 import { catalogLoginEnvNotice } from './composition/diagnostics/catalog.ts';
-import { browserRunGuidance, selectBrowserControl, type BrowserAvailability } from './desktop-browser-policy.ts';
+import { browserRunGuidance, chatBrowserGuidance, selectBrowserControl, type BrowserAvailability } from './desktop-browser-policy.ts';
 import { chatEngineOptions, openCodeRunOptions, scopedToolsAvailable, usesScopedChatMcp } from '@difm/chat';
 export { desktopToolProfile, backgroundToolProfile, usesScopedChatMcp } from '@difm/chat';
 import { activeWorkspaceFiles, workspaceFileGrants } from './workspace-files.ts';
@@ -169,20 +169,19 @@ function appGuidance(routing: TurnGuidance, isolated?: boolean) {
 
 function chatOverlay({ agentId, scope, scopedMcp, guidance, currentContext, memoryGuidance, pluginGuidance, routing, isolated }: {
   agentId: string; scope: DesktopRunScope | null; scopedMcp: boolean; guidance: string;
-  routing: TurnGuidance; currentContext: (string | boolean)[]; memoryGuidance: string; pluginGuidance: ChatPlanPorts['pluginGuidance']; isolated?: boolean;
+  routing: TurnGuidance; currentContext: ReturnType<typeof chatTurnContext>; memoryGuidance: string; pluginGuidance: ChatPlanPorts['pluginGuidance']; isolated?: boolean;
 }) {
   const clarification = clarificationInstructions(scopedMcp, scope);
-  if (refreshInPrompt(agentId, scope)) return { system: resumedChatOverlay(scopedMcp, clarification, currentContext, routing), context: '' };
+  if (refreshInPrompt(agentId, scope)) return { system: resumedChatOverlay(scopedMcp, clarification, [...currentContext.fixed, ...currentContext.turn], routing), context: '' };
   const externalGuidance = scopedMcp && !isolated;
-  const dynamic = [clarification, externalGuidance && pluginGuidance(scope ?? { externalWritesAllowed: false }),
-    ...currentContext, interactiveHistoryGuidance(scope, scopedMcp, routing), routing.credentials(scopedMcp, scope?.browserFixture)];
+  const dynamic = [externalGuidance && pluginGuidance(scope ?? { externalWritesAllowed: false }), ...currentContext.turn];
   // The live CLI hashes the overlay on every turn, including resumed turns.
-  const live = agentId === 'claude';
   const system = [`You are the Do It For Me chat assistant. ${routing.trash} ${guidance}`,
-    ...(!live ? dynamic : []), externalGuidance && routing.actionRoute, routing.data,
+    clarification, ...currentContext.fixed, interactiveHistoryGuidance(scope, scopedMcp, routing),
+    routing.credentials(scopedMcp, scope?.browserFixture), externalGuidance && routing.actionRoute, routing.data,
     ...(scopedMcp ? appGuidance(routing, isolated) : []),
     memoryGuidance].filter(Boolean).join('\n\n');
-  return { system, context: live ? dynamic.filter(Boolean).join('\n\n') : '' };
+  return { system, context: dynamic.filter(Boolean).join('\n\n') };
 }
 
 function resumedChatOverlay(scopedMcp: boolean, clarification: string, currentContext: (string | boolean)[], routing: TurnGuidance) {
@@ -203,9 +202,12 @@ function chatBrowserOptions(scope: DesktopRunScope | null, evalBrowser?: EvalBro
 }
 
 function chatTurnContext(scope: DesktopRunScope | null, scopedMcp: boolean, routing: TurnGuidance, evalBrowser?: EvalBrowser) {
-  return [workspaceGuidance(scope, scopedMcp, routing), scopedMcp && routing.calendar,
-    scopedMcp && activeEditorGuidance(scope, routing), scopedMcp && routing.actionItems, scopedMcp && routing.destination,
-    browserRunGuidance(scope, evalBrowser), ...interactivePageGuidance(scope, scopedMcp, routing)].filter(Boolean);
+  const browser = chatBrowserGuidance(scope, evalBrowser);
+  const fixed = [browser.system, scopedMcp && routing.calendar, scopedMcp && routing.actionItems, scopedMcp && routing.destination,
+    scopedMcp && !evalBrowser?.ainsep && routing.visualSource];
+  const turn = [workspaceGuidance(scope, scopedMcp, routing), scopedMcp && activeEditorGuidance(scope, routing),
+    browser.current, ...interactivePageGuidance(scope, scopedMcp, routing)];
+  return { fixed, turn };
 }
 
 /** Full CLI access reaches every agent run, not the internal helper calls that have no tools.
@@ -252,7 +254,7 @@ function bindChatPlan({ toolIds, pluginGuidance, skillInventory, evalBrowser, ro
     const memoryGuidance = memoryGuidanceFor(agent);
     const currentContext = chatTurnContext(scope, scopedMcp, routing, evalBrowser);
     // Resumed engines retain their earlier system prompt. Include the current list in each turn's context.
-    if (scopedMcp && !evalBrowser?.ainsep) currentContext.push(skillInventory(), routing.visualSource);
+    if (scopedMcp && !evalBrowser?.ainsep) currentContext.turn.push(skillInventory());
     const guidance = scopedMcp
       ? `${COMMAND_SURFACE_GUIDANCE} ${routing.approvals} ${routing.download} ${routing.pdfSigning}`
       : toollessGuidance(input.agentId, routing);

@@ -197,17 +197,23 @@ test('a live chat keeps its system prompt while the workspace, skills, memory an
   let current = 'first';
   const policy = bindDesktopTurnPolicy({ routing: collectTurnGuidance(), readPath: () => undefined,
     taskTurnPlan: () => { throw new Error('Unexpected task'); }, skillInventory: () => 'skills-' + current,
+    browserAvailability: { ainsepConnected: async () => current === 'first', claudeInChromeAvailable: async () => false,
+      codexBrowserAvailable: () => false, playwrightAvailable: () => true },
     pluginGuidance: () => 'discovery-' + current,
     memoryDigest: ({ query }) => 'memory-' + query, agentPluginGuidance: async ({ query }) => 'plugin-' + query });
   const turn = (resumeSessionId?: string) => policy.plan({
     input: { agentId: 'claude', prompt: 'Hello' }, signals: null, workDir: '.', runId: current,
-    scope: { externalWritesAllowed: true, libraryChatId: 'chat', resumeSessionId, memoryQuery: current,
+    scope: { externalWritesAllowed: true, libraryChatId: 'chat', resumeSessionId, memoryQuery: current, browserChat: true,
       workspace: { page: 'slides', recordId: 'deck-' + current }, agentPlugins: { turnId: current } },
   });
   const first = await turn();
   current = 'second';
   const next = await turn('session');
   assert.ok(first.runOptions.systemPromptOverlay);
+  assert.match(first.runOptions.systemPromptOverlay, /actionItems\.inspect/u);
+  assert.doesNotMatch(first.prompt, /actionItems\.inspect/u);
+  assert.match(first.prompt, /This turn uses AINSEP/u);
+  assert.match(next.prompt, /This turn uses Playwright/u);
   assert.equal(next.runOptions.systemPromptOverlay, first.runOptions.systemPromptOverlay);
   for (const prefix of ['skills-', 'memory-', 'plugin-', 'discovery-', 'deck-']) {
     assert.ok(first.prompt.includes(prefix + 'first'));
