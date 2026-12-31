@@ -119,3 +119,17 @@ test('a later caller does not repeat once-per-turn work that had begun before ev
   await assert.rejects(late, assertCancelled);
   assert.equal(runs, 1);
 });
+
+test('dispatcher describes the failed action and keeps operation IDs in diagnostics', async () => {
+  const incidents: string[] = [];
+  const run = createDispatcher(makeReporter({ ports: {}, version: 'test', persist: (row) => incidents.push(row.operation) }));
+  for (const operation of ['messaging.connect', 'sheet.read_range', 'newFeature.someAction', 'invalid id']) {
+    await assert.rejects(run(operation, () => { throw new Error('private detail'); }), (error) => {
+      const message = priorFailure(error)?.error.message ?? '';
+      assert.doesNotMatch(message, /\w\.\w|private detail|invalid id/u);
+      assert.match(message, operation === 'messaging.connect' ? /connect.*messaging account/iu : /Do It For Me/u);
+      return true;
+    });
+  }
+  assert.deepEqual(incidents, ['messaging.connect', 'sheet.read_range', 'newFeature.someAction', 'commands.legacy']);
+});
