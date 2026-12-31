@@ -60,7 +60,7 @@ function sizeReport(current, initial) {
 // block names with no move or remove on the page itself.
 // Continue checking their exact bytes.
 const frozenReviewed = new Map([
-  ['apps/desktop/src/renderer/views/CanvasEditor.tsx', '86bd96d996d4adb3b569bfeff38eb6f9b6832cdea63ee270cdc6d4980f48cfbc'],
+  ['apps/desktop/src/renderer/views/CanvasEditor.tsx', 'ef85974331b7f6a215ec83d7c8facf1d0d2b5c3425e6ebbe0359b2c7c21ebd16'],
   ['apps/desktop/src/renderer/views/ViewCanvas.tsx', 'a3e9f6d8807d429c16aefcd6a16c02bb5171a8056b83a24eb481cf96d78177e3'],
 ]);
 

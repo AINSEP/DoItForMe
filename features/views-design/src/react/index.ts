@@ -25,6 +25,7 @@ export { EmbeddedSource } from './views/EmbeddedSource.tsx';
 export { PageDialog } from './views/PageDialog.tsx';
 export { ViewEditor, defaultProps } from './views/ViewEditor.tsx';
 export { BlockFields } from './views/BlockFields.tsx';
+export { applyBlockEdit, blockLabel, blockTree, blockWords, componentTitle, containerCatalog, pageDocument, parentDocument, parentOf } from './views/block-controls.ts';
 export { blockProblems, type BlockSources, type DataTool } from './views/block-schema.ts';
 export { ViewTable } from './views/ViewTable.tsx';
 export { useLiveData, useView, type ViewEvents } from './views/live-data.ts';

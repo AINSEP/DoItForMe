@@ -360,6 +360,21 @@
     "to": "only a step breaks the text here: a delta may be a single token, and jini already puts the break between codex messages."
   },
   {
+    "file": "apps/desktop/src/renderer/views/CanvasEditor.tsx",
+    "from": "the settings being edited. bindings stay text, so what is typed there is never lost.",
+    "to": "the settings being edited. half-typed text stays in its own field, so nothing typed there is lost."
+  },
+  {
+    "file": "features/views-design/src/react/views/PageParameterFields.tsx",
+    "from": "keep the numeric schema and json draft intact while the input is empty. a replacement from the json editor takes precedence over the empty input.",
+    "to": "keep the numeric schema and the draft intact while the input is empty. a value that changes elsewhere takes precedence over the empty input."
+  },
+  {
+    "file": "features/views-design/src/react/views/ViewEditor.tsx",
+    "from": "the text stays the draft, so nothing typed is lost. while it does not parse, the fields show the last draft, disabled.",
+    "to": "the fields edit the draft itself. half-typed text stays in its own field, so nothing typed is lost."
+  },
+  {
     "file": "apps/desktop/src/main/commands/navigation.ts",
     "from": "the app writes its links as `#/page?name=value`. a record key in one goes through the authorized lookup like any item.",
     "to": "the app writes its links as `/page?name=value`. a record key in one goes through the authorized lookup like any item."

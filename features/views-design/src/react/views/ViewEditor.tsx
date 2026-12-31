@@ -1,10 +1,12 @@
 import { operationError } from '@difm/contracts';
 import type { ComponentType, FormEventHandler, ReactNode } from 'react';
 import type { Translate } from '../types.ts';
-import { hasUnparsedInput } from '@jini-ai/canvas/settings-form';
+import { SchemaForm, hasUnparsedInput } from '@jini-ai/canvas/settings-form';
+import { CanvasNodeControls, CanvasParentControl } from '@jini-ai/canvas/views';
+import type { CanvasEdit } from '@jini-ai/canvas/views/core';
+import { applyBlockEdit, blockLabel, blockWords, componentTitle, containerCatalog, pageDocument, parentDocument } from './block-controls.ts';
 import { useState, type FormEvent } from 'react';
-import { z } from 'zod';
-import { componentName, componentSlots, viewCatalog, viewDraft, type ViewComponent } from '@difm/contracts';
+import { componentName, componentSlots, type ViewComponent, type ViewNode } from '@difm/contracts';
 import { checkViewDraft, draftOf, type PersistedView, type ViewDraft } from '@difm/contracts';
 import { PageParameterFields, pageParameterProblem } from './PageParameterFields.tsx';
 import { resolveNodeDisplay } from '../../core/node-display.ts';
@@ -56,8 +58,8 @@ function dateDefaults(component: ViewComponent, day: string, t: Translate): View
   }
 }
 
-function appendComponent(source: string, component: ViewComponent, props: ViewDraft['params']) {
-  const draft = structuredClone(JSON.parse(source)) as ViewDraft;
+function appendComponent(source: ViewDraft, component: ViewComponent, props: ViewDraft['params']) {
+  const draft = structuredClone(source);
   const { nodes, root } = draft.spec;
   const used = new Set(nodes.map(({ id }) => id));
   const unique = (prefix: string) => {
@@ -73,7 +75,7 @@ function appendComponent(source: string, component: ViewComponent, props: ViewDr
     nodes.push({ id: draft.spec.root, component: 'Stack', props: {}, children: [root, node.id] });
   }
   nodes.push(node);
-  return JSON.stringify(draft, null, 2);
+  return draft;
 }
 
 function DeckPicker({ deckId, select, list, t }: { deckId: string; select: (id: string) => void; list: ReturnType<ViewEditorUi['useDeckList']>; t: Translate }) {
@@ -91,33 +93,45 @@ function ComponentPicker({ add, ui }: { ui: ViewEditorUi; add: (component: ViewC
   const decks = ui.useDeckList(slides);
   return <div className="difm-view-component-picker">
     <label>{t('Component')}{' '}<select value={component} onChange={(event) => select(componentName.parse(event.currentTarget.value))}>
-      {componentName.options.map((name) => <option key={name} value={name}>{t(name)}</option>)}
+      {componentName.options.map((name) => <option key={name} value={name}>{componentTitle(name, t)}</option>)}
     </select></label>
     {slides && <DeckPicker t={t} deckId={deckId} select={setDeckId} list={decks} />}
     <button type="button" className="difm-button" disabled={slides && !deckId}
       onClick={() => add(component, slides ? { deckId } : defaultProps(component, t))}>{t('Add component')}</button>
-    <details><summary>{t('{component} schema', { component: t(component) })}</summary><pre>{JSON.stringify(z.toJSONSchema(viewCatalog[component]), null, 2)}</pre></details>
   </div>;
 }
 
-function parsedDraft(source: string) {
-  try { return viewDraft.safeParse(JSON.parse(source)).data; }
-  catch (error) { if (!(error instanceof SyntaxError)) throw error; return undefined; }
-}
-
-/** The text stays the draft, so nothing typed is lost. While it does not parse, the fields show the last draft, disabled. */
-function useFields(source: string) {
-  const current = parsedDraft(source);
-  const [last, setLast] = useState(current);
-  if (current && JSON.stringify(current) !== JSON.stringify(last)) setLast(current);
-  return { draft: current ?? last, broken: !current };
+/** A view's page settings, including new ones. A view's own editor adds, renames and removes them. */
+function ParameterMap({ params, change, t }: { params: ViewDraft['params']; change(params: ViewDraft['params']): void; t: Translate }) {
+  return <div className="difm-block-fields">
+    <SchemaForm schema={{ type: 'object', properties: { params: { type: 'object', additionalProperties: true, title: t('Page settings') } } }}
+      value={{ params }} translate={t} onChange={(next) => change(next['params'] as ViewDraft['params'])} />
+  </div>;
 }
 
 function NodeFields({ draft, index, sources, t, edit }: { draft: ViewDraft; index: number; sources: BlockSources; t: Translate; edit(draft: ViewDraft): void }) {
   const node = draft.spec.nodes[index]!;
   const own = draft.bindings.filter((binding) => binding.node === node.id);
+  const name = (item: ViewNode) => blockLabel(draft, item, t);
+  const document = pageDocument(draft, name);
+  const shown = document.nodes[index]!;
+  const change = (next: ViewNode) => edit({ ...draft, spec: { ...draft.spec, nodes: draft.spec.nodes.map((old) => old === node ? next : old) } });
+  const arrange = (step: CanvasEdit) => {
+    const next = structuredClone(draft);
+    applyBlockEdit(next, step);
+    edit(next);
+    return true;
+  };
   return <fieldset>
-    <legend>{node.label ?? node.id} · {t(node.component)}</legend>
+    <legend>{node.label ? `${node.label} · ${componentTitle(node.component, t)}` : componentTitle(node.component, t)}</legend>
+    <label>{t('Component label')} <input value={node.label ?? ''} maxLength={120} onChange={(event) => {
+      const { label: _label, ...rest } = node;
+      change({ ...rest, ...(event.currentTarget.value && { label: event.currentTarget.value }) });
+    }} /></label>
+    {node.id !== draft.spec.root && <div className="difm-view-controls difm-block-toolbar" role="group" aria-label={t('Edit {id}', { id: name(node) })}>
+      <CanvasParentControl document={parentDocument(draft, node.id, name)} node={shown} catalog={containerCatalog} translate={blockWords(t)} apply={arrange} />
+      <CanvasNodeControls document={document} node={shown} translate={blockWords(t)} apply={arrange} />
+    </div>}
     <BlockFields node={node} props={node.props} bindings={own} params={draft.params} sources={sources} t={t} change={({ props, bindings }) => edit({
       ...draft, spec: { ...draft.spec, nodes: draft.spec.nodes.map((old) => old === node ? { ...node, props } : old) },
       bindings: [...draft.bindings.filter((binding) => binding.node !== node.id), ...bindings],
@@ -125,42 +139,32 @@ function NodeFields({ draft, index, sources, t, edit }: { draft: ViewDraft; inde
   </fieldset>;
 }
 
-function DraftFields({ source, setSource, sources, t, settingsOnly, parameterRevision, useFieldsHook = useFields }: {
-  source: string; setSource(source: string): void; sources: BlockSources; t: Translate; settingsOnly?: boolean | undefined; parameterRevision: number;
-  useFieldsHook?: typeof useFields;
+function DraftFields({ draft, edit, sources, t, settingsOnly }: {
+  draft: ViewDraft; edit(draft: ViewDraft): void; sources: BlockSources; t: Translate; settingsOnly?: boolean | undefined;
 }) {
-  const { draft, broken } = useFieldsHook(source);
-  if (!draft) return null;
-  const edit = (next: ViewDraft) => setSource(JSON.stringify(next, null, 2));
-  return <fieldset className="difm-view-fields" disabled={broken}>
+  return <fieldset className="difm-view-fields">
     {!settingsOnly && <label>{t('View title')} <input value={draft.spec.title} maxLength={120}
       onChange={(event) => edit({ ...draft, spec: { ...draft.spec, title: event.currentTarget.value } })} /></label>}
-    <PageParameterFields key={parameterRevision} params={draft.params} t={t} change={(params) => edit({ ...draft, params })} />
+    {settingsOnly ? <PageParameterFields params={draft.params} t={t} change={(params) => edit({ ...draft, params })} />
+      : <ParameterMap params={draft.params} t={t} change={(params) => edit({ ...draft, params })} />}
     {!settingsOnly && draft.spec.nodes.map((node, index) => <NodeFields key={node.id} draft={draft} index={index} sources={sources} t={t} edit={edit} />)}
   </fieldset>;
 }
 
-function EditorFields({ ui, add, revision, settingsOnly, editJson, ...fields }: {
+function EditorFields({ ui, add, settingsOnly, ...fields }: {
   ui: ViewEditorUi; add(component: ViewComponent, props: ViewDraft['params']): void;
-  revision: number | undefined; settingsOnly: boolean | undefined; editJson(source: string): void; parameterRevision: number;
-  source: string; setSource(source: string): void; sources: BlockSources;
+  draft: ViewDraft; edit(draft: ViewDraft): void; sources: BlockSources; settingsOnly?: boolean | undefined;
 }) {
-  const { t } = ui;
   return <>
     {!settingsOnly && <ComponentPicker ui={ui} add={add} />}
-    <DraftFields key={revision} {...fields} t={t} settingsOnly={settingsOnly} />
-    {!settingsOnly && <details open={!parsedDraft(fields.source) || undefined}><summary>{t('Layout, data and settings as JSON')}</summary>
-      <label htmlFor="difm-view-source">{t('View JSON')}</label>
-      <textarea id="difm-view-source" spellCheck={false} rows={18} value={fields.source} onChange={(event) => editJson(event.currentTarget.value)} />
-    </details>}
+    <DraftFields {...fields} t={ui.t} settingsOnly={settingsOnly} />
   </>;
 }
 
 /** Why the draft cannot be saved from what is on screen, before the view's own checks run. */
-function fieldProblem(form: HTMLFormElement, source: string, { widgets }: BlockSources) {
+function fieldProblem(form: HTMLFormElement, draft: ViewDraft, { widgets }: BlockSources) {
   if (hasUnparsedInput({ element: form })) return 'Finish the field that is not valid JSON.';
-  const draft = parsedDraft(source);
-  const problem = draft?.spec.nodes.flatMap((node) => {
+  const problem = draft.spec.nodes.flatMap((node) => {
     const bindings = draft.bindings.filter((binding) => binding.node === node.id);
     const props = node.component === 'Widget' ? node.props : resolveNodeDisplay(node, bindings, {}).props;
     if (node.component !== 'Widget') {
@@ -189,31 +193,24 @@ export function ViewEditor({ view, initial, settingsOnly, onClose, onSave, ui }:
 }) {
   const { t, WorkspaceDialog, DialogForm } = ui;
   const [original, setOriginal] = useState(view?.revision);
-  const [source, setSource] = useState(() => JSON.stringify(initial ?? (view ? draftOf(view) : blank(t)), null, 2));
-  const [parameterRevision, setParameterRevision] = useState(0);
+  // The fields edit the draft itself. Half-typed text stays in its own field, so nothing typed is lost.
+  const [draft, setDraft] = useState<ViewDraft>(() => structuredClone(initial ?? (view ? draftOf(view) : blank(t))));
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
   const stale = original !== view?.revision;
   const sources = ui.useBlockSources();
-  const editJson = (next: string) => {
-    setSource(next);
-    if (parsedDraft(next)) {
-      setParameterRevision((revision) => revision + 1);
-      setStatus('');
-    }
-  };
   const add = (component: ViewComponent, props: ViewDraft['params']) => {
-    try { setSource(appendComponent(source, component, props)); setStatus(''); }
-    catch (error) { setStatus(operationError({ error, fallback: 'Fix the view JSON before adding a component.' })); }
+    setDraft(appendComponent(draft, component, props));
+    setStatus('');
   };
   const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (busy || stale) return;
-    const problem = pageParameterProblem(event.currentTarget) ?? fieldProblem(event.currentTarget, source, sources);
+    const problem = pageParameterProblem(event.currentTarget) ?? fieldProblem(event.currentTarget, draft, sources);
     setStatus(problem ?? '');
     if (problem) return;
     setBusy(true);
-    try { await onSave(checkViewDraft(JSON.parse(source)), original); }
+    try { await onSave(checkViewDraft(draft), original); }
     catch (error) { setStatus(operationError({ error, fallback: 'Could not save the view.' })); }
     finally { setBusy(false); }
   };
@@ -224,10 +221,9 @@ export function ViewEditor({ view, initial, settingsOnly, onClose, onSave, ui }:
     </>}>
       <fieldset className="difm-view-editor" disabled={busy}>
         {stale && view && <p role="status">{t('A newer revision is available.')} <button type="button" className="difm-button" onClick={() => {
-          setSource(JSON.stringify(draftOf(view), null, 2)); setOriginal(view.revision); setStatus('');
+          setDraft(draftOf(view)); setOriginal(view.revision); setStatus('');
         }}>{t('Load latest and discard draft')}</button></p>}
-        <EditorFields ui={ui} add={add} source={source} setSource={setSource} sources={sources} revision={original} settingsOnly={settingsOnly}
-          parameterRevision={parameterRevision} editJson={editJson} />
+        <EditorFields key={original} ui={ui} add={add} draft={draft} edit={setDraft} sources={sources} settingsOnly={settingsOnly} />
       </fieldset>
       {status && <p role="alert">{t(status)}</p>}
     </DialogForm>

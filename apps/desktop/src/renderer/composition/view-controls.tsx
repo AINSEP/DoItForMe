@@ -54,7 +54,8 @@ export function useBlockSources(): BlockSources {
   return { widgets, listTools };
 }
 
-export function BlockFields(props: Omit<ComponentProps<typeof Fields>, 't'>) {
+/** The canvas editor also passes a `t`; the fields always use the app's translator. */
+export function BlockFields(props: Omit<ComponentProps<typeof Fields>, 't'> & Partial<Pick<ComponentProps<typeof Fields>, 't'>>) {
   return <Fields {...props} t={useT()} />;
 }
 

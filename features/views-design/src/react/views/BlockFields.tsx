@@ -12,6 +12,12 @@ export function BlockFields({ node, props, bindings, params, sources, t, change 
   const { id, component } = node;
   const [opened] = useState(props);
   const fieldSchema = fieldSchemaFor({ component, props, opened, widgets: sources.widgets });
+  /** A fixed value kept in a binding stays in the field when the binding goes. */
+  const rebind = (next: ViewBinding[]) => {
+    const kept = bindings.flatMap((binding) => binding.source.kind === 'literal' && !next.some(({ slot }) => slot === binding.slot)
+      ? [[binding.slot, binding.source.value] as const] : []);
+    change({ props: { ...props, ...Object.fromEntries(kept) }, bindings: next });
+  };
   return <div className="difm-block-fields">
     <SchemaForm schema={blockSchema(component)} value={props} translate={t}
       onChange={(next) => change({ props: next as ViewDraft['params'], bindings })}
@@ -23,6 +29,35 @@ export function BlockFields({ node, props, bindings, params, sources, t, change 
         return fieldSchema(field);
       }}
       validate={(value) => ruleProblems({ component, props: value as ViewDraft['params'], bindings })}
-      bindings={dataPort({ node: id, component, bindings, params, listTools: sources.listTools, t, change: (next) => change({ props, bindings: next }) })} />
+      bindings={dataPort({ node: id, component, bindings, params, listTools: sources.listTools, t, change: rebind })} />
+    {component === 'Widget' && <WidgetBindings node={id} bindings={bindings} t={t} change={(next) => change({ props, bindings: next })} />}
   </div>;
+}
+
+function parsedList(text: string): Omit<ViewBinding, 'node'>[] | undefined {
+  try {
+    const value: unknown = JSON.parse(text);
+    return Array.isArray(value) ? value as Omit<ViewBinding, 'node'>[] : undefined;
+  } catch (error) {
+    // Half-typed text is expected while editing; anything else is a fault.
+    if (error instanceof SyntaxError) return undefined;
+    throw error;
+  }
+}
+
+/** A widget declares its binding slots apart from its settings, and Jini has no data picker without a typed field,
+ *  so these stay text. The text is the draft here: `data-unparsed` blocks saving while it does not parse. */
+function WidgetBindings({ node, bindings, t, change }: {
+  node: string; bindings: ViewBinding[]; t: Translate; change(bindings: ViewBinding[]): void;
+}) {
+  const [text, setText] = useState(() => JSON.stringify(bindings.map(({ node: _node, ...binding }) => binding), null, 2));
+  return <details><summary>{t('Widget data bindings')}</summary>
+    <label>{t('Bindings')} <textarea rows={8} spellCheck={false} value={text} data-unparsed={parsedList(text) ? undefined : 'true'}
+      onChange={(event) => {
+        setText(event.currentTarget.value);
+        const next = parsedList(event.currentTarget.value);
+        if (next) change(next.map((binding) => ({ ...binding, node })));
+      }} /></label>
+    <p>{t('Use the widget’s declared binding slots.')}</p>
+  </details>;
 }
