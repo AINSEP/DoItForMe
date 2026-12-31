@@ -2678,6 +2678,7 @@
         "observability_read_page_paint_totals",
         "observability_read_page_paints",
         "observability_read_process_memory",
+        "observability_read_product_usage",
         "observability_read_resource_samples",
         "observability_read_resource_series",
         "observability_read_slowest",

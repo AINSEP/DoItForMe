@@ -37,12 +37,12 @@ function maskLocalErrors(port: ObservabilityPort): ObservabilityPort {
   } };
 }
 
-function liveObservability(userData: string, version: string, env: NodeJS.ProcessEnv, role: 'main' | 'site-server' | undefined) {
+function liveObservability(userData: string, version: string, env: NodeJS.ProcessEnv, role: 'main' | 'site-server' | undefined, localProductAnalytics?: boolean) {
   if (!role) return;
   const exactSecrets = [env[masterKeyEnv], env['DIFM_AG_UI_EXTERNAL_TOKEN']].filter((value): value is string => Boolean(value));
-  const live = startObservability({ userData, version, role, exactSecrets });
+  const live = startObservability({ userData, version, role, exactSecrets, localProductAnalytics });
   const port = maskLocalErrors(live.server.recorder.observability);
-  const runs = runEvents(live.server.recorder.aiTraceSink, port, { exactSecrets, onFailure: () => console.warn('[difm] Could not record an AI trace event.') });
+  const runs = runEvents(live.server.recorder.aiTraceSink, port, { exactSecrets, onTurnStart: live.onTurnStart, onFailure: () => console.warn('[difm] Could not record an AI trace event.') });
   const detach = live.monitorFatal();
   return { ...live, port, runs, close: async () => {
     detach();
@@ -59,19 +59,19 @@ function tracingPorts(live: ReturnType<typeof liveObservability>, traces: Awaite
     },
     observeFetch: (fetch: typeof globalThis.fetch) => live ? trackFetch({ fetch, observability: live.port }) : fetch,
     incidentSpan: (id: string) => traces?.incidentSpan(id),
-    localObservability: live?.server, bindTraceDatabase: live?.bindDatabase, startupSpanSink: live?.startupSpanSink,
+    localObservability: live?.server, jobSignals: live?.jobSignals, bindTraceDatabase: live?.bindDatabase, startupSpanSink: live?.startupSpanSink,
     /** Present only while trace recording is on. */
     queryObservability: live && traces ? combineObservabilityPorts({ ports: [traces.port, live.port] }) : live?.port ?? traces?.port,
   };
 }
 
 /** The separate development trace still requires an unpackaged host to opt in with DIFM_AI_TRACE=1. */
-export async function createDiagnostics({ userData, version, ports = {}, isPackaged, env = {}, role }: {
-  userData: string; version: string; ports?: Omit<DiagnosticPorts, 'traces'>; isPackaged?: boolean; env?: NodeJS.ProcessEnv; role?: 'main' | 'site-server';
+export async function createDiagnostics({ userData, version, ports = {}, isPackaged, env = {}, role, localProductAnalytics }: {
+  userData: string; version: string; ports?: Omit<DiagnosticPorts, 'traces'>; isPackaged?: boolean; env?: NodeJS.ProcessEnv; role?: 'main' | 'site-server'; localProductAnalytics?: boolean;
 }) {
   const log = openErrorLog(userData);
   const traces = isPackaged === false && env['DIFM_AI_TRACE'] === '1' ? await startTracing(userData, env) : undefined;
-  const live = liveObservability(userData, version, env, role);
+  const live = liveObservability(userData, version, env, role, localProductAnalytics);
   const tracing = tracingPorts(live, traces);
   let knownTool = (_id: string) => false;
   const deps = makeReporter({ knownTool: (id) => knownTool(id), ports: { ...ports, traces: tracing.queryObservability }, version, persist: (row) => {
