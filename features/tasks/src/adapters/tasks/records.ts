@@ -53,7 +53,7 @@ export function createTaskRecords({ db, liveTask, dependencies }: {
     ...bindTaskLists(db, liveTask, dependencies.waiting),
     get: ({ id }: { id: string }) => {
       const task = find({ id });
-      if (!task) throw new Error('This task is unavailable.');
+      if (!task) throw new CommandRefusal('INPUT', 'This task is unavailable. Use task.list to find a current task.');
       return task;
     },
     insert: ({ task }: { task: Task }) => {
