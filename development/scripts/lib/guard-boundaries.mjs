@@ -55,6 +55,8 @@ const optionalLoaders = new Map([
     ['meetings', 'src/react/index.ts']],
   [`${appRoot}/src/renderer/composition/audio-provider.ts\0import.meta.glob<BrowserAudioProvider>('../../../../../plugins/agent/browser-speech/audio-browser.mjs', {\n  eager: true, import: 'audioProvider',\n})`,
     ['browser-speech', 'audio-browser.mjs']],
+  [`${appRoot}/src/renderer/composition/audio-provider.ts\0import.meta.glob<BrowserAudioProvider>('../../../../../plugins/agent/web-speech/audio-browser.mjs', {\n  eager: true, import: 'audioProvider',\n})`,
+    ['web-speech', 'audio-browser.mjs']],
 ]);
 
 const bundledCatalog = pluginRoot + 'catalog.json';

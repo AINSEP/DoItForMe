@@ -43,6 +43,14 @@ function PrepareBrowser({ provider, ui }: { provider?: AudioProvider; ui: TextUi
   </div>;
 }
 
+function BrowserServiceNote({ provider, ui }: { provider?: AudioProvider; ui: TextUi }) {
+  const t = ui.useT();
+  const browser = ui.browserProvider(provider);
+  if (browser?.notOffered) return <p>{t('This choice does not work in the Mac app. Choose another microphone provider.')}</p>;
+  if (!browser?.sendsToBrowserService) return null;
+  return <p>{t("Your microphone audio is sent to your browser's speech service, which turns it into text.")}</p>;
+}
+
 function useVoices(browserProvider: ReadBrowserAudio, provider?: AudioProvider) {
   const browser = browserProvider(provider);
   const [local, setLocal] = useState<AudioVoice[]>([]);
@@ -153,15 +161,18 @@ function VoiceForm({ saveSettings, settings, accept, secrets, ui, useForm = useV
   const form = useForm({ saveSettings, settings, accept });
   const { preferences, change, credentials, connect, busy, result, dirty } = form;
   const microphone = transcribers.find(({ id }) => id === preferences.microphone);
+  // A choice this window cannot run is left out, unless it is the saved one: then it is named and explained.
+  const microphones = transcribers.filter((provider) => provider === microphone || !ui.browserProvider(provider)?.notOffered);
   const replies = speakers.find(({ id }) => id === preferences.replies);
   return <form className="difm-voice-settings" onSubmit={(event) => void form.save(event)}>
     <p>{t('Manage providers in')} <a href="/agent-plugins">{t('Agent Plugins')}</a>.</p>
     <fieldset className="difm-card difm-voice-fields" disabled={busy}>
       <legend>{t('Microphone and voice notes')}</legend>
-      <ProviderPicker ui={ui} label={t('Microphone provider')} value={preferences.microphone} options={transcribers}
+      <ProviderPicker ui={ui} label={t('Microphone provider')} value={preferences.microphone} options={microphones}
         change={(microphone) => change({ microphone })} />
       <p>{t('Hold the microphone button or')} {pushToTalkShortcut}{t(', then release to insert the transcript into your draft.')}</p>
       {microphone?.kind === 'server' && <p>{t('Microphone recordings are sent to the selected provider for transcription.')}</p>}
+      <BrowserServiceNote ui={ui} provider={microphone} />
       <PrepareBrowser ui={ui} key={microphone?.id} provider={microphone} />
       <ProviderPicker ui={ui} label={t('Voice-note transcription provider')} value={preferences.voiceNotes}
         options={transcribers.filter(({ kind }) => kind === 'server')} change={(voiceNotes) => change({ voiceNotes })} />

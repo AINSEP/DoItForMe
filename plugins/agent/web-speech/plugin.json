@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "web-speech",
+  "version": "1.0.0",
+  "description": "Dictate with your browser's speech service, in a web browser only (not the Mac app). Your microphone audio is sent to that service.",
+  "keywords": ["speech", "dictation", "dictate", "voice"],
+  "extensions": {
+    "difm": {
+      "enabledByDefault": true,
+      "displayName": "Browser speech (sends audio to browser service)",
+      "audio": { "kind": "browser", "transcribe": true }
+    }
+  }
+}
