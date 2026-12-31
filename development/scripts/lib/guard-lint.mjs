@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
+import { extractComments } from '@jini-ai/devops/host-checks';
 import { ESLint } from 'eslint';
 import { makeConfig, oldMetricScope, paletteFiles } from '../../../apps/desktop/eslint.config.mjs';
 import { code, desktopRenderer, finding, fingerprint, nodeAt, parseSource, readSource, symbolAt } from './guard-source.mjs';
@@ -34,6 +35,20 @@ function lintFinding(file, report, ast, cssLine) {
   return finding(rule, file, `${symbol}:${messageId}${details}`, { value: metricValue(ruleId, message), line, column, message });
 }
 
+// ESLint returned suppressed findings to this guard. Oxlint omits them, so
+// keep inline directives from hiding a migrated rule or the entire file.
+function disabledMetrics(file, source) {
+  if (!source?.includes('lint-disable')) return [];
+  const migrated = /\b(?:complexity|max-lines-per-function|max-depth|no-empty)\b/u;
+  return extractComments(source).flatMap(({ startLine, text }) => {
+    const directive = /(?:\/\/|\/\*)\s*(?:oxlint|eslint)-disable(?:-next-line|-line)?\b([^\n]*)/u.exec(text);
+    if (!directive) return [];
+    const rules = directive[1].split(/--|\*\//u)[0].trim();
+    if (rules && !migrated.test(rules)) return [];
+    return [`${file}:${startLine} Keep the migrated Oxlint rules enabled.`];
+  });
+}
+
 export async function scanLint(root, files, { dialogOnly = false } = {}) {
   const targets = files.filter(lintTarget);
   if (!targets.length) return { findings: [], hard: [] };
@@ -51,6 +66,7 @@ export async function scanLint(root, files, { dialogOnly = false } = {}) {
   for (const result of results) {
     const file = path.relative(root, result.filePath).split(path.sep).join('/');
     const source = code.test(file) ? readSource(root, file) : null;
+    if (!dialogOnly) hard.push(...disabledMetrics(file, source));
     const ast = source === null ? null : parseSource(file, source);
     const css = ast ? [] : readSource(root, file).split('\n');
     for (const report of [...result.messages, ...result.suppressedMessages]) {
