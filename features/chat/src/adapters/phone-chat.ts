@@ -3,6 +3,7 @@ import { ToolInputError } from '@jini-ai/core';
 import type { EventLog, RunAgentPayload } from '@jini-ai/protocol';
 import { redactData } from '@difm/contracts';
 import { phoneRunHash, type PhoneRunStatus } from '@difm/contracts';
+import { appToolEngineNotice } from '../core/open-code.ts';
 import { recoveredRun } from './chat-runs.ts';
 import { streamChatRun } from './chat-run-stream.ts';
 import type { Reply } from './chat-run-projection.ts';
@@ -50,7 +51,7 @@ function bindExecution({ store, selection, chat, history, usesScopedChatMcp, rep
     const { host, isAgentInstalled } = await chat();
     scope.check();
     if (!usesScopedChatMcp({ id: agentId, model }) || !isAgentInstalled({ id: agentId })) {
-      return { status: 'failed' as const, text: 'Choose Claude Code, Codex or a free OpenCode model in the Do It For Me assistant picker.' };
+      return { status: 'failed' as const, text: appToolEngineNotice };
     }
     const previous = store.previous(run.thread).map(({ prompt, result }) => ({
       user: prompt, assistant: result.slice(0, 1800),

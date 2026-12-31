@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { after, before, test } from 'node:test';
 import { bindPhoneChat, createAttendedExecutor, createCliApprovals, createPhoneRunStore, describeExpectedChatFailure } from '@difm/chat/adapters';
+import { appToolEngineNotice } from '@difm/chat';
 import { cliAccessKeys, type ApprovalProposal, type CliAccess, type PhoneScope } from '@difm/contracts';
 import { taskTurnPlan } from '@difm/tasks/tools';
 import { createAgentExecutor, createInMemoryEventLog, createRunLifecycle } from '@jini-ai/daemon';
@@ -194,30 +195,43 @@ test('a paid OpenCode phone scope would run under the switches: delete card on t
   assert.match(await refusedOpenCodeRun(scope, { [cliAccessKeys[0]!]: false }) ?? '', switchesNotice);
 });
 
-test('the phone and messaging entries never start a paid OpenCode run', async () => {
-  let started = 0;
-  const chat = async () => ({ host: { startTurn: async () => { started++; return { runId: 'run' }; } }, isAgentInstalled: () => true }) as never;
-  const selection = { read: () => ({ agentId: 'opencode', model: paid.model! }) };
+/** Sends one message to each paired entry and returns what each sent back. No engine run may start. */
+async function pairedReplies(model: string, installed: boolean) {
+  const chat = async () => ({ host: { startTurn: async () => assert.fail('A run started') }, isAgentInstalled: () => installed }) as never;
+  const selection = { read: () => ({ agentId: 'opencode', model }) };
+  const sent = { phone: [] as string[], messaging: [] as string[] };
 
   const db = new DatabaseSync(':memory:');
   const store = createPhoneRunStore({ db, changed: () => {} });
   const phone = bindPhoneChat({ store, selection, chat, history: Promise.resolve(createInMemoryEventLog({})),
     artifacts: { load: async () => undefined }, link: (id) => id, usesScopedChatMcp });
   const route = { current: () => true, pairing: { id: 'pairing' }, channel: 'Test', signal: new AbortController().signal,
-    send: async () => ({ kind: 'delivered' }) };
+    send: async ({ text }: { text: string }) => { sent.phone.push(text); return { kind: 'delivered' }; } };
   await phone.receive({ route: route as never, text: 'Delete my files' });
   await phone.drain();
   assert.equal(store.latest('pairing')?.status, 'failed');
-  assert.match(JSON.stringify(store.latest('pairing')), /Choose Claude Code, Codex or a free OpenCode model/u);
   db.close();
 
   const messaging = bindIncomingChat({ selection, chat,
     conversations: { create: async () => ({ id: 'chat' }), saveMessage: async () => {}, rename: async () => {}, remove: async () => {} } as never });
   await messaging.receive({ channel: 'Test', text: 'Delete my files', signal: new AbortController().signal,
-    reply: async () => ({ kind: 'delivered' }) as never });
+    reply: async (text) => { sent.messaging.push(text); return { kind: 'delivered' } as never; } });
   await messaging.drain();
-  assert.equal(started, 0);
-});
+  return sent;
+}
+
+const refusedEngines = [
+  { name: 'a paid OpenCode model', model: paid.model!, installed: true },
+  { name: 'an engine that is not installed', model: 'opencode/fixture-free', installed: false },
+];
+
+for (const { name, model, installed } of refusedEngines) {
+  test(`phone and messaging answer in the same words, and start no run, for ${name}`, async () => {
+    const { phone, messaging } = await pairedReplies(model, installed);
+    assert.deepEqual(messaging, [appToolEngineNotice]);
+    assert.ok(phone.some((text) => text.includes(appToolEngineNotice)), phone.join('\n'));
+  });
+}
 
 /** One typed message to a paid model whose own OpenCode setup has a personal mail server and these rules. */
 async function sendPersonalMail(permission?: Record<string, string>) {

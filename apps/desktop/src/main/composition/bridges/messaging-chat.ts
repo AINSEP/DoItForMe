@@ -3,6 +3,7 @@ import { redactSecrets } from '../../../contracts/redaction.ts';
 import { fastApiId } from '../../../contracts/fast-api.ts';
 import { randomUUID } from 'node:crypto';
 import { MAX_CONVERSATION_TITLE_LENGTH } from '@jini-ai/chat';
+import { appToolEngineNotice } from '@difm/chat';
 import type { ChatDatabasePorts } from '../../chat-database.ts';
 import { streamChatRun, type Reply } from './chat-adapters.ts';
 import type { DesktopChat } from '../../desktop-chat-main.ts';
@@ -20,10 +21,11 @@ type Ports = {
 function bindAnswer({ conversations, selection, chat, report }: Ports) {
   return async ({ conversationId, text, signal }: { conversationId: string; text: string; signal: AbortSignal }) => {
     const selected = selection.read() ?? { agentId: 'codex' };
-    if (selected.agentId !== fastApiId && !usesScopedChatMcp({ id: selected.agentId, model: selected.model })) return;
     const { agentId, model, reasoning } = selected;
+    if (agentId !== fastApiId && !usesScopedChatMcp({ id: agentId, model })) return appToolEngineNotice;
     const { host, isAgentInstalled } = await chat();
-    if (!isAgentInstalled({ id: agentId }) || signal.aborted) return;
+    if (signal.aborted) return;
+    if (!isAgentInstalled({ id: agentId })) return appToolEngineNotice;
     const { runId } = await host.startTurn({ prompt: text, agentId }, {
       conversationId, model, reasoning, scope: { externalWritesAllowed: false, channelMessage: true, libraryChatId: conversationId, toolProfile: backgroundToolProfile({ id: agentId, model }) },
     });
