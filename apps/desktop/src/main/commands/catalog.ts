@@ -19,6 +19,8 @@ const classifier: SourceClassifier = { classify: ({ id }) => {
 // two-word intent isn't outranked by several occurrences of just its noun.
 const commandIntents = {
   'open memory': 'navigation.open',
+  'import tasks': 'task.importTodos',
+  'import todos': 'task.importTodos',
   'open task': 'task.open',
   'needs you': 'task.open',
   'open file': 'files.open',

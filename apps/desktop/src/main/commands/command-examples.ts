@@ -194,6 +194,7 @@ export const authoredCommandExamples: Readonly<Record<string, unknown>> = {
   "task.delete": {"id":"00000000-0000-4000-8000-000000000001"},
   "task.editDraft": {"id":"00000000-0000-4000-8000-000000000001","expected":"Example","content":"Example"},
   "task.get": {"id":"00000000-0000-4000-8000-000000000001"},
+  "task.importTodos": {"format":"csv","mode":"preview","text":"Title,Done\nBuy stamps,no"},
   "task.log": {"id":"00000000-0000-4000-8000-000000000001","message":"Example"},
   "task.previewTracker": {"typeId":"example","markdown":"Example"},
   "task.run": {"id":"00000000-0000-4000-8000-000000000001"},

@@ -24,6 +24,7 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'task.answers': 'Look up reusable answers and facts for an enabled task type. For domain guidance use task.siteNotes.',
   'task.siteNotes': 'Get instructions for one domain. Supply an enabled task type ID too.',
   'task.saveReference': 'Save a reusable answer, site note or fact outside the activity log. Facts require approval and credentials are rejected from chat.',
+  'task.importTodos': 'Preview with format csv or markdown and either a LIB: reference or text. Repeat with mode import to create only new To-dos.',
   'task.previewTracker': 'Stage a tracker from Markdown, CSV or a library reference. Keep the previewId for confirmation.',
   'task.confirmTracker': 'Import a staged tracker after approval. Pass the previewId from task.previewTracker.',
   'task.run': 'Start execution after approval. If choosing an engine or model, use chat.agents and pick an available entry with taskRuns: true.',
