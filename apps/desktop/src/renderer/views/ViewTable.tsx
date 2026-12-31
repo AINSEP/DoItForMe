@@ -1,1 +1,1 @@
-export { ViewTable } from '../composition/view-controls.tsx';
+export { ViewTable } from '../composition/view-display.tsx';
