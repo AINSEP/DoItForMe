@@ -32,14 +32,40 @@ function bindIdleWarning(publish?: (waiting: boolean) => void, awaitingInput?: (
   };
 }
 
+/** Whether the reply is waiting for the person. Jini reports each card a tool opens in the run's own
+ *  events, which also covers cards the chat turn never sees itself, such as the secure key card. */
+function personWait(awaitingInput?: () => boolean) {
+  const openCards = new Set<string>();
+  return {
+    waiting: () => openCards.size > 0 || awaitingInput?.() === true,
+    note: (event: RunProtocolEvent) => {
+      if (event.kind !== 'approval-wait') return false;
+      if (event.payload.pending) openCards.add(event.payload.id);
+      else openCards.delete(event.payload.id);
+      return true;
+    },
+  };
+}
+
+/** Whether an agent event is real work: the first session it opens, or output and tool calls. */
+function workEvents() {
+  let connected = false;
+  return (payload: RunAgentPayload) => {
+    const openedSession = payload.type === 'status' && !connected && Boolean(payload.sessionId);
+    if (openedSession) connected = true;
+    return openedSession || materialActivity.has(payload.type);
+  };
+}
+
 export function watchChatRun({ signal, settle, awaitingInput, interactive, idleWarning }: {
   signal: AbortSignal; settle: (outcome: Outcome) => void; awaitingInput?: () => boolean; interactive?: boolean; idleWarning?: (waiting: boolean) => void;
 }) {
   let grace: ReturnType<typeof setTimeout> | undefined;
-  let connected = false;
-  const resetWarning = bindIdleWarning(interactive ? idleWarning : undefined, awaitingInput);
+  const isWork = workEvents();
+  const person = personWait(awaitingInput);
+  const resetWarning = bindIdleWarning(interactive ? idleWarning : undefined, person.waiting);
   const timeout = () => {
-    if (awaitingInput?.()) { idle?.refresh(); return; }
+    if (person.waiting()) { idle?.refresh(); return; }
     settle({ status: 'failed', message: 'The assistant stopped responding. You can retry your message.' });
   };
   let idle = interactive ? setTimeout(timeout, chatStartupLimitMs).unref() : undefined;
@@ -60,10 +86,11 @@ export function watchChatRun({ signal, settle, awaitingInput, interactive, idleW
   if (signal.aborted) stop();
   return {
     observe: (event: RunProtocolEvent) => {
-      if (signal.aborted || event.kind !== 'agent') return;
-      const openedSession = event.payload.type === 'status' && !connected && Boolean(event.payload.sessionId);
-      if (openedSession) connected = true;
-      if (openedSession || materialActivity.has(event.payload.type)) {
+      if (signal.aborted) return;
+      // An answer gets the reply a full quiet period again, not what was left of the old one.
+      if (person.note(event)) activity();
+      if (event.kind !== 'agent') return;
+      if (isWork(event.payload)) {
         activity();
         clearTimeout(grace);
       }
