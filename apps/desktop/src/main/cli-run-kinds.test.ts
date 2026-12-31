@@ -2,15 +2,17 @@ import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { after, before, test } from 'node:test';
-import { createAttendedExecutor, createCliApprovals, describeExpectedChatFailure } from '@difm/chat/adapters';
+import { bindPhoneChat, createAttendedExecutor, createCliApprovals, createPhoneRunStore, describeExpectedChatFailure } from '@difm/chat/adapters';
 import { cliAccessKeys, type ApprovalProposal, type CliAccess, type PhoneScope } from '@difm/contracts';
 import { taskTurnPlan } from '@difm/tasks/tools';
 import { createAgentExecutor, createInMemoryEventLog, createRunLifecycle } from '@jini-ai/daemon';
 import { bindCliApprovalAsk } from './cli-approval-ask.ts';
+import { bindIncomingChat } from './composition/bridges/messaging-chat.ts';
 import { collectTurnGuidance } from './composition/turn-guidance.ts';
 import { createDesktopAgentRuntime } from './desktop-agent-runtime.ts';
-import { bindDesktopTurnPolicy, isRestrictedRun, type DesktopRunScope } from './desktop-agent-turn-policy.ts';
+import { bindDesktopTurnPolicy, isRestrictedRun, usesScopedChatMcp, type DesktopRunScope } from './desktop-agent-turn-policy.ts';
 
 const skip = process.platform === 'win32';
 const engines = ['claude', 'codex'] as const;
@@ -174,6 +176,47 @@ test('a paid OpenCode job outside a chat is refused, never run without limits', 
   for (const scope of jobs) {
     assert.match(await refusedOpenCodeRun(scope, {}) ?? '', /only in a chat\. For scheduled and background jobs/u);
   }
+});
+
+// The app never builds either scope for a paid model (next test). These say what the policy and executor
+// would do if one arrived.
+test('a paid OpenCode messaging scope is refused by the policy and executor', { skip }, async () => {
+  await assert.rejects(runShellCommand({ engine: 'opencode', scope: { ...paid, channelMessage: true } }),
+    { code: 'NATIVE_TOOL_POLICY_UNSUPPORTED' });
+});
+
+test('a paid OpenCode phone scope would run under the switches: delete card on the phone, refused with one off', { skip }, async () => {
+  const scope: DesktopRunScope = { ...paid, toolProfile: 'phone', phone: { check: () => {} } as PhoneScope };
+  const { cards, finished, events } = await runShellCommand({ engine: 'opencode', scope });
+  assert.equal(finished.state, 'succeeded', events);
+  assert.deepEqual(cards, [{ place: 'phone', title: 'Delete files?' }]);
+  assert.match(events, /delete refused/u);
+  assert.match(await refusedOpenCodeRun(scope, { [cliAccessKeys[0]!]: false }) ?? '', switchesNotice);
+});
+
+test('the phone and messaging entries never start a paid OpenCode run', async () => {
+  let started = 0;
+  const chat = async () => ({ host: { startTurn: async () => { started++; return { runId: 'run' }; } }, isAgentInstalled: () => true }) as never;
+  const selection = { read: () => ({ agentId: 'opencode', model: paid.model! }) };
+
+  const db = new DatabaseSync(':memory:');
+  const store = createPhoneRunStore({ db, changed: () => {} });
+  const phone = bindPhoneChat({ store, selection, chat, history: Promise.resolve(createInMemoryEventLog()),
+    artifacts: { load: async () => undefined }, link: (id) => id, usesScopedChatMcp });
+  const route = { current: () => true, pairing: { id: 'pairing' }, channel: 'Test', signal: new AbortController().signal,
+    send: async () => ({ kind: 'delivered' }) };
+  await phone.receive({ route: route as never, text: 'Delete my files' });
+  await phone.drain();
+  assert.equal(store.latest('pairing')?.status, 'failed');
+  assert.match(JSON.stringify(store.latest('pairing')), /Choose Claude Code, Codex or a free OpenCode model/u);
+  db.close();
+
+  const messaging = bindIncomingChat({ selection, chat,
+    conversations: { create: async () => ({ id: 'chat' }), saveMessage: async () => {}, rename: async () => {}, remove: async () => {} } as never });
+  await messaging.receive({ channel: 'Test', text: 'Delete my files', signal: new AbortController().signal,
+    reply: async () => ({ kind: 'delivered' }) as never });
+  await messaging.drain();
+  assert.equal(started, 0);
 });
 
 /** One typed message to a paid model whose own OpenCode setup has a personal mail server and these rules. */
