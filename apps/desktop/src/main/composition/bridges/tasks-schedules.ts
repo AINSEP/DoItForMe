@@ -21,7 +21,7 @@ type Ports = Omit<Parameters<typeof createSchedules>[0], 'trash' | 'chats' | 'cr
 /** The app binds the protected chat history, notification outbox, public web and Trash policies. */
 export function createDesktopSchedules({ chats, trash, notifications, protectedChats, observability, ...ports }: Ports): ReturnType<typeof createSchedules> {
   const { db } = ports;
-  return createSchedules({ ...ports, readWeb: bindPublicWeb({ ...createNodeGuardedHttpPorts({}), observability }), createDelivery: () => bindScheduleDelivery({ db, notifications }),
+  return createSchedules({ ...ports, observability, readWeb: bindPublicWeb({ ...createNodeGuardedHttpPorts({}), observability }), createDelivery: () => bindScheduleDelivery({ db, notifications }),
     chats: {
       pinning: { list: chats.pinning.list, setPinned: async (input) => Boolean(await chats.pinning.setPinned(input)) },
       retention: (runId) => bindDesktopChatRetention({ db: chats.db, protectedChats, trash, runId }),
