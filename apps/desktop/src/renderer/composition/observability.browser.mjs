@@ -18,7 +18,7 @@ test('one stored occurrence per uncaught exception and promise rejection', { tim
   const bundle = await build({ entryPoints: [join(import.meta.dirname, 'observability-transport.ts')],
     bundle: true, write: false, globalName: 'workspace', format: 'iife' });
   const server = createServer((req, res) => {
-    if (req.method === 'POST') return void ingest({ req, res });
+    if (req.method === 'POST') return void diagnostics.dispatch('http.observability', () => ingest({ req, res }));
     res.setHeader('Content-Type', 'text/html');
     res.end('<!doctype html><title>Errors</title>');
   });
@@ -52,4 +52,11 @@ test('one stored occurrence per uncaught exception and promise rejection', { tim
   const occurrences = await Promise.all(groups.rows.map(({ groupId }) => reader.readErrorOccurrences({ groupId })));
   assert.deepEqual(occurrences.flatMap(({ rows }) => rows.map(row => row.message)).sort(),
     ['Fixture exception', 'Fixture rejection']);
+  for (const { rows } of occurrences) {
+    for (const row of rows) {
+      assert.ok(row.traceId, row.operation);
+      const { spans } = await reader.readTraceSpans({ traceId: row.traceId });
+      assert.ok(spans.some(span => span.spanId === row.spanId && span.failed));
+    }
+  }
 });

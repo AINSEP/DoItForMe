@@ -53,6 +53,13 @@ function liveObservability(userData: string, version: string, env: NodeJS.Proces
   } };
 }
 
+function localRecording(live: ReturnType<typeof liveObservability>) {
+  return {
+    localObservability: live?.server, browserObservability: live?.port, jobSignals: live?.jobSignals,
+    bindTraceDatabase: live?.bindDatabase, startupSpanSink: live?.startupSpanSink,
+  };
+}
+
 function tracingPorts(live: ReturnType<typeof liveObservability>, traces: Awaited<ReturnType<typeof startTracing>> | undefined) {
   return {
     traceEvents: (events: EventLog) => {
@@ -61,7 +68,7 @@ function tracingPorts(live: ReturnType<typeof liveObservability>, traces: Awaite
     },
     observeFetch: (fetch: typeof globalThis.fetch) => live ? trackFetch({ fetch, observability: live.port }) : fetch,
     incidentSpan: (id: string) => traces?.incidentSpan(id) ?? live?.incidentSpan(id),
-    localObservability: live?.server, jobSignals: live?.jobSignals, bindTraceDatabase: live?.bindDatabase, startupSpanSink: live?.startupSpanSink,
+    ...localRecording(live),
     /** Present only while trace recording is on. */
     queryObservability: live && traces ? combineObservabilityPorts({ ports: [traces.port, live.port] }) : live?.port ?? traces?.port,
   };

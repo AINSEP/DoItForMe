@@ -59,9 +59,11 @@ export function incidentIndex(port: ObservabilityPort) {
     recent.set(id, trace);
     if (recent.size > 200) recent.delete(recent.keys().next().value!);
   };
+  const activeTrace = () => port.activeTraceIds?.({});
   const reportError: ObservabilityPort['reportError'] = (report) => {
     const { context } = report;
-    const current = context.trace ?? port.activeTraceIds?.({});
+    // A successful batch upload can contain several distinct page failures.
+    const current = context.trace ?? (context.origin === 'page' ? undefined : activeTrace());
     const fallback = current ? undefined : port.trackOperation({ name: context.operation });
     const trace = current ?? fallback?.traceIds?.();
     const result = port.reportError({ ...report, context: { ...context, trace } });

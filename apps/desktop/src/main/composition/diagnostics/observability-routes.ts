@@ -34,7 +34,7 @@ export function createObservabilityRoutes(diagnostics: Diagnostics, origin: stri
   if (server) {
     mountObservabilityRoutes({ host: { mount }, reader: server.reader }, {
       clear: server.clear, exportStatus: () => server.exportStatus(), losses: () => server.readLosses(),
-      ingest: { observability: server.recorder.observability, signals: server.recorder, appName: 'Do It For Me' },
+      ingest: { observability: diagnostics.browserObservability ?? server.recorder.observability, signals: server.recorder, appName: 'Do It For Me' },
       origin: { originPolicy: { isSameOrigin: ({ req }) => req.headers?.origin === origin } },
       onError: ({ error, errorId }) => { diagnostics.reporter.record({ operation: 'observability.route', step: 'observability.route', error }, { errorId }); },
     });
