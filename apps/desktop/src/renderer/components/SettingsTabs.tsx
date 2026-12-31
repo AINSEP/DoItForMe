@@ -2,6 +2,7 @@ import { useT } from '@jini-ai/ui';
 import { TabBar } from '@jini-ai/ui/tab-strip';
 import type { ReactNode } from 'react';
 import './settings-tabs.css';
+import './settings-layout.css';
 
 type Section = { id: string; label: string; icon?: ReactNode };
 export type TabGroup = { label: string; tabs: readonly Section[] };
