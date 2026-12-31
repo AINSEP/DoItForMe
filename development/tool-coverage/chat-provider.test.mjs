@@ -189,3 +189,36 @@ test('a gallery delivery survives a mid-chat rate limit with each requested reco
   assert.match(await reply.innerText(), /Gallery briefing/u);
   assert.equal(await reply.locator('.op-output').innerText(), 'Returned decks, nextOffset.');
 });
+
+test('selecting a paid CLI model before saving a key points to the existing API keys dialog', async t => {
+  const { seen, providerPort } = await refusal(t);
+  const f = await createFixture(undefined, 'unconfigured', { withCompanion: false, openCode: true, providerPort });
+  t.after(() => f.close());
+  await visitRoute({ page: f.page, route: '/chat' });
+  const selection = await f.turn(async turn => {
+    const agents = await invoke(turn, 'chat.rescanAgents');
+    const engine = agents.find(agent => agent.id === 'opencode');
+    assert.ok(engine.models.some(m => m.id === 'opencode/coverage-free'));
+    const selection = { agentId: 'opencode', model: 'opencode/coverage-paid' };
+    const selected = await invoke(turn, 'chat.setSelection', selection);
+    assert.equal(selected.model, selection.model);
+    return selected;
+  });
+  const run = () => runModel(f.page, selection.agentId, selection.model);
+  assert.match(await run(), /API keys/u);
+  assert.ok(seen.has('undefined'));
+  const value = crypto.randomUUID();
+  // Paid runs can use their own login and do not have app tools to request a card.
+  await f.page.getByRole('button', { name: 'Add your API keys' }).first().click();
+  const row = f.page.locator('.difm-key-row').filter({ hasText: /opencode/iu });
+  await row.getByRole('button', { name: 'Add key' }).click();
+  await row.locator('input[name=value]').fill(value);
+  await row.locator('button[type=submit]').click();
+  await row.locator('[data-status=saved]').waitFor();
+  await f.page.keyboard.press('Escape');
+  const saved = await f.turn(turn => invoke(turn, 'chat.getSelection'));
+  assert.equal(saved.model, selection.model);
+  assert.equal(saved.agentId, selection.agentId);
+  assert.match(await run(), /API keys/u);
+  assert.ok(seen.has(value));
+});
