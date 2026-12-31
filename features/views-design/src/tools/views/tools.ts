@@ -8,7 +8,7 @@ import { type SurfaceEmitter } from '@jini-ai/core';
 import { A2UI_DISPLAY_ONLY_PROPERTY, createLabCatalog, parseAgentToRendererMessage } from '@jini-ai/protocol/a2ui';
 import { z } from 'zod';
 import { viewRevisionPath } from '@difm/contracts';
-import { collectionQuery, recordMutation } from '@difm/contracts';
+import { collectionQuery, collectionSchema, recordMutation } from '@difm/contracts';
 import { viewCatalog, viewContainers } from '@difm/contracts';
 import { catalogSearch, templateSelection } from '@difm/contracts';
 import { checkViewDraft, editableViewComponentId, lookupBinding, viewDraft, viewUpdate, type ViewSummary, type PersistedView, type ViewDraft } from '@difm/contracts';
@@ -286,6 +286,13 @@ function rowRemovalReview(records: ViewRecords, input: RowWrite): ApprovalPrevie
 function collectionTools(ports: Ports) {
   const write = z.strictObject({ collection: z.uuid(), mutation: recordMutation });
   return [
+    viewCommand({ id: 'collection.create', input: collectionSchema, risk: 'local-reversible',
+      description: 'Create an empty local collection for a custom page when collection.list has no suitable match. Pass a short schema id, title and fields with unique ids, titles and types. For a status field include options and set statusField to its id. Returns the new collection UUID as id. Use that UUID for Collection props, record.query bindings and collection.write. Each call creates a separate collection.',
+      example: { id: 'jobs', title: 'Applications', fields: [{ id: 'company', title: 'Company', type: 'text' }] },
+      run: (schema, runId) => {
+        conversationFor(ports, runId);
+        return { id: ports.records.create(schema) };
+      } }),
     viewCommand({ id: 'collection.query', input: collectionQuery, risk: 'read',
       description: 'Query rows from a local workspace collection with optional filtering, sorting, and pagination.\nUse when: Reading records from a collection or obtaining row IDs and rowRevision values before calling collection.write.\nDon\'t use when: Listing available collections and their schemas — use collection.list instead; creating, updating, or deleting rows — use collection.write instead.\nArguments: Required collection (UUID from collection.list or @key reference), plus optional filter (key-value map), sort ({ field, direction: "asc"|"desc" }), limit (1-100), offset (0-100000), format ("collection" or "table"), and fields (1-20 field IDs).\nReturns: Collection query result (schema, rows with id/revision/values/canUndo, deleted, more, or table rows when format is "table").\nSide effects: None (read-only).\nFails when: Throws CommandRefusal with code INPUT if there is no active chat or arguments fail schema validation; Error if the collection does not exist or filter/sort fields are invalid; UNAVAILABLE if disabled.\nKeywords: read collection rows, query records, filter table data. Examples: "Show me all open items in my contacts collection"; "Find the latest entries in my reading list".',
       run: (input, runId) => { conversationFor(ports, runId); return ports.records.query(input); } }),
