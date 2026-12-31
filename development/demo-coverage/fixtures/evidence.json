@@ -1,4 +1,6 @@
 [
+  ["unit", "apps/desktop/src/main/app-updates.test.ts", "never loads a native updater in development", "assert.deepEqual(await state(), { status: 'unavailable', version: null })", ["app.updateState"]],
+  ["unit", "apps/desktop/src/main/app-updates.test.ts", "uses the same install command without an approval card for an assistant request", "assert.deepEqual(await invoke('app.installUpdate', agent), { requested: true })", ["app.installUpdate"]],
   ["journey", "journeys/sections.mjs", "Rename a chat and verify it in the conversation list", "show(text(main(page), title('chat')))", ["chat.rename"]],
   ["journey", "journeys/sections.mjs", "Open a completed phone run and read the scan attachment", "assert.match(page.url(), /phoneRun=/)", ["phone.open"]],
   ["journey", "journeys/sections.mjs", "Read source evidence and approve exactly one proposed To-do", "assert.equal(read(\"SELECT state FROM action_items WHERE title='Confirm the east gate handoff'\")[0]?.state, 'approved')", ["actionItems.decide"]],

@@ -203,6 +203,8 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'chat.retryApproval': 'Only for an expired card in the current chat. Pass cardId from chat.pendingApproval as id to request a fresh human review. This never grants approval. Only the person can approve.',
   'chat.reviewActions': 'Ask the user to approve up to 12 actions that spend money, delete, send, or post or publish. Only when the user asks to be asked first, also use it before changes that save directly. Give a reason for each action you advise against.',
 
+  'app.installUpdate': 'After app.updateState reports ready, restart and install only when the person asks.',
+  'app.updateState': 'Read local download progress and the target version. Use app.checkUpdates for a fresh release check.',
   'app.search': 'Search every area at once when the user has not said where something is. Open a result by its href; use an area\'s own search for filters or more pages.',
   'memory.search': 'Recall up to six accepted memories by keyword. Use the returned IDs for memory changes.',
   'memory.propose': 'Pass one concise statement in text. Optional kind is fact, preference, or instruction. Use scope: "this-chat" for the current chat, and omit scope or pass "everywhere" or "global" for all chats.',

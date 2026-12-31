@@ -48,6 +48,8 @@ test('compare SQLite and in-memory ranking in both chat layouts', ['search_tools
         ['side panel', { assistantContext: { page: 'files' } }],
       ]) {
         await fixture.turn(async ({ call, inventory }) => {
+          assert.equal((await call('search_tools', { query: 'desktop update download status', limit: 1 }))[0]?.id, 'app.updateState');
+          assert.equal((await call('search_tools', { query: 'restart to install downloaded update', limit: 1 }))[0]?.id, 'app.installUpdate');
           const ranks = [];
           for (const [query, id] of cases) {
             const hits = await call('search_tools', { query, limit: 5 });

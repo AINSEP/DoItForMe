@@ -1,6 +1,8 @@
 import { CommandRefusal } from '@difm/commands';
 // Historical input spellings and search terms only. Definitions own risk and visibility.
 const historicNames = {
+  app_update_state: 'app.updateState',
+  app_install_update: 'app.installUpdate',
   save_task_draft: 'task.saveDraft',
   log_task_event: 'task.log',
   read_task_answers: 'task.answers',

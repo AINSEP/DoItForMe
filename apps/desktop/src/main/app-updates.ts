@@ -82,12 +82,26 @@ export function registerUpdateCommands(registry: DesktopRegistry, updates?: Desk
   const state = () => updates?.state() ?? unavailable;
   registry.register(command({
     id: 'app.updateState', risk: 'read', input, output: appUpdateState,
-    description: 'Read the automatic desktop update status and target version. Pass {}. Use app.checkUpdates for a fresh release check. This reads local state without downloading or restarting.',
+    description: `Read the local desktop update status and target version.
+Use when: the person asks if a desktop update has downloaded or is ready to install.
+Don't use when: checking for newer public releases. Use app.checkUpdates.
+Arguments: None (empty object {}).
+Returns: status (unavailable, idle, checking, downloading, ready or error) and version (string or null).
+Side effects: None.
+Fails when: unknown arguments are passed (INPUT).
+Keywords: desktop update download status, ready to install. Example requests: "Is the desktop update ready to install?" "Show the desktop update download status."`,
     apply: async () => state(),
   }));
   registry.register(command({
     id: 'app.installUpdate', risk: 'local-reversible', input, output: z.strictObject({ requested: z.boolean() }),
-    description: 'Install the downloaded desktop update and restart. Pass {} only when the person asks to restart and update. Check app.updateState first. Returns requested=false when no update is ready. Other open copies can block restart.',
+    description: `Install the downloaded desktop update and restart.
+Use when: only when the person asks to restart and update. Check app.updateState first.
+Don't use when: checking for new releases. Use app.checkUpdates.
+Arguments: None (empty object {}).
+Returns: requested is true if restart was requested, false if no update is ready.
+Side effects: Requests shutdown, installation and relaunch. Other open copies can block restart.
+Fails when: unknown arguments are passed (INPUT).
+Keywords: install downloaded desktop update, restart, relaunch. Example requests: "Restart to install the downloaded desktop update." "Install the desktop update and relaunch."`,
     apply: async () => ({ requested: updates?.install() ?? false }),
   }));
 }

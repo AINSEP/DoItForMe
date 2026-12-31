@@ -6,6 +6,8 @@ export const authoredCommandExamples: Readonly<Record<string, unknown>> = {
   "actionItems.inspect": {"id":"00000000-0000-4000-8000-000000000001","view":"evidence"},
   "actionItems.propose": {"source":{"kind":"pdf","id":"00000000-0000-4000-8000-000000000001"},"items":[{"title":"Example","owner":"Example","dueDate":"2026-01-01","quote":"Example","page":1}]},
   "actionItems.readSource": {"source":{"kind":"pdf","id":"00000000-0000-4000-8000-000000000001"}},
+  "app.installUpdate": {},
+  "app.updateState": {},
   "calendar.delete": {"eventId":"Example","etag":"Example"},
   "calendar.moveTask": {"id":"00000000-0000-4000-8000-000000000001","date":"2026-01-01"},
   "calendar.select": {"id":"Example"},
