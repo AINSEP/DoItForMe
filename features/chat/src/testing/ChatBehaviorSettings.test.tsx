@@ -7,10 +7,10 @@ import { ChatBehaviorSettings } from '../react/ChatBehaviorSettings.js';
 
 /** On the open Agent permissions tab: everything on with the master switch, then one capability off. */
 async function switchCliAccess(host: Element, asked: CliAccess[]) {
+  // Jini shows the subagents switch on the Agent behavior tab; this tab has the master and every other one.
   const switches = () => [...host.querySelectorAll<HTMLInputElement>('[role="switch"]')];
   const checked = () => switches().map((input) => input.checked);
   // The host hands in every switch as it applies; none here is on. All are editable.
-  // Jini shows the subagents switch on the Agent behavior tab; this tab has the master and every other one.
   assert.deepEqual(checked(), Array(cliAccessKeys.length).fill(false));
   assert.equal(switches().some((input) => input.disabled), false);
   assert.match(host.textContent ?? '', /Commands and file changes run without an approval card\./u);
