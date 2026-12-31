@@ -15,7 +15,7 @@ export function bindVoiceShortcut({ startHold, endHold, cancelHold }: Pick<PushT
   };
   const down = (event: KeyboardEvent) => {
     if (event.key === 'Escape') return cancel();
-    if (event.defaultPrevented || !isShortcut(event) || document.querySelector('dialog[open], [aria-modal="true"]')) return;
+    if (event.defaultPrevented || !isShortcut(event) || document.querySelector('dialog[open], [aria-modal="true"]:not(dialog)')) return;
     event.preventDefault();
     if (event.repeat) return;
     held = true;

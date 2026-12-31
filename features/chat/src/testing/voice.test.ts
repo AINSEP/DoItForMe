@@ -112,11 +112,16 @@ test('Alt+Shift+V holds and releases with a modifier, ignores repeats and respec
   press(true);
   window.dispatchEvent(new window.KeyboardEvent('keyup', { key: 'Alt' }));
   window.dispatchEvent(new window.KeyboardEvent('keyup', { code: 'KeyV' }));
+  // Jini keeps its closed dialogs in the page, still marked modal.
   const dialog = window.document.createElement('dialog');
+  dialog.setAttribute('aria-modal', 'true');
+  window.document.body.append(dialog);
+  assert.equal(press(), false);
+  window.dispatchEvent(new window.KeyboardEvent('keyup', { code: 'KeyV' }));
   dialog.open = true;
   window.document.body.append(dialog);
   assert.equal(press(), true);
-  assert.deepEqual(calls, ['start', 'stop']);
+  assert.deepEqual(calls, ['start', 'stop', 'start', 'stop']);
 });
 
 function installVoiceDom(t: TestContext, window: JSDOM['window']) {
