@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -19,9 +19,12 @@ function fixture(t) {
   const allowlist = paths.map((path) => ({
     path,
     reason: 'pre-12-19, queued for Jini (see audit)',
-    jiniGap: '',
+    jiniGap: 'development/inbox.md#' + path.replace(/[/.]/gu, '-'),
+    expires: '2099-01-01',
   }));
   writeFileSync(join(root, 'development/app-local-allowlist.json'), JSON.stringify(allowlist));
+  writeFileSync(join(root, 'development/inbox.md'), allowlist.map(({ path, reason, jiniGap }) =>
+    '## ' + jiniGap.split('#')[1] + '\n\n' + reason + ' for `' + path + '`.').join('\n'));
   return root;
 }
 
@@ -79,4 +82,18 @@ test('ignores a symlinked dependency directory and its installed RPC file', (t) 
 
   const result = runGuard(root);
   assert.equal(result.status, 0, result.stderr);
+});
+
+test('placement exceptions need a matching integration gap and current review date', (t) => {
+  const root = fixture(t);
+  const file = join(root, 'development/app-local-allowlist.json');
+  const entries = JSON.parse(readFileSync(file, 'utf8'));
+  entries[0].jiniGap = entries[1].jiniGap;
+  entries[1].expires = '2000-01-01';
+  entries[2].expires = '2099-02-30';
+  writeFileSync(file, JSON.stringify(entries));
+  const result = runGuard(root);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /Missing named Jini gap for packages\/existing/);
+  assert.equal(result.stderr.match(/expired Jini review date/g)?.length, 2);
 });
