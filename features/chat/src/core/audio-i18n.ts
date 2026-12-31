@@ -23,7 +23,7 @@ export const audioEs = {
   'Manage providers in': 'Gestiona los proveedores en',
   'Microphone and voice notes': 'Micrófono y notas de voz',
   'Microphone provider': 'Proveedor del micrófono',
-  'Hold the microphone button or': 'Mantén pulsado el botón del micrófono o',
+  'Hold Space in the chat box, the microphone button or': 'Mantén pulsada la barra espaciadora en el chat, el botón del micrófono o',
   ', then release to insert the transcript into your draft.': ' y suelta para insertar la transcripción en el borrador.',
   'Microphone recordings are sent to the selected provider for transcription.': 'Las grabaciones del micrófono se envían al proveedor seleccionado para su transcripción.',
   'Voice-note transcription provider': 'Proveedor de transcripción de notas de voz',

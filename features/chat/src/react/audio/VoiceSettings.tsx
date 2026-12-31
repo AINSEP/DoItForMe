@@ -154,7 +154,7 @@ function VoiceForm({ saveSettings, settings, accept, secrets, ui, useForm = useV
       <legend>{t('Microphone and voice notes')}</legend>
       <ProviderPicker ui={ui} label={t('Microphone provider')} value={preferences.microphone} options={transcribers}
         change={(microphone) => change({ microphone })} />
-      <p>{t('Hold the microphone button or')} {pushToTalkShortcut}{t(', then release to insert the transcript into your draft.')}</p>
+      <p>{t('Hold Space in the chat box, the microphone button or')} {pushToTalkShortcut}{t(', then release to insert the transcript into your draft.')}</p>
       {microphone?.kind === 'server' && <p>{t('Microphone recordings are sent to the selected provider for transcription.')}</p>}
       <SpeechReadiness ui={ui} key={microphone?.id} provider={microphone} />
       <ProviderPicker ui={ui} label={t('Voice-note transcription provider')} value={preferences.voiceNotes}
