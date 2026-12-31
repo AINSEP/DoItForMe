@@ -1,7 +1,9 @@
+import { createDeckStore as createOfficeStore, type DeckDeleteRequest } from '@jini-ai/office/slides';
+import { CommandRefusal } from '@difm/commands';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import { allocateRecordSlug, type DeckDraft, type DeckSummary, type DeckTarget } from '@difm/contracts';
-import { createDeckStore, type DeckPersistence, type DeckStore, type DeckTrash } from '../../core/deck-store.js';
+import { allocateRecordSlug, type DeckDraft, type DeckSummary, type DeckTarget, type TrashActor } from '@difm/contracts';
+import { createDeckStore, type DeckPersistence, type DeckStore, staleDeck } from '../../core/deck-store.js';
 import { sanitizeSlide, sanitizeStyle } from './static-html.js';
 
 export function sqliteDeckPersistence(db: DatabaseSync): DeckPersistence {
@@ -44,6 +46,24 @@ export function sqliteDeckPersistence(db: DatabaseSync): DeckPersistence {
   };
 }
 
+export type DeckTrash = (id: string, actor: TrashActor, verify: () => void) => void;
+
+function bindDeckDelete({ storage, trash }: { storage: DeckPersistence; trash?: DeckTrash }) {
+  return function deleteDeck(target: Pick<DeckDeleteRequest, 'deckId' | 'expectedRevision'>, actor: TrashActor) {
+    if (!trash) throw new CommandRefusal('UNAVAILABLE', 'Deck Trash is unavailable.');
+    // Bind the actor per call. Trash owns the transaction and publishes the change on move and restore.
+    const office = createOfficeStore({ storage, newId: randomUUID, sanitizer: { sanitizeSlide, sanitizeStyle }, changed: () => {}, trash: ({ deckId, expectedRevision }) => {
+      trash(deckId, actor, () => {
+        if (storage.read({ id: deckId })?.revision !== expectedRevision) throw staleDeck();
+      });
+      return true;
+    } });
+    office.deleteDeck({ ...target, workspaceId: office.workspaceId });
+  };
+}
+
 export function openSlideDecks({ db, changed, trash }: { trash?: DeckTrash; db: DatabaseSync; changed: () => void }): DeckStore {
-  return createDeckStore({ trash, storage: sqliteDeckPersistence(db), changed, newId: randomUUID, sanitizer: { sanitizeSlide, sanitizeStyle } });
+  const storage = sqliteDeckPersistence(db);
+  const store = createDeckStore({ storage, changed, newId: randomUUID, sanitizer: { sanitizeSlide, sanitizeStyle } });
+  return { ...store, deleteDeck: bindDeckDelete({ storage, trash }) };
 }
