@@ -46,12 +46,14 @@ function copyContent(source: DatabaseSync, target: DatabaseSync, tables: Set<str
       WHERE json_valid(payload) AND json_type(payload, '$.name') = 'text'`);
     for (const row of rows.iterate()) plugin.run(clean(row.id), clean(row.name), numeric(row.enabled));
   }
-  if (tables.has('tasks')) {
-    const task = target.prepare('INSERT INTO task_links VALUES (?, ?)');
-    for (const row of source.prepare('SELECT id, source_url FROM tasks WHERE source_url IS NOT NULL').iterate()) {
-      const link = sourceLink(row.source_url);
-      if (link) task.run(clean(row.id), link);
-    }
+  if (tables.has('tasks')) copyLinks(source, target);
+}
+
+function copyLinks(source: DatabaseSync, target: DatabaseSync) {
+  const task = target.prepare('INSERT INTO task_links VALUES (?, ?)');
+  for (const row of source.prepare('SELECT id, source_url FROM tasks WHERE source_url IS NOT NULL').iterate()) {
+    const link = sourceLink(row.source_url);
+    if (link) task.run(clean(row.id), link);
   }
 }
 
