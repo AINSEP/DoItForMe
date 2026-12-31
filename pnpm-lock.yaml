@@ -1731,6 +1731,15 @@ importers:
         specifier: 19.3.3
         version: 19.3.3
 
+  plugins/agent/openai-voice:
+    dependencies:
+      '@jini-ai/integrations':
+        specifier: 0.7.69
+        version: 0.7.69(kysely@0.29.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@jini-ai/voice':
+        specifier: 0.7.69
+        version: 0.7.69(electron@45.8.2)(react@19.3.1)
+
   plugins/agent/video-gen:
     dependencies:
       '@jini-ai/integrations':
