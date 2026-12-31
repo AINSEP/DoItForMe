@@ -104,7 +104,7 @@ test('Alt+Shift+V holds and releases with a modifier, ignores repeats and respec
   installProperty(t, globalThis, 'window', window);
   installProperty(t, globalThis, 'document', window.document);
   const calls: string[] = [];
-  unbind = bindVoiceShortcut({ startHold: () => calls.push('start'), endHold: () => calls.push('stop'), cancelHold: () => calls.push('cancel') });
+  unbind = bindVoiceShortcut({ startHold: () => { calls.push('start'); return true; }, endHold: () => calls.push('stop'), cancelHold: () => calls.push('cancel') });
   const press = (repeat = false) => window.dispatchEvent(new window.KeyboardEvent('keydown', {
     code: 'KeyV', key: 'V', altKey: true, shiftKey: true, repeat, cancelable: true,
   }));
@@ -220,4 +220,18 @@ test('holding Space in a draft shows the words as they are heard and leaves one 
   assert.equal(heard, 'Remind me to buy oat milk');
   assert.equal(textarea.value, 'Remind me to');
   assert.deepEqual(insert.mock.calls.map((call) => call.arguments), [['buy oat milk']]);
+});
+
+test('releasing Alt+Shift+V during a Space hold keeps recording until Space is released', async (t) => {
+  const { act, space, start, insert } = await mountVoiceComposer(t);
+  space('keydown');
+  await act(() => new Promise<void>((resolve) => setTimeout(resolve, 470)));
+  assert.equal(start.mock.callCount(), 1);
+  await act(async () => {
+    window.dispatchEvent(new window.KeyboardEvent('keydown', { code: 'KeyV', altKey: true, shiftKey: true }));
+    window.dispatchEvent(new window.KeyboardEvent('keyup', { code: 'KeyV' }));
+  });
+  assert.equal(insert.mock.callCount(), 0);
+  await act(async () => { space('keyup'); });
+  assert.deepEqual(insert.mock.calls.map((call) => call.arguments), [['dictated']]);
 });
