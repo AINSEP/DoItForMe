@@ -1,3 +1,5 @@
+import { FILES_CHANNELS } from '@difm/contracts/files';
+import { readInvocation } from '../../../web-host/request-files.ts';
 import { bindTaskEventLinks } from '../bridges/task-event-links.ts';
 import { bindEventLinkVault } from '../bridges/vault-event-links.ts';
 import { CommandRegistry } from '@difm/commands';
@@ -272,4 +274,24 @@ test('listener polling survives an unavailable links table', async t => {
   runtime.listener.sync();
   assert.equal(runtime.listener.problem(), null);
   await incident(/no such table/u);
+});
+
+test('an upload staging failure reports a storage problem and the next attempt succeeds', async t => {
+  const { userData, diagnostics, incident } = await fixture(t);
+  const { server, port } = await listen(t);
+  let directory = join(userData, 'private-fixture-value');
+  server.on('request', (req, res) => {
+    void diagnostics.dispatch('http.bridge.rpc', () => readInvocation({ req, channel: FILES_CHANNELS.drop, directory }))
+      .then(async ({ files }) => res.end(await readFile(files[0]!)), (error: Error) => res.end(error.message));
+  });
+  const form = new FormData();
+  form.append('request', '{}');
+  form.append('file', new Blob(['original']), 'private-fixture-value.txt');
+  const send = async () => (await fetch('http://127.0.0.1:' + port, { method: 'POST', body: form })).text();
+  const failure = await send();
+  directory = userData;
+  assert.equal(await send(), 'original');
+  assert.match(failure, /could not save the uploaded file/u);
+  assert.match(failure, /Retry/u);
+  await incident(/ENOENT/u);
 });

@@ -13,6 +13,8 @@ const scope = 'difm';
 const text = { mode: 'sentence' } as const;
 type Refusal = 'ERROR_DETAILS_OFF' | 'UNTRUSTED' | 'NOT_FOUND' | 'NO_LIVE_PAGE' | 'BODY' | 'TOO_LARGE' | 'CANCELLED' | 'NO_TAB' | 'NO_ROUTE' | 'STARTING';
 
+export class UploadStorageError extends Error {}
+
 export class RequestRefusal extends Error {
   readonly code: Refusal;
   constructor(code: Refusal) {
