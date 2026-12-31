@@ -478,5 +478,20 @@
     "file": "features/learning/src/core/review-model.ts",
     "from": "cheaper model of the same engine. codex has no cheaper model at the same price tier, so the lever is reasoning effort.",
     "to": "stay on the same engine. when prices cannot distinguish models, the lever is reasoning effort."
+  },
+  {
+    "file": "apps/desktop/src/main/commands/service.ts",
+    "from": "a metered lookup charges the person's provider account, so no schedule grant can cover it.",
+    "to": "a metered lookup charges the person's provider account, so an unquoted read always asks."
+  },
+  {
+    "file": "features/tasks/src/tools/schedules.ts",
+    "from": "only a person allows, lists and removes grants: every one of these is hidden from the assistant.",
+    "to": "only the person can grant actions. changes to a spending limit need their own card."
+  },
+  {
+    "file": "features/tasks/src/adapters/schedule/approvals.ts",
+    "from": "a purchase or payment always asks.",
+    "to": "a purchase, payment or deletion always asks, even when an older grant still matches."
   }
 ]
