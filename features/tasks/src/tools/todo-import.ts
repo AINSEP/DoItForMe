@@ -22,7 +22,7 @@ type Ports<C extends TaskCommandCaller> = {
 
 function identity({ title, fields = {} }: { title: string; fields?: Record<string, string> }) {
   // Completion can change between imports. Distinguish recurring tasks by their date and notes.
-  return JSON.stringify([title, fields.notes, fields['due-date'], fields.priority ?? 'normal']);
+  return JSON.stringify([title, fields.notes ?? '', fields['due-date'] ?? '', fields.priority || 'normal']);
 }
 
 function validate(row: Parameters<typeof mapTodoRow>[0]) {
