@@ -29,6 +29,18 @@ async function settledWithin({ work, limitMs }: { work: unknown[]; limitMs: numb
   ]);
 }
 
+// Keep the person's pick available even before (or without) a live CLI catalog.
+// Overlay it at read time so it never becomes part of the discovered list.
+function withSelection(agents: Agents, input: unknown) {
+  const selection = readAgentSelection({ input });
+  const id = selection?.model;
+  if (!id || selection.agentId !== 'codex') return agents;
+  return agents.map((agent) => {
+    if (agent.id !== selection.agentId || agent.models.some((model) => model.id === id)) return agent;
+    return { ...agent, models: [...agent.models, { id, label: id }] };
+  });
+}
+
 export function startDesktopInventory({ readLegacy, values, scan, publish, additional, report, drainLimitMs = defaultDrainLimitMs }: {
   readLegacy: (key: 'agent-selection' | 'agent-inventory') => unknown; values: ChatAppValues; scan: ScanAgents; publish?: (agents: Agents) => void; additional?: () => DesktopAgentSummary | undefined; report?: import('@difm/contracts').ChatFailureReporter; drainLimitMs?: number;
 }) {
@@ -40,7 +52,7 @@ export function startDesktopInventory({ readLegacy, values, scan, publish, addit
 
   const withAdditional = (agents: Agents) => {
     const extra = additional?.();
-    return extra ? [...agents, extra] : agents;
+    return withSelection(extra ? [...agents, extra] : agents, readLegacy('agent-selection'));
   };
   function update({ agents }: { agents: Agents }) {
     latest = agents;
