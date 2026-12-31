@@ -33,6 +33,8 @@ test('A free OpenCode model gets the app tools with native tools off and the sam
       assert.deepEqual(launch.enabled, ['opencode']);
       assert.equal(launch.permission['*'], 'deny');
       assert.equal(launch.permission['jini_*'], 'allow');
-      assert(!launch.args.includes('-s'), 'An isolated OpenCode run never resumes');
+      assert.deepEqual(launch.args, ['acp']);
+      assert.equal(launch.opened, 'session/new', 'An isolated OpenCode run never resumes');
+      assert.equal(launch.model, 'opencode/coverage-free');
     }, { agentId: 'opencode', model: 'opencode/coverage-free' });
   });
