@@ -38,12 +38,15 @@ function visibleSteps({ steps, type }: { steps: TaskStep[]; type: ListedTaskType
   return [...current, ...steps.filter(({ key }) => !type.steps.some((step) => step.key === key))];
 }
 
-function statusChange(message: string, t: ReturnType<TaskUi['useT']>, type: ListedTaskType) {
+function statusChange({ message, activity }: TaskDetail['events'][number], t: ReturnType<TaskUi['useT']>, type: ListedTaskType) {
   // The log stores status ids (the weekly report and the runner query them), so they are named only here.
   const name = (id = '') => {
     const status = taskStatus.safeParse(id).data;
     return status ? t(displayStatus({ status, type })) : id;
   };
+  if (activity?.kind === 'created') return t('Task created ({status}).', { status: name(activity.to) });
+  if (activity?.kind === 'status-changed') return t('Status changed from {from} to {to}.', { from: name(activity.from), to: name(activity.to) });
+  if (activity) return;
   const created = /^Task created \((.+)\)\.$/u.exec(message);
   if (created) return t('Task created ({status}).', { status: name(created[1]) });
   const moved = /^Status changed from (.+) to (.+)\.$/u.exec(message);
@@ -58,10 +61,23 @@ function stepMessage(message: string, t: ReturnType<TaskUi['useT']>, type: Liste
   return t('Step {name}: {state}.', { name: t(label), state: state ? t(stepLabels[state]) : step[2] ?? '' });
 }
 
-function eventMessage(message: string, t: ReturnType<TaskUi['useT']>, type: ListedTaskType) {
+function eventMessage(event: TaskDetail['events'][number], t: ReturnType<TaskUi['useT']>, type: ListedTaskType) {
+  const { activity, message } = event;
+  if (!activity) return legacyMessage(event, t, type);
+  if (activity.kind === 'note') return message;
+  if (activity.kind === 'draft-saved') return t('Draft saved: {kind}.', { kind: t(activity.draftKind) });
+  if (activity.kind === 'step-changed') {
+    const label = type.steps.find(({ key }) => key === activity.step)?.label ?? activity.step;
+    return t('Step {name}: {state}.', { name: t(label), state: t(stepLabels[activity.state]) });
+  }
+  return legacyMessage(event, t, type);
+}
+
+function legacyMessage(event: TaskDetail['events'][number], t: ReturnType<TaskUi['useT']>, type: ListedTaskType) {
+  const { message } = event;
   const draft = /^Draft (saved|edited): (.+)\.$/u.exec(message);
   if (draft) return t(draft[1] === 'saved' ? 'Draft saved: {kind}.' : 'Draft edited: {kind}.', { kind: t(draft[2] ?? '') });
-  return statusChange(message, t, type) ?? stepMessage(message, t, type);
+  return statusChange(event, t, type) ?? stepMessage(message, t, type);
 }
 
 function TaskWork({ ui, detail, type }: Omit<DetailPorts, 'bridge'> & { ui: TaskUi }) {
@@ -101,7 +117,7 @@ function TaskLog({ ui, detail, type }: Omit<DetailPorts, 'bridge'> & { ui: TaskU
   return <div className="difm-task-activity difm-task-log">
     <section><h3>{t('Activity')}</h3><ul>{events.map((event) => <li key={event.id}>
       <small><time dateTime={event.at}>{date(new Date(event.at), { dateStyle: 'medium', timeStyle: 'short' })}</time> · {event.actor === 'user' ? t('You') : t('Assistant')}</small>
-      <p>{eventMessage(event.message, typeText, type)}</p>{event.evidence && <p className="difm-task-prose">{event.evidence}</p>}
+      <p>{eventMessage(event, typeText, type)}</p>{event.evidence && <p className="difm-task-prose">{event.evidence}</p>}
     </li>)}</ul></section>
   </div>;
 }
