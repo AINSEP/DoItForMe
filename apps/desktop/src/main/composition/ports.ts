@@ -17,6 +17,7 @@ import { createDesktopSchedules } from '../scheduler-wiring.ts';
 import { type SchedulePower } from '@difm/tasks/tools';
 
 export type ServicePorts = {
+  allowReleaseCheck?: boolean;
   localAccess?: import('../local-access.ts').LocalAccessHost;
   bindEvalWorkspace?: (workspace: import('./eval-workspace.ts').EvalWorkspace) => void;
   startupPhase?: (phase: string) => void;

@@ -47,7 +47,7 @@ export async function createDesktopIntegrations({ env, approve, approveActive, .
   const mcpRefs = bindMcpCredentials({ db });
   const commands = createDesktopCommands({ db, approve, measure: measureMainWork, testAgentSelfApprove: env['DIFM_TEST_AGENT_SELF_APPROVE'] === '1', runOperation: ports.diagnostics?.dispatch, navigationTarget: ports.commandNavigationTarget,
     changed: () => ports.publishChange({ channel: COMMAND_CHANNELS.changed }) });
-  commands.registry.register(updateCheckCommand({ fetch, appVersion }));
+  commands.registry.register(updateCheckCommand({ fetch, appVersion, allowReleaseCheck: ports.allowReleaseCheck === true }));
   const review: ChatAgUi['approve'] = (request) => approve(request) ?? commands.confirm(request);
   const mcp = bindDesktopMcp({ db, userData, appVersion, packages, dialog, window, shell, env, fetch,
     credentials: { refs: mcpRefs, secrets: vaultStatusUse(secrets) }, pluginRefs, store: mcpStore, approve: review, approveActive, t, report: ports.diagnostics?.record });

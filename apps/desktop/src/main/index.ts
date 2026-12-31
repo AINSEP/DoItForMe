@@ -211,7 +211,7 @@ if (!app.requestSingleInstanceLock()) {
     await recoverWorkspaceRestore(userData, diagnostics.record);
     const env = { ...process.env };
     delete process.env[masterKeyEnv];
-    const services = await startServices({ downloads: startDesktopDownloads(),
+    const services = await startServices({ allowReleaseCheck: app.isPackaged, downloads: startDesktopDownloads(),
       ...desktopMetrics(),
       diagnostics, userData, appVersion: app.getVersion(), bundledDir: path.join(app.isPackaged ? process.resourcesPath : distDir, 'agent-plugins'),
       unshareableOrigin: target.kind === 'url' ? new URL(target.url).origin : undefined,
