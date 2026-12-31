@@ -203,3 +203,45 @@ test('the local observability routes filter launches and timings by build and ar
     assert.deepEqual((await query('/timings', version, arch)).rows, []);
   }
 });
+
+test('both hosts count fixed local actions once through the Product usage route', async (t) => {
+  for (const role of ['main', 'site-server'] as const) {
+    const userData = await mkdtemp(join(tmpdir(), 'usage-'));
+    const diagnostics = await createDiagnostics({ userData, version: 'test', role });
+    t.after(async () => {
+      await diagnostics.closeTraces();
+      await rm(userData, { recursive: true, force: true });
+    });
+    const log = diagnostics.traceEvents(createInMemoryEventLog({}));
+    await log.append({ runId: 'private-chat', event: 'start', data: { message: 'private text' } });
+    diagnostics.localObservability!.recorder.record({ kind: 'page_paint', at: Date.now(), page: '/workspace',
+      firstContentMs: 10, largestContentMs: null });
+    for (const state of ['running', 'succeeded'] as const) {
+      diagnostics.jobSignals!.record({ kind: 'job_run', at: Date.now(), name: 'private.task', jobId: 'private-id',
+        state, queue: 'schedule', attempt: 1, maxAttempts: null, enqueuedAt: null, startedAt: Date.now(),
+        endedAt: state === 'running' ? null : Date.now(), errorCode: null });
+    }
+    const origin = 'https://difm.local';
+    const serve = createObservabilityRoutes(diagnostics, origin);
+    const response = await serve(new Request(origin + observabilityPath + '/product-usage'), () => true);
+    const result = await diagnostics.localObservability!.reader.readProductUsage!({});
+    assert.deepEqual(await response.json(), result);
+    assert.deepEqual(result.rows.map(({ name, count }) => [name, count]), [
+      ['app_started', 1], ['chat_turn_started', 1], ['page_view', 1], ['scheduled_task_run', 1],
+    ]);
+    assert.doesNotMatch(JSON.stringify(result), /private/u);
+  }
+});
+
+test('turning local analytics off preserves counts and stops new events', async (t) => {
+  const { userData, diagnostics } = await localDiagnostics(t);
+  await diagnostics.closeTraces();
+  const paused = await createDiagnostics({ userData, version: 'test', role: 'main', localProductAnalytics: false });
+  try {
+    await paused.traceEvents(createInMemoryEventLog({})).append({ runId: 'private', event: 'start', data: {} });
+    const { rows } = await paused.localObservability!.reader.readProductUsage!({});
+    assert.deepEqual(rows.map(({ name, count }) => [name, count]), [['app_started', 1]]);
+  } finally {
+    await paused.closeTraces();
+  }
+});

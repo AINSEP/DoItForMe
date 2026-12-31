@@ -6,7 +6,7 @@ import { openSqliteProvider, type TraceOptions } from './sqlite-provider.ts';
 type Run = { tracker: OperationTracker; recorder: AiTraceRecorder };
 
 /** The assistant host owns its lifecycle. Observe the shared log only after an append succeeds. */
-export function runEvents(sink: AiTraceSink, port: ObservabilityPort, options: Pick<TraceOptions, 'exactSecrets' | 'onFailure'>) {
+export function runEvents(sink: AiTraceSink, port: ObservabilityPort, options: Pick<TraceOptions, 'exactSecrets' | 'onFailure'> & { onTurnStart?: () => void }) {
   const live = new Map<string, Run>();
   const start = (runId: string, agentId: string) => {
     const tracker = port.trackOperation({ name: 'agent.run' });
@@ -16,6 +16,7 @@ export function runEvents(sink: AiTraceSink, port: ObservabilityPort, options: P
     });
     live.set(runId, { tracker, recorder });
     recorder.start({});
+    options.onTurnStart?.();
   };
   const observe = (runId: string, event: string, data: unknown) => {
     const payload = data && typeof data === 'object' ? data as Record<string, unknown> : {};
