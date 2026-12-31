@@ -13,8 +13,10 @@ const playbackFailures = {
 async function prepare() {
   const { available, reason } = await recognition().prepare();
   if (available) return;
-  throw new Error(unsupported.has(reason) ? 'This browser does not support on-device speech recognition.'
-    : 'On-device speech is unavailable for your browser language.');
+  if (unsupported.has(reason)) throw new Error('This browser does not support on-device speech recognition.');
+  // Still asking for the pack after an install means the download did not happen. The browser gives no cause.
+  if (reason === 'browser-language-pack-required') throw new Error('The browser could not download its speech pack. Check your internet connection and try again.');
+  throw new Error('On-device speech is unavailable for your browser language.');
 }
 
 const createCapture = () => recognition().createCapture();

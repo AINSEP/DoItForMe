@@ -58,6 +58,8 @@ test('preparing installs a downloadable language and reports one that cannot be 
   await audioProvider.prepare();
   assert.deepEqual(installed, [{ langs: ['fr-FR'], processLocally: true }]);
   recognizer(t, { status: 'downloadable', installs: false });
+  await assert.rejects(audioProvider.prepare(), /could not download its speech pack/u);
+  recognizer(t, { status: 'unavailable' });
   await assert.rejects(audioProvider.prepare(), /unavailable for your browser language/u);
 });
 

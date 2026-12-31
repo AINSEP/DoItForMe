@@ -30,7 +30,9 @@ function deferred<T>() {
 
 const unexpected = () => assert.fail('Unexpected fixture call');
 
-function fixture({ resolve = async () => 'fixture', list = async () => [], call = async () => ({ text: 'Hello' }) }: {
+function fixture({ resolve = async () => 'fixture', list = async () => [], call = async () => ({ text: 'Hello' }),
+  read = () => preferences, installed = () => [] }: {
+  read?: () => unknown; installed?: () => unknown[];
   resolve?: Ports['secrets']['resolve']; list?: Ports['secrets']['list'];
   call?: (...input: Parameters<Ports['call']>) => ReturnType<Ports['call']>;
 } = {}) {
@@ -45,8 +47,8 @@ function fixture({ resolve = async () => 'fixture', list = async () => [], call 
     registry: new CommandRegistry<CommandCaller>({ newId: randomUUID, now: Date.now, log: () => {}, approve: async () => false, run: dispatch }),
     ipcMain, assertSender: ({ event }) => assertChatSender({ event, ports: { ownContents: () => current, isTrustedFrame: ({ frameUrl }) => frameUrl === uri } }),
     db: undefined as unknown as Ports['db'],
-    values: { read: () => preferences, set: unexpected, restore: unexpected, setAll: unexpected },
-    packages: { get: () => ({ enabled: true, bundled: true, root: '/fixture', contributions: {
+    values: { read, set: unexpected, restore: unexpected, setAll: unexpected },
+    packages: { list: installed, get: () => ({ enabled: true, bundled: true, root: '/fixture', contributions: {
       audio: { kind: 'server', server: 'fixture', transcribe: 'transcribe', credentialLabel: 'API key' },
     } }) } as unknown as Ports['packages'],
     refs: { get: () => { gets++; return 'fixture'; }, add: unexpected, set: unexpected, users: unexpected },
@@ -97,6 +99,20 @@ it('refuses a queued request from destroyed contents before reading native frame
   const event = { ...client.event, get senderFrame(): never { throw new Error('Object has been destroyed'); } };
   assert.deepEqual(await request({ action: 'read' }, event), cancelled);
   assert.deepEqual(incidents, []);
+});
+
+it('turns on-device speech on until the person has chosen, and keeps a saved Off', async () => {
+  const onDevice = (enabled: boolean) => () => [{ id: 'browser-speech', name: 'On-device browser speech', enabled, bundled: true,
+    contributions: { audio: { kind: 'browser', transcribe: true, synthesize: true } } }];
+  const chosen = async (options: Parameters<typeof fixture>[0]) => {
+    const { preferences: saved } = await fixture(options).request({ action: 'read' }) as { preferences: typeof preferences };
+    return [saved.microphone, saved.replies, saved.voiceNotes];
+  };
+  const unsaved = () => undefined;
+  assert.deepEqual(await chosen({ read: unsaved, installed: onDevice(true) }), ['browser-speech', 'browser-speech', null]);
+  assert.deepEqual(await chosen({ read: unsaved, installed: onDevice(false) }), [null, null, null]);
+  const off = { ...preferences, microphone: null };
+  assert.deepEqual(await chosen({ read: () => off, installed: onDevice(true) }), [null, null, null]);
 });
 
 it('still reports a live provider failure', async () => {

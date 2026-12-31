@@ -8,6 +8,7 @@ import type { SecretsBridge, SecretSummary } from '@difm/contracts';
 import type { ReadBrowserAudio } from './voice-ports.js';
 import type { AudioState } from './use-audio-settings.js';
 import { pushToTalkShortcut } from './voice-shortcut.js';
+import { gettingReady, useVoiceReadiness } from './voice-readiness.js';
 import './audio.css';
 
 function ProviderPicker({ label, value, options, change, ui }: { ui: TextUi;
@@ -22,24 +23,17 @@ function ProviderPicker({ label, value, options, change, ui }: { ui: TextUi;
   </select></label>;
 }
 
-function PrepareBrowser({ provider, ui }: { provider?: AudioProvider; ui: TextUi }) {
+function SpeechReadiness({ provider, ui, useReadiness = useVoiceReadiness }: {
+  provider?: AudioProvider; ui: TextUi; useReadiness?: typeof useVoiceReadiness;
+}) {
   const t = ui.useT();
-  const prepare = ui.browserProvider(provider)?.prepare;
-  const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<{ message: string; error?: boolean }>();
-  if (!prepare) return null;
-  const install = async () => {
-    setBusy(true);
-    setResult(undefined);
-    try { await prepare(); setResult({ message: 'On-device speech is ready for your browser language.' }); }
-    catch (error) { setResult({ message: describeFailure(error, 'Could not prepare on-device speech.'), error: true }); }
-    finally { setBusy(false); }
-  };
+  const { readiness, state } = useReadiness(ui.browserProvider(provider)?.prepare);
+  if (state?.phase === 'preparing') return <p role="status">{t(gettingReady)}</p>;
+  if (state?.phase === 'ready') return <p role="status">{t('On-device speech is ready for your browser language.')}</p>;
+  if (state?.phase !== 'failed') return null;
   return <div>
-    <button type="button" className="difm-button" disabled={busy} onClick={() => void install()}>
-      {busy ? t('Preparing…') : t('Prepare on-device speech')}
-    </button>
-    {result && <p role={result.error ? 'alert' : 'status'}>{t(result.message)}</p>}
+    <p role="alert">{t(state.reason ?? '')}</p>
+    <button type="button" className="difm-button" onClick={() => void readiness?.request()}>{t('Try again')}</button>
   </div>;
 }
 
@@ -162,7 +156,7 @@ function VoiceForm({ saveSettings, settings, accept, secrets, ui, useForm = useV
         change={(microphone) => change({ microphone })} />
       <p>{t('Hold the microphone button or')} {pushToTalkShortcut}{t(', then release to insert the transcript into your draft.')}</p>
       {microphone?.kind === 'server' && <p>{t('Microphone recordings are sent to the selected provider for transcription.')}</p>}
-      <PrepareBrowser ui={ui} key={microphone?.id} provider={microphone} />
+      <SpeechReadiness ui={ui} key={microphone?.id} provider={microphone} />
       <ProviderPicker ui={ui} label={t('Voice-note transcription provider')} value={preferences.voiceNotes}
         options={transcribers.filter(({ kind }) => kind === 'server')} change={(voiceNotes) => change({ voiceNotes })} />
       <p>{t('Voice notes from paired messaging accounts are sent to this provider. Their transcripts open in Chat.')}</p>
