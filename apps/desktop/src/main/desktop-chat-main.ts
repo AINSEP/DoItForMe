@@ -325,7 +325,7 @@ function startHost({ routing, registry, bindCommands, runtime, workDir, appVersi
       isPdfShared, pluginGuidance: (scope) => pluginDiscoveryGuidance
         + (scope.scheduled || scope.channelMessage || scope.phone ? describeLearnedSkills({ skills }) : taskGuidance + (scope.browserFixture && browser ? ' ' + browser.guidance() + ' ' : '') + embeddedGuidance + (libraryGuidance + sheetGuidance + scanGuidance) + ' ' + deckGuidance + ' ' + (featureGuidance?.prompt ?? '')) }),
     diagnostics: {
-      versions: { app: appVersion, jini: '0.7.68' },
+      versions: { app: appVersion, jini: '0.7.69' },
       createReporter: () => diagnostics.reporter,
       redact: ({ text }) => redactSecrets({ input: text }),
       startFailureMessage: 'The selected agent could not start. Check its CLI installation and login.',
