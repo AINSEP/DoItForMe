@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { loadFastApiKeys } from './fast-api-keys.ts';
@@ -12,7 +13,7 @@ test('provider listings isolate keys and saved native and qualified choices surv
   }
   const calls: string[] = [];
   const keys = await loadFastApiKeys({
-    db, bundledDir: new URL('../../../../plugins/agent', import.meta.url).pathname,
+    db, bundledDir: resolve(import.meta.dirname, '../../../../plugins/agent'),
     secrets: { resolve: async ({ id }) => 'test-' + id },
     list: async (provider, key) => {
       calls.push(provider + '/' + key);
