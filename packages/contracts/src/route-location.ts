@@ -7,6 +7,7 @@
  */
 import { adminHref, currentRoutePath } from '@jini-ai/admin/core';
 import { installInternalLinkInterceptor, navigate, NAVIGATION_EVENT, subscribeToRoute } from '@jini-ai/admin/browser';
+import { redirectLegacyHashUrl } from '@jini-ai/admin/shell/lib/router';
 
 // Empty, not '/': Jini joins base and path, and '/' gives `//dashboard`.
 const base = '';
@@ -54,8 +55,9 @@ export function subscribeRoute(listener: () => void, win: Window = window): () =
 
 /** Old saved `#/page` links, when the app is served over http. */
 function redirectOldHashLink() {
-  // JINI 0.7.65: call `redirectLegacyHashUrl({ base: '' })` from '@jini-ai/admin/shell/lib/router' here.
-  // Until that release is installed the call assumes '/admin', so old links open the home page.
+  // Any path, not only '/': an old `#/...` link in a note or chat can be clicked on any page, and the app
+  // has no `#/...` in-page link to lose. Jini replaces the address silently, so subscribers are told here.
+  if (redirectLegacyHashUrl({ base, fromAnyPath: true })) window.dispatchEvent(new Event(NAVIGATION_EVENT));
 }
 
 /** The route a plain click asks for, when it is on a link to one. */
