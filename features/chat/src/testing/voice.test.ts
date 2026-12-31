@@ -39,6 +39,25 @@ test('a recognizer on this device that cannot run gives its own reason instead o
   assert.deepEqual(await source.isAvailable(), { available: false, reason });
 });
 
+test('a Web Speech failure Jini words as a microphone fault is explained by its own code', async () => {
+  const reports: (string | undefined)[] = [];
+  const failure = (cause: string) => new Error('The browser could not record from this microphone.', { cause });
+  const source = selectMicrophoneSource({ provider: { ...provider, kind: 'browser' }, report: (reason) => reports.push(reason), ports: {
+    browserProvider: () => ({ createCapture: () => ({
+      start: () => Promise.reject(failure('network')),
+      stopAndTranscribe: () => Promise.reject(failure('audio-capture')),
+      cancel: async () => {},
+    }) }),
+    createServerSource: () => assert.fail('A browser provider records on this device'),
+  } });
+  const capture = source.createCapture();
+  await assert.rejects(capture.start({}));
+  await assert.rejects(capture.stopAndTranscribe());
+  assert.equal(reports[0], undefined);
+  assert.match(reports[1] ?? '', /could not reach its service/u);
+  assert.match(reports[2] ?? '', /No sound could be captured/u);
+});
+
 test('browser settings select the same installed capture and starting it stops spoken replies', async () => {
   const calls: string[] = [];
   let heard = 'hello';

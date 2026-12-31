@@ -5,7 +5,10 @@
   --jini-control-recording-bg-hover: var(--surface-2);
   --jini-control-recording-ink: var(--difm-danger);
 }
+/* The same inset as the other chat notices, so the line starts where the composer does. */
+.difm-voice-status { margin: var(--space-2) var(--space-4); }
 .difm-voice-status:empty { display: none; }
+.difm-voice-status [role='alert'] { color: var(--difm-danger); }
 .difm-voice-status p { margin: 0; font-size: var(--text-xs); }
 .difm-voice-status a { text-decoration: underline; }
 .difm-voice-settings, .difm-voice-fields { display: grid; gap: var(--space-3); }

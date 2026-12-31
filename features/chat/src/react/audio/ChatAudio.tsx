@@ -1,6 +1,6 @@
 import type { useT } from '@jini-ai/ui';
 
-import { useMemo, useRef, type MutableRefObject } from 'react';
+import { useMemo, useRef, useState, type MutableRefObject } from 'react';
 import type { AudioBridge, AudioSettings } from '@difm/contracts/audio';
 import { PushToTalkMicButton, usePushToTalk, type PushToTalkController } from '@jini-ai/voice/react';
 import { selectMicrophoneSource, stopPlaybackOnCapture, type MicrophonePorts } from './microphone-source.js';
@@ -65,6 +65,12 @@ function VoiceStatus({ mic, speech, ui }: { mic: PushToTalkController; speech: R
   </div>;
 }
 
+/** Shows the capture's own reason, where it has one, on both the mic button and the status line. */
+function withReason(mic: PushToTalkController, reason: string | undefined): PushToTalkController {
+  const failed = mic.indicator.ariaLive === 'assertive' && !mic.indicator.isRecording;
+  return failed && reason ? { ...mic, indicator: { ...mic.indicator, label: reason } } : mic;
+}
+
 function useMicrophone({ bridge, microphone, active, insert, ports, conversationId }: {
   bridge?: AudioBridge; microphone?: AudioSettings['providers'][number]; active: boolean; insert: (text: string) => void;
   ports: MicrophonePorts; conversationId?: string;
@@ -73,11 +79,12 @@ function useMicrophone({ bridge, microphone, active, insert, ports, conversation
   // Provider settings may refresh without a selection change. Depend on the capture-relevant values.
   const { id, kind, enabled, credentialId, credentialLabel } = microphone ?? {};
   const { browserProvider, createServerSource } = ports;
+  const [reason, setReason] = useState<string>();
   const source = useMemo(() => {
     if (!active || !bridge) return null;
     const provider = id && kind ? { id, kind, enabled: Boolean(enabled), credentialId, credentialLabel,
       name: id, transcribe: true, synthesize: false } : undefined;
-    return stopPlaybackOnCapture(selectMicrophoneSource({ provider, bridge, ports: { browserProvider, createServerSource } }),
+    return stopPlaybackOnCapture(selectMicrophoneSource({ provider, bridge, ports: { browserProvider, createServerSource }, report: setReason }),
       () => stopPlayback.current?.());
   }, [active, bridge, id, kind, enabled, credentialId, credentialLabel, browserProvider, createServerSource, conversationId]);
   const preview = useRef<PreviewFactory>(undefined);
@@ -86,7 +93,7 @@ function useMicrophone({ bridge, microphone, active, insert, ports, conversation
     createPreview: () => preview.current?.(),
   });
   useVoiceShortcut(mic, Boolean(source));
-  return { mic, source, stopPlayback, preview };
+  return { mic: withReason(mic, reason), source, stopPlayback, preview };
 }
 
 export function useChatAudio({ bridge, settings, active, conversationId, listen, insert, ui, voicePorts }: {
