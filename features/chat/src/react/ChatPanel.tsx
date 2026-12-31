@@ -166,8 +166,20 @@ function useSplitReply({ ui, session }: { ui: Pick<ChatPanelUi<ChatBridge, unkno
   return { error, onForkFromMessage };
 }
 
-function AssistantPane<B extends ChatBridge, R>({ ui, useDiscovery, useCompose, useComposerVoice, useStop, useGroups, useMark, useSplit, session, inventory, picker, transport, header, onActivityChange, busy, files, audio, audioSettings, hidden, listen, agentPluginsMode, chatDisplay, meetingReview, meeting }: Audio & {
-  ui: ChatPanelUi<B, R>; useDiscovery: typeof useChatDiscovery; useCompose: typeof useComposeRequests; useComposerVoice: typeof useComposerVoiceInput; useStop: typeof useStopRequests; useGroups: typeof useSkillGroups; useMark: typeof useReplyMark; useSplit: typeof useSplitReply;
+// An initialDraft only seeds the pane. Use the composer's normal write path so a
+// reload before the first edit restores the example, including its origin.
+function useInsertExampleDraft(session: Session, composer: { current: ChatPaneComposerHandle | null }) {
+  const inserted = useRef<Session['sample']>(undefined);
+  useEffect(() => {
+    if (!session.sample || !composer.current || inserted.current === session.sample) return;
+    inserted.current = session.sample;
+    composer.current.insertText(session.sample.prompt);
+    session.clearSample();
+  }, [composer, session]);
+}
+
+function AssistantPane<B extends ChatBridge, R>({ ui, useDiscovery, useExampleDraft, useCompose, useComposerVoice, useStop, useGroups, useMark, useSplit, session, inventory, picker, transport, header, onActivityChange, busy, files, audio, audioSettings, hidden, listen, agentPluginsMode, chatDisplay, meetingReview, meeting }: Audio & {
+  ui: ChatPanelUi<B, R>; useDiscovery: typeof useChatDiscovery; useExampleDraft: typeof useInsertExampleDraft; useCompose: typeof useComposeRequests; useComposerVoice: typeof useComposerVoiceInput; useStop: typeof useStopRequests; useGroups: typeof useSkillGroups; useMark: typeof useReplyMark; useSplit: typeof useSplitReply;
   session: Session; inventory: Inventory; picker: Picker; transport: Transport; agentPluginsMode: AgentPluginsMode; chatDisplay?: ChatDisplay; meetingReview?: R;
   meeting?: MeetingComposer;
   listen: ReplyListener; files?: ChatBridge['files']; header: React.ReactNode; busy: boolean; onActivityChange: (activity: ChatPaneActivity) => void;
@@ -175,16 +187,13 @@ function AssistantPane<B extends ChatBridge, R>({ ui, useDiscovery, useCompose, 
   const t = ui.useT();
   const conversationId = session.active?.id;
   const { discoveryGroups, onDiscoverySelect, referencesOpen, closeReferences } = useDiscovery({ meeting, skillGroups: useGroups(ui), useT: ui.useT, openPage: ui.openPage, canChooseReferences: canChooseChatReferences(busy, session.loading) });
-  useEffect(() => {
-    if (!session.sample) return;
-    session.clearSample();
-  }, [session]);
   const fileAccess = ui.useAttachmentAccess({ bridge: files, conversationId });
   const agents = inventory.agents.filter(isPickerEngine).map(chatPaneAgent);
   const { composerHandle: composer, insertTranscript } = useComposerVoice<ChatPaneComposerHandle>();
   const voice = ui.useChatAudio({ bridge: audio, settings: audioSettings, active: !hidden && !session.loading,
     conversationId, listen, insert: insertTranscript });
   const reviewError = ui.useMeetingReview({ review: meetingReview, conversationId, ready: !busy, composer });
+  useExampleDraft(session, composer);
   useCompose(composer);
   const replyActions = useMark({ Mark: ui.ChatSkillMark, messages: session.messages, conversationId, busy });
   useStop(true, () => composer.current?.stopRun());
@@ -193,7 +202,7 @@ function AssistantPane<B extends ChatBridge, R>({ ui, useDiscovery, useCompose, 
   return <>
     <ChatPane useTHook={ui.useT} useChatPaneHook={useDesktopChatPane} transport={transport} conversationId={conversationId ?? null}
       redactUserText={redactChatCredentials} deliverTypedAnswer={typedAnswerDelivery({ conversationId, record: ui.answerChoice })}
-      initialDraft={session.sample?.prompt} initialMessages={session.messages} onMessagesChange={session.setMessages} onActivityChange={onActivityChange}
+      initialMessages={session.messages} onMessagesChange={session.setMessages} onActivityChange={onActivityChange}
       agents={agents} scanningAgents={inventory.loading} onRescanAgents={inventory.rescan}
       selection={localSelection(picker.selection, agents)} onSelectionChange={picker.changeSelection} runContext={(input) => agentRunContext(input, ui.readContext)}
       agentHandle="difm-assistant" workingDirectoryControlPlacement="none" disabled={waiting}
@@ -333,7 +342,7 @@ function AssistantChat<B extends ChatBridge, R>({ ui, useProvenance, useHistory,
           else next.delete(chatId);
           return next;
         })}>
-          <AssistantPane ui={ui} useDiscovery={useChatDiscovery} useCompose={useComposeRequests} useComposerVoice={useComposerVoiceInput} useStop={useStopRequests} useGroups={useSkillGroups} useMark={useReplyMark} useSplit={useSplitReply} session={session} inventory={inventory} picker={picker} busy={busy}
+          <AssistantPane ui={ui} useDiscovery={useChatDiscovery} useExampleDraft={useInsertExampleDraft} useCompose={useComposeRequests} useComposerVoice={useComposerVoiceInput} useStop={useStopRequests} useGroups={useSkillGroups} useMark={useReplyMark} useSplit={useSplitReply} session={session} inventory={inventory} picker={picker} busy={busy}
             transport={transport} header={header} onActivityChange={setActivity} files={bridge.files} listen={listen} {...audio}
             agentPluginsMode={agentPluginsMode} chatDisplay={chatDisplay} meetingReview={meetingReview} meeting={meeting} />
         </ui.ChatQueueBoundary>

@@ -68,3 +68,27 @@ test('Typed spaces, dictation and a file stay with the draft through permission 
     await fixture.close();
   }
 });
+
+async function checkExample(page) {
+  await visitRoute({ page, route: '/tasks?layout=board' });
+  const draft = page.getByRole('textbox', { name: /Ask the assistant/u });
+  const prompt = 'Draft a reply to my landlord and ask me before sending.';
+  await page.getByRole('button', { name: /Use this example: Draft a reply to my landlord/u }).click();
+  await page.waitForFunction((text) => [...document.querySelectorAll('textarea')].some((field) => field.value === text), prompt);
+  await page.reload();
+  await draft.waitFor();
+  assert.equal(await draft.inputValue(), prompt);
+  await draft.press('Control+End');
+  await page.keyboard.type(' Keep it short.');
+  await page.reload();
+  assert.equal(await draft.inputValue(), prompt + ' Keep it short.');
+}
+
+test('A page example survives reload both before and after editing', async () => {
+  const fixture = await createFixture(process.env.DIFM_COVERAGE_EVIDENCE ?? '.difm-integration/tool-coverage', 'example-draft');
+  try {
+    await checkExample(fixture.page);
+  } finally {
+    await fixture.close();
+  }
+});
