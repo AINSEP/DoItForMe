@@ -201,7 +201,7 @@ test('the phone and messaging entries never start a paid OpenCode run', async ()
 
   const db = new DatabaseSync(':memory:');
   const store = createPhoneRunStore({ db, changed: () => {} });
-  const phone = bindPhoneChat({ store, selection, chat, history: Promise.resolve(createInMemoryEventLog()),
+  const phone = bindPhoneChat({ store, selection, chat, history: Promise.resolve(createInMemoryEventLog({})),
     artifacts: { load: async () => undefined }, link: (id) => id, usesScopedChatMcp });
   const route = { current: () => true, pairing: { id: 'pairing' }, channel: 'Test', signal: new AbortController().signal,
     send: async () => ({ kind: 'delivered' }) };
