@@ -192,3 +192,26 @@ test('only OpenCode turns receive the key used by discovery', async () => {
   assert.deepEqual(await env('opencode'), { PATH: '/bin', OPENCODE_API_KEY: 'fixture' });
   assert.deepEqual(await env('codex'), { PATH: '/bin' });
 });
+
+test('a live chat keeps its system prompt while the workspace, skills, memory and plugins change', async () => {
+  let current = 'first';
+  const policy = bindDesktopTurnPolicy({ routing: collectTurnGuidance(), readPath: () => undefined,
+    taskTurnPlan: () => { throw new Error('Unexpected task'); }, skillInventory: () => 'skills-' + current,
+    pluginGuidance: () => 'discovery-' + current,
+    memoryDigest: ({ query }) => 'memory-' + query, agentPluginGuidance: async ({ query }) => 'plugin-' + query });
+  const turn = (resumeSessionId?: string) => policy.plan({
+    input: { agentId: 'claude', prompt: 'Hello' }, signals: null, workDir: '.', runId: current,
+    scope: { externalWritesAllowed: true, libraryChatId: 'chat', resumeSessionId, memoryQuery: current,
+      workspace: { page: 'slides', recordId: 'deck-' + current }, agentPlugins: { turnId: current } },
+  });
+  const first = await turn();
+  current = 'second';
+  const next = await turn('session');
+  assert.ok(first.runOptions.systemPromptOverlay);
+  assert.equal(next.runOptions.systemPromptOverlay, first.runOptions.systemPromptOverlay);
+  for (const prefix of ['skills-', 'memory-', 'plugin-', 'discovery-', 'deck-']) {
+    assert.ok(first.prompt.includes(prefix + 'first'));
+    assert.ok(next.prompt.includes(prefix + 'second'));
+    assert.ok(!next.prompt.includes(prefix + 'first'));
+  }
+});

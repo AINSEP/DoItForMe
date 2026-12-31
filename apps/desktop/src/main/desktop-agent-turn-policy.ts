@@ -124,9 +124,12 @@ type ChatPlanPorts = { routing: TurnGuidance; evalBrowser?: EvalBrowser; toolIds
 
 /** Sends the clock with the message, never in the system prompt. A leading slash command stays first. */
 function withTurnTime(plan: TurnPlan, scope: DesktopRunScope, routing: TurnGuidance): TurnPlan {
-  const time = routing.calendarTime({ timeZone: scope.workspace?.timeZone });
-  if (!time) return plan;
-  return { ...plan, prompt: plan.prompt.startsWith('/') ? plan.prompt + '\n\n' + time : time + '\n\n' + plan.prompt };
+  return withContext(plan, routing.calendarTime({ timeZone: scope.workspace?.timeZone }));
+}
+
+function withContext(plan: TurnPlan, text: string): TurnPlan {
+  if (!text) return plan;
+  return { ...plan, prompt: plan.prompt.startsWith('/') ? plan.prompt + '\n\n' + text : text + '\n\n' + plan.prompt };
 }
 
 /** Only chat turns with the scoped tools are given the calendar guidance, so only they need the time. */
@@ -160,17 +163,26 @@ function clarificationInstructions(scopedMcp: boolean, scope: DesktopRunScope | 
   return `Look it up first with the app’s read tools. If the choice is clear or cheap to undo, act. If the answer would change the result or the action is hard to reverse, ${how}. Change nothing until the user answers. Never ask for what you can look up. A clarification is not approval. Use the normal approval flow when required.`;
 }
 
+function appGuidance(routing: TurnGuidance, isolated?: boolean) {
+  return [routing.views, routing.pages, !isolated && routing.watch, routing.schedule, !isolated && routing.workspaceHealth];
+}
+
 function chatOverlay({ agentId, scope, scopedMcp, guidance, currentContext, memoryGuidance, pluginGuidance, routing, isolated }: {
   agentId: string; scope: DesktopRunScope | null; scopedMcp: boolean; guidance: string;
   routing: TurnGuidance; currentContext: (string | boolean)[]; memoryGuidance: string; pluginGuidance: ChatPlanPorts['pluginGuidance']; isolated?: boolean;
 }) {
   const clarification = clarificationInstructions(scopedMcp, scope);
-  if (refreshInPrompt(agentId, scope)) return resumedChatOverlay(scopedMcp, clarification, currentContext, routing);
+  if (refreshInPrompt(agentId, scope)) return { system: resumedChatOverlay(scopedMcp, clarification, currentContext, routing), context: '' };
   const externalGuidance = scopedMcp && !isolated;
-  return [`You are the Do It For Me chat assistant. ${clarification} ${routing.trash} ${guidance}${externalGuidance ? pluginGuidance(scope ?? { externalWritesAllowed: false }) : ''}`,
-    ...currentContext, externalGuidance && routing.actionRoute,
-    interactiveHistoryGuidance(scope, scopedMcp, routing),
-    routing.credentials(scopedMcp, scope?.browserFixture), routing.data, ...(scopedMcp ? [routing.views, routing.pages, !isolated && routing.watch, routing.schedule, !isolated && routing.workspaceHealth] : []), memoryGuidance].filter(Boolean).join('\n\n');
+  const dynamic = [clarification, externalGuidance && pluginGuidance(scope ?? { externalWritesAllowed: false }),
+    ...currentContext, interactiveHistoryGuidance(scope, scopedMcp, routing), routing.credentials(scopedMcp, scope?.browserFixture)];
+  // The live CLI hashes the overlay on every turn, including resumed turns.
+  const live = agentId === 'claude';
+  const system = [`You are the Do It For Me chat assistant. ${routing.trash} ${guidance}`,
+    ...(!live ? dynamic : []), externalGuidance && routing.actionRoute, routing.data,
+    ...(scopedMcp ? appGuidance(routing, isolated) : []),
+    memoryGuidance].filter(Boolean).join('\n\n');
+  return { system, context: live ? dynamic.filter(Boolean).join('\n\n') : '' };
 }
 
 function resumedChatOverlay(scopedMcp: boolean, clarification: string, currentContext: (string | boolean)[], routing: TurnGuidance) {
@@ -244,16 +256,17 @@ function bindChatPlan({ toolIds, pluginGuidance, skillInventory, evalBrowser, ro
     const guidance = scopedMcp
       ? `${COMMAND_SURFACE_GUIDANCE} ${routing.approvals} ${routing.download} ${routing.pdfSigning}`
       : toollessGuidance(input.agentId, routing);
-    return {
+    const { system, context } = chatOverlay({ agentId: input.agentId, scope, scopedMcp, guidance, currentContext, memoryGuidance, pluginGuidance, routing, isolated: Boolean(evalBrowser?.ainsep) });
+    return withContext({
       prompt: input.prompt, cwd: workDir, auditLocation: 'desktop-chat', allowPersonalMcpSetup: input.agentId === 'antigravity',
       runOptions: {
         permissionMode: 'restricted' as const, credentialEnv: path ? { PATH: path } : {},
         resumeSessionId: scope?.resumeSessionId,
         ...chatEngineOptions({ agentId: input.agentId, model: scope?.model, approvedTools, evalBrowser, ...chatBrowserOptions(scope, evalBrowser),
           cliAccess: runCliAccess(scope, cliAccess) }),
-        systemPromptOverlay: chatOverlay({ agentId: input.agentId, scope, scopedMcp, guidance, currentContext, memoryGuidance, pluginGuidance, routing, isolated: Boolean(evalBrowser?.ainsep) }),
+        systemPromptOverlay: system,
       },
-    };
+    }, context);
   };
 }
 
@@ -270,7 +283,7 @@ function withSelectedSkill(plan: TurnPlan, { scope, agentId, runId }: { scope: D
 
 type AgentPluginGuidance = (input: { scope: Pick<DesktopRunScope, 'agentPlugins' | 'libraryChatId'>; query: string; agentId: string }) => Promise<string>;
 
-/** Appends this turn's automatic Agent Plugin guidance to the chat system prompt. */
+/** Appends this turn's automatic Agent Plugin guidance to the message. */
 async function withAgentPlugins({ planned, scope, agentId }: { planned: TurnPlan | Promise<TurnPlan>; scope: DesktopRunScope | null; agentId: string }, guidance?: AgentPluginGuidance): Promise<TurnPlan> {
   const plan = await planned;
   const query = scope?.memoryQuery;
@@ -280,8 +293,7 @@ async function withAgentPlugins({ planned, scope, agentId }: { planned: TurnPlan
     ...plan, prompt: 'Current turn context:\n' + overlay + '\n\n' + plan.prompt,
     runOptions: { ...plan.runOptions, systemPromptOverlay: undefined },
   };
-  if (!text) return plan;
-  return { ...plan, runOptions: { ...plan.runOptions, systemPromptOverlay: overlay } };
+  return withContext(plan, text);
 }
 
 function textAuditLocation(scope: DesktopRunScope) {
@@ -317,6 +329,7 @@ function addMemory({ plan, scope, prompt, memoryDigest }: { plan: TurnPlan; scop
   memoryDigest: (input: { query: string; conversationId?: string }) => string }) {
   const digest = skipsMemory(scope) ? '' : memoryDigest({ query: scope?.memoryQuery ?? prompt, conversationId: scope?.libraryChatId });
   if (!digest) return plan;
+  if (!scope?.task && !isTextScope(scope)) return withContext(plan, digest);
   return { ...plan, runOptions: { ...plan.runOptions,
     systemPromptOverlay: [plan.runOptions?.systemPromptOverlay, digest].filter(Boolean).join('\n\n') } };
 }
