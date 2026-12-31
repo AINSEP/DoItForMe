@@ -156,16 +156,22 @@ const clockLine = (now: [string, string]) => 'Current workspace time: ' + now[be
 const evening = clockLine(['2026-12-07 18:00:00', '2026-12-08 03:00:00']);
 const later = clockLine(['2026-12-07 18:07:09', '2026-12-08 03:07:09']);
 
+const dashboardMessage = 'Workspace page at the time this turn started: Dashboard. ' +
+  'For the Folders workspace, use files.open to open an item in the Viewer and files.back to return to its folder. ' +
+  'Each open file has its own tab; close one with files.view openFiles. For sections within a workspace page, use navigation.selectSection.' +
+  '\n\nAdd dentist tomorrow at 3pm';
+
 it('supplies the local date and zone to the assistant before resolving relative dates', async (test) => {
   test.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-08T02:00:00Z') });
   const first = await plannedTurn({});
-  assert.equal(first.prompt, evening + '\n\nAdd dentist tomorrow at 3pm');
+  assert.equal(first.prompt, evening + '\n\n' + dashboardMessage);
   assert.ok(first.system?.includes('Resolve relative dates from the current workspace time'), 'Missing calendar guidance');
   test.mock.timers.setTime(Date.parse('2026-12-08T02:07:09Z'));
   const next = await plannedTurn({});
-  assert.equal(next.prompt, later + '\n\nAdd dentist tomorrow at 3pm');
+  assert.equal(next.prompt, later + '\n\n' + dashboardMessage);
   // Jini starts a fresh CLI whenever this text changes.
   assert.equal(next.system, first.system);
+  assert.doesNotMatch(String(next.system), /Workspace page at the time this turn started:/u);
   assert.doesNotMatch(String(next.system), /Current workspace time:/u);
 });
 
@@ -179,14 +185,17 @@ it('supplies the time to background, scheduled, phone and resumed turns', async 
   }
   const resumed = await plannedTurn({ resumeSessionId: 'earlier' });
   assert.equal(resumed.system, undefined);
+  assert.equal(resumed.prompt.split('Workspace page at the time this turn started:').length, 2);
   assert.ok(resumed.prompt.startsWith(evening + '\n\nCurrent turn context:\n'), resumed.prompt);
   assert.equal(resumed.prompt.split('Current workspace time:').length, 2);
 });
 
 it('adds no time line when the calendar plugin is absent', async () => {
-  for (const scope of [{}, { scheduled: true }]) {
-    assert.equal((await plannedTurn(scope, { calendar: false })).prompt, 'Add dentist tomorrow at 3pm');
-  }
+  const chat = await plannedTurn({}, { calendar: false });
+  assert.equal(chat.prompt, dashboardMessage);
+  assert.doesNotMatch(String(chat.system), /Workspace page at the time this turn started:/u);
+  const scheduled = await plannedTurn({ scheduled: true }, { calendar: false });
+  assert.equal(scheduled.prompt, 'Add dentist tomorrow at 3pm');
 });
 
 it('preserves explicit offset timestamps and 90 minutes in a start-only move across DST', async (test) => {
