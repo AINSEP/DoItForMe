@@ -11,11 +11,11 @@ function install(t, key, value) {
   });
 }
 
-function recognizer(t, { status = 'available', installs = true, onDevice = true } = {}) {
+function recognizer(t, { status = 'available', english = status, installs = true, onDevice = true } = {}) {
   const made = [];
   const installed = [];
   class Recognition {
-    static available() { return Promise.resolve(installed.length ? 'available' : status); }
+    static available({ langs }) { return Promise.resolve(installed.length ? 'available' : langs[0] === 'en-US' ? english : status); }
     static install(options) { if (installs) installed.push(options); return Promise.resolve(installs); }
     constructor() { made.push(this); if (onDevice) this.processLocally = false; }
     start() { queueMicrotask(() => this.onstart?.()); }
@@ -62,14 +62,40 @@ test('a headless browser is never asked about on-device speech, which would cras
   assert.deepEqual(installed, []);
 });
 
-test('preparing installs a downloadable language and reports one that cannot be had', async (t) => {
+test('preparing installs a downloadable language', async (t) => {
   const { installed } = recognizer(t, { status: 'downloadable' });
   await audioProvider.prepare();
   assert.deepEqual(installed, [{ langs: ['fr-FR'], processLocally: true }]);
-  recognizer(t, { status: 'downloadable', installs: false });
-  await assert.rejects(audioProvider.prepare(), /could not download its speech pack/u);
-  recognizer(t, { status: 'unavailable' });
-  await assert.rejects(audioProvider.prepare(), /unavailable for your browser language/u);
+});
+
+const unsupportedBrowser = /does not support on-device speech/u;
+const sentences = [
+  ['a pack that does not arrive is reported as a failed download', { status: 'downloadable', installs: false }, /could not download its speech pack/u],
+  ['a language the browser has no pack for is named as the problem', { status: 'unavailable', english: 'available' }, /unavailable for your browser language/u],
+  ['so is one when the English pack is not downloaded yet', { status: 'unavailable', english: 'downloadable' }, /unavailable for your browser language/u],
+  ['a browser with no on-device speech does not blame the language', { status: 'unavailable' }, unsupportedBrowser],
+  ['an answer nobody knows does not blame the language', { status: 'soon' }, /^Error: Could not prepare on-device speech\.$/u],
+];
+for (const [name, browser, sentence] of sentences) {
+  test(name, async (t) => {
+    recognizer(t, browser);
+    await assert.rejects(audioProvider.prepare(), sentence);
+  });
+}
+
+test('a browser with no speech recognition at all says so', async (t) => {
+  install(t, 'navigator', { language: 'fr-FR' });
+  install(t, 'SpeechRecognition', undefined);
+  install(t, 'webkitSpeechRecognition', undefined);
+  await assert.rejects(audioProvider.prepare(), unsupportedBrowser);
+});
+
+test('a browser error becomes a plain sentence, except a wait for a click', async (t) => {
+  recognizer(t, { status: 'downloadable' });
+  t.mock.method(globalThis.SpeechRecognition, 'install', () => Promise.reject(new DOMException('raw detail', 'UnknownError')));
+  await assert.rejects(audioProvider.prepare(), { message: 'Could not prepare on-device speech.' });
+  t.mock.method(globalThis.SpeechRecognition, 'install', () => Promise.reject(new DOMException('click first', 'NotAllowedError')));
+  await assert.rejects(audioProvider.prepare(), { name: 'NotAllowedError' });
 });
 
 function speaker(t, fail) {
