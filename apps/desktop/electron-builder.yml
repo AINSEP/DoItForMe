@@ -50,6 +50,13 @@ asarUnpack:
 afterSign: scripts/sign-local-mac.cjs
 mac:
   category: public.app-category.productivity
+  extendInfo:
+    NSMicrophoneUsageDescription: Do It For Me uses the microphone when you hold to talk.
+    NSSpeechRecognitionUsageDescription: Do It For Me turns what you say into text on this Mac.
+  # Built by the `package` script. It runs as its own program, so it stays outside app.asar.
+  extraResources:
+    - from: build/speech-helper
+      to: speech-helper
   target:
     - dmg
   artifactName: "Do It For Me-mac-${arch}.${ext}"

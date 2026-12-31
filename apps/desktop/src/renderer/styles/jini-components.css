@@ -19,7 +19,8 @@
   --jini-chat-subtle: var(--surface-2);
   --jini-chat-accent: var(--accent);
   --jini-chat-accent-soft: var(--accent-dim);
-  --jini-chat-danger: var(--danger);
+  /* Not var(--danger): the pane sets --danger from this one, and the cycle left both empty. */
+  --jini-chat-danger: var(--difm-danger);
   --jini-chat-radius: var(--radius);
   --jini-chat-radius-lg: var(--r-lg);
   --jini-chat-popover-shadow: var(--shadow-md);

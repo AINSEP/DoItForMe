@@ -10,7 +10,7 @@ type Reviewed =
   | 'footer' | 'header' | 'hydrateInitialMessages' | 'initialDraft' | 'initialMessages'
   | 'initialSelection' | 'initialWorkingDirectory' | 'isDevMode' | 'leadingAccessory' | 'messageNotices'
   | 'nativeToolPolicy' | 'omittedControls' | 'onActivityChange' | 'onByokModelChange' | 'onByokReasoningChange'
-  | 'onChangeWorkingDirectory' | 'onExecutionModeChange' | 'onForkFromMessage' | 'onMessagesChange' | 'onReadinessChange'
+  | 'onChangeWorkingDirectory' | 'onConfigureApi' | 'onExecutionModeChange' | 'onForkFromMessage' | 'onMessagesChange' | 'onReadinessChange'
   | 'onRescanAgents' | 'onRetryToolCall' | 'onSecretRedacted' | 'onSelectionChange' | 'openingDraft'
   | 'placeholder' | 'placeholders' | 'projectFileNames' | 'queueMemory' | 'queueStorage'
   | 'redactUserText' | 'refreshSignal' | 'renderMessageActions' | 'report' | 'reporter'

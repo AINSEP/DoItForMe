@@ -7,14 +7,40 @@ export type MicrophonePorts = {
   createServerSource(input: { bridge: AudioBridge; provider: string }): VoiceInputSource;
 };
 
-function browserCapture(capture: PushToTalkCapture): PushToTalkCapture {
+/** Receives a clearer reason than Jini's for the latest hold, or undefined when Jini's own will do. */
+export type ReportFailure = (reason: string | undefined) => void;
+
+// Jini reports both as "recording-failed", whose wording blames microphone access. It keeps the Web Speech code as the cause.
+const SPEECH_FAILURES = new Map<unknown, string>([
+  ['network', 'Speech recognition could not reach its service. Check your internet connection and try again.'],
+  ['audio-capture', 'No sound could be captured. Check that a microphone is connected and selected, then try again.'],
+]);
+
+async function explained<T>(run: () => Promise<T>, report: ReportFailure): Promise<T> {
+  try {
+    return await run();
+  } catch (error) {
+    report(SPEECH_FAILURES.get(error instanceof Error ? error.cause : undefined));
+    throw error;
+  }
+}
+
+function browserCapture(capture: PushToTalkCapture, report: ReportFailure): PushToTalkCapture {
   // The recognition service can fail before the user releases the hold. Jini keeps that failure and raises it on release.
   return {
     ...capture,
+    start(options) {
+      report(undefined);
+      return explained(() => capture.start(options), report);
+    },
     async stopAndTranscribe() {
-      const transcript = await capture.stopAndTranscribe();
+      const transcript = await explained(() => capture.stopAndTranscribe(), report);
       // Recognition reports silence as an empty transcript, which the composer would drop without a word.
-      if (!transcript.text.trim()) throw new Error('No speech was detected.');
+      if (!transcript.text.trim()) {
+        // Jini words any other error as a failed transcription, so say what happened ourselves.
+        report('No speech was detected.');
+        throw new Error('No speech was detected.');
+      }
       return transcript;
     },
   };
@@ -27,16 +53,17 @@ function unavailable(reason: string): VoiceInputSource {
   };
 }
 
-export function selectMicrophoneSource({ provider, bridge, ports }: {
-  provider?: AudioProvider; bridge?: AudioBridge; ports: MicrophonePorts;
+export function selectMicrophoneSource({ provider, bridge, ports, report = () => {} }: {
+  provider?: AudioProvider; bridge?: AudioBridge; ports: MicrophonePorts; report?: ReportFailure;
 }): VoiceInputSource {
   if (!provider) return unavailable('Choose a microphone provider in Voice settings.');
   if (!provider.enabled) return unavailable('Enable the selected microphone plugin in Agent Plugins.');
   if (provider.kind === 'browser') {
-    const createCapture = ports.browserProvider(provider)?.createCapture;
+    const browser = ports.browserProvider(provider);
+    const createCapture = browser?.createCapture;
     return createCapture ? {
-      async isAvailable() { return { available: true }; },
-      createCapture: () => browserCapture(createCapture()),
+      async isAvailable() { return browser.isAvailable?.() ?? { available: true }; },
+      createCapture: () => browserCapture(createCapture(), report),
     } : unavailable('The browser microphone provider is unavailable.');
   }
   if (!bridge) return unavailable('The microphone provider is unavailable.');
