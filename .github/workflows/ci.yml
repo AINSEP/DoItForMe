@@ -39,6 +39,10 @@ jobs:
       - name: Check that no workflow stops at the first failure
         if: ${{ !cancelled() }}
         run: pnpm exec jini-host-checks ci-workflow
+      # Needs a PR base, so pushes to main skip it.
+      - name: Check for copies of Jini capabilities
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        run: pnpm exec jini-first check --base origin/main
       - name: Check for new React hook findings
         if: ${{ !cancelled() }}
         run: node development/scripts/check-react-hooks.mjs
