@@ -1,7 +1,10 @@
 import { viewContainers, type ViewComponent } from '../../contracts/view-catalog.ts';
 import type { ViewBinding, ViewDraft, ViewNode } from '../../contracts/views.ts';
-import { blockTree, parentOf } from '@difm/views-design/react';
 import { defaultProps } from './ViewEditor.tsx';
+
+export function parentOf({ spec }: ViewDraft, id: string) {
+  return spec.nodes.find((node) => node.children?.includes(id));
+}
 
 function nextId(nodes: ViewNode[], prefix: string) {
   const ids = new Set(nodes.map(({ id }) => id));
@@ -23,6 +26,38 @@ export function addBlock(draft: ViewDraft, component: ViewComponent, selected: s
   }
   spec.nodes.push(node);
   return node.id;
+}
+
+export function moveBlock(draft: ViewDraft, id: string, offset: number) {
+  const children = parentOf(draft, id)?.children;
+  if (!children) return;
+  const index = children.indexOf(id);
+  const destination = index + offset;
+  if (destination < 0 || destination >= children.length) return;
+  children.splice(index, 1);
+  children.splice(destination, 0, id);
+}
+
+export function blockTree(draft: ViewDraft, root: string) {
+  const nodes = new Map(draft.spec.nodes.map((node) => [node.id, node]));
+  const ids = new Set<string>();
+  const traverse = (id: string) => {
+    if (ids.has(id)) return;
+    ids.add(id);
+    nodes.get(id)?.children?.forEach(traverse);
+  };
+  traverse(root);
+  return ids;
+}
+
+export function removeBlock(draft: ViewDraft, node: ViewNode) {
+  const parent = parentOf(draft, node.id);
+  if (!parent) return draft.spec.root;
+  const removed = blockTree(draft, node.id);
+  parent.children = parent.children?.filter((id) => id !== node.id);
+  draft.spec.nodes = draft.spec.nodes.filter(({ id }) => !removed.has(id));
+  draft.bindings = draft.bindings.filter(({ node }) => !removed.has(node));
+  return parent.id;
 }
 
 export function changeBlock(draft: ViewDraft, next: ViewNode, bindings: ViewBinding[], parent: string) {
