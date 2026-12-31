@@ -6,7 +6,7 @@ Pages come from renderer panels, aliases, parity routes and bundled plugin manif
 
 An eval reference means scenario intent, the starting page, or an explicit check, not a passing run. A dash means no explicit reference was found, not that a prompt could never use the tool indirectly. The page mappings come from the parity manifest, with its separate IPC gaps below.
 
-**39 page families, 602 registry IDs, 0 declared parity gaps.**
+**39 page families, 613 registry IDs, 0 declared parity gaps.**
 
 ## Pages
 
@@ -405,6 +405,7 @@ Calendar delete is a limitation for both AI and UI, not a parity gap. Signing, O
 | `pdf.ask_field_value` | Chat / scope-dependent |  | — |
 | `pdf.create_signature` | Chat / scope-dependent |  | — |
 | `pdf.detect_sign_fields` | Chat / scope-dependent |  | `cross-signing-handoff` |
+| `pdf.export` | Renderer only |  | — |
 | `pdf.extract` | Chat / scope-dependent |  | `hard-lease-fee-reminder`, `stress-chain-pdf-recovery` |
 | `pdf.fill` | Chat / scope-dependent |  | `hard-expense-claim-pressure` |
 | `pdf.fill_and_sign` | Chat / scope-dependent |  | `demo-script-signing-autofill-dock`, `demo-script-signing-autofill-main` |
@@ -416,20 +417,30 @@ Calendar delete is a limitation for both AI and UI, not a parity gap. Signing, O
 | `pdf.list` | Chat / scope-dependent |  | `stress-chain-pdf-recovery` |
 | `pdf.merge` | Chat / scope-dependent |  | `stress-chain-pdf-recovery` |
 | `pdf.new_signing_draft` | Chat / scope-dependent |  | — |
+| `pdf.observe_page` | Renderer only |  | — |
 | `pdf.open` | Chat / scope-dependent |  | `demo-script-signing-main` |
 | `pdf.page_image` | Chat / scope-dependent |  | — |
+| `pdf.pick` | Renderer only |  | — |
+| `pdf.preview` | Renderer only |  | — |
+| `pdf.readLocal` | Renderer only |  | — |
 | `pdf.remove_field` | Chat / scope-dependent |  | — |
 | `pdf.rename` | Chat / scope-dependent |  | `stress-chain-pdf-recovery` |
 | `pdf.reorder_pages` | Chat / scope-dependent |  | — |
 | `pdf.rotate_pages` | Chat / scope-dependent |  | — |
 | `pdf.set_signer` | Chat / scope-dependent |  | `cross-signing-handoff` |
 | `pdf.set_view` | Chat / scope-dependent |  | — |
+| `pdf.share` | Renderer only |  | — |
+| `pdf.signingAdopt` | Renderer only |  | — |
+| `pdf.signingEdit` | Renderer only |  | — |
+| `pdf.signingRespond` | Renderer only |  | — |
+| `pdf.signingState` | Renderer only |  | — |
 | `pdf.signing_state` | Chat / scope-dependent |  | `cross-signing-handoff` |
 | `pdf.split` | Chat / scope-dependent |  | `stress-chain-pdf-recovery` |
 | `pdf.start_signing` | Chat / scope-dependent |  | `cross-signing-handoff`, `demo-script-signing-cancel`, `demo-script-signing-dock`, `demo-script-signing-main` |
 | `pdf.undo_remove_field` | Chat / scope-dependent |  | — |
 | `pdf.update_field` | Chat / scope-dependent |  | — |
 | `pdf.view_state` | Chat / scope-dependent |  | — |
+| `pdf.viewerAsset` | Renderer only |  | — |
 | `phone.decide` | Chat / scope-dependent |  | — |
 | `phone.detail` | Chat / scope-dependent |  | `cross-phone-gate-change` |
 | `phone.list` | Chat / scope-dependent |  | `cross-monday-triage`, `tasks-inbox-and-phone-runs` |

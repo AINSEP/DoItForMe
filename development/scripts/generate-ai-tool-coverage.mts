@@ -1,4 +1,5 @@
 /** Static inventory only. Does not start a profile, an engine or an eval. */
+import { addPdfCommandIds } from './lib/pdf-command-ids.ts';
 import { globSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
@@ -24,6 +25,7 @@ const main = desktop.filter((f) => /\/main\//u.test(f));
 // feature split, so they must be program roots for toolVisibility to find them.
 const featureTools = files('features/*/src/tools/**/*.ts');
 const { visible, hidden } = analyzeContracts(root, [...desktop, ...featureTools]).toolVisibility(main);
+addPdfCommandIds({ visible, hidden });
 const info = new Map<string, [string, string?]>();
 
 const literal = (node?: ts.Expression) => node && ts.isStringLiteralLike(node) ? node.text : undefined;
