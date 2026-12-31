@@ -43,3 +43,4 @@ export { ChatQueueBoundary, ChatQueueFooter, ChatRetry, retryWith, useDesktopCha
 export { ChatPanel, type ChatPanelUi } from './ChatPanel.js';
 
 export { reportRendererFailure } from './failures.js';
+export { browserSession, type SessionDependencies } from './session-dependencies.js';
