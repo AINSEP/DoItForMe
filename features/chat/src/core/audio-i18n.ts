@@ -39,6 +39,8 @@ export const audioEs = {
   'Try again': 'Intentar de nuevo',
   'The browser could not download its speech pack. Check your internet connection and try again.': 'El navegador no pudo descargar su paquete de voz. Comprueba tu conexión a internet e inténtalo de nuevo.',
   'Could not prepare on-device speech.': 'No se pudo preparar la voz en el dispositivo.',
+  'This browser does not support on-device speech recognition.': 'Este navegador no admite el reconocimiento de voz en el dispositivo.',
+  'On-device speech is unavailable for your browser language.': 'La voz en el dispositivo no está disponible en el idioma del navegador.',
   'Voice settings saved.': 'Ajustes de voz guardados.',
   'Could not save Voice settings.': 'No se pudieron guardar los ajustes de voz.',
 };
