@@ -1,5 +1,4 @@
-.difm-voice-controls { display: inline-flex; align-items: center; gap: var(--space-0-5); }
-.difm-voice-controls .jini-push-to-talk {
+.jini-composer-footer .jini-push-to-talk {
   --jini-control-hover-neutral-bg: var(--surface-2);
   --jini-control-recording-bg: var(--surface-2);
   --jini-control-recording-bg-hover: var(--surface-2);

@@ -59,13 +59,8 @@
 /* Opening the panel moves focus to it; its ring would only show as a stray line between page and panel. */
 .difm-chat:focus-visible { outline: none; }
 .difm-chat .jini-chat-pane .jini-composer-footer { min-height: 46px; padding: var(--space-1) var(--space-2); gap: var(--space-1); }
-/* Our span around the microphone stops Jini's own rule from matching, so a narrow panel squashed it under the
-   model picker. Keep the buttons whole and let the pickers move to a second line. */
-.difm-chat .jini-chat-pane .jini-composer-footer { flex-wrap: wrap; }
-.difm-chat .jini-chat-pane .jini-composer-footer-leading { display: contents; }
-.difm-chat .jini-chat-pane .difm-voice-controls { flex: none; }
 .difm-chat .jini-chat-pane .jini-composer-footer-trailing { gap: var(--space-1); }
-.difm-chat .jini-chat-pane .jini-composer-footer .difm-icon-button { width: 28px; height: 28px; }
+.difm-chat .jini-chat-pane .jini-composer-footer .difm-icon-button { flex: none; width: 28px; height: 28px; }
 .difm-chat .jini-chat-pane .jini-composer-attach { width: 28px; height: 28px; padding: 0; }
 .difm-chat .jini-chat-pane .jini-runtime-trigger--icon-only { padding: var(--space-1) var(--space-0-5); }
 .difm-chat .jini-chat-pane .jini-runtime-dropup-trigger { gap: var(--space-0-5); padding: var(--space-1) var(--space-1); }

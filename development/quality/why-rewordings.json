@@ -255,11 +255,6 @@
     "to": "the run's full cli access switches. a run that leaves them out stays restricted."
   },
   {
-    "file": "features/chat/src/react/audio/microphone-source.ts",
-    "from": "the recognition service can fail before the user releases the hold.",
-    "to": "the recognition service can fail before the user releases the hold. jini keeps that failure and raises it on release."
-  },
-  {
     "file": "features/chat/src/adapters/chat-approval-cards.ts",
     "from": "a card with details never grows past its starting frame, only shrinks to fit: start tall enough for its rows.",
     "to": "a card with details grows its frame as it is opened, so every card starts at the same height."
@@ -413,5 +408,60 @@
     "file": "apps/desktop/src/renderer/pages/InlinePageTabs.tsx",
     "from": "section names mapped to tab ids: renders a grouped left list instead of a tab bar.",
     "to": "group names over tab ids: renders a tab for each group with its sections under it."
+  },
+  {
+    "file": "apps/desktop/src/renderer/composition/audio-provider.ts",
+    "from": "downloading a browser language pack does nothing for the macos recognizer.",
+    "to": "jini's mac source has no speech pack to prepare, so the browser one is never made there."
+  },
+  {
+    "file": "apps/desktop/src/renderer/composition/audio-provider.ts",
+    "from": "macos asks for permission on the first recording, so the mic has to be offered before it is granted.",
+    "to": "jini counts macos' \"not asked yet\" as available, so the mic is offered before the first recording asks."
+  },
+  {
+    "file": "features/chat/src/react/audio/ChatAudio.tsx",
+    "from": "a failed download is told once, with its retry, by the readiness line.",
+    "to": "the disabled mic button says why. a failed download also needs a retry."
+  },
+  {
+    "file": "features/chat/src/react/audio/ChatAudio.tsx",
+    "from": "jini gives up on a start after 15 seconds; a first download can take longer.",
+    "to": "jini keeps the mic button disabled while the speech pack downloads, so no hold waits on it."
+  },
+  {
+    "file": "features/chat/src/react/audio/microphone-source.ts",
+    "from": "jini reports both as \"recording-failed\", whose wording blames microphone access. it keeps the web speech code as the cause.",
+    "to": "jini words each web speech failure by its code, so only silence needs our own sentence."
+  },
+  {
+    "file": "features/chat/src/react/audio/microphone-source.ts",
+    "from": "a speech pack that could not be had already says why.",
+    "to": "a speech pack that could not be had reaches the mic button as jini's own unavailability reason."
+  },
+  {
+    "file": "features/chat/src/react/audio/microphone-source.ts",
+    "from": "the recognition service can fail before the user releases the hold. jini keeps that failure and raises it on release.",
+    "to": "jini keeps a failure that arrives mid-hold and raises it here."
+  },
+  {
+    "file": "plugins/agent/browser-speech/audio-browser.mjs",
+    "from": "still asking for the pack after an install means the download did not happen. the browser gives no cause.",
+    "to": "recognition is all jini's, the retry of a failed pack download included; only voices and playback sentences are ours."
+  },
+  {
+    "file": "plugins/agent/browser-speech/audio-browser.mjs",
+    "from": "chromium answers \"unavailable\" both for a language it has no pack for and when it cannot do on-device speech at all. chrome's on-device speech has us english, so asking for that tells the two apart.",
+    "to": "jini says why on-device speech cannot run, so nothing is probed or mapped here."
+  },
+  {
+    "file": "plugins/agent/browser-speech/audio-browser.mjs",
+    "from": "chromium's headless shell kills the page on any on-device speech call, so it cannot be caught afterwards. voice prepares itself at app start, which would crash every page a script drives.",
+    "to": "jini reports a headless browser as unsupported without asking it, which would crash its page."
+  },
+  {
+    "file": "plugins/agent/browser-speech/audio-browser.mjs",
+    "from": "the browser wants a click or key press first; the app waits for one and asks again.",
+    "to": "one for the page, made when first asked for: each one jini makes installs its speech pack on the next click or key press."
   }
 ]

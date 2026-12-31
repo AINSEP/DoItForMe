@@ -8,7 +8,8 @@ import type { SecretsBridge, SecretSummary } from '@difm/contracts';
 import type { ReadBrowserAudio } from './voice-ports.js';
 import type { AudioState } from './use-audio-settings.js';
 import { pushToTalkShortcut } from './voice-shortcut.js';
-import { gettingReady, useVoiceReadiness } from './voice-readiness.js';
+import { describeVoiceUnavailability } from '@jini-ai/voice/react';
+import { SpeechPackFailure, useSpeechReadiness } from './speech-readiness.js';
 import './audio.css';
 
 function ProviderPicker({ label, value, options, change, ui }: { ui: TextUi;
@@ -23,18 +24,21 @@ function ProviderPicker({ label, value, options, change, ui }: { ui: TextUi;
   </select></label>;
 }
 
-function SpeechReadiness({ provider, ui, useReadiness = useVoiceReadiness }: {
-  provider?: AudioProvider; ui: TextUi; useReadiness?: typeof useVoiceReadiness;
+const readinessLines: Record<string, string> = {
+  downloading: 'Getting voice ready…', ready: 'On-device speech is ready for your browser language.',
+};
+
+function SpeechReadiness({ provider, ui, useReadiness = useSpeechReadiness }: {
+  provider?: AudioProvider; ui: TextUi; useReadiness?: typeof useSpeechReadiness;
 }) {
   const t = ui.useT();
-  const { readiness, state } = useReadiness(ui.browserProvider(provider)?.prepare);
-  if (state?.phase === 'preparing') return <p role="status">{t(gettingReady)}</p>;
-  if (state?.phase === 'ready') return <p role="status">{t('On-device speech is ready for your browser language.')}</p>;
-  if (state?.phase !== 'failed') return null;
-  return <div>
-    <p role="alert">{t(state.reason ?? '')}</p>
-    <button type="button" className="difm-button" onClick={() => void readiness?.request()}>{t('Try again')}</button>
-  </div>;
+  const speech = ui.browserProvider(provider)?.speech?.();
+  const state = useReadiness(speech?.readiness);
+  if (!state) return null;
+  if (state.status === 'failed') return <SpeechPackFailure speech={speech} ui={ui} />;
+  if (state.status === 'unsupported') return <p role="alert">{t(describeVoiceUnavailability({ reason: state.reason }))}</p>;
+  const line = readinessLines[state.status];
+  return line ? <p role="status">{t(line)}</p> : null;
 }
 
 function useVoices(browserProvider: ReadBrowserAudio, provider?: AudioProvider) {

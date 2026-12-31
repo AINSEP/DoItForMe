@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { restrictMediaPermission } from './media-permission.ts';
+import { installMicrophonePermissions } from '@jini-ai/desktop-host/electron';
 
 type Request = (contents: null, permission: string, done: (granted: boolean) => void, details: object) => void;
 type Check = (contents: null, permission: string, origin: string, details: object) => boolean;
@@ -8,10 +8,10 @@ type Check = (contents: null, permission: string, origin: string, details: objec
 test('only our own main frame may use the microphone, and nothing may use the camera', () => {
   let request: Request | undefined;
   let check: Check | undefined;
-  restrictMediaPermission({
+  installMicrophonePermissions({ session: {
     setPermissionRequestHandler: (handler) => { request = handler as unknown as Request; },
     setPermissionCheckHandler: (handler) => { check = handler as unknown as Check; },
-  }, ({ frameUrl }) => frameUrl === 'app:own');
+  }, isTrustedFrame: ({ frameUrl }) => frameUrl === 'app:own' });
   const asks = (permission: string, details: object) => {
     let granted: boolean | undefined;
     request?.(null, permission, (value) => { granted = value; }, details);
