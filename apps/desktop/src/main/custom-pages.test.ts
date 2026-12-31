@@ -78,6 +78,8 @@ test('a chat builds, edits, uses, exports and restores a job tracker', async (t)
   await call('page.manage', { ...target(saved), action: 'trash', trashed: true });
   assert.equal(cards.length, 1);
   assert.deepEqual(await call('page.list', {}), []);
+  await assert.rejects(call('view.get', { id: saved.id }), /page\.list.*trashed.*true/u);
+  await assert.rejects(call('page.manage', { ...target(saved), action: 'trash', trashed: false }), /page\.list.*trashed.*true/u);
   const [deleted] = await call<ViewTarget[]>('page.list', { trashed: true });
   await call('page.manage', { ...target(deleted!), action: 'trash', trashed: false });
   const restored = await call<PersistedView>('view.get', { id: saved.id });

@@ -103,14 +103,23 @@ function conversationFor(ports: Ports, runId: string) {
 const versionedPage = pageTarget.required({ revision: true });
 const pageUpdate = versionedPage.extend({ patches: viewUpdate.shape.patches });
 
+function checkPageRevision(view: PersistedView, revision: number | undefined, includeTrash: boolean) {
+  const stale = revision !== undefined && revision !== view.revision;
+  // view.get cannot supply the revision needed for a restore.
+  if (view.trashed && (!includeTrash || stale)) {
+    throw new CommandRefusal('INPUT', 'This page is in Trash. Read its current revision with page.list using {"trashed":true}, then restore it with page.manage using action "trash" and trashed false.');
+  }
+  if (stale) throw new CommandRefusal('INPUT', 'The page changed. Read its current revision with view.get.');
+}
+
 function resolvePage(ports: Ports, runId: string, raw: z.output<typeof pageTarget>, includeTrash = false) {
   const chat = conversationFor(ports, runId);
   const target = parsePageTarget(raw);
   const id = target.id ?? ports.activeViewForRun(runId);
   if (!id) throw new CommandRefusal('INPUT', 'Open a saved page or use its ID or route from page.list.');
-  const { view, conversationId } = ports.store.get({ id, includeTrash });
+  const { view, conversationId } = ports.store.get({ id, includeTrash: true });
   if (!view.saved && conversationId !== chat) throw new CommandRefusal('INPUT', 'This page is unavailable in this chat.');
-  if (target.revision !== undefined && target.revision !== view.revision) throw new CommandRefusal('INPUT', 'The page changed. Read its current revision with view.get.');
+  checkPageRevision(view, target.revision, includeTrash);
   return view;
 }
 
