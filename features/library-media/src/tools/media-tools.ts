@@ -7,7 +7,7 @@ import type { MediaEdits } from '../core/media-port.js';
 import { visibleItem } from './library.js';
 
 export function mediaTools({ mediaEdits, library, scopeOf }: {
-  mediaEdits: MediaEdits; library: Library; scopeOf: (input: { runId: string }) => { chatId?: string; selected?: string; interactive?: boolean; approved?: readonly string[] } | null;
+  mediaEdits: MediaEdits; library: Library; scopeOf: (input: { runId: string }) => { chatId?: string; selected?: string; approved?: readonly string[] } | null;
 }) {
   const address = z.strictObject({ id: z.uuid().optional() });
   const versioned = address.extend({ revision: z.string().regex(/^[a-f0-9]{64}$/u) });
@@ -17,7 +17,7 @@ export function mediaTools({ mediaEdits, library, scopeOf }: {
     const { selected } = scope;
     const key = id ?? selected;
     if (!key) throw new CommandRefusal('INPUT', 'Select an image in Media or Library Files.');
-    if (key !== selected) visibleItem({ library, reference: 'LIB:' + key, chatId: scope.chatId, approved: scope.approved, interactive: scope.interactive });
+    if (key !== selected) visibleItem({ library, reference: 'LIB:' + key, chatId: scope.chatId, approved: scope.approved });
     return key;
   };
   return [

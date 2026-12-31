@@ -60,9 +60,8 @@ const unlinkCopy = { title: 'Remove this link?', summary: 'Detaches the file fro
 
 function allowed<C extends Caller>({ library, id, caller, access }: { library: Library; id: string; caller: C; access: LibraryAccess<C> }) {
   caller.signal?.throwIfAborted();
-  if (caller.actor === 'user') return libraryItem({ id, library });
-  const { approved, interactive } = access(caller);
-  return visibleItem({ library, reference: 'LIB:' + id, chatId: caller.scope, approved, interactive });
+  return caller.actor === 'user' ? libraryItem({ id, library })
+    : visibleItem({ library, reference: 'LIB:' + id, chatId: caller.scope, approved: access(caller).approved });
 }
 
 const fileId = z.strictObject({ id });
