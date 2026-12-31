@@ -1,5 +1,6 @@
 import { nativeDatabase } from '../../desktop-database.ts';
 import { sqliteClient } from '../../sqlite-client.ts';
+import { isStorageFullError } from '@jini-ai/core/primitives';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import type { ObservabilitySignalSink, ObservabilityStoreOpener, StorageProbe } from '@jini-ai/core/contracts/observability-module';
@@ -13,21 +14,29 @@ const openStore: ObservabilityStoreOpener = (input, options) => openDefaultLocal
   ...options, retention: traceRetention, open: openSqliteTraceDatabase, openReader: openSqliteTraceReadConnection,
 });
 
+function reportWriteFailure({ error }: { error: unknown }) {
+  // Local trace failures can contain private event data. Report only the storage condition.
+  console.warn(isStorageFullError({ error })
+    ? '[difm] Storage is full. Could not write local observability data.'
+    : '[difm] Could not write local observability data.');
+}
+
 export function startObservability({ userData, version, role, exactSecrets, localProductAnalytics = true }: {
   userData: string; version: string; role: 'main' | 'site-server'; exactSecrets: string[]; localProductAnalytics?: boolean;
 }) {
   let probe: StorageProbe | undefined;
   const server = createObservabilityServer({ appName: 'Do It For Me', dataDir: userData, openStore }, {
     role, store: { appVersion: version, capture: 'metadata', recordAiCost: true, localProductAnalytics, exactSecrets,
-      onFailure: () => console.warn('[difm] Could not write local observability data.') },
+      onFailure: reportWriteFailure },
     warnings: { storage: { read: () => probe?.read() ?? [] } },
   });
   // Jini already counts page_view from page paints. Only add host actions here.
   const capture = async (name: 'app_started' | 'chat_turn_started' | 'scheduled_task_run') => {
     try {
       await server.recorder.productAnalytics?.capture({ name, userId: 'anonymous' });
-    } catch {
+    } catch (error) {
       server.recorder.countLost?.({ count: 1 });
+      reportWriteFailure({ error });
     }
   };
   void capture('app_started');
