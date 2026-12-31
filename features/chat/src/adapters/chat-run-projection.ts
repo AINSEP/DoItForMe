@@ -83,6 +83,7 @@ const codeNotices: ReadonlyMap<string, string> = new Map([
 
 /** Failures that are part of normal use, so they need no local diagnostic. */
 export function describeExpectedChatFailure({ code, details, message }: { code?: string; details?: unknown; message: string }) {
+  if (/\bfree usage limit reached\b/iu.test(message)) return failureCopy.freeLimit;
   // Jini's refusal names switch keys and no place to turn them on; say what to do for OpenCode.
   if (code === 'NATIVE_TOOL_APPROVAL_REQUIRED') return message.includes('OpenCode needs your approval') ? failureCopy.openCodeSwitches : nativeToolApprovalText(details);
   // The generic notice for this code would hide why, and this one says what to do.

@@ -39,6 +39,9 @@ jobs:
       - name: Check that no workflow stops at the first failure
         if: ${{ !cancelled() }}
         run: pnpm exec jini-host-checks ci-workflow
+      - name: Run Oxlint for each package
+        if: ${{ !cancelled() }}
+        run: node scripts/lint-packages.mjs
       - name: Check for new React hook findings
         if: ${{ !cancelled() }}
         run: node development/scripts/check-react-hooks.mjs
@@ -51,7 +54,7 @@ jobs:
           echo "DIFM_WORKSPACES_BUILT=1" >> "$GITHUB_ENV"
       - name: Run gates
         if: ${{ !cancelled() }}
-        run: pnpm run gates
+        run: pnpm run gates:ci
         env:
           # New app-local exceptions need the owner's label; re-run the job after adding it.
           APP_LOCAL_APPROVED: ${{ contains(github.event.pull_request.labels.*.name, 'app-local-approved') }}

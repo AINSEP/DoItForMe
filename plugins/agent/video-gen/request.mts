@@ -1,8 +1,14 @@
 import { buildVideoRequest } from '@jini-ai/integrations/media-providers';
 
-export const videoModel = 'PrunaAI/p-video';
+import { VIDEO_MODELS } from '@jini-ai/integrations/media-providers/catalog';
+
+const listed = VIDEO_MODELS.find(({ provider, caps, videoLengthRange }) =>
+  provider === 'deepinfra' && caps.includes('t2v') && caps.includes('i2v')
+  && videoLengthRange?.[0] === 1 && videoLengthRange[1] === 10);
+if (!listed) throw new Error('No compatible video model is listed.');
+export const videoModel = listed.id;
 const capability = {
-  id: videoModel, apiModel: videoModel, mediaType: 'video', caps: [],
+  id: videoModel, apiModel: videoModel, mediaType: 'video', caps: listed.caps,
   supportedDurations: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
   allowedPassthroughParameters: ['aspect_ratio', 'image_url'],
 } as const;
