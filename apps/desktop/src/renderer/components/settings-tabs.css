@@ -1,0 +1,16 @@
+/* The rows themselves use the app's Jini tab bar styles; the second row takes the segmented control's look. */
+.difm-settings-tabs { display: grid; justify-items: start; gap: var(--jini-space-3); min-inline-size: 0; }
+.difm-settings-tabs > .jini-ui-tab-bar { justify-self: stretch; }
+.difm-block-tabs { max-inline-size: 100%; min-inline-size: 0; }
+.difm-block-tabs .jini-ui-tab-bar {
+  display: inline-flex; flex-wrap: wrap; gap: var(--jini-space-1); max-inline-size: 100%; padding: var(--jini-space-1);
+  background: var(--surface-2); border: var(--jini-border-width) solid var(--jini-panel-border); border-radius: var(--jini-radius-md); box-shadow: none;
+}
+.difm-block-tabs .jini-ui-tab-bar .jini-ui-tab-bar-item {
+  min-block-size: var(--control-size); padding: var(--jini-space-1) var(--jini-space-3);
+  border: var(--jini-border-width) solid transparent; border-radius: var(--jini-radius-sm);
+}
+.difm-block-tabs .jini-ui-tab-bar .jini-ui-tab-bar-item[aria-selected='true'] {
+  background: var(--seg-active); border-color: var(--jini-panel-border); color: var(--fg); box-shadow: var(--shadow-sm);
+}
+.difm-block-tabs .jini-ui-tab-bar-icon { display: none; }

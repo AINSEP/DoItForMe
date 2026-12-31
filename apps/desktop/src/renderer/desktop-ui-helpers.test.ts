@@ -6,7 +6,7 @@ import * as React from 'react';
 import type { DifmBridge } from '../contracts/bridge.ts';
 import { DownloadNotice } from './components/DownloadNotice.tsx';
 import { TabBar, TabPanel } from './components/SectionTabs.tsx';
-import { SideTabs } from './components/SideTabs.tsx';
+import { SettingsTabs } from './components/SettingsTabs.tsx';
 import { useAppVersion } from './hooks/use-app-version.ts';
 import { WorkspaceConfirmation } from './shared/WorkspaceDialog.tsx';
 
@@ -35,27 +35,36 @@ async function mount(test: TestContext) {
 
 const tabs = [{ id: 'a', label: 'Alpha' }, { id: 'b', label: 'Beta' }, { id: 'c', label: 'Gamma' }];
 
-for (const orientation of ['horizontal', 'vertical']) {
-  it(`moves backward to the last ${orientation} tab when the selected ID is absent`, async (test) => {
-    const { window, document, render } = await mount(test);
-    const selected: string[] = [];
-    const props = { active: 'missing', select: (id: string) => selected.push(id), group: 'sample', label: 'Sections' };
-    const vertical = orientation === 'vertical';
-    if (vertical) {
-      await render(React.createElement(SideTabs, { ...props, groups: [{ label: 'Group', tabs }] }));
-    } else {
-      await render(React.createElement(TabBar, { ...props, tabs }));
-    }
-    const list = document.querySelector('[role="tablist"]');
-    assert.ok(list);
-    const press = (key: string) => list.dispatchEvent(new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
-    assert.equal(press(vertical ? 'ArrowLeft' : 'ArrowUp'), true);
-    assert.equal(press(vertical ? 'ArrowUp' : 'ArrowLeft'), false);
-    assert.deepEqual(selected, ['c']);
-    assert.equal(document.activeElement?.id, 'sample-c');
-    assert.equal(document.activeElement?.getAttribute('aria-controls'), 'sample-panel');
+it('moves backward to the last tab when the selected ID is absent', async (test) => {
+  const { window, document, render } = await mount(test);
+  const selected: string[] = [];
+  const props = { active: 'missing', select: (id: string) => selected.push(id), group: 'sample', label: 'Sections' };
+  await render(React.createElement(TabBar, { ...props, tabs }));
+  const list = document.querySelector('[role="tablist"]');
+  assert.ok(list);
+  const press = (key: string) => list.dispatchEvent(new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+  assert.equal(press('ArrowUp'), true);
+  assert.equal(press('ArrowLeft'), false);
+  assert.deepEqual(selected, ['c']);
+  assert.equal(document.activeElement?.id, 'sample-c');
+  assert.equal(document.activeElement?.getAttribute('aria-controls'), 'sample-panel');
+});
+
+it('moves between group tabs and between the sections under them with the arrow keys', async (test) => {
+  const { window, document, render } = await mount(test);
+  const selected: string[] = [];
+  const groups = [{ label: 'First', tabs }, { label: 'Second', tabs: [{ id: 'd', label: 'Delta' }] }];
+  await render(React.createElement(SettingsTabs, { groups, active: 'a', select: (id: string) => selected.push(id), group: 'sample', label: 'Sections' }));
+  const [top, sections] = document.querySelectorAll('[role="tablist"]');
+  const press = (list: Element, key: string) => React.act(async () => {
+    list.querySelector('[aria-selected="true"]')!.dispatchEvent(new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
   });
-}
+  await press(sections!, 'ArrowRight');
+  await press(top!, 'ArrowRight');
+  assert.deepEqual(selected, ['b', 'd']);
+  assert.equal(document.querySelector('#sample-a')?.getAttribute('aria-controls'), 'sample-panel');
+  assert.equal(document.querySelector('#sample-d'), null);
+});
 
 it('links the active tab and the rendered panel by ID', async (test) => {
   const { document, render } = await mount(test);

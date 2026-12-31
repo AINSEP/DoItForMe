@@ -408,5 +408,10 @@
     "file": "apps/desktop/src/renderer/page-history.ts",
     "from": "keep redirects and page corrections in the current slot, including in the hash fallback.",
     "to": "keep redirects and page corrections in the current slot, including in the fallback."
+  },
+  {
+    "file": "apps/desktop/src/renderer/pages/InlinePageTabs.tsx",
+    "from": "section names mapped to tab ids: renders a grouped left list instead of a tab bar.",
+    "to": "group names over tab ids: renders a tab for each group with its sections under it."
   }
 ]
