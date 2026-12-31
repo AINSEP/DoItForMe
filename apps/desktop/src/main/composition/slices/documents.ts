@@ -1,3 +1,6 @@
+import { deckTrash } from '../bridges/deck-trash.ts';
+import { moveToTrashReview } from '../../trash/ipc.ts';
+import { type TrashService } from '../bridges/admin-storage.ts';
 import { createNodePdf, openPdfRaster, readPdfViewerAsset } from '@difm/pdf/node';
 import { readFile } from 'node:fs/promises';
 import { CommandRefusal } from '@difm/commands';
@@ -66,14 +69,15 @@ function bindPresentationFiles({ library, files }: DesktopLibrary): Presentation
   };
 }
 
-export function mountDocumentSurfaces({ db, publishChange, ipcMain, assertSender, library, registry, commands, diagnostics }: IpcPorts &
-  Pick<ServicePorts, 'publishChange' | 'diagnostics'> & { db: DatabaseSync; library: DesktopLibrary; commands: DesktopCommands }) {
+export function mountDocumentSurfaces({ db, trash, publishChange, ipcMain, assertSender, library, registry, commands, diagnostics }: IpcPorts &
+  Pick<ServicePorts, 'publishChange' | 'diagnostics'> & { db: DatabaseSync; trash: TrashService; library: DesktopLibrary; commands: DesktopCommands }) {
   const report: DocumentFailure | undefined = diagnostics?.record;
-  const store = openSlideDecks({ db, changed: () => publishChange({ channel: deckChannels.changed }) });
+  const changed = () => publishChange({ channel: deckChannels.changed });
+  const store = openSlideDecks({ db, changed, trash: deckTrash(db, trash, changed) });
   const assets = bindSlideAssets(library);
   const documents = createSlideDocuments({ assets, compileCss: (sources, style) => compileSlideCss(sources, style, report) });
   const renderer = createSlideRenderer({ open: openSlideCapture, report });
-  registerDeckCommands({ store, assets, documents, registry, renderer, report,
+  registerDeckCommands({ reviewTrash: moveToTrashReview, store, assets, documents, registry, renderer, report,
     presentations: { open: bindPresentationFiles(library), read: readPresentation,
       saveImages: async (images, options) => (await saveOfficeExports(library, images, options)).map(({ reference }) => reference) },
     navigate: (page) => { commands.navigate({ page }); },

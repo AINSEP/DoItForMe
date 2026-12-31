@@ -85,6 +85,7 @@ type RendererCommands = {
   'chat.usage': [{ conversationId?: string }, ChatUsage];
   'doc.import_files': [{ mode: 'create'; sources: string[] } | { mode: 'append'; sources: string[]; target: { id: string; node?: string; revision: number } }, unknown];
   'doc.insert_image': [{ local: { url: string } }, ImageUrlResult];
+  'deck.delete': [{ id: string; revision: number }, { id: string; deleted: true }];
   'deck.open': [z.input<typeof deckGet>, SlideDeck];
   'deck.present': [z.input<typeof deckPresent>, { route: string }];
   'deck.capture': [z.input<typeof deckCapture>, SlideScreenshot];
@@ -250,6 +251,7 @@ export const rendererCommandId = z.enum({
   'chat.fork': 'chat.fork',
   'chat.usage': 'chat.usage',
   'chat.answerChoice': 'chat.answerChoice',
+  'deck.delete': 'deck.delete',
   'deck.open': 'deck.open',
   'deck.present': 'deck.present',
   'deck.capture': 'deck.capture',
