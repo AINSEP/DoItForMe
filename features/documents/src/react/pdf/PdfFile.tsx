@@ -1,7 +1,8 @@
+import { pdfsHash } from '@difm/contracts';
 import type { DocumentsUi } from '../ports.js';
 import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 import type { PdfInspection, PdfResult, PdfValue } from '@jini-ai/office/pdf';
-import { fileDetailsTabs, pdfSigningPanels, pdfViewerTabs, pdfsHash, type FileDetailsTab, type PdfBridge, type PdfViewState, type PdfViewerTab, type ViewerFileSheet } from '@jini-ai/office/pdf';
+import { fileDetailsTabs, pdfSigningPanels, pdfViewerTabs, type FileDetailsTab, type PdfBridge, type PdfViewState, type PdfViewerTab, type ViewerFileSheet } from '@jini-ai/office/pdf';
 import { formWidgets, PdfFields, PdfFormPage } from './PdfFields.js';
 import { PdfSigningWorkspace } from './PdfSigningWorkspace.js';
 import { PdfViewer } from './PdfViewer.js';

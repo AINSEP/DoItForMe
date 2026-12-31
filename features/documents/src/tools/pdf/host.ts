@@ -11,7 +11,6 @@ import {
   registerPdfAgentCommands as registerJiniAgentCommands, registerPdfCommands as registerJiniCommands,
   type PdfCommandDefinition, type PdfCommandPorts as JiniPorts, type PdfToolRegistry,
 } from '@jini-ai/office/pdf/tools';
-import { maxCountedPdfBytes } from '../../core/host-pdf.js';
 import type { VisibleDocument } from '../../core/library-ports.js';
 import { command, type CommandCaller, type DesktopRegistry } from '../command.js';
 import { allowChatPdf, requireChatRun } from './access.js';
@@ -31,6 +30,12 @@ const reworded: Record<string, string> = {
 function hostError(error: unknown) {
   if (!(error instanceof PdfRefusal)) return error;
   if (error.reason === 'The PDF is unavailable in this session.') return new ToolInputError({ message: unshared });
+  if (error.reason.startsWith('A signing draft can contain up to 200 fields.')) {
+    return new CommandRefusal('INPUT', 'A document can have up to 200 signing fields.', { cause: error });
+  }
+  if (error.reason.endsWith('Use one no larger than 900 by 300 pixels.')) {
+    return new CommandRefusal('INPUT', 'The signing image exceeds the supported size.', { cause: error });
+  }
   if (faults[error.reason]) return new Error(faults[error.reason], { cause: error });
   const bare = error.code === 'HUMAN_REQUIRED' && error.reason === 'A signer response is required.';
   return new CommandRefusal(error.code, bare ? undefined : reworded[error.reason] ?? error.reason, { cause: error });
@@ -156,7 +161,7 @@ export type PdfCommandPorts = Omit<JiniPorts, 'registry' | 'library' | 'canAcces
 export function registerPdfCommands({ registry, library, visible, api, ...ports }: PdfCommandPorts) {
   const canAccess = (id: string, caller: CommandCaller) => caller.actor === 'user'
     || allowChatPdf({ scope: caller.chatScope, id, isShared: library.isShared, visible });
-  registerJiniCommands({ ...ports, library, api: countingApi(api), maxPageCountBytes: maxCountedPdfBytes, registry: hostRegistry(registry, library),
+  registerJiniCommands({ ...ports, library, api: countingApi(api), maxFindTextChars: Number.MAX_SAFE_INTEGER, registry: hostRegistry(registry, library),
     canAccess: canAccess as JiniPorts['canAccess'] });
 }
 

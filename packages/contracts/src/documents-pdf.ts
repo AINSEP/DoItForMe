@@ -38,8 +38,8 @@ export const PDF_SIGNING_CHANNELS = {
 /** `ocr` matches come from reading an image-only page and carry a 0 to 1 `confidence`. `ocr-skipped` marks a page OCR did not read, with the `reason`. */
 // PdfFindMatch
 export {
-  fileDetailsTabs, initialPdfView, maxSignatureImageLength, maxSigningFields, pdfFileIdPattern, pdfIdFromHash, pdfIdsInMessage,
-  pdfsHash, pdfSigningPanels, pdfViewerTabs, selectedPdfSigner, viewerSheetSizing,
+  fileDetailsTabs, initialPdfView, maxSignatureImageLength, maxSigningFields, pdfFileIdPattern, pdfIdsInMessage,
+  pdfSigningPanels, pdfViewerTabs, selectedPdfSigner, viewerSheetSizing,
 } from '@jini-ai/office/pdf';
 export type {
   FileDetailsTab, PdfBridge, PdfEdits, PdfFillDraftInput, PdfFillDraftResult, PdfFindInput, PdfFindMatch, PdfFormTarget,

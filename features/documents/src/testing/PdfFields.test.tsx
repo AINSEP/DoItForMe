@@ -23,7 +23,7 @@ const internalName = 'topmostSubform[0].Page1[0].f1_01[0]';
 const owner: CommandCaller = { actor: 'user', origin: 'renderer', scope: 'desktop', turn: 'form-save' };
 const signal = new AbortController().signal;
 const agent: CommandCaller = {
-  actor: 'agent', origin: 'ai-run', scope: 'form', turn: 'form-save', signal, chatScope: {},
+  actor: 'agent', origin: 'ai-run', scope: 'form', turn: 'form-save', signal, chatScope: { libraryChatId: 'form' },
   tool: { context: { principal: { id: 'desktop-operator' }, signal } } as NonNullable<CommandCaller['tool']>,
 };
 

@@ -23,7 +23,7 @@ import { allowChatPdf } from './access.js';
 const signal = new AbortController().signal;
 const owner: CommandCaller = { actor: 'user', origin: 'renderer', scope: 'desktop', turn: 'owner' };
 const agent = (chatScope: Partial<DocumentChatScope> = {}): CommandCaller => ({
-  actor: 'agent', origin: 'ai-run', scope: 'test', turn: randomUUID(), signal, chatScope: chatScope as DocumentChatScope,
+  actor: 'agent', origin: 'ai-run', scope: 'test', turn: randomUUID(), signal, chatScope: { libraryChatId: 'fixture', ...chatScope },
   tool: { context: { principal: { id: 'desktop-operator' }, signal } } as NonNullable<CommandCaller['tool']>,
 });
 
@@ -174,7 +174,7 @@ test('a document can hold exactly 200 signing fields across edits but no additio
   const placement = { blankId, kind: 'text', signer: field.signer, value: 'Example' };
   await assert.rejects(s.registry.invoke('pdf.fill_fields', { ...target, placements: [placement] }, caller), refusal);
   await assert.rejects(s.registry.invoke('pdf.fill_and_sign', { ...target, placements: [placement] }, caller), refusal);
-  await assert.rejects(s.signing.finishBatch({ ...target, batch: { placements: [field] } }, 'agent', () => {}), refusal);
+  await assert.rejects(async () => s.signing.finishBatch({ ...target, batch: { placements: [field] } }, 'agent', () => {}), { code: 'INPUT', message: /A signing draft can contain up to 200 fields\. This one has 200/u });
   assert.deepEqual(s.signing.state({ id }).draft, draft);
   assert.equal(s.cards.length, 0);
 });
@@ -264,11 +264,14 @@ test('signing dates only the owner\'s own signing date box', async (t) => {
   assert.deepEqual(others, Array<undefined>(4).fill(undefined));
 });
 
-test('Jini 0.7.57 still prompts for the owner’s signing date', async (t) => {
+test('the owner’s signing date is automatic and an ordinary date can be requested', async (t) => {
   const s = await datedDraft(t);
-  const fieldId = s.draft.fields[1]!.id;
+  const target = { id: s.id, revision: s.draft.revision };
+  await assert.rejects(s.registry.invoke('pdf.ask_field_value', { ...target, fieldId: s.draft.fields[1]!.id },
+    agent({ chooseInChat: async () => assert.fail('Automatic date') })), { code: 'INPUT', message: /filled automatically/u });
+  const fieldId = s.draft.fields[2]!.id;
   const caller = agent({ chooseInChat: async ({ prompt }) => {
-    assert.match(prompt, /Date signed/u);
+    assert.match(prompt, /Date of birth/u);
     return { text: '2001-02-03' };
   } });
   const answer = await s.registry.invoke('pdf.ask_field_value', { id: s.id, revision: s.draft.revision, fieldId }, caller);
