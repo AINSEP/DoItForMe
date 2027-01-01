@@ -12,7 +12,7 @@ import { usePageHash } from '../shared/page-hash.ts';
 import { IconButton } from '../shared/IconButton.tsx';
 import { ViewCanvas } from './view-canvas.tsx';
 import { frames } from './view-frame-host.ts';
-import { PageDialog } from './view-parts.tsx';
+import { PageDialog } from './view-display.tsx';
 import { useView } from './view-queries.ts';
 import { EffectApproval, ImportPage, PluginPageAccess } from './views-design.tsx';
 

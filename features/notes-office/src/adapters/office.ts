@@ -152,10 +152,10 @@ export function bindOfficeCatalog<S extends Sheet>(ports: Ports<S>) {
   };
   const duplicate = async ({ id, revision }: Extract<OfficeCommand, { type: 'duplicate' }>, content: ReadContent<S>) => {
     const source = record.get(id);
-    if (source.revision !== revision) throw new Error('Refresh the list before duplicating.');
+    if (source.revision !== revision) throw new StaleInverseError('Refresh the list before duplicating.');
     const state = await content(id);
     if (state.pending) throw new Error('Accept or undo the suggestions before duplicating.');
-    if (record.get(id).revision !== revision) throw new Error('Refresh the list before duplicating.');
+    if (record.get(id).revision !== revision) throw new StaleInverseError('Refresh the list before duplicating.');
     const copy = source.quick_note ? ports.notes.notes.get({ id }) : undefined;
     return life.create({ type: 'create', kind: source.kind, title: `${source.title.slice(0, officeTitleLimit - 7)} (copy)`, quickNote: Boolean(copy) }, state.content, copy);
   };

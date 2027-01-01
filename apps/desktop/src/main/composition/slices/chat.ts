@@ -49,10 +49,12 @@ export function bindChatApproval({ publishChange, diagnostics }: Pick<ServicePor
   let scopeOf: DesktopChat['scopeOf'] | undefined;
   const request: ApprovalRelay = (request) => {
     const scope = request.daemonRunId ? scopeOf?.({ runId: request.daemonRunId }) : undefined;
-    if (allowedBySchedule(scope, request.proposal)) return Promise.resolve(true);
-    const ask = scope?.approveInChat;
-    if (ask) return request.proposal ? ask(request.proposal) : Promise.resolve(false);
-    return chat?.approve(request);
+    const ask = () => {
+      if (scope?.approveInChat) return request.proposal ? scope.approveInChat(request.proposal) : Promise.resolve(false);
+      return chat?.approve(request);
+    };
+    if (!scope?.scheduled || !request.proposal?.approvalSubject) return ask();
+    return Promise.resolve(allowedBySchedule(scope, request.proposal)).then((allowed) => allowed || ask() || false);
   };
   const approveActive: ActiveChatApproval = (proposal, runId) => chat?.approveActive(proposal, runId);
   return {
@@ -73,7 +75,7 @@ export function bindChatApproval({ publishChange, diagnostics }: Pick<ServicePor
 
 export function wireAgentRuntime({ userData, runtimeEnv, values, publishInventory, fastApi, bundledDir, diagnostics }:
   Pick<ServicePorts, 'userData' | 'runtimeEnv' | 'publishInventory' | 'bundledDir' | 'diagnostics'> & { values: ReturnType<typeof createAppValues>; fastApi: FastApiKeys }) {
-  const readyRuntime = createDesktopAgentRuntime({ baseEnv: omitDesktopVaultKey({ env: runtimeEnv }), bundledDir, userData });
+  const readyRuntime = createDesktopAgentRuntime({ baseEnv: omitDesktopVaultKey({ env: runtimeEnv }), openCodeKey: fastApi.openCodeKey, bundledDir, userData });
   const inventory = startDesktopInventory({
     userData, values, scan: async (input) => (await readyRuntime).scanAgents(input), publish: (agents) => publishInventory({ agents }), additional: fastApi.engine, report: diagnostics?.record,
   });

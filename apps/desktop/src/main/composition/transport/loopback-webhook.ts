@@ -81,16 +81,21 @@ export function bindLoopbackWebhook(ports: Ports) {
   const problem = bindProblem(ports.problemChanged);
   let transition: Promise<void> | undefined;
   let stopped = false;
+  const failed = (message: string, error: unknown) => {
+    if (problem.read() !== message) ports.report('listen', error);
+    problem.set(message);
+  };
   const sync = () => {
     if (transition) return;
-    const enabled = !stopped && !ports.signal.aborted && ports.active();
+    let enabled: boolean;
+    try { enabled = !stopped && !ports.signal.aborted && ports.active(); }
+    catch (error) { return failed('Could not check whether the webhook listener is needed.', error); }
     // Nothing to listen for, or already listening: an earlier failure no longer applies.
     if (enabled === Boolean(listener.origin())) return problem.set(null);
     transition = (enabled ? listener.start() : listener.stop())
       .then(() => problem.set(null))
       .catch((error: unknown) => {
-        ports.report('listen', error);
-        problem.set(`Could not open the webhook listener on port ${ports.port}.`);
+        failed(`Could not open the webhook listener on port ${ports.port}.`, error);
       }).finally(() => { transition = undefined; });
   };
   const timer = setInterval(sync, 2_000);

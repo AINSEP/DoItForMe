@@ -50,8 +50,8 @@ export function AssistantHeader({ session, busy, dock, history, search, settings
 }) {
   const t = useTHook();
   const { active, create, rename } = session;
-  const blocked = busy || session.loading;
-  const createDisabled = blocked || active?.messageCount === 0;
+  // Replies belong to their own chat. Only a pending selection prevents navigation.
+  const createDisabled = session.loading || (!busy && active?.messageCount === 0);
   return <header className="difm-chat-head">
     <div className="difm-chat-title">{active && <ConversationTitle key={active.id} title={active.title} displayTitle={active.title ?? t('New chat')}
       onRename={(title) => rename({ id: active.id, title })} />}</div>

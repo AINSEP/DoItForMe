@@ -134,7 +134,7 @@ function NewView({ ui }: { ui: ViewsUi }) {
   return <div className="difm-views-start">
     <p>{t('Start from a blank view, or copy a sample and change it.')}</p>
     <div className="difm-views-start-actions">
-      <button type="button" className="difm-button is-primary" disabled={creating} onClick={() => setCreating(true)}>
+      <button type="button" className="difm-button is-primary" aria-haspopup="dialog" disabled={creating} onClick={() => setCreating(true)}>
         <Glyph name="add-line" />{t('Start a blank view')}</button>
       <a className="difm-button" href={sectionHash.samples}><Glyph name="layout-grid-line" />{t('Browse samples')}</a>
     </div>

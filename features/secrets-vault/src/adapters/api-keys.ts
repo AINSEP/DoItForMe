@@ -12,7 +12,6 @@ import type { PluginSecretRefs } from './secret-refs.ts';
 import { type DesktopSecrets } from './secrets.ts';
 import { credentialWorksFor } from '../core/secret-summary.ts';
 
-import type { ApiKeyProvider } from '../core/api-key-providers.ts';
 
 type Plugin = { id: string; name: string };
 type PluginKeys<P extends Plugin> = {
@@ -37,7 +36,7 @@ type KeyMcp = {
 type Ports = {
   db: DatabaseSync; packages: Pick<PluginKeys<Plugin>, 'list' | 'get'>; secrets: Pick<DesktopSecrets, 'list' | 'saveKey' | 'rotate' | 'delete' | 'resolve'>; pluginRefs: PluginSecretRefs;
   mcp: KeyMcp; fastApi: FastApiKeys; messaging: VaultMessagingConnection; report: VaultDiagnostics;
-  providers: readonly ApiKeyProvider[]; probePublicHttps: VaultPublicProbe; assertBearerToken(input: { value: string }): void;
+  providers: Parameters<typeof providerKeyDeclarations>[0]; probePublicHttps: VaultPublicProbe; assertBearerToken(input: { value: string }): void;
 };
 type Save = Extract<ApiKeyRequest, { action: 'save' }>;
 type Remove = Extract<ApiKeyRequest, { action: 'remove' }>;

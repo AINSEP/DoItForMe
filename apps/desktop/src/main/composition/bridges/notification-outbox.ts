@@ -16,6 +16,7 @@ class RestartingOutboxWorker {
   #restart?: NodeJS.Timeout;
   #backoffMs = 250;
   #closed = false;
+  #outage?: Error;
 
   readonly #file: string;
   readonly #report?: ChatFailureReporter;
@@ -44,7 +45,11 @@ class RestartingOutboxWorker {
   }
 
   #reportCrash(error: Error) {
+    // Each restart creates a new Error. Reuse the incident until storage answers again.
+    if (this.#outage?.message === error.message && this.#outage.name === error.name) return this.#outage;
+    this.#outage = error;
     this.#report?.({ operation: 'notification.outbox.worker', error });
+    return error;
   }
 
   #start() {
@@ -54,8 +59,7 @@ class RestartingOutboxWorker {
       this.#connect(new Worker(new URL('./notification-outbox-worker.js', import.meta.url), { workerData: this.#file }));
     } catch (error) {
       const failure = error instanceof Error ? error : new Error('Could not start notification storage.');
-      this.#reportCrash(failure);
-      this.#notifyWaiters(failure);
+      this.#notifyWaiters(this.#reportCrash(failure));
       this.#scheduleRestart();
     }
   }
@@ -72,6 +76,7 @@ class RestartingOutboxWorker {
       this.#scheduleRestart();
     });
     child.on('message', (message: OutboxResponse) => {
+      this.#outage = undefined;
       const row = this.#pending.get(message.id);
       if (!row) return;
       this.#pending.delete(message.id);
@@ -84,9 +89,9 @@ class RestartingOutboxWorker {
   #fail(error: Error) {
     if (!this.#usable || this.#closed) return;
     this.#usable = false;
-    this.#reportCrash(error);
+    const failure = this.#reportCrash(error);
     // Do not replay a mutation whose result we lost. Fenced leases recover it if needed.
-    this.#rejectInFlight(error);
+    this.#rejectInFlight(failure);
   }
 
   call<K extends Method>(method: K): Outbox[K] {

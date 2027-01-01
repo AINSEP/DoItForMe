@@ -140,3 +140,19 @@ test('recovery moves an interrupted task that requires a person into review once
   advance(1_000);
   assert.equal(open().detail({ id }).task.updatedAt, first.updatedAt);
 });
+
+import { bindWeeklyTasks } from '../action-items/weekly.ts';
+
+test('free-form task logs cannot move a completion into a later week', t => {
+  const { tasks, db, advance } = fixture(t, true);
+  const weekly = bindWeeklyTasks({ db, now: () => Date.parse('2026-12-27T12:00:00Z'),
+    review: { pendingPage: () => ({ items: [], truncated: false }) }, forAssistant: task => task });
+  const { id } = tasks.create({ actor: 'user', input: { typeId: 'weekly-summary', title: 'Complete', status: 'new' } });
+  tasks.update({ actor: 'user', input: { id, status: 'done' } });
+  const day = (date: string) => weekly({ since: date, until: date }).done.map(row => row.id);
+  assert.deepEqual(day('2026-12-19'), [id]);
+  advance(8 * 86_400_000);
+  tasks.log({ input: { id, message: 'Status changed from new to done.' } });
+  assert.deepEqual(day('2026-12-27'), []);
+  assert.deepEqual(day('2026-12-19'), [id]);
+});

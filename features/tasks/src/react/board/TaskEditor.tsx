@@ -19,6 +19,13 @@ function readForm({ form, type, status }: { form: FormData; type: ListedTaskType
   };
 }
 
+function taskChanges(original: Task, values: ReturnType<typeof readForm>) {
+  const { fields, ...details } = values;
+  const changed = Object.entries(fields).filter(([key, value]) => value !== (original.fields[key] ?? ''));
+  const edits = Object.entries(details).filter(([key, value]) => value !== original[key as keyof typeof details]);
+  return { id: original.id, ...Object.fromEntries(edits), fields: Object.fromEntries(changed) };
+}
+
 function fieldAttributes({ key, required }: ListedTaskType['fields'][number], task: Task | undefined, focused?: boolean) {
   return { name: `field-${key}`, maxLength: 4000, required, defaultValue: task?.fields[key], ...(focused && { 'data-jini-autofocus': '' }) };
 }
@@ -107,13 +114,15 @@ function TaskEditorFields({ ui, type, task, status, onStatus, dependenciesField,
 export function TaskEditor({ ui, bridge, types, task, focusField, onClose, onSave }: EditorProps & { ui: TaskUi }) {
   const { WorkspaceDialog, useT } = ui;
   const t = useT();
+  // A live refresh can replace the detail record while the form still holds the original values.
+  const [original] = useState(task);
   const [typeId, setType] = useState(task?.typeId ?? types[0]?.id);
   const [status, setStatus] = useState<TaskStatus>(task?.status ?? 'new');
   const type = types.find(({ id }) => id === typeId);
   if (!type) return <WorkspaceDialog title={t('New task')} onClose={onClose} iconClose>
     <div className="difm-dialog-layout"><div className="difm-dialog-body" role="status">{t('No task type is available for creation.')}</div></div>
   </WorkspaceDialog>;
-  return <TaskEditorForm ui={ui} bridge={bridge} types={types} task={task} focusField={focusField} type={type} status={status}
+  return <TaskEditorForm ui={ui} bridge={bridge} types={types} task={original} focusField={focusField} type={type} status={status}
     onType={setType} onStatus={setStatus} onClose={onClose} onSave={onSave} />;
 }
 
@@ -143,10 +152,12 @@ function TaskEditorForm({ ui, bridge, types, task, type, status, focusField, onT
   const [dependencies, setDependencies] = useState<TaskDependency[]>();
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const input = { ...readForm({ form: new FormData(event.currentTarget), type, status }),
-      dependencyIds: dependencies?.map(({ id }) => id) };
+    const values = readForm({ form: new FormData(event.currentTarget), type, status });
+    const dependencyIds = dependencies?.map(({ id }) => id);
     run({ work: async () => {
-      const saved = task ? await ui.invoke('task.update', { id: task.id, ...input }) : await ui.invoke('task.create', { ...input, typeId: type.id });
+      const saved = task
+        ? await ui.invoke('task.update', { ...taskChanges(task, values), dependencyIds })
+        : await ui.invoke('task.create', { ...values, typeId: type.id, dependencyIds });
       onSave(saved.id);
     } });
   };

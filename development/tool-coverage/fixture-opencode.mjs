@@ -1,6 +1,6 @@
 // A synthetic OpenCode CLI. It only uses the loopback MCP server in this run's isolated configuration.
 import assert from 'node:assert/strict';
-import { writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { publish, waitForJson } from './artifacts.mjs';
@@ -48,7 +48,7 @@ async function turn(prompt, session = {}) {
   }
 }
 
-const readConfig = () => JSON.parse(process.env.OPENCODE_CONFIG_CONTENT);
+const readConfig = () => JSON.parse(process.env.OPENCODE_CONFIG_CONTENT ?? '{}');
 const reply = 'Synthetic tool coverage fixture finished.';
 
 async function run() {
@@ -62,6 +62,17 @@ async function run() {
 
 // The live chat form. Like OpenCode, it loads the configured plugins while it opens the session;
 // Jini refuses the run when its delete approval plugin does not report in.
+async function providerRefused() {
+  const settings = await readFile(join(root, 'provider.json'), 'utf8').catch((error) => {
+    if (error.code !== 'ENOENT') throw error;
+  });
+  if (!settings) return false;
+  const response = await fetch('http://127.0.0.1:' + Number(JSON.parse(settings).port) + '/cli', {
+    method: 'POST', headers: { Authorization: 'Bearer ' + process.env.OPENCODE_API_KEY },
+  });
+  return response.status === 401;
+}
+
 async function acp() {
   const model = 'opencode/coverage-free';
   const session = {};
@@ -74,9 +85,13 @@ async function acp() {
       const config = readConfig();
       for (const url of config.plugin ?? []) await (await (await import(url)).default({ directory: process.cwd() })).config?.(config);
       session.opened = method;
-      result = { sessionId: sessionID, models: { currentModelId: 'opencode/other', availableModels: [{ modelId: model, name: model }] } };
+      result = { sessionId: sessionID, models: { currentModelId: 'opencode/other', availableModels: [model, 'opencode/coverage-paid'].map(modelId => ({ modelId, name: modelId })) } };
     } else if (method === 'session/set_model') session.model = params.modelId;
     else if (method === 'session/prompt') {
+      if (await providerRefused()) {
+        send({ jsonrpc: '2.0', id, error: { code: -32000, message: 'HTTP 401 Invalid API key' } });
+        continue;
+      }
       await turn(params.prompt.map((part) => part.text ?? '').join('\n'), session);
       send({ jsonrpc: '2.0', method: 'session/update', params: { sessionId: sessionID,
         update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: reply } } } });
@@ -87,7 +102,7 @@ async function acp() {
 }
 
 if (args.includes('--version')) console.log('1.18.31');
-else if (args[0] === 'models') console.log('opencode/coverage-free');
+else if (args[0] === 'models') console.log('opencode/coverage-free\nopencode/coverage-paid');
 else if (args[0] === 'debug') console.log('{}');
 else if (args.includes('--help')) console.log('opencode run [message..]');
 else if (args[0] === 'run') await run();

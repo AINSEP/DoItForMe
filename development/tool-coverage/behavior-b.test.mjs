@@ -522,9 +522,22 @@ test('Queue exact quotes from a shared source, inspect the evidence, create one 
 const scheduleRow = (id) => row('SELECT input, next_at, deleted FROM scheduler_schedules WHERE id=?', id);
 const future = () => Date.now() + 7 * 86_400_000;
 
+async function checkScheduleGrants({ get, invoke, approved }, id) {
+  const db = new DatabaseSync(join(fixture.host.profile, 'app.db'));
+  const grantId = '00000000-0000-4000-8000-000000000001';
+  try {
+    db.prepare(`INSERT INTO scheduler_approvals VALUES (?, ?, 'fixture', 'messaging.send', 'Fixture', '[]', 0, 1, '{}', '{}', '[]', 1)`).run(grantId, id);
+  } finally { db.close(); }
+  assert.equal((await get('schedule.approvals', { id })).grants[0].id, grantId);
+  assert.deepEqual((await invoke('schedule.removeApproval', { id, grantId })).grants, []);
+  const limit = { currency: 'USD', capMicros: 500000 };
+  await approved('schedule.setSpendLimit', { id, limit }, ['Change scheduled spending', 'USD 0.500000']);
+  assert.deepEqual((await get('schedule.approvals', { id })).limit, limit);
+}
+
 test('Stage, save, reschedule, run, open and trash one reminder, and pin only the chosen chat',
   ['schedule.context', 'schedule.propose', 'schedule.overview', 'schedule.list', 'schedule.create', 'schedule.update',
-    'schedule.setPaused', 'schedule.run', 'schedule.history', 'schedule.openRun', 'schedule.delete', 'schedule.pin'],
+    'schedule.approvals', 'schedule.removeApproval', 'schedule.setSpendLimit', 'schedule.setPaused', 'schedule.run', 'schedule.history', 'schedule.openRun', 'schedule.delete', 'schedule.pin'],
   async () => {
     const [chat, spareChat] = await fixture.page.evaluate(async () => [
       (await window.difm.chat.history.create()).id, (await window.difm.chat.history.create()).id,
@@ -546,6 +559,7 @@ test('Stage, save, reschedule, run, open and trash one reminder, and pin only th
       assert.deepEqual((await overview()).proposals.find(({ id }) => id === proposal.id), { id: proposal.id, input });
       assert(!(await overview()).schedules.some((schedule) => schedule.name === name));
       const chosen = await invoke('schedule.create', { name, text, at });
+      await checkScheduleGrants({ get, invoke, approved }, chosen.id);
       const spare = await invoke('schedule.create', { name: name + ' backup', text: 'Keep the spare plates', at: at + 60_000 });
       const unchanged = scheduleRow(spare.id);
       assert.deepEqual(JSON.parse(scheduleRow(chosen.id).input).timing, input.timing);
@@ -786,3 +800,17 @@ test('Set the exact saved task and scheduled-job browser access through their ap
     await set('schedule', schedule.id, 'full', 'full');
     assert.equal((await get('schedule.overview')).schedules.find(({ id }) => id === schedule.id).job.input.browserAccess, 'full');
   }));
+
+test('SQL shows one change and separately requests a restore', ['sqlite_write', 'sqlite_restore_snapshot'], () => fixture.turn(async (turn) => {
+  const { approved } = mcp(turn);
+  const sql = "INSERT INTO file_folder_labels VALUES ('fixture','Travel')";
+  const operation = mcp(turn).invoke('sqlite_write', { sql });
+  const dialog = fixture.page.locator('[role=alertdialog], [role=dialog], dialog').filter({ hasText: 'Rows affected: 1' }).last();
+  await dialog.getByText(sql, { exact: false }).waitFor({ timeout: 10000 });
+  await dialog.getByRole('button', { name: 'Apply change' }).click();
+  const receipt = await operation;
+  assert.equal(row('SELECT label FROM file_folder_labels WHERE folder_id=?', 'fixture').label, 'Travel');
+  const { snapshotId } = receipt;
+  assert.ok(snapshotId);
+  assert.deepEqual(await approved('sqlite_restore_snapshot', { snapshotId }, ['Request database restore']), { pending: true });
+}));

@@ -10,7 +10,7 @@ import type { bindScheduleWatch } from './watch.ts';
 
 type Input = z.output<typeof scheduledPromptInput>;
 export type ScheduledEngine = (input: { engine: string; model?: string; prompt: string; context: JobContext; browserAccess: BrowserAccess;
-  approve?: (subject: ApprovalSubject) => boolean }) => Promise<string>;
+  approve?: (subject: ApprovalSubject) => boolean | Promise<boolean> }) => Promise<string>;
 
 export function templateFor({ tasks, templateId, artifactKind }: { tasks: TaskService } & Pick<Input, 'templateId' | 'artifactKind'>) {
   if (!templateId) return;
@@ -72,7 +72,7 @@ export function scheduledSkill(skills: ScheduleSkills | undefined, name: string)
 
 type PromptPorts = { tasks: TaskService; watch: ReturnType<typeof bindScheduleWatch>; runEngine: ScheduledEngine;
   skills?: ScheduleSkills; createDocument?: (title: string, markdown: string) => { id: string };
-  approvals?: { forRun(context: JobContext): (subject: ApprovalSubject) => boolean } };
+  approvals?: { forRun(context: JobContext): (subject: ApprovalSubject) => boolean | Promise<boolean> } };
 
 function preparePrompt({ input, template, records, skills, tasks }: {
   input: Input; template: ReturnType<typeof templateFor>; records: string[]; skills?: ScheduleSkills; tasks: TaskService;

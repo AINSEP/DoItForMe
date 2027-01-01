@@ -1,35 +1,12 @@
-import { chatTitle } from '../core/chat-title.js';
+import { emptyMessages, emptySession, localChat, refreshSession, withMessages, type Session } from './session-state.js';
 import { recordFailureCopy } from './failures.js';
-import { pruneQueues } from './queue-storage.js';
+import { browserSession, preference, type SessionDependencies } from './session-dependencies.js';
 import { useCallback, useEffect, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from 'react';
 import type { ChatMessage } from '@jini-ai/chat';
 import type { SessionHistory, RedactDraft } from './chat-actions.js';
 
-type Summary = Awaited<ReturnType<SessionHistory['start']>>;
-type ChatSummary = Pick<Summary, 'id' | 'title' | 'messageCount'> & Partial<Pick<Summary, 'updatedAt'>>;
-interface Session {
-  chats: readonly ChatSummary[];
-  activeId: string | null;
-  transcriptRevision?: number;
-  transcripts: Readonly<Partial<Record<string, ChatMessage[]>>>;
-  sample?: { id: string; prompt: string };
-}
-
 const loadFailed = 'Could not load your chats.';
 const refreshFailed = 'Could not refresh your chats.';
-const emptyMessages: ChatMessage[] = [];
-const emptySession: Session = { chats: [], activeId: null, transcripts: {} };
-const localChat = (): ChatSummary => ({ id: crypto.randomUUID(), title: null, messageCount: 0 });
-
-function withMessages({ session, id, messages }: { session: Session; id: string; messages: ChatMessage[] }): Session {
-  if (session.transcripts[id] === messages) return session;
-  const title = chatTitle(messages.find((message) => message.role === 'user')?.content ?? '');
-  return {
-    ...session,
-    transcripts: { ...session.transcripts, [id]: messages },
-    chats: session.chats.map((chat) => chat.id === id ? { ...chat, messageCount: messages.length, title: chat.title ?? (title || null) } : chat),
-  };
-}
 
 /** What to do with a requested draft. An empty one is a bare "new chat", which follows the New chat button. */
 export function sampleStep({ prompt, busy, loading, empty }: { prompt: string; busy: boolean; loading: boolean; empty: boolean }) {
@@ -39,7 +16,8 @@ export function sampleStep({ prompt, busy, loading, empty }: { prompt: string; b
 }
 
 /** Reloads the list whenever the store says it changed. `refreshNow` lets the person ask for the same reload. */
-function useChatRefresh({ history, setSession, setError, refreshNow }: {
+function useChatRefresh({ history, setSession, setError, refreshNow, deps }: {
+  deps: SessionDependencies;
   history: SessionHistory | undefined; refreshNow: RefObject<() => void>;
   setSession: Dispatch<SetStateAction<Session>>; setError: Dispatch<SetStateAction<string | null>>;
 }) {
@@ -51,27 +29,22 @@ function useChatRefresh({ history, setSession, setError, refreshNow }: {
       const request = ++sequence;
       void history.list().then((chats) => {
         if (!current || request !== sequence) return;
-        pruneQueues(chats);
+        deps.pruneQueues(chats);
         // Only the refresh's own notice goes; a failed rename or open is still true.
         setError((shown) => shown === refreshFailed ? null : shown);
-        setSession((state) => {
-          const ids = new Set(chats.map(({ id }) => id));
-          const activeId = state.activeId && ids.has(state.activeId) ? state.activeId : null;
-          const transcripts = Object.fromEntries(Object.entries(state.transcripts).filter(([id]) => ids.has(id)));
-          return { chats, activeId, transcripts };
-        });
-      }).catch((error: unknown) => { if (current) setError(recordFailureCopy(error, refreshFailed)); });
+        setSession((state) => refreshSession(state, chats));
+      }).catch((error: unknown) => { if (current && request === sequence) setError(recordFailureCopy(error, refreshFailed)); });
     };
     refreshNow.current = refresh;
     const off = history.onChanged({ listener: refresh });
     return () => { current = false; off(); };
-  }, [history, setSession, setError, refreshNow]);
+  }, [history, setSession, setError, refreshNow, deps]);
 }
 
-function useInitialChats({ history }: { history: SessionHistory | undefined }) {
+function useInitialChats({ history, deps }: { deps: SessionDependencies; history: SessionHistory | undefined }) {
   const [session, setSession] = useState<Session>(() => {
     if (history) return emptySession;
-    const chat = localChat();
+    const chat = localChat(deps);
     return { ...emptySession, chats: [chat], activeId: chat.id };
   });
   const [loading, setLoading] = useState(Boolean(history));
@@ -84,8 +57,8 @@ function useInitialChats({ history }: { history: SessionHistory | undefined }) {
     async function loadInitial({ store }: { store: SessionHistory }) {
       const list = await store.list();
       if (!current) return;
-      pruneQueues(list);
-      const selectedId = sessionStorage.getItem('difm-active-chat');
+      deps.pruneQueues(list);
+      const selectedId = preference(deps, () => deps.active.read());
       const first = list.find(({ id }) => id === selectedId) ?? list[0] ?? await store.start();
       const messages = await store.load({ conversationId: first.id });
       if (current) setSession({ chats: list.length ? list : [first], activeId: first.id, transcripts: { [first.id]: messages } });
@@ -94,18 +67,19 @@ function useInitialChats({ history }: { history: SessionHistory | undefined }) {
       .catch((error: unknown) => { if (current) setError(recordFailureCopy(error, loadFailed)); })
       .finally(() => { if (current) setLoading(false); });
     return () => { current = false; };
-  }, [history, attempt]);
-  useChatRefresh({ history, setSession, setError, refreshNow });
+  }, [history, attempt, deps]);
+  useChatRefresh({ history, setSession, setError, refreshNow, deps });
   // Clearing the notice takes the button away, so one failure can only be retried once at a time.
   function retryFor(shown: string | null) {
     if (shown === loadFailed) return () => { setError(null); setLoading(true); setAttempt((value) => value + 1); };
     if (shown === refreshFailed) return () => { setError(null); refreshNow.current(); };
     return undefined;
   }
-  return { session, setSession, loading, setLoading, error, setError, retry: retryFor(error) };
+  return { deps, session, setSession, loading, setLoading, error, setError, retry: retryFor(error) };
 }
 
-function trashAction({ history, activeId, setSession, change }: {
+function trashAction({ history, activeId, setSession, change, deps }: {
+  deps: SessionDependencies;
   history: SessionHistory | undefined; activeId: string | null;
   setSession: ReturnType<typeof useInitialChats>['setSession'];
   change: (input: { work: () => Promise<void> }) => Promise<void>;
@@ -118,7 +92,7 @@ function trashAction({ history, activeId, setSession, change }: {
     void change({ work: async () => {
       await remove({ id });
       const chats = await bridge.list();
-      pruneQueues(chats);
+      deps.pruneQueues(chats);
       if (id !== activeId) {
         setSession((current) => ({ ...current, chats }));
         return;
@@ -131,7 +105,7 @@ function trashAction({ history, activeId, setSession, change }: {
 }
 
 function useChatActions({ history, state, redact }: { history: SessionHistory | undefined; redact?: RedactDraft; state: ReturnType<typeof useInitialChats> }) {
-  const { session, setSession, loading, setLoading, setError } = state;
+  const { deps, session, setSession, loading, setLoading, setError } = state;
   const changing = useRef(false);
   async function change({ work }: { work: () => Promise<void> }) {
     if (loading || changing.current) return;
@@ -156,7 +130,7 @@ function useChatActions({ history, state, redact }: { history: SessionHistory | 
   }
   function create(draft?: string) {
     void change({ work: async () => {
-      const chat = await history?.start() ?? localChat();
+      const chat = await history?.start() ?? localChat(deps);
       setSession((current) => ({
         ...current, chats: [chat, ...current.chats], activeId: chat.id,
         sample: draft ? { id: chat.id, prompt: draft } : undefined,
@@ -171,16 +145,16 @@ function useChatActions({ history, state, redact }: { history: SessionHistory | 
       setError(null);
     } catch (error) { setError(recordFailureCopy(error, 'Could not rename the conversation.')); }
   }
-  const trash = trashAction({ history, activeId: session.activeId, setSession, change });
+  const trash = trashAction({ history, activeId: session.activeId, setSession, change, deps });
   return { select, create: () => create(), createSample: (prompt: string) => create(prompt), rename, trash };
 }
 
-export function useSessionChats({ history, redact }: { history: SessionHistory | undefined; redact?: RedactDraft }) {
-  const state = useInitialChats({ history });
+export function useSessionChats({ history, redact, deps = browserSession }: { deps?: SessionDependencies; history: SessionHistory | undefined; redact?: RedactDraft }) {
+  const state = useInitialChats({ history, deps });
   const { session: { chats, activeId, transcripts, transcriptRevision }, setSession, loading, error } = state;
   const actions = useChatActions({ history, state, redact });
   const active = chats.find(({ id }) => id === activeId);
-  useEffect(() => { if (history && activeId) sessionStorage.setItem('difm-active-chat', activeId); }, [history, activeId]);
+  useEffect(() => { if (history && activeId) preference(deps, () => deps.active.write(activeId)); }, [history, activeId, deps]);
   const setMessages = useCallback((messages: ChatMessage[]) => {
     if (activeId) setSession((current) => withMessages({ session: current, id: activeId, messages }));
   }, [activeId, setSession]);

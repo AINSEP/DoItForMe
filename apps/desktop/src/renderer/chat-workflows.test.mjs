@@ -50,6 +50,8 @@ test('history keeps a cancelled conversation and moves only the confirmed row to
   assert.deepEqual(trashed, ['b']);
   await render({ busy: true });
   assert.equal(button('Move Map to Trash').disabled, true);
+  assert.equal(button('New chat').disabled, false);
+  await render({ busy: true, session: { ...session, loading: true } });
   assert.equal(button('New chat').disabled, true);
 });
 
@@ -60,4 +62,20 @@ test('empty history offers a new chat unless the active chat is already blank', 
   assert.equal(button('New chat').disabled, false);
   await render({ session: { ...session, active: { id: 'blank', messageCount: 0 } } });
   assert.equal(button('New chat').disabled, true);
+});
+
+test('streaming allows navigation but a pending selection prevents switching twice', async (t) => {
+  const opened = [];
+  const session = { chats: [{ id: 'a', title: 'Map' }], create: () => opened.push('new'), select: ({ id }) => opened.push(id) };
+  const { main, click, render, button } = await mount(t, PastChats, { ui, session, busy: true });
+  const row = () => main.querySelector('.difm-past-chat-open');
+  assert.equal(button('Rename Map').disabled, true);
+  await click('New chat');
+  await click('Map');
+  assert.deepEqual(opened, ['new', 'a']);
+  await render({ session: { ...session, loading: true } });
+  assert.equal(row().disabled, true);
+  await click('Map');
+  await click('New chat');
+  assert.deepEqual(opened, ['new', 'a']);
 });

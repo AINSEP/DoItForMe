@@ -21,6 +21,8 @@ export type AdminUi = {
   IconButton: ComponentType<IconButtonProps>;
   PageHeading: ComponentType<{ title: string; description?: string; actions?: ReactNode }>;
   EmptyState: ComponentType<{ title: string; hint?: string; action?: ReactNode }>;
+  useNativeDialog(input: { open: true; title: string; pending?: boolean; onClose(): void; agentHandle: false },
+    options: { initialFocus(): void }): { titleId: string; props: Pick<ComponentPropsWithRef<'dialog'>, 'ref' | 'onCancel'> };
   DialogX: ComponentType<{ onClose: () => void; disabled?: boolean; label?: string }>;
   Disclosure: ComponentType<Children & { label: string; className?: string }>;
   TabBar: ComponentType<{ tabs: readonly { id: string; label: string }[]; active: string; select: (id: string) => void; group: string; label: string }>;
