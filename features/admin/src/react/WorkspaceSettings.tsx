@@ -1,6 +1,6 @@
 import type { AdminUi } from './ports.ts';
 import { useEffect, useState } from 'react';
-import { backupRetention, type BackupBridge, type BackupIndex, type BackupInterval, type BackupRecord, type BackupRetention, type BackupSchedule, type BackupScheduleUpdate } from '@difm/contracts';
+import { backupRetention, operationError, type BackupBridge, type BackupIndex, type BackupInterval, type BackupRecord, type BackupRetention, type BackupSchedule, type BackupScheduleUpdate } from '@difm/contracts';
 import { CreateBackupDialog, RestoreBackupDialog } from './BackupDialogs.tsx';
 import './workspace.css';
 
@@ -17,10 +17,6 @@ export interface BackupControls {
 type Dialog = { type: 'create' } | { type: 'restore'; backup?: BackupRecord };
 type Run = (operation: () => Promise<void>, where?: 'modal') => void;
 
-function catalogBackupFailure(reason: unknown, fallback: string) {
-  return reason instanceof Error ? reason.message.replace(/^Error invoking remote method '[^']+': (?:\w*Error: )?/u, '') : fallback;
-}
-
 function useBackupIndex(bridge: BackupControls) {
   const [data, setData] = useState<BackupIndex>();
   const [error, setError] = useState('');
@@ -32,7 +28,7 @@ function useBackupIndex(bridge: BackupControls) {
     const read = () => {
       const id = ++sequence;
       void bridge.readIndex().then((index) => { if (active && id === sequence) setData(index); })
-        .catch((error: unknown) => { if (active && id === sequence) setError(catalogBackupFailure(error, 'Could not load workspace backups.')); });
+        .catch((error: unknown) => { if (active && id === sequence) setError(operationError({ error, fallback: 'Could not load workspace backups.' })); });
     };
     read();
     const unsubscribe = bridge.onChanged({ listener: read });
@@ -43,7 +39,7 @@ function useBackupIndex(bridge: BackupControls) {
     setError('');
     setModalError('');
     void operation().then(() => bridge.readIndex()).then(setData).catch((reason: unknown) => {
-      const message = catalogBackupFailure(reason, 'The workspace backup operation failed.');
+      const message = operationError({ error: reason, fallback: 'The workspace backup operation failed.' });
       (where === 'modal' ? setModalError : setError)(message);
     }).finally(() => setBusy(false));
   };

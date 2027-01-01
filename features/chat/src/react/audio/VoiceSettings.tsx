@@ -1,10 +1,10 @@
-import { describeFailure, reportRendererFailure } from '../failures.js';
+import { reportRendererFailure } from '../failures.js';
 import type { useT } from '@jini-ai/ui';
 
 type TextUi = { useT: typeof useT; browserProvider: ReadBrowserAudio };
 import { useEffect, useState, type FormEvent } from 'react';
 import { isAudioCancelled, type AudioBridge, type AudioPreferences, type AudioProvider, type AudioSettings, type AudioVoice } from '@difm/contracts/audio';
-import type { SecretsBridge, SecretSummary } from '@difm/contracts';
+import { operationError, type SecretsBridge, type SecretSummary } from '@difm/contracts';
 import type { ReadBrowserAudio } from './voice-ports.js';
 import type { AudioState } from './use-audio-settings.js';
 import { pushToTalkShortcut } from './voice-shortcut.js';
@@ -133,7 +133,7 @@ function useVoiceForm({ saveSettings, settings, accept }: { saveSettings: AudioB
       setCredentials({});
       setResult({ message: 'Voice settings saved.' });
     } catch (error) {
-      setResult({ message: describeFailure(error, 'Could not save Voice settings.'), error: true });
+      setResult({ message: operationError({ error, fallback: 'Could not save Voice settings.' }), error: true });
     } finally { setBusy(false); }
   };
   return { preferences, credentials, change, connect, save, busy, result,

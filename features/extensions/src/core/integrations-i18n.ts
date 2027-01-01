@@ -25,6 +25,7 @@ export const integrationsEs = {
   'Tools: {count}': 'Herramientas: {count}',
   'No tools advertised.': 'El servidor no anuncia herramientas.',
   'Could not load MCP servers.': 'No se pudieron cargar los servidores MCP.',
+  'The MCP server operation could not finish.': 'No se pudo completar la operación del servidor MCP.',
   'No MCP servers configured': 'No hay servidores MCP configurados',
   'Open Do It For Me in the desktop app to manage MCP servers': 'Abre Do It For Me en la aplicación de escritorio para gestionar los servidores MCP',
   'Updating MCP connections…': 'Actualizando conexiones MCP…',

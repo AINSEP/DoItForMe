@@ -5,8 +5,7 @@ import type { LibraryPort } from '@difm/contracts';
 export type LibraryBridge = LibraryPort<File>;
 
 export function libraryError({ error }: { error: unknown }) {
-  return error instanceof Error ? error.message.replace(/^Error invoking remote method '[^']+': (?:\w*Error: )?/u, '')
-    : 'The Library operation could not finish.';
+  return operationError({ error, fallback: 'The Library operation could not finish.' });
 }
 
 export function useLibraryQuery<T>({ bridge, read }: { bridge: LibraryBridge; read: () => Promise<T> }) {
@@ -16,7 +15,7 @@ export function useLibraryQuery<T>({ bridge, read }: { bridge: LibraryBridge; re
   useEffect(() => {
     let mounted = true;
     void read().then((data) => { if (mounted) setResult({ read, data }); })
-      .catch((error: unknown) => { if (mounted) setResult({ read, error: operationError({ error, fallback: 'The Library operation could not finish.' }) }); });
+      .catch((error: unknown) => { if (mounted) setResult({ read, error: libraryError({ error }) }); });
     return () => { mounted = false; };
   }, [read, revision]);
   return result?.read === read ? result : undefined;
@@ -31,7 +30,7 @@ export function useLibraryAction() {
     setStatus('');
     setError('');
     try { setStatus(await work() ?? ''); }
-    catch (error) { setError(operationError({ error, fallback: 'The Library operation could not finish.' })); }
+    catch (error) { setError(libraryError({ error })); }
     finally { setBusy(false); }
   };
   return { run, status, error, busy };

@@ -175,5 +175,5 @@ export function catalogFileActionFailure(error: unknown, fallback: string) {
 }
 
 export function catalogScanFormFailure(error: unknown) {
-  return error instanceof Error ? error.message : 'Check the scan settings and try again.';
+  return operationError({ error, fallback: 'Check the scan settings and try again.' });
 }

@@ -1,4 +1,4 @@
-import { describeFailure } from '../failures.js';
+import { operationError } from '@difm/contracts';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { AudioBridge, AudioProvider, AudioPreferences } from '@difm/contracts/audio';
 import type { ReadBrowserAudio } from './voice-ports.js';
@@ -53,7 +53,7 @@ function usePlayback(options: Options) {
     } }).then(() => {
       if (job.current === controller) setState(idle);
     }).catch((error: unknown) => {
-      if (job.current === controller) setState({ phase: 'idle', error: describeFailure(error, 'Could not play the reply.') });
+      if (job.current === controller) setState({ phase: 'idle', error: operationError({ error, fallback: 'Could not play the reply.' }) });
     }).finally(() => {
       if (job.current === controller) {
         resume.current = null;
