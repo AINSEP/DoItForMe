@@ -25,16 +25,24 @@ export function packWorksheets(worksheets: Worksheet[]): PackedWorksheet[] {
   });
 }
 
-export function unpackWorksheets(worksheets: PackedWorksheet[]): Worksheet[] {
-  return worksheets.map(({ coordinates, values, formulas, ...sheet }) => ({
-    ...sheet,
-    cells: values.map((value, index) => ({
-      row: coordinates[index * 2]!,
-      column: coordinates[index * 2 + 1]!,
-      value,
-      formula: formulas[index],
-    })),
-  }));
+export async function unpackWorksheets(worksheets: PackedWorksheet[], yieldToHost?: () => Promise<void>): Promise<Worksheet[]> {
+  const result: Worksheet[] = [];
+  let batch = 0;
+  for (const { coordinates, values, formulas, ...sheet } of worksheets) {
+    const cells: SheetCell[] = [];
+    for (let index = 0; index < values.length; index++) {
+      // Rebuilding a large worker reply can otherwise block the host even after parsing finishes.
+      if (yieldToHost && batch === 8192) {
+        await yieldToHost();
+        batch = 0;
+      }
+      cells.push({ row: coordinates[index * 2]!, column: coordinates[index * 2 + 1]!,
+        value: values[index]!, formula: formulas[index] });
+      batch++;
+    }
+    result.push({ ...sheet, cells });
+  }
+  return result;
 }
 
 export function idFor({ index }: { index: number }) { return `sheet-${index}`; }

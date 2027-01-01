@@ -53,3 +53,33 @@ test('Find, preview and import To-dos from a Library CSV and pasted Markdown', [
     });
   } finally { await fixture.close(); }
 });
+
+test('CSV preview and import recognize a task saved with blank editor fields', ['task.importTodos'], async () => {
+  const fixture = await createFixture();
+  const { page } = fixture;
+  try {
+    await fixture.turn(async ({ call }) => {
+      await call('execute_delegated_tool', { toolId: 'task.open', input: { typeId: 'to-do' } });
+    });
+    await page.getByRole('button', { name: 'New task', exact: true }).click();
+    const title = 'Collect "mail", 北門';
+    await page.locator('input[name="title"]').fill(title);
+    await page.getByRole('button', { name: 'Create task', exact: true }).click();
+    await page.locator('input[name="title"]').waitFor({ state: 'hidden' });
+    await page.reload();
+    await fixture.turn(async ({ call }) => {
+      const invoke = (toolId, input) => call('execute_delegated_tool', { toolId, input });
+      const query = { query: title, typeId: 'to-do' };
+      const { rows } = await invoke('task.list', query);
+      assert.equal(rows.length, 1);
+      const text = '\uFEFFTitle,Notes,Due Date,Priority\r\n"Collect ""mail"", 北門",,,\r\n"Collect ""mail"", 北門",,2030-05-01,';
+      const preview = await invoke('task.importTodos', { format: 'csv', text });
+      const saved = await invoke('task.importTodos', { format: 'csv', text, mode: 'import' });
+      assert.deepEqual([preview.count, saved.created.length, (await invoke('task.list', query)).total], [1, 1, 2]);
+      for (const result of [preview, saved]) {
+        assert.deepEqual(result.duplicates.map(({ row, id }) => [row, id]), [[2, rows[0].id]]);
+      }
+      assert.equal(saved.created[0].row, 3);
+    });
+  } finally { await fixture.close(); }
+});

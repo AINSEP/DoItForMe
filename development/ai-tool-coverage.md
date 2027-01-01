@@ -368,7 +368,7 @@ Calendar delete is a limitation for both AI and UI, not a parity gap. Signing, O
 | `observability_read_page_paint_totals` | Chat / scope-dependent |  | — |
 | `observability_read_page_paints` | Chat / scope-dependent |  | — |
 | `observability_read_process_memory` | Chat / scope-dependent |  | — |
-| `observability_read_product_usage` | Chat / scope-dependent | Read local product event counts and first and last occurrence times. Filter by app version and time range in epoch milliseconds. `main/composition/diagnostics/observability-tools.ts` | — |
+| `observability_read_product_usage` | Chat / scope-dependent | Read local product event counts and first and last occurrence times. Filter by app version and time range in epoch milliseconds. Keywords: product usage, local event counts, feature usage. Examples: "Show local product usage counts". `main/composition/diagnostics/observability-tools.ts` | — |
 | `observability_read_resource_samples` | Chat / scope-dependent |  | — |
 | `observability_read_resource_series` | Chat / scope-dependent |  | — |
 | `observability_read_slowest` | Chat / scope-dependent |  | — |

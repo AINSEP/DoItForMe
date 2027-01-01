@@ -1,3 +1,4 @@
+import { migrateJiniRoutines } from '@jini-ai/daemon/routines/sqlite';
 import { migrateScheduleBrowser } from './schedule-browser-migration.ts';
 import type { DatabaseSync } from 'node:sqlite';
 import type { SqliteClient } from '@jini-ai/core/contracts/storage';
@@ -127,6 +128,11 @@ function scheduleSteps(client: SqliteClient) {
       ) STRICT;
       CREATE TABLE IF NOT EXISTS scheduler_approval_settings (schedule_id TEXT PRIMARY KEY, allow_content_changes INTEGER NOT NULL) STRICT;`,
     }),
+    schemaStep(client, {
+      id: '0010_schedule_limits',
+      checksum: '08cd39aa5b6a1b61b14f0993e77d361c220f163c7e6a5ec041ffeef39446a89c',
+      ddl: `CREATE TABLE scheduler_limits (schedule_id TEXT PRIMARY KEY, currency TEXT NOT NULL, cap_micros INTEGER NOT NULL) STRICT;`,
+    }),
   ];
 }
 
@@ -149,9 +155,12 @@ function auditSteps(client: SqliteClient) {
   ];
 }
 
-export function migrateAppStorage({ db, file }: { db: DatabaseSync; file: string }) {
+export async function migrateAppStorage({ db, file }: { db: DatabaseSync; file: string }) {
   const client = sqliteClient({ db, file });
   // Borrow the host connection. No caller can use these stores until the migration resolves.
+  await migrateJiniRoutines({ kernel: sqliteKernel({ source: client }),
+    runMigrations: (kernel, steps, { ledgerTable, historyCheck }) => migrate({ kernel, steps: [...steps], ledgerTable },
+      { appName: 'Do It For Me', atomicity: 'batch', historyCheck }) });
   return migrate({ kernel: sqliteKernel({ source: client }), ledgerTable: 'difm_app_storage_migrations',
     steps: [...earlySteps(client), ...laterSteps(client), ...auditSteps(client), ...scheduleSteps(client)] }, { appName: 'Do It For Me', atomicity: 'batch', historyCheck: 'ordered-prefix' });
 }

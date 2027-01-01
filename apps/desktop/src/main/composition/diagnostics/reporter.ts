@@ -10,7 +10,7 @@ import { mintToolErrorId } from '@jini-ai/core/errors/error-id';
 import type { Logger } from '@jini-ai/core/primitives';
 import { incidentStep, incidentCause, renderCrashCause, incidentRecord, screenId, type IncidentRecord } from '../../../contracts/diagnostics.ts';
 import { redactSecrets } from '../../../contracts/redaction.ts';
-import { catalog } from './catalog.ts';
+import { catalog, UploadStorageError } from './catalog.ts';
 import { operationName, priorFailure } from './dispatcher.ts';
 
 /** `observability` is an egress port and only receives safe frames; `traces` is the local traces.db port and receives redacted causes. */
@@ -121,11 +121,17 @@ function correlatedReporter(local: ErrorReporter): ErrorReporter {
   };
 }
 
+function incidentFallback(input: Parameters<ErrorReporter['describe']>[0]) {
+  return input.error instanceof UploadStorageError
+    ? { message: 'The workspace could not save the uploaded file.', action: 'Check available disk space and write access. Retry once.' }
+    : input.fallback;
+}
+
 function describeCatalogFailure(local: ErrorReporter, { input, options }: {
   input: Parameters<ErrorReporter['describe']>[0]; options: Parameters<ErrorReporter['describe']>[1];
 }) {
   const operation = operationName(input.operation);
-  const failure = local.describe(input, { ...options, attributes: {
+  const failure = local.describe({ ...input, fallback: incidentFallback(input) }, { ...options, attributes: {
     ...approvedLabels(options?.attributes), operation,
   } });
   if (failure.kind !== 'refusal') return failure;

@@ -49,10 +49,12 @@ export function bindChatApproval({ publishChange, diagnostics }: Pick<ServicePor
   let scopeOf: DesktopChat['scopeOf'] | undefined;
   const request: ApprovalRelay = (request) => {
     const scope = request.daemonRunId ? scopeOf?.({ runId: request.daemonRunId }) : undefined;
-    if (allowedBySchedule(scope, request.proposal)) return Promise.resolve(true);
-    const ask = scope?.approveInChat;
-    if (ask) return request.proposal ? ask(request.proposal) : Promise.resolve(false);
-    return chat?.approve(request);
+    const ask = () => {
+      if (scope?.approveInChat) return request.proposal ? scope.approveInChat(request.proposal) : Promise.resolve(false);
+      return chat?.approve(request);
+    };
+    if (!scope?.scheduled || !request.proposal?.approvalSubject) return ask();
+    return Promise.resolve(allowedBySchedule(scope, request.proposal)).then((allowed) => allowed || ask() || false);
   };
   const approveActive: ActiveChatApproval = (proposal, runId) => chat?.approveActive(proposal, runId);
   return {

@@ -1,3 +1,4 @@
+import type { ToolSpendQuote } from '@jini-ai/core';
 import { z } from 'zod';
 
 /** One labelled value a person reads before allowing a request on scheduled runs. */
@@ -16,6 +17,9 @@ export type ApprovalSubject = {
   rows: ApprovalRow[];
   /** A purchase or payment. It always asks. */
   spends?: boolean;
+  deletes?: boolean;
+  /** Only trusted command code can supply a maximum. Never read it from the tool arguments. */
+  quote?: ToolSpendQuote;
 };
 
 export const maxGrantCalls = 20;
@@ -30,7 +34,9 @@ export const scheduleApprovalActions = [
   z.strictObject({ action: z.literal('dismiss-approval'), id: scheduleId, requestId }),
 ] as const;
 
+export type ScheduleLimit = { currency: string; capMicros: number };
 export type ScheduleApprovalView = {
+  limit?: ScheduleLimit;
   allowContentChanges: boolean;
   grants: { id: string; title: string; rows: ApprovalRow[]; maxCallsPerRun: number }[];
   requests: { id: string; title: string; rows: ApprovalRow[]; spends: boolean; replacesGrantId?: string }[];

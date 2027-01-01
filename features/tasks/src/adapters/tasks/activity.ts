@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { z } from 'zod';
-import { type draftInput, type Task, type TaskArtifact, type TaskEvent, type TaskStep, type TaskType, type stepInput } from '@difm/contracts';
+import { type draftInput, type Task, type TaskArtifact, type TaskActivity, type TaskEvent, type TaskStep, type TaskType, type stepInput } from '@difm/contracts';
 
 export type Actor = 'user' | 'agent';
 
@@ -68,17 +68,27 @@ function bindArtifacts({ db, newId, now }: Ports) {
 }
 
 export function createTaskActivity({ db, newId, now }: Ports) {
-  const all = db.prepare('SELECT id, at, actor, message, evidence FROM task_events WHERE task_id = ? ORDER BY rowid DESC');
-  const insert = db.prepare('INSERT INTO task_events (id, task_id, at, actor, message, evidence) VALUES (?, ?, ?, ?, ?, ?)');
+  const all = db.prepare('SELECT id, at, actor, message, evidence, activity FROM task_events WHERE task_id = ? ORDER BY rowid DESC');
+  const insert = db.prepare('INSERT INTO task_events (id, task_id, at, actor, message, evidence, activity) VALUES (?, ?, ?, ?, ?, ?, ?)');
   return {
     steps: bindSteps({ db }),
     artifacts: bindArtifacts({ db, newId, now }),
-    events: ({ id }: Id) => all.all(id) as TaskEvent[],
-    log: ({ id: taskId, actor, message, evidence = null }: Id & { actor: Actor; message: string; evidence?: string | null }): TaskEvent => {
+    events: ({ id }: Id) => all.all(id).map(({ activity, ...event }) => ({
+      ...event, ...(typeof activity === 'string' && { activity: JSON.parse(activity) as TaskActivity }),
+    })) as TaskEvent[],
+    log: ({ id: taskId, actor, message, evidence = null, activity = { kind: 'system' } }: Id & { activity?: TaskActivity; actor: Actor; message: string; evidence?: string | null }): TaskEvent => {
       const id = newId();
       const at = now();
-      insert.run(id, taskId, at, actor, message, evidence);
-      return { id, at, actor, message, evidence };
+      insert.run(id, taskId, at, actor, message, evidence, JSON.stringify(activity));
+      return { id, at, actor, message, evidence, activity };
     },
   };
+}
+
+
+export function completionCondition(db: DatabaseSync) {
+  const legacy = "(e.message LIKE 'Status changed from % to done.' OR e.message='Task created (done).')";
+  if (!db.prepare('PRAGMA table_info(task_events)').all().some(({ name }) => name === 'activity')) return legacy;
+  return `CASE WHEN e.activity IS NULL THEN ${legacy}
+    ELSE json_extract(e.activity, '$.kind') IN ('created','status-changed') AND json_extract(e.activity, '$.to')='done' END`;
 }

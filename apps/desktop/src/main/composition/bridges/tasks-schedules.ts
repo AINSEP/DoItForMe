@@ -1,3 +1,4 @@
+import { bindScheduleRunCursor } from '@difm/tasks/adapters';
 import { bindChatRetention, bindScheduledEngine as bindEngine, createDesktopSchedules as createSchedules } from '@difm/tasks/adapters';
 import type { ChatFailureReporter } from '@difm/contracts';
 import type { ObservabilityPort } from '@jini-ai/core/contracts/observability';
@@ -21,7 +22,16 @@ type Ports = Omit<Parameters<typeof createSchedules>[0], 'trash' | 'chats' | 'cr
 /** The app binds the protected chat history, notification outbox, public web and Trash policies. */
 export function createDesktopSchedules({ chats, trash, notifications, protectedChats, observability, ...ports }: Ports): ReturnType<typeof createSchedules> {
   const { db } = ports;
-  return createSchedules({ ...ports, readWeb: bindPublicWeb({ ...createNodeGuardedHttpPorts({}), observability }), createDelivery: () => bindScheduleDelivery({ db, notifications }),
+  const cursor = bindScheduleRunCursor(db);
+  const notifyApproval = (runId: string) => {
+    notifications.service.enqueue({ channels: ['desktop'], event: {
+      id: 'schedule-approval:' + runId, at: Date.now(), name: 'approval-expiring', severity: 'high',
+      title: 'A scheduled run needs approval', body: 'Review the request in Scheduled Jobs.',
+      target: { kind: 'schedule-run', cursor: cursor(runId) },
+    } });
+    notifications.wake();
+  };
+  return createSchedules({ ...ports, notifyApproval, observability, readWeb: bindPublicWeb({ ...createNodeGuardedHttpPorts({}), observability }), createDelivery: () => bindScheduleDelivery({ db, notifications }),
     chats: {
       pinning: { list: chats.pinning.list, setPinned: async (input) => Boolean(await chats.pinning.setPinned(input)) },
       retention: (runId) => bindDesktopChatRetention({ db: chats.db, protectedChats, trash, runId }),

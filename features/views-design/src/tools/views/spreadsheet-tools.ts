@@ -47,6 +47,7 @@ function editorHost(ports: Ports, invocations: Map<string, Invocation>): Spreads
       create: unused, readRange: unused, accept: unused, inspect: unused, query: unused, importFile: unused, export: unused,
     },
     // The app keeps its own Library, catalog and append commands, so Jini's versions are not offered.
+
     // The app keeps its own Library and catalog commands, so Jini's versions are not offered.
     sheets: {} as SpreadsheetToolHost['sheets'],
     catalog: unused, load: unused, listLocal: unused, openLocal: unused, saveCopy: unused, saveResult: unused,

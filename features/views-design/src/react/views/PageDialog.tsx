@@ -1,16 +1,10 @@
-import { useEffect, useRef, type ReactNode, type ComponentType } from 'react';
+import type { ComponentPropsWithRef, ReactNode, ComponentType } from 'react';
 
-export function PageDialog({ title, close, children, DialogX }: { title: string; close: () => void; children: ReactNode; DialogX: ComponentType<{ onClose(): void }> }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    dialog.current?.showModal();
-    // showModal() focuses the first button (Close), so typing was lost; start in the first field instead.
-    dialog.current?.querySelector<HTMLElement>('input, select, textarea')?.focus();
-  }, []);
-  return <dialog className="difm-view-dialog" ref={dialog} aria-label={title} onCancel={(event) => {
-    event.preventDefault();
-    close();
-  }}>
+export function PageDialog({ title, close, children, DialogX, binding }: {
+  title: string; close: () => void; children: ReactNode; DialogX: ComponentType<{ onClose(): void }>;
+  binding: Pick<ComponentPropsWithRef<'dialog'>, 'ref' | 'onCancel'>;
+}) {
+  return <dialog className="difm-view-dialog" {...binding} aria-label={title}>
     <DialogX onClose={close} />
     <h2>{title}</h2>
     {children}

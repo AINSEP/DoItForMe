@@ -38,7 +38,8 @@ function repairLegacyInterruptions({ db, workspace, transaction }: {
     WHERE step.task_id = tasks.id AND step.state = 'failed' AND event.actor = 'agent'
       AND event.at >= strftime('%Y-%m-%dT%H:%M:%fZ', attempt.at / 1000.0, 'unixepoch')
       AND event.rowid > coalesce((SELECT max(rowid) FROM task_events
-        WHERE task_id = tasks.id AND (message GLOB 'Status changed from *' OR message = 'Task change undone.')), 0)
+        WHERE task_id = tasks.id AND (json_extract(activity, '$.kind') IN ('status-changed','change-undone')
+          OR (activity IS NULL AND (message GLOB 'Status changed from *' OR message = 'Task change undone.')))), 0)
   )`);
   // Match the old settlement activity to the failed step and preserve subsequent manual status changes.
   transaction({ work: () => {

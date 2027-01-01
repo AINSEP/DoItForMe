@@ -65,7 +65,7 @@ export type CommandRunContext = RunWorkspaceState & ChatContextSlot & ChatDocume
   browserAccess?: BrowserAccess;
   scheduled?: true;
   /** Set on a schedule's own run: true when a person allowed this request for it. */
-  scheduleApproval?: (subject: ApprovalSubject) => boolean;
+  scheduleApproval?: (subject: ApprovalSubject) => boolean | Promise<boolean>;
   channelMessage?: true;
   phone?: PhoneScope;
   toolProfile?: ChatToolProfile;

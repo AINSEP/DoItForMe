@@ -32,14 +32,14 @@ function bindActivityWrites({ activity, typeFor, write, guard }: {
       guard.write({ id: input.id, actor, step: true });
       const type = typeFor({ id: input.id, actor });
       const step = activity.steps.update({ input, actor, type });
-      activity.log({ id: input.id, actor, message: `Step ${step.key}: ${step.state}.` });
+      activity.log({ id: input.id, actor, activity: { kind: 'step-changed', step: step.key, state: step.state }, message: `Step ${step.key}: ${step.state}.` });
       return step;
     } }),
     draft: ({ input }: { input: z.infer<typeof draftInput> }) => write({ work: () => {
       guard.write({ id: input.id, actor: 'agent' });
       const type = typeFor({ id: input.id, actor: 'agent' });
       const draft = activity.artifacts.add({ input, type });
-      activity.log({ id: input.id, actor: 'agent', message: `Draft saved: ${draft.kind}.` });
+      activity.log({ id: input.id, actor: 'agent', activity: { kind: 'draft-saved', draftKind: draft.kind }, message: `Draft saved: ${draft.kind}.` });
       return draft;
     } }),
     approve: ({ id }: Id) => write({ work: () => {
@@ -50,7 +50,7 @@ function bindActivityWrites({ activity, typeFor, write, guard }: {
     log: ({ input }: { input: z.infer<typeof eventInput> }) => write({ work: () => {
       guard.write({ id: input.id, actor: 'agent' });
       typeFor({ id: input.id, actor: 'agent' });
-      return activity.log({ ...input, actor: 'agent' });
+      return activity.log({ ...input, actor: 'agent', activity: { kind: 'note' } });
     } }),
   };
 }
@@ -204,7 +204,7 @@ function bindDraftTemplate({ write, records, types, writes, activity, sources }:
     const { id } = writes.create({ input: { typeId, title, fields, sourceUrl }, actor: 'agent' });
     sources.copy(templateId, id);
     activity.artifacts.add({ input: { id, kind, content }, type });
-    activity.log({ id, actor: 'agent', message: `Draft saved: ${kind}.` });
+    activity.log({ id, actor: 'agent', activity: { kind: 'draft-saved', draftKind: kind }, message: `Draft saved: ${kind}.` });
     const task = writes.update({ input: { id, status: 'waiting-on-you' }, actor: 'agent' });
     commit?.();
     return task;

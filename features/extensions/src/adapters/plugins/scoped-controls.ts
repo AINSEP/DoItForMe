@@ -102,7 +102,7 @@ function controlSubject({ label, tool, args, review: { resource, collection, des
   const risk = classifyPersonalToolCall({ toolName: control, args });
   return { toolId: 'plugin.control', revision: JSON.stringify([plugin.digest ?? plugin.root, connection.revision]),
     target: { plugin: plugin.id, control, connection: connection.connectionId, resource: resource.id, collection: collection?.id, destination, arguments: args },
-    title: 'Let this plugin act?', spends: risk.spends || risk.unreadable,
+    title: 'Let this plugin act?', deletes: risk.confirmation === 'confirm-destructive', spends: risk.spends || risk.unreadable,
     rows: [{ label: 'Plugin', value: label }, { label: 'Action', value: tool }, { label: 'Target', value: resource.label },
       { label: 'Where', value: destination }, ...approvalRows(args)] };
 }
