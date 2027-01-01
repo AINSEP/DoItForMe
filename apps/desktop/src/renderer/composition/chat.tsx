@@ -1,6 +1,6 @@
 import { savePluginSnapshot } from './command-effects.ts';
 import type { ChatBridge } from '../../contracts/bridge.ts';
-import { LinkedText, useAgentPluginExclusions, useAttachmentAccess, useAgentPicker as usePicker, useSessionChats as useSessions } from '@difm/chat/react';
+import { browserSession, LinkedText, useAgentPluginExclusions, useAttachmentAccess, useAgentPicker as usePicker, useSessionChats as useSessions } from '@difm/chat/react';
 import { openBrowserLink } from '../external-link.ts';
 
 import { lazy, useEffect, useMemo, useState } from 'react';
@@ -57,7 +57,7 @@ export function useAgentPicker({ bridge, ...props }: Omit<Parameters<typeof useP
 
 export function useSessionChats({ history, redact }: { history?: ConversationBridge; redact?: ChatBridge['redact'] }) {
   const actions = useMemo(() => history && bindSessionHistory(history), [history]);
-  return useSessions({ history: actions, redact });
+  return useSessions({ history: actions, redact, deps: browserSession });
 }
 
 export function useBoundPluginExclusions({ bridge, messages }: {
