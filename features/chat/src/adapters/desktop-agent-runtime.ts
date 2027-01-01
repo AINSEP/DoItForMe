@@ -12,7 +12,7 @@ import { isProviderModel, managedOpenCodeNotice } from '../core/open-code.ts';
 import { bindAgentScan, desktopAgentDef, scanSetupEngines, type ScanAgents } from './desktop-agent-inventory.ts';
 import { bindDesktopCliCapabilities } from './cli-capabilities.js';
 
-import type { GeminiTools } from '@difm/contracts';
+import { rememberSecret, type GeminiTools } from '@difm/contracts';
 
 type NativeRuntime = ReturnType<typeof createNativeAgentRuntime>;
 type RuntimeBindings = ReturnType<typeof createAgentRuntimeBindings>;
@@ -124,18 +124,32 @@ async function providerIds(env: NodeJS.ProcessEnv) {
   }
 }
 
-function bindInventory({ runtime, readEnv, hasOpenCodeKey }: { hasOpenCodeKey: () => Promise<boolean>; runtime: NativeRuntime; readEnv: () => Promise<NodeJS.ProcessEnv> }) {
+function bindInventory({ runtime, readEnv, readOpenCodeKey }: { readOpenCodeKey: () => Promise<string | undefined>; runtime: NativeRuntime; readEnv: () => Promise<NodeJS.ProcessEnv> }) {
   let env = runtime.hostEnv;
   let reading: Promise<NodeJS.ProcessEnv> | undefined;
   const refreshEnv = () => reading ??= readEnv().then((next) => (env = next)).finally(() => { reading = undefined; });
   const scan = bindAgentScan({
     providers: async () => {
       const ids = await providerIds(env);
-      if (await hasOpenCodeKey()) ids.push('opencode');
+      if (await readOpenCodeKey()) ids.push('opencode');
       return ids;
     },
     resolveLaunch: (required) => resolveAgentLaunch(required, { env, state: runtime.state }),
-    probeModels: (required, optional) => probeAgentModels(required, { env, state: runtime.state, force: optional?.force }),
+    probeModels: async (required, optional) => {
+      if (required.def.id !== 'opencode') return probeAgentModels(required, { env, state: runtime.state, force: optional?.force });
+      // Jini's probe cache can outlive a credential change. Keep the credential local to this launch.
+      const key = await readOpenCodeKey();
+      if (key) rememberSecret(key);
+      const result = await probeAgentModels(required, {
+        env: key ? { ...env, OPENCODE_API_KEY: key } : env, state: runtime.state, force: true,
+      }).catch((error: unknown) => {
+        if (!key) throw error;
+        throw new Error('Could not list OpenCode models.');
+      });
+      // A CLI can echo its environment in a label or diagnostic. Never publish that response.
+      if (key && JSON.stringify(result).includes(key)) return { models: [] };
+      return result;
+    },
   });
   const scanAgents: ScanAgents = async (input) => {
     if (input.rescan) await refreshEnv();
@@ -181,9 +195,8 @@ export async function createDesktopAgentRuntime({ baseEnv, bundledDir, userData,
   // Scope that scan to DIFM rollouts. The native login is still owned by Codex.
   const runtime = createNativeAgentRuntime({ env: hostEnv }, { codex: { disablePlugins: true },
     appDataDir: userData });
-  const { readEnv, scanAgents, setupEngines } = bindInventory({ runtime, readEnv: loginEnv,
-    hasOpenCodeKey: async () => Boolean(await openCodeKey?.()),
-  });
+  const readOpenCodeKey = async (): Promise<string | undefined> => (await keys.credentialEnv({ agentId: 'opencode' })).env['OPENCODE_API_KEY'];
+  const { readEnv, scanAgents, setupEngines } = bindInventory({ runtime, readEnv: loginEnv, readOpenCodeKey });
   const keys = createProviderEnvResolver({ cliProviderKeys: { opencode: ['OPENCODE_API_KEY'] }, baseEnv: {}, loginShell: null }, {
     source: () => ({ OPENCODE_API_KEY: readEnv()['OPENCODE_API_KEY'] }),
     savedKeys: async ({ agentId, names }) => agentId === 'opencode' && names.includes('OPENCODE_API_KEY')
@@ -198,7 +211,7 @@ export async function createDesktopAgentRuntime({ baseEnv, bundledDir, userData,
   return {
     hostEnv, bindings, scanAgents, setupEngines, dispose: () => runtime.dispose({}),
     execution, geminiTools: adapters?.geminiTools,
-    readOpenCodeKey: async () => (await keys.credentialEnv({ agentId: 'opencode' })).env['OPENCODE_API_KEY'],
+    readOpenCodeKey,
     readPath: () => readEnv().PATH,
     readLoginEnv: async () => Object.fromEntries(Object.entries(await readLoginShell({ baseEnv, readLogin }))
       .filter((entry): entry is [string, string] => entry[1] !== undefined)),
