@@ -21,7 +21,7 @@ export function externalKeyDeclaration({ id, config }: { id: string; config: Vau
   };
 }
 
-export function providerKeyDeclarations(providers: readonly ApiKeyProvider[]): KeyDeclaration[] {
+export function providerKeyDeclarations(providers: readonly Pick<ApiKeyProvider, 'id' | 'title' | 'requiresApiKey' | 'apiKeyConsoleUrl' | 'probe'>[]): KeyDeclaration[] {
   return providers.map((preset) => ({
     id: `provider:${preset.id}`, provider: preset.id, group: 'providers', label: preset.title,
     mode: preset.requiresApiKey === false ? 'none' : 'key', helpUrl: preset.apiKeyConsoleUrl, probe: preset.probe,

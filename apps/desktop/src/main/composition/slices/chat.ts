@@ -75,7 +75,7 @@ export function bindChatApproval({ publishChange, diagnostics }: Pick<ServicePor
 
 export function wireAgentRuntime({ userData, runtimeEnv, values, publishInventory, fastApi, bundledDir, diagnostics }:
   Pick<ServicePorts, 'userData' | 'runtimeEnv' | 'publishInventory' | 'bundledDir' | 'diagnostics'> & { values: ReturnType<typeof createAppValues>; fastApi: FastApiKeys }) {
-  const readyRuntime = createDesktopAgentRuntime({ baseEnv: omitDesktopVaultKey({ env: runtimeEnv }), bundledDir, userData });
+  const readyRuntime = createDesktopAgentRuntime({ baseEnv: omitDesktopVaultKey({ env: runtimeEnv }), openCodeKey: fastApi.openCodeKey, bundledDir, userData });
   const inventory = startDesktopInventory({
     userData, values, scan: async (input) => (await readyRuntime).scanAgents(input), publish: (agents) => publishInventory({ agents }), additional: fastApi.engine, report: diagnostics?.record,
   });

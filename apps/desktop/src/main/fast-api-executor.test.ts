@@ -1,3 +1,4 @@
+import { classifyAgentServiceFailure } from '@jini-ai/agent-runtime';
 import { redactCardNumbers } from '@jini-ai/core/redaction';
 import assert from 'node:assert/strict';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
@@ -5,7 +6,7 @@ import type { AddressInfo } from 'node:net';
 import { test, type TestContext } from 'node:test';
 import { providerTurnAdapters, runProviderToolTurn } from '@jini-ai/agent-runtime/providers/tool-turn';
 import { createInMemoryEventLog, createRunLifecycle } from '@jini-ai/daemon';
-import { fastApiLabel, redactSecrets, rememberSecret } from '@difm/contracts';
+import { fastApiLabel, redactData, redactSecrets, rememberSecret } from '@difm/contracts';
 import { z } from 'zod';
 import { streamChatRun, type Reply } from './composition/bridges/chat-adapters.ts';
 import { bindFastApiRuntime } from '../../../../plugins/agent/fast-api/executor.mts';
@@ -39,7 +40,7 @@ async function answer(t: TestContext, frames: string[], { drop = false, next }: 
 async function turn(baseUrl: string, toolResult = 'done') {
   const lifecycle = createRunLifecycle({ eventLog: createInMemoryEventLog({}) });
   const commands: string[] = [];
-  const run = bindFastApiRuntime({ z, fastApiLabel, providerTurnAdapters, runProviderToolTurn, redactSecrets, redactCardNumbers, rememberSecret })({
+  const run = bindFastApiRuntime({ z, fastApiLabel, classifyAgentServiceFailure, providerTurnAdapters, runProviderToolTurn, redactData, redactSecrets, redactCardNumbers, rememberSecret })({
     lifecycle, keys: { resolve: async () => ({ protocol: 'openai', model: 'test-model', apiKey: 'test-key-value', baseUrl }) },
     bridge: { daemonUrl: 'http://127.0.0.1:1', credential: async () => 'test-run-bearer' } as never,
     catalog: () => [{ id: 'notes_delete', wireName: 'notes_delete', inputSchema: { type: 'object', properties: { id: { type: 'string' } } } }],
@@ -95,8 +96,33 @@ test('the assistant receives a tool result with its record UUID intact and its p
       response.end(chunk({ content: 'Done.' }, 'stop') + 'data: [DONE]\n\n');
     },
   });
-  const { state, commands } = await turn(url, `Record ${id}, card ${testCard}`);
+  const { state, commands, reply } = await turn(url, `Record ${id}, card ${testCard}`);
   assert.equal(state, 'succeeded');
   assert.deepEqual(commands, ['notes_delete']);
+  const use = reply.events.find(event => event.kind === 'tool_use');
+  const result = reply.events.find(event => event.kind === 'tool_result');
+  assert.equal(use?.name, 'notes_delete');
+  assert.equal(result?.toolUseId, use?.id);
+  assert.ok(result?.content.includes(id));
+  assert.ok(!JSON.stringify(reply).includes(testCard));
   assert.deepEqual(received, [`Record ${id}, card [REDACTED:credit_card]`]);
 });
+
+for (const [status, reason, expected] of [
+  [401, 'Invalid API key', /API keys/u],
+  [429, 'Too many requests', /usage limit/u],
+  [503, 'Unavailable', /temporarily unavailable/u],
+] as const) {
+  test(`provider refusal ${status} explains the next step without quoting the provider`, async (t) => {
+    const server = createServer((_, response) => {
+      response.writeHead(status, { 'Content-Type': 'application/json' });
+      response.end(JSON.stringify({ error: { message: reason + ' test-key-value' } }));
+    });
+    await new Promise<void>((resolve) => { server.listen(0, '127.0.0.1', resolve); });
+    t.after(() => { server.closeAllConnections(); server.close(); });
+    const { state, reply } = await turn(`http://127.0.0.1:${(server.address() as AddressInfo).port}`);
+    assert.equal(state, 'failed');
+    assert.doesNotMatch(JSON.stringify(reply), /test-key-value/u);
+    assert.match(JSON.stringify(reply), expected);
+  });
+}

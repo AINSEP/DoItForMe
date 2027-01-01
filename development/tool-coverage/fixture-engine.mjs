@@ -79,7 +79,13 @@ async function run() {
     if (args.includes('--replay-user-messages')) send({ ...frame, isReplay: true });
     const prompt = [frame.message.content].flat().map((part) => part.text ?? part).join('\n');
     // The newest request comes last; anything before it is quoted history.
-    const typed = [...prompt.matchAll(/tool-coverage (fixture|long answer|next question)/gu)].at(-1)?.[1];
+    const typed = [...prompt.matchAll(/tool-coverage (fixture|long answer|next question|crash now|hang now)/gu)].at(-1)?.[1];
+    if (typed === 'crash now') process.exit(2);
+    if (typed === 'hang now') {
+      await publish(join(root, 'hanging.json'), { started: true });
+      await new Promise(resolve => setTimeout(resolve, 90_000));
+      continue;
+    }
     if (typed && typed !== 'fixture') { await chatTurn(sessionId, typed, prompt); continue; }
     const request = /tool-coverage fixture ([a-f0-9-]{36})/u.exec(JSON.stringify(frame.message.content));
     assert(request, 'Expected a tool coverage fixture turn');

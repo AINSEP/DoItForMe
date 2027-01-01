@@ -77,7 +77,7 @@ function ChatRow({ ui, chat, session, blocked, reopen, requestTrash }: ChatRowAc
   }
   return <li data-current={current || undefined}>
     <button type="button" className="difm-past-chat-open" title={title} aria-current={current ? 'true' : undefined}
-      disabled={blocked} onClick={() => reopen(chat.id)}>
+      disabled={session.loading} onClick={() => reopen(chat.id)}>
       <span>{title}</span><small>{chatDate({ updatedAt: chat.updatedAt, locale })}</small>
     </button>
     <span className="difm-past-chat-actions">
@@ -110,6 +110,10 @@ function ChatList({ ui, chats, session, blocked, reopen, requestTrash, term }: C
   </ul>;
 }
 
+function newChatDisabled(session: Session, busy: boolean) {
+  return session.loading || (!busy && session.active?.messageCount === 0);
+}
+
 export function PastChats({ session, busy, search, onOpened, onClose, onTrashConfirmationChange, closeControl, ui }: PastChatsProps) {
   const { useT, IconButton, ConfirmDialog } = ui;
   const t = useT();
@@ -130,7 +134,7 @@ export function PastChats({ session, busy, search, onOpened, onClose, onTrashCon
     <div className="difm-past-chats-head">
       <h2>{t('Chats')}</h2>
       <div className="difm-past-chats-head-actions">
-        <IconButton label={t('New chat')} icon="chat-new-line" disabled={blocked || session.active?.messageCount === 0}
+        <IconButton label={t('New chat')} icon="chat-new-line" disabled={newChatDisabled(session, busy)}
           onClick={() => { session.create(); onOpened?.(); }} />
         {closeControl ?? (onClose && <IconButton label={t('Hide conversations')} icon="close-line" onClick={onClose} />)}
       </div>
@@ -139,7 +143,7 @@ export function PastChats({ session, busy, search, onOpened, onClose, onTrashCon
       placeholder={t('Search chats')} aria-label={t('Search chats')} onChange={(event) => setQuery(event.target.value)} />
     <div className="difm-past-chats-scroll">
       <ChatList ui={ui} chats={chats} session={session} blocked={blocked} reopen={reopen} requestTrash={requestTrash} term={term} />
-      {term && search && <MessageMatches ui={ui} search={search} term={term} blocked={blocked} reopen={reopen} />}
+      {term && search && <MessageMatches ui={ui} search={search} term={term} blocked={session.loading} reopen={reopen} />}
     </div>
     <ConfirmDialog open={!!trashCandidate} title={t('Move “{title}” to Trash?', { title: trashCandidate?.title ?? t('New chat') })}
       confirmLabel={t('Move to Trash')} cancelLabel={t('Cancel')} pending={blocked} onCancel={() => requestTrash()}
