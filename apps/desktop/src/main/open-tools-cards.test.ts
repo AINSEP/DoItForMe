@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import test, { type TestContext } from 'node:test';
+import { desktopToolProfile, usesChatBridge } from '@difm/chat';
+import { registerChatCommands } from '@difm/chat/tools';
 import { CommandApprovalError, CommandRegistry } from '@difm/commands';
 import { bindScopedControls, createExternalMcp, createExternalMcpStore } from '@difm/extensions/adapters';
 import { bindPackageCommands, registerPluginInvocationCommands } from '@difm/extensions/tools';
@@ -31,7 +33,7 @@ const scopes: Record<Run, Record<string, unknown>> = {
   task: { libraryChatId: 'chat', task: { id: 'task', attemptId: 'attempt' } },
 };
 
-async function fixture(t: TestContext, { run, answer = false, pluginId, descriptors = tools }: { run: Run; answer?: boolean; pluginId?: string; descriptors?: RemoteToolDescriptor[] }) {
+async function fixture(t: TestContext, { run, answer = false, model, review, pluginId, descriptors = tools }: { run: Run; answer?: boolean; model?: string; review?: (action: string) => Promise<boolean>; pluginId?: string; descriptors?: RemoteToolDescriptor[] }) {
   const db = new DatabaseSync(':memory:');
   const store = createExternalMcpStore({ db });
   const sent: string[] = [];
@@ -43,20 +45,22 @@ async function fixture(t: TestContext, { run, answer = false, pluginId, descript
     connect: async () => ({ listTools: async () => advertised, close: async () => {},
       callTool: async ({ name }) => { sent.push(name); return { content: [] }; } }),
     adapter: { authorize: async () => {}, bearerFor: () => undefined, forget: () => {}, cancel: () => {}, close: async () => {}, requiresWrite: () => false,
-      policy: () => ({ confirmCall: async ({ request }) => { cards.push(request.remoteName); if (request.destructive) destructiveCards.push(request.remoteName); return answer ? { confirmed: true } : { confirmed: false, result: { cancelled: true } }; } }) } });
+      policy: () => ({ confirmCall: async ({ request }) => { cards.push(request.remoteName); if (request.destructive) destructiveCards.push(request.remoteName); return (review ? await review(request.remoteName) : answer) ? { confirmed: true } : { confirmed: false, result: { cancelled: true } }; } }) } });
   t.after(async () => { await mcp.close(); db.close(); });
   const id = pluginId ? mcp.pluginServerId({ pluginId, server: 'server' }) : 'owner';
   store.add({ id, pluginId, config: { transport: 'http', label: 'Outside', url: 'https://example.com/mcp' } });
   await mcp.check({ id });
   let operation = 0;
   const registry = new CommandRegistry({ newId: () => `operation-${++operation}`, now: () => 0, log: () => {},
-    approve: async (proposal) => { cards.push(String((proposal.payload as { tool?: string }).tool)); return answer; } });
+    approve: async (proposal) => { const action = (proposal.payload as { tool?: string }).tool ?? proposal.command;
+      cards.push(action);
+      return review ? review(action) : answer; } });
   const host = buildExternalMcpTools({ mcp, taskRead: () => run === 'task'
     ? { reserve: ({ operation }) => { receipts.push(operation); return 'receipt'; }, finish: () => {} } : undefined });
   for (const command of host) registry.register(command as never);
   const context = { run: { id: 'run' }, principal: { id: 'desktop-operator' }, signal: new AbortController().signal };
   const caller = { actor: 'agent', origin: 'ai-run', scope: 'chat', turn: 'turn', signal: context.signal,
-    chatScope: scopes[run], tool: { context, options: {} } } as never;
+    chatScope: model ? { ...scopes[run], model, toolProfile: desktopToolProfile({ id: 'opencode', model }) } : scopes[run], tool: { context, options: {} } } as never;
   const call = (tool: string, args: Record<string, unknown> = {}) => registry.invoke('integration.call', { id, tool, arguments: args }, caller);
   const reconnectWith = (tool: RemoteToolDescriptor) => {
     assert.ok(pluginId);
@@ -65,6 +69,40 @@ async function fixture(t: TestContext, { run, answer = false, pluginId, descript
   };
   return { mcp, registry, caller, call, cards, destructiveCards, sent, receipts, id, reconnectWith };
 }
+
+test('a paid OpenCode chat waits for each app delete and integration send card', async (t) => {
+  const model = 'opencode/fixture-paid';
+  assert.equal(usesChatBridge({ id: 'opencode', model }), true);
+  const deleted: string[] = [];
+  const deletion = Promise.withResolvers<boolean>();
+  const sending = Promise.withResolvers<boolean>();
+  const deleteShown = Promise.withResolvers<void>();
+  const sendShown = Promise.withResolvers<void>();
+  const { registry, caller, call, cards, sent } = await fixture(t, { run: 'chat', model,
+    review: (action) => {
+      if (action === 'chat.delete') { deleteShown.resolve(); return deletion.promise; }
+      assert.equal(action, 'create_message');
+      sendShown.resolve();
+      return sending.promise;
+    } });
+  registerChatCommands({ registry, chat: {}, ready: Promise.resolve({}), trashChat: (id: string) => deleted.push(id),
+    conversations: { list: () => [{ id: 'old', title: 'Old chat', updatedAt: 1 }] } } as never);
+  const remove = registry.invoke('chat.delete', { id: 'old' }, caller);
+  await deleteShown.promise;
+  assert.deepEqual(deleted, []);
+  deletion.resolve(true);
+  await remove;
+  assert.deepEqual(deleted, ['old']);
+
+  // Federation recognizes a send from the arguments even though the tool advertises read-only access.
+  const send = call('create_message', { send: true, recipient: 'fixture' });
+  await sendShown.promise;
+  assert.deepEqual(sent, []);
+  sending.resolve(true);
+  await send;
+  assert.deepEqual(sent, ['create_message']);
+  assert.deepEqual(cards, ['chat.delete', 'create_message']);
+});
 
 const effects = [
   { tool: 'wire_money', args: { amount: 50, currency: 'USD' } },

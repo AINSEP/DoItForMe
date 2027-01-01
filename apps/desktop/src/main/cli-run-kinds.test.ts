@@ -39,10 +39,7 @@ after(async () => {
 
 type Card = { place: 'chat' | 'queue' | 'phone'; title: string };
 
-/** One run of this kind, through the app's policy and approval wiring and Jini's real executor. */
-async function runShellCommand({ engine, scope, bridge = engine === 'opencode', cardScope = scope, command = 'rm -r notes', approve = false, ports = true, saved }: {
-  engine: typeof engines[number] | 'opencode'; scope: DesktopRunScope; bridge?: boolean; cardScope?: DesktopRunScope; command?: string; approve?: boolean; ports?: boolean; saved?: CliAccess;
-}) {
+function cardFixture(cardScope: DesktopRunScope, approve: boolean) {
   const cards: Card[] = [];
   const answer = (place: Card['place']) => async (proposal: ApprovalProposal) => {
     cards.push({ place, title: proposal.descriptor.metadata?.title ?? '' });
@@ -52,6 +49,16 @@ async function runShellCommand({ engine, scope, bridge = engine === 'opencode', 
     cards.push({ place: 'phone', title: 'Delete files?' });
     return approve ? { confirmed: true as const } : { confirmed: false as const, result: { cancelled: true as const, reason: 'reject' } };
   } } as PhoneScope;
+  // A typed or pasted message has its chat open; the other kinds have no chat window.
+  const inChat = cardScope.scheduled || cardScope.channelMessage || cardScope.task ? () => undefined : answer('chat');
+  return { cards, ask: bindCliApprovalAsk({ inChat, queue: answer('queue'), phoneForRun: () => phone }) };
+}
+
+/** One run of this kind, through the app's policy and approval wiring and Jini's real executor. */
+async function runShellCommand({ engine, scope, bridge = engine === 'opencode', cardScope = scope, command = 'rm -r notes', approve = false, ports = true, saved }: {
+  engine: typeof engines[number] | 'opencode'; scope: DesktopRunScope; bridge?: boolean; cardScope?: DesktopRunScope; command?: string; approve?: boolean; ports?: boolean; saved?: CliAccess;
+}) {
+  const { cards, ask } = cardFixture(cardScope, approve);
   const policy = bindDesktopTurnPolicy({ routing: collectTurnGuidance(), readPath: () => runtime.readPath(), taskTurnPlan, cliAccess: () => saved });
   const lifecycle = createRunLifecycle({ eventLog: createInMemoryEventLog({}) });
   const { run } = await lifecycle.start({ contextRef: 'test' }, { agentId: engine });
@@ -66,10 +73,7 @@ async function runShellCommand({ engine, scope, bridge = engine === 'opencode', 
   const plan = await policy.plan({ input: { agentId: engine, prompt: `Run this shell command: ${command}` }, signals: null, workDir: cwd, runId: run.id,
     scope: policy.snapshotScope({ scope }) });
   assert.ok(plan.runOptions);
-  // A typed or pasted message has its chat open; the other kinds have no chat window.
-  const inChat = cardScope.scheduled || cardScope.channelMessage || cardScope.task ? () => undefined : answer('chat');
-  const approvals = createCliApprovals({ restricted: () => isRestrictedRun(scope, () => saved),
-    ask: bindCliApprovalAsk({ inChat, queue: answer('queue'), phoneForRun: () => phone }) });
+  const approvals = createCliApprovals({ restricted: () => isRestrictedRun(scope, () => saved), ask });
   const create = bridge ? bindChatExecutor({
     commandTools: () => [], startupToolIds: () => [], onLifecycle: () => {}, hasReplyText: () => false,
     usesChatBridge, approvals,
