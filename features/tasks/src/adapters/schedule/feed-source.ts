@@ -50,25 +50,26 @@ const jsonItem = z.object({
   id: z.string().min(1), title: z.string().optional(), url: z.string().optional(),
   external_url: z.string().optional(), summary: z.string().optional(),
   content_text: z.string().optional(), content_html: z.string().optional(),
+  date_published: z.string().optional(), date_modified: z.string().optional(),
 });
 
 function entriesFromJson(value: unknown) {
   return jsonFeed.parse(value).items.slice(0, 2000).flatMap((raw) => {
     const item = jsonItem.safeParse(raw);
     if (!item.success) return [];
-    const { id, title, url, external_url, summary, content_text, content_html } = item.data;
-    return [{ identity: id, title, link: url ?? external_url, description: summary ?? content_text ?? content_html }];
+    const { id, title, url, external_url, summary, content_text, content_html, date_published, date_modified } = item.data;
+    return [{ identity: id, title, link: url ?? external_url, description: summary ?? content_text ?? content_html, date: date_modified ?? date_published }];
   });
 }
 
-function normalizeItem({ identity, title = '', link, description = '' }: {
-  identity: string; title?: string; link?: string; description?: string;
+function normalizeItem({ identity, title = '', link, description = '', date = '' }: {
+  identity: string; title?: string; link?: string; description?: string; date?: string;
 }, base: string) {
   const href = link && URL.parse(link, base);
   const url = href ? externalLink(href.href) : undefined;
   const summary = cleanText(description.slice(0, 2048));
   const headline = cleanText(title.slice(0, 1024)) || summary.slice(0, 160);
-  return { id: identity, title: headline, url: url ? redactSecrets({ input: url.href }) : undefined, summary };
+  return { id: identity, title: headline, url: url ? redactSecrets({ input: url.href }) : undefined, summary, date: cleanText(date.slice(0, 100)) };
 }
 
 type Fallbacks = ReturnType<typeof bindFeedFallbacks>;

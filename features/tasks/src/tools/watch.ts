@@ -5,6 +5,7 @@ import type { ApprovalPreview } from '@difm/commands';
 import { z } from 'zod';
 import { createWatch, feedSource, feedWatchJobInput, listWatches, pauseWatch, updateWatch, watchId } from '@difm/contracts';
 import type { DesktopSchedule, DesktopScheduleInput, FeedWatchSchedule } from '@difm/contracts';
+import { intervalTiming } from '../core/watch-interval.ts';
 import { FeedUnavailable } from '../core/feed-unavailable.ts';
 import type { createDesktopSchedules } from '../adapters/schedule/service.ts';
 import { cardText, scheduleCard } from './schedule-preview.ts';
@@ -12,13 +13,6 @@ import { cardText, scheduleCard } from './schedule-preview.ts';
 type Schedules = ReturnType<typeof createDesktopSchedules>;
 
 export const isFeedWatch = (schedule: DesktopSchedule): schedule is FeedWatchSchedule => schedule.job.handler === 'watch-feed';
-
-function intervalTiming(minutes: number): DesktopScheduleInput['timing'] {
-  if (minutes < 60) return { kind: 'cron', expression: `*/${minutes} * * * *` };
-  if (minutes === 60) return { kind: 'hourly', minute: 0 };
-  if (minutes === 1440) return { kind: 'daily', time: '00:00' };
-  return { kind: 'cron', expression: `0 */${minutes / 60} * * *` };
-}
 
 function normalizeUrl(value: string) {
   const url = new URL(value);

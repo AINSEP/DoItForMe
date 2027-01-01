@@ -51,10 +51,10 @@ function recordText({ context, text }: { context: JobContext; text: string }) {
 async function runWatch({ watch, input, context }: {
   watch: ReturnType<typeof bindScheduleWatch>; input: ReturnType<typeof watchInput.parse>; context: JobContext;
 }): Promise<JobResult> {
-  const { items, baseline, commit } = await watch.read({ input, context });
+  const { items, baseline, commit, posts } = await watch.read({ input, context });
   context.check();
   return { summary: baseline ? 'Watch baseline saved.' : items.length ? 'Changes saved in the run log.' : 'No new entries or changes.',
-    deliveryText: redactSecrets({ input: items.join('\n') }), commit: () => {
+    deliveryText: redactSecrets({ input: items.join('\n') }), deliveryPosts: posts, commit: () => {
       for (const text of items) recordText({ context, text: redactSecrets({ input: text }) });
       commit();
     } };
@@ -234,8 +234,8 @@ export function createDesktopSchedules(ports: Ports): DesktopSchedules {
   const { nowMs: now } = createSystemClock();
   initializeWatchStorage({ db });
   upgradeDesktopSchedules({ db, packages: ports.packages });
-  const watch = bindScheduleWatch({ ...ports, read: ports.readWeb });
   const feedWatch = bindFeedWatch(db, ports.packages, ports.feedReader ?? ports.readWeb);
+  const watch = bindScheduleWatch({ ...ports, read: ports.readWeb, feed: feedWatch });
   const delivery = ports.createDelivery();
   const approvals = bindScheduleApprovals({ db, now, changed,
     find: (id): DesktopSchedule | undefined => scheduler.list().find((item) => item.id === id) as DesktopSchedule | undefined });
