@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
 import { evaluateFloor, loadLcov } from '@jini-ai/devops/checks/coverage';
 import { Report } from 'c8';
-import { discoverTests, isNativeTest, regressions, rendererFlags, testTimeoutFlag, tsxConfig } from '../scripts/lib/test-suites.mjs';
+import { discoverTests, isNativeTest, needsWebHost, regressions, rendererFlags, testTimeoutFlag, tsxConfig } from '../scripts/lib/test-suites.mjs';
 
 // Emit maps only for coverage. c8 can then credit workspace imports, native
 // fixtures and the spawned web host before applying the existing dist filter.
@@ -42,11 +42,13 @@ function measure(cwd, paths, flags) {
 
 // Desktop relies on its working directory. Browser fixtures share resources, so serialize them.
 measure(desktop, tests.filter(file => file.startsWith(desktop + '/')), rendererFlags);
-const root = tests.filter(file => !file.startsWith(desktop + '/') && !file.startsWith(tools));
-const native = root.filter(isNativeTest);
+const root = tests.filter(file => !file.startsWith(desktop + '/'));
+const shared = root.filter(file => !needsWebHost(file));
+const native = shared.filter(isNativeTest);
 measure('.', native, []);
-measure('.', root.filter(file => !native.includes(file)), ['--conditions=@difm/source', ...rendererFlags]);
-for (const file of tests.filter(file => file.startsWith(tools))) measure('.', [file], []);
+const sourceFlags = ['--conditions=@difm/source', ...rendererFlags];
+measure('.', shared.filter(file => !native.includes(file)), sourceFlags);
+for (const file of root.filter(needsWebHost)) measure('.', [file], file.startsWith(tools) ? [] : sourceFlags);
 
 await new Report({
   tempDirectory, reportsDirectory: output, reporter: ['lcovonly', 'json-summary', 'text-summary'],
