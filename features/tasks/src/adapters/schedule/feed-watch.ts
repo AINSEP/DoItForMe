@@ -8,6 +8,7 @@ import { bindFeedHistory, itemText } from './feed-history.ts';
 import { bindFeedSource, type FeedItem } from './feed-source.ts';
 
 const searchText = (text: string) => text.normalize('NFKC').toLowerCase();
+const postOf = ({ title, url }: FeedItem) => ({ title, url });
 function uniqueItems(items: FeedItem[]) {
   const ids = new Set<string>();
   return items.filter(({ id }) => !ids.has(id) && ids.add(id));
@@ -39,7 +40,7 @@ export function bindFeedWatch(db: DatabaseSync, packages: TaskPlugins, readWeb: 
     const matches = keywordFilter(keywords);
     const unseen = uniqueItems(items).filter((item) => !history.has(item) && matches(item));
     const alerts = first ? (trigger === 'manual' ? unseen.slice(0, top) : []) : unseen;
-    const deliveryPosts = alerts.map(({ title, url }) => ({ title, url }));
+    const deliveryPosts = alerts.map(postOf);
     const lines = alerts.map(({ title, url }) => url ? title + '\n' + url : title);
     return {
       summary: alerts.length ? 'New posts found.' : first ? 'Watch baseline saved.' : 'No new matching posts.',
@@ -56,14 +57,13 @@ export function bindFeedWatch(db: DatabaseSync, packages: TaskPlugins, readWeb: 
     const { items } = await read({ url, signal: context.signal });
     context.check();
     const history = historyOf(context.scheduleId, url);
-    const { first } = history;
-    const current = first ? [] : uniqueItems(items);
+    const current = history.first ? [] : uniqueItems(items);
     const fresh = current.filter((item) => !history.has(item));
     const edited = current.filter((item) => history.has(item) && history.edited(item));
     return {
       items: [...fresh.map(itemText), ...edited.map((item) => 'Updated: ' + itemText(item))],
-      posts: [...fresh.map(({ title, url }) => ({ title, url })), ...edited.map(({ title, url }) => ({ title: 'Updated: ' + title, url }))],
-      baseline: first,
+      posts: [...fresh.map(postOf), ...edited.map(({ title, url }) => ({ title: 'Updated: ' + title, url }))],
+      baseline: history.first,
       commit: () => { history.remember(items); history.rememberText(items); },
     };
   };
