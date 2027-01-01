@@ -24,7 +24,7 @@ async function setup(t) {
 }
 
 function saved(f) {
-  const db = new DatabaseSync(join(f.host.profile, 'chats.db'), { readOnly: true });
+  const db = new DatabaseSync(join(f.host.profile, 'chats.db'), { readOnly: true, timeout: 5000 });
   try { return db.prepare('SELECT role, content FROM ai_chat_messages ORDER BY position').all(); }
   finally { db.close(); }
 }
