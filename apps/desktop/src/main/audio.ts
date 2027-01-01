@@ -34,7 +34,7 @@ function bindSettings({ db, values, packages, refs, secrets, changed }: Ports) {
   // A saved choice wins, Off included. Without one, talking and Play reply work on this computer.
   const unsaved = (): AudioPreferences => {
     const on = providers().some(({ id, enabled }) => id === onDevice && enabled) ? onDevice : null;
-    return { ...defaults, microphone: on, replies: on };
+    return { ...defaults, microphone: on };
   };
   const preferences = (): AudioPreferences => audioPreferences.safeParse(values.read({ key })).data ?? unsaved();
   const providers = (): AudioSettings['providers'] => packages.list().flatMap(({ id, name, enabled, bundled, contributions }) => {
