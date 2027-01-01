@@ -16,8 +16,17 @@ const launchFixture = `
     await diagnostics.closeTraces();
     process.disconnect();
   });
-  const { launches } = await diagnostics.localObservability.reader.readLaunches({ appVersion: version });
-  process.send(launches[0]);
+  const readLaunch = async () => {
+    const { launches } = await diagnostics.localObservability.reader.readLaunches({ appVersion: version });
+    return launches[0];
+  };
+  // Device metadata arrives asynchronously. Some hosts never supply a model.
+  let row = await readLaunch();
+  for (let attempt = 0; row.computerModel === null && attempt < 40; attempt++) {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    row = await readLaunch();
+  }
+  process.send(row);
 `;
 
 async function launch(t: TestContext, userData: string, version: string) {
