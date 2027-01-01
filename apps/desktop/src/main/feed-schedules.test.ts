@@ -102,6 +102,16 @@ test('an edited post is still reported as an update', async (context) => {
   const { text } = await check(rss({ id: 'a', text: 'Corrected' }));
   assert.equal(text, 'Updated: Title a\nhttps://example.org/a\nCorrected');
   assert.equal((await check(rss({ id: 'a', text: 'Corrected' }))).text, '');
+  assert.match((await check(rss({ id: 'a', text: 'Corrected again' }))).text ?? '', /^Updated: .*\nCorrected again$/su);
+});
+
+test('a feed that changes at every check does not fill the database', async (context) => {
+  const { check, db } = await fixture(context);
+  const rows = () => ['snapshot', 'seen'].map((name) => db.prepare(`SELECT count(*) AS count FROM scheduler_watch_${name}`).get()?.['count']);
+  await check(rss({ id: 'a', text: '1 comment' }));
+  const before = rows();
+  for (const count of [2, 3, 4]) await check(rss({ id: 'a', text: `${count} comments` }));
+  assert.deepEqual(rows(), before);
 });
 
 for (const trigger of ['scheduled', 'manual'] as const) {

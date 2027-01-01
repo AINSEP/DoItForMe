@@ -64,7 +64,7 @@ export function bindFeedWatch(db: DatabaseSync, packages: TaskPlugins, readWeb: 
       items: [...fresh.map(itemText), ...edited.map((item) => 'Updated: ' + itemText(item))],
       posts: [...fresh.map(postOf), ...edited.map(({ title, url }) => ({ title: 'Updated: ' + title, url }))],
       baseline: history.first,
-      commit: () => { history.remember(items); history.rememberText(items); },
+      commit: () => { history.remember(items); history.rememberText(uniqueItems(items)); },
     };
   };
   return { read, run, prime, changes };
