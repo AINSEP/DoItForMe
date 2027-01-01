@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { after, before, test } from 'node:test';
-import { bindPhoneChat, createAttendedExecutor, createCliApprovals, createPhoneRunStore, describeExpectedChatFailure } from '@difm/chat/adapters';
+import { bindChatExecutor, bindPhoneChat, createAttendedExecutor, createCliApprovals, createPhoneRunStore, describeExpectedChatFailure } from '@difm/chat/adapters';
 import { appToolEngineNotice } from '@difm/chat';
 import { cliAccessKeys, type ApprovalProposal, type CliAccess, type PhoneScope } from '@difm/contracts';
 import { taskTurnPlan } from '@difm/tasks/tools';
@@ -40,8 +40,8 @@ after(async () => {
 type Card = { place: 'chat' | 'queue' | 'phone'; title: string };
 
 /** One run of this kind, through the app's policy and approval wiring and Jini's real executor. */
-async function runShellCommand({ engine, scope, command = 'rm -r notes', approve = false, ports = true, saved }: {
-  engine: typeof engines[number] | 'opencode'; scope: DesktopRunScope; command?: string; approve?: boolean; ports?: boolean; saved?: CliAccess;
+async function runShellCommand({ engine, scope, bridge = false, command = 'rm -r notes', approve = false, ports = true, saved }: {
+  engine: typeof engines[number] | 'opencode'; scope: DesktopRunScope; bridge?: boolean; command?: string; approve?: boolean; ports?: boolean; saved?: CliAccess;
 }) {
   const cards: Card[] = [];
   const answer = (place: Card['place']) => async (proposal: ApprovalProposal) => {
@@ -70,8 +70,13 @@ async function runShellCommand({ engine, scope, command = 'rm -r notes', approve
   const inChat = scope.scheduled || scope.channelMessage || scope.task ? () => undefined : answer('chat');
   const approvals = createCliApprovals({ restricted: () => isRestrictedRun(scope, () => saved),
     ask: bindCliApprovalAsk({ inChat, queue: answer('queue'), phoneForRun: () => phone }) });
-  const create = ports ? createAttendedExecutor(approvals) : createAgentExecutor;
-  const executor = create({ lifecycle, runtime: runtime.execution, hostEnv: runtime.hostEnv, agentRuntime: runtime.bindings });
+  const create = bridge ? bindChatExecutor({
+    commandTools: () => [], startupToolIds: () => [], onLifecycle: () => {}, hasReplyText: () => false,
+    usesScopedChatMcp: () => true, approvals,
+    startup: { ports: (driver) => driver, bridge: (input) => input, execute: (_, work) => work() },
+  }) : ports ? createAttendedExecutor(approvals) : createAgentExecutor;
+  const executor = create({ lifecycle, runtime: runtime.execution, hostEnv: runtime.hostEnv, agentRuntime: runtime.bindings },
+    bridge ? { mcpJsonInjection: { command: 'fixture-bridge', daemonUrl: 'http://127.0.0.1:1234', credential: () => 'fixture', toolApprovalOwner: 'host' } } : {});
   try {
     await lifecycle.stream({ runId: run.id, onEvent: (event) => { seen.push(event); } });
     await executor.run({ runId: run.id, agentId: engine, prompt: plan.prompt, cwd }, { ...plan.runOptions, model: scope.model });
@@ -142,6 +147,15 @@ const paidKinds: { name: string; scope: DesktopRunScope; place: Card['place'] }[
   { name: 'pasted chat', scope: paid, place: 'chat' },
   { name: 'task', scope: { ...paid, task: {} as DesktopRunScope['task'] }, place: 'queue' },
 ];
+
+for (const model of ['opencode/fixture-paid', 'anthropic/fixture-paid']) {
+  test(`OpenCode ${model} with the app bridge still asks before shell deletes`, async () => {
+    const { cards, finished, events } = await runShellCommand({ engine: 'opencode', scope: { ...chat, model }, bridge: true });
+    assert.equal(finished.state, 'succeeded', events);
+    assert.deepEqual(cards, [{ place: 'chat', title: 'Delete files?' }]);
+    assert.match(events, /bridge attached: delete refused/u);
+  });
+}
 
 const switchesNotice = /every Full CLI access switch on\. Turn them all on under Agent permissions/u;
 
