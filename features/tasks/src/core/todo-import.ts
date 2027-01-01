@@ -60,7 +60,7 @@ export function todoTable(header: Cells, records: readonly Cells[], lines?: read
     };
     return { row: index + 2, title: read('title'), notes: read('notes'), due: read('due'),
       status: read('status'), reason: read('reason'), evidence: read('evidence'),
-      priority: readPriority(read('priority'), () => ignore('priority')), done: read('done') };
+      done: readDone(read('done'), () => ignore('done')), priority: readPriority(read('priority'), () => ignore('priority')) };
   });
   return { columns: [...columns.keys()], ignoredColumns, ignoredCells, rows, skipped: [] };
 }
@@ -117,19 +117,21 @@ function todoStatus(text: string) {
 
 function completion(text: string) {
   const value = text.toLowerCase();
-  if (['x', 'yes', 'true', '1', 'done', 'complete', 'completed'].includes(value)) return 'done';
+  if (['x', '✓', '✔', 'yes', 'true', '1', 'done', 'complete', 'completed'].includes(value)) return 'done';
   if (['no', 'false', '0', 'open', 'new', 'todo', 'to do', 'incomplete'].includes(value)) return 'new';
   return undefined;
 }
 
-function rowStatus(status: string | undefined, done: string) {
-  return status ? todoStatus(status) ?? completion(status) : completion(done || 'no');
+function readDone(value: string, ignore: () => void) {
+  if (!value || completion(value)) return value;
+  ignore();
+  return '';
 }
 
 export function mapTodoRow({ title, notes, due, priority, done, status, reason, evidence }: Row) {
   if (!title) return { reason: 'Missing title' } as const;
-  const state = rowStatus(status, done);
-  if (!state) return { reason: 'Unknown done value' } as const;
+  const state = status ? todoStatus(status) : completion(done || 'no');
+  if (!state) return { reason: 'Unknown status' } as const;
   const fields = { ...(notes && { notes }), ...(due && { 'due-date': due }), ...(priority && { priority }) };
   return { input: { title, fields, status: state, ...(reason && { reason }), ...(evidence && { evidence }) } } as const;
 }

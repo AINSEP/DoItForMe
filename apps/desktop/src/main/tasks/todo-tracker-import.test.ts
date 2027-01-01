@@ -233,3 +233,30 @@ for (const [path, run] of Object.entries(paths)) {
     assert.deepEqual(ignored, ['Medium', 'P1', 'Urgent'].map((value, i) => ({ line: i + 2, column: 'Priority', value })));
   });
 }
+
+for (const [path, run] of Object.entries(paths)) {
+  for (const column of ['Done', 'Completed', 'Complete', 'Checked']) {
+    test(path + ' imports ticks and empty cells and reports a date in ' + column, async () => {
+      const { rows, ignored } = await importCsv(run, 'Title,' + column + '\nA,2030-06-01\nB,✓\nC,✔\nD,x\nE,\nF,no');
+      assert.deepEqual(rows.map(row => row.status), ['new', 'done', 'done', 'done', 'new', 'new']);
+      assert.deepEqual(ignored, [{ line: 2, column, value: '2030-06-01' }]);
+    });
+  }
+
+  test(path + ' preserves status and fields in a mixed CSV with multiline notes', async () => {
+    const { rows, ignored } = await importCsv(run, [
+      'Title,Notes,Due Date,Status,Reason,Done,Priority', 'A,"first', 'second",2030-05-02,,,yes,low', '',
+      'B,keep,next week,skipped,Not needed,2030-05-01,P1', 'C,,later,,,✓,normal',
+    ].join('\n'));
+    assert.deepEqual(rows.map(row => [row.title, row.status, row.fields, row.reason]), [
+      ['A', 'done', { notes: 'first\nsecond', 'due-date': '2030-05-02', priority: 'low' }, null],
+      ['B', 'skipped', { notes: 'keep', 'due-date': 'next week' }, 'Not needed'],
+      ['C', 'done', { 'due-date': 'later', priority: 'normal' }, null],
+    ]);
+    assert.deepEqual(ignored, [{ line: 5, column: 'Done', value: '2030-05-01' }, { line: 5, column: 'Priority', value: 'P1' }]);
+  });
+}
+
+test('the tracker still rejects checkbox spellings in a separate Status column', async () => {
+  await assert.rejects(previewTodo({ csv: 'Title,Status,Done\nFirst,yes,x' }), { code: 'TRACKER_UNKNOWN_STATUS' });
+});
