@@ -5,13 +5,13 @@ import { PastChats, type HistoryUi } from './PastChats.js';
 
 const panelId = 'difm-dock-past-chats';
 
-function useDismiss({ open, close, root }: { open: boolean; close: () => void; root: React.RefObject<HTMLDivElement | null> }) {
+function useDismiss({ open, close, root }: { open: boolean; close: (restoreFocus?: boolean) => void; root: React.RefObject<HTMLDivElement | null> }) {
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return;
       event.preventDefault();
-      close();
+      close(true);
     };
     const onPointer = (event: PointerEvent) => {
       if (!root.current?.contains(event.target as Node)) close();
@@ -36,7 +36,10 @@ export function DockPastChats({ session, busy, search, ui, useDismissHook = useD
   const [confirmingTrash, setConfirmingTrash] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
-  const close = useRef(() => setOpen(false)).current;
+  const close = useRef((restoreFocus = false) => {
+    setOpen(false);
+    if (restoreFocus) trigger.current?.focus();
+  }).current;
   // The confirmation is portaled outside the dock. Let it handle dismissal while it is open.
   useDismissHook({ open: open && !confirmingTrash, close, root });
   return <div className="difm-dock-past-chats" ref={root}>
@@ -44,10 +47,7 @@ export function DockPastChats({ session, busy, search, ui, useDismissHook = useD
       onClick={() => setOpen((current) => !current)} />
     {open && <div className="difm-dock-past-chats-panel" id={panelId} role="dialog" aria-label={t('Past chats')} data-menu-panel="">
       <PastChats ui={ui} session={session} busy={busy} search={search} onOpened={close} onTrashConfirmationChange={setConfirmingTrash}
-        closeControl={<IconButton label={t('Hide conversations')} icon="close-line" onClick={() => {
-          close();
-          trigger.current?.focus();
-        }} />} />
+        closeControl={<IconButton label={t('Hide conversations')} icon="close-line" onClick={() => close(true)} />} />
     </div>}
   </div>;
 }

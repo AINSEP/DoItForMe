@@ -69,19 +69,32 @@ function ChatRow({ ui, chat, session, blocked, reopen, requestTrash }: ChatRowAc
   const { useI18n, IconButton } = ui;
   const { t, locale } = useI18n();
   const [editing, setEditing] = useState(false);
+  const opener = useRef<HTMLButtonElement>(null);
+  const returning = useRef(false);
+  function finish() {
+    returning.current = true;
+    setEditing(false);
+  }
+  function restoreRename(button: HTMLButtonElement | null) {
+    if (!button || !returning.current) return;
+    returning.current = false;
+    // The row actions are hidden until the row has focus or the pointer is over it.
+    opener.current?.focus();
+    button.focus();
+  }
   const title = chat.title ?? t('New chat');
   const current = session.active?.id === chat.id;
   if (editing) {
-    return <li><RenameChat ui={ui} title={title} cancel={() => setEditing(false)}
-      save={(next) => { setEditing(false); void session.rename({ id: chat.id, title: next }); }} /></li>;
+    return <li><RenameChat ui={ui} title={title} cancel={finish}
+      save={(next) => { finish(); void session.rename({ id: chat.id, title: next }); }} /></li>;
   }
   return <li data-current={current || undefined}>
-    <button type="button" className="difm-past-chat-open" title={title} aria-current={current ? 'true' : undefined}
+    <button ref={opener} type="button" className="difm-past-chat-open" title={title} aria-current={current ? 'true' : undefined}
       disabled={session.loading} onClick={() => reopen(chat.id)}>
       <span>{title}</span><small>{chatDate({ updatedAt: chat.updatedAt, locale })}</small>
     </button>
     <span className="difm-past-chat-actions">
-      <IconButton label={t('Rename {title}', { title })} icon="pencil-line" disabled={blocked} onClick={() => setEditing(true)} />
+      <IconButton ref={restoreRename} label={t('Rename {title}', { title })} icon="pencil-line" disabled={blocked} onClick={() => setEditing(true)} />
       {session.trash && <IconButton label={t('Move {title} to Trash', { title })} icon="delete-bin-line" disabled={blocked} onClick={() => requestTrash(chat)} />}
     </span>
   </li>;

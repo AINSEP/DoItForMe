@@ -128,7 +128,7 @@ function SecretRow({ row, bridge, busy, error, clearError, run, ui, useFormats }
 function OpenApiKeys({ busy, runOpen, run, useTranslate = useT }: { busy: boolean; runOpen?: KeyViewActions['runOpen']; run: Run; useTranslate?: typeof useT }) {
   const t = useTranslate();
   if (!runOpen) return null;
-  return <button className="difm-button" type="button" disabled={busy} onClick={() => run(runOpen)}>{t('API keys')}</button>;
+  return <button className="difm-button" type="button" aria-haspopup="dialog" disabled={busy} onClick={() => run(runOpen)}>{t('API keys')}</button>;
 }
 
 type UseFormats = () => { t: ReturnType<typeof useT>; list(values: readonly string[]): string };
@@ -167,7 +167,7 @@ function SecretInventory({ bridge, keys, ui, useFormats, useTranslate = useT, us
   return <>
     <div className="difm-mcp-actions">
       <OpenApiKeys busy={busy} runOpen={keys.runOpen} run={run} />
-      <button className="difm-button is-primary" type="button" disabled={busy || adding}
+      <button className="difm-button is-primary" type="button" aria-haspopup="dialog" disabled={busy || adding}
         onClick={() => showAdd(true)}>{t('Add secret')}</button>
     </div>
     {adding && <AddSecret {...keys} {...{ bridge, busy, error, run, ui }} close={() => showAdd(false)} />}
