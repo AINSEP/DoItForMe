@@ -62,6 +62,10 @@ function localRecording(live: ReturnType<typeof liveObservability>) {
 
 function tracingPorts(live: ReturnType<typeof liveObservability>, traces: Awaited<ReturnType<typeof startTracing>> | undefined) {
   return {
+    tokenLimit: (runId: string) => {
+      live?.runs.tokenLimit(runId);
+      traces?.tokenLimit(runId);
+    },
     traceEvents: (events: EventLog) => {
       const observed = traces?.wrap(events) ?? events;
       return live?.runs.wrap(observed) ?? observed;

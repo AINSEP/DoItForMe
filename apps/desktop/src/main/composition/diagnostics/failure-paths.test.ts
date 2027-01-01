@@ -190,6 +190,7 @@ test('a scheduled token stop agrees with the cancelled engine run', async t => {
   });
   assert.equal(run.status, 'limited');
   assert.equal(run.summary, 'Token limit reached.');
+  assert.equal(Reflect.get(job, 'reason'), run.summary);
   assert.equal(job.errorCode, 'limited');
   assert.equal(job.state, 'canceled');
 });

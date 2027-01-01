@@ -54,8 +54,8 @@ export function bindDesktopChatRetention({ db, protectedChats, trash, runId }: {
   });
 }
 
-export function bindScheduledEngine({ chat, report }: { chat: () => Promise<DesktopChat>; report?: ChatFailureReporter }) {
-  return bindEngine({ chat, toolProfile: backgroundToolProfile, streamChatRun, report });
+export function bindScheduledEngine({ chat, report, tokenLimit }: { tokenLimit: (id: string) => void; chat: () => Promise<DesktopChat>; report?: ChatFailureReporter }) {
+  return bindEngine({ chat, tokenLimit, toolProfile: backgroundToolProfile, streamChatRun, report });
 }
 
 export function bindRecipeToolAvailability(mcp: Pick<ExternalMcp, 'list' | 'catalog'>) {

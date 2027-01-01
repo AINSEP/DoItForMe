@@ -76,7 +76,7 @@ export function startObservability({ userData, version, role, exactSecrets, loca
     appVersion: version, reason: 'uncaught_exception', exitCode: null,
   } });
   return {
-    server: { ...server, reader: withJobReasons(server.reader, () => database, exactSecrets) }, jobSignals, onTurnStart: () => { void capture('chat_turn_started'); },
+    server: { ...server, get recording() { return server.recording; }, reader: withJobReasons(server.reader, () => database, exactSecrets) }, jobSignals, onTurnStart: () => { void capture('chat_turn_started'); },
     startupSpanSink: createStartupStepRecorder({ port: server.recorder.observability, now: Date.now }),
     bindDatabase: (db: DatabaseSync, file: string) => {
       const native = nativeDatabase(db);
