@@ -1,3 +1,4 @@
+import { visibleChatEvents } from './history-redaction.ts';
 import { managedOpenCodeNotice } from '../core/open-code.js';
 import { askChoiceToolId, choiceUriPrefix, geminiToolsSetupCode, redactSecrets } from '@difm/contracts';
 import { parseUIResource } from '@jini-ai/protocol/mcp-ui';
@@ -26,6 +27,7 @@ const authError = /\b(?:not logged in|please run \/login|unauthorized|authentica
 const authCodes = new Set(['UNAUTHORIZED', 'AUTH_REQUIRED', 'AGENT_AUTH_REQUIRED', 'AUTHENTICATION_FAILED']);
 const signIn: Readonly<Record<string, string>> = {
   claude: 'Sign in to Claude Code. Run claude in your terminal and enter /login, then send your message again.',
+  opencode: 'OpenCode could not authenticate. Check its saved key in API keys or sign in to the selected provider in your terminal, then retry.',
   'fast-api': 'Check the saved provider key and model access in API keys, then retry.',
   codex: 'Sign in to Codex. Run codex login in your terminal, then send your message again.',
 };
@@ -160,7 +162,7 @@ function limited(reply: Reply, { reason, push }: { reason?: string; push?: Publi
 /** Thinking streams in small pieces. Save each stretch as one event, so secret masking sees a key split between two. */
 function joinThinking(reply: Reply): Reply {
   // Joining only rebuilds text and thinking events, so every event is still a reply event.
-  return { ...reply, events: mergeAdjacentTextEvents({ events: reply.events }) as ChatReplyEvent[] };
+  return { ...reply, events: mergeAdjacentTextEvents({ events: visibleChatEvents(reply.events) }) as ChatReplyEvent[] };
 }
 
 function couldBeCredentialDirective(text: string) {
@@ -176,9 +178,9 @@ function credentialReply({ held, events, status }: { held: string; events: ChatR
 }
 
 function projectDisplay(payload: Extract<Event, { kind: 'agent' }>['payload']) {
-  if (payload.type !== 'usage' && payload.type !== 'thinking_delta') return;
+  if (!['usage', 'thinking_delta', 'tool_use', 'tool_result'].includes(payload.type)) return;
   const event = translateRunAgentPayload({ payload });
-  return event?.kind === 'usage' || event?.kind === 'thinking' ? event : undefined;
+  return event?.kind === 'usage' || event?.kind === 'thinking' || event?.kind === 'tool_use' || event?.kind === 'tool_result' ? event : undefined;
 }
 
 export function createChatRunProjection({ agentId, push, allowCredentialDirective }: { agentId: string; push?: Publish; allowCredentialDirective?: boolean }) {
@@ -206,7 +208,7 @@ export function createChatRunProjection({ agentId, push, allowCredentialDirectiv
     if (kind === 'error') failures.record(payload);
     else if (payload.type === 'text_delta') text({ delta: payload.delta });
     else {
-      const event = projectDisplay(payload) ?? projectSurface({ payload, choiceCalls });
+      const event = projectSurface({ payload, choiceCalls }) ?? projectDisplay(payload);
       if (!event) return;
       if (event.kind !== 'ext' || persistentSurface(event)) events.push(event);
       // The live transport already forwards engine display events as they arrive.

@@ -421,7 +421,7 @@ it('an AG-UI approval reports an explicit deny and an unanswered retry window se
 });
 
 it('streams the command once and omits the internal dispatch receipt', async () => {
-  const { handlers, frame, sender, emit, pushed, terminalDelivered } = setup();
+  const { handlers, frame, sender, emit, pushed, calls, terminalDelivered } = setup();
   await handlers.get(CHAT_CHANNELS.start)!({ sender, senderFrame: frame }, startInput);
   await tick();
   emit({ kind: 'agent', payload: { type: 'tool_use', id: 'visible', name: 'task.list', input: {} } } as RunProtocolEvent);
@@ -432,6 +432,10 @@ it('streams the command once and omits the internal dispatch receipt', async () 
   emit(endEvent({}));
   await terminalDelivered;
 
+  const stored = (calls.saved[1] as ChatMessage).events ?? [];
+  assert.deepEqual(stored.flatMap(event => event.kind === 'tool_use' ? [event.name] : []), ['task.list']);
+  assert.deepEqual(stored.flatMap(event => event.kind === 'tool_result' ? [event.content] : []), ['Unavailable']);
+  assert.doesNotMatch(JSON.stringify(stored), /difm_command_dispatch|Internal failure/u);
   const events = pushed.map(({ message }) => message.event);
   assert.deepEqual(events.flatMap((event) => event.type === EventType.TOOL_CALL_START ? [event.toolCallName] : []), ['task.list']);
   assert.deepEqual(events.flatMap((event) => event.type === EventType.TOOL_CALL_RESULT

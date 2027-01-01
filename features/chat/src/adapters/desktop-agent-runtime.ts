@@ -1,3 +1,4 @@
+import { createProviderEnvResolver } from '@jini-ai/agent-runtime/provider-env';
 import { createAgentRuntimeBindings, createNativeAgentRuntime, getRuntimeModelDiscoveryDeps, modelDiscoveryForDef, probeAgentModels, resolveAgentLaunch } from '@jini-ai/agent-runtime';
 import { createAtomicWriterPort, createFileLockPort } from '@jini-ai/node-adapters/fs';
 import { createProcessControlPort, nodeCommandShell, nodeSpawnPort } from '@jini-ai/node-adapters/process';
@@ -123,12 +124,16 @@ async function providerIds(env: NodeJS.ProcessEnv) {
   }
 }
 
-function bindInventory({ runtime, readEnv }: { runtime: NativeRuntime; readEnv: () => Promise<NodeJS.ProcessEnv> }) {
+function bindInventory({ runtime, readEnv, hasOpenCodeKey }: { hasOpenCodeKey: () => Promise<boolean>; runtime: NativeRuntime; readEnv: () => Promise<NodeJS.ProcessEnv> }) {
   let env = runtime.hostEnv;
   let reading: Promise<NodeJS.ProcessEnv> | undefined;
   const refreshEnv = () => reading ??= readEnv().then((next) => (env = next)).finally(() => { reading = undefined; });
   const scan = bindAgentScan({
-    providers: () => providerIds(env),
+    providers: async () => {
+      const ids = await providerIds(env);
+      if (await hasOpenCodeKey()) ids.push('opencode');
+      return ids;
+    },
     resolveLaunch: (required) => resolveAgentLaunch(required, { env, state: runtime.state }),
     probeModels: (required, optional) => probeAgentModels(required, { env, state: runtime.state, force: optional?.force }),
   });
@@ -159,14 +164,14 @@ export interface DesktopAgentRuntime {
   dispose: () => ReturnType<NativeRuntime['dispose']>;
   execution: ReturnType<typeof bindDesktopExecution>;
   geminiTools?: GeminiTools;
-  readOpenCodeKey: () => string | undefined;
+  readOpenCodeKey: () => Promise<string | undefined>;
   readPath: () => string | undefined;
   /** The login shell's environment, for turns that may use it; nothing named for the app or the host comes with it. */
   readLoginEnv: () => Promise<Record<string, string>>;
   isAgentInstalled: (input: { id: string }) => boolean;
 }
 
-export async function createDesktopAgentRuntime({ baseEnv, bundledDir, userData, usesScopedChatMcp, loadEngines }: { baseEnv: NodeJS.ProcessEnv; bundledDir?: string; userData?: string; usesScopedChatMcp: (input: { id: string }) => boolean; loadEngines?: BundledEngineLoader }, {
+export async function createDesktopAgentRuntime({ baseEnv, bundledDir, userData, usesScopedChatMcp, loadEngines, openCodeKey }: { openCodeKey?: () => Promise<string | undefined>; baseEnv: NodeJS.ProcessEnv; bundledDir?: string; userData?: string; usesScopedChatMcp: (input: { id: string }) => boolean; loadEngines?: BundledEngineLoader }, {
   readLogin = readLoginShellEnvironment,
 }: { readLogin?: ReadLogin } = {}): Promise<DesktopAgentRuntime> {
   const explicitPath = baseEnv['DIFM_AGENT_PATH'];
@@ -176,7 +181,14 @@ export async function createDesktopAgentRuntime({ baseEnv, bundledDir, userData,
   // Scope that scan to DIFM rollouts. The native login is still owned by Codex.
   const runtime = createNativeAgentRuntime({ env: hostEnv }, { codex: { disablePlugins: true },
     appDataDir: userData });
-  const { readEnv, scanAgents, setupEngines } = bindInventory({ runtime, readEnv: loginEnv });
+  const { readEnv, scanAgents, setupEngines } = bindInventory({ runtime, readEnv: loginEnv,
+    hasOpenCodeKey: async () => Boolean(await openCodeKey?.()),
+  });
+  const keys = createProviderEnvResolver({ cliProviderKeys: { opencode: ['OPENCODE_API_KEY'] }, baseEnv: {}, loginShell: null }, {
+    source: () => ({ OPENCODE_API_KEY: readEnv()['OPENCODE_API_KEY'] }),
+    savedKeys: async ({ agentId, names }) => agentId === 'opencode' && names.includes('OPENCODE_API_KEY')
+      ? { OPENCODE_API_KEY: await openCodeKey?.() } : {},
+  });
   const execution = bindDesktopExecution({ env: hostEnv });
   const nativeBindings = createAgentRuntimeBindings({ runtime });
   const adapters = await loadEngines?.({ bindings: nativeBindings, bundledDir, userData, files: execution, env: hostEnv });
@@ -186,7 +198,7 @@ export async function createDesktopAgentRuntime({ baseEnv, bundledDir, userData,
   return {
     hostEnv, bindings, scanAgents, setupEngines, dispose: () => runtime.dispose({}),
     execution, geminiTools: adapters?.geminiTools,
-    readOpenCodeKey: () => readEnv()['OPENCODE_API_KEY'],
+    readOpenCodeKey: async () => (await keys.credentialEnv({ agentId: 'opencode' })).env['OPENCODE_API_KEY'],
     readPath: () => readEnv().PATH,
     readLoginEnv: async () => Object.fromEntries(Object.entries(await readLoginShell({ baseEnv, readLogin }))
       .filter((entry): entry is [string, string] => entry[1] !== undefined)),

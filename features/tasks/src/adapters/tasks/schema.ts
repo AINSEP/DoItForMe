@@ -45,6 +45,13 @@ export function initializeTasks({ db }: { db: DatabaseSync }) {
       key TEXT PRIMARY KEY, value TEXT NOT NULL, source TEXT NOT NULL
     ) STRICT;
   `);
+  migrateTaskColumns(db);
+}
+
+function migrateTaskColumns(db: DatabaseSync) {
+  if (!db.prepare('PRAGMA table_info(task_events)').all().some(({ name }) => name === 'activity')) {
+    db.exec('ALTER TABLE task_events ADD COLUMN activity TEXT CHECK (activity IS NULL OR json_valid(activity))');
+  }
   const columns = db.prepare('PRAGMA table_info(tasks)').all();
   if (!columns.some(({ name }) => name === 'browser_access')) {
     db.exec("ALTER TABLE tasks ADD COLUMN browser_access TEXT NOT NULL DEFAULT 'read-only' CHECK (browser_access IN ('read-only', 'full', 'none'))");

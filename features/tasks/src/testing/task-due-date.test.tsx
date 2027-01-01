@@ -25,7 +25,13 @@ async function editor(context: { after: (cleanup: () => Promise<void>) => void }
   const ui = {
     useT: () => t, useI18n: () => ({ t, locale: 'en-US' }), usePluginText: () => t, pluginTranslator: () => t, agentControl: () => ({}),
     useTaskAction: () => ({ error: '', busy: false, run: ({ work }: { work: () => Promise<void> }) => void work() }),
-    invoke: async (_id: string, input: { fields: Record<string, string> }) => { writes.push(input.fields['due-date']); return saved; },
+    invoke: async (id: string, input: { fields: Record<string, string> }) => {
+      assert.equal(id, 'task.update');
+      const due = stored().value;
+      assert.deepEqual(input.fields, due === saved.fields['due-date'] ? {} : { 'due-date': due });
+      writes.push({ ...saved.fields, ...input.fields }['due-date']);
+      return saved;
+    },
     WorkspaceDialog: Wrap, Disclosure: Wrap, IconButton: () => null, PriorityField: () => null,
     DialogForm: ({ children, actions, onSubmit }: Parameters<TaskUi['DialogForm']>[0]) =>
       <form onSubmit={onSubmit}>{children}{actions}</form>,
@@ -76,6 +82,7 @@ test('the due date reads like other dates until it is being edited', async (cont
   await view.focus();
   assert.equal(view.input().value, '2030-05-14T09:10:00-04:00');
   await view.blur();
+  assert.equal(view.stored().value, task.fields['due-date']);
   await view.save();
   assert.deepEqual(view.writes, ['2030-05-14T09:10:00-04:00']);
 });

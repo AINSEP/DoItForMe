@@ -2,7 +2,7 @@ import { CommandRefusal, StaleInverseError } from '@difm/commands';
 import { isDeepStrictEqual } from 'node:util';
 import type { DatabaseSync } from 'node:sqlite';
 import type { z } from 'zod';
-import { defaultBrowserAccess, inboxStatuses, todoTypeId, type BrowserAccess, type Task, type TaskDetail, type TaskQuery, type TaskStep, type TaskType, type taskCreateInput,
+import { defaultBrowserAccess, inboxStatuses, todoTypeId, type BrowserAccess, type Task, type TaskActivity, type TaskDetail, type TaskQuery, type TaskStep, type TaskType, type taskCreateInput,
   type taskUpdateInput } from '@difm/contracts';
 import { dependenciesOnly } from '../../core/dependency-edits.ts';
 import type { TaskStatusChanged } from './dependency-activity.ts';
@@ -53,7 +53,7 @@ export function createTaskRecords({ db, liveTask, dependencies }: {
     ...bindTaskLists(db, liveTask, dependencies.waiting),
     get: ({ id }: { id: string }) => {
       const task = find({ id });
-      if (!task) throw new Error('This task is unavailable.');
+      if (!task) throw new CommandRefusal('INPUT', 'This task is unavailable. Use task.list to find a current task.');
       return task;
     },
     insert: ({ task }: { task: Task }) => {
@@ -132,7 +132,7 @@ type WritePorts = {
   afterStatus: TaskStatusChanged;
   readSteps: (input: { id: string }) => TaskStep[];
   initializeSteps: (input: { task: Task; type: TaskType }) => void;
-  log: (input: { id: string; actor: Actor; message: string; evidence?: string }) => TaskDetail['events'][number];
+  log: (input: { activity?: TaskActivity; id: string; actor: Actor; message: string; evidence?: string }) => TaskDetail['events'][number];
 };
 
 function newTask({ input, id, at }: { input: Create; id: string; at: string }): Task {
@@ -153,7 +153,7 @@ function bindTaskCreation({ types, records, now, newId, readSteps, initializeSte
     records.insert({ task });
     task.waitsFor = dependencies.replace({ id: task.id, dependencyIds: input.dependencyIds ?? [] });
     initializeSteps({ task, type });
-    log({ id: task.id, actor, message: `Task created (${task.status}).`, ...(task.evidence ? { evidence: task.evidence } : {}) });
+    log({ id: task.id, actor, activity: { kind: 'created', to: task.status }, message: `Task created (${task.status}).`, ...(task.evidence ? { evidence: task.evidence } : {}) });
     return task;
   };
 }
@@ -178,7 +178,7 @@ export function bindTaskWrites(ports: WritePorts) {
       // Restore the original revision so several changes to the same task can unwind in order.
       records.update({ task: previous });
       dependencies.replace({ id: previous.id, dependencyIds: previous.waitsFor?.map(({ id }) => id) ?? [], restoring: true });
-      log({ id: expected.id, actor, message: 'Task change undone.' });
+      log({ id: expected.id, actor, activity: { kind: 'change-undone' }, message: 'Task change undone.' });
       afterStatus({ id: expected.id, before: expected.status, after: previous.status, actor });
     },
     update: ({ input, actor, reviewedStatus = false }: { input: Update; actor: Actor; reviewedStatus?: boolean }) => {
@@ -195,7 +195,9 @@ export function bindTaskWrites(ports: WritePorts) {
       records.update({ task });
       if (dependencyIds) task.waitsFor = dependencies.replace({ id: task.id, dependencyIds });
       const message = previous.status === task.status ? 'Task updated.' : `Status changed from ${previous.status} to ${task.status}.`;
-      log({ id: task.id, actor, message, ...(input.evidence ? { evidence: input.evidence } : {}) });
+      log({ id: task.id, actor, message,
+        activity: previous.status === task.status ? { kind: 'system' } : { kind: 'status-changed', from: previous.status, to: task.status },
+        ...(input.evidence ? { evidence: input.evidence } : {}) });
       afterStatus({ id: task.id, before: previous.status, after: task.status, actor });
       return task;
     },

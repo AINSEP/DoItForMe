@@ -287,8 +287,11 @@ function logChatWriteError(ports: ChatPorts, operation = 'chat.persist') {
 }
 
 function assertChatEngine(chat: DesktopChat, { agentId, model }: AgentSelection) {
+  // Fast availability itself depends on a saved key. Explain that before checking installation.
+  if (agentId === fastApiId && !chat.supportsFastModel?.(model)) {
+    throw new Error('Open API keys and save a key for this provider, then send your message again.');
+  }
   if (!chat.isAgentInstalled({ id: agentId })) throw new Error(engineGoneNotice);
-  if (agentId === fastApiId && !chat.supportsFastModel?.(model)) throw new Error('Choose a preset with a saved API key.');
 }
 
 /** App chats get automatic Agent Plugin guidance; the turn's plugin run is forgotten when the reply settles. */

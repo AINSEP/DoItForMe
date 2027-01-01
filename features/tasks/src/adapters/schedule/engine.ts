@@ -14,7 +14,7 @@ type ScheduledChat = {
   host: {
     startTurn(input: { prompt: string; agentId: string }, options: {
       model?: string;
-      scope: { externalWritesAllowed: false; scheduled: true; browserAccess: BrowserAccess; libraryChatId: string; scheduleApproval?: (subject: ApprovalSubject) => boolean; reportProgress: (text: string) => void; toolProfile: ChatToolProfile };
+      scope: { externalWritesAllowed: false; scheduled: true; browserAccess: BrowserAccess; libraryChatId: string; scheduleApproval?: (subject: ApprovalSubject) => boolean | Promise<boolean>; reportProgress: (text: string) => void; toolProfile: ChatToolProfile };
     }): Promise<{ runId: string }>;
     lifecycle: Lifecycle;
   };

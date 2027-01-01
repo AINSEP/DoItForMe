@@ -1,3 +1,8 @@
+import { createDiagnostics } from '../main/composition/diagnostics/index.ts';
+import { createLocalAccess } from './local-access.ts';
+import { createHttpServer } from './http-server.ts';
+import { createBrowserClients } from './browser-clients.ts';
+import { createIpcAdapter } from './ipc-adapter.ts';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
@@ -153,4 +158,41 @@ test('a missing build is a clear error', async (t) => {
 test('only live reload loads Vite', async (t) => {
   const { appRoot } = await builtApp(t);
   await assert.rejects(createWebRenderer({ appRoot, userData: appRoot, port: '4321', liveReload: true }), /Vite was loaded/u);
+});
+
+test('a missing built asset keeps its HTTP status and records one failed asset operation', async t => {
+  const { appRoot } = await builtApp(t);
+  const renderer = await createWebRenderer({ appRoot, userData: appRoot, port: '4321' });
+  const diagnostics = await createDiagnostics({ userData: appRoot, version: 'test', role: 'site-server' });
+  const origin = new URL('http://localhost:4321');
+  const { access } = createLocalAccess({ origin });
+  const clients = createBrowserClients({ url: origin.href });
+  const dispatch = t.mock.method(diagnostics, 'dispatch');
+  const server = createHttpServer({ access, renderer, diagnostics, clients, ready: Promise.resolve(true),
+    ipc: createIpcAdapter({ url: origin.href }), rpc: async () => assert.fail() });
+  t.after(async () => { clients.close(); server.close(); await renderer.close(); await diagnostics.closeTraces(); });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const port = (server.address() as AddressInfo).port;
+  for (const [file, status] of [['missing.js?private-fixture-value', 404], ['app.js', 200]] as const) {
+    const [res] = await once(request({ host: '127.0.0.1', port, path: '/assets/' + file,
+      headers: { Host: origin.host, 'Sec-Fetch-Site': 'same-origin' } }).end(), 'response');
+    await res.toArray();
+    assert.equal(res.statusCode, status);
+  }
+  // The client can drain a response before the server finishes recording the operation.
+  const requests = dispatch.mock.calls.filter(call => call.arguments[0] === 'http.renderer.asset');
+  const outcomes = await Promise.allSettled(requests.map(call => call.result));
+  assert.deepEqual(outcomes.map(result => result.status), ['rejected', 'fulfilled']);
+  const { reader } = diagnostics.localObservability!;
+  const { rows } = await reader.readTimings({ kinds: ['operation'] });
+  const asset = rows.find(row => row.name === 'http.renderer.asset');
+  assert.deepEqual([asset?.count, asset?.failed], [2, 1]);
+  const groups = await reader.readErrorGroups!({});
+  assert.equal(groups.rows.length, 1);
+  const errors = await reader.readErrorOccurrences!({ groupId: groups.rows[0]!.groupId });
+  assert.equal(errors.rows.length, 1);
+  assert.ok(errors.rows[0]?.traceId);
+  assert.match(errors.rows[0]?.message ?? '', /404/u);
+  assert.doesNotMatch(JSON.stringify(errors), /private-fixture-value/u);
 });

@@ -6,11 +6,12 @@ import type { SessionHistory } from '../react/chat-actions.js';
 
 const chat = { id: 'first', title: 'First', messageCount: 0 };
 
-async function mount(t: TestContext, list: () => Promise<(typeof chat)[]>) {
+async function mount(t: TestContext, list: () => Promise<(typeof chat)[]>, fails?: 'getItem' | 'setItem') {
   const { window } = new JSDOM('<main></main>', { url: 'http://localhost' });
   const globals = { window, document: window.document, sessionStorage: window.sessionStorage, localStorage: window.localStorage,
     HTMLElement: window.HTMLElement, Element: window.Element, IS_REACT_ACT_ENVIRONMENT: true };
   Object.assign(globalThis, globals);
+  if (fails) t.mock.method(window.Storage.prototype, fails, () => { throw new Error('disabled'); });
   t.mock.method(console, 'warn', () => undefined);
   const { createRoot } = await import('react-dom/client');
   const { useSessionChats } = await import('../react/use-session-chats.js');
@@ -79,3 +80,29 @@ test('a failed refresh can be tried again, and another action’s error cannot',
   await act(() => view.session().rename({ id: 'first', title: 'New name' }));
   assert.equal(view.session().retry, undefined);
 });
+
+test('a late list failure cannot displace a newer successful refresh', async t => {
+  const old = Promise.withResolvers<(typeof chat)[]>();
+  let reads = 0;
+  const view = await mount(t, async () => ++reads === 2 ? old.promise : [chat]);
+  await view.change();
+  await view.change();
+  await act(async () => old.reject(new Error('old request')));
+  assert.equal(view.session().error, null);
+});
+
+test('list refresh preserves a transcript refresh and a pending sample', async t => {
+  const view = await mount(t, async () => [chat]);
+  await act(async () => view.session().select({ id: chat.id, refresh: true }));
+  await act(async () => view.session().createSample('Example'));
+  await view.change();
+  assert.deepEqual([view.session().transcriptRevision, view.session().sample], [1, { id: chat.id, prompt: 'Example' }]);
+});
+
+for (const method of ['getItem', 'setItem'] as const) {
+  test('chat remains usable when preference storage fails at ' + method, async t => {
+    const view = await mount(t, async () => [chat], method);
+    assert.equal(view.session().error, null);
+    assert.equal(view.session().active?.id, chat.id);
+  });
+}

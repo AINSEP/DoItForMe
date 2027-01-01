@@ -35,7 +35,7 @@ function dueRange(due: NonNullable<Filter['due']>, now: () => number, timeZone: 
   return { from: monday, to: addDays(monday, 6) };
 }
 
-function deadline(row: Task, timeZone: string | undefined) {
+export function deadline(row: Task, timeZone: string | undefined) {
   const due = row.fields['due-date'];
   if (!due || dueDay.safeParse(due).success) return due || undefined;
   if (!dueTime.safeParse(due).success) return undefined;

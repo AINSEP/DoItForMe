@@ -69,19 +69,32 @@ function ChatRow({ ui, chat, session, blocked, reopen, requestTrash }: ChatRowAc
   const { useI18n, IconButton } = ui;
   const { t, locale } = useI18n();
   const [editing, setEditing] = useState(false);
+  const opener = useRef<HTMLButtonElement>(null);
+  const returning = useRef(false);
+  function finish() {
+    returning.current = true;
+    setEditing(false);
+  }
+  function restoreRename(button: HTMLButtonElement | null) {
+    if (!button || !returning.current) return;
+    returning.current = false;
+    // The row actions are hidden until the row has focus or the pointer is over it.
+    opener.current?.focus();
+    button.focus();
+  }
   const title = chat.title ?? t('New chat');
   const current = session.active?.id === chat.id;
   if (editing) {
-    return <li><RenameChat ui={ui} title={title} cancel={() => setEditing(false)}
-      save={(next) => { setEditing(false); void session.rename({ id: chat.id, title: next }); }} /></li>;
+    return <li><RenameChat ui={ui} title={title} cancel={finish}
+      save={(next) => { finish(); void session.rename({ id: chat.id, title: next }); }} /></li>;
   }
   return <li data-current={current || undefined}>
-    <button type="button" className="difm-past-chat-open" title={title} aria-current={current ? 'true' : undefined}
-      disabled={blocked} onClick={() => reopen(chat.id)}>
+    <button ref={opener} type="button" className="difm-past-chat-open" title={title} aria-current={current ? 'true' : undefined}
+      disabled={session.loading} onClick={() => reopen(chat.id)}>
       <span>{title}</span><small>{chatDate({ updatedAt: chat.updatedAt, locale })}</small>
     </button>
     <span className="difm-past-chat-actions">
-      <IconButton label={t('Rename {title}', { title })} icon="pencil-line" disabled={blocked} onClick={() => setEditing(true)} />
+      <IconButton ref={restoreRename} label={t('Rename {title}', { title })} icon="pencil-line" disabled={blocked} onClick={() => setEditing(true)} />
       {session.trash && <IconButton label={t('Move {title} to Trash', { title })} icon="delete-bin-line" disabled={blocked} onClick={() => requestTrash(chat)} />}
     </span>
   </li>;
@@ -110,6 +123,10 @@ function ChatList({ ui, chats, session, blocked, reopen, requestTrash, term }: C
   </ul>;
 }
 
+function newChatDisabled(session: Session, busy: boolean) {
+  return session.loading || (!busy && session.active?.messageCount === 0);
+}
+
 export function PastChats({ session, busy, search, onOpened, onClose, onTrashConfirmationChange, closeControl, ui }: PastChatsProps) {
   const { useT, IconButton, ConfirmDialog } = ui;
   const t = useT();
@@ -130,7 +147,7 @@ export function PastChats({ session, busy, search, onOpened, onClose, onTrashCon
     <div className="difm-past-chats-head">
       <h2>{t('Chats')}</h2>
       <div className="difm-past-chats-head-actions">
-        <IconButton label={t('New chat')} icon="chat-new-line" disabled={blocked || session.active?.messageCount === 0}
+        <IconButton label={t('New chat')} icon="chat-new-line" disabled={newChatDisabled(session, busy)}
           onClick={() => { session.create(); onOpened?.(); }} />
         {closeControl ?? (onClose && <IconButton label={t('Hide conversations')} icon="close-line" onClick={onClose} />)}
       </div>
@@ -139,7 +156,7 @@ export function PastChats({ session, busy, search, onOpened, onClose, onTrashCon
       placeholder={t('Search chats')} aria-label={t('Search chats')} onChange={(event) => setQuery(event.target.value)} />
     <div className="difm-past-chats-scroll">
       <ChatList ui={ui} chats={chats} session={session} blocked={blocked} reopen={reopen} requestTrash={requestTrash} term={term} />
-      {term && search && <MessageMatches ui={ui} search={search} term={term} blocked={blocked} reopen={reopen} />}
+      {term && search && <MessageMatches ui={ui} search={search} term={term} blocked={session.loading} reopen={reopen} />}
     </div>
     <ConfirmDialog open={!!trashCandidate} title={t('Move “{title}” to Trash?', { title: trashCandidate?.title ?? t('New chat') })}
       confirmLabel={t('Move to Trash')} cancelLabel={t('Cancel')} pending={blocked} onCancel={() => requestTrash()}

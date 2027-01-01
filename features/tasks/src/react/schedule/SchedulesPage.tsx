@@ -318,7 +318,7 @@ function SchedulesWorkspace({ ui, useScheduleWorkspaceHook = useScheduleWorkspac
 
   return <div className="difm-schedules" lang={locale}>
     <PageHeading title={t('Scheduled Jobs')} description={t('Schedules pause when Do It For Me quits.')}
-      actions={<><IconButton label={t('From a recipe')} icon="magic-line" disabled={busy} onClick={picker.open} />
+      actions={<><IconButton label={t('From a recipe')} icon="magic-line" aria-haspopup="dialog" disabled={busy} onClick={picker.open} />
         <IconButton label={t('New schedule')} icon="add-line" className="difm-button is-primary"
           disabled={busy} onClick={() => setEditor('new')} /></>} />
     <WorkspaceRecipePicker ui={ui} picker={picker} context={context} error={error} busy={busy} />

@@ -8,7 +8,7 @@ import { calendarHash } from '@difm/contracts/calendar';
 import type { CalendarBinding } from '../slices/calendar.ts';
 import type { DesktopNotesWiring } from './notes-office.ts';
 import type { createDesktopNotifications } from './messaging-resources.ts';
-import { filterTasks } from '@difm/tasks';
+import { filterTasks, taskDeadline } from '@difm/tasks';
 import { assistantNotifications } from './assistant-tasks.ts';
 import type { TaskService } from './tasks-persistence.ts';
 
@@ -96,7 +96,15 @@ type DashboardSources = {
 export function bindAdminDashboard(sources: DashboardSources): DashboardPorts {
   const assistantView = assistantNotifications(sources.tasks);
   return { records: bindRecords(sources), tasks: () => sources.tasks.list({}), assistantTitle: sources.tasks.assistantTitle,
-    openTodos: (tasks) => filterTasks(tasks.filter(({ typeId }) => typeId === todoTypeId), { status: 'open', sort: 'due-asc' }),
+    openTodos: (tasks, timeZone) => {
+      // The dashboard groups by day. Resolve timed deadlines in the viewer's zone before sorting.
+      const todos = tasks.filter(({ typeId }) => typeId === todoTypeId).map((task) => {
+        const day = taskDeadline(task, timeZone);
+        if (!day || day === task.fields['due-date']) return task;
+        return { ...task, fields: { ...task.fields, 'due-date': day } };
+      });
+      return filterTasks(todos, { status: 'open', sort: 'due-asc' });
+    },
     approvals: bindApprovals(sources), calendar: bindCalendar(sources.calendar),
     notifications: (limit, actor) => sources.notifications.dashboard(limit, actor === 'agent' ? assistantView : undefined), calendarHref: calendarHash };
 }

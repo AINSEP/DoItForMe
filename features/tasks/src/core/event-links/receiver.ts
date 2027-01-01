@@ -45,7 +45,7 @@ export function bindEventReceiver(ports: EventReceiverPorts) {
       return accepted ? 'accepted' : 'missing';
     } catch (error) {
       // Only a fixed outcome crosses the transport boundary.
-      if (error instanceof Error) return 'unavailable';
+      if (error instanceof Error) { ports.onFailure?.(error); return 'unavailable'; }
       throw error;
     }
   };

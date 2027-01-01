@@ -48,7 +48,13 @@ export const taskRecord = taskValues.extend({ browserAccess: browserAccessInput.
 export type Task = z.infer<typeof taskRecord>;
 export type TaskStep = { key: string; state: z.infer<typeof stepState>; attempt: number; notes: string | null };
 export type TaskArtifact = { id: string; kind: string; state: 'draft' | 'approved'; content: string; fileRef: string | null; createdAt: string };
-export type TaskEvent = { id: string; at: string; actor: 'user' | 'agent'; message: string; evidence: string | null };
+export type TaskActivity =
+  | { kind: 'created'; to: z.infer<typeof taskStatus> }
+  | { kind: 'status-changed'; from: z.infer<typeof taskStatus>; to: z.infer<typeof taskStatus> }
+  | { kind: 'change-undone' | 'note' | 'system' }
+  | { kind: 'step-changed'; step: string; state: z.infer<typeof stepState> }
+  | { kind: 'draft-saved'; draftKind: string };
+export type TaskEvent = { activity?: TaskActivity; id: string; at: string; actor: 'user' | 'agent'; message: string; evidence: string | null };
 export type TaskDetail = { task: Task; steps: TaskStep[]; artifacts: TaskArtifact[]; events: TaskEvent[]; execution?: TaskExecution };
 export type ReferenceData = { answers: { key: string; answer: string; typeId: string | null }[];
   facts: { key: string; value: string; source: string }[];

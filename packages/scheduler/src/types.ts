@@ -37,7 +37,7 @@ export type RuntimePorts = {
   settle?: (input: { run: Run; schedule: Schedule; result: JobResult | undefined }) => void;
   observeRun?: (input: { run: Run; handler: string }) => void;
   changed: () => void;
-  reportError: (input: { error: unknown }) => void;
+  reportError: (input: { error: unknown; runId?: string }) => void;
 };
 
 export interface SchedulerStore {

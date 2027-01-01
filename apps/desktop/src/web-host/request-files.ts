@@ -1,4 +1,5 @@
-import { RequestRefusal } from '../main/composition/diagnostics/catalog.ts';
+import { getSystemErrorMessage, getSystemErrorName } from 'node:util';
+import { RequestRefusal, UploadStorageError } from '../main/composition/diagnostics/catalog.ts';
 import { createWriteStream } from 'node:fs';
 import { mkdir, rm } from 'node:fs/promises';
 import type { IncomingMessage } from 'node:http';
@@ -54,12 +55,24 @@ function stageUpload({ directory, filename, stream }: {
   });
 }
 
+function stagingFailure(error: unknown) {
+  if (error instanceof RequestRefusal) return error;
+  if (!(error instanceof Error)) return new RequestRefusal('BODY');
+  const { errno, path } = error as NodeJS.ErrnoException;
+  // Filesystem messages include the upload name. Keep only the operating system's reason.
+  if (path && typeof errno === 'number' && errno < 0) {
+    return new UploadStorageError(`Could not stage upload (${getSystemErrorName(errno)}): ${getSystemErrorMessage(errno)}`);
+  }
+  return new RequestRefusal('BODY');
+}
+
 function uploadParser({ req, channel, directory }: { req: IncomingMessage; channel: string; directory: string }) {
   const limit = limits.get(channel);
   if (!limit || !fitsLength({ req, max: limit.count * (limit.size + 4096) + inputLimit })) throw new RequestRefusal('TOO_LARGE');
   const parser = busboy({ headers: req.headers, defParamCharset: 'utf8', limits: { fileSize: limit.size + 1, files: limit.count, fields: 1, fieldSize: inputLimit } });
   let payload: string | undefined;
   let invalid = false;
+  let failure: Error | undefined;
   const uploads: Promise<string | undefined>[] = [];
   parser.on('field', (name, value, info) => {
     if (name !== 'request' || info.valueTruncated) invalid = true;
@@ -67,13 +80,17 @@ function uploadParser({ req, channel, directory }: { req: IncomingMessage; chann
   });
   parser.on('file', (field, stream, { filename }) => {
     if (field !== 'file' || !filename) { invalid = true; stream.resume(); return; }
-    uploads.push(stageUpload({ directory, filename, stream }).catch(() => { invalid = true; return undefined; }));
+    uploads.push(stageUpload({ directory, filename, stream }).catch((error: unknown) => {
+      failure ??= stagingFailure(error);
+      return undefined;
+    }));
   });
   parser.on('filesLimit', () => { invalid = true; });
   parser.on('fieldsLimit', () => { invalid = true; });
   return async () => {
     const parsing = await pipeline(req, parser).then(() => true, () => false);
     const files = await Promise.all(uploads);
+    if (failure) throw failure;
     if (!parsing || invalid || !payload) throw new RequestRefusal('BODY');
     return { input: readInput({ payload }), files: files.filter((file) => file !== undefined) };
   };

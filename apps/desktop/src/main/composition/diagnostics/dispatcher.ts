@@ -56,6 +56,14 @@ const actions = new Map([
   ['messaging.status', 'check your messaging account'],
 ]);
 
+// Waiting for the job returns its history even on failure. Preserve that result for the caller.
+function scheduleVerdict(value: unknown) {
+  const status = value && typeof value === 'object' && 'status' in value ? value.status : undefined;
+  if (status === 'failed') return { outcome: 'failed', failed: true } as const;
+  if (status === 'limited' || status === 'interrupted') return { outcome: 'cancelled', failed: false } as const;
+  return { outcome: 'completed', failed: false } as const;
+}
+
 export function createDispatcher(deps: { reporter: ErrorReporter; observability: ObservabilityPort }, tracker?: (id: string) => OperationTracker | undefined): OperationDispatcher {
   return async <T>(name: string, work: () => T | Promise<T>, caller?: CommandCallerLabels, signal?: AbortSignal): Promise<T> => {
     const operation = operationName(name);
@@ -66,6 +74,7 @@ export function createDispatcher(deps: { reporter: ErrorReporter; observability:
     // A cancellation result carries no error, so keep the abort for callers that inspect the cause.
     let thrown: unknown;
     const execute = () => runOperation({
+      classify: operation === 'schedule.run' || operation === 'watch.run_now' ? scheduleVerdict : undefined,
       deps, ...boundary, ...(attributes ? { attributes } : {}), signal,
       work: async () => {
         try { return await trackMainOperation(operation, () => measureMainWork(operation, work)); }

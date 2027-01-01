@@ -40,6 +40,7 @@ asar: true
 asarUnpack:
   # The SQLite reader forks the package’s child entry from Electron.
   - "**/node_modules/@jini-ai/db/dist/sql-query/**"
+  - "**/node_modules/@jini-ai/db/dist/sql-write/**"
   - "**/node_modules/@duckdb/node-bindings-*/**"
   # Standalone Node workers execute from the real unpacked directory and
   # resolve native modules, language data and OCR runtime dependencies there.

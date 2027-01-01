@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { JSDOM } from 'jsdom';
 import * as React from 'react';
-import type { DesktopSchedule, SchedulesBridge } from '@difm/contracts';
+import { schedulePageSize, type DesktopSchedule, type SchedulesBridge } from '@difm/contracts';
 import { SchedulesPage } from '@difm/tasks/react';
 
 type EditorProps = React.ComponentProps<typeof SchedulesPage>;
@@ -24,11 +24,15 @@ const ui = {
   WorkspaceDialog: ({ children }) => children,
 } satisfies Partial<EditorProps['ui']>;
 
-function scheduleBridge(initial?: DesktopSchedule) {
+function scheduleBridge(initial?: DesktopSchedule, rows?: DesktopSchedule[]) {
   const saved: Extract<Parameters<SchedulesBridge['request']>[0], { action: 'save' }>[] = [];
   const bridge: SchedulesBridge = {
     onChanged: () => () => {},
     request: async <T>(input: Parameters<SchedulesBridge['request']>[0]) => {
+      if (input.action === 'list' && rows) {
+        const { offset = 0, limit = rows.length } = input;
+        return { schedules: rows.slice(offset, offset + limit), total: rows.length, proposals: [] } as T;
+      }
       if (input.action === 'list') return { schedules: initial ? [initial] : [], proposals: [] } as T;
       if (input.action === 'context') return context as T;
       if (input.action === 'history') return [] as T;
@@ -40,7 +44,7 @@ function scheduleBridge(initial?: DesktopSchedule) {
   return { bridge, saved };
 }
 
-async function mountEditor(test: TestContext, initial?: DesktopSchedule) {
+async function mountEditor(test: TestContext, initial?: DesktopSchedule, rows?: DesktopSchedule[]) {
   const { window } = new JSDOM('<main></main>');
   const { document } = window;
   const globals = { React, window, document, FormData: window.FormData, IS_REACT_ACT_ENVIRONMENT: true };
@@ -56,14 +60,14 @@ async function mountEditor(test: TestContext, initial?: DesktopSchedule) {
       else Reflect.deleteProperty(globalThis, key);
     }
   });
-  const { bridge, saved } = scheduleBridge(initial);
+  const { bridge, saved } = scheduleBridge(initial, rows);
   await React.act(async () => root.render(React.createElement(SchedulesPage, { ui: ui as unknown as EditorProps['ui'], bridge })));
   const openEditor = async (label: string) => {
     const button = [...document.querySelectorAll('button')].find((item) => item.textContent === label);
     assert.ok(button, label);
-    await React.act(() => button.click());
+    await React.act(async () => button.click());
   };
-  await openEditor(initial ? 'Edit schedule' : 'New schedule');
+  if (!rows) await openEditor(initial ? 'Edit schedule' : 'New schedule');
   const select = (label: string) => {
     const field = [...document.querySelectorAll('label')].find((node) => node.firstChild?.textContent === label)?.querySelector('select');
     assert.ok(field, label);
@@ -74,7 +78,7 @@ async function mountEditor(test: TestContext, initial?: DesktopSchedule) {
     field.value = handler;
     field.dispatchEvent(new window.Event('change', { bubbles: true }));
   });
-  return { document, window, select, chooseJob, saved };
+  return { document, window, select, chooseJob, saved, click: openEditor };
 }
 
 test('a new prompt job selects Once and pre-fills the next local whole hour', async (test) => {
@@ -142,4 +146,24 @@ test('editing a recurring prompt keeps its saved cadence on submit', async (test
   await React.act(async () => document.querySelector('form')?.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })));
   assert.deepEqual(saved.map(({ id, input: { timing, timezone } }) => ({ id, timing, timezone })),
     [{ id: initial.id, timing: initial.timing, timezone: 'UTC' }]);
+});
+
+
+test('the schedules page moves through a long list and back', async test => {
+  const initial: DesktopSchedule = {
+    id: '00000000-0000-4000-8000-000000000001', lastRunAt: null, nextRunAt: null, lastStatus: null, lastSummary: null,
+    name: 'Morning summary', job: { kind: 'agent', handler: 'run-prompt', input: { prompt: 'Summarize my notes' } },
+    timing: { kind: 'weekly', weekday: 2, time: '09:30' }, timezone: 'UTC', enabled: true, catchUp: false,
+    limits: { timeMs: 120_000, tokens: 6144, costMicros: 0 },
+  };
+  const rows = Array.from({ length: schedulePageSize * 2 + 1 }, (_, index) => ({ ...initial, id: String(index), name: 'Job [' + index + ']' }));
+  const { document, click } = await mountEditor(test, undefined, rows);
+  const visible = (index: number) => document.body.textContent.includes('Job [' + index + ']');
+  assert.ok(visible(0) && !visible(schedulePageSize));
+  await click('Next page');
+  assert.ok(visible(schedulePageSize) && !visible(0));
+  await click('Next page');
+  assert.ok(visible(schedulePageSize * 2) && !visible(schedulePageSize));
+  await click('Previous page');
+  assert.ok(visible(schedulePageSize) && !visible(schedulePageSize * 2));
 });

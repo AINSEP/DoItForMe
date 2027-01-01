@@ -9,7 +9,7 @@
   },
   "scripts": {
     "fixtures": "node fixtures/generate.mjs",
-    "test": "node --test fixtures/pdf.test.mjs",
+    "test": "node --test fixtures/pdf.test.mjs fixtures/signing-copy.test.mjs",
     "lint": "oxlint -c ../../.oxlintrc.json fixtures"
   },
   "dependencies": {

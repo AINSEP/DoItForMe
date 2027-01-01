@@ -34,8 +34,26 @@ async function telegramBundle(origin) {
   return { bundledDir: bundle };
 }
 
+// The provider transport dials its own endpoint. Supply the loopback base URL
+// at the provider boundary, leaving the real executor and vault in the path.
+async function providerBundle(port) {
+  const bundle = join(process.env.TOOL_COVERAGE_FIXTURE, 'agent-plugins');
+  const source = join(process.cwd(), 'dist', 'agent-plugins');
+  await cp(source, bundle, { recursive: true });
+  const executor = join(bundle, 'fast-api', 'executor.mjs');
+  await cp(executor, join(bundle, 'fast-api', 'runtime.mjs'));
+  await writeFile(executor, `import { bindFastApiRuntime as bind } from './runtime.mjs';
+    export function bindFastApiRuntime(runtime) {
+      return bind({ ...runtime, runProviderToolTurn: (request, options) =>
+        runtime.runProviderToolTurn({ ...request, baseUrl: 'http://127.0.0.1:${Number(port)}' }, options) });
+    }`);
+  return { bundledDir: bundle };
+}
+
+const provider = process.env.TOOL_COVERAGE_PROVIDER_PORT;
 const telegram = process.env.TOOL_COVERAGE_TELEGRAM_ORIGIN;
 await runBrowserHost({ env: process.env, appRoot: process.cwd(),
+  ...(provider && await providerBundle(provider)),
   ...(telegram && await telegramBundle(telegram)),
   observeToolCatalog: (rows) => writeFileSync(join(process.env.TOOL_COVERAGE_FIXTURE, 'registry.json'), JSON.stringify(rows)),
 });
