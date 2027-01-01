@@ -102,8 +102,9 @@ function checkScheduleAccess({ input, previous }: { input: DesktopScheduleInput;
   }
 }
 
-// Original policy before the schedule changes below.
+/* Before the schedule catalog exposed listing and revocation */
 // Only a person allows, lists and removes grants: every one of these is hidden from the assistant.
+
 // Only the person can grant actions. Changes to a spending limit need their own card.
 function registerScheduleLimit(registry: DesktopRegistry, schedules: Schedules) {
   const input = z.strictObject({ id: z.uuid(), limit: z.strictObject({

@@ -109,9 +109,9 @@ function bindGate({ queries, ask, find, spending, notifyApproval }: {
         context.record({ text: redactSecrets({ input: `Used a saved approval: ${subject.title} ${subject.rows.map(({ label, value }) => `${label}: ${value}`).join(' · ')}` }).slice(0, 500) });
         return true;
       };
-      // Original policy before the schedule changes below.
       // A purchase or payment always asks.
-      // A purchase, payment or deletion always asks, even when an older grant still matches.
+
+      // Deletions also require confirmation even when an older grant matches.
       if (subject.spends || subject.deletes || !subject.revision || queries.version(scheduleId) !== opened) return refused();
       if (!gate?.claim({ executionId: randomUUID(), toolId: subject.toolId, input })) return refused();
       if (subject.toolId !== 'plugin.callRead') return used();
