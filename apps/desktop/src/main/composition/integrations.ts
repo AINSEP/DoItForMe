@@ -75,5 +75,5 @@ export async function createDesktopIntegrations({ env, approve, approveActive, .
   };
   const controlStore = createPluginControlStore({ db });
   const scoped = bindScopedControls({ store: controlStore, packages, secrets: vaultScopedWrites(secrets), call: mcp.callPlugin, confirm, report: ports.diagnostics?.record });
-  return { db, file, values, trash, trashChanged, tasks, packages, skills, mcp, secrets, fastApi, cards, mcpRefs, pluginRefs, pluginsChanged, observePluginChange, confirm, startBrowser, controlStore, scoped, modes, commands, dialog, t, locale, approveActive };
+  return { db, file, databaseDialog: ports.dialog, values, trash, trashChanged, tasks, packages, skills, mcp, secrets, fastApi, cards, mcpRefs, pluginRefs, pluginsChanged, observePluginChange, confirm, startBrowser, controlStore, scoped, modes, commands, dialog, t, locale, approveActive };
 }

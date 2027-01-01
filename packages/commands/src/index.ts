@@ -236,7 +236,7 @@ export type Operation = {
   /** Decision for the registry review, when one was requested. */
   approvalDecision?: 'approved' | 'declined' | 'expired' | 'cancelled';
 };
-export type ApprovalPreview = { title: string; detail: string; confirmLabel: string; rows?: { label: string; value: string; translateValue?: boolean; quiet?: boolean }[]; browserAccess?: BrowserAccess; revision?: string };
+export type ApprovalPreview = { quote?: import('@jini-ai/core').ToolSpendQuote; title: string; detail: string; confirmLabel: string; rows?: { label: string; value: string; translateValue?: boolean; quiet?: boolean }[]; browserAccess?: BrowserAccess; revision?: string };
 const unreadable = 'This item could not be found or read.';
 
 /** For input that is only an ID: the record's name comes first, and the ID stays as a small extra row. */

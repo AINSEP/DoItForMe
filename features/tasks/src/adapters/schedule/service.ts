@@ -22,6 +22,7 @@ import type { ScheduleChat, ScheduleDeliveryPort, ScheduleTrashPort, PublicWeb }
 import type { TaskPlugins, TaskPluginCall } from '../../core/ports.ts';
 type Ports = {
   db: DatabaseSync; trash: ScheduleTrashPort; chats: ScheduleChat; historyReady: Promise<unknown>; tasks: TaskService;
+  notifyApproval?: (runId: string) => void;
   recipeToolAvailable?: (plugin: string, tool: string) => boolean;
   packages: TaskPlugins; call: TaskPluginCall; runEngine: ScheduledEngine;
   skills?: Parameters<typeof bindScheduledPrompt>[0]['skills'];
@@ -237,7 +238,7 @@ export function createDesktopSchedules(ports: Ports): DesktopSchedules {
   const watch = bindScheduleWatch({ ...ports, read: ports.readWeb });
   const feedWatch = bindFeedWatch(db, ports.packages, ports.feedReader ?? ports.readWeb);
   const delivery = ports.createDelivery();
-  const approvals = bindScheduleApprovals({ db, now, changed,
+  const approvals = bindScheduleApprovals({ db, now, changed, notifyApproval: ports.notifyApproval,
     find: (id): DesktopSchedule | undefined => scheduler.list().find((item) => item.id === id) as DesktopSchedule | undefined });
   const scheduler = createScheduler({ ports: {
     store: createSqliteSchedulerStore({ db }), now, newId: randomUUID, run: bindJobs({ ...ports, watch, feedWatch, approvals }), changed,
