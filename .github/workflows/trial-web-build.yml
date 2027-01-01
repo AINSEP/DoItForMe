@@ -1,0 +1,39 @@
+name: Trial web build
+
+# Temporary: builds the web version of this branch once and hands back the compiled folders.
+# This branch is not meant to be merged.
+on:
+  push:
+    branches:
+      - trial/opencode-web-build
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref_name }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-ci
+      - name: Build the web version
+        run: pnpm --filter difm-desktop run build:web
+      - name: Pack the compiled folders only
+        run: |
+          find apps/desktop/dist packages/*/dist features/*/dist -maxdepth 0 -type d > "$RUNNER_TEMP/folders"
+          git rev-parse HEAD > apps/desktop/dist/BUILT_FROM
+          tar -czf "$RUNNER_TEMP/web-build.tar.gz" --exclude='.env*' --exclude='*.pem' --exclude='*.key' -T "$RUNNER_TEMP/folders"
+          ls -l "$RUNNER_TEMP/web-build.tar.gz"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: web-build
+          path: ${{ runner.temp }}/web-build.tar.gz
+          retention-days: 1
+          if-no-files-found: error
