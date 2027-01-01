@@ -2,7 +2,6 @@ import { withHomeAssistant } from './connection.mjs';
 import { actions, applyControl, planControl } from './controls.mjs';
 import { entityIdPattern, grantOptions, inventory } from './inventory.mjs';
 import { getStates, listAreas, listDevices, listEntities } from './reads.mjs';
-import { serve } from './rpc.mjs';
 
 const str = (pattern, maxLength = 230) => ({ type: 'string', minLength: 1, maxLength, ...(pattern && { pattern: pattern.source }) });
 const number = (minimum, maximum, type = 'integer') => ({ type, minimum, maximum });
@@ -52,7 +51,9 @@ function controlArgs(name, args) {
 
 const record = { type: 'object' };
 const writeSchema = object({ arguments: record, fingerprint: str(/^[a-f0-9]{64}$/u, 64) }, ['arguments', 'fingerprint']);
-serve({
+export const server = { name: 'home-assistant', secret: process.env.DIFM_PLUGIN_API_KEY, textResult: false };
+
+export const tools = {
   list_areas: read('List Home Assistant rooms.', paging, listAreas),
   list_devices: read('List Home Assistant devices, optionally by room.', { ...area, ...paging }, listDevices),
   list_entities: read('List Home Assistant entities with their devices and rooms.', { ...entityFilters, ...paging }, listEntities),
@@ -63,4 +64,4 @@ serve({
     async (request, { tool, arguments: args }) => (await planControl(request, tool, controlArgs(tool, args))).review),
   ...Object.fromEntries(Object.entries(actions).map(([name, { label }]) => [name,
     tool(label, writeSchema, (request, { arguments: args, fingerprint }) => applyControl(request, name, controlArgs(name, args), fingerprint), false)])),
-});
+};

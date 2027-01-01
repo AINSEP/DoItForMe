@@ -109,9 +109,7 @@
     {"rule":"errors/catch-uses-error","file":"plugins/agent/email/email.mjs","key":"inspect:008e6bc4e9caacea8e81","related":[],"value":1},
     {"rule":"errors/catch-uses-error","file":"plugins/agent/email/email.mjs","key":"readRecent:b00f8a1aa25d26fd515c","related":[],"value":1},
     {"rule":"errors/catch-uses-error","file":"plugins/agent/email/email.mjs","key":"receive:93184d2f6dd949227461","related":[],"value":1},
-    {"rule":"errors/catch-uses-error","file":"plugins/agent/email/rpc.mjs","key":"serve/input.on:606b3261b5eecf2d5282:15301cc8e7fb413cef26","related":[],"value":1},
     {"rule":"errors/catch-uses-error","file":"plugins/agent/gmail/server.mjs","key":"<module>:368adf018e367d73f93a","related":[],"value":1},
-    {"rule":"errors/catch-uses-error","file":"plugins/agent/home-assistant/rpc.mjs","key":"serve/input.on:606b3261b5eecf2d5282:15301cc8e7fb413cef26","related":[],"value":1},
     {"rule":"errors/catch-uses-error","file":"plugins/agent/image-gen/media.mts","key":"checkedFetch:47574e0a30c28bf400df","related":[],"value":1},
     {"rule":"errors/catch-uses-error","file":"plugins/agent/image-gen/media.mts","key":"readJson:86a8f2c66003b0028daf","related":[],"value":1},
     {"rule":"errors/catch-uses-error","file":"plugins/agent/openai-voice/rpc.mjs","key":"serve/input.on:606b3261b5eecf2d5282:15301cc8e7fb413cef26","related":[],"value":1},
@@ -121,11 +119,7 @@
     {"rule":"errors/catch-uses-error","file":"plugins/agent/video-gen/media.mts","key":"checkedFetch:47574e0a30c28bf400df","related":[],"value":1},
     {"rule":"errors/catch-uses-error","file":"plugins/agent/video-gen/media.mts","key":"readJson:86a8f2c66003b0028daf","related":[],"value":1},
     {"rule":"errors/catch-uses-error","file":"plugins/agent/video-gen/rpc.mts","key":"serve/stdin.on:606b3261b5eecf2d5282:15301cc8e7fb413cef26","related":[],"value":1},
-    {"rule":"errors/catch-uses-error","file":"plugins/agent/weather/rpc.mjs","key":"serve/input.on:606b3261b5eecf2d5282:15301cc8e7fb413cef26","related":[],"value":1},
     {"rule":"errors/specific-copy","file":"plugins/agent/apply-to-jobs/rpc.mjs","key":"serve/input.on:606b3261b5eecf2d5282:8dcdf404d4b12107fbb6","related":[],"value":1},
-    {"rule":"errors/specific-copy","file":"plugins/agent/email/rpc.mjs","key":"serve/input.on:606b3261b5eecf2d5282:8dcdf404d4b12107fbb6","related":[],"value":1},
-    {"rule":"errors/specific-copy","file":"plugins/agent/home-assistant/rpc.mjs","key":"serve/input.on:606b3261b5eecf2d5282:8dcdf404d4b12107fbb6","related":[],"value":1},
-    {"rule":"errors/specific-copy","file":"plugins/agent/openai-voice/rpc.mjs","key":"serve/input.on:606b3261b5eecf2d5282:8dcdf404d4b12107fbb6","related":[],"value":1},
-    {"rule":"errors/specific-copy","file":"plugins/agent/weather/rpc.mjs","key":"serve/input.on:606b3261b5eecf2d5282:8dcdf404d4b12107fbb6","related":[],"value":1}
+    {"rule":"errors/specific-copy","file":"plugins/agent/openai-voice/rpc.mjs","key":"serve/input.on:606b3261b5eecf2d5282:8dcdf404d4b12107fbb6","related":[],"value":1}
   ]
 }

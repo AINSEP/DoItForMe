@@ -15,7 +15,7 @@ export function useLibraryQuery<T>({ bridge, read }: { bridge: LibraryBridge; re
   useEffect(() => {
     let mounted = true;
     void read().then((data) => { if (mounted) setResult({ read, data }); })
-      .catch((error: unknown) => { if (mounted) setResult({ read, error: libraryError({ error }) }); });
+      .catch((error: unknown) => { if (mounted) setResult({ read, error: operationError({ error, fallback: 'The Library operation could not finish.' }) }); });
     return () => { mounted = false; };
   }, [read, revision]);
   return result?.read === read ? result : undefined;
@@ -30,7 +30,7 @@ export function useLibraryAction() {
     setStatus('');
     setError('');
     try { setStatus(await work() ?? ''); }
-    catch (error) { setError(libraryError({ error })); }
+    catch (error) { setError(operationError({ error, fallback: 'The Library operation could not finish.' })); }
     finally { setBusy(false); }
   };
   return { run, status, error, busy };

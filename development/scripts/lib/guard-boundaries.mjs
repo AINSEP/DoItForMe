@@ -74,6 +74,8 @@ function bundledCatalogEdges(edge, resolve, root) {
 // Servers the desktop builds around Jini modules: the manifest names the bundled file, the source is the desktop's.
 const hostServers = new Map([
   [`${pluginRoot}web-search/mcp.json\0./server.mjs`, `${appRoot}/src/plugin-hosts/web-search.mjs`],
+  // These plugins declare tools; the bundler joins them to the desktop's shared server.
+  ...['email', 'home-assistant', 'weather'].map((id) => [`${pluginRoot}${id}/mcp.json\0./server.mjs`, `${pluginRoot}${id}/tools.mjs`]),
 ]);
 
 function expandEdge(edge, resolve, knownFiles, root) {

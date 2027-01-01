@@ -1,5 +1,3 @@
-import { serve } from './rpc.mjs';
-
 const geocoder = 'https://geocoding-api.open-meteo.com/v1/search';
 const nws = 'https://api.weather.gov';
 const openMeteo = 'https://api.open-meteo.com/v1/forecast';
@@ -177,11 +175,11 @@ async function forecast({ city, state, countryCode, days = 5, units = 'F' }, sig
   return fromProvider('Open-Meteo forecast', signal, () => internationalForecast(place, days, units, signal));
 }
 
-serve({ weather_forecast: {
+export const tools = { weather_forecast: {
   description: 'Fetch a live multi-day weather forecast for a city with daily highs, lows, conditions, and precipitation chance.\nUse when: the user asks for current or upcoming daily weather, temperatures, or rain/snow chances for any US or international city.\nDon\'t use when: searching general web pages or weather news articles — use web.search instead; fetching a specific webpage URL — use web.fetch instead.\nArguments: city (required, 2-120 chars; "LA" resolves to Los Angeles, US), optional state (full state or region name, max 60 chars; supply for shared city names), optional countryCode (two-letter ISO code like US, FR, JP), optional days (1-7, default 5), optional units (F default or C).\nReturns: object with city, state, optional countryCode (non-US), timeZone, optional updated (US NWS), source URL, units (F or C), and days array of { name, date, high, low, conditions, rain }.\nSide effects: none locally (read-only HTTPS requests to Open-Meteo geocoding and US National Weather Service or Open-Meteo forecast); does NOT modify workspace state.\nFails when: city, state, countryCode, days, or units fail validation, no city matches, multiple locations match without state/countryCode, or the weather provider returns non-2xx HTTP, times out (8 s), exceeds 1 MB, returns an unexpected forecast URL/temperature, or returns no daily data.\nKeywords: weather forecast, city temperature, rain chance. Example requests: "What is the weather in Seattle this week?"; "Will it rain in Tokyo tomorrow in Celsius?".',
   annotations: { readOnlyHint: true },
   inputSchema: { type: 'object', properties: { city: { type: 'string' }, state: { type: 'string', description: 'Full state or region name' },
     countryCode: { type: 'string', description: 'Two-letter ISO country code, such as US, FR or JP' },
     days: { type: 'integer', minimum: 1, maximum: 7 }, units: { enum: ['F', 'C'] } }, required: ['city'], additionalProperties: false },
   run: forecast,
-} });
+} };
