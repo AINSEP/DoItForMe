@@ -118,7 +118,7 @@ function registerScheduleLimit(registry: DesktopRegistry, schedules: Schedules) 
       detail: 'Only previously approved, quoted plugin reads may use this amount.',
       rows: [{ label: 'Schedule', value: current({ id })?.name ?? id },
         { label: 'Maximum per run', value: limit ? limit.currency + ' ' + (limit.capMicros / 1_000_000).toFixed(6) : 'Ask every time' }] }),
-    apply: schedules.approvals.setLimit }));
+    apply: (input) => schedules.approvals.setLimit(input) }));
 }
 
 
