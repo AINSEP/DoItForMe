@@ -13,7 +13,7 @@ export type DashboardPorts = {
   records: { canOpenSigning: (id: string) => boolean; runs: (now: number, limit: number) => Section;
     signing: (limit: number) => Section; phone: (now: number, limit: number) => Section };
   tasks: () => Task[];
-  openTodos: (tasks: Task[]) => Task[];
+  openTodos: (tasks: Task[], timeZone: string) => Task[];
   /** A task title as the assistant may see it; text from outside the app is left out. */
   assistantTitle: (task: { id: string; title: string }) => string;
   calendar: (bounds: DashboardBounds, now: number) => Promise<{ entries: CalendarRow[]; sync: DashboardSummary['calendar']['sync'] }>;
@@ -47,7 +47,7 @@ export function bindDashboardSummary(ports: DashboardPorts, now: () => number) {
     caller.signal?.throwIfAborted();
     const title = (task: { id: string; title: string }) => caller.actor === 'agent' ? ports.assistantTitle(task) : task.title;
     const tasks = ports.tasks().map((task) => ({ ...task, title: title(task) }));
-    const todos = ports.openTodos(tasks);
+    const todos = ports.openTodos(tasks, timeZone);
     const overdue = todos.filter(({ fields }) => z.iso.date().safeParse(fields['due-date']).success && fields['due-date']! < date);
     const dueToday = todos.filter(({ fields }) => fields['due-date'] === date);
     const events = calendar.entries.filter((entry) => entry.source === 'event').sort((a, b) => a.start.localeCompare(b.start));

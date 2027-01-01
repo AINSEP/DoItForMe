@@ -7,3 +7,6 @@ export { documentCatalog, documentReadCommands, type DocumentSaveInput, type Doc
 export { stickyCommands } from './stickies.js';
 export { officeExportAction } from './office-export.js';
 export * from './turn-guidance.js';
+
+// The error catalog needs the same constructor as the notes adapter across peer installations.
+export { OfficeError } from '@jini-ai/office/storage';

@@ -1,5 +1,6 @@
 import { nativeDatabase } from '../../desktop-database.ts';
 import { sqliteClient } from '../../sqlite-client.ts';
+import { isStorageFullError } from '@jini-ai/core/primitives';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import type { ObservabilitySignalSink, ObservabilityStoreOpener, StorageProbe } from '@jini-ai/core/contracts/observability-module';
@@ -7,15 +8,19 @@ import { createObservabilityServer, createStartupStepRecorder } from '@jini-ai/o
 import { openDefaultLocalTrace } from '@jini-ai/provider-plugins/observability-sqlite-trace/default';
 import { createSqliteStorageProbe, openSqliteTraceDatabase, openSqliteTraceReadConnection } from '@jini-ai/provider-plugins/observability-sqlite-trace/load';
 
-function reportWriteFailure(error: unknown) {
-  console.warn('[difm] Could not write local observability data.', error instanceof Error ? 'error' : 'rejection');
-}
 
 const traceRetention = { maxAgeMs: 60 * 24 * 60 * 60 * 1_000, maxBytes: 250 * 1024 * 1024 };
 
 const openStore: ObservabilityStoreOpener = (input, options) => openDefaultLocalTrace(input, {
   ...options, retention: traceRetention, open: openSqliteTraceDatabase, openReader: openSqliteTraceReadConnection,
 });
+
+function reportWriteFailure({ error }: { error: unknown }) {
+  // Local trace failures can contain private event data. Report only the storage condition.
+  console.warn(isStorageFullError({ error })
+    ? '[difm] Storage is full. Could not write local observability data.'
+    : '[difm] Could not write local observability data.', error instanceof Error ? 'error' : 'rejection');
+}
 
 export function startObservability({ userData, version, role, exactSecrets, localProductAnalytics = true }: {
   userData: string; version: string; role: 'main' | 'site-server'; exactSecrets: string[]; localProductAnalytics?: boolean;
@@ -31,8 +36,8 @@ export function startObservability({ userData, version, role, exactSecrets, loca
     try {
       await server.recorder.productAnalytics?.capture({ name, userId: 'anonymous' });
     } catch (error) {
-      reportWriteFailure(error);
       server.recorder.countLost?.({ count: 1 });
+      reportWriteFailure({ error });
     }
   };
   void capture('app_started');
