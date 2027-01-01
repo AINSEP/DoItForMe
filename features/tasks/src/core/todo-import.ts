@@ -18,32 +18,63 @@ const aliases = {
 };
 type Column = keyof typeof aliases;
 
-function identify(header: Cells) {
-  const columns = new Map<Column, number>();
+type Source = { kind: 'tracker'; lines: readonly number[] } | { kind: 'chat'; actor?: 'agent' | 'user' };
+type Heading = { index: number; label: string; fallback: boolean };
+
+// Newly supported aliases must not shadow a column the importer already understood.
+function fallbackColumn(source: Source, name: string) {
+  return source.kind === 'tracker' ? name === 'duedate' : name === 'detail' || name === 'state';
+}
+
+function identify(header: Cells, source: Source) {
+  const columns = new Map<Column, Heading>();
   const ignoredColumns: string[] = [];
   header.forEach((label, index) => {
-    const name = label.trim().toLowerCase().replace(/[\s_-]+/gu, ' ');
+    const name = normalizeColumn(label);
     const key = (Object.keys(aliases) as Column[]).find((field) => aliases[field].includes(name));
-    if (key && !columns.has(key)) columns.set(key, index);
-    else ignoredColumns.push(label);
+    if (!key) return ignoredColumns.push(label);
+    const previous = columns.get(key);
+    const fallback = fallbackColumn(source, name);
+    if (previous && (!previous.fallback || fallback)) return ignoredColumns.push(label);
+    if (previous) ignoredColumns.push(previous.label);
+    columns.set(key, { index, label, fallback });
   });
   return { columns, ignoredColumns };
 }
 
+// The chat reader retains blank records and embedded line breaks. Its row numbers count records.
 function lineCount(cells: Cells) {
   return cells.reduce((count, cell) => count + (cell.match(/\r\n|[\r\n]/gu)?.length ?? 0), 1);
 }
 
-function readPriority(value: string, ignore: () => void) {
-  if (!value) return '';
-  const priority = taskPriority.safeParse(value.toLowerCase());
-  if (priority.success) return priority.data;
-  ignore();
-  return '';
+function readableText(key: Column, heading: Heading, value: string, source: Source) {
+  if (heading.fallback) return key === 'status' ? Boolean(todoStatus(value)) : value.length <= 4_000;
+  if (source.kind === 'tracker') return true;
+  if (key === 'evidence' && source.actor === 'agent') return false;
+  if (key === 'reason' || key === 'evidence') return value.length <= 16_000;
+  return true;
 }
 
-export function todoTable(header: Cells, records: readonly Cells[], lines?: readonly number[]): TodoTable {
-  const { columns, ignoredColumns } = identify(header);
+function cellValue(key: Column, heading: Heading, value: string, source: Source) {
+  if (!value) return '';
+  if (key === 'priority') return taskPriority.safeParse(value.toLowerCase()).data;
+  if (key === 'done') return completion(value) ? value : undefined;
+  return readableText(key, heading, value, source) ? value : undefined;
+}
+
+function readRecord(cells: Cells, columns: Map<Column, Heading>, source: Source, line: number, ignored: IgnoredImportCell[]) {
+  const values: Partial<Record<Column, string>> = {};
+  for (const [key, heading] of columns) {
+    const value = cells[heading.index]?.trim() ?? '';
+    const parsed = cellValue(key, heading, value, source);
+    if (parsed === undefined) ignored.push({ line, column: heading.label.trim(), value });
+    else values[key] = parsed;
+  }
+  return { title: '', done: '', ...values };
+}
+
+export function todoTable(header: Cells, records: readonly Cells[], source: Source = { kind: 'chat' }): TodoTable {
+  const { columns, ignoredColumns } = identify(header, source);
   if (!columns.has('title')) {
     return { columns: [...columns.keys()], ignoredColumns, rows: [],
       skipped: Array.from({ length: records.length + 1 }, (_, i) => ({ row: i + 1, reason: 'Missing title column' })) };
@@ -51,16 +82,9 @@ export function todoTable(header: Cells, records: readonly Cells[], lines?: read
   const ignoredCells: IgnoredImportCell[] = [];
   let next = 1 + lineCount(header);
   const rows = records.map((cells, index) => {
-    const line = lines?.[index] ?? next;
-    next = line + lineCount(cells);
-    const read = (field: Column) => cells[columns.get(field) ?? -1]?.trim() ?? '';
-    const ignore = (field: Column) => {
-      const column = header[columns.get(field)!]!.trim();
-      ignoredCells.push({ line, column, value: read(field) });
-    };
-    return { row: index + 2, title: read('title'), notes: read('notes'), due: read('due'),
-      status: read('status'), reason: read('reason'), evidence: read('evidence'),
-      done: readDone(read('done'), () => ignore('done')), priority: readPriority(read('priority'), () => ignore('priority')) };
+    const line = source.kind === 'tracker' ? source.lines[index]! : next;
+    if (source.kind === 'chat') next += lineCount(cells);
+    return { row: index + 2, ...readRecord(cells, columns, source, line, ignoredCells) };
   });
   return { columns: [...columns.keys()], ignoredColumns, ignoredCells, rows, skipped: [] };
 }
@@ -120,12 +144,6 @@ function completion(text: string) {
   if (['x', '✓', '✔', 'yes', 'true', '1', 'done', 'complete', 'completed'].includes(value)) return 'done';
   if (['no', 'false', '0', 'open', 'new', 'todo', 'to do', 'incomplete'].includes(value)) return 'new';
   return undefined;
-}
-
-function readDone(value: string, ignore: () => void) {
-  if (!value || completion(value)) return value;
-  ignore();
-  return '';
 }
 
 export function mapTodoRow({ title, notes, due, priority, done, status, reason, evidence }: Row) {

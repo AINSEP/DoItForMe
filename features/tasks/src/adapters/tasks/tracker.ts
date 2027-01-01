@@ -138,7 +138,7 @@ export function parseTodoTracker({ rows }: { rows: readonly (readonly string[])[
 }
 
 function parseTodoRows([header, ...records]: readonly SourceRow[]) {
-  const table = todoTable(header?.record ?? [], records.map(({ record }) => record), records.map(({ line }) => line));
+  const table = todoTable(header?.record ?? [], records.map(({ record }) => record), { kind: 'tracker', lines: records.map(({ line }) => line) });
   const unknownColumns = table.ignoredColumns.map(label => label.trim()).filter(Boolean);
   if (!table.columns.includes('title')) throw new ToolInputError({ message: 'To-do import needs a title column. Use a header row with title, notes, due and status.' });
   const imported: TrackerTask[] = [];

@@ -260,3 +260,51 @@ for (const [path, run] of Object.entries(paths)) {
 test('the tracker still rejects checkbox spellings in a separate Status column', async () => {
   await assert.rejects(previewTodo({ csv: 'Title,Status,Done\nFirst,yes,x' }), { code: 'TRACKER_UNKNOWN_STATUS' });
 });
+
+test('chat imports an ordinary task without attaching owner-only evidence', async () => {
+  const { rows, ignored } = await importCsv(chatImport, 'Title,Evidence\nA,Receipt\nB,');
+  assert.deepEqual(rows.map(row => [row.title, row.evidence]), [['A', null], ['B', null]]);
+  assert.deepEqual(ignored, [{ line: 2, column: 'Evidence', value: 'Receipt' }]);
+});
+
+test('chat does not abort later tasks on a status missing its required reason', async () => {
+  const { rows } = await importCsv(chatImport, 'Title,Status\nA,skipped\nB,done');
+  assert.deepEqual(rows.map(row => row.title), ['B']);
+});
+
+test('a newly recognized DueDate alias cannot displace the tracker Due column', async () => {
+  const { rows } = await importCsv(screenImport, 'Title,DueDate,Due\nA,other,2030-05-02');
+  assert.equal(rows[0]?.fields['due-date'], '2030-05-02');
+});
+
+test('a newly recognized Detail alias cannot displace chat Notes', async () => {
+  const { rows } = await importCsv(chatImport, 'Title,Detail,Notes\nA,other,keep');
+  assert.equal(rows[0]?.fields.notes, 'keep');
+});
+
+for (const [column, run, size] of [
+  ['DueDate', screenImport, 4001], ['Detail', chatImport, 4001], ['Reason', chatImport, 16001],
+] as const) {
+  test('oversized ' + column + ' in a previously ignored column keeps the task', async () => {
+    const value = 'v'.repeat(size);
+    const { rows, ignored } = await importCsv(run, 'Title,' + column + '\nA,' + value);
+    assert.equal(rows[0]?.title, 'A');
+    assert.deepEqual(ignored, [{ line: 2, column, value }]);
+  });
+}
+
+test('an owner-only submission does not stop the remaining chat import', async () => {
+  const { rows } = await importCsv(chatImport, 'Title,Status,Evidence\nA,submitted,Receipt\nB,done,');
+  assert.deepEqual(rows.map(row => row.title), ['B']);
+});
+
+test('a newly recognized State column cannot replace a chat Status', async () => {
+  const { rows } = await importCsv(chatImport, 'Title,State,Status\nA,region,done');
+  assert.equal(rows[0]?.status, 'done');
+});
+
+test('unrecognized State metadata does not discard a chat task', async () => {
+  const { rows, ignored } = await importCsv(chatImport, 'Title,State,Done\nA,region,yes');
+  assert.equal(rows[0]?.status, 'done');
+  assert.deepEqual(ignored, [{ line: 2, column: 'State', value: 'region' }]);
+});
