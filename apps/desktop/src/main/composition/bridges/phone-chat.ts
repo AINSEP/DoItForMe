@@ -2,7 +2,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { EventLog } from '@jini-ai/protocol';
 import { phoneRunsChanged, type AgentSelection, type PhoneExecutionPort, type PhoneRunIngress } from '@difm/contracts';
 import { bindPhoneChat, createPhoneRunStore, phoneResultLink } from '@difm/chat/adapters';
-import { usesScopedChatMcp } from '../../desktop-agent-turn-policy.ts';
+import { supportsRestrictedChat } from '../../desktop-agent-turn-policy.ts';
 import { bindPhoneArtifacts } from '../../phone-artifacts.ts';
 import { registerPhoneRunIpc } from '../transport/phone.ts';
 import type { IpcMainInvokeEvent } from 'electron';
@@ -18,7 +18,7 @@ export function wirePhoneRuns({ ports, db, library, history, selection, chat, as
   const store = createPhoneRunStore({ db, changed: () => ports.publishChange({ channel: phoneRunsChanged }) });
   const phoneArtifacts = bindPhoneArtifacts({ ...library, store });
   const link = phoneResultLink({ configured: ports.env['DIFM_PHONE_RESULT_URL'], browser: ports.browserUrl });
-  const phone = bindPhoneChat({ store, selection, chat, history, artifacts: phoneArtifacts, link, usesScopedChatMcp, report: ports.diagnostics?.record });
+  const phone = bindPhoneChat({ store, selection, chat, history, artifacts: phoneArtifacts, link, supportsRestrictedChat, report: ports.diagnostics?.record });
   registerPhoneRunIpc({ registry, now: Date.now, ipcMain: ports.ipcMain, assertSender, store, incoming: phone, navigate });
   return { phone: phone satisfies PhoneRunIngress, phoneArtifacts };
 }

@@ -5,7 +5,7 @@ import { approvalPlan, askChoiceToolId, choiceAnswer, redactData, type EvalBrows
 import { bindCliApprovalAsk, type QueueApprovalCard } from './cli-approval-ask.ts';
 import { bindChatExecutor, createCliApprovals, desktopCredentials, hostRunPorts, hostMcpPorts } from './composition/bridges/chat-adapters.ts';
 import type { OperationDispatcher } from './composition/diagnostics/dispatcher.ts';
-import { desktopStartupToolIds, openCodeRunOptions } from '@difm/chat';
+import { desktopStartupToolIds, runsIsolatedOpenCode, usesChatBridge } from '@difm/chat';
 import { embeddedGuidance } from '@difm/notes-office/tools';
 import { describeLearnedSkills, bindCapabilityGuidance, pluginDiscoveryGuidance } from '@difm/extensions/tools';
 import {
@@ -36,7 +36,7 @@ import type { BindChatActivity, CommandActivitySink } from './chat-activity-port
 import { bindTaskPlanRevision } from '@difm/tasks/tools';
 import { browserTurnGrant, pluginDiscoveryGrant } from './composition/bridges/turn-grants.ts';
 import type { createDesktopAgentRuntime } from './desktop-agent-runtime.ts';
-import { bindDesktopTurnPolicy, isRestrictedRun, usesScopedChatMcp, type DesktopRunScope } from './desktop-agent-turn-policy.ts';
+import { bindDesktopTurnPolicy, isRestrictedRun, supportsRestrictedChat, type DesktopRunScope } from './desktop-agent-turn-policy.ts';
 import { claudeBrowserCommand, describeBrowserControl, exposesTabTool, withdrawAinsep, supportsClaudeBrowser } from './desktop-browser-policy.ts';
 import type { DesktopMemory } from './memory-wiring.ts';
 import { inspectNativeWrites, type PostWrite } from './plugins/post-write.ts';
@@ -289,7 +289,7 @@ type AssistantHost = Awaited<ReturnType<typeof createAssistantHost<DesktopRunSco
 
 function withStartup(host: AssistantHost, startup: ChatStartup): AssistantHost {
   return { ...host, startTurn: (input, options) =>
-    // The turn policy sees the scope, not the options, and OpenCode's tool access depends on the model.
+    // The turn policy sees the scope, not the options, and OpenCode's isolation depends on the model.
     startup.turn(input.agentId, () => host.startTurn(input, options?.scope ? { ...options, scope: { ...options.scope, model: options.model } } : options)) };
 }
 
@@ -312,7 +312,7 @@ function startHost({ routing, registry, bindCommands, runtime, workDir, appVersi
     app: bindAssistantBridge(surfaceAudit(audit, stdioRoutes), { describe: startup.bridgeDescribe, run: diagnostics.dispatch,
       readContext: readBridgeContext(scopeOf), readRun: (input) => lifecycle?.get(input) }),
     identity: { principal: { id: 'desktop-operator', roles: ['owner'] }, contextRef: 'desktop-chat', auditWorkspaceId: 'difm' },
-    run: hostRunPorts({ runtime, workDir, eventLog: diagnostics.traceEvents(activityLog.log), isolateBrowser: Boolean(evalBrowser), usesScopedChatMcp, requireGeminiTools, reporter: diagnostics.reporter, startupSpanSink: diagnostics.startupSpanSink }),
+    run: hostRunPorts({ runtime, workDir, eventLog: diagnostics.traceEvents(activityLog.log), isolateBrowser: Boolean(evalBrowser), supportsRestrictedChat, requireGeminiTools, reporter: diagnostics.reporter, startupSpanSink: diagnostics.startupSpanSink }),
     tools, credentials: desktopCredentials(),
     // Startup state belongs to this host. Persisting it as usage would keep resolved gaps after a restart.
     conversations: { ...conversations, listToolGaps: async (input, options) =>
@@ -331,7 +331,7 @@ function startHost({ routing, registry, bindCommands, runtime, workDir, appVersi
       startFailureMessage: 'The selected agent could not start. Check its CLI installation and login.',
     },
     shutdown: { deadline: () => ({ signal: AbortSignal.timeout(10_000), dispose: () => {} }) },
-  }, { makeAgentExecutor: bindChatExecutor({ commandTools, startupToolIds, startup, usesScopedChatMcp, runMcp, approvals: approveActive && !evalBrowser ? createCliApprovals({ ask: bindCliApprovalAsk({ inChat: approveActive, queue: queueApprovalCard, phoneForRun: (runId) => scopeOf({ runId })?.phone }), restricted: (runId) => isRestrictedRun(scopeOf({ runId }), cliAccess) }) : undefined,
+  }, { makeAgentExecutor: bindChatExecutor({ commandTools, startupToolIds, startup, usesChatBridge, runMcp, approvals: approveActive && !evalBrowser ? createCliApprovals({ ask: bindCliApprovalAsk({ inChat: approveActive, queue: queueApprovalCard, phoneForRun: (runId) => scopeOf({ runId })?.phone }), restricted: (runId) => isRestrictedRun(scopeOf({ runId }), cliAccess) }) : undefined,
     onRunSettled: bindRunEnd(browser, endComputerRun), runNotice: takeRunNotice,
     openFast: fastApi && bindFastApiExecutor && (({ lifecycle, bridge }) => bindFastApiExecutor({ keys: fastApi, lifecycle, bridge, catalog: fastTools, executeCommand, report: ({ operation, error }) => { diagnostics.reporter.record({ operation, step: operation, error }); } })),
     observeNative: postWrite && ((observed, runs) => inspectNativeWrites(observed, postWrite, runs, report)),
@@ -363,7 +363,7 @@ export async function createDesktopChat({ routing, registry, bindCommands, userD
       geminiTools, geminiToolsStatus: geminiTools && (() => geminiTools.status(workDir)), evaluation: Boolean(evalBrowser),
       supportsFastModel: fastApi?.supports,
       // An isolated OpenCode run keeps its session in a private home that is removed with the run.
-      canResumeSession: (id: string, model?: string) => !openCodeRunOptions({ id, model }).openCodeIsolatedProviders
+      canResumeSession: (id: string, model?: string) => !runsIsolatedOpenCode({ id, model })
         && runtime.bindings.defs.get({ id })?.resumesSessionViaCli === true,
       isAgentInstalled: ({ id }: { id: string }) => id === fastApiId ? fastApi?.supports() === true : runtime.isAgentInstalled({ id }),
       close: async () => {

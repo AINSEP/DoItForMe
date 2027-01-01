@@ -70,7 +70,7 @@ function bindConfigHomePlan(launch: RuntimeBindings['launch'], managed: boolean)
   };
 }
 
-function bindDesktopRuntime({ runtime, readEnv, bindings, usesScopedChatMcp, managedOpenCode }: { runtime: NativeRuntime; readEnv: () => NodeJS.ProcessEnv; bindings: RuntimeBindings; usesScopedChatMcp: (input: { id: string }) => boolean; managedOpenCode: boolean }) {
+function bindDesktopRuntime({ runtime, readEnv, bindings, supportsRestrictedChat, managedOpenCode }: { runtime: NativeRuntime; readEnv: () => NodeJS.ProcessEnv; bindings: RuntimeBindings; supportsRestrictedChat: (input: { id: string }) => boolean; managedOpenCode: boolean }) {
   return {
     ...bindings,
     defs: {
@@ -81,7 +81,7 @@ function bindDesktopRuntime({ runtime, readEnv, bindings, usesScopedChatMcp, man
         const original = bindings.defs.get({ id });
         const def = original && bindDesktopCliCapabilities({ def: original });
         // The pinned Jini definitions omit the per-run MCP isolation declaration.
-        return def && id === 'codex' && usesScopedChatMcp({ id }) && !def.mcpIsolation
+        return def && id === 'codex' && supportsRestrictedChat({ id }) && !def.mcpIsolation
           ? { ...def, mcpIsolation: { perRun: 'DIFM staged Codex home', isolatedArgs: codexIsolatedArgs } }
           : def;
       },
@@ -171,7 +171,7 @@ export interface DesktopAgentRuntime {
   isAgentInstalled: (input: { id: string }) => boolean;
 }
 
-export async function createDesktopAgentRuntime({ baseEnv, bundledDir, userData, usesScopedChatMcp, loadEngines, openCodeKey }: { openCodeKey?: () => Promise<string | undefined>; baseEnv: NodeJS.ProcessEnv; bundledDir?: string; userData?: string; usesScopedChatMcp: (input: { id: string }) => boolean; loadEngines?: BundledEngineLoader }, {
+export async function createDesktopAgentRuntime({ baseEnv, bundledDir, userData, supportsRestrictedChat, loadEngines, openCodeKey }: { openCodeKey?: () => Promise<string | undefined>; baseEnv: NodeJS.ProcessEnv; bundledDir?: string; userData?: string; supportsRestrictedChat: (input: { id: string }) => boolean; loadEngines?: BundledEngineLoader }, {
   readLogin = readLoginShellEnvironment,
 }: { readLogin?: ReadLogin } = {}): Promise<DesktopAgentRuntime> {
   const explicitPath = baseEnv['DIFM_AGENT_PATH'];
@@ -194,7 +194,7 @@ export async function createDesktopAgentRuntime({ baseEnv, bundledDir, userData,
   const adapters = await loadEngines?.({ bindings: nativeBindings, bundledDir, userData, files: execution, env: hostEnv });
   const loaded = adapters?.bindings ?? nativeBindings;
   const managedOpenCode = await hasManagedOpenCode(loaded.launch, hostEnv);
-  const bindings = bindDesktopRuntime({ runtime, readEnv, bindings: loaded, usesScopedChatMcp, managedOpenCode });
+  const bindings = bindDesktopRuntime({ runtime, readEnv, bindings: loaded, supportsRestrictedChat, managedOpenCode });
   return {
     hostEnv, bindings, scanAgents, setupEngines, dispose: () => runtime.dispose({}),
     execution, geminiTools: adapters?.geminiTools,

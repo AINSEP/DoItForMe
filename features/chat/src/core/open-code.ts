@@ -10,15 +10,15 @@ export function isProviderModel(id?: string) {
   return Boolean(id && /^[^/\s]+\/[^\s]+$/u.test(id));
 }
 
-/** Only OpenCode's own free models run in an isolated configuration, which is what lets them use the app's tools. */
-export function isAppToolOpenCodeModel(model?: string) {
+/** Only OpenCode's own free models run in an isolated configuration. */
+export function isIsolatedOpenCodeModel(model?: string) {
   return Boolean(model?.startsWith('opencode/') && isFreeModel({ id: model }));
 }
 
 export const runFailureNotice = 'The run could not finish. Check the selected agent and its login in Do It For Me.';
 
 /** What a paired phone or messaging channel answers when the chosen engine cannot run its messages. */
-export const appToolEngineNotice = 'Choose Claude Code, Codex, Gemini (agy) or a free OpenCode model in the Do It For Me assistant picker.';
+export const appToolEngineNotice = 'For unattended runs, choose Claude Code, Codex, Gemini (agy) or a free OpenCode model from the opencode/ provider in the Do It For Me assistant picker.';
 
 const engineNames = new Map([
   ['claude', 'Claude Code'], ['codex', 'Codex'], ['antigravity', 'Gemini (agy)'], ['opencode', 'OpenCode'],
@@ -29,7 +29,7 @@ export function missingEngineNotice(id: string) {
   return `${engineNames.get(id) ?? 'The selected engine'} is not installed. ${appToolEngineNotice}`;
 }
 
-export const managedOpenCodeNotice = 'This computer has a managed OpenCode configuration, so free OpenCode models cannot run with the app’s tools here. Choose another model or engine.';
+export const managedOpenCodeNotice = 'This computer has a managed OpenCode configuration, so free models from opencode/ cannot run in isolation here. Choose another model or engine.';
 
 function openCodeChoices(agents: DesktopAgentSummary[]) {
   return agents.find(({ id }) => id === 'opencode')?.models ?? [];

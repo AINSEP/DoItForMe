@@ -1,13 +1,20 @@
 import { claudeChromeRunOptions, cliAccessKeys, externalDriverEngineId, fastApiId, hasCliAccess, type BrowserControl, type CliAccess, type EvalBrowser } from '@difm/contracts';
-import { isAppToolOpenCodeModel } from './open-code.ts';
+import { isIsolatedOpenCodeModel } from './open-code.ts';
 
 const ainsepFixtureTools = 'mcp__ainsep-browser__*';
 
 type EngineChoice = { id: string; model?: string };
 
-export function usesScopedChatMcp({ id, model }: EngineChoice) {
-  if (id === 'opencode') return isAppToolOpenCodeModel(model);
-  return id === 'codex' || id === 'claude' || id === 'antigravity' || id === externalDriverEngineId;
+export function usesChatBridge({ id }: EngineChoice) {
+  return id === 'opencode' || id === 'codex' || id === 'claude' || id === 'antigravity' || id === externalDriverEngineId;
+}
+
+export function runsIsolatedOpenCode({ id, model }: EngineChoice) {
+  return id === 'opencode' && isIsolatedOpenCodeModel(model);
+}
+
+export function supportsRestrictedChat(agent: EngineChoice) {
+  return agent.id === 'opencode' ? runsIsolatedOpenCode(agent) : usesChatBridge(agent);
 }
 
 export function desktopToolProfile(agent: EngineChoice): 'full' | 'none' {
@@ -17,16 +24,16 @@ export function desktopToolProfile(agent: EngineChoice): 'full' | 'none' {
 
 /** Schedules and paired messages use the command surface on engines that support scoped tools. */
 export function backgroundToolProfile(agent: EngineChoice): 'full' | 'none' {
-  return scopedToolsAvailable(agent) ? 'full' : 'none';
+  return agent.id === fastApiId || supportsRestrictedChat(agent) ? 'full' : 'none';
 }
 
 export function scopedToolsAvailable(agent: EngineChoice) {
-  return agent.id === fastApiId || usesScopedChatMcp(agent);
+  return agent.id === fastApiId || usesChatBridge(agent);
 }
 
 /** A free OpenCode run gets a private configuration home with only OpenCode's own provider. It cannot resume. */
 export function openCodeRunOptions(agent: EngineChoice) {
-  if (agent.id !== 'opencode' || !agent.model || !usesScopedChatMcp(agent)) return {};
+  if (!agent.model || !runsIsolatedOpenCode(agent)) return {};
   // The private home has no catalog cache. Declare the picked model in Jini's provider config
   // so both the launch probe and the turn see it without sharing the person's config or cache.
   const name = agent.model.slice('opencode/'.length);
@@ -36,13 +43,13 @@ export function openCodeRunOptions(agent: EngineChoice) {
 // No subagents yet: browser tools that run inside the CLI ask for approval only because the instructions
 // say so, and a subagent may not get those instructions.
 function scopedRunOptions(agent: EngineChoice, isolated: boolean) {
-  if (!scopedToolsAvailable(agent)) return {};
+  if (!scopedToolsAvailable(agent) || usesOwnOpenCodeSetup(agent)) return {};
   return { nativeToolAccess: false, nativeCapabilities: { userMcp: false, userSettings: false, web: !isolated, workflows: false, subagents: false }, ...openCodeRunOptions(agent) };
 }
 
 /** An OpenCode model that runs in the person's own OpenCode setup, without the app's private configuration. */
 export function usesOwnOpenCodeSetup(agent: EngineChoice) {
-  return agent.id === 'opencode' && !usesScopedChatMcp(agent);
+  return agent.id === 'opencode' && !runsIsolatedOpenCode(agent);
 }
 
 /** Jini's answer to the switches is the only limit on such a run, so every switch is always named: it starts
@@ -85,8 +92,8 @@ function claudeToolRules({ approvedTools, fixtureBrowser, isolated, browserDenie
   };
 }
 
-/** Engines whose options do not depend on the rest of the turn. */
-function fixedEngineOptions(agent: EngineChoice, access: CliAccess | undefined) {
+/** OpenCode follows the person's switches only outside its private setup. */
+function nativeToolPolicy(agent: EngineChoice, access: CliAccess | undefined) {
   // agy cannot enforce the other per-run native-tool switches. Its host verifies scoped MCP setup before dispatch.
   if (agent.id === 'antigravity') return { nativeCapabilities: { userMcp: true } };
   return usesOwnOpenCodeSetup(agent) ? ownOpenCodeRunOptions(access) : undefined;
@@ -99,7 +106,7 @@ export function chatEngineOptions({ agentId, model, approvedTools, evalBrowser, 
 }) {
   const isolated = Boolean(evalBrowser);
   const { chromeIntegration, browserDenies } = claudeChromeRunOptions(!isolated && agentId === 'claude' ? browserControl : 'none');
-  const fixed = fixedEngineOptions({ id: agentId, model }, isolated ? undefined : cliAccess);
+  const fixed = nativeToolPolicy({ id: agentId, model }, isolated ? undefined : cliAccess);
   if (fixed) return fixed;
   const granted = !isolated && cliAccessEngines.has(agentId) && hasCliAccess(cliAccess) ? cliAccess : undefined;
   return {

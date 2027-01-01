@@ -30,7 +30,7 @@ export type ChatRunMcpSlot = {
   start: (runId: string, work: () => ReturnType<Executor['run']>) => ReturnType<Executor['run']>;
 };
 
-export function bindChatExecutor({ commandTools, startupToolIds, onLifecycle, openFast, observeNative, hasReplyText, startup, usesScopedChatMcp, runMcp, onRunSettled, runNotice, approvals }: {
+export function bindChatExecutor({ commandTools, startupToolIds, onLifecycle, openFast, observeNative, hasReplyText, startup, usesChatBridge, runMcp, onRunSettled, runNotice, approvals }: {
   commandTools: CommandMcpMount;
   runMcp?: ChatRunMcpSlot; approvals?: CliApprovals;
   onRunSettled?: (runId: string) => Promise<void> | undefined;
@@ -38,7 +38,7 @@ export function bindChatExecutor({ commandTools, startupToolIds, onLifecycle, op
   runNotice?: (runId: string) => string | undefined;
   openFast?: (input: { lifecycle: RunLifecycle; bridge: McpInjection }) => Executor['run'];
   observeNative?: (lifecycle: RunLifecycle, runs: Map<string, ChatNativeRun>) => RunLifecycle;
-  usesScopedChatMcp: (agent: { id: string; model?: string }) => boolean;
+  usesChatBridge: (agent: { id: string; model?: string }) => boolean;
   startupToolIds: (input: { runId: string }) => readonly string[]; onLifecycle: (lifecycle: RunLifecycle) => void;
   hasReplyText: (id: string) => boolean;
   startup: ChatStartupSlot;
@@ -54,7 +54,7 @@ export function bindChatExecutor({ commandTools, startupToolIds, onLifecycle, op
     const unbridged = create(startup.ports(driver), unbridgedOptions);
     const bridge = startup.bridge(withRunHttpMcp({ ...mcpJsonInjection, startupToolIds }, commandTools));
     const ports = startup.ports(driver);
-    const isolated = create(runMcp?.ports(ports) ?? ports, {
+    const bridged = create(runMcp?.ports(ports) ?? ports, {
       ...unbridgedOptions, mcpJsonInjection: runMcp?.injection(bridge) ?? bridge,
     });
     // agy receives only its run key through the existing, verified Jini bridge.
@@ -63,7 +63,7 @@ export function bindChatExecutor({ commandTools, startupToolIds, onLifecycle, op
       (options?.nativeCapabilities?.userMcp === true ? inherited : unbridged).run(input, options);
     const fast = openFast?.({ lifecycle: required.lifecycle, bridge: mcpJsonInjection });
     return {
-      ...isolated,
+      ...bridged,
       run: (input, optional) => {
         const settled = () => onRunSettled?.(input.runId);
         const prompt = redactSecrets({ input: [runNotice?.(input.runId), input.prompt].filter(Boolean).join('\n\n') });
@@ -71,7 +71,7 @@ export function bindChatExecutor({ commandTools, startupToolIds, onLifecycle, op
         const agent = { id: input.agentId, model: optional?.model };
         if (observeNative) runs.set(input.runId, { cwd: input.cwd, calls: new Map(), pending: new Set() });
         const run = { ...input, prompt };
-        const executor = usesScopedChatMcp(agent) ? isolated : unbridged;
+        const executor = usesChatBridge(agent) ? bridged : unbridged;
         const execute = () => executor.run(run, optional);
         const dispatched = agent.id === 'antigravity' ? runGemini(run, optional)
           : startup.execute(input.runId, () => runMcp ? runMcp.start(input.runId, execute) : execute(), optional?.resumeSessionId);
@@ -106,12 +106,12 @@ function assertEvalCapabilities(inherited: boolean, caps?: Partial<NativeCapabil
   }
 }
 
-function isolatedEvalBindings(bindings: DesktopAgentRuntime['bindings'], usesScopedChatMcp: (input: { id: string }) => boolean): DesktopAgentRuntime['bindings'] {
+function isolatedEvalBindings(bindings: DesktopAgentRuntime['bindings'], supportsRestrictedChat: (input: { id: string }) => boolean): DesktopAgentRuntime['bindings'] {
   const { defs } = bindings;
   return { ...bindings, defs: { ...defs, get: (input) => {
     const def = defs.get(input);
     // The turn policy has already refused an OpenCode model that cannot be isolated; a definition names no model.
-    if (!def || !(def.id === 'opencode' || usesScopedChatMcp(def))) return null;
+    if (!def || !(def.id === 'opencode' || supportsRestrictedChat(def))) return null;
     return { ...def, buildArgs: (required, optional) => {
       assertEvalCapabilities(def.externalMcpInjection === 'env-passthrough', optional?.options?.nativeCapabilities);
       const args = def.buildArgs(required, optional);
@@ -136,12 +136,12 @@ export function hostMcpPorts(runtime: DesktopAgentRuntime, workDir: string, eval
   };
 }
 
-export function hostRunPorts({ runtime, workDir, eventLog, isolateBrowser, usesScopedChatMcp, requireGeminiTools, reporter, startupSpanSink }: {
+export function hostRunPorts({ runtime, workDir, eventLog, isolateBrowser, supportsRestrictedChat, requireGeminiTools, reporter, startupSpanSink }: {
   runtime: DesktopAgentRuntime; workDir: string; eventLog: EventLog; isolateBrowser: boolean; reporter: Pick<ErrorReporter, 'record'>;
   startupSpanSink?: NonNullable<Parameters<Factory>[1]>['startupSpanSink'];
-  usesScopedChatMcp: (input: { id: string }) => boolean; requireGeminiTools: CheckGemini;
+  supportsRestrictedChat: (input: { id: string }) => boolean; requireGeminiTools: CheckGemini;
 }): AssistantHostRequired<unknown, null, ChatMessage>['run'] {
-  const bindings = isolateBrowser ? isolatedEvalBindings(runtime.bindings, usesScopedChatMcp) : runtime.bindings;
+  const bindings = isolateBrowser ? isolatedEvalBindings(runtime.bindings, supportsRestrictedChat) : runtime.bindings;
   const agentRuntime = { ...bindings, strategies: { for: (input: Parameters<typeof bindings.strategies.for>[0]) => {
     const strategies = bindings.strategies.for(input);
     if (input.def.externalMcpInjection !== 'env-passthrough') return strategies;

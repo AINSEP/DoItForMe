@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { after, before, test } from 'node:test';
 import { bindChatExecutor, bindPhoneChat, createAttendedExecutor, createCliApprovals, createPhoneRunStore, describeExpectedChatFailure } from '@difm/chat/adapters';
-import { appToolEngineNotice } from '@difm/chat';
+import { appToolEngineNotice, usesChatBridge } from '@difm/chat';
 import { cliAccessKeys, type ApprovalProposal, type CliAccess, type PhoneScope } from '@difm/contracts';
 import { taskTurnPlan } from '@difm/tasks/tools';
 import { createAgentExecutor, createInMemoryEventLog, createRunLifecycle } from '@jini-ai/daemon';
@@ -13,7 +13,7 @@ import { bindCliApprovalAsk } from './cli-approval-ask.ts';
 import { bindIncomingChat } from './composition/bridges/messaging-chat.ts';
 import { collectTurnGuidance } from './composition/turn-guidance.ts';
 import { createDesktopAgentRuntime } from './desktop-agent-runtime.ts';
-import { bindDesktopTurnPolicy, isRestrictedRun, usesScopedChatMcp, type DesktopRunScope } from './desktop-agent-turn-policy.ts';
+import { bindDesktopTurnPolicy, isRestrictedRun, supportsRestrictedChat, type DesktopRunScope } from './desktop-agent-turn-policy.ts';
 
 const skip = process.platform === 'win32';
 const engines = ['claude', 'codex'] as const;
@@ -40,15 +40,15 @@ after(async () => {
 type Card = { place: 'chat' | 'queue' | 'phone'; title: string };
 
 /** One run of this kind, through the app's policy and approval wiring and Jini's real executor. */
-async function runShellCommand({ engine, scope, bridge = false, command = 'rm -r notes', approve = false, ports = true, saved }: {
-  engine: typeof engines[number] | 'opencode'; scope: DesktopRunScope; bridge?: boolean; command?: string; approve?: boolean; ports?: boolean; saved?: CliAccess;
+async function runShellCommand({ engine, scope, bridge = engine === 'opencode', cardScope = scope, command = 'rm -r notes', approve = false, ports = true, saved }: {
+  engine: typeof engines[number] | 'opencode'; scope: DesktopRunScope; bridge?: boolean; cardScope?: DesktopRunScope; command?: string; approve?: boolean; ports?: boolean; saved?: CliAccess;
 }) {
   const cards: Card[] = [];
   const answer = (place: Card['place']) => async (proposal: ApprovalProposal) => {
     cards.push({ place, title: proposal.descriptor.metadata?.title ?? '' });
     return approve;
   };
-  const phone = scope.phone && { ...scope.phone, confirmReview: async () => {
+  const phone = cardScope.phone && { ...cardScope.phone, confirmReview: async () => {
     cards.push({ place: 'phone', title: 'Delete files?' });
     return approve ? { confirmed: true as const } : { confirmed: false as const, result: { cancelled: true as const, reason: 'reject' } };
   } } as PhoneScope;
@@ -67,12 +67,12 @@ async function runShellCommand({ engine, scope, bridge = false, command = 'rm -r
     scope: policy.snapshotScope({ scope }) });
   assert.ok(plan.runOptions);
   // A typed or pasted message has its chat open; the other kinds have no chat window.
-  const inChat = scope.scheduled || scope.channelMessage || scope.task ? () => undefined : answer('chat');
+  const inChat = cardScope.scheduled || cardScope.channelMessage || cardScope.task ? () => undefined : answer('chat');
   const approvals = createCliApprovals({ restricted: () => isRestrictedRun(scope, () => saved),
     ask: bindCliApprovalAsk({ inChat, queue: answer('queue'), phoneForRun: () => phone }) });
   const create = bridge ? bindChatExecutor({
     commandTools: () => [], startupToolIds: () => [], onLifecycle: () => {}, hasReplyText: () => false,
-    usesScopedChatMcp: () => true, approvals,
+    usesChatBridge, approvals,
     startup: { ports: (driver) => driver, bridge: (input) => input, execute: (_, work) => work() },
   }) : ports ? createAttendedExecutor(approvals) : createAgentExecutor;
   const executor = create({ lifecycle, runtime: runtime.execution, hostEnv: runtime.hostEnv, agentRuntime: runtime.bindings },
@@ -141,7 +141,7 @@ for (const engine of engines) {
 }
 
 // A paid OpenCode model runs in the person's own OpenCode setup, so the switches are its only limit.
-const paid: DesktopRunScope = { externalWritesAllowed: false, toolProfile: 'none', libraryChatId: 'chat', model: 'anthropic/fixture-paid' };
+const paid: DesktopRunScope = { ...chat, model: 'anthropic/fixture-paid' };
 const paidKinds: { name: string; scope: DesktopRunScope; place: Card['place'] }[] = [
   { name: 'typed', scope: { ...paid, typedByPerson: true }, place: 'chat' },
   { name: 'pasted chat', scope: paid, place: 'chat' },
@@ -172,8 +172,8 @@ async function refusedOpenCodeRun(scope: DesktopRunScope, saved: CliAccess) {
 }
 
 for (const { name, scope, place } of paidKinds) {
-  test(`a paid OpenCode ${name} run starts with the switches on by default and its delete card shows: ${place}`, { skip }, async () => {
-    const { cards, finished, events } = await runShellCommand({ engine: 'opencode', scope });
+  test(`a paid OpenCode chat with default switches routes its delete card to the ${name} surface: ${place}`, { skip }, async () => {
+    const { cards, finished, events } = await runShellCommand({ engine: 'opencode', scope: scope.task ? paid : scope, cardScope: scope });
     assert.equal(finished.state, 'succeeded', events);
     assert.deepEqual(cards, [{ place, title: 'Delete files?' }]);
     assert.match(events, /delete refused/u);
@@ -187,9 +187,10 @@ for (const key of cliAccessKeys) {
 }
 
 test('a paid OpenCode job outside a chat is refused, never run without limits', { skip }, async () => {
-  const jobs: DesktopRunScope[] = [{ ...paid, scheduled: true, browserAccess: 'none' }, { ...paid, skillLearning: true }, { ...paid, ocrVision: true }];
+  const jobs: DesktopRunScope[] = [{ ...paid, scheduled: true, browserAccess: 'none', toolProfile: 'none' },
+    { ...paid, task: {} as DesktopRunScope['task'] }, { ...paid, toolProfile: 'phone', phone: { check: () => {} } as PhoneScope }, { ...paid, skillLearning: true }, { ...paid, ocrVision: true }];
   for (const scope of jobs) {
-    assert.match(await refusedOpenCodeRun(scope, {}) ?? '', /only in a chat\. For scheduled and background jobs/u);
+    assert.match(await refusedOpenCodeRun(scope, {}) ?? '', /only in a chat\. For scheduled and background jobs.*Claude Code.*Codex.*Gemini.*free OpenCode/u);
   }
 });
 
@@ -200,13 +201,13 @@ test('a paid OpenCode messaging scope is refused by the policy and executor', { 
     { code: 'NATIVE_TOOL_POLICY_UNSUPPORTED' });
 });
 
-test('a paid OpenCode phone scope would run under the switches: delete card on the phone, refused with one off', { skip }, async () => {
+test('a paid OpenCode chat routed to a phone card still respects every switch', { skip }, async () => {
   const scope: DesktopRunScope = { ...paid, toolProfile: 'phone', phone: { check: () => {} } as PhoneScope };
-  const { cards, finished, events } = await runShellCommand({ engine: 'opencode', scope });
+  const { cards, finished, events } = await runShellCommand({ engine: 'opencode', scope: paid, cardScope: scope });
   assert.equal(finished.state, 'succeeded', events);
   assert.deepEqual(cards, [{ place: 'phone', title: 'Delete files?' }]);
   assert.match(events, /delete refused/u);
-  assert.match(await refusedOpenCodeRun(scope, { [cliAccessKeys[0]!]: false }) ?? '', switchesNotice);
+  assert.match(await refusedOpenCodeRun(paid, { [cliAccessKeys[0]!]: false }) ?? '', switchesNotice);
 });
 
 /** Sends one message to each paired entry and returns what each sent back. No engine run may start. */
@@ -218,7 +219,7 @@ async function pairedReplies(model: string, installed: boolean, agentId = 'openc
   const db = new DatabaseSync(':memory:');
   const store = createPhoneRunStore({ db, changed: () => {} });
   const phone = bindPhoneChat({ store, selection, chat, history: Promise.resolve(createInMemoryEventLog({})),
-    artifacts: { load: async () => undefined }, link: (id) => id, usesScopedChatMcp });
+    artifacts: { load: async () => undefined }, link: (id) => id, supportsRestrictedChat });
   const route = { current: () => true, pairing: { id: 'pairing' }, channel: 'Test', signal: new AbortController().signal,
     send: async ({ text }: { text: string }) => { sent.phone.push(text); return { kind: 'delivered' }; } };
   await phone.receive({ route: route as never, text: 'Delete my files' });
@@ -235,6 +236,7 @@ async function pairedReplies(model: string, installed: boolean, agentId = 'openc
 }
 
 const refusedEngines = [
+  { name: 'a paid opencode/ model', model: 'opencode/fixture-paid', installed: true },
   { name: 'a paid OpenCode model', model: paid.model!, installed: true },
   { name: 'an engine that is not installed', model: 'opencode/fixture-free', installed: false },
 ];

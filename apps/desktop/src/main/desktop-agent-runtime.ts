@@ -1,5 +1,5 @@
 import { createDesktopAgentRuntime as createRuntime, type BundledEngineLoader } from './composition/bridges/chat-adapters.ts';
-import { usesScopedChatMcp } from './desktop-agent-turn-policy.ts';
+import { supportsRestrictedChat } from './desktop-agent-turn-policy.ts';
 
 import { geminiToolsEvalSetupHint, type GeminiTools } from '@difm/contracts';
 import { join } from 'node:path';
@@ -35,5 +35,5 @@ const withEngineAdapters: BundledEngineLoader = async ({ bindings, bundledDir, u
   return { bindings: geminiTools.bindBridge(agy.bindAntigravityResume(bindings)), geminiTools };
 };
 
-export const createDesktopAgentRuntime = (input: Omit<Parameters<typeof createRuntime>[0], 'usesScopedChatMcp' | 'loadEngines'>, options?: Parameters<typeof createRuntime>[1]) =>
-  createRuntime({ ...input, usesScopedChatMcp, loadEngines: withEngineAdapters }, options);
+export const createDesktopAgentRuntime = (input: Omit<Parameters<typeof createRuntime>[0], 'supportsRestrictedChat' | 'loadEngines'>, options?: Parameters<typeof createRuntime>[1]) =>
+  createRuntime({ ...input, supportsRestrictedChat, loadEngines: withEngineAdapters }, options);
