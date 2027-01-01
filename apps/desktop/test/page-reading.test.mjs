@@ -85,7 +85,7 @@ async function browserPage(t, html) {
 test('the sharing banner pauses page reading, resumes on request and disappears when the person stops sharing', async (t) => {
   const tab = await browserPage(t, '<h1>Weekend plans</h1>');
   await tab.evaluate(() => {
-    window.chrome.runtime = { id: 'fixture', onMessage: { addListener(handler) {
+    (window.chrome ??= {}).runtime = { id: 'fixture', onMessage: { addListener(handler) {
       window.documentRequest = (input) => new Promise((resolve) => handler({
         channel: 'difm-tab-document', grant: 'fixture', ...input,
       }, { id: 'fixture' }, resolve));
