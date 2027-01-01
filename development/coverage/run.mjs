@@ -5,6 +5,19 @@ import { evaluateFloor, loadLcov } from '@jini-ai/devops/checks/coverage';
 import { Report } from 'c8';
 import { discoverTests, isNativeTest, regressions, rendererFlags, testTimeoutFlag, tsxConfig } from '../scripts/lib/test-suites.mjs';
 
+// Emit maps only for coverage. c8 can then credit workspace imports, native
+// fixtures and the spawned web host before applying the existing dist filter.
+for (const args of [
+  ['-b', 'tsconfig.workspaces.json', '--force'],
+  ['-p', 'packages/pdf'],
+  ['-p', 'packages/scheduler'],
+  ['-p', 'apps/desktop/tsconfig.web.json'],
+]) {
+  const build = spawnSync('tsrs', [...args, '--sourceMap'], { stdio: 'inherit' });
+  if (build.error) throw build.error;
+  if (build.status !== 0) throw new Error(`Coverage build failed for ${args[1]}`);
+}
+
 const tests = discoverTests();
 const desktop = 'apps/desktop';
 const tools = 'development/tool-coverage/';
