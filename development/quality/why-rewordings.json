@@ -200,6 +200,16 @@
     "to": "appending past a merge is jini's job now; these checks serve file exports and grids saved from the screen."
   },
   {
+    "file": "features/chat/src/react/failures.ts",
+    "from": "the audio and skill controls already surface an application-provided message to their user.",
+    "to": "controls that show the error's own message to their user word it with `operationerror` instead."
+  },
+  {
+    "file": "features/secrets-vault/src/react/api-keys/key-feedback.ts",
+    "from": "the host already turns failures into person-facing sentences; strip only the electron ipc prefix.",
+    "to": "the host already turns failures into person-facing sentences; only raw exceptions and internal prefixes are replaced."
+  },
+  {
     "file": "features/views-design/src/adapters/views/embedded-sheets.ts",
     "from": "these rows start below the existing cells and merges, so no old cell can be replaced.",
     "to": "jini's patch appends below existing cells and merges, so an append replaces no old cell."
@@ -463,15 +473,5 @@
     "file": "plugins/agent/browser-speech/audio-browser.mjs",
     "from": "the browser wants a click or key press first; the app waits for one and asks again.",
     "to": "one for the page, made when first asked for: each one jini makes installs its speech pack on the next click or key press."
-  },
-  {
-    "file": "features/chat/src/react/failures.ts",
-    "from": "the audio and skill controls already surface an application-provided message to their user.",
-    "to": "controls that show the error's own message to their user word it with `operationerror` instead."
-  },
-  {
-    "file": "features/secrets-vault/src/react/api-keys/key-feedback.ts",
-    "from": "the host already turns failures into person-facing sentences; strip only the electron ipc prefix.",
-    "to": "the host already turns failures into person-facing sentences; only raw exceptions and internal prefixes are replaced."
   }
 ]

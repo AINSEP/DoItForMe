@@ -74,8 +74,7 @@ async function mountEditor(test: TestContext, initial?: DesktopSchedule) {
     field.value = handler;
     field.dispatchEvent(new window.Event('change', { bubbles: true }));
   });
-  const save = async () => React.act(async () => document.querySelector('form')?.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })));
-  return { document, window, select, chooseJob, saved, save };
+  return { document, window, select, chooseJob, saved };
 }
 
 test('a new prompt job selects Once and pre-fills the next local whole hour', async (test) => {
@@ -90,6 +89,10 @@ test('a new prompt job selects Once and pre-fills the next local whole hour', as
   assert.equal(select('Repeat').value, 'timed');
 });
 
+async function submit({ document, window }: Pick<Awaited<ReturnType<typeof mountEditor>>, 'document' | 'window'>) {
+  await React.act(async () => document.querySelector('form')?.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })));
+}
+
 const feedWatch: DesktopSchedule = {
   id: '00000000-0000-4000-8000-000000000002', lastRunAt: null, nextRunAt: null, lastStatus: null, lastSummary: null,
   name: 'Release posts', job: { kind: 'model-free', handler: 'watch-feed', input: {
@@ -99,31 +102,31 @@ const feedWatch: DesktopSchedule = {
 };
 
 test('editing a saved feed watch keeps it a feed watch with its address, keywords and backup pages', async (test) => {
-  const { select, save, saved } = await mountEditor(test, feedWatch);
+  const { document, window, select, saved } = await mountEditor(test, feedWatch);
   assert.equal(select('Job').value, 'watch-url');
   assert.equal(select('Source format').value, 'feed');
-  await save();
+  await submit({ document, window });
   const { lastRunAt: _ran, nextRunAt: _next, lastStatus: _status, lastSummary: _summary, id, ...input } = feedWatch;
   assert.deepEqual(saved.map(({ id, input }) => ({ id, input: JSON.parse(JSON.stringify(input)) as unknown })), [{ id, input }]);
 });
 
 test('a feed watch moved to another address and interval in the editor saves both', async (test) => {
-  const { document, select, save, saved } = await mountEditor(test, feedWatch);
+  const { document, window, select, saved } = await mountEditor(test, feedWatch);
   document.querySelector<HTMLInputElement>('[name=url]')!.value = 'https://example.org/other';
   await React.act(() => {
     select('Repeat').value = 'hourly';
-    select('Repeat').dispatchEvent(new document.defaultView!.Event('change', { bubbles: true }));
+    select('Repeat').dispatchEvent(new window.Event('change', { bubbles: true }));
   });
-  await save();
+  await submit({ document, window });
   const job = saved[0]?.input.job;
   assert.ok(job?.handler === 'watch-feed');
   assert.deepEqual(job.input, { url: 'https://example.org/other', everyMinutes: 60, keywords: ['release'], fallbackUrls: [], top: 3 });
 });
 
 test('choosing page content for a feed watch makes it a page watch', async (test) => {
-  const { select, save, saved } = await mountEditor(test, feedWatch);
+  const { document, window, select, saved } = await mountEditor(test, feedWatch);
   select('Source format').value = '';
-  await save();
+  await submit({ document, window });
   assert.deepEqual(JSON.parse(JSON.stringify(saved[0]?.input.job)), { kind: 'model-free', handler: 'watch-url', input: { url: 'https://example.org/feed' } });
 });
 
