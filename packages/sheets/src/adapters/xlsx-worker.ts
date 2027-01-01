@@ -8,12 +8,12 @@ const operations = {
     const { worksheets, grid } = await readXlsxWithGrid(input);
     return { worksheets: packWorksheets(worksheets), grid };
   },
-  grid: ({ bytes, worksheets }: { bytes: Uint8Array; worksheets: PackedWorksheet[] }) =>
-    readXlsxGrid({ bytes, worksheets: unpackWorksheets(worksheets) }),
+  grid: async ({ bytes, worksheets }: { bytes: Uint8Array; worksheets: PackedWorksheet[] }) =>
+    readXlsxGrid({ bytes, worksheets: await unpackWorksheets(worksheets) }),
   save: saveXlsx,
   write: writeSheetRows,
-  export: ({ sheets, original, grid }: { sheets: PackedWorksheet[]; original?: Uint8Array; grid?: string }) =>
-    exportXlsx(unpackWorksheets(sheets), original, grid),
+  export: async ({ sheets, original, grid }: { sheets: PackedWorksheet[]; original?: Uint8Array; grid?: string }) =>
+    exportXlsx(await unpackWorksheets(sheets), original, grid),
 };
 
 type Operation = keyof typeof operations;

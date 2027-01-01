@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { it } from 'node:test';
-import { DatabaseSync } from 'node:sqlite';
-import type { LibraryItem } from '@difm/contracts';
+import { constants, DatabaseSync } from 'node:sqlite';
+import type { LibraryItem, WorkbookContent } from '@difm/contracts';
+import { bindEditorStore } from './embedded-store.ts';
 import { bindEmbeddedEditors } from './embedded.ts';
 import { exportDocument } from './embedded-exports.ts';
 import { htmlRoot, patchDocument } from './embedded-documents.ts';
@@ -160,4 +161,30 @@ it('names an export of an imported file with one extension', async (test) => {
       assert.equal(file.name, `${stem}.${format}`, given);
     }
   }
+});
+
+it('workbook open avoids parsing its own insert and reopening skips undo payloads', (t) => {
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  const store = bindEditorStore(db, () => {});
+  const cells = Array.from({ length: 200_000 }, (_, i) => ({ row: Math.floor(i / 10), column: i % 10, value: i }));
+  const content: WorkbookContent = { kind: 'Spreadsheet', charts: [], workbook: { format: 'xlsx',
+    worksheets: [{ name: 'Data', rows: 20_000, columns: 10, cells }] } };
+  const parse = t.mock.method(JSON, 'parse');
+  const state = store.open('data', content, null);
+  const initialParses = parse.mock.callCount();
+  const next = { ...content, workbook: { ...content.workbook, worksheets: [] } };
+  store.commit({ key: 'data', state, next, pending: 0, label: 'Edit' });
+  let undoReads = 0;
+  db.setAuthorizer((action, table, column) => {
+    if (action === constants.SQLITE_READ && table === 'embedded_editor_log' && column === 'before') undoReads++;
+    return constants.SQLITE_OK;
+  });
+  const reopened = store.get('data')!;
+  const snapshot = store.snapshot('data', 'Data', reopened);
+  assert.deepEqual({ initialParses, undoReads }, { initialParses: 0, undoReads: 0 });
+  assert.equal(snapshot.latestEdit, 'Edit');
+  assert.equal(snapshot.canUndo, true);
+  assert.equal(store.latest('data')?.before, state.text);
+  assert.deepEqual(store.open('data', content, null), reopened);
 });

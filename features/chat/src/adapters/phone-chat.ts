@@ -3,7 +3,7 @@ import { ToolInputError } from '@jini-ai/core';
 import type { EventLog, RunAgentPayload } from '@jini-ai/protocol';
 import { redactData } from '@difm/contracts';
 import { phoneRunHash, type PhoneRunStatus } from '@difm/contracts';
-import { appToolEngineNotice, runFailureNotice } from '../core/open-code.ts';
+import { appToolEngineNotice, missingEngineNotice, runFailureNotice } from '../core/open-code.ts';
 import { recoveredRun } from './chat-runs.ts';
 import { streamChatRun } from './chat-run-stream.ts';
 import type { Reply } from './chat-run-projection.ts';
@@ -50,7 +50,8 @@ function bindExecution({ store, selection, chat, history, usesScopedChatMcp, rep
     const { agentId, model, reasoning } = selected;
     const { host, isAgentInstalled } = await chat();
     scope.check();
-    if (!usesScopedChatMcp({ id: agentId, model }) || !isAgentInstalled({ id: agentId })) {
+    if (!isAgentInstalled({ id: agentId })) return { status: 'failed' as const, text: missingEngineNotice(agentId) };
+    if (!usesScopedChatMcp({ id: agentId, model })) {
       return { status: 'failed' as const, text: appToolEngineNotice };
     }
     const previous = store.previous(run.thread).map(({ prompt, result }) => ({

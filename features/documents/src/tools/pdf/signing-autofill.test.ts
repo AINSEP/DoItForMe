@@ -4,19 +4,21 @@ import { DatabaseSync } from 'node:sqlite';
 import { test, type TestContext } from 'node:test';
 import { CommandRegistry, type Approval } from '@difm/commands';
 import { ToolInputError } from '@jini-ai/core';
-import type { LibraryItem, PdfListEntry, PdfViewState } from '@difm/contracts';
-import { formatPdfSigningDate } from '@difm/pdf';
-import type { PdfApi, PdfSignatureAppearance, PdfSigningFieldInput, PdfSigningRect, PdfSigningSuggestion } from '@difm/pdf';
-import { createNodePdf } from '@difm/pdf/node';
+import { approvalLifetimeMs, type LibraryItem, type PdfListEntry, type PdfViewState } from '@difm/contracts';
+import { formatPdfSigningDate } from '@jini-ai/office/pdf';
+import type { PdfApi, PdfSignatureAppearance, PdfSigningFieldInput, PdfSigningRect, PdfSigningSuggestion } from '@jini-ai/office/pdf';
+import { createNodePdf } from '@jini-ai/office/pdf/pdfjs-node';
+import { createPdfLibEdits } from '@jini-ai/office/pdf/pdf-lib';
 import { PDFDocument, PDFName, PDFString, rgb, StandardFonts } from 'pdf-lib';
-import { createPdfSigning } from '../../adapters/pdf/signing.js';
-import { pdfSignedSource, type PdfLibrary, type PdfLibraryFile } from '../../core/pdf-library.js';
+import { pdfSignedSource, type PdfLibrary } from '@jini-ai/office/pdf/signing';
+import { createViews } from '@jini-ai/office/pdf/tools';
+import { createPdfSigning } from '../../adapters/pdf-signing.js';
 import type { VisibleDocument } from '../../core/library-ports.js';
 import type { CommandCaller } from '../command.js';
-import { registerPdfCommands } from './viewer-tools.js';
-import { createViews } from './view-commands.js';
+import { registerPdfCommands } from './host.js';
 import { fieldGeometry } from '../../react/pdf/field-geometry.js';
 
+type PdfLibraryFile = NonNullable<Awaited<ReturnType<PdfLibrary['read']>>>;
 const signer = 'Sam Rivera';
 const saved = { kind: 'type', font: 'Allura', name: signer, initials: 'SR' } satisfies PdfSignatureAppearance;
 const agent: CommandCaller = { scope: 'test', turn: 'autofill', actor: 'agent', origin: 'ai-run', chatScope: {} };
@@ -52,6 +54,7 @@ function signingLibrary(source: PdfLibraryFile) {
   const library = {
     entry: ({ id }: { id: string }) => files.get(id), read: async ({ id }: { id: string }) => files.get(id),
     isShared: (input: { id: string }) => input.id === source.id,
+    digest: (id: string) => hash(files.get(id)!.bytes),
     addSigned: async ({ id, file, link, onInsert }: Parameters<PdfLibrary['addSigned']>[0]) => {
       const copy = { id, ...file, status: 'local', signed: true } as const;
       const item = { id, name: file.name, sha256: hash(file.bytes), source: pdfSignedSource } as LibraryItem;
@@ -73,7 +76,8 @@ async function setup(t: TestContext, fieldList: Field[], wrapSignCopy?: (signCop
   const original = supplied ?? await agreementFixture(pages);
   const source = { id, name: 'Agreement.pdf', status: 'local', bytes: original } satisfies PdfLibraryFile;
   const { files, library, visible } = signingLibrary(source);
-  const api = createNodePdf();
+  const noFont = async (): Promise<never> => { throw new Error('Unused.'); };
+  const api = { ...createNodePdf(), inspectStructure: createPdfLibEdits({ loadFont: noFont, loadSignatureFont: noFont }).inspectStructure };
   if (wrapSignCopy) api.signCopy = wrapSignCopy(api.signCopy);
   const signing = createPdfSigning({ db, library, api, changed: () => {}, dateLocale: () => 'en-US' });
   const draft = await signing.update({ id, revision: 0, change: { action: 'add', fields: fieldList.map((field, i) => ({
@@ -426,6 +430,28 @@ test('no-mark setup waits for owner artwork, exposes no agent artwork input, the
   await s.registry.invoke('pdf.signingRespond', answer, owner);
   assert.deepEqual(await request, { status: 'saved' });
   assert.deepEqual(s.signing.state(s.target).saved, saved);
+  assert.deepEqual(s.state(), s.draft);
+});
+
+test('the viewer rejects a signature response after the two-minute prompt expires', async (t) => {
+  const s = await setup(t, [{ kind: 'signature' }]);
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const caller: CommandCaller = { ...agent, signal: new AbortController().signal, chatScope: {
+    chooseInChat: async () => ({ choice: 'create' }),
+  } };
+  const request = s.registry.invoke('pdf.create_signature', s.target, caller);
+  await s.view.promise;
+  const readView = () => s.registry.invoke('pdf.view_state', { id: s.target.id }, caller) as Promise<PdfViewState>;
+  const { signatureRequest } = await readView();
+  assert.ok(signatureRequest);
+  t.mock.timers.tick(approvalLifetimeMs - 1);
+  assert.deepEqual((await readView()).signatureRequest, signatureRequest);
+  t.mock.timers.tick(1);
+  assert.equal((await readView()).signatureRequest, undefined);
+  assert.deepEqual(await request, { status: 'cancelled' });
+  const answer = { id: s.target.id, requestId: signatureRequest.requestId, appearance: saved };
+  await assert.rejects(s.registry.invoke('pdf.signingRespond', answer, owner), { code: 'INPUT' });
+  assert.equal(s.signing.state(s.target).saved, null);
   assert.deepEqual(s.state(), s.draft);
 });
 

@@ -1,3 +1,4 @@
+export { registerTodoImport } from './todo-import.ts';
 export * from './action-decisions.ts';
 export * from './action-review.ts';
 export * from './action-sources.ts';

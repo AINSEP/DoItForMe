@@ -1,3 +1,4 @@
+import { setImmediate } from 'node:timers/promises';
 import { createNodeWorkerFactory, createNodeWorkerScheduler, createQueuedWorkerCapacity, runInWorkerSandbox } from '@jini-ai/sandbox/node-worker';
 import { sheetLimits } from '../limits.js';
 import type { SheetCodec, SheetEdit, Worksheet } from '../ports.js';
@@ -74,13 +75,13 @@ export function createNodeSheetCodec(_input: Record<string, never>): SheetCodec 
     open: async (input) => {
       checkBytes(input);
       if (input.format === 'csv') return [readCsv(input)];
-      return unpackWorksheets(await runXlsx({ operation: 'open', input: { bytes: xlsxBytes(input.bytes) } }));
+      return unpackWorksheets(await runXlsx({ operation: 'open', input: { bytes: xlsxBytes(input.bytes) } }), setImmediate);
     },
     openWithGrid: async (input) => {
       checkBytes(input);
       if (input.format === 'csv') return { worksheets: [readCsv(input)] };
       const { worksheets, grid } = await runXlsx({ operation: 'openWithGrid', input: { bytes: xlsxBytes(input.bytes) } });
-      return { worksheets: unpackWorksheets(worksheets), grid };
+      return { worksheets: await unpackWorksheets(worksheets, setImmediate), grid };
     },
     grid: async (input) => {
       checkBytes(input);

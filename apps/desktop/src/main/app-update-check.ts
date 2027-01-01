@@ -84,16 +84,17 @@ async function checkReleases({ fetch, installed, signal }: { fetch: typeof globa
   return { status: unanswered, installed, latest: null };
 }
 
-export function updateCheckCommand({ fetch, appVersion }: { fetch: typeof globalThis.fetch; appVersion: string }) {
+export function updateCheckCommand({ fetch, appVersion, allowReleaseCheck }: { allowReleaseCheck: boolean; fetch: typeof globalThis.fetch; appVersion: string }) {
   return command({
     id: 'app.checkUpdates', risk: 'read',
-    description: 'Check whether a newer public release of Do It For Me exists than the installed version.\nUse when: the owner asks if the app is up to date, which version is installed, or whether there is an update.\nDon\'t use when: checking memory or errors — use diagnostics.memory.get or diagnostics.errors.list instead.\nArguments: None (empty object {}).\nReturns: { status: "available" | "current" | "unpublished" (no releases yet) | "limited" (GitHub rate limit) | "unavailable" (could not check), installed, latest (version string or null) }. The release page is https://github.com/AINSEP/DoItForMe/releases/latest.\nSide effects: one read-only request to GitHub; never downloads or installs anything.\nFails when: unknown arguments are passed (INPUT).\nKeywords: check for updates, new version, latest release, app version. Example requests: "Is there an update for Do It For Me?"; "Am I on the latest version?".',
+    description: 'Check whether a newer public release of Do It For Me exists than the installed version.\nUse when: the owner asks if the app is up to date, which version is installed, or whether there is an update.\nDon\'t use when: checking memory or errors — use diagnostics.memory.get or diagnostics.errors.list instead.\nArguments: None (empty object {}).\nReturns: { status: "available" | "current" | "unpublished" (no releases yet) | "limited" (GitHub rate limit) | "unavailable" (could not check), installed, latest (version string or null) }. The release page is https://github.com/AINSEP/DoItForMe/releases/latest.\nSide effects: read-only requests in release builds to GitHub; never downloads or installs anything.\nFails when: unknown arguments are passed (INPUT).\nKeywords: check for updates, new version, latest release, app version. Example requests: "Is there an update for Do It For Me?"; "Am I on the latest version?".',
     input: z.strictObject({}),
     output: z.object({
       status: z.enum(['available', 'current', 'unpublished', 'unavailable', 'limited']),
       installed: z.string(), latest: z.string().nullable(),
     }),
     apply: (_input, caller) => {
+      if (!allowReleaseCheck) return Promise.resolve<UpdateCheck>({ status: 'unavailable', installed: appVersion, latest: null });
       const timeout = AbortSignal.timeout(8_000);
       return checkReleases({ fetch, installed: appVersion, signal: caller.signal ? AbortSignal.any([caller.signal, timeout]) : timeout });
     },

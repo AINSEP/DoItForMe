@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { PDFDocument, degrees } from 'pdf-lib';
-import { createNodePdf } from '@difm/pdf/node';
-import { pdfSignatureFonts } from '@difm/pdf';
+import { createNodePdf } from '@jini-ai/office/pdf/pdfjs-node';
+import { pdfSignatureFonts } from '@jini-ai/office/pdf';
 
 const api = createNodePdf();
 const at = '2025-02-01T00:00:00Z';

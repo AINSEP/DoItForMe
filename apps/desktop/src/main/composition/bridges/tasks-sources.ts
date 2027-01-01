@@ -1,10 +1,10 @@
-import type { PdfApi } from '@difm/pdf';
+import type { PdfApi } from '@jini-ai/office/pdf';
 import type { ChatFailureReporter, ChatScopeReader, OfficeNotesReader, SourceRef } from '@difm/contracts';
 import { linkedToChat, visibleItem } from '@difm/library-media/tools';
 import { maxDocumentText, type Documents } from '@difm/notes-office';
 import { bindActionSources, mayReadActionSource } from '@difm/tasks/adapters';
 import type { DesktopRunScope } from '../../desktop-agent-turn-policy.ts';
-import type { PdfLibrary } from '@difm/documents';
+import type { PdfLibrary } from '@jini-ai/office/pdf/signing';
 import { workspaceFileGrants } from '../../workspace-files.ts';
 import { readLibraryText } from './library-io.ts';
 import type { DesktopLibrary } from './library-resources.ts';

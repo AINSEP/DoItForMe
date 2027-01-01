@@ -104,7 +104,8 @@ function bindUpgrade(catalog: ContributionCatalog, store: ViewStore, records: Vi
     const blockers = [...templateBlockers(catalog, candidate), ...upgradeCollections(records, candidate, old.collections)];
     if (blockers.length) return { version, digest, conflicts: blockers };
     const draft = mapTemplateCollections(candidate.draft, old.collections);
-    const merged = mergeTemplateDraft(old.base, draftOf(view), draft);
+    const preview = mergeTemplateDraft(old.base, draftOf(view), draft);
+    const merged = { draft: preview.draft, conflicts: preview.conflicts };
     try { store.validate(merged.draft); }
     catch (error) {
       report?.({ operation: 'views.template.merge', error });
@@ -112,7 +113,11 @@ function bindUpgrade(catalog: ContributionCatalog, store: ViewStore, records: Vi
     }
     if (!target.apply || (merged.conflicts.length && !target.keepEdits)) return { version, digest, ...merged };
     if (!catalog.packageOf(entry.pluginId).enabled) throw new Error('Enable the template plugin before applying the update.');
-    const applied = store.edit(target, merged.draft, undefined, templateOrigin({ ...candidate, draft }, old.collections));
+    const origin = templateOrigin({ ...candidate, draft }, old.collections);
+    const applied = await store.applyTemplate(target, preview, origin, () => {
+      const latest = catalog.packageOf(entry.pluginId);
+      return latest.enabled ? latest.digest : undefined;
+    });
     return { version, digest, ...merged, applied };
   };
 }

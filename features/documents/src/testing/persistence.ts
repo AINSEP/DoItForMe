@@ -1,8 +1,8 @@
 import { deepStrictEqual, equal, throws } from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import type { PdfSigningDraft } from '@difm/contracts';
-import type { PdfSignatureAppearance } from '@difm/pdf';
-import { signingStore } from '../adapters/pdf/signing-store.js';
+import type { PdfSignatureAppearance } from '@jini-ai/office/pdf';
+import { signingStore } from '@jini-ai/office/pdf/signing-sqlite';
 import { openSlideMarkups } from '../adapters/slides/markups.js';
 import type { SlideMarkups } from '../core/slide-markups.js';
 
@@ -55,7 +55,7 @@ export function runPdfSigningStoreContractTests(factory: () => Fixture<SigningSt
     throws(() => storage.requireRevision({ ...target, revision: 0 }));
     const item = { id: 'copy', name: 'Fixture-signed.pdf', kind: 'document', mime: 'application/pdf',
       size: 20, sha256: 'copy-hash', tags: [], source: 'pdf-signed', created: '2026-12-06', shared: false } as const;
-    const commit: Parameters<SigningStore['commit']>[0] = { ...target, item: { ...item, tags: [] }, actor: 'user',
+    const commit: Parameters<SigningStore['commit']>[0] = { ...target, item, actor: 'user',
       certificate: { id: 'certificate', sourceHash: 'source-hash', finalizedAt: '2026-12-06T00:00:00.000Z' } };
     storage.commit(commit);
     throws(() => storage.commit(commit));

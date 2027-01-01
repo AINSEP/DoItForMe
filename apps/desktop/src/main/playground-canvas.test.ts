@@ -7,7 +7,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { recordedInverse, StaleInverseError } from '@difm/commands';
 import { createPlaygroundCanvas, createSavedCharts, nextSlot, searchCharts } from '@difm/admin/adapters';
-import { chartData } from '@difm/contracts';
+import { chartData, type ChartSpec } from '@difm/contracts';
 import { createViewStore } from '@difm/views-design/adapters';
 import { migrateAppStorage } from './app-storage-migrations.ts';
 import { bindAdminCharts } from './composition/bridges/admin-charts.ts';
@@ -51,11 +51,11 @@ test('canvas cards move, leave, come back, and save into searchable named charts
     equal(canvas.save({ cardId: card.id, name: 'Visits again' }).id, saved.id);
     deepStrictEqual(charts.search({ query: 'visits again' }).map(({ id }) => id), [saved.id]);
     deepStrictEqual(charts.search({ query: 'harbor' }), [], 'saving again replaces the notes');
-    charts.change({ action: 'edit', id: saved.id, name: 'Dock visits', notes: 'Checked twice' });
+    await charts.change({ action: 'edit', id: saved.id, name: 'Dock visits', notes: 'Checked twice' });
     deepStrictEqual(charts.search({ query: 'twice dock' }).map(({ name }) => name), ['Dock visits']);
     const reopened = canvas.open({ id: saved.id });
     deepStrictEqual({ savedId: reopened.savedId, x: reopened.x, y: reopened.y }, { savedId: saved.id, x: 0, y: 8 });
-    charts.change({ action: 'trash', id: saved.id });
+    await charts.change({ action: 'trash', id: saved.id });
     throws(() => canvas.open({ id: saved.id }), /unavailable/u);
     equal(changes() > 8, true);
   } finally { close(); }
@@ -70,7 +70,7 @@ test('chart data is edited in place on the saved chart and its card, then undone
     const { id } = canvas.save({ cardId: card.id, name: 'Visits', notes: 'From the harbor log' });
     const chart = { ...spec.chart, rows: [{ name: 'Mon', value: 9 }] };
     const revision = charts.list()[0]!.revision!;
-    const result = charts.change({ action: 'update', id, revision, chart });
+    const result = await charts.change({ action: 'update', id, revision, chart });
     throws(() => charts.change({ action: 'update', id, revision, chart }), /changed since it was read/u);
     deepStrictEqual(canvas.list().cards.map((item) => item.spec), [{ chart }]);
     deepStrictEqual(listed(charts), [{ id, spec: { chart }, name: 'Visits', notes: 'From the harbor log' }]);
@@ -79,9 +79,9 @@ test('chart data is edited in place on the saved chart and its card, then undone
     deepStrictEqual(canvas.list().cards.map((item) => item.spec), [spec]);
     deepStrictEqual(listed(charts), [{ id, spec, name: 'Visits', notes: 'From the harbor log' }]);
     throws(() => undo(), StaleInverseError);
-    charts.change({ action: 'update', id, revision, chart });
-    const stale = recordedInverse()(undefined, charts.change({ action: 'update', id, revision: charts.list()[0]!.revision!, chart: spec.chart }))!;
-    charts.change({ action: 'rename', id, title: 'Renamed since' });
+    await charts.change({ action: 'update', id, revision, chart });
+    const stale = recordedInverse()(undefined, await charts.change({ action: 'update', id, revision: charts.list()[0]!.revision!, chart: spec.chart }))!;
+    await charts.change({ action: 'rename', id, title: 'Renamed since' });
     throws(() => stale(), StaleInverseError);
     throws(() => charts.change({ action: 'update', id, revision: charts.list()[0]!.revision!, chart: { style: 'pie', title: 'x', rows: [{ name: 'a', value: -1 }] } }), /nonnegative/u);
   } finally { close(); }
@@ -132,12 +132,12 @@ test('canvas undo covers edited chart data and refuses to overwrite a later chan
     canvas.move({ id: card.id, x: 3, y: 0 });
     const { id } = canvas.save({ cardId: card.id, name: 'Visits' });
     const chart = { ...spec.chart, rows: [{ name: 'Mon', value: 9 }] };
-    charts.change({ action: 'update', id, revision: charts.list()[0]!.revision!, chart });
+    await charts.change({ action: 'update', id, revision: charts.list()[0]!.revision!, chart });
     await canvas.undo();
     deepStrictEqual(canvas.list().cards.map((item) => item.spec), [spec]);
     await canvas.redo();
     deepStrictEqual(canvas.list().cards.map((item) => item.spec), [{ chart }]);
-    charts.change({ action: 'rename', id, title: 'Renamed since' });
+    await charts.change({ action: 'rename', id, title: 'Renamed since' });
     equal((await canvas.undo()).status, 'changed');
     equal(chartData(charts.list()[0]!.spec).title, 'Renamed since');
     equal((await canvas.undo()).status, 'undone', 'the step that could not apply does not block the earlier move');
@@ -179,13 +179,56 @@ test('a pinned view shows the edited chart, and the old one again after undo', a
     const views = createViewStore({ db, changed, trash: trash as unknown as Parameters<typeof createViewStore>[0]['trash'] });
     const charts = bindAdminCharts({ db, newId: randomUUID, changed, views });
     const { id } = charts.save(spec);
-    charts.change({ action: 'pin', id, title: 'My docks' });
+    await charts.change({ action: 'pin', id, title: 'My docks' });
     const viewId = charts.list()[0]!.viewId!;
     const shown = () => views.get({ id: viewId }).view.spec.nodes[0]!.props;
     const rows = [{ name: 'Mon', value: 9 }];
-    const result = charts.change({ action: 'update', id, revision: charts.list()[0]!.revision!, chart: { ...spec.chart, rows } });
+    const result = await charts.change({ action: 'update', id, revision: charts.list()[0]!.revision!, chart: { ...spec.chart, rows } });
     deepStrictEqual([shown()['title'], shown()['rows']], ['My docks', rows]);
     await recordedInverse()(undefined, result)!();
     deepStrictEqual([shown()['title'], shown()['rows']], ['My docks', spec.chart.rows]);
+  } finally { db.close(); rmSync(folder, { recursive: true, force: true }); }
+});
+
+test('reopening a legacy pie, linked card and pinned page leaves their native rows untouched', async () => {
+  const folder = mkdtempSync(path.join(tmpdir(), 'difm-reopen-'));
+  const file = path.join(folder, 'app.db');
+  const db = new DatabaseSync(file);
+  try {
+    await migrateAppStorage({ db, file });
+    const ports = { db, changed: () => {}, newId: randomUUID };
+    const trash = { initialize: () => {}, live: () => '1' } as unknown as Parameters<typeof createViewStore>[0]['trash'];
+    const views = createViewStore({ ...ports, trash });
+    const legacy: ChartSpec = { components: [{ id: 'root', component: 'recharts.pie-chart', title: 'Docks', data: spec.chart.rows }] };
+    const old = bindAdminCharts({ ...ports, views });
+    const canvas = createPlaygroundCanvas({ ...ports, charts: old });
+    const card = canvas.add({ spec: legacy });
+    const notes = 'a'.repeat(4000);
+    const { id } = canvas.save({ cardId: card.id, name: 'Visits', notes });
+    const pinned = views.create({ saved: true, pinned: true, draft: { spec: { title: 'Dock', root: 'chart',
+      nodes: [{ id: 'chart', component: 'Chart', props: { style: 'pie', title: 'Dock', rows: spec.chart.rows } }] }, params: {}, bindings: [] } });
+    db.prepare('UPDATE saved_visualizations SET view_id = ? WHERE id = ?').run(pinned.id, id);
+    const original = canvas.list().cards;
+    const changes = () => db.prepare('SELECT total_changes() AS n').get()?.['n'];
+    const before = changes();
+    const reopened = createViewStore({ ...ports, trash });
+    const charts = bindAdminCharts({ ...ports, views: reopened });
+    const linked = createPlaygroundCanvas({ ...ports, charts });
+    deepStrictEqual(reopened.get({ id: pinned.id }).view, pinned);
+    deepStrictEqual(listed(charts), [{ id, name: 'Visits', notes, viewId: pinned.id, spec: legacy }]);
+    deepStrictEqual(linked.list().cards, original);
+    equal(changes(), before);
+    await charts.change({ action: 'edit', id, name: 'Weekly', notes });
+    const result = await charts.change({ action: 'update', id, revision: charts.get(id).revision!, chart: spec.chart });
+    deepStrictEqual(linked.list().cards[0]?.spec, spec);
+    await recordedInverse()(undefined, result)!();
+    deepStrictEqual(linked.list().cards[0]?.spec, legacy);
+    deepStrictEqual(listed(charts), [{ id, name: 'Weekly', notes, viewId: pinned.id, spec: legacy }]);
+    const copy = await charts.change({ action: 'duplicate', id, title: 'Copy' });
+    equal(charts.title(copy.id), 'Copy');
+    equal(charts.get(copy.id).viewId, undefined);
+    await charts.change({ action: 'trash', id });
+    await charts.change({ action: 'restore', id });
+    equal(linked.open({ id }).savedId, id);
   } finally { db.close(); rmSync(folder, { recursive: true, force: true }); }
 });

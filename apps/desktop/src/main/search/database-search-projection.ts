@@ -13,8 +13,8 @@ export const readableDatabase = {
     { table: 'chat_agent_plugin_state', columns: ['conversation_id'] },
     { table: 'computer_use_settings', columns: ['plugin', 'provider'] },
     { table: 'desktop_library_documents', columns: ['id', 'title', 'format', 'body'] },
-    { table: 'difm_calendar_events', columns: [
-      'id', 'title', 'start', 'end', 'all_day', 'time_zone', 'location', 'notes', 'updated', 'deleted',
+    { table: 'agent_plugin_calendar_events', columns: [
+      'id', 'title', 'start', 'end', 'all_day', 'time_zone', 'location', 'notes', 'etag', 'updated_at', 'deleted_at',
     ] },
     { table: 'difm_calendar_visibility', columns: ['source', 'visible'] },
     { table: 'download_receipts', columns: ['id', 'path', 'name', 'mime', 'size', 'sha256', 'source', 'completed_at'] },

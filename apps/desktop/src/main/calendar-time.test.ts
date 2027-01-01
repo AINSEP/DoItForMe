@@ -69,7 +69,7 @@ async function calendarHarness(test: TestContext, approveInChat?: (proposal: App
   const create = async (input: Omit<CalendarActions['create'][0], 'end'> & { end?: string }) => call('calendar.create', input) as Promise<CalendarActions['create'][1]>;
   const move = async (input: CalendarActions['update'][0]) => call('calendar.update', input) as Promise<CalendarActions['update'][1]>;
   const verify = async (id: string, [start, end]: [string, string], detail: [string, string], allDay = false, eventZone = zone as string) => {
-    const stored = db.prepare('SELECT start, end, all_day, time_zone FROM difm_calendar_events WHERE id=?').get(id);
+    const stored = db.prepare('SELECT start, end, all_day, time_zone FROM agent_plugin_calendar_events WHERE id=?').get(id);
     assert.deepEqual({ ...stored }, { start, end, all_day: Number(allDay), time_zone: eventZone });
     const data = await call('calendar.read', range) as CalendarActions['read'][1];
     const entry = data.entries.find((item) => item.id === 'event:' + id);
@@ -99,7 +99,7 @@ it('reviews an ask-first move before the scripted model writes the calendar', as
   const original = await create({ title: 'Synthetic handoff', start: day + 'T10:00:00Z', end: day + 'T11:00:00Z' });
   const { eventId, etag } = original;
   const target = { eventId, etag, start: day + 'T14:00:00Z', end: day + 'T15:00:00Z' };
-  const stored = () => ({ ...db.prepare('SELECT start, end, updated FROM difm_calendar_events WHERE id=?').get(eventId) });
+  const stored = () => ({ ...db.prepare('SELECT start, end, etag FROM agent_plugin_calendar_events WHERE id=?').get(eventId) });
   const before = stored();
   const scriptedModel = async () => {
     const result = await call('chat.reviewActions', { actions: [{ tool: 'calendar.update', target, recommended: true }] }) as { approved: number[] };
@@ -244,7 +244,7 @@ it('rejects nonexistent and ambiguous wall times rather than shifting them silen
   await assert.rejects(create({ title: 'In the DST gap', start: day + 'T02:30', end: day + 'T03:30' }), /does not exist/u);
   const fold = berlin ? '2026-10-25T02:30' : '2026-11-01T01:30';
   await assert.rejects(create({ title: 'Repeated wall time', start: fold, end: fold.slice(0, 10) + 'T03:30' }), /ambiguous.*offset/iu);
-  assert.equal(db.prepare('SELECT count(*) AS total FROM difm_calendar_events').get()?.total, 0);
+  assert.equal(db.prepare('SELECT count(*) AS total FROM agent_plugin_calendar_events').get()?.total, 0);
 });
 
 it('reports missing local Calendar explicitly and never dispatches possible substitutes', async () => {

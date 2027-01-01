@@ -1,15 +1,15 @@
 import { CommandRefusal, defineCommand, jsonOutput, recordedInverse, revisionBinding, type Command } from '@difm/commands';
-import { a1Range, chartInput, chatRun, editorAddress, editorRevision, embeddedPatch, officeTarget, sheetDeleteColumnsPatch, sheetDeleteRowsPatch, sheetManageAction, type ChatRunCaller } from '@difm/contracts';
+import { a1Range, chartInput, chatRun, editorAddress, editorRevision, embeddedPatch, officeTarget, sheetDeleteColumnsPatch, sheetDeleteRowsPatch, sheetManageAction, type EditorSnapshot, type ChatRunCaller } from '@difm/contracts';
 import type { ToolRegistration, ToolRegistry } from '@jini-ai/core';
 import type { WorkbookPort, WorkbookRef } from '@jini-ai/office/spreadsheets';
 import { registerSpreadsheetTools, sheetName, type SpreadsheetToolHost } from '@jini-ai/office/spreadsheets/tools';
 import { OfficeError } from '@jini-ai/office/storage';
 import { numberToABC } from '@univerjs/core';
 import { z } from 'zod';
-import { activeSheet, address, applyEdit, embeddedEdits, type Ports } from './embedded-tools.ts';
+import { activeSheet, address, applyEdit, replyTarget, type Ports } from './embedded-tools.ts';
 
 /** `applied` is the app's own reply to an edit; it carries the recorded undo step. */
-type Invocation = { runId: string; signal: AbortSignal; applied?: unknown };
+type Invocation = { runId: string; signal: AbortSignal; applied?: unknown; append?: { target: Address; snapshot: Extract<EditorSnapshot, { kind: 'Spreadsheet' }>; revision: number; preview?: boolean } };
 type Address = z.output<typeof editorAddress>;
 type Ref = WorkbookRef & { address: Address; invocation: Invocation };
 const unused = () => { throw new Error('This spreadsheet operation is not offered here.'); };
@@ -17,16 +17,19 @@ const unused = () => { throw new Error('This spreadsheet operation is not offere
 /** Jini's spreadsheet host over the app's embedded editors: same revisions, undo log and size limits. */
 function editorHost(ports: Ports, invocations: Map<string, Invocation>): SpreadsheetToolHost {
   const edit = async (ref: Ref, revision: number, { op, ...fields }: { op: string }) => {
-    const { runId, signal } = ref.invocation;
+    const { runId, signal, append } = ref.invocation;
+    if (append?.preview) return { ...append.snapshot, ref };
+    // A retry can inspect today's rows, but a write must still match the caller's revision.
+    const expected = append?.revision ?? revision;
     ref.invocation.applied = await applyEdit(ports, { kind: 'Spreadsheet', id: op, runId, signal,
-      data: { ...fields, ...(ref.address.node ? ref.address : { officeId: ref.address.id }), revision } });
+      data: { ...fields, ...(ref.address.node ? ref.address : { officeId: ref.address.id }), revision: expected } });
     return ref.invocation.applied as Awaited<ReturnType<WorkbookPort['edit']>>;
   };
   return {
     sheetLimits: { rows: 50_000, columns: 256, cells: 1_000 },
     resolve: async (input, caller) => {
       const invocation = invocations.get(caller.runId)!;
-      const selected = address(ports, invocation.runId, input, 'Spreadsheet');
+      const selected = invocation.append?.target ?? address(ports, invocation.runId, input, 'Spreadsheet');
       const selection = activeSheet(ports, invocation.runId, selected);
       return { ...selected, ref: { address: selected, invocation } as unknown as WorkbookRef,
         sheet: selection?.sheet, range: selection?.range };
@@ -34,7 +37,7 @@ function editorHost(ports: Ports, invocations: Map<string, Invocation>): Spreads
     workbooks: {
       open: async ({ ref }) => {
         const { address: selected, invocation } = ref as Ref;
-        const { snapshot } = await ports.editors.open(selected);
+        const { snapshot } = invocation.append ?? await ports.editors.open(selected);
         address(ports, invocation.runId, selected.node ? selected : { officeId: selected.id }, 'Spreadsheet');
         if (snapshot.kind !== 'Spreadsheet') throw new CommandRefusal('INPUT', 'The editor changed.');
         return { ...snapshot, ref };
@@ -44,6 +47,8 @@ function editorHost(ports: Ports, invocations: Map<string, Invocation>): Spreads
       create: unused, readRange: unused, accept: unused, inspect: unused, query: unused, importFile: unused, export: unused,
     },
     // The app keeps its own Library, catalog and append commands, so Jini's versions are not offered.
+
+    // The app keeps its own Library and catalog commands, so Jini's versions are not offered.
     sheets: {} as SpreadsheetToolHost['sheets'],
     catalog: unused, load: unused, listLocal: unused, openLocal: unused, saveCopy: unused, saveResult: unused,
   };
@@ -59,14 +64,13 @@ function jiniTools(ports: Ports) {
   const context = (input: unknown, signal: AbortSignal, runId: string) =>
     ({ executionId: runId, principal: { id: 'desktop-operator' }, run: { id: runId }, input, signal });
   let calls = 0;
-  const run = async (id: string, input: unknown, caller: ChatRunCaller) => {
-    const { runId, signal } = chatRun(caller);
+  const invoke = async (id: string, input: unknown, invocation: Invocation) => {
+    const { runId, signal } = invocation;
     const key = `${runId}#${++calls}`;
-    const invocation: Invocation = { runId, signal };
     invocations.set(key, invocation);
     try {
       const reply = await registrations.get(id)!.handler(context(input, signal, key));
-      return invocation.applied ?? reply;
+      return reply;
     } catch (error) {
       if (!(error instanceof OfficeError)) throw error;
       // Jini wraps the app's own refusals; hand those back as they were.
@@ -74,7 +78,67 @@ function jiniTools(ports: Ports) {
       throw new CommandRefusal('INPUT', error.message, { cause: error });
     } finally { invocations.delete(key); }
   };
-  return { registration: (id: string) => registrations.get(id)!, run, context };
+  const run = async (id: string, input: unknown, caller: ChatRunCaller) => {
+    const { runId, signal } = chatRun(caller);
+    const invocation: Invocation = { runId, signal };
+    const reply = await invoke(id, input, invocation);
+    return invocation.applied ?? reply;
+  };
+  return { invoke, registration: (id: string) => registrations.get(id)!, run, context };
+}
+
+const rowImport = embeddedPatch.options[3].omit({ op: true }).extend(officeTarget.shape).extend({
+  revision: editorRevision,
+  keyColumns: z.array(z.number().int().min(1).max(100)).min(1).max(5).optional()
+    .describe('1-based columns that together identify a row; rows whose key is already there are skipped.'),
+  preview: z.boolean().optional().describe('Report what would be appended without writing.'),
+});
+
+const keyText = (value: unknown) => value === null || value === undefined || typeof value === 'object' ? '' : String(value).trim();
+
+/**
+ * Splits rows into those to append and those already present, by the exact text of the key columns together.
+ * A row repeated inside the batch counts as present, so sending the same batch again adds nothing.
+ * Returns the reason as text when a row has no usable key.
+ */
+async function planImport(ports: Ports, runId: string, input: z.output<typeof rowImport>) {
+  const { keyColumns } = input;
+  const target = address(ports, runId, input, 'Spreadsheet');
+  const { snapshot } = await ports.editors.open(target);
+  if (snapshot.kind !== 'Spreadsheet') throw new CommandRefusal('INPUT', 'The editor changed.');
+  const sheet = input.sheet ?? activeSheet(ports, runId, target)?.sheet;
+  if (sheet && !snapshot.workbook.worksheets.some((tab) => tab.name === sheet)) throw new CommandRefusal('INPUT', 'Choose an existing worksheet.');
+  // Keep the numeric column in the app's diagnostic. Jini takes column letters.
+  input.values.forEach((row, index) => {
+    const missing = keyColumns?.find((column) => !keyText(row[column - 1]));
+    if (missing) throw new CommandRefusal('INPUT', `Row ${index + 1} has no plain value in key column ${missing}.`);
+  });
+  return { target, snapshot, sheet };
+}
+
+/** Previews and batches with nothing new finish without a write, so a retry never duplicates rows. */
+function appendCommand(ports: Ports, jini: Jini) {
+  const id = 'sheet.add_rows';
+  return ports.scopedCommand({ id, description: 'Append one or more rows of values or formulas to an embedded worksheet.\nUse when: Adding new data rows to the end of a worksheet without overwriting existing rows.\nDon\'t use when: Writing to specific cell coordinates — use sheet.set_range instead; creating a new worksheet tab — use sheet.add_sheet instead.\nArguments: Required revision (integer from sheet.read_range) and values (1-500 rows of scalar or {"formula":"=..."} cells), plus optional id/officeId/node (defaults to active sheet), sheet (worksheet name; defaults to active sheet), keyColumns (1-based columns that together identify a row, such as [1,3], so existing or repeated keys are skipped) and preview (true reports without writing). To import extracted rows, preview with keyColumns first, then repeat without preview; retrying with keyColumns adds nothing twice.\nReturns: Object with id (and officeId or node), revision, pending, and undoable, plus newRows, addedRows and skippedRows when keyColumns or preview is given.\nSide effects: Appends rows to the worksheet at the next revision (undoable). Does not format columns or create a new tab.\nFails when: Throws CommandRefusal with code INPUT if there is no active chat, missing spreadsheet, invalid values, or stale revision; BUSY while undoing; UNAVAILABLE if disabled.\nKeywords: append spreadsheet rows, add table entries, insert sheet rows. Examples: "Add three new expense rows to my budget sheet"; "Append this week\'s sales to the bottom of the sheet".',
+    input: rowImport, inverse: recordedInverse, risk: 'local-reversible',
+    run: async ({ data, runId, signal }) => {
+      const { keyColumns, preview, ...input } = data;
+      const invocation: Invocation = { runId, signal };
+      if (!keyColumns && !preview) {
+        await jini.invoke(id, input, invocation);
+        return invocation.applied;
+      }
+      const { target, snapshot, sheet } = await planImport(ports, runId, data);
+      invocation.append = { target, snapshot, revision: input.revision, preview };
+      const reply = await jini.invoke(id, { ...input, sheet, revision: snapshot.revision,
+        keyColumns: keyColumns?.map((column) => numberToABC(column - 1)) }, invocation);
+      const { skippedRows = [] } = reply as { skippedRows?: number[] };
+      const newRows = input.values.length - skippedRows.length;
+      // Preserve the result identity carrying the undo step. Previews and empty batches never write.
+      return Object.assign(invocation.applied ?? { ...replyTarget(target), revision: snapshot.revision },
+        { addedRows: preview ? 0 : newRows, newRows, skippedRows });
+    },
+  });
 }
 
 type Jini = ReturnType<typeof jiniTools>;
@@ -250,12 +314,13 @@ function deletionCommand(ports: Ports, jini: Jini, id: keyof typeof deletions) {
 export { jiniSheetCommandIds } from './spreadsheet-command-ids.ts';
 
 /** The assistant's sheet commands, registered by Jini. Appending stays the app's own command, which can preview. */
+/** The assistant's sheet commands, registered by Jini. The host keeps the preview reply because it carries the app's row counts. */
 export function sheetTools(ports: Ports): Command<ChatRunCaller>[] {
   const jini = jiniTools(ports);
   return [
     jiniCommand(jini, 'sheet.read_range'),
     jiniCommand(jini, 'sheet.set_range'),
-    embeddedEdits(ports, 'Spreadsheet')('sheet.add_rows', 'Append one or more rows of values or formulas to an embedded worksheet.\nUse when: Adding new data rows to the end of a worksheet without overwriting existing rows.\nDon\'t use when: Writing to specific cell coordinates — use sheet.set_range instead; creating a new worksheet tab — use sheet.add_sheet instead.\nArguments: Required revision (integer from sheet.read_range) and values (1-500 rows of scalar or {"formula":"=..."} cells), plus optional id/officeId/node (defaults to active sheet), sheet (worksheet name; defaults to active sheet), keyColumns (1-based columns that together identify a row, such as [1,3], so existing or repeated keys are skipped) and preview (true reports without writing). To import extracted rows, preview with keyColumns first, then repeat without preview; retrying with keyColumns adds nothing twice.\nReturns: Object with id (and officeId or node), revision, pending, and undoable, plus newRows, addedRows and skippedRows when keyColumns or preview is given.\nSide effects: Appends rows to the worksheet at the next revision (undoable). Does not format columns or create a new tab.\nFails when: Throws CommandRefusal with code INPUT if there is no active chat, missing spreadsheet, invalid values, or stale revision; BUSY while undoing; UNAVAILABLE if disabled.\nKeywords: append spreadsheet rows, add table entries, insert sheet rows. Examples: "Add three new expense rows to my budget sheet"; "Append this week\'s sales to the bottom of the sheet".'),
+    appendCommand(ports, jini),
     ...['sheet.add_sheet', 'sheet.add_chart', 'sheet.format', 'sheet.manage_sheet'].map((id) => jiniCommand(jini, id)),
     ...formatAliases(jini),
     ...(Object.keys(deletions) as (keyof typeof deletions)[]).map((id) => deletionCommand(ports, jini, id)),

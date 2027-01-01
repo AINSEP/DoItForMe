@@ -97,7 +97,7 @@ function ApprovalQuestion({ form, mode, raw, active, redeem, t }: ApprovalForm &
       {t(mode === 'batch' ? 'Deny all' : 'Decline')}
     </button>
     {error && <div role="alert">{error}</div>}
-    {raw && <details><summary>{t('View raw')}</summary><pre>{raw}</pre></details>}
+    {raw && <details><summary>{t('Details')}</summary><pre>{raw}</pre></details>}
   </div>;
 }
 

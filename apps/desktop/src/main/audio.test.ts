@@ -101,7 +101,7 @@ it('refuses a queued request from destroyed contents before reading native frame
   assert.deepEqual(incidents, []);
 });
 
-it('turns on-device speech on until the person has chosen, and keeps a saved Off', async () => {
+it('defaults to an on-device microphone with replies off and keeps saved choices', async () => {
   const onDevice = (enabled: boolean) => () => [{ id: 'browser-speech', name: 'On-device browser speech', enabled, bundled: true,
     contributions: { audio: { kind: 'browser', transcribe: true, synthesize: true } } }];
   const chosen = async (options: Parameters<typeof fixture>[0]) => {
@@ -109,8 +109,10 @@ it('turns on-device speech on until the person has chosen, and keeps a saved Off
     return [saved.microphone, saved.replies, saved.voiceNotes];
   };
   const unsaved = () => undefined;
-  assert.deepEqual(await chosen({ read: unsaved, installed: onDevice(true) }), ['browser-speech', 'browser-speech', null]);
+  assert.deepEqual(await chosen({ read: unsaved, installed: onDevice(true) }), ['browser-speech', null, null]);
   assert.deepEqual(await chosen({ read: unsaved, installed: onDevice(false) }), [null, null, null]);
+  const spoken = { ...preferences, microphone: null, replies: 'browser-speech' };
+  assert.deepEqual(await chosen({ read: () => spoken, installed: onDevice(true) }), [null, 'browser-speech', null]);
   const off = { ...preferences, microphone: null };
   assert.deepEqual(await chosen({ read: () => off, installed: onDevice(true) }), [null, null, null]);
 });

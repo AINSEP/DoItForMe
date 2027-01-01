@@ -10,5 +10,6 @@ export const loadPdfsPage = () => import('./pdfs/PdfsPage.js');
 export const loadSlidesPage = () => import('./slides/SlidesPage.js');
 export const loadDeckEmbed = () => import('./slides/DeckEmbed.js').then(({ DeckEmbed }) => ({ default: DeckEmbed }));
 export const loadDeckExport = () => import('./slides/export.js');
+export const loadAssetPicker = () => import('./slides/AssetPicker.js').then(({ AssetPicker }) => ({ default: AssetPicker }));
 export { officeDocumentEditor } from './office-slot.js';
 export { chatDeckSpec } from './slides/chat-deck.ts';

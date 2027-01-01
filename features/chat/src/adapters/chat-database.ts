@@ -1,3 +1,4 @@
+import { chatTitle } from '../core/chat-title.js';
 import { setImmediate as yieldToHost } from 'node:timers/promises';
 import type { ChatFailureReporter, ChatSurfaceUpgrade } from '@difm/contracts';
 import type { StorageKernel, SqliteClient } from '@jini-ai/core/contracts/storage';
@@ -29,7 +30,7 @@ const schema = `
 `;
 
 function titleFrom({ message }: { message: ChatMessage }) {
-  return message.role === 'user' ? message.content.trim().split('\n', 1)[0]?.slice(0, 60) : undefined;
+  return message.role === 'user' ? chatTitle(message.content) : undefined;
 }
 
 function publicGap(entry: ToolGapEntry, isBrowserTool: (name: string) => boolean) {

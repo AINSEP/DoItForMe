@@ -1,0 +1,42 @@
+{
+ "schema": [
+  "CREATE TABLE pdf_signing_appearance (\n    id INTEGER PRIMARY KEY CHECK (id = 1), appearance TEXT NOT NULL\n  ) STRICT",
+  "CREATE TABLE pdf_signing_audit (\n    id TEXT PRIMARY KEY, source_id TEXT NOT NULL, signed_id TEXT NOT NULL,\n    source_sha256 TEXT NOT NULL, signed_sha256 TEXT NOT NULL, finalized_at TEXT NOT NULL,\n    actor TEXT NOT NULL, fields TEXT NOT NULL\n  ) STRICT",
+  "CREATE TABLE pdf_signing_drafts (\n    source_id TEXT PRIMARY KEY REFERENCES library_items(id) ON DELETE CASCADE,\n    revision INTEGER NOT NULL, data TEXT NOT NULL\n  ) STRICT"
+ ],
+ "sources": [
+  "11111111-1111-4111-8111-111111111111",
+  "22222222-2222-4222-8222-222222222222",
+  "154b514a-5c24-4c4f-9734-2fbfb9fb561b"
+ ],
+ "drafts": [
+  {
+   "source_id": "11111111-1111-4111-8111-111111111111",
+   "revision": 4,
+   "data": "{\"revision\":4,\"fields\":[{\"page\":1,\"signer\":\"Sam Rivera\",\"required\":true,\"width\":0.4,\"height\":0.05,\"x\":0.1,\"kind\":\"signature\",\"y\":0.2,\"id\":\"c0f90194-be50-4d4d-9e59-38b0af9310d6\",\"value\":{\"kind\":\"mark\",\"appearanceId\":\"56b55ce23314dd1b23383e23e1e0de945cebd904f5cb37a5ea9be3abdaa44422\",\"at\":\"2026-12-23T21:24:49.406Z\"}},{\"page\":1,\"signer\":\"Sam Rivera\",\"required\":true,\"width\":0.4,\"height\":0.05,\"x\":0.1,\"kind\":\"text\",\"label\":\"Place\",\"y\":0.3,\"id\":\"2acd7fae-c9dc-4e82-b7ab-b0a0c6219d81\"},{\"page\":1,\"signer\":\"Sam Rivera\",\"required\":true,\"width\":0.4,\"height\":0.05,\"x\":0.1,\"kind\":\"date\",\"label\":\"Date signed\",\"y\":0.4,\"id\":\"df31e67b-351d-4e83-ae1a-af6b230592ba\",\"value\":{\"kind\":\"text\",\"text\":\"12/01/2026\",\"at\":\"2026-12-23T21:24:49.406Z\"}},{\"page\":1,\"signer\":\"Sam Rivera\",\"required\":false,\"width\":0.4,\"height\":0.05,\"x\":0.1,\"kind\":\"checkbox\",\"y\":0.5,\"label\":\"Copy me\",\"id\":\"6c1be61a-3c07-43a9-bdd6-60ced321405c\",\"value\":{\"kind\":\"checkbox\",\"checked\":true,\"at\":\"2026-12-23T21:24:49.418Z\"}}],\"appearances\":{\"56b55ce23314dd1b23383e23e1e0de945cebd904f5cb37a5ea9be3abdaa44422\":{\"kind\":\"type\",\"name\":\"Sam Rivera\",\"initials\":\"SR\",\"font\":\"Allura\"}}}"
+  },
+  {
+   "source_id": "22222222-2222-4222-8222-222222222222",
+   "revision": 6,
+   "data": "{\"revision\":6,\"fields\":[{\"page\":1,\"signer\":\"Sam Rivera\",\"required\":true,\"width\":0.4,\"height\":0.05,\"x\":0.1,\"kind\":\"signature\",\"y\":0.2,\"id\":\"22a1c1e2-a132-46e9-b572-eb3aa66f8a23\",\"value\":{\"kind\":\"mark\",\"appearanceId\":\"56b55ce23314dd1b23383e23e1e0de945cebd904f5cb37a5ea9be3abdaa44422\",\"at\":\"2026-12-23T21:24:49.423Z\"}},{\"page\":1,\"signer\":\"Sam Rivera\",\"required\":true,\"width\":0.4,\"height\":0.05,\"x\":0.1,\"kind\":\"text\",\"label\":\"Place\",\"y\":0.3,\"id\":\"ed939264-59f1-49be-9b8b-389c32af8f32\",\"value\":{\"kind\":\"text\",\"text\":\"Lakeside\",\"at\":\"2026-12-23T21:24:49.424Z\"}},{\"page\":1,\"signer\":\"Sam Rivera\",\"required\":true,\"width\":0.4,\"height\":0.05,\"x\":0.1,\"kind\":\"date\",\"label\":\"Date signed\",\"y\":0.4,\"id\":\"8a891df9-e937-4b16-9121-2ccadccd206c\",\"value\":{\"kind\":\"text\",\"text\":\"12/01/2026\",\"at\":\"2026-12-23T21:24:49.424Z\"}},{\"page\":1,\"signer\":\"Sam Rivera\",\"required\":false,\"width\":0.4,\"height\":0.05,\"x\":0.1,\"kind\":\"checkbox\",\"y\":0.5,\"label\":\"Copy me\",\"id\":\"fc8cd075-0dfa-4606-865b-b2bcaa689e5d\",\"value\":{\"kind\":\"checkbox\",\"checked\":true,\"at\":\"2026-12-23T21:24:49.424Z\"}}],\"appearances\":{},\"signedCopy\":{\"id\":\"154b514a-5c24-4c4f-9734-2fbfb9fb561b\",\"name\":\"Agreement-signed.pdf\",\"status\":\"local\",\"signed\":true}}"
+  }
+ ],
+ "appearance": [
+  {
+   "id": 1,
+   "appearance": "{\"kind\":\"type\",\"name\":\"Sam Rivera\",\"initials\":\"SR\",\"font\":\"Allura\"}"
+  }
+ ],
+ "audit": [
+  {
+   "id": "154b514a-5c24-4c4f-9734-2fbfb9fb561b",
+   "source_id": "22222222-2222-4222-8222-222222222222",
+   "signed_id": "154b514a-5c24-4c4f-9734-2fbfb9fb561b",
+   "source_sha256": "d0158dee644a7e53b5d3324cdc48b49a506fb5a311ada2220ee12fe4c8d64532",
+   "signed_sha256": "5a429dfa0809df7bf12aa871a1ab0061d0faabd1e45572fb1e916b3890e19f41",
+   "finalized_at": "2026-12-23T21:24:49.424Z",
+   "actor": "user",
+   "fields": "[{\"id\":\"22a1c1e2-a132-46e9-b572-eb3aa66f8a23\",\"page\":1,\"kind\":\"signature\",\"signer\":\"Sam Rivera\",\"required\":true,\"at\":\"2026-12-23T21:24:49.423Z\"},{\"id\":\"ed939264-59f1-49be-9b8b-389c32af8f32\",\"page\":1,\"kind\":\"text\",\"signer\":\"Sam Rivera\",\"required\":true,\"at\":\"2026-12-23T21:24:49.424Z\"},{\"id\":\"8a891df9-e937-4b16-9121-2ccadccd206c\",\"page\":1,\"kind\":\"date\",\"signer\":\"Sam Rivera\",\"required\":true,\"at\":\"2026-12-23T21:24:49.424Z\"},{\"id\":\"fc8cd075-0dfa-4606-865b-b2bcaa689e5d\",\"page\":1,\"kind\":\"checkbox\",\"signer\":\"Sam Rivera\",\"required\":false,\"at\":\"2026-12-23T21:24:49.424Z\"}]"
+  }
+ ]
+}

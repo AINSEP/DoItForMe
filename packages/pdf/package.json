@@ -3,45 +3,22 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "PDF inspection, editing, text extraction and viewer ports",
+  "description": "PDF compatibility tests",
   "engines": {
     "node": ">=22.18"
   },
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "default": "./dist/index.js"
-    },
-    "./node": {
-      "types": "./dist/adapters/node.d.ts",
-      "default": "./dist/adapters/node.js"
-    },
-    "./browser": {
-      "types": "./dist/adapters/browser.d.ts",
-      "default": "./dist/adapters/browser.js"
-    },
-    "./worker": {
-      "default": "./dist/adapters/worker.js"
-    }
-  },
-  "files": [
-    "dist",
-    "assets",
-    "README.md"
-  ],
   "scripts": {
-    "build": "tsrs -p tsconfig.json",
     "fixtures": "node fixtures/generate.mjs",
-    "test": "pnpm run build && node --test fixtures/pdf.test.mjs",
-    "prepack": "pnpm run build",
-    "lint": "oxlint -c ../../.oxlintrc.json src fixtures"
+    "test": "node --test fixtures/pdf.test.mjs",
+    "lint": "oxlint -c ../../.oxlintrc.json fixtures"
   },
   "dependencies": {
     "@napi-rs/canvas": "1.2.1",
     "@pdf-lib/fontkit": "1.1.1",
     "dejavu-fonts-ttf": "2.37.3",
     "pdf-lib": "1.17.1",
-    "pdfjs-dist": "6.5.438"
+    "pdfjs-dist": "6.5.438",
+    "@jini-ai/office": "0.7.69"
   },
   "devDependencies": {
     "@neslinesli93/qpdf-wasm": "0.3.1",

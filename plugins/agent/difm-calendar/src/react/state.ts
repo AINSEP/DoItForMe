@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { operationError } from '@difm/contracts';
 import type { CalendarBridge, CalendarContext, CalendarRead } from '@difm/contracts/calendar';
 
 const initial: CalendarRead = { bounds: null, entries: [], canCreate: false, canUpdate: false };
@@ -41,7 +42,7 @@ export function useCalendarState(ports: CalendarPagePorts) {
   const [refreshing, setRefreshing] = useState(false);
   const [saving, setSaving] = useState(false);
   const reportError = useCallback((error: unknown) => {
-    setNotice({ text: error instanceof Error ? error.message : 'The action could not be completed.', error: true });
+    setNotice({ text: operationError({ error, fallback: 'The action could not be completed.' }), error: true });
   }, []);
   const { context, data, runRead } = useCalendarReads(ports, reportError);
   const save = async (operation: () => Promise<unknown>) => {

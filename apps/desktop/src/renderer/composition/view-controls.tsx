@@ -1,27 +1,19 @@
 import { useT } from '@jini-ai/ui';
-import { createContext, useContext, useEffect, useState, type ComponentProps } from 'react';
+import { createContext, lazy, Suspense, useContext, useEffect, useState, type ComponentProps, type SyntheticEvent } from 'react';
 import type { OfficeKind } from '@difm/contracts';
-import { CollectionView as Collection, EmbeddedSource as Source, PageDialog as Dialog,
-  ViewEditor as Editor, ViewTable as Table, BlockFields as Fields, type BlockSources, type DataTool } from '@difm/views-design/react';
-import { useTaskTableWindow } from './page-check.ts';
-import { useDeckList } from '@difm/documents/react';
+import { CollectionView as Collection, EmbeddedSource as Source,
+  ViewEditor as Editor, BlockFields as Fields, noImage, type BlockSources, type DataTool } from '@difm/views-design/react';
+import { loadAssetPicker, useDeckList } from '@difm/documents/react';
+import { documentsUi } from './documents.tsx';
+import { LibraryImage } from './chat-data-view.tsx';
 import { readBridge } from '../bridge.ts';
 import { requestViewEffect } from './command-effects.ts';
-import { useFormats } from '../i18n/index.ts';
 import { DialogForm, DialogX, WorkspaceDialog } from '../shared/WorkspaceDialog.tsx';
 
 export const ViewTargetRow = createContext<string | undefined>(undefined);
 
 export function CollectionView(props: Omit<ComponentProps<typeof Collection>, 't' | 'DialogX'>) {
   return <Collection {...props} target={useContext(ViewTargetRow)} t={useT()} DialogX={DialogX} />;
-}
-
-export function PageDialog({ close, ...props }: Omit<ComponentProps<typeof Dialog>, 'DialogX'>) {
-  return <Dialog {...props} close={close} DialogX={DialogX} />;
-}
-
-export function ViewTable(props: Omit<ComponentProps<typeof Table>, 'formats' | 'useTaskTableWindow'>) {
-  return <Table {...props} formats={useFormats()} useTaskTableWindow={useTaskTableWindow} />;
 }
 
 async function listSources(kind: OfficeKind, query: string) {
@@ -44,6 +36,25 @@ async function listTools(): Promise<DataTool[]> {
     .map(({ name }) => ({ id, tool: name, label: `${label}: ${name}` })));
 }
 
+const AssetPicker = lazy(loadAssetPicker);
+
+function ImageField({ reference, alt, choose }: ComponentProps<NonNullable<BlockSources['ImageField']>>) {
+  const t = useT();
+  const [picking, setPicking] = useState(false);
+  const library = readBridge({ win: window })?.library;
+  const chosen = reference !== noImage;
+  // The picker is a dialog inside the editor's dialog: without this, closing it closes the editor too.
+  const stop = (event: SyntheticEvent) => event.stopPropagation();
+  const dialogEvents = { onCancel: stop, onClose: stop };
+  return <div {...dialogEvents}>
+    {chosen ? <LibraryImage reference={reference as `LIB:${string}`} alt={alt} /> : <p>{t('No image chosen yet.')}</p>}
+    <button type="button" className="difm-button" disabled={!library} onClick={() => setPicking(true)}>{t(chosen ? 'Change image' : 'Choose a Library image')}</button>
+    {picking && library && <Suspense fallback={null}>
+      <AssetPicker ui={documentsUi} bridge={{ library }} chart={false} onSelect={choose} onClose={() => setPicking(false)} />
+    </Suspense>}
+  </div>;
+}
+
 export function useBlockSources(): BlockSources {
   const [widgets, setWidgets] = useState<BlockSources['widgets']>([]);
   useEffect(() => {
@@ -51,7 +62,7 @@ export function useBlockSources(): BlockSources {
     void readBridge({ win: window })?.views?.request({ type: 'widgetSearch' })
       .then(setWidgets, (error: unknown) => { console.warn('[difm]', 'widget.search', error instanceof Error ? 'error' : 'rejection'); });
   }, []);
-  return { widgets, listTools };
+  return { widgets, listTools, ImageField };
 }
 
 /** The canvas editor also passes a `t`; the fields always use the app's translator. */

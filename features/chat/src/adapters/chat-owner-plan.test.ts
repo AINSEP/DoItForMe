@@ -183,15 +183,17 @@ test('a review checkbox reads in words, with what really runs beside the model\'
   const eventId = '00000000-0000-4000-8000-000000000003';
   void original.ask({ descriptor: { id: 'chat.reviewActions' }, signal, batch: {
     actions: [{ tool: 'calendar.update', label: 'Move the handoff', target: { eventId, etag: '1798322799543', start: '2026-12-26T17:00:00-08:00' }, recommended: true },
-      { tool: 'files.trash', target: { id: eventId }, recommended: true }],
+      { tool: 'files.trash', target: { id: eventId }, recommended: true },
+      { tool: 'calendar.update', label: 'Move the review', target: { eventId, start: '2026-12-31T17:00:00' }, recommended: true }],
     accepted: () => {},
   } });
   const resource = await original.resource();
   const meta = resource.resource._meta?.[approvalFormMeta] as { raw: string; form: { questions: { allowCustom: boolean; options: { label: string; description?: string }[] }[] } };
   const question = meta.form.questions[0];
   assert.deepEqual(question?.options.map(({ label, description }) => [label, description]), [
-    ['Move the handoff', 'Calendar update · Start: 2026-12-26 17:00 -08:00'],
-    ['Files trash · Identified only by an id. See View raw.', undefined],
+    ['Move the handoff', 'Calendar update · Start: Dec 26, 2026, 5:00 PM (UTC-08:00)'],
+    ['Files trash · Identified only by an id. See Details.', undefined],
+    ['Move the review', 'Calendar update · Start: Dec 31, 2026, 5:00 PM'],
   ]);
   assert.equal(question?.allowCustom, false, 'A typed answer cannot approve anything, so the card offers none');
   assert.match(meta.raw, new RegExp(eventId, 'u'));

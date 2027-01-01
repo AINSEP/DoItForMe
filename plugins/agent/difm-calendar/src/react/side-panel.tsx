@@ -30,6 +30,7 @@ export function CalendarSidePanel({ ui, editor, data, tab, entry, select, tabTo,
   const { t } = ui.useI18n();
   const id = useId();
   return <aside className="difm-calendar-panel" aria-label={t('Calendar sidebar')}>
+    {data.carryOver && <CarryNotice ui={ui} {...data.carryOver} />}
     <div className="difm-tab-bar difm-calendar-tabs" role="tablist" aria-label={t('Calendar sidebar')}>
       {(['events', 'sources'] as const).map((name) =>
         <button key={name} id={id + name} role="tab" type="button" aria-selected={tab === name}
@@ -47,6 +48,20 @@ export function CalendarSidePanel({ ui, editor, data, tab, entry, select, tabTo,
       {tab === 'sources' ? <SourceList ui={ui} visibility={visibility} setVisibility={setVisibility} /> : editor ?? <EventDetails ui={ui} data={data} entry={entry} select={select} edit={edit} />}
     </div>
   </aside>;
+}
+
+function CarryNotice({ ui, refused, olderVersionChanged }: Pick<Props, 'ui'> & NonNullable<CalendarRead['carryOver']>) {
+  const { t } = ui.useI18n();
+  return <>
+    {refused.length > 0 && <details className="difm-calendar-carry" open>
+      <summary>{t('Events not carried over')} ({refused.length})</summary>
+      <ul>{refused.map(({ title, reason }, index) => <li key={index}><strong>{title}</strong> {t(reason)}</li>)}</ul>
+    </details>}
+    {olderVersionChanged && <details className="difm-calendar-carry" open>
+      <summary>{t('Changes from an older version')}</summary>
+      <p>{t('An older version of the app changed the calendar. Those changes are not shown here.')}</p>
+    </details>}
+  </>;
 }
 
 function SourceList({ ui, visibility, setVisibility }: Pick<Props, 'ui' | 'visibility' | 'setVisibility'>) {

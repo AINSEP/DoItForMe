@@ -2,10 +2,14 @@ import { nativeDatabase } from '../../desktop-database.ts';
 import { sqliteClient } from '../../sqlite-client.ts';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import type { ObservabilityStoreOpener, StorageProbe } from '@jini-ai/core/contracts/observability-module';
+import type { ObservabilitySignalSink, ObservabilityStoreOpener, StorageProbe } from '@jini-ai/core/contracts/observability-module';
 import { createObservabilityServer, createStartupStepRecorder } from '@jini-ai/observability/server';
 import { openDefaultLocalTrace } from '@jini-ai/provider-plugins/observability-sqlite-trace/default';
 import { createSqliteStorageProbe, openSqliteTraceDatabase, openSqliteTraceReadConnection } from '@jini-ai/provider-plugins/observability-sqlite-trace/load';
+
+function reportWriteFailure(error: unknown) {
+  console.warn('[difm] Could not write local observability data.', error instanceof Error ? 'error' : 'rejection');
+}
 
 const traceRetention = { maxAgeMs: 60 * 24 * 60 * 60 * 1_000, maxBytes: 250 * 1024 * 1024 };
 
@@ -13,21 +17,38 @@ const openStore: ObservabilityStoreOpener = (input, options) => openDefaultLocal
   ...options, retention: traceRetention, open: openSqliteTraceDatabase, openReader: openSqliteTraceReadConnection,
 });
 
-export function startObservability({ userData, version, role, exactSecrets }: {
-  userData: string; version: string; role: 'main' | 'site-server'; exactSecrets: string[];
+export function startObservability({ userData, version, role, exactSecrets, localProductAnalytics = true }: {
+  userData: string; version: string; role: 'main' | 'site-server'; exactSecrets: string[]; localProductAnalytics?: boolean;
 }) {
   let probe: StorageProbe | undefined;
   const server = createObservabilityServer({ appName: 'Do It For Me', dataDir: userData, openStore }, {
-    role, store: { appVersion: version, capture: 'metadata', recordAiCost: true, exactSecrets,
-      onFailure: () => console.warn('[difm] Could not write local observability data.') },
+    role, store: { appVersion: version, capture: 'metadata', recordAiCost: true, localProductAnalytics, exactSecrets,
+      onFailure: reportWriteFailure },
     warnings: { storage: { read: () => probe?.read() ?? [] } },
   });
+  // Jini already counts page_view from page paints. Only add host actions here.
+  const capture = async (name: 'app_started' | 'chat_turn_started' | 'scheduled_task_run') => {
+    try {
+      await server.recorder.productAnalytics?.capture({ name, userId: 'anonymous' });
+    } catch (error) {
+      reportWriteFailure(error);
+      server.recorder.countLost?.({ count: 1 });
+    }
+  };
+  void capture('app_started');
+  const jobSignals: ObservabilitySignalSink = {
+    record(signal) {
+      server.recorder.record(signal);
+      // The scheduler reports both admission and completion for the same run.
+      if (signal.kind === 'job_run' && signal.state === 'running') void capture('scheduled_task_run');
+    },
+  };
   const fatal = (error: Error) => server.fatal?.reportFatal({ error, crash: {
     kind: 'process_crash', crashId: randomUUID(), at: Date.now(), role, launchId: null,
     appVersion: version, reason: 'uncaught_exception', exitCode: null,
   } });
   return {
-    server,
+    server, jobSignals, onTurnStart: () => { void capture('chat_turn_started'); },
     startupSpanSink: createStartupStepRecorder({ port: server.recorder.observability, now: Date.now }),
     bindDatabase: (db: DatabaseSync, file: string) => {
       const native = nativeDatabase(db);

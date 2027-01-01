@@ -10,7 +10,7 @@ type Log = { seq: number; revision: number; label: string; before: string; befor
 export type Commit = { key: string; state: State; next: EmbeddedContent; nextText?: string; pending: number; label: string;
   sync?: () => number | null; undo?: Log; log?: boolean; reset?: boolean };
 
-function toSnapshot(title: string, state: State, entry?: Log): EditorSnapshot {
+function toSnapshot(title: string, state: State, entry?: Pick<Log, 'label'>): EditorSnapshot {
   return { ...state.content, title, revision: state.revision, pending: state.pending, canUndo: Boolean(entry), latestEdit: entry?.label };
 }
 
@@ -26,14 +26,30 @@ function migrate(db: DatabaseSync) {
   CREATE INDEX IF NOT EXISTS embedded_editor_undo ON embedded_editor_log(key, undone, seq DESC);`);
 }
 
-export function bindEditorStore(db: DatabaseSync, changed: () => void, report?: ViewFailure) {
-  migrate(db);
+function bindOpen(db: DatabaseSync) {
   const select = db.prepare('SELECT * FROM embedded_editors WHERE key = ?');
   const insert = db.prepare('INSERT OR IGNORE INTO embedded_editors VALUES (?, ?, 1, 0, ?)');
+  const get = (key: string): State | undefined => {
+    const row = select.get(key) as Row | undefined;
+    if (row) return { content: JSON.parse(row.content) as EmbeddedContent, text: row.content, revision: row.revision, pending: row.pending, sourceRevision: row.source_revision };
+  };
+  const open = (key: string, content: EmbeddedContent, sourceRevision: number | null) => {
+    const text = JSON.stringify(content);
+    // Another open may have finished while this import was loading. Only the winner owns the initial state.
+    if (!insert.run(key, text, sourceRevision).changes) return get(key)!;
+    return { content, text, revision: 1, pending: 0, sourceRevision };
+  };
+  return { get, open };
+}
+
+export function bindEditorStore(db: DatabaseSync, changed: () => void, report?: ViewFailure) {
+  migrate(db);
   const update = db.prepare('UPDATE embedded_editors SET content = ?, revision = revision + 1, pending = ?, source_revision = ? WHERE key = ? AND revision = ?');
   const log = db.prepare('INSERT INTO embedded_editor_log (key, revision, label, before, before_pending) VALUES (?, ?, ?, ?, ?)');
   const undo = db.prepare('UPDATE embedded_editor_log SET undone = 1 WHERE seq = ?');
   const reset = db.prepare('UPDATE embedded_editor_log SET undone = 1 WHERE key = ? AND undone = 0');
+  // A snapshot needs only the label. Reading 'before' materializes the entire previous workbook.
+  const latestLabel = db.prepare('SELECT label FROM embedded_editor_log WHERE key = ? AND undone = 0 ORDER BY seq DESC LIMIT 1');
   const latest = (key: string) => db.prepare('SELECT seq, revision, label, before, before_pending FROM embedded_editor_log WHERE key = ? AND undone = 0 ORDER BY seq DESC LIMIT 1').get(key) as Log | undefined;
   const accepted = db.prepare('SELECT before FROM embedded_editor_log WHERE key = ? AND undone = 0 ORDER BY seq DESC LIMIT 1 OFFSET ?');
   const pending = db.prepare('SELECT label FROM embedded_editor_log WHERE key = ? AND undone = 0 ORDER BY seq DESC LIMIT ?');
@@ -43,14 +59,7 @@ export function bindEditorStore(db: DatabaseSync, changed: () => void, report?: 
     if (!row) throw new Error('The accepted editor revision is unavailable.');
     return JSON.parse(String(row.before)) as EmbeddedContent;
   };
-  const get = (key: string): State | undefined => {
-    const row = select.get(key) as Row | undefined;
-    if (row) return { content: JSON.parse(row.content) as EmbeddedContent, text: row.content, revision: row.revision, pending: row.pending, sourceRevision: row.source_revision };
-  };
-  const open = (key: string, content: EmbeddedContent, sourceRevision: number | null) => {
-    insert.run(key, JSON.stringify(content), sourceRevision);
-    return get(key)!;
-  };
+  const { get, open } = bindOpen(db);
   const commit = (input: Commit, beforeNotify?: (saved: State) => void) => {
     let saved: State;
     try { transaction(db, () => { saved = write(input); }); }
@@ -72,7 +81,7 @@ export function bindEditorStore(db: DatabaseSync, changed: () => void, report?: 
     else if (record) log.run(key, state.revision + 1, label, state.text, state.pending);
     return { content: next, text, revision: state.revision + 1, pending, sourceRevision };
   };
-  return { get, open, latest, acceptedContent, snapshot: (key: string, title: string, state: State) => toSnapshot(title, state, latest(key)), commit,
+  return { get, open, latest, acceptedContent, snapshot: (key: string, title: string, state: State) => toSnapshot(title, state, latestLabel.get(key) as Pick<Log, 'label'> | undefined), commit,
     pendingEdits: (key: string, count: number) => pending.all(key, count).map(({ label }) => String(label)).reverse(),
   };
 }

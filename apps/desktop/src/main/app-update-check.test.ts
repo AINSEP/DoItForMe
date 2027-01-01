@@ -21,10 +21,10 @@ function server(replies: Record<string, () => Response>) {
   return { fetch, asked };
 }
 
-async function check(replies: Record<string, () => Response>, appVersion = '1.2.3') {
+async function check(replies: Record<string, () => Response>, appVersion = '1.2.3', allowReleaseCheck = true) {
   const { fetch, asked } = server(replies);
   const registry = new CommandRegistry<Caller>({ newId: randomUUID, now: Date.now, log: () => {}, approve: async () => assert.fail('A read needs no approval.') });
-  registry.register(updateCheckCommand({ fetch, appVersion }));
+  registry.register(updateCheckCommand({ fetch, appVersion, allowReleaseCheck }));
   const result = await registry.invoke('app.checkUpdates', {}, { actor: 'user', origin: 'renderer' } as Caller) as UpdateCheck;
   return { result, asked };
 }
@@ -60,4 +60,10 @@ it('reports rate limits, failures and unreadable versions without guessing', asy
   assert.equal(odd.result.status, 'unavailable');
   const local = await check({ [releases + '/latest']: () => release('v9.0.0') }, '1.0.0-dev');
   assert.deepEqual([local.result.status, local.asked.length], ['unavailable', 0]);
+});
+
+it('never asks the feed in development even with a stable version', async () => {
+  const { result, asked } = await check({ [releases + '/latest']: () => release('v9.0.0') }, '1.2.3', false);
+  assert.deepEqual(result, { status: 'unavailable', installed: '1.2.3', latest: null });
+  assert.deepEqual(asked, []);
 });

@@ -18,7 +18,7 @@ test('search task titles and chat history through the assistant SQL commands', [
         toolId: 'task.create', input: { title: 'Example invoice task', fields: { notes: 'Sample details' } },
       });
       const projection = await read('sqlite_list_readable', {});
-      for (const table of ['tasks', 'task_dependencies', 'notes', 'office_items', 'memory_entries', 'difm_calendar_events', 'scheduler_schedules']) {
+      for (const table of ['tasks', 'task_dependencies', 'notes', 'office_items', 'memory_entries', 'agent_plugin_calendar_events', 'scheduler_schedules']) {
         assert.ok(projection.some((entry) => entry.table === table), table);
       }
       assert.ok(projection.find(({ table }) => table === 'tasks')?.columns.includes('title'));

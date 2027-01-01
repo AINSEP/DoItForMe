@@ -76,16 +76,27 @@ function confirmationResource({ exchangeId, expiresAtMs, spec, uri, lang, t, rem
 
 const opaqueIds = /^([0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}(, |$))+$/iu;
 
+/** An ISO date and time reads in the app's language. The clock stays as written, with any offset beside it. */
+function readableTime(value: string, lang: string) {
+  const match = /^(\d{4}-\d\d-\d\dT\d\d:\d\d)(?::00(?:\.0+)?)?(Z|[+-]\d\d:?\d\d)?$/u.exec(value);
+  const at = match && new Date(`${match[1]}Z`);
+  if (!match || !at || Number.isNaN(at.getTime())) return value;
+  const text = new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(at);
+  if (!match[2]) return text;
+  return `${text} (UTC${match[2] === 'Z' ? '' : match[2]})`;
+}
+
 /** What one reviewed action will run, in Jini's approval wording. Opaque ids stay under "View raw". */
+/** What one reviewed action will run, in Jini's approval wording. Opaque ids stay under "Details". */
 function actionRuns({ tool, target }: { tool: string; target: Record<string, unknown> }, lang: string, t: Text) {
   const spec = toolApprovalConfirmation({ descriptor: { id: tool }, input: target, locale: lang });
   const rows = spec.details.filter(({ label, value }) => !/etag$/iu.test(label) && !opaqueIds.test(String(value)));
   const shown = rows.map(({ label, value }) => {
     // An ISO time reads as date, time and offset.
-    const text = String(value).replace(/^(\d{4}-\d\d-\d\d)T(\d\d:\d\d)(?::00(?:\.0+)?)?(?=Z|[+-])/u, '$1 $2 ');
+    const text = readableTime(String(value), lang);
     return `${label}: ${text.length > 200 ? text.slice(0, 200) + '…' : text}`;
   });
-  if (spec.details.length && !rows.length) shown.push(t('Identified only by an id. See View raw.'));
+  if (spec.details.length && !rows.length) shown.push(t('Identified only by an id. See Details.'));
   return [spec.title.replace(/[?？؟]$/u, ''), ...shown].join(' · ');
 }
 

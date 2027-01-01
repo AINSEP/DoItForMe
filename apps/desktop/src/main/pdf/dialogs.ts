@@ -4,14 +4,14 @@ import path from 'node:path';
 import type { dialog as electronDialog, BrowserWindow } from 'electron';
 import { maxPdfOpenFiles } from '@difm/contracts';
 import { CommandRefusal } from '@difm/commands';
+import { defaultPdfBytes } from '@jini-ai/office/pdf';
 import { downloadFailure, type Downloads } from '../downloads.ts';
-import { maxPdfFileBytes } from '@difm/documents';
 
 export async function readPickedPdf({ filePath }: { filePath: string }) {
   const handle = await open(filePath, 'r');
   try {
     const { size, isFile } = await handle.stat().then((info) => ({ size: info.size, isFile: info.isFile() }));
-    if (!isFile || !size || size > maxPdfFileBytes) throw new CommandRefusal('INPUT', 'Choose a PDF file up to 64 MB.');
+    if (!isFile || !size || size > defaultPdfBytes) throw new CommandRefusal('INPUT', 'Choose a PDF file up to 64 MB.');
     const bytes = new Uint8Array(size);
     for (let offset = 0; offset < size;) {
       const { bytesRead } = await handle.read({ buffer: bytes, offset, length: size - offset });

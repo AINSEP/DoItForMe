@@ -1,5 +1,7 @@
+import { materializeCustomView, rebaseCanvas } from '@jini-ai/canvas/views/core';
+import { containerCatalog, slotBinding, viewDocument } from '../../core/views/custom-view.ts';
 import { isDeepStrictEqual } from 'node:util';
-import type { ViewBinding, ViewDraft, ViewNode } from '@difm/contracts';
+import { bindingKey, type ViewBinding, type ViewDraft, type ViewNode } from '@difm/contracts';
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -42,17 +44,26 @@ function mergeChildAdditions(base: unknown, local: unknown, next: unknown) {
 const keyed = <T,>(items: T[], key: (item: T) => string) => Object.fromEntries(items.map((item) => [key(item), item]));
 const keyedDraft = ({ spec, bindings, params }: ViewDraft) => ({
   spec: { ...spec, nodes: keyed(spec.nodes, ({ id }) => id) },
-  bindings: keyed(bindings, ({ node, slot }) => `${node}.${slot}`), params,
+  bindings: keyed(bindings, bindingKey), params,
 });
 
 export function mergeTemplateDraft(base: ViewDraft, local: ViewDraft, next: ViewDraft) {
   const conflicts = movedNodeConflicts(base, local, next);
+  if (!conflicts.length && [base, local, next].every((draft) => sameLayout(base, draft))) {
+    const rebased = rebaseCanvas({ base: viewDocument(base), local: viewDocument(local), remote: viewDocument(next), catalog: containerCatalog });
+    if (rebased.ok) {
+      const { title, nodes } = rebased.document;
+      const draft = { ...local, spec: { root: local.spec.root, title, nodes: nodes as ViewNode[] } };
+      return { draft, conflicts, structural: true };
+    }
+  }
+  // Keep Edits needs a partial draft and every conflicting field. A canvas failure only names the first issue.
   const merged = mergeValue(keyedDraft(base), keyedDraft(local), keyedDraft(next), 'page', conflicts) as {
     spec: Omit<ViewDraft['spec'], 'nodes'> & { nodes: Record<string, ViewNode> };
     bindings: Record<string, ViewBinding>; params: ViewDraft['params'];
   };
   const draft = { ...merged, spec: { ...merged.spec, nodes: Object.values(merged.spec.nodes) }, bindings: Object.values(merged.bindings) };
-  return { draft, conflicts };
+  return { draft, conflicts, structural: false };
 }
 
 function parents({ spec }: ViewDraft) {
@@ -69,4 +80,16 @@ function movedNodeConflicts(base: ViewDraft, local: ViewDraft, next: ViewDraft) 
     if (isDeepStrictEqual(node, incoming.get(node.id))) return [];
     return [`page.spec.nodes.${node.id} was moved locally and changed in the template`];
   });
+}
+
+// Template upgrades also support new roots, reordered or inserted children, and edits to approved sources and params.
+// Those have their own conflict paths and ordering, which the structural revision API does not represent.
+function sameLayout(base: ViewDraft, draft: ViewDraft) {
+  // Bindings without saved defaults and literal objects shaped like paths are valid host data.
+  const layout = ({ spec, bindings }: ViewDraft) => spec.nodes.map(({ id, children, component, props }) => ({
+    id, children, component, targets: bindings.filter(({ node }) => node === id).map(({ slot }) => props[slot]),
+  }));
+  return base.spec.root === draft.spec.root && isDeepStrictEqual(layout(base), layout(draft))
+    && isDeepStrictEqual(base.bindings, draft.bindings) && isDeepStrictEqual(base.params, draft.params)
+    && materializeCustomView({ catalog: containerCatalog, rootId: draft.spec.root, value: viewDocument(draft), bindings: draft.bindings.map(slotBinding) }).ok;
 }

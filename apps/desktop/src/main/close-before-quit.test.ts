@@ -42,8 +42,8 @@ function quitting(answers: ('close' | 'refuse' | 'silent')[], waitMs = 20) {
     },
   };
   const unload: HeldUnload = { onRefused: (listener) => { refuse = listener; return () => { refuse = undefined; }; } };
-  const drain = holdQuit({ window: () => window as never, unload: () => unload, stop: () => { calls.push('stop'); }, waitMs });
-  const quit = async (wait = 1) => { drain({ preventDefault: () => {} }); await new Promise((done) => setTimeout(done, wait)); };
+  const drain = holdQuit({ window: () => window as never, unload: () => unload, stop: (afterDrain) => { calls.push('stop'); afterDrain?.(); }, waitMs });
+  const quit = async (wait = 1, afterDrain?: () => boolean) => { drain({ preventDefault: () => {} }, afterDrain); await new Promise((done) => setTimeout(done, wait)); };
   return { calls, quit };
 }
 
@@ -77,4 +77,11 @@ it('counts silence afresh after the page has answered', async () => {
   await quit();
   await quit(40);
   assert.deepEqual(calls, ['close', 'close', 'close']);
+});
+
+it('drops an update handoff when saving refuses the restart', async () => {
+  const { calls, quit } = quitting(['refuse', 'close']);
+  await quit(1, () => assert.fail('A later ordinary quit cannot install'));
+  await quit();
+  assert.deepEqual(calls, ['close', 'close', 'stop']);
 });

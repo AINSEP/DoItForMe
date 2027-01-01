@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { registerActivityHistory } from '@difm/admin/tools';
 import { authoredCommandExamples } from './command-examples.ts';
 import { commandUsage } from './command-usage.ts';
-import { bindCommandSurface } from './mcp.ts';
+import { bindCommandSurface, resolveCommandId } from './mcp.ts';
 import { createDispatcher, priorFailure } from '../composition/diagnostics/dispatcher.ts';
 import { makeReporter } from '../composition/diagnostics/reporter.ts';
 import { buildWebTools } from '@difm/extensions/tools';
@@ -268,3 +268,8 @@ for (const aborted of [false, true]) {
     assert.deepEqual(reported, aborted ? [] : [{ operation: 'commands.guidance', step: 'commands.guidance', error: failure }]);
   });
 }
+
+test('resolves both To-do import spellings alongside the desktop update commands', () => {
+  assert.deepEqual(['import_todos', 'import_tasks', 'app_update_state', 'app_install_update'].map(resolveCommandId),
+    ['task.importTodos', 'task.importTodos', 'app.updateState', 'app.installUpdate']);
+});

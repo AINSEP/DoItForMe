@@ -4,8 +4,8 @@ import { type ChatVaultKeys as FastApiKeys } from './vault-chat.ts';
 import type { IpcMainInvokeEvent } from 'electron';
 import { wireDesktopNotes } from './notes-office.ts';
 import type { TaskService } from './tasks-persistence.ts';
-import { registerTaskReferences, supportsTaskRuns } from '@difm/tasks/tools';
-import { bindTrackerFile, bindTrackerImport } from '@difm/tasks/adapters';
+import { registerTaskReferences, registerTodoImport, supportsTaskRuns } from '@difm/tasks/tools';
+import { bindTrackerFile, bindTrackerImport, readTodoTable } from '@difm/tasks/adapters';
 import { visibleItem } from '@difm/library-media/tools';
 import { registerTaskRunnerIpc } from './tasks-ipc.ts';
 import { bindGoals } from './goals.ts';
@@ -30,6 +30,13 @@ export function bindTasksChat({ userData, browserUrl, env, registry, ipcMain, pu
   const goals = bindGoals({ db, registry, tasks, publishChange, notifications, report: diagnostics?.record });
   const drainTasks = registerTaskRunnerIpc({ registry, ipcMain, tasks, packages, ready, report: diagnostics?.record, available: inventory.available, listAgents: () => inventory.listAgents({ rescan: false }), locale, selected: selection.readCli, validateSelection: (input) => readAgentSelection({ input }), assertSender, onStart: goals.onStart, afterRun: goals.afterRun, exposeContinue: goals.exposeContinue });
   const tracker = bindTrackerImport({ tasks, packages, call: mcp.callPlugin });
+  registerTodoImport({ registry, tasks, readTodoTable, read: async (reference, { chatScope }) => {
+    const chatId = chatScope?.libraryChatId;
+    if (!chatId) throw new Error('Use a Library reference from chat or paste the task list.');
+    const item = visibleItem({ library: library.library, reference, chatId, approved: workspaceFileGrants(chatScope) });
+    const bytes = await library.files.read({ ...item, limit: item.size });
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } });
   const readTracker = bindTrackerFile<LibraryItem>({ read: library.files.read, find: (input) => visibleItem({ ...input, library: library.library }) });
   registerTaskReferences({ registry, tasks, tracker, readTracker: (reference, { chatScope }) =>
     readTracker(reference, { chatId: chatScope?.libraryChatId, approved: workspaceFileGrants(chatScope) }) });

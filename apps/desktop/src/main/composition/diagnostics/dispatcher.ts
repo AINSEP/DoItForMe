@@ -46,13 +46,23 @@ function callerAttributes(caller: CommandCallerLabels | undefined) {
   return caller && { 'difm.actor': caller.actor, 'difm.origin': caller.origin, ...(caller.turn ? { 'difm.turn': caller.turn } : {}) };
 }
 
+// Operation IDs are diagnostic data. Unrecognized operations can come from plugins.
+const actions = new Map([
+  ['messaging.connect', 'connect your messaging account'],
+  ['messaging.disconnect', 'disconnect your messaging account'],
+  ['messaging.pair', 'pair your messaging account'],
+  ['messaging.unpair', 'unpair your messaging account'],
+  ['messaging.send', 'send your message'],
+  ['messaging.status', 'check your messaging account'],
+]);
+
 export function createDispatcher(deps: { reporter: ErrorReporter; observability: ObservabilityPort }, tracker?: (id: string) => OperationTracker | undefined): OperationDispatcher {
   return async <T>(name: string, work: () => T | Promise<T>, caller?: CommandCallerLabels, signal?: AbortSignal): Promise<T> => {
     const operation = operationName(name);
     const attributes = callerAttributes(caller);
     const parent = caller?.turn && tracker?.(caller.turn);
     const boundary = { operation, scope: 'difm', step: operation,
-      fallback: { message: `Do It For Me could not complete ${operation}.`, action: 'Retry once. If it still fails, share the error ID.' } };
+      fallback: { message: `Do It For Me could not ${actions.get(operation) ?? 'complete this action'}.`, action: 'Retry once. If it still fails, share the error ID.' } };
     // A cancellation result carries no error, so keep the abort for callers that inspect the cause.
     let thrown: unknown;
     const execute = () => runOperation({

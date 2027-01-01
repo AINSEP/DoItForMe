@@ -19,9 +19,11 @@ export type CalendarEntry =
   | { id: string; source: 'task'; title: string; start: string; allDay: boolean; taskId: string }
   | ScheduleEntry
   | (LocalEvent & { id: string; source: 'event' });
+/** What the person and the assistant need to know about events saved by an earlier app version. */
+export type CalendarCarryOver = { refused: { title: string; reason: string }[]; olderVersionChanged: boolean };
 export type CalendarRead = {
   bounds: Bounds | null; entries: CalendarEntry[];
-  canCreate: boolean; canUpdate: boolean;
+  canCreate: boolean; canUpdate: boolean; carryOver?: CalendarCarryOver;
 };
 export type CalendarSource = CalendarEntry['source'];
 export type SourceVisibilityChange = { source: CalendarSource; visible: boolean };

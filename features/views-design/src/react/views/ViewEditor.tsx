@@ -4,14 +4,14 @@ import type { Translate } from '../types.ts';
 import { SchemaForm, hasUnparsedInput } from '@jini-ai/canvas/settings-form';
 import { CanvasNodeControls, CanvasParentControl } from '@jini-ai/canvas/views';
 import type { CanvasEdit } from '@jini-ai/canvas/views/core';
-import { applyBlockEdit, blockLabel, blockWords, componentTitle, containerCatalog, pageDocument, parentDocument } from './block-controls.ts';
+import { appendComponent, applyBlockEdit, blockLabel, blockWords, componentTitle, containerCatalog, pageDocument, parentDocument } from './block-controls.ts';
 import { useState, type FormEvent } from 'react';
 import { componentName, componentSlots, type ViewComponent, type ViewNode } from '@difm/contracts';
 import { checkViewDraft, draftOf, type PersistedView, type ViewDraft } from '@difm/contracts';
 import { PageParameterFields, pageParameterProblem } from './PageParameterFields.tsx';
-import { resolveNodeDisplay } from '../../core/node-display.ts';
+import { resolveNodeDisplay } from './node-display.ts';
 import { BlockFields } from './BlockFields.tsx';
-import { blockProblems, type BlockSources } from './block-schema.ts';
+import { blockProblems, type BlockSources, noImage } from './block-schema.ts';
 
 function blank(t: Translate): ViewDraft {
   return { spec: { title: t('Untitled view'), root: 'root', nodes: [{ id: 'root', component: 'Stack', props: {} }] },
@@ -26,7 +26,7 @@ export function defaultProps(component: ViewComponent, t: Translate): ViewDraft[
     case 'Stat': return { label: t('Total'), value: 0 };
     case 'Markdown': return { text: t('Enter Markdown here.') };
     // Like Collection below: a well-formed id that names nothing, so the block can be added before an image is chosen.
-    case 'Image': return { reference: 'LIB:00000000-0000-4000-8000-000000000000', alt: t('Image description') };
+    case 'Image': return { reference: noImage, alt: t('Image description') };
     case 'DataTable': return { columns: [t('Name'), t('Value')], rows: [[t('Example'), 1]], editable: true };
     case 'Chart': return { style: 'line', rows: [{ name: t('Example'), value: 1 }] };
     case 'Button': return { label: t('Apply'), action };
@@ -57,26 +57,6 @@ function dateDefaults(component: ViewComponent, day: string, t: Translate): View
     case 'Calendar': return { month: day.slice(0, 7), entries: [] };
     default: return {};
   }
-}
-
-function appendComponent(source: ViewDraft, component: ViewComponent, props: ViewDraft['params']) {
-  const draft = structuredClone(source);
-  const { nodes, root } = draft.spec;
-  const used = new Set(nodes.map(({ id }) => id));
-  const unique = (prefix: string) => {
-    let index = 1;
-    while (used.has(`${prefix}-${index}`)) index++;
-    return `${prefix}-${index}`;
-  };
-  const node = { id: unique(component), component, props };
-  const parent = nodes.find(({ id }) => id === root);
-  if (parent?.component === 'Stack') parent.children = [...parent.children ?? [], node.id];
-  else {
-    draft.spec.root = unique('stack');
-    nodes.push({ id: draft.spec.root, component: 'Stack', props: {}, children: [root, node.id] });
-  }
-  nodes.push(node);
-  return draft;
 }
 
 function DeckPicker({ deckId, select, list, t }: { deckId: string; select: (id: string) => void; list: ReturnType<ViewEditorUi['useDeckList']>; t: Translate }) {
@@ -201,7 +181,10 @@ export function ViewEditor({ view, initial, settingsOnly, onClose, onSave, ui }:
   const stale = original !== view?.revision;
   const sources = ui.useBlockSources();
   const add = (component: ViewComponent, props: ViewDraft['params']) => {
-    setDraft(appendComponent(draft, component, props));
+    const next = structuredClone(draft);
+    const parent = next.spec.nodes.find(({ id }) => id === next.spec.root);
+    appendComponent(next, component, props, parent?.component === 'Stack' ? parent.id : undefined);
+    setDraft(next);
     setStatus('');
   };
   const save = async (event: FormEvent<HTMLFormElement>) => {

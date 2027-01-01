@@ -27,6 +27,7 @@ export const observabilityCommandExamples: Record<string, Record<string, unknown
   observability_read_page_paint_totals: {},
   observability_read_page_paints: {},
   observability_read_process_memory: {},
+  observability_read_product_usage: {},
   observability_read_resource_samples: {},
   observability_read_resource_series: { bucketMs: 60_000 },
   observability_read_slowest: {},
@@ -55,7 +56,30 @@ function commandFor(descriptor: ReturnType<ReturnType<typeof createToolRegistry>
   });
 }
 
+// The host exposes the same local reader as the Product usage route.
+function bindProductUsage(registry: DesktopRegistry, server: ObservabilityServer, checkAccess: (caller: CommandCaller) => void) {
+  const read = server.reader.readProductUsage?.bind(server.reader);
+  if (!read) return;
+  registry.register(command({
+    id: 'observability_read_product_usage', risk: 'read', output: jsonOutput, example: {},
+    description: 'Read local product event counts and first and last occurrence times. Filter by app version and time range in epoch milliseconds.\nKeywords: product usage, local event counts, feature usage. Examples: "Show local product usage counts".',
+    usageNotes: 'Use an empty input for all recorded versions or specify appVersion. Supply since and until in epoch milliseconds.',
+    input: z.strictObject({
+      since: z.int().nonnegative().optional(), until: z.int().nonnegative().optional(),
+      appVersion: z.string().max(256).optional(), limit: z.int().positive().optional(),
+    }),
+    apply: async (query, caller) => {
+      checkAccess(caller);
+      return read(query);
+    },
+  }));
+}
+
 export function bindObservabilityTools(registry: DesktopRegistry, server: ObservabilityServer, detailsEnabled: () => boolean) {
+  const checkAccess = (caller: CommandCaller) => {
+    if (caller.actor === 'agent' && !detailsEnabled()) throw new RequestRefusal('ERROR_DETAILS_OFF');
+  };
+  bindProductUsage(registry, server, checkAccess);
   const tools = createToolRegistry({});
   const registrations = contributeObservabilityTools({}).build({
     workspaceId: 'desktop', authorize: async ({ principalId }) => ({ allowed: principalId === principal.id, reason: 'Local workspace access' }),
@@ -64,7 +88,7 @@ export function bindObservabilityTools(registry: DesktopRegistry, server: Observ
   }, {});
   const executor = createToolExecutor({ registry: tools });
   const execute = async (toolId: string, args: unknown, caller: CommandCaller) => {
-    if (caller.actor === 'agent' && !detailsEnabled()) throw new RequestRefusal('ERROR_DETAILS_OFF');
+    checkAccess(caller);
     const result = await executor.execute({ principal, run: { id: caller.turn }, toolId, input: args },
       caller.signal ? { signal: caller.signal } : {});
     if (result.status !== 'completed') throw new ToolInputError({ message: result.error ?? 'Observability command did not complete.' });

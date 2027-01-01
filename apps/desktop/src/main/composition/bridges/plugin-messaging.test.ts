@@ -120,3 +120,26 @@ test('turning the channel off or quitting ends a receive that is still waiting',
     assert.ok(Date.now() - started < 8_000);
   }
 });
+
+test('channel inspection allows a slow local process to start before answering', async (t) => {
+  const root = await realpath(await mkdtemp(path.join(tmpdir(), 'difm-channel-')));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await writeFile(path.join(root, 'server.mjs'), `
+    import { createInterface } from 'node:readline';
+    for await (const line of createInterface({ input: process.stdin })) {
+      const { method, params, id } = JSON.parse(line);
+      if (id === undefined) continue;
+      if (method === 'initialize') await new Promise(resolve => setTimeout(resolve, 5200));
+      const result = method === 'initialize'
+        ? { protocolVersion: params.protocolVersion, capabilities: { tools: {} }, serverInfo: { name: 'fixture', version: '1' } }
+        : { content: [], structuredContent: { id: '42', label: 'Test account' } };
+      console.log(JSON.stringify({ id, jsonrpc: '2.0', result }));
+    }
+  `);
+  const plugin = () => ({ id: 'fixture', name: 'Fixture', root, digest: 'a', bundled: true, enabled: true,
+    mcpServers: [{ name: 'fixture', localEntry: 'server.mjs', config: null }] });
+  const call = bindLocalPluginMcp({ packages: { get: plugin, find: plugin } as never, appVersion: '1.0.0' });
+  t.after(() => call.close());
+  const adapter = bindPluginChannel({ call, id: 'fixture', server: 'fixture', enabled: () => true, hostEnv });
+  assert.deepEqual(await adapter.inspect({ credential, signal: signal() }), { id: '42', label: 'Test account' });
+});

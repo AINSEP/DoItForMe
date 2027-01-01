@@ -106,7 +106,6 @@
     "@difm/memory": "workspace:*",
     "@difm/messaging-notify": "workspace:*",
     "@difm/notes-office": "workspace:*",
-    "@difm/pdf": "workspace:*",
     "@difm/scheduler": "workspace:*",
     "@difm/secrets-vault": "workspace:*",
     "@difm/sheets": "workspace:*",
@@ -142,6 +141,7 @@
     "@jini-ai/voice": "0.7.69",
     "@mcp-ui/client": "7.1.1",
     "csv-parse": "7.0.3",
+    "electron-updater": "6.8.11",
     "fflate": "0.8.2",
     "html2canvas-pro": "2.6.6",
     "jsdom": "29.1.1",
@@ -152,6 +152,10 @@
     "react-dom": "19.3.1",
     "word-extractor": "1.0.4",
     "yaml": "^2.9.1",
-    "zod": "4.6.7"
+    "zod": "4.6.7",
+    "@napi-rs/canvas": "1.2.1",
+    "@pdf-lib/fontkit": "1.1.1",
+    "dejavu-fonts-ttf": "2.37.3",
+    "pdfjs-dist": "6.5.438"
   }
 }
