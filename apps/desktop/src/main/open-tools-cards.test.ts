@@ -1,5 +1,6 @@
 // Every opened tool path, through the real commands: deleting, paying, moving money and sending still show a card.
 import assert from 'node:assert/strict';
+import { EventEmitter, once } from 'node:events';
 import { DatabaseSync } from 'node:sqlite';
 import test, { type TestContext } from 'node:test';
 import { desktopToolProfile, usesChatBridge } from '@difm/chat';
@@ -74,31 +75,29 @@ test('a paid OpenCode chat waits for each app delete and integration send card',
   const model = 'opencode/fixture-paid';
   assert.equal(usesChatBridge({ id: 'opencode', model }), true);
   const deleted: string[] = [];
-  const deletion = Promise.withResolvers<boolean>();
-  const sending = Promise.withResolvers<boolean>();
-  const deleteShown = Promise.withResolvers<void>();
-  const sendShown = Promise.withResolvers<void>();
+  const review = new EventEmitter();
+  const deleteShown = once(review, 'chat.delete');
+  const sendShown = once(review, 'create_message');
   const { registry, caller, call, cards, sent } = await fixture(t, { run: 'chat', model,
-    review: (action) => {
-      if (action === 'chat.delete') { deleteShown.resolve(); return deletion.promise; }
-      assert.equal(action, 'create_message');
-      sendShown.resolve();
-      return sending.promise;
+    review: async (action) => {
+      review.emit(action);
+      const [approved] = await once(review, 'answer');
+      return approved === true;
     } });
   registerChatCommands({ registry, chat: {}, ready: Promise.resolve({}), trashChat: (id: string) => deleted.push(id),
     conversations: { list: () => [{ id: 'old', title: 'Old chat', updatedAt: 1 }] } } as never);
   const remove = registry.invoke('chat.delete', { id: 'old' }, caller);
-  await deleteShown.promise;
+  await deleteShown;
   assert.deepEqual(deleted, []);
-  deletion.resolve(true);
+  review.emit('answer', true);
   await remove;
   assert.deepEqual(deleted, ['old']);
 
   // Federation recognizes a send from the arguments even though the tool advertises read-only access.
   const send = call('create_message', { send: true, recipient: 'fixture' });
-  await sendShown.promise;
+  await sendShown;
   assert.deepEqual(sent, []);
-  sending.resolve(true);
+  review.emit('answer', true);
   await send;
   assert.deepEqual(sent, ['create_message']);
   assert.deepEqual(cards, ['chat.delete', 'create_message']);
