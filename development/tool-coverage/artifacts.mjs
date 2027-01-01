@@ -20,10 +20,13 @@ export async function captureFailure(page, directory, label) {
 
 export async function waitForJson(file, timeout = 20_000) {
   const until = performance.now() + timeout;
+  // A ranking run exchanges thousands of files. Check fast replies promptly and back off for longer operations.
+  let interval = 2;
   while (performance.now() < until) {
     try { return JSON.parse(await readFile(file, 'utf8')); }
     catch (error) { if (error.code !== 'ENOENT') throw error; }
-    await delay(20);
+    await delay(interval);
+    interval = Math.min(20, interval * 2);
   }
   throw new Error('Fixture timed out waiting for ' + file);
 }
