@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { it } from 'node:test';
 import { strFromU8, unzipSync } from 'fflate';
+import type { SheetCell } from '@difm/sheets';
 import { createNodeSheetCodec, writeSheetRows } from '@difm/sheets/node';
 
 it('writes extracted rows with date formatting, numbers, booleans and empty cells', async () => {
@@ -62,7 +63,7 @@ it('keeps the host event loop responsive while opening a large XLSX workbook', a
     const [sheet] = await codec.open({ bytes, format: 'xlsx' });
     assert.equal(sheet?.cells.length, 180_020);
     for (const index of [8191, 8192, 180_019]) {
-      const cell = sheet.cells[index]!;
+      const cell: SheetCell = sheet.cells[index]!;
       assert.deepEqual([cell.row, cell.column, cell.value], [Math.floor(index / 20), index % 20, index - 20]);
     }
     // Let a delayed tick run even if the load resolved before its callback.
