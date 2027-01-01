@@ -1,3 +1,4 @@
+import { todoTable, mapTodoRow, type TodoTable } from '../../core/todo-import.ts';
 import { ToolInputError } from '@jini-ai/core';
 import { catalogTaskCopy } from '../../core/failure-copy.ts';
 import type { TaskService } from './service.ts';
@@ -46,29 +47,11 @@ function readTrackerRows(value: unknown, typeId: string) {
   return { rows: validated, ignored: ignored + rows.length - validated.length };
 }
 
-const todoColumns = {
-  title: ['title', 'task', 'todo', 'to do', 'name', 'summary'],
-  notes: ['notes', 'note', 'description', 'details', 'detail'],
-  due: ['due', 'due date', 'deadline', 'date'],
-  status: ['status', 'state'],
-  reason: ['reason', 'why'],
-  evidence: ['evidence', 'confirmation', 'proof'],
-} as const;
-const todoStatusAliases: Partial<Record<string, Task['status']>> = {
-  'to do': 'new', todo: 'new', open: 'new', complete: 'done', completed: 'done',
-};
-const normalizeColumn = (value: string) => value.trim().toLowerCase().replace(/[_-]+/gu, ' ').replace(/\s+/gu, ' ');
 const isDate = (value: string) => {
   if (!/^\d{4}-\d{2}-\d{2}$/u.test(value)) return false;
   const date = new Date(`${value}T00:00:00Z`);
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 };
-
-function todoStatus(text: string) {
-  const value = normalizeColumn(text);
-  const match = taskStatuses.find((status) => normalizeColumn(status) === value || normalizeColumn(statusLabels[status]) === value);
-  return match ?? (Object.hasOwn(todoStatusAliases, value) ? todoStatusAliases[value] : undefined);
-}
 
 type SourceRow = { record: readonly string[]; line: number };
 const lineBreak = /\r\n|\r|\n/u;
@@ -93,25 +76,6 @@ function markdownTableRows(markdown: string) {
   return rows;
 }
 
-type TodoColumns = Map<keyof typeof todoColumns, number>;
-
-function todoColumnIndex({ headings }: { headings: readonly string[] }) {
-  const known = new Map<string, keyof typeof todoColumns>();
-  const aliases: Record<keyof typeof todoColumns, readonly string[]> = todoColumns;
-  for (const key of Object.keys(aliases) as (keyof typeof todoColumns)[]) {
-    for (const alias of aliases[key]) known.set(alias, key);
-  }
-  const columns: TodoColumns = new Map();
-  const unknownColumns: string[] = [];
-  headings.forEach((heading, index) => {
-    const name = normalizeColumn(heading);
-    const key = known.get(name);
-    if (key && !columns.has(key)) columns.set(key, index);
-    else if (name) unknownColumns.push(heading.trim());
-  });
-  return { columns, unknownColumns };
-}
-
 const todoLimits = { title: 120, field: 4_000, text: 16_000 } as const;
 
 function withinLimit({ value, limit, label, line }: { value: string; limit: number; label: string; line: number }) {
@@ -126,14 +90,6 @@ function todoFields({ notes, due, line }: { notes: string; due: string; line: nu
   if (notes) fields.notes = withinLimit({ value: notes, limit: todoLimits.field, label: 'notes', line });
   if (due && !isDate(due)) fields['due-date'] = withinLimit({ value: due, limit: todoLimits.field, label: 'due', line });
   return fields;
-}
-
-function todoStatusValue({ statusText, line }: { statusText: string; line: number }) {
-  if (!statusText) return undefined;
-  const status = todoStatus(statusText);
-  if (!status) throw Object.assign(new ToolInputError({ message: `Line ${line}: unknown status "${statusText}". Use one of: ${taskStatuses.map((value) => value === 'new' ? 'To do' : statusLabels[value]).join(', ')}.` }),
-    { code: 'TRACKER_UNKNOWN_STATUS' });
-  return status;
 }
 
 function optionalText({ value, label, line }: { value: string; label: string; line: number }) {
@@ -151,44 +107,45 @@ function requireStatusContext({ status, reason, evidence, line }: {
   }
 }
 
-function todoInput({ title, notes, due, statusText, reasonText, evidenceText, line }: {
-  title: string; notes: string; due: string; statusText: string; reasonText: string; evidenceText: string; line: number;
-}): TrackerTask['input'] {
-  const status = todoStatusValue({ statusText, line });
-  const reason = optionalText({ value: reasonText, label: 'reason', line });
-  const evidence = optionalText({ value: evidenceText, label: 'evidence', line });
-  requireStatusContext({ status, reason, evidence, line });
-  const fields = todoFields({ notes, due, line });
-  return { typeId: todoTypeId, title: withinLimit({ value: title, limit: todoLimits.title, label: 'title', line }), ...(status ? { status } : {}),
-    ...(reason ? { reason } : {}), ...(evidence ? { evidence } : {}),
-    ...(due && isDate(due) ? { due } : {}), ...(Object.keys(fields).length ? { fields } : {}) };
+type TodoRow = TodoTable['rows'][number];
+
+function validatedRow(row: TodoRow, line: number) {
+  const { input } = mapTodoRow(row);
+  const statusText = row.status || row.done;
+  if (!input) throw Object.assign(new ToolInputError({ message: `Line ${line}: unknown status "${statusText}". Use one of: ${taskStatuses.map((value) => value === 'new' ? 'To do' : statusLabels[value]).join(', ')}.` }),
+    { code: 'TRACKER_UNKNOWN_STATUS' });
+  const reason = optionalText({ value: input.reason ?? '', label: 'reason', line });
+  const evidence = optionalText({ value: input.evidence ?? '', label: 'evidence', line });
+  requireStatusContext({ status: input.status, reason, evidence, line });
+  return { input, statusText, reason, evidence };
 }
 
-function todoRow({ record, line, columns }: { record: readonly string[]; line: number; columns: TodoColumns }): TrackerTask {
-  const cell = (key: keyof typeof todoColumns) => {
-    const index = columns.get(key);
-    return index === undefined ? '' : (record[index] ?? '').trim();
-  };
-  const statusText = cell('status');
-  const input = todoInput({ title: cell('title'), notes: cell('notes'), due: cell('due'), statusText,
-    reasonText: cell('reason'), evidenceText: cell('evidence'), line });
-  return { line, input, trackerStatus: statusText.slice(0, 15_900) };
+function todoRow(row: TodoRow, line: number): TrackerTask {
+  const { input, statusText, reason, evidence } = validatedRow(row, line);
+  const due = row.due ?? '';
+  const fields = todoFields({ notes: row.notes ?? '', due, line });
+  if (input.fields.priority) fields.priority = input.fields.priority;
+  const title = withinLimit({ value: input.title, limit: todoLimits.title, label: 'title', line });
+  return { line, trackerStatus: statusText.slice(0, 15_900), input: {
+    typeId: todoTypeId, title, ...(statusText && { status: input.status }),
+    ...(reason && { reason }), ...(evidence && { evidence }),
+    ...(due && isDate(due) && { due }), ...(Object.keys(fields).length && { fields }),
+  } };
 }
 
-/** To-do import: the header row names title, notes, due, status, reason and evidence. Other columns are reported, not imported. */
 export function parseTodoTracker({ rows }: { rows: readonly (readonly string[])[] }): { rows: TrackerTask[]; ignored: number; unknownColumns: string[] } {
   return parseTodoRows(rows.map((record, offset) => ({ record, line: offset + 1 })));
 }
 
 function parseTodoRows([header, ...records]: readonly SourceRow[]) {
-  const { columns, unknownColumns } = todoColumnIndex({ headings: header?.record ?? [] });
-  const title = columns.get('title');
-  if (title === undefined) throw new ToolInputError({ message: 'To-do import needs a title column. Use a header row with title, notes, due and status.' });
+  const table = todoTable(header?.record ?? [], records.map(({ record }) => record));
+  const unknownColumns = table.ignoredColumns.map(label => label.trim()).filter(Boolean);
+  if (!table.columns.includes('title')) throw new ToolInputError({ message: 'To-do import needs a title column. Use a header row with title, notes, due and status.' });
   const imported: TrackerTask[] = [];
   let ignored = 0;
-  records.forEach(({ record, line }) => {
-    if (!(record[title] ?? '').trim()) { ignored++; return; }
-    imported.push(todoRow({ record, line, columns }));
+  table.rows.forEach((row, index) => {
+    if (!row.title) { ignored++; return; }
+    imported.push(todoRow(row, records[index]!.line));
   });
   return { rows: imported, ignored, unknownColumns };
 }

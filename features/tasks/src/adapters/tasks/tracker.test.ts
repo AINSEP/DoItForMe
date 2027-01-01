@@ -17,3 +17,17 @@ test('keeps uncertain tracker submissions in the inbox', () => {
   assert.equal(rows[1]?.input.evidence, undefined);
   assert.equal(rows[4]?.input.reason, 'Skipped because the role is part-time.');
 });
+
+import { parseTodoTracker } from './tracker.ts';
+import { todoTable, mapTodoRow } from '../../core/todo-import.ts';
+
+test('both To-do import paths preserve priority, completion and status context', () => {
+  const header = ['Title', 'Priority', 'Done', 'Status', 'Reason', 'Evidence'];
+  const records = [['Pack', 'High', 'yes', '', '', ''], ['File', '', '', 'submitted', 'Filed', 'Receipt']];
+  const screen = parseTodoTracker({ rows: [header, ...records] });
+  const chat = todoTable(header, records).rows.map(mapTodoRow);
+  for (const rows of [screen.rows, chat]) {
+    assert.deepEqual(rows.map(({ input }) => [input?.fields?.priority, input?.status, input?.reason, input?.evidence]),
+      [['high', 'done', undefined, undefined], [undefined, 'submitted', 'Filed', 'Receipt']]);
+  }
+});
