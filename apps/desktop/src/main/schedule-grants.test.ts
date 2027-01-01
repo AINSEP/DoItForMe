@@ -60,8 +60,12 @@ async function fixture(context: { after: (close: () => unknown) => void }) {
   migrateScheduler({ db });
   await migrateAppStorage({ db, file: ':memory:' });
   const chat = messaging();
+  const requests: string[] = [];
+  const jobs: { jobId: string; state: string }[] = [];
   let work: (approve: Approve) => Promise<void> = async () => {};
   const schedules = createDesktopSchedules({
+    notifyApproval: (runId: string) => requests.push(runId),
+    jobSignals: { record: (job: { jobId: string; state: string }) => jobs.push(job) },
     db, changed: () => {}, historyReady: Promise.resolve(), engines: () => [{ id: 'codex', name: 'Codex' }], deliveryTargets: () => [],
     packages: { list: () => [] }, tasks: {}, call: async () => ({}), readWeb: async () => assert.fail('No web read'),
     chats: { pinning: { list: () => [], setPinned: () => true } },
@@ -96,7 +100,7 @@ async function fixture(context: { after: (close: () => unknown) => void }) {
     assert.ok(request);
     return schedules.approvals.allow({ id, requestId: request.id, maxCallsPerRun });
   };
-  return { schedules, id, chat, run, sends, allow };
+  return { schedules, id, chat, run, sends, allow, requests, jobs };
 }
 
 test('a scheduled run uses the grant up to its cap, writes the use to history and takes changed content', async (context) => {
@@ -286,4 +290,16 @@ test('quoted reads require a grant and a limit and count earlier reservations af
   t.after(() => reopened.db.close());
   assert.equal(await reopened.run('resume')(read(5)), false);
   assert.deepEqual(notified, ['first', 'unset', 'over', 'together', 'resume']);
+});
+
+test('an approval notification identifies the same scheduled job as its recorded outcome', async (t) => {
+  const { sends, requests, jobs, allow } = await fixture(t);
+  assert.equal(await sends(['Monday']), 1);
+  assert.equal(requests.length, 1);
+  assert.deepEqual(jobs.map(({ jobId, state }) => [jobId, state]), [[requests[0], 'running'], [requests[0], 'succeeded']]);
+  allow();
+  assert.equal(await sends(['Tuesday']), 0);
+  assert.equal(requests.length, 1);
+  assert.equal(jobs.length, 4);
+  assert.notEqual(jobs[3]?.jobId, requests[0]);
 });
