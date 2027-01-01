@@ -289,7 +289,7 @@ type AssistantHost = Awaited<ReturnType<typeof createAssistantHost<DesktopRunSco
 
 function withStartup(host: AssistantHost, startup: ChatStartup): AssistantHost {
   return { ...host, startTurn: (input, options) =>
-    // The turn policy sees the scope, not the options, and OpenCode's isolation depends on the model.
+    // The turn policy sees the scope, not the options, and OpenCode's tool access depends on the model.
     startup.turn(input.agentId, () => host.startTurn(input, options?.scope ? { ...options, scope: { ...options.scope, model: options.model } } : options)) };
 }
 

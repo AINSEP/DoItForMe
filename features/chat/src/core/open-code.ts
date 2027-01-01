@@ -10,7 +10,7 @@ export function isProviderModel(id?: string) {
   return Boolean(id && /^[^/\s]+\/[^\s]+$/u.test(id));
 }
 
-/** Only OpenCode's own free models run in an isolated configuration. */
+/** Only OpenCode's own free models run in an isolated configuration, which lets unattended runs disable native tools. */
 export function isIsolatedOpenCodeModel(model?: string) {
   return Boolean(model?.startsWith('opencode/') && isFreeModel({ id: model }));
 }

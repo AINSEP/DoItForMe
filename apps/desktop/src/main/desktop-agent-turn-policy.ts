@@ -211,6 +211,7 @@ const runCliAccess = (scope: DesktopRunScope | null | undefined, saved: ChatPlan
   saved && scope && !isToollessHelper(scope) ? fillNativePermissions({ capabilityKeys: cliAccessKeys,
     enabled: LOCAL_HOST_DEFAULT_PERMISSIONS.enabled, capabilities: saved() as Record<CliAccessKey, boolean> | undefined }).capabilities : undefined;
 
+// A chat's tool profile describes app tools only. A helper with no tools must also lose native CLI access.
 const isToollessHelper = (scope: DesktopRunScope) => Boolean(scope.skillLearning || scope.ocrVision || (scope.toolProfile === 'none' && isTextScope(scope)));
 
 /** Gives a scheduled, channel, phone or task plan the same CLI access as a chat turn, in place of its restrictions. */

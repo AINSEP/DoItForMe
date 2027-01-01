@@ -463,5 +463,15 @@
     "file": "plugins/agent/browser-speech/audio-browser.mjs",
     "from": "the browser wants a click or key press first; the app waits for one and asks again.",
     "to": "one for the page, made when first asked for: each one jini makes installs its speech pack on the next click or key press."
+  },
+  {
+    "file": "features/chat/src/core/open-code.ts",
+    "from": "only opencode's own free models run in an isolated configuration, which is what lets them use the app's tools.",
+    "to": "only opencode's own free models run in an isolated configuration, which lets unattended runs disable native tools."
+  },
+  {
+    "file": "apps/desktop/src/main/desktop-agent-turn-policy.ts",
+    "from": "in a chat, 'none' only means the engine lacks the app's tools (a paid opencode model), not that it has none.",
+    "to": "a chat's tool profile describes app tools only. a helper with no tools must also lose native cli access."
   }
 ]

@@ -92,7 +92,7 @@ function claudeToolRules({ approvedTools, fixtureBrowser, isolated, browserDenie
   };
 }
 
-/** OpenCode follows the person's switches only outside its private setup. */
+/** Engines whose options do not depend on the rest of the turn. */
 function nativeToolPolicy(agent: EngineChoice, access: CliAccess | undefined) {
   // agy cannot enforce the other per-run native-tool switches. Its host verifies scoped MCP setup before dispatch.
   if (agent.id === 'antigravity') return { nativeCapabilities: { userMcp: true } };
