@@ -31,7 +31,7 @@ export function createDesktopSchedules({ chats, trash, notifications, protectedC
     } });
     notifications.wake();
   };
-  return createSchedules({ ...ports, notifyApproval, readWeb: bindPublicWeb({ ...createNodeGuardedHttpPorts({}), observability }), createDelivery: () => bindScheduleDelivery({ db, notifications }),
+  return createSchedules({ ...ports, notifyApproval, observability, readWeb: bindPublicWeb({ ...createNodeGuardedHttpPorts({}), observability }), createDelivery: () => bindScheduleDelivery({ db, notifications }),
     chats: {
       pinning: { list: chats.pinning.list, setPinned: async (input) => Boolean(await chats.pinning.setPinned(input)) },
       retention: (runId) => bindDesktopChatRetention({ db: chats.db, protectedChats, trash, runId }),

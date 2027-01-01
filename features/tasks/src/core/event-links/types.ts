@@ -23,6 +23,7 @@ export type MappedEvent = {
 };
 
 export type EventReceiverPorts = {
+  onFailure?: (error: Error) => void;
   findLink: (id: string) => EventLink | undefined;
   secrets: (link: EventLink, now: number) => Promise<readonly Uint8Array[]>;
   verify: (input: { profile: EventLink['profile']; body: Uint8Array; proof: EventProof;

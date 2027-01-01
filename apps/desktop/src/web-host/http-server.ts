@@ -98,7 +98,7 @@ function confirmConnection({ req, res, access }: Request & Pick<Ports, 'access'>
   res.end();
 }
 
-function serveRenderer({ req, res, access, renderer, widgetFrame }: Request & Pick<Ports, 'access' | 'renderer' | 'widgetFrame'>) {
+async function serveRenderer({ req, res, access, renderer, widgetFrame }: Request & Pick<Ports, 'access' | 'renderer' | 'widgetFrame'>) {
   const route = reqPath(req.url);
   if (isDocument(req)) {
     if (!access.document({ req, res })) throw new RequestRefusal('UNTRUSTED');
@@ -108,7 +108,9 @@ function serveRenderer({ req, res, access, renderer, widgetFrame }: Request & Pi
   if (!access.authenticated({ req })) throw new RequestRefusal('UNTRUSTED');
   if (route?.startsWith(widgetFramePath)) return serveWidget({ req, res, widgetFrame }, route.slice(widgetFramePath.length));
   if (req.method !== 'GET' || req.headers['sec-fetch-site'] !== 'same-origin') throw new RequestRefusal('UNTRUSTED');
-  return renderer.assets(req, res);
+  await renderer.assets(req, res);
+  // The built renderer has already answered. Keep the URL out of the incident.
+  if (res.statusCode === 404) throw new Error('Workspace asset missing (404). Reload the workspace.');
 }
 
 function upgrade({ req, socket, head, access, clients }: Pick<Ports, 'access' | 'clients'> & {
@@ -177,6 +179,7 @@ function requestOperation(req: IncomingMessage) {
 }
 
 function sendFailure({ req, res, error, operation }: Request & { error: unknown; operation: string }) {
+  if (res.writableEnded) return;
   if (res.headersSent || res.destroyed) { res.destroy(); return; }
   const failure = priorFailure(error);
   if (!failure) { res.destroy(); return; }

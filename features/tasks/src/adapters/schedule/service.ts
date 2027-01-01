@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { createScheduler, nextOccurrence, runChatRetention, type Job, type JobContext, type JobResult, type RuntimePorts, type Schedule } from '@difm/scheduler';
 import { createSqliteSchedulerStore } from '@difm/scheduler/sqlite';
+import type { ObservabilityPort, OperationTracker } from '@jini-ai/core/contracts/observability';
 import type { ObservabilitySignalSink } from '@jini-ai/core/contracts/observability-module';
 import { createSystemClock } from '@jini-ai/platform/system';
 import type { TaskService } from '../tasks/service.ts';
@@ -28,7 +29,7 @@ type Ports = {
   skills?: Parameters<typeof bindScheduledPrompt>[0]['skills'];
   createDocument?: Parameters<typeof bindScheduledPrompt>[0]['createDocument'];
   engines: () => ScheduleEngine[];
-  changed: () => void; report?: ChatFailureReporter; jobSignals?: ObservabilitySignalSink;
+  changed: () => void; report?: ChatFailureReporter; jobSignals?: ObservabilitySignalSink; observability?: ObservabilityPort;
   createDelivery: () => ScheduleDeliveryPort; deliveryTargets: () => ScheduleContext['deliveryTargets'];
   /** For approval cards. */
   channelName?: (id: string) => string | undefined; locale?: () => string;
@@ -219,14 +220,42 @@ export type DesktopSchedules = Omit<ReturnType<typeof createScheduler>, 'save' |
     primeFeed: ReturnType<typeof bindFeedWatch>['prime'];
   };
 
-function observeScheduledRuns(sink: ObservabilitySignalSink): NonNullable<RuntimePorts['observeRun']> {
-  return ({ run, handler }) => {
+function jobOutcome(status: Exclude<Schedule['lastStatus'], null | 'skipped'>) {
+  if (status === 'limited') return { state: 'canceled', outcome: 'cancelled', errorCode: 'limited', failed: false } as const;
+  const failed = status === 'failed';
+  return { state: status, outcome: status, failed, errorCode: failed ? 'schedule.run_job' : null };
+}
+
+function observeScheduledRuns({ jobSignals, observability, report }: Ports, execute: RuntimePorts['run']) {
+  // Admission and settlement bracket the whole job, including work that fails during commit.
+  const active = new Map<string, OperationTracker>();
+  const start = () => observability?.trackOperation({ name: 'schedule.run_job' });
+  const observeRun: RuntimePorts['observeRun'] = ({ run, handler }) => {
     const { id, status, startedAt, finishedAt } = run;
     if (status === 'skipped') return;
-    sink.record({ kind: 'job_run', at: finishedAt ?? startedAt, jobId: id, name: handler,
-      queue: 'schedule', state: status === 'limited' ? 'failed' : status, attempt: 1, maxAttempts: null,
-      enqueuedAt: run.slotAt, startedAt, endedAt: finishedAt, errorCode: status === 'limited' ? 'limited' : null });
+    const tracker = status === 'running' ? start() : active.get(id);
+    const { state, outcome, failed, errorCode } = jobOutcome(status);
+    jobSignals?.record({ kind: 'job_run', at: finishedAt ?? startedAt, jobId: id, name: handler,
+      queue: 'schedule', state, attempt: 1, maxAttempts: null,
+      enqueuedAt: run.slotAt, startedAt, endedAt: finishedAt, errorCode, traceId: tracker?.traceIds?.()?.traceId });
+    if (!tracker) return;
+    if (status === 'running') active.set(id, tracker);
+    else {
+      active.delete(id);
+      tracker.end({ outcome, failed });
+    }
   };
+  const run: RuntimePorts['run'] = (input) => {
+    const tracker = active.get(input.context.runId);
+    return tracker ? tracker.run(() => execute(input)) : execute(input);
+  };
+  const reportError: RuntimePorts['reportError'] = ({ error, runId }) => {
+    const record = () => report?.({ operation: 'schedule.settle', error });
+    const tracker = runId && active.get(runId);
+    if (tracker) tracker.run(record);
+    else record();
+  };
+  return { observeRun, run, reportError };
 }
 
 export function createDesktopSchedules(ports: Ports): DesktopSchedules {
@@ -241,8 +270,8 @@ export function createDesktopSchedules(ports: Ports): DesktopSchedules {
   const approvals = bindScheduleApprovals({ db, now, changed, notifyApproval: ports.notifyApproval,
     find: (id): DesktopSchedule | undefined => scheduler.list().find((item) => item.id === id) as DesktopSchedule | undefined });
   const scheduler = createScheduler({ ports: {
-    store: createSqliteSchedulerStore({ db }), now, newId: randomUUID, run: bindJobs({ ...ports, watch, feedWatch, approvals }), changed,
-    ...(ports.jobSignals ? { observeRun: observeScheduledRuns(ports.jobSignals) } : {}),
+    store: createSqliteSchedulerStore({ db }), now, newId: randomUUID, changed,
+    ...observeScheduledRuns(ports, bindJobs({ ...ports, watch, feedWatch, approvals })),
     settle: ({ run, schedule, result }) => {
       const desktop = schedule as DesktopSchedule;
       const route = desktop.delivery;
@@ -252,7 +281,6 @@ export function createDesktopSchedules(ports: Ports): DesktopSchedules {
       delivery.record({ run, schedule: desktop, text: result?.deliveryText, posts: result?.deliveryPosts, label });
     },
     after: ({ ms, fire }) => { const timer = setTimeout(fire, ms); timer.unref(); return () => clearTimeout(timer); },
-    reportError: ({ error }) => { ports.report?.({ operation: 'schedule.settle', error }); },
   } });
   bindScheduleTrash({ db, trash, changed, remove: scheduler.remove, purge: approvals.purge });
   const validate = ({ input }: { input: DesktopScheduleInput }) => {
