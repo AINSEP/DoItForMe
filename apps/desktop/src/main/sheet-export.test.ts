@@ -61,6 +61,10 @@ it('keeps the host event loop responsive while opening a large XLSX workbook', a
   try {
     const [sheet] = await codec.open({ bytes, format: 'xlsx' });
     assert.equal(sheet?.cells.length, 180_020);
+    for (const index of [8191, 8192, 180_019]) {
+      const cell = sheet.cells[index]!;
+      assert.deepEqual([cell.row, cell.column, cell.value], [Math.floor(index / 20), index % 20, index - 20]);
+    }
     // Let a delayed tick run even if the load resolved before its callback.
     await new Promise<void>((resolve) => { setTimeout(resolve, 5); });
     // Allow for runner scheduling delays while still catching a same-thread workbook parse.
