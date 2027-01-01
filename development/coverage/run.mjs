@@ -9,7 +9,6 @@ import { discoverTests, isNativeTest, regressions, rendererFlags, testTimeoutFla
 // fixtures and the spawned web host before applying the existing dist filter.
 for (const args of [
   ['-b', 'tsconfig.workspaces.json', '--force'],
-  ['-p', 'packages/pdf'],
   ['-p', 'packages/scheduler'],
   ['-p', 'apps/desktop/tsconfig.web.json'],
 ]) {
