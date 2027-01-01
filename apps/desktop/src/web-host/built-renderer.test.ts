@@ -167,6 +167,7 @@ test('a missing built asset keeps its HTTP status and records one failed asset o
   const origin = new URL('http://localhost:4321');
   const { access } = createLocalAccess({ origin });
   const clients = createBrowserClients({ url: origin.href });
+  const dispatch = t.mock.method(diagnostics, 'dispatch');
   const server = createHttpServer({ access, renderer, diagnostics, clients, ready: Promise.resolve(true),
     ipc: createIpcAdapter({ url: origin.href }), rpc: async () => assert.fail() });
   t.after(async () => { clients.close(); server.close(); await renderer.close(); await diagnostics.closeTraces(); });
@@ -179,6 +180,10 @@ test('a missing built asset keeps its HTTP status and records one failed asset o
     await res.toArray();
     assert.equal(res.statusCode, status);
   }
+  // The client can drain a response before the server finishes recording the operation.
+  const requests = dispatch.mock.calls.filter(call => call.arguments[0] === 'http.renderer.asset');
+  const outcomes = await Promise.allSettled(requests.map(call => call.result));
+  assert.deepEqual(outcomes.map(result => result.status), ['rejected', 'fulfilled']);
   const { reader } = diagnostics.localObservability!;
   const { rows } = await reader.readTimings({ kinds: ['operation'] });
   const asset = rows.find(row => row.name === 'http.renderer.asset');
