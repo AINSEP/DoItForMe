@@ -21,7 +21,9 @@ export const trackerPreviewInput = z.union([
 export const trackerConfirmInput = z.union([z.strictObject({ token: z.uuid() }), z.strictObject({ previewId: z.uuid() })]);
 export const trackerTask = z.object({ line: z.number().int().positive(), input: taskCreateInput, trackerStatus: z.string().max(15900) });
 export type TrackerTask = z.output<typeof trackerTask>;
+export type IgnoredImportCell = { line: number; column: string; value: string };
 export type TrackerPreview = {
+  ignoredCells?: IgnoredImportCell[];
   token: string; ignored: number; unknownColumns?: string[];
   rows: { line: number; title: string; trackerStatus: string; status: TaskStatus; duplicate: boolean }[];
 };

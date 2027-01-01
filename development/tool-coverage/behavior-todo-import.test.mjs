@@ -10,22 +10,31 @@ async function checkCsv(invoke) {
   const { reference } = await invoke('library.import', { name: 'todos.csv', content: await file('todos.csv') });
   const input = { format: 'csv', reference };
   const preview = await invoke('task.importTodos', input);
-  assert.equal(preview.count, 1);
+  assert.equal(preview.count, 3);
   assert.deepEqual(preview.columns, ['title', 'notes', 'due', 'done', 'priority']);
   assert.deepEqual(preview.ignoredColumns, ['Tags']);
-  assert.deepEqual(preview.skipped.map(({ row }) => row), [3, 5, 6]);
+  assert.deepEqual(preview.skipped.map(({ row }) => row), [3]);
+  assert.deepEqual(preview.ignoredCells, [
+    { line: 7, column: 'Done', value: 'maybe' },
+    { line: 8, column: 'Priority', value: 'urgent' },
+  ]);
   assert.match(preview.skipped[0].reason, /title/u);
   assert.equal(preview.duplicates[0].firstRow, 2);
   assert.equal((await invoke('task.list', { query: 'Buy stamps' })).total, 0);
   const save = () => invoke('task.importTodos', { ...input, mode: 'import' });
   const { created } = await save();
-  assert.equal(created.length, 1);
+  assert.equal(created.length, 3);
+  for (const { id } of created.slice(1)) {
+    const { task } = await invoke('task.get', { id });
+    assert.equal(task.status, 'new');
+    assert.equal(task.fields.priority, undefined);
+  }
   const { task } = await invoke('task.get', { id: created[0].id });
   assert.equal(task.status, 'done');
   assert.deepEqual(task.fields, { notes: 'Red; blue\nand green', priority: 'high', 'due-date': '2030-05-02' });
   const repeated = await save();
   assert.equal(repeated.created.length, 0);
-  assert.deepEqual(repeated.duplicates.map(({ id }) => id), [task.id, task.id]);
+  assert.deepEqual(repeated.duplicates.map(({ id }) => id), [task.id, task.id, created[1].id, created[2].id]);
 }
 
 test('Find, preview and import To-dos from a Library CSV and pasted Markdown', ['task.importTodos'], async () => {

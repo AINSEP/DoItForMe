@@ -3,7 +3,7 @@ import type { ObservabilityPort, OperationTracker, TraceIds } from '@jini-ai/cor
 import type { EventLog } from '@jini-ai/protocol';
 import { openSqliteProvider, type TraceOptions } from './sqlite-provider.ts';
 
-type Run = { tracker: OperationTracker; recorder: AiTraceRecorder };
+type Run = { tracker: OperationTracker; recorder: AiTraceRecorder; tokenLimit?: boolean };
 
 /** The assistant host owns its lifecycle. Observe the shared log only after an append succeeds. */
 export function runEvents(sink: AiTraceSink, port: ObservabilityPort, options: Pick<TraceOptions, 'exactSecrets' | 'onFailure'> & { onTurnStart?: () => void }) {
@@ -29,9 +29,7 @@ export function runEvents(sink: AiTraceSink, port: ObservabilityPort, options: P
     if (event === 'error') run.recorder.observe({ type: 'error', message: payload['message'] });
     if (event === 'end') {
       live.delete(runId);
-      const outcome = runOutcome(payload['status']);
-      run.recorder.finish({ outcome });
-      run.tracker.end({ outcome, failed: outcome === 'failed' });
+      finishRun(run, payload['status']);
     }
   };
   const wrap = (log: EventLog): EventLog => ({
@@ -44,7 +42,19 @@ export function runEvents(sink: AiTraceSink, port: ObservabilityPort, options: P
     },
     drop: (input) => { live.delete(input.runId); return log.drop(input); },
   });
-  return { wrap, tracker: (id: string) => live.get(id)?.tracker, clear: () => live.clear() };
+  const tokenLimit = (id: string) => {
+    const run = live.get(id);
+    if (run) run.tokenLimit = true;
+  };
+  return { wrap, tokenLimit, tracker: (id: string) => live.get(id)?.tracker, clear: () => live.clear() };
+}
+
+function finishRun(run: Run, status: unknown) {
+  const outcome = runOutcome(status);
+  const error = run.tokenLimit && outcome === 'cancelled'
+    ? { message: 'Token limit reached.', code: 'token_limit' } : undefined;
+  run.recorder.finish({ outcome }, { error });
+  run.tracker.end({ outcome, failed: outcome === 'failed' });
 }
 
 function runOutcome(status: unknown) {
@@ -79,7 +89,7 @@ export async function openTraceSession(options: TraceOptions) {
   const runs = runEvents(provider.sink, provider.port, options);
   const { reportError, incidentSpan } = incidentIndex(provider.port);
   return {
-    file: options.path, port: { ...provider.port, reportError }, incidentSpan, wrap: runs.wrap, tracker: runs.tracker,
+    file: options.path, port: { ...provider.port, reportError }, incidentSpan, wrap: runs.wrap, tokenLimit: runs.tokenLimit, tracker: runs.tracker,
     async close() {
       runs.clear();
       await provider.close().catch((error) => options.onFailure({ error }));

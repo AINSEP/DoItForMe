@@ -77,3 +77,10 @@ export function createSqliteSchedulerStore({ db }: { db: DatabaseSync }): Schedu
     recover: ({ now }) => { recover.run(now); },
   };
 }
+
+/** Join a page of job signals to the corresponding scheduler history without copying failure text into telemetry. */
+export function scheduleReasons(db: DatabaseSync, ids: readonly string[]) {
+  const rows = db.prepare(`SELECT id, summary FROM scheduler_runs
+    WHERE id IN (SELECT value FROM json_each(?)) AND status IN ('failed', 'limited')`).all(JSON.stringify(ids));
+  return new Map(rows.map(row => [String(row['id']), String(row['summary'])]));
+}

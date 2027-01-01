@@ -1,5 +1,5 @@
 import { defineCommand } from '@difm/commands';
-import { redactData, taskCreateInput, taskPriority, todoTypeId } from '@difm/contracts';
+import { redactData, taskCreateInput, todoTypeId } from '@difm/contracts';
 import { z } from 'zod';
 import type { TaskService } from '../adapters/tasks/service.ts';
 import { mapTodoRow, todoChecklist, type TodoTable } from '../core/todo-import.ts';
@@ -16,7 +16,7 @@ const source = z.strictObject({
 type Ports<C extends TaskCommandCaller> = {
   registry: TaskCommandSink<C>;
   tasks: Pick<TaskService, 'list' | 'create'>;
-  readTodoTable: (text: string) => Promise<TodoTable>;
+  readTodoTable: (text: string, actor: C['actor']) => Promise<TodoTable>;
   read: (reference: string, caller: C) => Promise<string>;
 };
 
@@ -25,11 +25,13 @@ function identity({ title, fields = {} }: { title: string; fields?: Record<strin
   return JSON.stringify([title, fields.notes ?? '', fields['due-date'] ?? '', fields.priority || 'normal']);
 }
 
-function validate(row: Parameters<typeof mapTodoRow>[0]) {
+function validate(row: Parameters<typeof mapTodoRow>[0], actor: TaskCommandCaller['actor']) {
   const mapped = mapTodoRow(row);
   if (!mapped.input) return mapped;
-  const priority = mapped.input.fields.priority;
-  if (priority && !taskPriority.safeParse(priority).success) return { reason: 'Priority must be low, normal or high' };
+  const { status, reason, evidence } = mapped.input;
+  if (status === 'skipped' && !reason) return { reason: 'Give a reason for skipping this task.' };
+  if (status === 'submitted' && actor === 'agent') return { reason: 'Submission must be recorded by the owner.' };
+  if (status === 'submitted' && !evidence) return { reason: 'Provide confirmation evidence for submission.' };
   const parsed = taskCreateInput.safeParse(mapped.input);
   if (parsed.success) return { input: parsed.data };
   return { reason: parsed.error.issues.map((issue) => issue.path.join('.') + ' ' + issue.message).join(', ') };
@@ -44,7 +46,7 @@ function processRows(table: TodoTable, tasks: Ports<TaskCommandCaller>['tasks'],
   const created: { row: number; id: string }[] = [];
   const duplicates: { row: number; id?: string; firstRow?: number }[] = [];
   for (const row of rows) {
-    const result = validate(row);
+    const result = validate(row, actor);
     if (!result.input) {
       skipped.push({ row: row.row, reason: result.reason });
       continue;
@@ -59,7 +61,7 @@ function processRows(table: TodoTable, tasks: Ports<TaskCommandCaller>['tasks'],
     seen.set(key, row.row);
     if (mode === 'import') created.push({ row: row.row, id: tasks.create({ input: result.input, actor }).id });
   }
-  return redactData({ mode, columns, ignoredColumns, count: seen.size, created, duplicates, skipped });
+  return redactData({ mode, columns, ignoredColumns, ignoredCells: table.ignoredCells ?? [], count: seen.size, created, duplicates, skipped });
 }
 
 export function registerTodoImport<C extends TaskCommandCaller>({ registry, tasks, read, readTodoTable }: Ports<C>) {
@@ -79,7 +81,7 @@ export function registerTodoImport<C extends TaskCommandCaller>({ registry, task
     ].join('\n'),
     apply: async ({ mode, format, reference, text }, caller) => {
       const content = text ?? await read(reference!, caller);
-      const table = format === 'csv' ? await readTodoTable(content) : todoChecklist(content);
+      const table = format === 'csv' ? await readTodoTable(content, caller.actor) : todoChecklist(content);
       return processRows(table, tasks, caller.actor, mode);
     },
   }));

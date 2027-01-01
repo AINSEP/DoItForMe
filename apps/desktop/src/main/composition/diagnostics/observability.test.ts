@@ -142,7 +142,9 @@ test('the local trace keeps an app error for 59 days and expires it after 60 day
   const recent = diagnostics.record({ operation: 'diagnostics.retention_fixture', error: new Error('Recent fixture') });
   assert.ok((await reader.readError!(old)).row);
   assert.ok((await reader.readError!(recent)).row);
+  assert.equal(diagnostics.localObservability!.recording, true);
   await diagnostics.closeTraces();
+  assert.equal(diagnostics.localObservability!.recording, false);
 
   t.mock.timers.setTime(now);
   const reopened = await createDiagnostics({ userData, version: 'test', role: 'site-server' });
@@ -262,4 +264,39 @@ test('the assistant reads the same filtered local usage with the existing access
   }
   enabled = false;
   await assert.rejects(read('test'), { code: 'ERROR_DETAILS_OFF' });
+});
+
+test('scheduled usage over budget cancels once and explains the AI run', async t => {
+  const { diagnostics, reader } = await localDiagnostics(t);
+  const log = diagnostics.traceEvents(createInMemoryEventLog({}));
+  const runId = 'limited-run';
+  const stopped: string[] = [];
+  const controller = new AbortController();
+  const reason = new Error('Token limit reached.');
+  const { bindScheduledEngine } = await import('@difm/tasks/adapters');
+  const lifecycle = {
+    cancel: async (request: { reason: string }) => {
+      stopped.push(request.reason);
+      await log.append({ runId, event: 'end', data: { status: 'canceled' } });
+    },
+    waitForTerminal: async () => controller.signal.throwIfAborted(),
+  };
+  const engine = bindScheduledEngine({
+    tokenLimit: diagnostics.tokenLimit, toolProfile: () => 'none',
+    chat: async () => ({ isAgentInstalled: () => true, host: {
+      startTurn: async () => {
+        await log.append({ runId, event: 'start', data: { agentId: 'fixture' } });
+        return { runId };
+      }, lifecycle,
+    } } as never),
+    streamChatRun: async ({ observe }) => {
+      observe({ kind: 'agent', payload: { type: 'usage', usage: { input_tokens: 12 } } } as never);
+    },
+  });
+  await assert.rejects(engine({ engine: 'fixture', prompt: 'Draft', context: {
+    signal: controller.signal, check: () => controller.signal.throwIfAborted(),
+    reserve: () => { controller.abort(reason); throw reason; },
+  } } as never), /Token limit/u);
+  const { rows } = await reader.readAiRuns!({ agentId: 'fixture' });
+  assert.deepEqual([stopped, rows[0]?.outcome, rows[0]?.errorCode], [[reason.message], 'cancelled', 'token_limit']);
 });

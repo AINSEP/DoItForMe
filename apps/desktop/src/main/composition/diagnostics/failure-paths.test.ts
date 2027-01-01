@@ -127,6 +127,7 @@ async function scheduled(t: TestContext, runEngine: ScheduledEngine, watch = fal
   const { db } = openDesktopDatabase({ userData, name: 'app.db' }, { diagnostics });
   t.after(() => db.close());
   migrateScheduler({ db });
+  diagnostics.bindTraceDatabase?.(db, file);
   if (rejectCommit) db.exec("CREATE TRIGGER reject_entry BEFORE INSERT ON scheduler_run_entries BEGIN SELECT RAISE(ABORT, 'Entry write failed'); END");
   await migrateAppStorage({ db, file });
   const source = await listen(t);
@@ -172,6 +173,7 @@ test('a failed schedule identifies its reason and the failed operation', async t
   const { run, job, incident, reader } = await scheduled(t, async () => { throw new Error('Engine unavailable'); });
   assert.equal(run.summary, 'Engine unavailable');
   assert.equal(job.state, 'failed');
+  assert.equal(Reflect.get(job, 'reason'), run.summary);
   const row = await incident(/Engine unavailable/u);
   const timings = await reader.readTimings({});
   assert.equal(timings.rows.find(item => item.name === 'schedule.run')?.failed, 1);
@@ -188,12 +190,14 @@ test('a scheduled token stop agrees with the cancelled engine run', async t => {
   });
   assert.equal(run.status, 'limited');
   assert.equal(run.summary, 'Token limit reached.');
+  assert.equal(Reflect.get(job, 'reason'), run.summary);
   assert.equal(job.errorCode, 'limited');
   assert.equal(job.state, 'canceled');
 });
 
 test('a failed watch returns its history and counts the waiting command as failed', async t => {
-  const { run, reader } = await scheduled(t, async () => assert.fail(), true);
+  const { run, reader, job } = await scheduled(t, async () => assert.fail(), true);
+  assert.equal(Reflect.get(job, 'reason'), run.summary);
   assert.equal(run.status, 'failed');
   const timings = await reader.readTimings({});
   assert.equal(timings.rows.find(item => item.name === 'watch.run_now')?.failed, 1);

@@ -2,7 +2,7 @@ import { createFileReader } from '@jini-ai/file-processor';
 import { detectCsvDelimiter } from '@jini-ai/file-processor/csv-dialect';
 import { todoTable } from '../../core/todo-import.ts';
 
-export async function readTodoTable(text: string) {
+export async function readTodoTable(text: string, actor?: 'user' | 'agent') {
   const bytes = new TextEncoder().encode(text);
   const delimiter = detectCsvDelimiter(text);
   // Size the reader to this source so its display defaults never truncate the import.
@@ -20,6 +20,6 @@ export async function readTodoTable(text: string) {
     if (result.content.kind !== 'csv') throw new Error('Expected a CSV with a header row.');
     for (const row of result.content.rows) rows.push(row);
     cursor = result.content.nextCursor;
-    if (!cursor) return todoTable(result.content.header, rows);
+    if (!cursor) return todoTable(result.content.header, rows, { kind: 'chat', actor });
   }
 }

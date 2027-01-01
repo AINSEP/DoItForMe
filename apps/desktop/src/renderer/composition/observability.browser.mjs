@@ -54,6 +54,8 @@ test('one stored occurrence per uncaught exception and promise rejection', { tim
     ['Fixture exception', 'Fixture rejection']);
   for (const { rows } of occurrences) {
     for (const row of rows) {
+      assert.equal(JSON.parse(row.attributes)['page.route'], '/workspace');
+      assert.match(row.stack, /at /u);
       assert.ok(row.traceId, row.operation);
       const { spans } = await reader.readTraceSpans({ traceId: row.traceId });
       assert.ok(spans.some(span => span.spanId === row.spanId && span.failed));

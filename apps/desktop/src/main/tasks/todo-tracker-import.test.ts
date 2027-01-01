@@ -1,11 +1,14 @@
+import { CommandRegistry } from '@difm/commands';
+import { randomUUID } from 'node:crypto';
+import { registerTodoImport } from '@difm/tasks/tools';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
 import { sqliteKernel } from '@jini-ai/db/kernel/sqlite';
-import { todoTypeId } from '@difm/contracts';
+import { todoTypeId, type CommandCaller } from '@difm/contracts';
 import { desktopTaskPluginId } from '@difm/tasks';
 import {
-  bindTrackerFile, bindTrackerImport, createTaskService, desktopTaskState, parseTodoTracker, todoDefinition,
+  bindTrackerFile, bindTrackerImport, createTaskService, desktopTaskState, parseTodoTracker, todoDefinition, readTodoTable,
 } from '@difm/tasks/adapters';
 import { migrateTaskEventLinks } from '../composition/bridges/goals-storage.ts';
 import { sqliteClient } from '../sqlite-client.ts';
@@ -188,4 +191,120 @@ test('Markdown preserves a literal dash row after the first data row', async () 
 test('CSV rejects unknown statuses even when another row is valid', async () => {
   await assert.rejects(previewTodo({ csv: 'Title,Status\nFirst,new\nSecond,constructor' }),
     { code: 'TRACKER_UNKNOWN_STATUS', message: /Line 3: unknown status "constructor"/u });
+});
+
+type Report = { ignoredCells?: { line: number; column: string; value: string }[] };
+type Fixture = Awaited<ReturnType<typeof fixture>>;
+
+async function chatImport({ tasks }: Fixture, text: string) {
+  const registry = new CommandRegistry<CommandCaller>({ newId: randomUUID, now: Date.now, log: () => {}, approve: async () => false });
+  registerTodoImport({ registry, tasks, readTodoTable, read: async () => assert.fail() });
+  const invoke = (mode: string) => registry.invoke('task.importTodos', { format: 'csv', mode, text },
+    { actor: 'agent', origin: 'ai-run', scope: 'chat', turn: randomUUID() }) as Promise<Report>;
+  const preview = await invoke('preview');
+  const result = await invoke('import');
+  assert.deepEqual(result.ignoredCells, preview.ignoredCells);
+  return preview;
+}
+
+async function screenImport({ tracker }: Fixture, csv: string): Promise<Report> {
+  const scope = 'screen';
+  const preview = await tracker.preview({ typeId: todoTypeId, scope, source: { csv } });
+  tracker.confirm({ scope, token: preview.token });
+  return preview;
+}
+
+async function importCsv(run: typeof screenImport, csv: string) {
+  const context = await fixture();
+  try {
+    const report = await run(context, csv);
+    const rows = context.tasks.list({ typeId: todoTypeId }).sort((a, b) => a.title.localeCompare(b.title));
+    return { rows, ignored: report.ignoredCells ?? [] };
+  } finally { context.db.close(); }
+}
+
+const paths = { screen: screenImport, chat: chatImport };
+for (const [path, run] of Object.entries(paths)) {
+  test(path + ' imports unfamiliar priorities and reports only the unreadable cells', async () => {
+    const { rows, ignored } = await importCsv(run, 'Title,Priority,Notes\nA,Medium,keep\nB,P1,also\nC,Urgent,last\nD,High,good\nE,,blank');
+    assert.deepEqual(rows.map(row => [row.title, row.fields.priority, row.fields.notes]), [
+      ['A', undefined, 'keep'], ['B', undefined, 'also'], ['C', undefined, 'last'], ['D', 'high', 'good'], ['E', undefined, 'blank'],
+    ]);
+    assert.deepEqual(ignored, ['Medium', 'P1', 'Urgent'].map((value, i) => ({ line: i + 2, column: 'Priority', value })));
+  });
+}
+
+for (const [path, run] of Object.entries(paths)) {
+  for (const column of ['Done', 'Completed', 'Complete', 'Checked']) {
+    test(path + ' imports ticks and empty cells and reports a date in ' + column, async () => {
+      const { rows, ignored } = await importCsv(run, 'Title,' + column + '\nA,2030-06-01\nB,✓\nC,✔\nD,x\nE,\nF,no');
+      assert.deepEqual(rows.map(row => row.status), ['new', 'done', 'done', 'done', 'new', 'new']);
+      assert.deepEqual(ignored, [{ line: 2, column, value: '2030-06-01' }]);
+    });
+  }
+
+  test(path + ' preserves status and fields in a mixed CSV with multiline notes', async () => {
+    const { rows, ignored } = await importCsv(run, [
+      'Title,Notes,Due Date,Status,Reason,Done,Priority', 'A,"first', 'second",2030-05-02,,,yes,low', '',
+      'B,keep,next week,skipped,Not needed,2030-05-01,P1', 'C,,later,,,✓,normal',
+    ].join('\n'));
+    assert.deepEqual(rows.map(row => [row.title, row.status, row.fields, row.reason]), [
+      ['A', 'done', { notes: 'first\nsecond', 'due-date': '2030-05-02', priority: 'low' }, null],
+      ['B', 'skipped', { notes: 'keep', 'due-date': 'next week' }, 'Not needed'],
+      ['C', 'done', { 'due-date': 'later', priority: 'normal' }, null],
+    ]);
+    assert.deepEqual(ignored, [{ line: 5, column: 'Done', value: '2030-05-01' }, { line: 5, column: 'Priority', value: 'P1' }]);
+  });
+}
+
+test('the tracker still rejects checkbox spellings in a separate Status column', async () => {
+  await assert.rejects(previewTodo({ csv: 'Title,Status,Done\nFirst,yes,x' }), { code: 'TRACKER_UNKNOWN_STATUS' });
+});
+
+test('chat imports an ordinary task without attaching owner-only evidence', async () => {
+  const { rows, ignored } = await importCsv(chatImport, 'Title,Evidence\nA,Receipt\nB,');
+  assert.deepEqual(rows.map(row => [row.title, row.evidence]), [['A', null], ['B', null]]);
+  assert.deepEqual(ignored, [{ line: 2, column: 'Evidence', value: 'Receipt' }]);
+});
+
+test('chat does not abort later tasks on a status missing its required reason', async () => {
+  const { rows } = await importCsv(chatImport, 'Title,Status\nA,skipped\nB,done');
+  assert.deepEqual(rows.map(row => row.title), ['B']);
+});
+
+test('a newly recognized DueDate alias cannot displace the tracker Due column', async () => {
+  const { rows } = await importCsv(screenImport, 'Title,DueDate,Due\nA,other,2030-05-02');
+  assert.equal(rows[0]?.fields['due-date'], '2030-05-02');
+});
+
+test('a newly recognized Detail alias cannot displace chat Notes', async () => {
+  const { rows } = await importCsv(chatImport, 'Title,Detail,Notes\nA,other,keep');
+  assert.equal(rows[0]?.fields.notes, 'keep');
+});
+
+for (const [column, run, size] of [
+  ['DueDate', screenImport, 4001], ['Detail', chatImport, 4001], ['Reason', chatImport, 16001],
+] as const) {
+  test('oversized ' + column + ' in a previously ignored column keeps the task', async () => {
+    const value = 'v'.repeat(size);
+    const { rows, ignored } = await importCsv(run, 'Title,' + column + '\nA,' + value);
+    assert.equal(rows[0]?.title, 'A');
+    assert.deepEqual(ignored, [{ line: 2, column, value }]);
+  });
+}
+
+test('an owner-only submission does not stop the remaining chat import', async () => {
+  const { rows } = await importCsv(chatImport, 'Title,Status,Evidence\nA,submitted,Receipt\nB,done,');
+  assert.deepEqual(rows.map(row => row.title), ['B']);
+});
+
+test('a newly recognized State column cannot replace a chat Status', async () => {
+  const { rows } = await importCsv(chatImport, 'Title,State,Status\nA,region,done');
+  assert.equal(rows[0]?.status, 'done');
+});
+
+test('unrecognized State metadata does not discard a chat task', async () => {
+  const { rows, ignored } = await importCsv(chatImport, 'Title,State,Done\nA,region,yes');
+  assert.equal(rows[0]?.status, 'done');
+  assert.deepEqual(ignored, [{ line: 2, column: 'State', value: 'region' }]);
 });

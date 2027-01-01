@@ -23,6 +23,7 @@ type Ports = {
   chat: () => Promise<ScheduledChat>;
   toolProfile: (input: { id: string; model?: string }) => ChatToolProfile;
   report?: ChatFailureReporter;
+  tokenLimit?: (runId: string) => void;
   streamChatRun(ports: {
     lifecycle: ChatRunStreamPort; runId: string; agentId: string;
     finish: (reply: Reply) => void; observe: (event: RunEvent) => void;
@@ -48,7 +49,7 @@ function monitorUsage({ context, cancel, report }: { context: JobContext; cancel
   };
 }
 
-export function bindScheduledEngine({ chat, toolProfile, streamChatRun, report }: Ports): ScheduledEngine {
+export function bindScheduledEngine({ chat, toolProfile, streamChatRun, report, tokenLimit }: Ports): ScheduledEngine {
   return async ({ engine, model, prompt, context, browserAccess, approve }) => {
     const { host, isAgentInstalled, supportsFastModel } = await chat();
     if (engine === fastApiId && !supportsFastModel?.(model)) throw new Error('Save an API key for the scheduled preset in Secrets → API keys.');
@@ -57,8 +58,13 @@ export function bindScheduledEngine({ chat, toolProfile, streamChatRun, report }
     const { runId } = await host.startTurn({ prompt, agentId: engine }, {
       model, scope: { externalWritesAllowed: false, scheduled: true, browserAccess, libraryChatId: context.scheduleId, scheduleApproval: approve, reportProgress: (text) => context.record({ text }), toolProfile: toolProfile({ id: engine, model }) },
     });
+    let cancelled = false;
     const cancel = () => {
-      void host.lifecycle.cancel({ runId, reason: 'The schedule stopped.' }).catch((error: unknown) =>
+      if (cancelled) return;
+      cancelled = true;
+      const limited = context.signal.reason instanceof Error && context.signal.reason.message === 'Token limit reached.';
+      if (limited) tokenLimit?.(runId);
+      void host.lifecycle.cancel({ runId, reason: limited ? 'Token limit reached.' : 'The schedule stopped.' }).catch((error: unknown) =>
         report?.({ operation: 'schedule.engine_cancel', error }));
     };
     const { signal } = context;
