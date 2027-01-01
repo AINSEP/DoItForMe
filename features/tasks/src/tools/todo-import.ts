@@ -1,5 +1,5 @@
 import { defineCommand } from '@difm/commands';
-import { redactData, taskCreateInput, taskPriority, todoTypeId } from '@difm/contracts';
+import { redactData, taskCreateInput, todoTypeId } from '@difm/contracts';
 import { z } from 'zod';
 import type { TaskService } from '../adapters/tasks/service.ts';
 import { mapTodoRow, todoChecklist, type TodoTable } from '../core/todo-import.ts';
@@ -28,8 +28,6 @@ function identity({ title, fields = {} }: { title: string; fields?: Record<strin
 function validate(row: Parameters<typeof mapTodoRow>[0]) {
   const mapped = mapTodoRow(row);
   if (!mapped.input) return mapped;
-  const priority = mapped.input.fields.priority;
-  if (priority && !taskPriority.safeParse(priority).success) return { reason: 'Priority must be low, normal or high' };
   const parsed = taskCreateInput.safeParse(mapped.input);
   if (parsed.success) return { input: parsed.data };
   return { reason: parsed.error.issues.map((issue) => issue.path.join('.') + ' ' + issue.message).join(', ') };
@@ -59,7 +57,7 @@ function processRows(table: TodoTable, tasks: Ports<TaskCommandCaller>['tasks'],
     seen.set(key, row.row);
     if (mode === 'import') created.push({ row: row.row, id: tasks.create({ input: result.input, actor }).id });
   }
-  return redactData({ mode, columns, ignoredColumns, count: seen.size, created, duplicates, skipped });
+  return redactData({ mode, columns, ignoredColumns, ignoredCells: table.ignoredCells ?? [], count: seen.size, created, duplicates, skipped });
 }
 
 export function registerTodoImport<C extends TaskCommandCaller>({ registry, tasks, read, readTodoTable }: Ports<C>) {

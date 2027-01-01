@@ -1,10 +1,10 @@
-import { statusLabels, taskStatuses, type Task } from '@difm/contracts';
+import { statusLabels, taskStatuses, taskPriority, type IgnoredImportCell, type Task } from '@difm/contracts';
 
 type Cells = readonly string[];
 type Row = { row: number; title: string; notes?: string; due?: string; priority?: string; status?: string; reason?: string; evidence?: string; done: string };
 type Skip = { row: number; reason: string };
 
-export type TodoTable = { columns: string[]; ignoredColumns: string[]; rows: Row[]; skipped: Skip[] };
+export type TodoTable = { ignoredCells?: IgnoredImportCell[]; columns: string[]; ignoredColumns: string[]; rows: Row[]; skipped: Skip[] };
 
 const aliases = {
   title: ['title', 'task', 'todo', 'to do', 'name', 'summary'],
@@ -30,19 +30,39 @@ function identify(header: Cells) {
   return { columns, ignoredColumns };
 }
 
-export function todoTable(header: Cells, records: readonly Cells[]): TodoTable {
+function lineCount(cells: Cells) {
+  return cells.reduce((count, cell) => count + (cell.match(/\r\n|[\r\n]/gu)?.length ?? 0), 1);
+}
+
+function readPriority(value: string, ignore: () => void) {
+  if (!value) return '';
+  const priority = taskPriority.safeParse(value.toLowerCase());
+  if (priority.success) return priority.data;
+  ignore();
+  return '';
+}
+
+export function todoTable(header: Cells, records: readonly Cells[], lines?: readonly number[]): TodoTable {
   const { columns, ignoredColumns } = identify(header);
   if (!columns.has('title')) {
     return { columns: [...columns.keys()], ignoredColumns, rows: [],
       skipped: Array.from({ length: records.length + 1 }, (_, i) => ({ row: i + 1, reason: 'Missing title column' })) };
   }
+  const ignoredCells: IgnoredImportCell[] = [];
+  let next = 1 + lineCount(header);
   const rows = records.map((cells, index) => {
+    const line = lines?.[index] ?? next;
+    next = line + lineCount(cells);
     const read = (field: Column) => cells[columns.get(field) ?? -1]?.trim() ?? '';
+    const ignore = (field: Column) => {
+      const column = header[columns.get(field)!]!.trim();
+      ignoredCells.push({ line, column, value: read(field) });
+    };
     return { row: index + 2, title: read('title'), notes: read('notes'), due: read('due'),
       status: read('status'), reason: read('reason'), evidence: read('evidence'),
-      priority: read('priority').toLowerCase(), done: read('done') };
+      priority: readPriority(read('priority'), () => ignore('priority')), done: read('done') };
   });
-  return { columns: [...columns.keys()], ignoredColumns, rows, skipped: [] };
+  return { columns: [...columns.keys()], ignoredColumns, ignoredCells, rows, skipped: [] };
 }
 
 function nextFence(fence: string, marker: string | undefined, line: string) {

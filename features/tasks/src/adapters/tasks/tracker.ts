@@ -7,7 +7,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { parse, type InfoRecord } from 'csv-parse/sync';
 import { maxTrackerBytes, maxTrackerRows, statusLabels, taskStatuses, todoTypeId, trackerSource, trackerTask,
-  type TrackerPreview, type TrackerSource, type TrackerTask } from '@difm/contracts';
+  type IgnoredImportCell, type TrackerPreview, type TrackerSource, type TrackerTask } from '@difm/contracts';
 import type { Task } from '@difm/contracts';
 
 
@@ -133,12 +133,12 @@ function todoRow(row: TodoRow, line: number): TrackerTask {
   } };
 }
 
-export function parseTodoTracker({ rows }: { rows: readonly (readonly string[])[] }): { rows: TrackerTask[]; ignored: number; unknownColumns: string[] } {
+export function parseTodoTracker({ rows }: { rows: readonly (readonly string[])[] }): { rows: TrackerTask[]; ignored: number; ignoredCells?: IgnoredImportCell[]; unknownColumns: string[] } {
   return parseTodoRows(rows.map((record, offset) => ({ record, line: offset + 1 })));
 }
 
 function parseTodoRows([header, ...records]: readonly SourceRow[]) {
-  const table = todoTable(header?.record ?? [], records.map(({ record }) => record));
+  const table = todoTable(header?.record ?? [], records.map(({ record }) => record), records.map(({ line }) => line));
   const unknownColumns = table.ignoredColumns.map(label => label.trim()).filter(Boolean);
   if (!table.columns.includes('title')) throw new ToolInputError({ message: 'To-do import needs a title column. Use a header row with title, notes, due and status.' });
   const imported: TrackerTask[] = [];
@@ -147,7 +147,7 @@ function parseTodoRows([header, ...records]: readonly SourceRow[]) {
     if (!row.title) { ignored++; return; }
     imported.push(todoRow(row, records[index]!.line));
   });
-  return { rows: imported, ignored, unknownColumns };
+  return { rows: imported, ignored, unknownColumns, ignoredCells: table.ignoredCells };
 }
 
 function todoTrackerValue({ args, csvRows }: ReturnType<typeof trackerArgs>) {
@@ -195,7 +195,7 @@ export function bindTrackerImport({ tasks, packages, call }: { tasks: TaskServic
 
 type RequireTracker = (typeId: string) => { pluginId: string; config: Tracker };
 function bindTrackerStage({ tasks, requireTracker }: { tasks: TaskService; requireTracker: RequireTracker }) {
-  const pending = new Map<string, { token: string; typeId: string; config: Tracker; expiresAt: number; rows: TrackerTask[]; tracked: number; ignored: number; unknownColumns: string[] }>();
+  const pending = new Map<string, { token: string; typeId: string; config: Tracker; expiresAt: number; rows: TrackerTask[]; tracked: number; ignored: number; ignoredCells?: IgnoredImportCell[]; unknownColumns: string[] }>();
   const current = ({ token, scope }: { token: string; scope: string }) => {
     const staged = pending.get(scope);
     if (!staged || staged.token !== token || staged.expiresAt <= Date.now()) throw new Error('Preview your tracker before importing.');
@@ -216,7 +216,7 @@ function bindTrackerStage({ tasks, requireTracker }: { tasks: TaskService; requi
       return {
         revision: createHash('sha256').update(JSON.stringify(rows)).digest('hex'),
         rows: rows.filter(({ duplicate }) => !duplicate).map(({ input, line, trackerStatus }) => ({ line, ...input, trackerStatus })),
-        ignored: staged.ignored, unknownColumns: staged.unknownColumns,
+        ignored: staged.ignored, unknownColumns: staged.unknownColumns, ignoredCells: staged.ignoredCells,
       };
     },
     confirm: (input: Parameters<typeof current>[0]) => {
@@ -245,6 +245,11 @@ function trackerArgs(source: TrackerSource) {
   return { args: { csvRows: csvRows.map(({ record }) => record) }, csvRows };
 }
 
+function importReport(local?: ReturnType<typeof todoTrackerValue>) {
+  const { ignoredCells, unknownColumns = [] } = local ?? {};
+  return { ...(ignoredCells?.length ? { ignoredCells } : {}), ...(unknownColumns.length ? { unknownColumns } : {}) };
+}
+
 function bindPreview({ tasks, call, controller, requireTracker, stage }: {
   tasks: TaskService; call: TaskPluginCall; controller: AbortController; requireTracker: RequireTracker; stage: ReturnType<typeof bindTrackerStage>;
 }) {
@@ -264,14 +269,14 @@ function bindPreview({ tasks, call, controller, requireTracker, stage }: {
       if (JSON.stringify(requireTracker(typeId).config) !== JSON.stringify(config)) throw new Error('The tracker configuration changed. Preview it again.');
       const { rows, ignored } = readTrackerRows(value, typeId);
       const token = randomUUID();
-      const unknownColumns = local?.unknownColumns ?? [];
+      const report = importReport(local);
       const classified = classifyTrackerRows({ rows, existing: tasks.list({ typeId }), config });
-      const preview = { token, ignored, ...(unknownColumns.length ? { unknownColumns } : {}),
+      const preview = { token, ignored, ...report,
         rows: classified.map(({ input, trackerStatus, line, duplicate }) => ({
           line, trackerStatus, duplicate, title: input.title, status: input.status ?? 'new' as const,
         })) };
       const fresh = classified.filter(({ duplicate }) => !duplicate);
-      stage.save(scope, { token, typeId, config, rows: fresh, tracked: classified.length - fresh.length, ignored, unknownColumns });
+      stage.save(scope, { token, typeId, config, rows: fresh, tracked: classified.length - fresh.length, ignored, unknownColumns: [], ...report });
       return preview;
     } finally {
       if (requests.get(scope) === request) requests.delete(scope);

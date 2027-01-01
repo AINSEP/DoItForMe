@@ -1,11 +1,14 @@
+import { CommandRegistry } from '@difm/commands';
+import { randomUUID } from 'node:crypto';
+import { registerTodoImport } from '@difm/tasks/tools';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
 import { sqliteKernel } from '@jini-ai/db/kernel/sqlite';
-import { todoTypeId } from '@difm/contracts';
+import { todoTypeId, type CommandCaller } from '@difm/contracts';
 import { desktopTaskPluginId } from '@difm/tasks';
 import {
-  bindTrackerFile, bindTrackerImport, createTaskService, desktopTaskState, parseTodoTracker, todoDefinition,
+  bindTrackerFile, bindTrackerImport, createTaskService, desktopTaskState, parseTodoTracker, todoDefinition, readTodoTable,
 } from '@difm/tasks/adapters';
 import { migrateTaskEventLinks } from '../composition/bridges/goals-storage.ts';
 import { sqliteClient } from '../sqlite-client.ts';
@@ -189,3 +192,44 @@ test('CSV rejects unknown statuses even when another row is valid', async () => 
   await assert.rejects(previewTodo({ csv: 'Title,Status\nFirst,new\nSecond,constructor' }),
     { code: 'TRACKER_UNKNOWN_STATUS', message: /Line 3: unknown status "constructor"/u });
 });
+
+type Report = { ignoredCells?: { line: number; column: string; value: string }[] };
+type Fixture = Awaited<ReturnType<typeof fixture>>;
+
+async function chatImport({ tasks }: Fixture, text: string) {
+  const registry = new CommandRegistry<CommandCaller>({ newId: randomUUID, now: Date.now, log: () => {}, approve: async () => false });
+  registerTodoImport({ registry, tasks, readTodoTable, read: async () => assert.fail() });
+  const invoke = (mode: string) => registry.invoke('task.importTodos', { format: 'csv', mode, text },
+    { actor: 'agent', origin: 'ai-run', scope: 'chat', turn: randomUUID() }) as Promise<Report>;
+  const preview = await invoke('preview');
+  const result = await invoke('import');
+  assert.deepEqual(result.ignoredCells, preview.ignoredCells);
+  return preview;
+}
+
+async function screenImport({ tracker }: Fixture, csv: string): Promise<Report> {
+  const scope = 'screen';
+  const preview = await tracker.preview({ typeId: todoTypeId, scope, source: { csv } });
+  tracker.confirm({ scope, token: preview.token });
+  return preview;
+}
+
+async function importCsv(run: typeof screenImport, csv: string) {
+  const context = await fixture();
+  try {
+    const report = await run(context, csv);
+    const rows = context.tasks.list({ typeId: todoTypeId }).sort((a, b) => a.title.localeCompare(b.title));
+    return { rows, ignored: report.ignoredCells ?? [] };
+  } finally { context.db.close(); }
+}
+
+const paths = { screen: screenImport, chat: chatImport };
+for (const [path, run] of Object.entries(paths)) {
+  test(path + ' imports unfamiliar priorities and reports only the unreadable cells', async () => {
+    const { rows, ignored } = await importCsv(run, 'Title,Priority,Notes\nA,Medium,keep\nB,P1,also\nC,Urgent,last\nD,High,good\nE,,blank');
+    assert.deepEqual(rows.map(row => [row.title, row.fields.priority, row.fields.notes]), [
+      ['A', undefined, 'keep'], ['B', undefined, 'also'], ['C', undefined, 'last'], ['D', 'high', 'good'], ['E', undefined, 'blank'],
+    ]);
+    assert.deepEqual(ignored, ['Medium', 'P1', 'Urgent'].map((value, i) => ({ line: i + 2, column: 'Priority', value })));
+  });
+}
