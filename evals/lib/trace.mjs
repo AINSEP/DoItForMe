@@ -249,7 +249,7 @@ export async function writeTrace({ directory, dataDir, since, engine, c, replies
   if (!replies.length) lines.push('No saved assistant response.', '');
   lines.push('## Gap analysis', '', ...gapLines(gaps), '');
   const stored = await traceCauses({ dataDir, directory, text: lines.join('\n') });
-  lines.push('## Stored error causes (local traces.db)', '', ...causeLines(stored, safe));
+  lines.push('## Stored error causes (local trace.sqlite)', '', ...causeLines(stored, safe));
   await mkdir(directory, { recursive: true, mode: 0o700 });
   const file = path.join(directory, 'trace.md');
   await writeFile(file, lines.join('\n'), { mode: 0o600 });

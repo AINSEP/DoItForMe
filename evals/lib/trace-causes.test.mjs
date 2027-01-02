@@ -14,25 +14,25 @@ test('trace.md shows the stored cause for each visible error ID and says when on
     const dataDir = path.join(root, 'data');
     const directory = path.join(root, 'trace');
     mkdirSync(dataDir, { recursive: true });
-    const db = new DatabaseSync(path.join(dataDir, 'traces.db'));
-    db.exec(`PRAGMA journal_mode = WAL; CREATE TABLE trace_errors (error_id TEXT PRIMARY KEY, at INTEGER, operation TEXT, message TEXT, stack TEXT, synthetic INTEGER)`);
-    db.prepare('INSERT INTO trace_errors VALUES (?, 1, ?, ?, ?, 0)').run('ERR-AAAA-BBBB-CCCC-DDDD', 'deck.get', 'column index out of range',
+    const db = new DatabaseSync(path.join(dataDir, 'trace.sqlite'));
+    db.exec(`PRAGMA journal_mode = WAL; CREATE TABLE errors (error_id TEXT PRIMARY KEY, occurred_at INTEGER, operation TEXT, message TEXT, stack TEXT, synthetic INTEGER)`);
+    db.prepare('INSERT INTO errors VALUES (?, 1, ?, ?, ?, 0)').run('ERR-AAAA-BBBB-CCCC-DDDD', 'deck.get', 'column index out of range',
       'Error: column index out of range\n    at SlideStore.get (store.ts:29:12)');
     const stored = await traceCauses({ dataDir, directory, wait: noWait, text: 'deck.get failed (ERR-AAAA-BBBB-CCCC-DDDD); memory.delete failed (ERR-1111-2222-3333-4444)' });
     db.close();
     deepStrictEqual(stored.ids, ['ERR-AAAA-BBBB-CCCC-DDDD', 'ERR-1111-2222-3333-4444']);
-    ok(stored.snapshot?.endsWith(path.join('trace', 'traces.db')), 'the store is copied into the case artifacts');
+    ok(stored.snapshot?.endsWith(path.join('trace', 'trace.sqlite')), 'the store is copied into the case artifacts');
     const lines = causeLines(stored, (value) => value);
     strictEqual(lines[0], '- ERR-AAAA-BBBB-CCCC-DDDD · deck.get: column index out of range');
     strictEqual(lines[1], '    at SlideStore.get (store.ts:29:12)');
-    strictEqual(lines[2], '- ERR-1111-2222-3333-4444: cause unavailable in traces.db');
+    strictEqual(lines[2], '- ERR-1111-2222-3333-4444: cause unavailable in trace.sqlite');
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
-test('a run without traces.db still writes its trace', async () => {
+test('a run without trace.sqlite still writes its trace', async () => {
   const root = mkdtempSync(path.join(tmpdir(), 'difm-trace-causes-'));
   try {
     const stored = await traceCauses({ dataDir: root, directory: path.join(root, 'trace'), wait: noWait, text: 'ERR-AAAA-BBBB-CCCC-DDDD' });
-    deepStrictEqual(causeLines(stored, (value) => value), ['No traces.db in the run data, so no stored causes.', '']);
+    deepStrictEqual(causeLines(stored, (value) => value), ['No trace.sqlite in the run data, so no stored causes.', '']);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });

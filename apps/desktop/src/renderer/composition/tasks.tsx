@@ -3,7 +3,7 @@ import { TabBar, TabPanel } from '../components/SectionTabs.tsx';
 import { useI18n, useT } from '@jini-ai/ui';
 import { Button, ConfirmDialog } from '@jini-ai/ui-kit/react';
 import type { ComponentProps } from 'react';
-import { TasksPage, ActionItemsPage, MeetingActionReview, SchedulesPage, PriorityField, PriorityIndicator, type TaskUi, type TaskLibrary } from '@difm/tasks/react';
+import { TasksPage, ActionItemsPage, SchedulesPage, PriorityField, PriorityIndicator, type TaskUi, type TaskLibrary } from '@difm/tasks/react';
 import { TaskFiles } from '@difm/library-media/react';
 import { ActionRunModes } from './extensions.tsx';
 import { bindEventLinks, invoke, libraryViewActions, readBridge, requestSchedule } from '../bridge.ts';
@@ -51,10 +51,6 @@ export function TasksRoute({ library, ...props }: Omit<ComponentProps<typeof Tas
 
 export function ActionItemsRoute(props: Omit<ComponentProps<typeof ActionItemsPage>, 'ui'>) {
   return <ActionItemsPage {...props} ui={ui} />;
-}
-
-export function ActionReview(props: Omit<ComponentProps<typeof MeetingActionReview>, 'ui'>) {
-  return <MeetingActionReview {...props} ui={ui} />;
 }
 
 export function SchedulesRoute(props: Omit<ComponentProps<typeof SchedulesPage>, 'ui'>) {

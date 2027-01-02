@@ -68,7 +68,7 @@ export const DIFM_PANELS: readonly DifmPanel[] = [
   },
   memoryPanel,
   learningPanel,
-  ...notesPanels.filter(({ id }) => id !== 'notes' && id !== 'library'),
+  ...notesPanels,
   pdfsPanel,
   ...officePanels,
   { id: 'calendar', description: 'See task due dates, schedules, and synced calendar events.', render: { title: 'Calendar', summary: '' },

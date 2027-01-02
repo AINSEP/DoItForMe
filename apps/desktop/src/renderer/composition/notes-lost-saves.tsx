@@ -1,7 +1,6 @@
 import { useState, useSyncExternalStore } from 'react';
 import { useT } from '@jini-ai/ui';
 import { dropLostDraft, readLostDrafts, subscribeLostDrafts, type LostDraft } from '../shared/note-saves.ts';
-import { usePageHash } from '../shared/page-hash.ts';
 
 function LostSave({ draft }: { draft: LostDraft }) {
   const t = useT();
@@ -24,11 +23,9 @@ function LostSave({ draft }: { draft: LostDraft }) {
   </div>;
 }
 
+// No page reopens a lost draft itself, so every one is listed here, whichever page is open.
 export function LostNoteSaves() {
   const drafts = useSyncExternalStore(subscribeLostDrafts, readLostDrafts, readLostDrafts);
-  const onNotes = usePageHash().startsWith('/notes');
-  // The Notes page offers to reopen these itself.
-  const shown = drafts.filter((draft) => !onNotes || draft.body !== undefined);
-  if (!shown.length) return null;
-  return <div role="alert" className="difm-preference-status">{shown.map((draft) => <LostSave key={draft.key} draft={draft} />)}</div>;
+  if (!drafts.length) return null;
+  return <div role="alert" className="difm-preference-status">{drafts.map((draft) => <LostSave key={draft.key} draft={draft} />)}</div>;
 }

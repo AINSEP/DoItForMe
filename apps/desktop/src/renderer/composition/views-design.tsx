@@ -11,15 +11,11 @@ import { downloadOfficeFile } from './command-effects.ts';
 import { useFormats } from '../i18n/index.ts';
 import { PageDialog } from '../views/PageDialog.tsx';
 
+// The Views page's download command. It runs through `invoke`, so it takes the target alone and no bridge.
 export async function downloadSavedPage(target: ViewTarget) {
   const bundle = await invoke('view.pageExport', { type: 'pageExport', ...target });
   const title = bundle.draft.spec.title.replace(/[^\p{L}\p{N} _-]/gu, '_');
   downloadOfficeFile({ name: `${title}.difm-page.json`, mime: 'application/json', bytes: new TextEncoder().encode(JSON.stringify(bundle, null, 2)) });
-}
-
-// The original signature is called by the app's Custom and Views compatibility entries.
-export function downloadPage(_bridge: ViewsBridge, target: ViewTarget) {
-  return downloadSavedPage(target);
 }
 
 export function Calendar(props: Omit<ComponentProps<typeof CalendarView>, 'locale' | 'number'>) {

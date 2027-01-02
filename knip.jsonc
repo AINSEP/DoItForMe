@@ -3,8 +3,6 @@
   "workspaces": {
     "apps/desktop": {
       "ignoreDependencies": [
-        // The desktop pretypecheck script selects @difm/sortable-nav to validate the navigation types.
-        "@difm/sortable-nav",
         // src/renderer/styles/themes.css imports the Geist stylesheet.
         "@fontsource-variable/geist",
         // src/renderer/styles/themes.css imports the Geist Mono stylesheet.

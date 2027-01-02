@@ -37,19 +37,9 @@ function bind<Props extends { ui: views.ExtensionUi }>(View: (props: Props) => R
   };
 }
 export const AgentPlugins = bind(views.AgentPlugins);
-export const ExternalMcpPanel = bind(views.ExternalMcpPanel);
 export const Integrations = bind(views.Integrations);
 export const Connectors = bind(views.Connectors);
-export const PackageInspector = bind(views.PackageInspector);
-export const PackageInstall = bind(views.PackageInstall);
-export const PackagePanel = bind(views.PackagePanel);
-export const PackageList = bind(views.PackageList);
-export const PluginCatalog = bind(views.PluginCatalog);
-export const PluginImprovements = bind(views.PluginImprovements);
-export const PluginNotes = bind(views.PluginNotes);
-export const PluginData = bind(views.PluginData);
 export const Plugins = bind(views.Plugins);
-export const SkillImport = bind(views.SkillImport);
 export const Skills = bind(views.Skills);
 export const ActionModeSettings = bind(views.ActionModeSettings);
 export function ActionModeBanners({ bridge }: { bridge?: import('../../contracts/bridge.ts').DifmBridge }) {
@@ -60,15 +50,6 @@ export function useSkillsQuery<T>({ bridge, request }: { bridge: import('@difm/c
 }
 export const ActionRunModes = bind(views.ActionRunModes);
 export const ActionModeAudit = bind(views.ActionModeAudit);
-export const AinsepSettings = bind(views.AinsepSettings);
-export const RuntimeControls = bind(views.RuntimeControls);
-export const PluginRuntimeUsage = bind(views.PluginRuntimeUsage);
-export const SkillReviewDialog = bind(views.SkillReviewDialog);
-export const SkillHistoryDialog = bind(views.SkillHistoryDialog);
-export const SkillLearning = bind(views.SkillLearning);
-export const ComputerUseSettings = bind(views.ComputerUseSettings);
-export const PluginConnectCard = bind(views.PluginConnectCard);
-export const PluginControlSettings = bind(views.PluginControlSettings);
 
 import { openKeysToolId } from '@difm/contracts';
 import { agentControl } from '../page-publication.ts';

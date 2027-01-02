@@ -47,7 +47,9 @@ test('saving, editing and cancelling send nothing, and a stale revision is refus
   await assert.rejects(run('edit', { id: draft.id, revision: 1, text: 'Old' }), /changed/u);
   await assert.rejects(run('send', { id: draft.id, revision: 1 }), /Nothing was sent/u);
   assert.equal((await run('cancel', { id: draft.id, revision: 2 })).state, 'cancelled');
-  assert.equal((await run('list', {})).drafts.length, 1);
+  const { drafts } = await run('list', {});
+  assert.deepEqual(drafts.map(({ id, revision, text, state }) => ({ id, revision, text, state })),
+    [{ id: draft.id, revision: 3, text: 'Ten minutes late', state: 'cancelled' }]);
   assert.deepEqual([log.cards, log.texts], [[], []]);
 });
 
@@ -59,6 +61,7 @@ test('the card names the draft revision and that revision is sent only once', as
   assert.equal(log.cards[0].revision, 1);
   assert.equal(log.cards[0].text, 'Running late');
   assert.deepEqual(result.draft, { id, state: 'sent' });
+  assert.equal((await run('get', { id })).state, 'sent');
   await assert.rejects(run('send', { id, revision: 1 }), /Nothing was sent/u);
   assert.deepEqual(log.texts, ['Running late']);
 });
@@ -97,7 +100,9 @@ test('an unconfirmed send stays unknown and cannot be sent or brought back', asy
   for (const sendResult of [{ status: 'unknown' }, new Error('connection lost')]) {
     const { log, run, create } = fixture({ sendResult });
     const { id } = await create();
-    await run('send', { id, revision: 1 }).catch(() => undefined);
+    const sending = run('send', { id, revision: 1 });
+    if (sendResult instanceof Error) await assert.rejects(sending, sendResult);
+    else assert.deepEqual(await sending, { status: 'unknown', draft: { id, state: 'unknown' } });
     assert.equal((await run('get', { id })).state, 'unknown');
     await assert.rejects(run('send', { id, revision: 1 }), /Nothing was sent/u);
     await run('cancel', { id, revision: 1 });
@@ -112,4 +117,7 @@ test('a send left open when the app stopped is unknown at the next start', async
   db.prepare("UPDATE message_drafts SET state = 'sending'").run();
   createMessageDrafts({ db });
   assert.equal((await run('get', { id })).state, 'unknown');
+  await run('cancel', { id, revision: 1 });
+  await assert.rejects(run('edit', { id, revision: 2, text: 'Again' }), /changed/u);
+  assert.equal((await run('get', { id })).text, 'Running late');
 });

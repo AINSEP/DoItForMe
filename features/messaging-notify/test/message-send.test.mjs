@@ -29,7 +29,8 @@ test('the card lists each file and the approved bytes are the ones attached', as
   const result = await run(['a']);
   assert.deepEqual(log.fileCards[0].files, ['report.pdf (PDF, 1 KB)']);
   assert.equal(log.fileCards[0].text, 'Here it is');
-  assert.equal(log.cards.length, 0);
+  assert.deepEqual(log.cards, []);
+  assert.deepEqual([log.fileCards[0].channel, log.fileCards[0].account, log.fileCards[0].recipient], ['Telegram', 'fixture_bot', '3']);
   assert.equal(Buffer.from(log.attached[0].base64, 'base64').toString(), '%PDF');
   assert.deepEqual(result.files, [{ name: 'report.pdf', status: 'sent' }]);
   assert.equal(result.note, undefined);
@@ -50,8 +51,10 @@ test('a file that cannot go refuses the whole message before any card', async ()
 });
 
 test('a private file attached to this chat can be sent', async () => {
-  const { run } = fixture({ items: { a: { ...pdf(), shared: false } }, granted: ['a'] });
+  const { log, run } = fixture({ items: { a: { ...pdf(), shared: false } }, granted: ['a'] });
   assert.equal((await run(['a'])).status, 'sent');
+  assert.deepEqual(log.texts, ['Here it is']);
+  assert.deepEqual(log.attached, [{ name: 'report.pdf', mime: 'application/pdf', base64: Buffer.from('%PDF').toString('base64') }]);
 });
 
 test('a file that changes after approval sends nothing', async () => {
@@ -64,7 +67,7 @@ test('a failed file stops the rest and reports what arrived, without a retry', a
   const items = { a: pdf(), b: { ...pdf(), name: 'two.pdf' }, c: { ...pdf(), name: 'three.pdf' } };
   const { log, run } = fixture({ items, deliveries: ['delivered', 'uncertain'] });
   const result = await run(['a', 'b', 'c']);
-  assert.equal(log.attached.length, 2);
+  assert.deepEqual(log.attached.map(({ name }) => name), ['report.pdf', 'two.pdf']);
   assert.deepEqual(result.files.map(({ status }) => status), ['sent', 'unknown', 'not_sent']);
   assert.match(result.note, /Delivered: the text, report\.pdf\. Not delivered: two\.pdf \(unknown\), three\.pdf \(not_sent\)/u);
 });
@@ -73,4 +76,5 @@ test('the largest file shows the same limit the refusal names', async () => {
   const { log, run } = fixture({ items: { a: { ...pdf(), size: 262_500 } }, content: { a: Buffer.alloc(262_500) } });
   await run(['a']);
   assert.deepEqual(log.fileCards[0].files, ['report.pdf (PDF, 256 KB)']);
+  assert.deepEqual(Buffer.from(log.attached[0].base64, 'base64'), Buffer.alloc(262_500));
 });
