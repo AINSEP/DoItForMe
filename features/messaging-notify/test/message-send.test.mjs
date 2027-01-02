@@ -67,7 +67,7 @@ test('a failed file stops the rest and reports what arrived, without a retry', a
   const items = { a: pdf(), b: { ...pdf(), name: 'two.pdf' }, c: { ...pdf(), name: 'three.pdf' } };
   const { log, run } = fixture({ items, deliveries: ['delivered', 'uncertain'] });
   const result = await run(['a', 'b', 'c']);
-  assert.equal(log.attached.length, 2);
+  assert.deepEqual(log.attached.map(({ name }) => name), ['report.pdf', 'two.pdf']);
   assert.deepEqual(result.files.map(({ status }) => status), ['sent', 'unknown', 'not_sent']);
   assert.match(result.note, /Delivered: the text, report\.pdf\. Not delivered: two\.pdf \(unknown\), three\.pdf \(not_sent\)/u);
 });
