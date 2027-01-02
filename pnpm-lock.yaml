@@ -287,9 +287,6 @@ importers:
       '@jini-ai/node-adapters':
         specifier: 0.7.69
         version: 0.7.69(kysely@0.29.9)
-      '@jini-ai/oauth':
-        specifier: 0.7.69
-        version: 0.7.69
       '@jini-ai/observability':
         specifier: 0.7.69
         version: 0.7.69(kysely@0.29.9)(react@19.3.1)
