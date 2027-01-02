@@ -12,7 +12,7 @@ import { isProviderModel, managedOpenCodeNotice } from '../core/open-code.ts';
 import { bindAgentScan, desktopAgentDef, scanSetupEngines, type ScanAgents } from './desktop-agent-inventory.ts';
 import { bindDesktopCliCapabilities } from './cli-capabilities.js';
 
-import { rememberSecret, type GeminiTools } from '@difm/contracts';
+import { operationError, rememberSecret, type GeminiTools } from '@difm/contracts';
 
 type NativeRuntime = ReturnType<typeof createNativeAgentRuntime>;
 type RuntimeBindings = ReturnType<typeof createAgentRuntimeBindings>;
@@ -144,7 +144,8 @@ function bindInventory({ runtime, readEnv, readOpenCodeKey }: { readOpenCodeKey:
         env: key ? { ...env, OPENCODE_API_KEY: key } : env, state: runtime.state, force: true,
       }).catch((error: unknown) => {
         if (!key) throw error;
-        throw new Error('Could not list OpenCode models.');
+        // The failure can repeat the key, so the reporter gets no error to quote and returns only these words.
+        throw new Error(operationError({ error: null, fallback: 'Could not list OpenCode models.' }));
       });
       // A CLI can echo its environment in a label or diagnostic. Never publish that response.
       if (key && JSON.stringify(result).includes(key)) return { models: [] };
