@@ -163,7 +163,7 @@ test('a gallery delivery survives a mid-chat rate limit with each requested reco
   assert.equal(records[13][0].id, records[4].id);
   assert.equal(records[14][0].id, records[5].id);
   assert.equal(records[15].decks[0].id, records[6].id);
-  const db = new DatabaseSync(join(f.host.profile, 'app.db'), { readOnly: true });
+  const db = new DatabaseSync(join(f.host.profile, 'app.db'), { readOnly: true, timeout: 5000 });
   t.after(() => db.close());
   assert.equal(db.prepare("SELECT count(*) n FROM tasks WHERE title IN ('Collect display stands', 'Book courier')").get().n, 2);
   assert.equal(db.prepare("SELECT body FROM notes WHERE title='Loading bay'").get().body, 'Use the ramp.');
@@ -171,7 +171,7 @@ test('a gallery delivery survives a mid-chat rate limit with each requested reco
   for (const title of ['Packing memo', 'Courier quotes']) {
     assert.equal(db.prepare('SELECT count(*) n FROM office_items WHERE title=?').get(title).n, 1);
   }
-  const chats = new DatabaseSync(join(f.host.profile, 'chats.db'), { readOnly: true });
+  const chats = new DatabaseSync(join(f.host.profile, 'chats.db'), { readOnly: true, timeout: 5000 });
   t.after(() => chats.close());
   const replies = chats.prepare("SELECT events_json FROM ai_chat_messages WHERE conversation_id=? AND role='assistant' AND run_status='succeeded' ORDER BY position").all(thread.id);
   assert.equal(replies.length, delivery.length);

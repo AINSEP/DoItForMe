@@ -30,14 +30,17 @@ function saved(f) {
 }
 
 test('a crashed engine releases the composer for the next turn', async t => {
-  const { f, chat, send, stop, idle } = await setup(t);
+  const { f, page, chat, send, stop, idle } = await setup(t);
   await send('tool-coverage crash now');
   await stop.waitFor();
   await idle();
   await chat.getByText('The assistant could not finish the reply. You can retry your message.').first().waitFor();
   await send('tool-coverage next question after a crash');
   await chat.getByText('Only the new question is answered.').waitFor();
-  assert.ok(saved(f).some(row => row.content.includes('Only the new question')));
+  // The reply is on screen while it streams and is saved when the run ends, so wait for its row.
+  const answered = () => saved(f).some(row => row.content.includes('Only the new question'));
+  for (let i = 0; i < 100 && !answered(); i++) await page.waitForTimeout(100);
+  assert.ok(answered());
 });
 
 test('a silent engine can be stopped after reloading the active chat', async t => {
@@ -86,7 +89,7 @@ function review() {
 
 test('another chat can decline and then approve the same request while a review stays open', async t => {
   const { f, chat, send, idle } = await setup(t);
-  const db = new DatabaseSync(join(f.host.profile, 'app.db'), { readOnly: true });
+  const db = new DatabaseSync(join(f.host.profile, 'app.db'), { readOnly: true, timeout: 5000 });
   t.after(() => db.close());
   await f.typedTurn(send, async ({ call }) => {
     const pending = call('execute_delegated_tool', review());

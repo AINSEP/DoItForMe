@@ -27,7 +27,7 @@ test('an attachment stays with its renamed conversation when the picker reopens 
   await send(panel, 'tool-coverage next question about the attached packing list');
   await panel.getByText('Only the new question is answered.').waitFor();
   await panel.locator('button.jini-composer-send--stop').waitFor({ state: 'hidden' });
-  const db = new DatabaseSync(join(f.host.profile, 'chats.db'), { readOnly: true });
+  const db = new DatabaseSync(join(f.host.profile, 'chats.db'), { readOnly: true, timeout: 5000 });
   t.after(() => db.close());
   const row = db.prepare("SELECT * FROM ai_chat_messages WHERE role = 'user'").get();
   assert.ok(JSON.stringify(row).includes(name));
@@ -57,13 +57,17 @@ test('a side conversation can finish while the main conversation is still stream
   await visitRoute({ page, route: '/chat?conversation=' + id });
   await panel.locator('button.jini-composer-send--stop').click();
   await panel.locator('button.jini-composer-send--stop').waitFor({ state: 'hidden' });
-  const db = new DatabaseSync(join(f.host.profile, 'chats.db'), { readOnly: true });
+  const db = new DatabaseSync(join(f.host.profile, 'chats.db'), { readOnly: true, timeout: 5000 });
   t.after(() => db.close());
   const read = () => db.prepare("SELECT conversation_id, content, run_status FROM ai_chat_messages WHERE role='assistant'").all();
-  for (let i = 0; i < 50 && !read().some(row => row.conversation_id === id && row.content.includes('harbour')); i++) {
+  const mainReply = r => r.conversation_id === id && r.content.includes('harbour');
+  const dockReply = r => r.conversation_id !== id && r.content.includes('Only the new question');
+  // A reply is on screen before its row is written, so give both rows a bounded time to arrive.
+  let replies = read();
+  for (let i = 0; i < 100 && !(replies.some(mainReply) && replies.some(dockReply)); i++) {
     await page.waitForTimeout(100);
+    replies = read();
   }
-  const replies = read();
-  assert.ok(replies.some(r => r.conversation_id === id && r.content.includes('harbour')));
-  assert.ok(replies.some(r => r.conversation_id !== id && r.content.includes('Only the new question')));
+  assert.ok(replies.some(mainReply));
+  assert.ok(replies.some(dockReply));
 });
