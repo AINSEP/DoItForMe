@@ -47,7 +47,9 @@ test('saving, editing and cancelling send nothing, and a stale revision is refus
   await assert.rejects(run('edit', { id: draft.id, revision: 1, text: 'Old' }), /changed/u);
   await assert.rejects(run('send', { id: draft.id, revision: 1 }), /Nothing was sent/u);
   assert.equal((await run('cancel', { id: draft.id, revision: 2 })).state, 'cancelled');
-  assert.equal((await run('list', {})).drafts.length, 1);
+  const { drafts } = await run('list', {});
+  assert.deepEqual(drafts.map(({ id, revision, text, state }) => ({ id, revision, text, state })),
+    [{ id: draft.id, revision: 3, text: 'Ten minutes late', state: 'cancelled' }]);
   assert.deepEqual([log.cards, log.texts], [[], []]);
 });
 
