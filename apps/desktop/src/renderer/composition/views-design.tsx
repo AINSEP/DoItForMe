@@ -17,11 +17,6 @@ export async function downloadSavedPage(target: ViewTarget) {
   downloadOfficeFile({ name: `${title}.difm-page.json`, mime: 'application/json', bytes: new TextEncoder().encode(JSON.stringify(bundle, null, 2)) });
 }
 
-// The original signature is called by the app's Custom and Views compatibility entries.
-export function downloadPage(_bridge: ViewsBridge, target: ViewTarget) {
-  return downloadSavedPage(target);
-}
-
 export function Calendar(props: Omit<ComponentProps<typeof CalendarView>, 'locale' | 'number'>) {
   const { locale, number } = useFormats();
   return <CalendarView {...props} locale={locale} number={number} />;
