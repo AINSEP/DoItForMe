@@ -76,4 +76,5 @@ test('the largest file shows the same limit the refusal names', async () => {
   const { log, run } = fixture({ items: { a: { ...pdf(), size: 262_500 } }, content: { a: Buffer.alloc(262_500) } });
   await run(['a']);
   assert.deepEqual(log.fileCards[0].files, ['report.pdf (PDF, 256 KB)']);
+  assert.deepEqual(Buffer.from(log.attached[0].base64, 'base64'), Buffer.alloc(262_500));
 });
