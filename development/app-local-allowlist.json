@@ -115,11 +115,6 @@
     "jiniGap": ""
   },
   {
-    "path": "plugins/agent/email/rpc.mjs",
-    "reason": "pre-12-19, queued for Jini (see audit)",
-    "jiniGap": ""
-  },
-  {
     "path": "plugins/agent/fast-api",
     "reason": "pre-12-19, queued for Jini (see audit)",
     "jiniGap": ""
@@ -146,11 +141,6 @@
   },
   {
     "path": "plugins/agent/home-assistant",
-    "reason": "pre-12-19, queued for Jini (see audit)",
-    "jiniGap": ""
-  },
-  {
-    "path": "plugins/agent/home-assistant/rpc.mjs",
     "reason": "pre-12-19, queued for Jini (see audit)",
     "jiniGap": ""
   },
@@ -231,11 +221,6 @@
   },
   {
     "path": "plugins/agent/weather",
-    "reason": "pre-12-19, queued for Jini (see audit)",
-    "jiniGap": ""
-  },
-  {
-    "path": "plugins/agent/weather/rpc.mjs",
     "reason": "pre-12-19, queued for Jini (see audit)",
     "jiniGap": ""
   },

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { operationError } from '@difm/contracts';
 import type { LearningEvent, LearningFeedPage, LearningSettingsState } from '@difm/contracts/learning';
 
 export type LearningTab = 'needs-review' | 'feed' | 'tidy-up';
@@ -15,9 +16,7 @@ export type LearningCommands = {
   onChanged: (listener: () => void) => () => void;
 };
 
-const message = (error: unknown) => error instanceof Error ? error.message
-  .replace(/^Error invoking remote method '[^']+': (?:\w*Error: )?/u, '')
-  .replace(/^Cannot run operation learning\.[\w.]+\. /u, '') : 'That did not work.';
+const message = (error: unknown) => operationError({ error, fallback: 'That did not work.' });
 
 function useFeed({ commands, tab, query, offset, revision }: { commands: LearningCommands; tab: LearningTab; query: string; offset: number; revision: number }) {
   const [result, setResult] = useState<{ tab: LearningTab; page: LearningFeedPage }>();

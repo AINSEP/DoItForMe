@@ -1,6 +1,5 @@
 import { CommandRefusal } from '@difm/commands';
 import { describeFailure, reportSignInFailure, type ExtensionReporter } from '../core/tool-failure.ts';
-import { rememberSecret } from '@difm/contracts';
 import { randomBytes } from 'node:crypto';
 import type { McpOAuthVault } from '@difm/mcp-oauth';
 import { createOAuthSession } from './mcp-oauth-session.ts';
@@ -90,7 +89,6 @@ function bearerSupplier({ source, oauth, report }: {
   return async ({ url }, { signal } = {}) => {
     if (source.config.transport !== 'http' || url !== source.config.url || signal?.aborted) return;
     const token = await oauth.bearer().catch((error: unknown) => { report?.({ operation: 'extensions.oauth.refresh', error }); return undefined; });
-    rememberSecret(token);
     return signal?.aborted ? undefined : token;
   };
 }

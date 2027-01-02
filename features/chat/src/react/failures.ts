@@ -5,12 +5,8 @@ export function reportRendererFailure(error: unknown, operation: string) {
   console.warn('[difm]', operation, kind);
 }
 
+/** Controls that show the error's own message to their user word it with `operationError` instead. */
 export function recordFailureCopy(error: unknown, copy: string) {
   reportRendererFailure(error, copy);
   return copy;
-}
-
-/** The audio and skill controls already surface an application-provided message to their user. */
-export function describeFailure(error: unknown, fallback: string) {
-  return error instanceof Error ? error.message : fallback;
 }

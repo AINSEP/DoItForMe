@@ -26,6 +26,12 @@ test('a cancelled sign-in shows nothing and odd failures fall back to the generi
   assert.equal(connectProblem(new Error('  ')), keyText.connectError);
 });
 
+test('a sign-in failure never shows raw exception text or the internal operation name', (context) => {
+  context.mock.method(console, 'warn', () => {});
+  assert.equal(connectProblem(new Error("Cannot read properties of undefined (reading 'id')")), keyText.connectError);
+  assert.equal(connectProblem(new Error('[DIFM_INPUT] Cannot run operation mcp.signIn. Add the client ID first.')), 'Add the client ID first.');
+});
+
 test('vault dialogs show only known refusal copy across browser and Electron errors', () => {
   const stale = 'The credential changed. Reopen the latest version.';
   const fallback = 'Could not save.';

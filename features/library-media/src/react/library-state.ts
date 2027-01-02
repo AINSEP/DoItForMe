@@ -5,8 +5,7 @@ import type { LibraryPort } from '@difm/contracts';
 export type LibraryBridge = LibraryPort<File>;
 
 export function libraryError({ error }: { error: unknown }) {
-  return error instanceof Error ? error.message.replace(/^Error invoking remote method '[^']+': (?:\w*Error: )?/u, '')
-    : 'The Library operation could not finish.';
+  return operationError({ error, fallback: 'The Library operation could not finish.' });
 }
 
 export function useLibraryQuery<T>({ bridge, read }: { bridge: LibraryBridge; read: () => Promise<T> }) {

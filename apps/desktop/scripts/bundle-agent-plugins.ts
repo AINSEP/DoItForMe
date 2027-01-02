@@ -3,8 +3,9 @@ import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildSync, transformSync } from 'esbuild';
+import { transformSync } from 'esbuild';
 import { build } from 'vite';
+import { bundleEntry, bundleTools } from './bundle-plugin-server.ts';
 
 const desktop = path.resolve(import.meta.dirname, '..');
 const source = path.resolve(desktop, '../../plugins/agent');
@@ -49,42 +50,15 @@ function checkScripts(directory: string) {
   }
 }
 
-function dependencyNotices(inputs: readonly string[]) {
-  const packages = new Set<string>();
-  for (const input of inputs) {
-    const segments = path.resolve(desktop, input).split(path.sep);
-    const index = segments.lastIndexOf('node_modules');
-    if (index < 0) continue;
-    const end = segments[index + 1]?.startsWith('@') ? index + 3 : index + 2;
-    packages.add(segments.slice(0, end).join(path.sep));
-  }
-  return [...packages].sort().flatMap((root) => {
-    const { name, version, license } = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')) as
-      { name: string; version: string; license?: string };
-    const texts = readdirSync(root).filter((file) => /^(?:licen[cs]e|copying|notice)(?:\..+)?$/iu.test(file));
-    return [`${name} ${version} (${license ?? 'see license'})`,
-      ...texts.map((file) => readFileSync(path.join(root, file), 'utf8'))].join('\n');
-  }).join('\n\n');
-}
-
 function bundlePackage({ from, to }: { from: string; to: string }) {
+  const tools = path.join(from, 'tools.mjs');
+  if (existsSync(tools)) return bundleTools(tools, to);
   const manifest = path.join(from, 'package.json');
   if (!existsSync(manifest)) return;
   const { main } = JSON.parse(readFileSync(manifest, 'utf8')) as { main?: string };
   if (!main || !/^[\w-]+\.mjs$/u.test(main)) throw new Error('Declare the plugin bundle entry in package.json.');
   const jsEntry = path.join(from, main);
   bundleEntry({ entry: existsSync(jsEntry) ? jsEntry : jsEntry.replace(/\.mjs$/u, '.mts'), outfile: path.join(to, main) });
-}
-
-function bundleEntry({ entry, outfile }: { entry: string; outfile: string }) {
-  const { metafile } = buildSync({ absWorkingDir: desktop, entryPoints: [entry], outfile,
-    bundle: true, platform: 'node', target: 'node22', format: 'esm', metafile: true,
-    // Jini's media barrel exposes an optional native SQLite driver. The video server uses no SQLite store.
-    external: ['better-sqlite3'],
-    banner: { js: "import { createRequire as bundleRequire } from 'node:module'; const require = bundleRequire(import.meta.url);" },
-  });
-  const notices = dependencyNotices(Object.keys(metafile!.inputs));
-  if (notices) writeFileSync(path.join(path.dirname(outfile), 'THIRD-PARTY-NOTICES.txt'), notices + '\n');
 }
 
 // Plugins written in TypeScript ship as checked ES modules beside their manifest.

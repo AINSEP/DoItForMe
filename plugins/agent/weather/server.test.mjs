@@ -1,9 +1,6 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { once } from 'node:events';
-import { createInterface } from 'node:readline';
 import { test } from 'node:test';
-import { fileURLToPath } from 'node:url';
+import { tools } from './tools.mjs';
 
 function mockFetch() {
   const places = {
@@ -58,22 +55,15 @@ function mockFetch() {
   };
 }
 
+mockFetch();
+
+/** The reply the shared plugin server builds from this tool; its own tests cover the connection. */
 async function callForecast(args) {
-  const preload = 'data:text/javascript,' + encodeURIComponent('(' + mockFetch.toString() + ')()');
-  const server = fileURLToPath(new URL('./server.mjs', import.meta.url));
-  const child = spawn(process.execPath, ['--import', preload, server], { stdio: ['pipe', 'pipe', 'inherit'] });
-  const closed = once(child, 'close');
-  const lines = createInterface({ input: child.stdout });
-  const reply = once(lines, 'line');
-  child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call',
-    params: { name: 'weather_forecast', arguments: args } }) + '\n');
   try {
-    const [line] = await Promise.race([reply, closed.then(([code]) => { throw new Error('Weather server exited: ' + code); })]);
-    return JSON.parse(line).result;
-  } finally {
-    child.stdin.end();
-    await closed;
+    const result = await tools.weather_forecast.run(args, new AbortController().signal);
+    return { content: [{ type: 'text', text: JSON.stringify(result) }], structuredContent: result };
   }
+  catch (error) { return { isError: true, content: [{ type: 'text', text: error.message }] }; }
 }
 
 test('US forecasts preserve the LA alias, NOAA source and temperature conversion', async () => {

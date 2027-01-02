@@ -7,24 +7,36 @@ import type { DesktopScheduleInput, ScheduleContext, ScheduleDelivery } from '@d
 import { notificationSeverity } from '@difm/contracts';
 import { notificationSeverityLabels } from '@difm/contracts';
 
+import { timingInterval } from '../../core/watch-interval.ts';
 import { CadenceFields, initialCadence, readCadence, type CadenceMode } from './cadence.tsx';
 
 function entry({ form, key }: { form: FormData; key: string }) {
   return String(form.get(key) ?? '').trim();
 }
 
+// The form offers one choice for both kinds of watch.
 type Handler = Exclude<DesktopScheduleInput['job']['handler'], 'watch-feed'>;
 type PromptInput = Extract<DesktopScheduleInput['job'], { handler: 'run-prompt' }>['input'];
 type WatchInput = Extract<DesktopScheduleInput['job'], { handler: 'watch-url' }>['input'];
 
-function readJob({ form, handler }: { form: FormData; handler: Handler }): DesktopScheduleInput['job'] {
+type ReadJob = { form: FormData; handler: Handler; timing: DesktopScheduleInput['timing']; saved?: DesktopScheduleInput['job'] };
+
+/** A watch from the Watches page keeps the settings this form does not show. */
+function keepFeedWatch({ saved, url, timing }: Pick<ReadJob, 'saved' | 'timing'> & { url: string }): DesktopScheduleInput['job'] | undefined {
+  if (saved?.handler !== 'watch-feed') return;
+  const { input } = saved;
+  return { ...saved, input: { ...input, url, everyMinutes: timingInterval(timing) ?? input.everyMinutes,
+    fallbackUrls: url === input.url ? input.fallbackUrls : [] } };
+}
+
+function readJob({ form, handler, timing, saved }: ReadJob): DesktopScheduleInput['job'] {
   const read = (key: string) => entry({ form, key });
   if (handler === 'chat-retention') return { kind: 'model-free', handler, input: { thresholdBytes: Math.round(Number(read('threshold')) * 1_000_000_000) } };
   if (handler === 'reminder') return { kind: 'model-free', handler, input: { text: read('reminder') } };
   const url = read('url');
   const selected = read('reader');
   const watch: WatchInput = selected === 'feed' ? { url, format: 'feed' } : { url, reader: selected || undefined };
-  if (handler === 'watch-url') return { kind: 'model-free', handler, input: watch };
+  if (handler === 'watch-url') return (watch.format && keepFeedWatch({ saved, url, timing })) ?? { kind: 'model-free', handler, input: watch };
   return { kind: 'agent', handler, input: readPrompt({ read, watch: url ? watch : undefined }) };
 }
 
@@ -33,13 +45,13 @@ function readPrompt({ read, watch }: { read: (key: string) => string; watch?: Wa
     artifactKind: read('artifactKind') || undefined, skill: read('skill') || undefined, documentTitle: read('documentTitle') || undefined, prompt: read('prompt'), watch };
 }
 
-function readForm({ form, cadence, handler, delivery }: {
+function readForm({ form, cadence, handler, delivery, saved }: Pick<ReadJob, 'saved'> & {
   form: FormData; cadence: Pick<DesktopScheduleInput, 'timing' | 'timezone'>; handler: Handler; delivery?: ScheduleDelivery;
 }): DesktopScheduleInput {
   return {
     name: entry({ form, key: 'name' }), delivery, severity: notificationSeverity.parse(entry({ form, key: 'severity' })),
     ...cadence, enabled: form.has('enabled'), catchUp: form.has('catchUp'),
-    job: readJob({ form, handler }), limits: {
+    job: readJob({ form, handler, timing: cadence.timing, saved }), limits: {
       timeMs: Number(entry({ form, key: 'seconds' })) * 1000,
       tokens: handler === 'run-prompt' ? Number(entry({ form, key: 'tokens' })) : 0, costMicros: 0,
     },
@@ -154,7 +166,7 @@ function JobConfiguration({ ui, job, handler, context, tokens, recipe }: {
 } & { ui: TaskUi }) {
   if (handler === 'run-prompt') return <PromptFields ui={ui} input={configuredJob(job, handler)?.input} context={context} tokens={tokens} recipe={recipe} />;
   if (handler === 'reminder') return <ReminderText ui={ui} text={configuredJob(job, handler)?.input.text} />;
-  if (handler === 'watch-url') return <WatchFields ui={ui} input={configuredJob(job, handler)?.input} readers={context.readers} />;
+  if (handler === 'watch-url') return <WatchFields ui={ui} input={savedWatch(job)} readers={context.readers} />;
   return <RetentionThreshold ui={ui} bytes={configuredJob(job, handler)?.input.thresholdBytes} />;
 }
 
@@ -162,6 +174,10 @@ type ConfiguredJob<H extends Handler> = Extract<DesktopScheduleInput['job'], { h
 
 function configuredJob<H extends Handler>(job: DesktopScheduleInput['job'] | undefined, handler: H): ConfiguredJob<H> | undefined {
   return job?.handler === handler ? job as ConfiguredJob<H> : undefined;
+}
+
+function savedWatch(job?: DesktopScheduleInput['job']): WatchInput | undefined {
+  return job?.handler === 'watch-feed' ? { url: job.input.url, format: 'feed' } : configuredJob(job, 'watch-url')?.input;
 }
 
 function ReminderText({ ui, text }: { text?: string } & { ui: TaskUi }) {
@@ -217,7 +233,7 @@ function defaultDelivery({ initial, handler }: { initial?: DesktopScheduleInput;
   const saved = initial?.delivery;
   if (saved?.kind === 'channel') return saved.pairingId;
   if (saved) return saved.kind;
-  return initial?.job.handler === handler && handler !== 'reminder' ? 'log' : 'desktop';
+  return initial && initialHandler(initial) === handler && handler !== 'reminder' ? 'log' : 'desktop';
 }
 
 function deliveryFrom({ form, handler, targets, saved }: {
@@ -293,7 +309,7 @@ export function ScheduleEditor({ ui, initial, context, busy, error, onSave, onCl
       if (busy) return;
       const form = new FormData(event.currentTarget);
       const delivery = deliveryFrom({ form, handler, targets: context.deliveryTargets, saved: initial?.delivery });
-      onSave({ ...readForm({ form, cadence: readCadence({ form, mode, timed }), handler, delivery }), recipe: initial?.recipe });
+      onSave({ ...readForm({ form, cadence: readCadence({ form, mode, timed }), handler, delivery, saved: initial?.job }), recipe: initial?.recipe });
     }} submitLabel={t(initial ? 'Save changes' : 'Create schedule')} submitDisabled={busy || (mode === 'timed' && !timed.time)}
       afterForm={<>{error && <p role="alert">{error}</p>}{approvals}</>}>
       <InitialRecipeTag initial={initial} ui={ui} titles={context.recipeTitles} />

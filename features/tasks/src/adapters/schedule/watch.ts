@@ -4,12 +4,14 @@ import { redactSecrets } from '@jini-ai/core';
 import type { DatabaseSync } from 'node:sqlite';
 import type { JobContext } from '@difm/scheduler';
 import { z } from 'zod';
-import type { watchInput } from '@difm/contracts';
-import { parseFeed } from './rss.ts';
-import { contentDiff, feedDiff } from './watch-diff.ts';
+import type { WatchPost, watchInput } from '@difm/contracts';
+import type { bindFeedWatch } from './feed-watch.ts';
+import { contentDiff } from './watch-diff.ts';
 import { sqliteTransaction } from '../transaction.ts';
 
 type Watch = z.output<typeof watchInput>;
+/** `posts` is set for a feed, whose alerts link to each post. */
+type WatchChanges = { items: string[]; baseline: boolean; commit: () => void; posts?: WatchPost[] };
 const feed = z.object({ items: z.array(z.object({ key: z.string().min(1).max(160), text: z.string().min(1).max(900) })).max(2000) });
 
 export function initializeWatchStorage({ db }: { db: DatabaseSync }) {
@@ -52,13 +54,6 @@ function bindSeen({ db }: { db: DatabaseSync }) {
       const items = typeof last === 'string' ? contentDiff(last, current) : [];
       return { items, baseline: last === undefined, commit: () => { if (last !== current) save.run(scheduleId, url, 'page', current); } };
     },
-    feed: ({ scheduleId, url, text }: { scheduleId: string; url: string; text: string }) => {
-      const current = parseFeed(text).map(({ key, text: entry }) => ({ key, text: redactSecrets({ input: entry }) }));
-      const last = saved.get(scheduleId, url, 'feed')?.['snapshot'];
-      const snapshot = JSON.stringify(current);
-      const items = typeof last === 'string' && last !== snapshot ? feedDiff(JSON.parse(last) as typeof current, current) : [];
-      return { items, baseline: last === undefined, commit: () => { if (last !== snapshot) save.run(scheduleId, url, 'feed', snapshot); } };
-    },
     entries: ({ scheduleId, url, config, rows }: { scheduleId: string; url: string; config: string; rows: z.output<typeof feed>['items'] }) => {
       const unseen = [...new Map(rows.map((row) => [row.key, row])).values()]
         .filter(({ key }) => !seen.get(scheduleId, url, config, key)).slice(0, 10);
@@ -69,19 +64,18 @@ function bindSeen({ db }: { db: DatabaseSync }) {
   };
 }
 
-export function bindScheduleWatch({ db, read, ...ports }: { db: DatabaseSync; read: PublicWeb; packages: TaskPlugins; call: TaskPluginCall }) {
+export function bindScheduleWatch({ db, read, feed: watchFeed, ...ports }: { db: DatabaseSync; read: PublicWeb; feed: Pick<ReturnType<typeof bindFeedWatch>, 'changes'>; packages: TaskPlugins; call: TaskPluginCall }) {
   const reader = bindReader(ports);
   const seen = bindSeen({ db });
   return {
     readers: reader.list,
     validate: reader.find,
-    read: async ({ input, context }: { input: Watch; context: JobContext }) => {
+    read: async ({ input, context }: { input: Watch; context: JobContext }): Promise<WatchChanges> => {
       const { url } = input;
+      if (input.format === 'feed') return watchFeed.changes({ url, context });
       const config = reader.find(input);
       const { text } = await read({ url, signal: context.signal, maxBytes: 2_000_000, log: () => {} });
-      const source = { scheduleId: context.scheduleId, url, text };
-      if (input.format === 'feed') return seen.feed(source);
-      if (!config) return seen.content(source);
+      if (!config) return seen.content({ scheduleId: context.scheduleId, url, text });
       const rows = await reader.parse({ config, url, text, signal: context.signal });
       return seen.entries({ scheduleId: context.scheduleId, url, config: config.key, rows });
     },

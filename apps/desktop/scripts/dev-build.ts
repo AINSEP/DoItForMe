@@ -93,7 +93,7 @@ const steps = [
     compile: () => exitCode([tsrs, '-b', solutionFile], root), copyAssets: () => run([copyAssets], root),
   }),
   buildStep({
-    name: 'agent-plugins', inputs: () => [...filesIn(resolve('plugins/agent')), ...appFiles('src/plugin-hosts', 'package.json'), scriptPath('bundle-agent-plugins')],
+    name: 'agent-plugins', inputs: () => [...filesIn(resolve('plugins/agent')), ...appFiles('src/plugin-hosts', 'package.json'), scriptPath('bundle-agent-plugins'), scriptPath('bundle-plugin-server')],
     outputs: [dist('agent-plugins')], dependencies: builtNames, build: () => runScript('bundle-agent-plugins'),
   }),
   buildStep({

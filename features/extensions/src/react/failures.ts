@@ -1,4 +1,4 @@
-import { redactSecrets } from '@difm/contracts';
+import { operationError, redactSecrets } from '@difm/contracts';
 
 /** A cancelled renderer request leaves the previous status intact. */
 export function actionableFailure(error: unknown) {
@@ -16,7 +16,7 @@ const catalogLoadFailure = 'Could not load MCP servers.';
 /** Drops the transport's own prefixes so the person reads the message, not the error class. */
 export function failureText(error: unknown) {
   if (!(error instanceof Error)) return catalogLoadFailure;
-  const message = error.message.replace(/^Error invoking remote method '[^']+': (?:\w*Error: )?/u, '');
+  const message = operationError({ error, fallback: 'The MCP server operation could not finish.' });
   // The browser host sends the code beside the message; the desktop host already writes it into the message.
   const { code } = error as { code?: unknown };
   const detail = typeof code === 'string' && !message.startsWith('[') ? `[${code}] ${message}` : message;
