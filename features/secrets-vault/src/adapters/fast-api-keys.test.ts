@@ -26,7 +26,7 @@ test('provider listings isolate keys and saved native and qualified choices surv
   assert.deepEqual(calls.sort(), ['anthropic/test-anthropic', 'google/test-google-gemini', 'openai/test-openai']);
   assert.deepEqual(agent?.models.map(({ id }) => id), ['openai/sample', 'gemini/sample', 'anthropic/prior']);
   assert.deepEqual(await keys.resolve('anthropic/prior'), { protocol: 'anthropic', model: 'prior', apiKey: 'test-anthropic' });
-  assert.equal((await keys.resolve('gpt-4.1-mini'))?.protocol, 'openai');
+  assert.deepEqual(await keys.resolve('gpt-4.1-mini'), { protocol: 'openai', model: 'gpt-4.1-mini', apiKey: 'test-openai' });
   assert.equal((await keys.resolve('gemini/sample'))?.protocol, 'google');
   assert.equal(await keys.resolve('unknown/sample'), undefined);
   assert.equal(calls.length, 3);
