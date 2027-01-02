@@ -117,4 +117,7 @@ test('a send left open when the app stopped is unknown at the next start', async
   db.prepare("UPDATE message_drafts SET state = 'sending'").run();
   createMessageDrafts({ db });
   assert.equal((await run('get', { id })).state, 'unknown');
+  await run('cancel', { id, revision: 1 });
+  await assert.rejects(run('edit', { id, revision: 2, text: 'Again' }), /changed/u);
+  assert.equal((await run('get', { id })).text, 'Running late');
 });
