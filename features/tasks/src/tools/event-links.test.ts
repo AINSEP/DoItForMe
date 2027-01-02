@@ -23,7 +23,7 @@ void test('the delete card counts the events it removes and no longer matches on
   assert.match(card.detail ?? '', /removed with this link: 2\./u);
   const { freshness } = change.approvalBinding!;
   assert.equal(freshness.kind, 'revision');
-  if (freshness.kind !== 'revision') return;
+  assert.deepEqual(card.rows?.map(({ value }) => value), ['Build alerts', 'To-dos', '2']);
   const before = await freshness.readRevision(caller, JSON.stringify(input));
   count = 3;
   assert.notDeepEqual(await freshness.readRevision(caller, JSON.stringify(input)), before);
