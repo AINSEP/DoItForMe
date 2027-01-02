@@ -52,9 +52,11 @@ function browserAccessChoice({ preview, chooseBrowserAccess }: Approval): Pick<A
 // Original policy before the schedule changes below.
 /** A metered lookup charges the person's provider account, so no schedule grant can cover it. */
 /** A metered lookup charges the person's provider account, so an unquoted read always asks. */
-function meteredSubject({ command: id, payload, preview }: Approval): Pick<ApprovalProposal, 'approvalSubject'> {
+export function meteredSubject({ command: id, payload, preview }: Approval): Pick<ApprovalProposal, 'approvalSubject'> {
   if (id !== 'plugin.callRead') return {};
   return { approvalSubject: { toolId: id, target: payload, revision: preview?.revision ?? '', quote: preview?.quote,
+    // Allow comes back once the plugin supplies a price for the schedule to check against its limit.
+    spends: !preview?.quote,
     title: 'Read with this plugin?', rows: approvalRows(payload) } };
 }
 

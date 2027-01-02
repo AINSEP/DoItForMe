@@ -38,3 +38,20 @@ test('A free OpenCode model gets the app tools with native tools off and the sam
       assert.equal(launch.model, 'opencode/coverage-free');
     }, { agentId: 'opencode', model: 'opencode/coverage-free' });
   });
+
+test('A paid OpenCode chat gets the app bridge and waits for a delete card',
+  ['task.create', 'task.delete', 'task.get'], async () => {
+    await fixture.turn(async ({ call, callRaw, approve }) => {
+      const task = await call('execute_delegated_tool', { toolId: 'task.create', input: { title: 'Check the mailbox' } });
+      const input = { id: task.id };
+      const pending = callRaw('execute_delegated_tool', { toolId: 'task.delete', input });
+      await approve(['Check the mailbox'], 'cancel');
+      assert.equal((await pending).isError, true);
+      const retained = await call('execute_readonly_delegated_tool', { toolId: 'task.get', input });
+      assert.equal(retained.task.title, 'Check the mailbox');
+      await Promise.all([
+        call('execute_delegated_tool', { toolId: 'task.delete', input }),
+        approve(['Check the mailbox']),
+      ]);
+    }, { agentId: 'opencode', model: 'opencode/coverage-paid' });
+  });

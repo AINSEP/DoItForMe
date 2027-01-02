@@ -43,7 +43,7 @@ async function capture(turn, command, input) {
 }
 
 function row(sql, ...args) {
-  const db = new DatabaseSync(join(fixture.host.profile, 'app.db'), { readOnly: true });
+  const db = new DatabaseSync(join(fixture.host.profile, 'app.db'), { readOnly: true, timeout: 5000 });
   try { return db.prepare(sql).get(...args); }
   finally { db.close(); }
 }

@@ -12,7 +12,7 @@ import { isProviderModel, managedOpenCodeNotice } from '../core/open-code.ts';
 import { bindAgentScan, desktopAgentDef, scanSetupEngines, type ScanAgents } from './desktop-agent-inventory.ts';
 import { bindDesktopCliCapabilities } from './cli-capabilities.js';
 
-import type { GeminiTools } from '@difm/contracts';
+import { operationError, rememberSecret, type GeminiTools } from '@difm/contracts';
 
 type NativeRuntime = ReturnType<typeof createNativeAgentRuntime>;
 type RuntimeBindings = ReturnType<typeof createAgentRuntimeBindings>;
@@ -70,7 +70,7 @@ function bindConfigHomePlan(launch: RuntimeBindings['launch'], managed: boolean)
   };
 }
 
-function bindDesktopRuntime({ runtime, readEnv, bindings, usesScopedChatMcp, managedOpenCode }: { runtime: NativeRuntime; readEnv: () => NodeJS.ProcessEnv; bindings: RuntimeBindings; usesScopedChatMcp: (input: { id: string }) => boolean; managedOpenCode: boolean }) {
+function bindDesktopRuntime({ runtime, readEnv, bindings, supportsRestrictedChat, managedOpenCode }: { runtime: NativeRuntime; readEnv: () => NodeJS.ProcessEnv; bindings: RuntimeBindings; supportsRestrictedChat: (input: { id: string }) => boolean; managedOpenCode: boolean }) {
   return {
     ...bindings,
     defs: {
@@ -81,7 +81,7 @@ function bindDesktopRuntime({ runtime, readEnv, bindings, usesScopedChatMcp, man
         const original = bindings.defs.get({ id });
         const def = original && bindDesktopCliCapabilities({ def: original });
         // The pinned Jini definitions omit the per-run MCP isolation declaration.
-        return def && id === 'codex' && usesScopedChatMcp({ id }) && !def.mcpIsolation
+        return def && id === 'codex' && supportsRestrictedChat({ id }) && !def.mcpIsolation
           ? { ...def, mcpIsolation: { perRun: 'DIFM staged Codex home', isolatedArgs: codexIsolatedArgs } }
           : def;
       },
@@ -124,18 +124,33 @@ async function providerIds(env: NodeJS.ProcessEnv) {
   }
 }
 
-function bindInventory({ runtime, readEnv, hasOpenCodeKey }: { hasOpenCodeKey: () => Promise<boolean>; runtime: NativeRuntime; readEnv: () => Promise<NodeJS.ProcessEnv> }) {
+function bindInventory({ runtime, readEnv, readOpenCodeKey }: { readOpenCodeKey: () => Promise<string | undefined>; runtime: NativeRuntime; readEnv: () => Promise<NodeJS.ProcessEnv> }) {
   let env = runtime.hostEnv;
   let reading: Promise<NodeJS.ProcessEnv> | undefined;
   const refreshEnv = () => reading ??= readEnv().then((next) => (env = next)).finally(() => { reading = undefined; });
   const scan = bindAgentScan({
     providers: async () => {
       const ids = await providerIds(env);
-      if (await hasOpenCodeKey()) ids.push('opencode');
+      if (await readOpenCodeKey()) ids.push('opencode');
       return ids;
     },
     resolveLaunch: (required) => resolveAgentLaunch(required, { env, state: runtime.state }),
-    probeModels: (required, optional) => probeAgentModels(required, { env, state: runtime.state, force: optional?.force }),
+    probeModels: async (required, optional) => {
+      if (required.def.id !== 'opencode') return probeAgentModels(required, { env, state: runtime.state, force: optional?.force });
+      // Jini's probe cache can outlive a credential change. Keep the credential local to this launch.
+      const key = await readOpenCodeKey();
+      if (key) rememberSecret(key);
+      const result = await probeAgentModels(required, {
+        env: key ? { ...env, OPENCODE_API_KEY: key } : env, state: runtime.state, force: true,
+      }).catch((error: unknown) => {
+        if (!key) throw error;
+        // The failure can repeat the key, so the reporter gets no error to quote and returns only these words.
+        throw new Error(operationError({ error: null, fallback: 'Could not list OpenCode models.' }));
+      });
+      // A CLI can echo its environment in a label or diagnostic. Never publish that response.
+      if (key && JSON.stringify(result).includes(key)) return { models: [] };
+      return result;
+    },
   });
   const scanAgents: ScanAgents = async (input) => {
     if (input.rescan) await refreshEnv();
@@ -171,7 +186,7 @@ export interface DesktopAgentRuntime {
   isAgentInstalled: (input: { id: string }) => boolean;
 }
 
-export async function createDesktopAgentRuntime({ baseEnv, bundledDir, userData, usesScopedChatMcp, loadEngines, openCodeKey }: { openCodeKey?: () => Promise<string | undefined>; baseEnv: NodeJS.ProcessEnv; bundledDir?: string; userData?: string; usesScopedChatMcp: (input: { id: string }) => boolean; loadEngines?: BundledEngineLoader }, {
+export async function createDesktopAgentRuntime({ baseEnv, bundledDir, userData, supportsRestrictedChat, loadEngines, openCodeKey }: { openCodeKey?: () => Promise<string | undefined>; baseEnv: NodeJS.ProcessEnv; bundledDir?: string; userData?: string; supportsRestrictedChat: (input: { id: string }) => boolean; loadEngines?: BundledEngineLoader }, {
   readLogin = readLoginShellEnvironment,
 }: { readLogin?: ReadLogin } = {}): Promise<DesktopAgentRuntime> {
   const explicitPath = baseEnv['DIFM_AGENT_PATH'];
@@ -181,9 +196,8 @@ export async function createDesktopAgentRuntime({ baseEnv, bundledDir, userData,
   // Scope that scan to DIFM rollouts. The native login is still owned by Codex.
   const runtime = createNativeAgentRuntime({ env: hostEnv }, { codex: { disablePlugins: true },
     appDataDir: userData });
-  const { readEnv, scanAgents, setupEngines } = bindInventory({ runtime, readEnv: loginEnv,
-    hasOpenCodeKey: async () => Boolean(await openCodeKey?.()),
-  });
+  const readOpenCodeKey = async (): Promise<string | undefined> => (await keys.credentialEnv({ agentId: 'opencode' })).env['OPENCODE_API_KEY'];
+  const { readEnv, scanAgents, setupEngines } = bindInventory({ runtime, readEnv: loginEnv, readOpenCodeKey });
   const keys = createProviderEnvResolver({ cliProviderKeys: { opencode: ['OPENCODE_API_KEY'] }, baseEnv: {}, loginShell: null }, {
     source: () => ({ OPENCODE_API_KEY: readEnv()['OPENCODE_API_KEY'] }),
     savedKeys: async ({ agentId, names }) => agentId === 'opencode' && names.includes('OPENCODE_API_KEY')
@@ -194,11 +208,11 @@ export async function createDesktopAgentRuntime({ baseEnv, bundledDir, userData,
   const adapters = await loadEngines?.({ bindings: nativeBindings, bundledDir, userData, files: execution, env: hostEnv });
   const loaded = adapters?.bindings ?? nativeBindings;
   const managedOpenCode = await hasManagedOpenCode(loaded.launch, hostEnv);
-  const bindings = bindDesktopRuntime({ runtime, readEnv, bindings: loaded, usesScopedChatMcp, managedOpenCode });
+  const bindings = bindDesktopRuntime({ runtime, readEnv, bindings: loaded, supportsRestrictedChat, managedOpenCode });
   return {
     hostEnv, bindings, scanAgents, setupEngines, dispose: () => runtime.dispose({}),
     execution, geminiTools: adapters?.geminiTools,
-    readOpenCodeKey: async () => (await keys.credentialEnv({ agentId: 'opencode' })).env['OPENCODE_API_KEY'],
+    readOpenCodeKey,
     readPath: () => readEnv().PATH,
     readLoginEnv: async () => Object.fromEntries(Object.entries(await readLoginShell({ baseEnv, readLogin }))
       .filter((entry): entry is [string, string] => entry[1] !== undefined)),

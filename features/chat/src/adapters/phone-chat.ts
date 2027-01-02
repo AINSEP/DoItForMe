@@ -14,7 +14,7 @@ import type { PhoneRunStore } from './phone-run-store.ts';
 
 type Ports = {
   store: PhoneRunStore; selection: { read: () => AgentSelection | null }; chat: () => Promise<PhoneExecutionPort>;
-  history: Promise<EventLog>; link: (id: string) => string; artifacts: { load: (item: { id: string; name: string }) => Promise<PhoneAttachment | undefined> }; usesScopedChatMcp: (input: { id: string; model?: string }) => boolean; report?: import('@difm/contracts').ChatFailureReporter;
+  history: Promise<EventLog>; link: (id: string) => string; artifacts: { load: (item: { id: string; name: string }) => Promise<PhoneAttachment | undefined> }; supportsRestrictedChat: (input: { id: string; model?: string }) => boolean; report?: import('@difm/contracts').ChatFailureReporter;
 };
 
 type Active = { id: string; thread: string; prompt: string; route: PhoneRoute; controller: AbortController; signal: AbortSignal };
@@ -42,7 +42,7 @@ function outcomeOf(result: Reply) {
   return { status: complete ? 'completed' as const : 'failed' as const, text: lineFor(result) };
 }
 
-function bindExecution({ store, selection, chat, history, usesScopedChatMcp, report }: Ports) {
+function bindExecution({ store, selection, chat, history, supportsRestrictedChat, report }: Ports) {
   return async ({ run, scope, progress }: { run: Active; scope: PhoneScope; progress: (text: string) => void }) => {
     await history;
     scope.check();
@@ -51,7 +51,7 @@ function bindExecution({ store, selection, chat, history, usesScopedChatMcp, rep
     const { host, isAgentInstalled } = await chat();
     scope.check();
     if (!isAgentInstalled({ id: agentId })) return { status: 'failed' as const, text: missingEngineNotice(agentId) };
-    if (!usesScopedChatMcp({ id: agentId, model })) {
+    if (!supportsRestrictedChat({ id: agentId, model })) {
       return { status: 'failed' as const, text: appToolEngineNotice };
     }
     const previous = store.previous(run.thread).map(({ prompt, result }) => ({

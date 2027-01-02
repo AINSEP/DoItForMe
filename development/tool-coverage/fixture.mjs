@@ -267,7 +267,7 @@ async function runTaskTurn({ page, host, root, input, work }) {
 async function thrownErrors(profile) {
   await delay(1000);
   try {
-    const store = new DatabaseSync(join(profile, 'trace.sqlite'), { readOnly: true });
+    const store = new DatabaseSync(join(profile, 'trace.sqlite'), { readOnly: true, timeout: 5000 });
     try { return '\n' + JSON.stringify(store.prepare('SELECT operation, message, stack FROM errors ORDER BY occurred_at DESC LIMIT 5').all()); }
     finally { store.close(); }
   } catch (error) { return '\nTrace store unreadable: ' + error.message; }

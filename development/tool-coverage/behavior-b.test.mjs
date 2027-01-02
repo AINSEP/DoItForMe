@@ -52,7 +52,7 @@ before(async () => {
 after(async () => { await fixture?.close(); });
 
 function row(sql, ...params) {
-  const db = new DatabaseSync(join(fixture.host.profile, 'app.db'), { readOnly: true });
+  const db = new DatabaseSync(join(fixture.host.profile, 'app.db'), { readOnly: true, timeout: 5000 });
   try {
     const value = db.prepare(sql).get(...params);
     return value && { ...value };
@@ -523,7 +523,7 @@ const scheduleRow = (id) => row('SELECT input, next_at, deleted FROM scheduler_s
 const future = () => Date.now() + 7 * 86_400_000;
 
 async function checkScheduleGrants({ get, invoke, approved }, id) {
-  const db = new DatabaseSync(join(fixture.host.profile, 'app.db'));
+  const db = new DatabaseSync(join(fixture.host.profile, 'app.db'), { timeout: 5000 });
   const grantId = '00000000-0000-4000-8000-000000000001';
   try {
     db.prepare(`INSERT INTO scheduler_approvals VALUES (?, ?, 'fixture', 'messaging.send', 'Fixture', '[]', 0, 1, '{}', '{}', '[]', 1)`).run(grantId, id);
