@@ -18,7 +18,11 @@ test('an unanswered card keeps a quiet run alive, and the run is stopped once it
     assert.deepEqual(warnings, []);
 
     watchdog.observe(wait('key-card', false));
-    t.mock.timers.tick(119_999);
+    t.mock.timers.tick(29_999);
+    assert.deepEqual(warnings, []);
+    t.mock.timers.tick(1);
+    assert.deepEqual(warnings, [true]);
+    t.mock.timers.tick(89_999);
     assert.deepEqual(outcomes, []);
     t.mock.timers.tick(1);
     assert.deepEqual(outcomes, ['The assistant stopped responding. You can retry your message.']);
