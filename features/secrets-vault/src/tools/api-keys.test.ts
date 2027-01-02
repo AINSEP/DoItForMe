@@ -36,5 +36,5 @@ test('a key read that was refused keeps the reason written for the chat', async 
 
 test('a failed key read does not repeat the underlying error', async () => {
   const status = keyStatus(async () => { throw new Error('provider rejected sk-test-leak'); });
-  await assert.rejects(status, (error: unknown) => !String(error).includes('sk-test-leak') && /ui\.open_keys/u.test(String(error)));
+  await assert.rejects(status, { code: 'UNAVAILABLE', message: '[UNAVAILABLE] Could not read API key status. Open the API Keys dialog with ui.open_keys.' });
 });
