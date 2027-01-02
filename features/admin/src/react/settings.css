@@ -68,10 +68,10 @@
 .difm-interface-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .difm-interface-row h3, .difm-interface-row p { margin: 0; font-size: var(--text-md); }
 .difm-interface-row p, .difm-interface-hint { display: block; color: var(--muted); font-size: var(--text-sm); }
-.difm-interface-row input { appearance: none; position: relative; width: 38px; height: 22px; flex: none; margin: 0; border-radius: var(--r-pill); background: var(--control-off); cursor: pointer; }
-.difm-interface-row input::before { content: ''; position: absolute; inset-block-start: 3px; inset-inline-start: 3px; width: 16px; height: 16px; border-radius: var(--r-round); background: var(--fixed-white); box-shadow: var(--shadow-sm); }
-.difm-interface-row input:checked { background: var(--accent); }
-.difm-interface-row input:checked::before { inset-inline-start: 19px; background: var(--accent-ink); }
+.difm-interface-row input, .difm-inline-settings .difm-action-heading input { appearance: none; position: relative; width: 38px; height: 22px; flex: none; margin: 0; border-radius: var(--r-pill); background: var(--control-off); cursor: pointer; }
+.difm-interface-row input::before, .difm-inline-settings .difm-action-heading input::before { content: ''; position: absolute; inset-block-start: 3px; inset-inline-start: 3px; width: 16px; height: 16px; border-radius: var(--r-round); background: var(--fixed-white); box-shadow: var(--shadow-sm); }
+.difm-interface-row input:checked, .difm-inline-settings .difm-action-heading input:checked { background: var(--accent); }
+.difm-interface-row input:checked::before, .difm-inline-settings .difm-action-heading input:checked::before { inset-inline-start: 19px; background: var(--accent-ink); }
 
 
 .difm-language-settings { margin: 0; }
