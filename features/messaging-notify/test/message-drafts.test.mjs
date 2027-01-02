@@ -61,6 +61,7 @@ test('the card names the draft revision and that revision is sent only once', as
   assert.equal(log.cards[0].revision, 1);
   assert.equal(log.cards[0].text, 'Running late');
   assert.deepEqual(result.draft, { id, state: 'sent' });
+  assert.equal((await run('get', { id })).state, 'sent');
   await assert.rejects(run('send', { id, revision: 1 }), /Nothing was sent/u);
   assert.deepEqual(log.texts, ['Running late']);
 });
