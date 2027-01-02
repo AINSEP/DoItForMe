@@ -51,8 +51,10 @@ test('a file that cannot go refuses the whole message before any card', async ()
 });
 
 test('a private file attached to this chat can be sent', async () => {
-  const { run } = fixture({ items: { a: { ...pdf(), shared: false } }, granted: ['a'] });
+  const { log, run } = fixture({ items: { a: { ...pdf(), shared: false } }, granted: ['a'] });
   assert.equal((await run(['a'])).status, 'sent');
+  assert.deepEqual(log.texts, ['Here it is']);
+  assert.deepEqual(log.attached, [{ name: 'report.pdf', mime: 'application/pdf', base64: Buffer.from('%PDF').toString('base64') }]);
 });
 
 test('a file that changes after approval sends nothing', async () => {
