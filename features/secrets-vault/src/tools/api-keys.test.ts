@@ -31,7 +31,7 @@ test('key status lists each slot without any part of a saved key', async () => {
 
 test('a key read that was refused keeps the reason written for the chat', async () => {
   const status = keyStatus(async () => { throw new CommandRefusal('BUSY', 'Finish the open key change first.'); });
-  await assert.rejects(status, { code: 'BUSY' });
+  await assert.rejects(status, { code: 'BUSY', message: '[BUSY] Finish the open key change first.' });
 });
 
 test('a failed key read does not repeat the underlying error', async () => {
