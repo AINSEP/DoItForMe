@@ -42,7 +42,7 @@ function phone(t, { offline = false, prepare, start } = {}) {
   const chat = bindPhoneChat({
     store, selection: { read: () => null }, history: Promise.resolve(createInMemoryEventLog({})),
     chat: async () => ({ isAgentInstalled: () => true, host }),
-    artifacts: { load: async () => undefined }, usesScopedChatMcp: () => true,
+    artifacts: { load: async () => undefined }, supportsRestrictedChat: () => true,
     link: phoneResultLink({}), report: ({ operation }) => reports.push(operation),
   });
   t.after(() => chat.stop());

@@ -69,37 +69,42 @@ function inventoryView({ additional, readLegacy, publish, report }: InventoryPor
   return { withAdditional, loadAdditional, pending: () => pending };
 }
 
-export function startDesktopInventory(ports: InventoryPorts) {
-  const { readLegacy, values, scan, publish, report, drainLimitMs = defaultDrainLimitMs } = ports;
-  const key = 'agent-inventory';
-  // A stored model list cannot tell us whether the provider key is still present.
-  let latest = cachedAgents({ value: readLegacy(key) })?.filter(({ id }) => id !== 'opencode');
-  let generation = 0;
-  let forced: Promise<Agents> | undefined;
-  let scanned: Agents | undefined;
-  let abandoned = false;
-  const { withAdditional, loadAdditional, pending } = inventoryView(ports, () => latest ?? [], () => abandoned);
+// What the scans, key changes and quit share.
+type ScanState = { latest: Agents | undefined; generation: number; forced?: Promise<Agents>; scanned?: Agents; abandoned: boolean };
+
+function inventoryScans({ readLegacy, values, scan, publish, report }: InventoryPorts, state: ScanState, withAdditional: (agents: Agents) => Agents) {
   function update({ agents }: { agents: Agents }, persist = false) {
-    latest = agents;
+    state.latest = agents;
     publish?.(withAdditional(agents));
     if (!persist) return;
-    try { values.set({ key, value: agents }); } catch (error) {
+    try { values.set({ key: 'agent-inventory', value: agents }); } catch (error) {
       report?.({ operation: 'chat.inventory.cache', error });
     }
   }
 
   async function refresh({ rescan }: { rescan: boolean }) {
-    const started = generation;
+    const started = state.generation;
     let open = true;
-    const onDetected = (agents: Agents) => { if (open && !abandoned && started === generation) update({ agents }); };
+    const onDetected = (agents: Agents) => { if (open && !state.abandoned && started === state.generation) update({ agents }); };
     const agents = await scan({ rescan, onDetected, selectedAgentId: readAgentSelection({ input: readLegacy('agent-selection') })?.agentId }).finally(() => { open = false; });
-    if (started !== generation) return latest ?? [];
-    scanned = agents;
+    if (started !== state.generation) return state.latest ?? [];
+    state.scanned = agents;
     // Storage closes after an abandoned scan's quit, so its late result is dropped.
-    if (abandoned) return agents;
+    if (state.abandoned) return agents;
     update({ agents }, true);
     return agents;
   }
+
+  return { update, refresh };
+}
+
+export function startDesktopInventory(ports: InventoryPorts) {
+  const { readLegacy, report, drainLimitMs = defaultDrainLimitMs } = ports;
+  // A stored model list cannot tell us whether the provider key is still present.
+  const cached = cachedAgents({ value: readLegacy('agent-inventory') })?.filter(({ id }) => id !== 'opencode');
+  const state: ScanState = { latest: cached, generation: 0, abandoned: false };
+  const { withAdditional, loadAdditional, pending } = inventoryView(ports, () => state.latest ?? [], () => state.abandoned);
+  const { update, refresh } = inventoryScans(ports, state, withAdditional);
 
   void loadAdditional();
   const startup = refresh({ rescan: false }).catch((error: unknown) => {
@@ -107,31 +112,31 @@ export function startDesktopInventory(ports: InventoryPorts) {
     return refresh({ rescan: true });
   });
   void startup.catch((error: unknown) => report?.({ operation: 'chat.inventory.scan', error }));
-  const modelsReady = () => forced ?? (scanned ? Promise.resolve(scanned) : startup);
+  const modelsReady = () => state.forced ?? (state.scanned ? Promise.resolve(state.scanned) : startup);
   return {
     modelsReady,
     listAgents: async ({ rescan }: { rescan: boolean }) => {
       if (rescan) {
         void loadAdditional();
-        const started = generation;
-        forced ??= startup.then(() => undefined, () => undefined).then(() => refresh({ rescan: true })).finally(() => { if (started === generation) forced = undefined; });
+        const started = state.generation;
+        state.forced ??= startup.then(() => undefined, () => undefined).then(() => refresh({ rescan: true })).finally(() => { if (started === state.generation) state.forced = undefined; });
       }
       const agents = await modelsReady();
       await pending();
-      return withAdditional(scanned ?? agents);
+      return withAdditional(state.scanned ?? agents);
     },
-    available: () => withAdditional(latest ?? []),
+    available: () => withAdditional(state.latest ?? []),
     publish: () => {
       // A key change supersedes even an in-flight rescan. Drop the previous catalog before probing.
-      const started = ++generation;
-      scanned = latest?.filter(({ id }) => id !== 'opencode') ?? [];
+      const started = ++state.generation;
+      state.scanned = state.latest?.filter(({ id }) => id !== 'opencode') ?? [];
       void loadAdditional();
-      update({ agents: scanned }, true);
-      forced = (forced ?? startup).then(() => undefined, () => undefined)
-        .then(() => started === generation ? refresh({ rescan: true }) : latest ?? [])
-        .finally(() => { if (started === generation) forced = undefined; });
-      void forced.catch((error: unknown) => report?.({ operation: 'chat.inventory.scan', error }));
+      update({ agents: state.scanned }, true);
+      state.forced = (state.forced ?? startup).then(() => undefined, () => undefined)
+        .then(() => started === state.generation ? refresh({ rescan: true }) : state.latest ?? [])
+        .finally(() => { if (started === state.generation) state.forced = undefined; });
+      void state.forced.catch((error: unknown) => report?.({ operation: 'chat.inventory.scan', error }));
     },
-    drain: async () => { if (!await settledWithin({ work: [startup, forced, pending()], limitMs: drainLimitMs })) abandoned = true; },
+    drain: async () => { if (!await settledWithin({ work: [startup, state.forced, pending()], limitMs: drainLimitMs })) state.abandoned = true; },
   };
 }
