@@ -54,6 +54,6 @@ test('the picker and unset model use the lowest positive published price across 
   });
   assert.equal((await keys.engine())?.models[0]?.id, 'gemini/priced');
   assert.deepEqual(await keys.resolve(), { protocol: 'google', model: 'priced', apiKey: 'test-google-gemini' });
-  assert.equal((await keys.resolve('openai/priced'))?.protocol, 'openai');
+  assert.deepEqual(await keys.resolve('openai/priced'), { protocol: 'openai', model: 'priced', apiKey: 'test-openai' });
   assert.equal(reads, 2);
 });
