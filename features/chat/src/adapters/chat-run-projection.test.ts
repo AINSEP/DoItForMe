@@ -105,6 +105,7 @@ test('after Stop, a turn without a resumed session still sets the new message ap
     { id: 'u1', role: 'user', content: 'Tell me about the harbour' },
     { id: 'a1', role: 'assistant', content: 'The harbour is', runStatus: 'canceled' },
   ], priorAttachments: { prompt: '' }, approved: { prompt: '' }, referenceText: '', surfaceText: '' } as never, renderTurnHistory);
+  assert.match(prompt, /Tell me about the harbour[\s\S]*The harbour is/u);
   assert.match(prompt, /^Continue the conversation below\. Respond to the latest user message\./u);
   assert.match(prompt, /## Latest user message\nWhat about the lighthouse\?$/u);
 });
