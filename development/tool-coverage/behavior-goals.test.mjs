@@ -51,7 +51,7 @@ before(async () => {
 after(async () => { await fixture?.close(); });
 
 function row(sql, ...params) {
-  const db = new DatabaseSync(join(fixture.host.profile, 'app.db'), { readOnly: true });
+  const db = new DatabaseSync(join(fixture.host.profile, 'app.db'), { readOnly: true, timeout: 5000 });
   try {
     const value = db.prepare(sql).get(...params);
     return value && { ...value };

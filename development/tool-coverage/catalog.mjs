@@ -14,7 +14,7 @@ export async function buildCatalog(directory) {
       checkUnavailable(unavailable);
       return catalog();
     });
-    const db = new DatabaseSync(join(fixture.host.profile, 'app.db'), { readOnly: true });
+    const db = new DatabaseSync(join(fixture.host.profile, 'app.db'), { readOnly: true, timeout: 5000 });
     try {
       assert.equal(db.prepare("SELECT count(*) AS n FROM command_operations WHERE actor = 'agent'").get().n, 0,
         'Inventory invoked a command');
