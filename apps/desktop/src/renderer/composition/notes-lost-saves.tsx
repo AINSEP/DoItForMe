@@ -23,6 +23,7 @@ function LostSave({ draft }: { draft: LostDraft }) {
   </div>;
 }
 
+// No page reopens a lost draft itself, so every one is listed here, whichever page is open.
 export function LostNoteSaves() {
   const drafts = useSyncExternalStore(subscribeLostDrafts, readLostDrafts, readLostDrafts);
   if (!drafts.length) return null;

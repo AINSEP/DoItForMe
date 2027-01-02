@@ -28,6 +28,7 @@ function installHost(test: TestContext, window: object & { location: Location },
   test.after(() => { Reflect.deleteProperty(globalThis, 'location'); });
 }
 
+/** The app's own note editor and lost-save notice over a made-up bridge; `editor: false` shows the notice alone. */
 async function openNotes(test: TestContext, { fail = false, note, editor = true }: { fail?: boolean; note?: Note; editor?: boolean } = {}) {
   const { window, document, root } = await openEditorDom(test);
   const calls: { id: string; input: Record<string, unknown> }[] = [];

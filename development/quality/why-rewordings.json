@@ -483,5 +483,30 @@
     "file": "apps/desktop/src/main/desktop-agent-turn-policy.ts",
     "from": "in a chat, 'none' only means the engine lacks the app's tools (a paid opencode model), not that it has none.",
     "to": "a chat's tool profile describes app tools only. a helper with no tools must also lose native cli access."
+  },
+  {
+    "file": "apps/desktop/src/renderer/composition/notes-lost-saves.tsx",
+    "from": "the notes page offers to reopen these itself.",
+    "to": "no page reopens a lost draft itself, so every one is listed here, whichever page is open."
+  },
+  {
+    "file": "apps/desktop/src/renderer/composition/tasks-schedules.tsx",
+    "from": "keep the lazy schedules entry separate from meeting's static actionreview import.",
+    "to": "`lazy` needs a default export, and `tasks.tsx` only has named ones."
+  },
+  {
+    "file": "apps/desktop/src/renderer/composition/views-design.tsx",
+    "from": "the original signature is called by the app's custom and views compatibility entries.",
+    "to": "the views page's download command. it runs through `invoke`, so it takes the target alone and no bridge."
+  },
+  {
+    "file": "apps/desktop/src/renderer/notes-screen.test.ts",
+    "from": "the app's own notes page composition over a made-up bridge.",
+    "to": "the app's own note editor and lost-save notice over a made-up bridge; `editor: false` shows the notice alone."
+  },
+  {
+    "file": "evals/lib/trace-causes.mjs",
+    "from": "copies the run's local traces.db into the case artifacts and reads the stored cause behind each visible err- id.",
+    "to": "copies the run's local trace.sqlite into the case artifacts and reads the stored cause behind each visible err- id."
   }
 ]

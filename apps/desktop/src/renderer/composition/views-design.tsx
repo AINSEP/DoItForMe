@@ -11,6 +11,7 @@ import { downloadOfficeFile } from './command-effects.ts';
 import { useFormats } from '../i18n/index.ts';
 import { PageDialog } from '../views/PageDialog.tsx';
 
+// The Views page's download command. It runs through `invoke`, so it takes the target alone and no bridge.
 export async function downloadSavedPage(target: ViewTarget) {
   const bundle = await invoke('view.pageExport', { type: 'pageExport', ...target });
   const title = bundle.draft.spec.title.replace(/[^\p{L}\p{N} _-]/gu, '_');
