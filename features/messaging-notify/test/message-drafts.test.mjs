@@ -100,7 +100,9 @@ test('an unconfirmed send stays unknown and cannot be sent or brought back', asy
   for (const sendResult of [{ status: 'unknown' }, new Error('connection lost')]) {
     const { log, run, create } = fixture({ sendResult });
     const { id } = await create();
-    await run('send', { id, revision: 1 }).catch(() => undefined);
+    const sending = run('send', { id, revision: 1 });
+    if (sendResult instanceof Error) await assert.rejects(sending, sendResult);
+    else assert.deepEqual(await sending, { status: 'unknown', draft: { id, state: 'unknown' } });
     assert.equal((await run('get', { id })).state, 'unknown');
     await assert.rejects(run('send', { id, revision: 1 }), /Nothing was sent/u);
     await run('cancel', { id, revision: 1 });
