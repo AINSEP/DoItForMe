@@ -6,7 +6,7 @@ import { it, type TestContext } from 'node:test';
 import { createDesktopAgentRuntime as buildRuntime } from '../adapters/desktop-agent-runtime.ts';
 import { managedOpenCodeNotice } from '../core/open-code.ts';
 
-type RuntimeFixture = (input: Omit<Parameters<typeof buildRuntime>[0], 'usesScopedChatMcp' | 'loadEngines'>, options?: Parameters<typeof buildRuntime>[1]) => ReturnType<typeof buildRuntime>;
+type RuntimeFixture = (input: Omit<Parameters<typeof buildRuntime>[0], 'supportsRestrictedChat' | 'loadEngines'>, options?: Parameters<typeof buildRuntime>[1]) => ReturnType<typeof buildRuntime>;
 
 async function launchesOnlyExactOpenCodeModels(test: TestContext) {
   const home = await mkdtemp(path.join(tmpdir(), 'difm-test-home-'));
@@ -14,7 +14,7 @@ async function launchesOnlyExactOpenCodeModels(test: TestContext) {
   const launched: (string | undefined)[] = [];
   const runtime = await buildRuntime({
     baseEnv: { DIFM_AGENT_PATH: home, HOME: home, AGENT_RUNTIME_HOME: home },
-    usesScopedChatMcp: () => false,
+    supportsRestrictedChat: () => false,
     // Stand in for Jini's launch resolution so only DIFM's own guard is under test.
     loadEngines: async ({ bindings }) => ({ bindings: { ...bindings, models: { ...bindings.models,
       resolveForLaunch: async ({ context }) => {
@@ -42,7 +42,7 @@ async function saysWhyManagedOpenCodeIsRefused(test: TestContext) {
   test.after(() => rm(home, { recursive: true, force: true }));
   const runtime = await buildRuntime({
     baseEnv: { DIFM_AGENT_PATH: home, HOME: home, AGENT_RUNTIME_HOME: home },
-    usesScopedChatMcp: () => true,
+    supportsRestrictedChat: () => true,
     // Jini reads system locations for a managed configuration, so its refusal is stood in here.
     loadEngines: async ({ bindings }) => ({ bindings: { ...bindings, launch: { ...bindings.launch,
       stageConfigHome: async () => { throw new Error('Cannot use a private config home'); },

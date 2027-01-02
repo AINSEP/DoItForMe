@@ -5,8 +5,8 @@ import { LOCAL_HOST_DEFAULT_PERMISSIONS } from '@jini-ai/agent-runtime/native-to
 import { claudeChromeRunOptions, cliAccessKeys, hasCliAccess, redactError, type CliAccess, type CliAccessKey, type EvalBrowser, type PhoneScope, type RunWorkspaceState } from '@difm/contracts';
 import { catalogLoginEnvNotice } from './composition/diagnostics/catalog.ts';
 import { browserRunGuidance, chatBrowserGuidance, selectBrowserControl, type BrowserAvailability } from './desktop-browser-policy.ts';
-import { chatEngineOptions, openCodeRunOptions, scopedToolsAvailable, usesScopedChatMcp } from '@difm/chat';
-export { desktopToolProfile, backgroundToolProfile, usesScopedChatMcp } from '@difm/chat';
+import { backgroundToolProfile, chatEngineOptions, openCodeRunOptions, scopedToolsAvailable, usesOwnOpenCodeSetup, supportsRestrictedChat, usesChatBridge } from '@difm/chat';
+export { desktopToolProfile, backgroundToolProfile, supportsRestrictedChat, usesChatBridge } from '@difm/chat';
 import { activeWorkspaceFiles, workspaceFileGrants } from './workspace-files.ts';
 import type { AssistantContext } from '../contracts/assistant-context.ts';
 import { selectedSkillGroup, selectedSkillName } from './composition/bridges/extensions-adapters.ts';
@@ -20,12 +20,6 @@ import { memoryToolGuidance } from '@difm/chat/tools';
 import { describeWorkspace, type WorkspaceContext } from '../contracts/workspace-context.ts';
 import type { TurnGuidance } from './composition/turn-guidance.ts';
 import { canAskDesktopChoice } from './desktop-ask-choice.ts';
-
-const noAppTools = 'Do It For Me’s app tools are not available with this OpenCode model. When asked to do or look up something in the app, say so plainly and suggest a free OpenCode model, Claude Code or Codex.';
-
-function toollessGuidance(agentId: string, routing: TurnGuidance) {
-  return [routing.attachments, agentId === 'opencode' && noAppTools].filter(Boolean).join(' ');
-}
 
 function memoryGuidanceFor(agent: { id: string; model?: string }) {
   return scopedToolsAvailable(agent) ? memoryToolGuidance : '';
@@ -189,7 +183,7 @@ function resumedChatOverlay(scopedMcp: boolean, clarification: string, currentCo
 }
 
 export function usesDesktopBrowser(agent: { id: string; model?: string }) {
-  return usesScopedChatMcp(agent);
+  return usesChatBridge(agent);
 }
 
 function interactivePageGuidance(scope: DesktopRunScope | null, scopedMcp: boolean, routing: TurnGuidance) {
@@ -217,11 +211,13 @@ const runCliAccess = (scope: DesktopRunScope | null | undefined, saved: ChatPlan
   saved && scope && !isToollessHelper(scope) ? fillNativePermissions({ capabilityKeys: cliAccessKeys,
     enabled: LOCAL_HOST_DEFAULT_PERMISSIONS.enabled, capabilities: saved() as Record<CliAccessKey, boolean> | undefined }).capabilities : undefined;
 
-// In a chat, 'none' only means the engine lacks the app's tools (a paid OpenCode model), not that it has none.
+// A chat's tool profile describes app tools only. A helper with no tools must also lose native CLI access.
 const isToollessHelper = (scope: DesktopRunScope) => Boolean(scope.skillLearning || scope.ocrVision || (scope.toolProfile === 'none' && isTextScope(scope)));
 
 /** Gives a scheduled, channel, phone or task plan the same CLI access as a chat turn, in place of its restrictions. */
 function withCliAccess({ plan, scope, agentId, saved }: { plan: TurnPlan; scope: DesktopRunScope; agentId: string; saved: ChatPlanPorts['cliAccess'] }): TurnPlan {
+  // Own-setup OpenCode cannot enforce a restricted run. Leave the restrictions for Jini to refuse.
+  if (usesOwnOpenCodeSetup({ id: agentId, model: scope.model })) return plan;
   const { disallowedTools, ...runOptions } = plan.runOptions;
   const options = chatEngineOptions({ agentId, model: scope.model, approvedTools: [...runOptions.allowedTools ?? []], evalBrowser: undefined, fixtureBrowser: false,
     // An unattended run's browser is mediated by the app, so the CLI's own Chrome stays off.
@@ -257,7 +253,7 @@ function bindChatPlan({ toolIds, pluginGuidance, skillInventory, evalBrowser, ro
     if (scopedMcp && !evalBrowser?.ainsep) currentContext.turn.push(skillInventory());
     const guidance = scopedMcp
       ? `${COMMAND_SURFACE_GUIDANCE} ${routing.approvals} ${routing.download} ${routing.pdfSigning}`
-      : toollessGuidance(input.agentId, routing);
+      : routing.attachments;
     const { system, context } = chatOverlay({ agentId: input.agentId, scope, scopedMcp, guidance, currentContext, memoryGuidance, pluginGuidance, routing, isolated: Boolean(evalBrowser?.ainsep) });
     return withContext({
       prompt: input.prompt, cwd: workDir, auditLocation: 'desktop-chat', allowPersonalMcpSetup: input.agentId === 'antigravity',
@@ -279,7 +275,7 @@ function withSelectedSkill(plan: TurnPlan, { scope, agentId, runId }: { scope: D
   const prompt = scope?.memoryQuery;
   const allowGroup = scope?.skillGroupFromComposer === true;
   if (!read || !prompt || !(selectedSkillName(prompt) || (allowGroup && selectedSkillGroup(prompt)))) return plan;
-  return read({ prompt, scopedTools: usesScopedChatMcp({ id: agentId, model: scope?.model }), runId, allowGroup })
+  return read({ prompt, scopedTools: usesChatBridge({ id: agentId, model: scope?.model }), runId, allowGroup })
     .then((instructions) => instructions ? { ...plan, prompt: instructions + '\n\nUser request:\n' + plan.prompt } : plan);
 }
 
@@ -360,7 +356,7 @@ async function prepareBackgroundBrowser({ scope, agentId, evalBrowser, browserAv
 }) {
   const access = backgroundBrowserAccess(scope);
   if (!scope || !access) return '';
-  if (access !== 'none' && !evalBrowser && scopedToolsAvailable({ id: agentId, model: scope.model })) {
+  if (access !== 'none' && !evalBrowser && backgroundToolProfile({ id: agentId, model: scope.model }) === 'full') {
     // Background runs need a mediated transport that enforces the approved scope before dispatch.
     const mediated = browserAvailability && { ...browserAvailability,
       claudeInChromeAvailable: scope.scheduled ? browserAvailability.claudeInChromeAvailable : async () => false,
@@ -371,7 +367,7 @@ async function prepareBackgroundBrowser({ scope, agentId, evalBrowser, browserAv
 }
 
 function assertEvalEngine(evalBrowser: EvalBrowser | undefined, agentId: string, model?: string) {
-  if (evalBrowser && !usesScopedChatMcp({ id: agentId, model })) throw new Error('This eval host supports only Claude Code, Codex, Gemini (Antigravity) and free OpenCode models.');
+  if (evalBrowser && !supportsRestrictedChat({ id: agentId, model })) throw new Error('This eval host supports only Claude Code, Codex, Gemini (Antigravity) and free OpenCode models.');
   if (evalBrowser?.ainsep && agentId === 'antigravity') throw new Error('AINSEP fixture runs require Claude Code or Codex. Gemini cannot enforce per-run browser isolation.');
 }
 

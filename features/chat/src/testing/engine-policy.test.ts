@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { cliAccessKeys, type CliAccess } from '@difm/contracts';
-import { chatEngineOptions } from '../core/engine-policy.ts';
+import { backgroundToolProfile, chatEngineOptions, desktopToolProfile, openCodeRunOptions, runsIsolatedOpenCode, usesChatBridge } from '../core/engine-policy.ts';
 
 const options = (agentId: string) => chatEngineOptions({
   agentId, approvedTools: [], evalBrowser: undefined, fixtureBrowser: false, browserControl: 'none' });
@@ -67,7 +67,13 @@ test('evaluation runs and engines that cannot enforce each switch stay restricte
 test('a paid OpenCode model names every switch, so it is never planned without a limit', () => {
   const allOff = Object.fromEntries(cliAccessKeys.map((key) => [key, false]));
   const evalBrowser = {} as NonNullable<Parameters<typeof chatEngineOptions>[0]['evalBrowser']>;
-  for (const model of ['anthropic/fixture-paid', undefined]) {
+  for (const model of ['opencode/fixture-paid', 'anthropic/fixture-paid', undefined]) {
+    const agent = { id: 'opencode', model };
+    assert.equal(usesChatBridge(agent), true);
+    assert.equal(desktopToolProfile(agent), 'full');
+    assert.equal(backgroundToolProfile(agent), 'none');
+    assert.equal(runsIsolatedOpenCode(agent), false);
+    assert.deepEqual(openCodeRunOptions(agent), {});
     const run = typed('opencode', allOn, { model });
     assert.deepEqual([run.permissionMode, run.nativeToolAccess, run.nativeCapabilities], ['bypass', true, allOn]);
     for (const key of cliAccessKeys) assert.equal(typed('opencode', { ...allOn, [key]: false }, { model }).nativeCapabilities?.[key], false, key);
@@ -76,4 +82,16 @@ test('a paid OpenCode model names every switch, so it is never planned without a
       assert.deepEqual([refused.nativeToolAccess, refused.nativeCapabilities], [false, allOff]);
     }
   }
+});
+
+test('a free opencode/ model keeps its private provider, disabled native tools and fresh session', () => {
+  const agent = { id: 'opencode', model: 'opencode/fixture-free' };
+  assert.equal(usesChatBridge(agent), true);
+  assert.equal(backgroundToolProfile(agent), 'full');
+  assert.equal(runsIsolatedOpenCode(agent), true);
+  assert.deepEqual(typed(agent.id, allOn, { model: agent.model }), {
+    chromeIntegration: false, nativeToolAccess: false, resumeSessionId: undefined,
+    nativeCapabilities: { userMcp: false, userSettings: false, web: true, workflows: false, subagents: false },
+    openCodeIsolatedProviders: { opencode: { models: { 'fixture-free': { name: 'fixture-free' } } } },
+  });
 });

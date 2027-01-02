@@ -7,7 +7,7 @@ it('gives the agent executor the reporter, so CLI pipe failures are recorded', (
   const reporter = { record: () => ({ errorId: '' }) };
   const runtime = { bindings: { strategies: {} }, hostEnv: {}, execution: {} } as unknown as Parameters<typeof hostRunPorts>[0]['runtime'];
   const ports = hostRunPorts({ runtime, workDir: '/unused', eventLog: {} as Parameters<typeof hostRunPorts>[0]['eventLog'], isolateBrowser: false,
-    usesScopedChatMcp: () => false, requireGeminiTools: () => undefined, reporter });
+    supportsRestrictedChat: () => false, requireGeminiTools: () => undefined, reporter });
   assert.equal(ports.executorOptions.reporter, reporter);
 });
 
@@ -15,7 +15,7 @@ it('lets the run lifecycle mask saved values before it cuts a failure text', asy
   rememberSecret('saved-host-value-55120');
   const runtime = { bindings: { strategies: {} }, hostEnv: {}, execution: {} } as unknown as Parameters<typeof hostRunPorts>[0]['runtime'];
   const ports = hostRunPorts({ runtime, workDir: '/unused', eventLog: {} as Parameters<typeof hostRunPorts>[0]['eventLog'], isolateBrowser: false,
-    usesScopedChatMcp: () => false, requireGeminiTools: () => undefined, reporter: { record: () => ({ errorId: '' }) } });
+    supportsRestrictedChat: () => false, requireGeminiTools: () => undefined, reporter: { record: () => ({ errorId: '' }) } });
   assert.ok((await ports.lifecycleOptions?.readExactSecrets?.({ runId: 'run' }))?.includes('saved-host-value-55120'));
 });
 
@@ -23,7 +23,7 @@ it('puts what was learned after planning in front of the prompt', async () => {
   let sent = '';
   type Options = Parameters<typeof bindChatExecutor>[0];
   const factory = bindChatExecutor({
-    commandTools: () => [], startupToolIds: () => [], onLifecycle: () => {}, hasReplyText: () => false, usesScopedChatMcp: () => false,
+    commandTools: () => [], startupToolIds: () => [], onLifecycle: () => {}, hasReplyText: () => false, usesChatBridge: () => false,
     startup: { ports: (driver) => driver, bridge: (input) => input, execute: (_, work) => work() },
     openFast: () => async (input) => { sent = input.prompt; }, runNotice: (runId) => runId === 'run' ? 'The browser is not connected.' : undefined,
   } satisfies Options);

@@ -31,7 +31,7 @@ async function turn({ config, hooks }, ask) {
   if (decision(config.permission, 'bash') === 'deny') return `tool off: ${command}`;
   try {
     for (const hook of hooks) await hook['tool.execute.before']?.({ tool: 'bash', callID: 'delete-1' }, { args: { command } });
-  } catch { return `delete refused: ${command}`; }
+  } catch { return `${config.mcp?.jini ? 'bridge attached: ' : ''}delete refused: ${command}`; }
   return `delete allowed: ${command}`;
 }
 
@@ -79,7 +79,7 @@ function acp() {
 }
 
 if (args.includes('--version')) console.log('1.18.31');
-else if (args[0] === 'models') console.log('opencode/fixture-free\nanthropic/fixture-paid');
+else if (args[0] === 'models') console.log('opencode/fixture-free\nopencode/fixture-paid\nanthropic/fixture-paid');
 else if (args[0] === 'debug') console.log('{}');
 else if (args.includes('--help')) console.log('opencode run [message..]\n--auto');
 else if (args[0] === 'acp') acp();

@@ -23,7 +23,7 @@ import { referenceContext, type ChatReferences } from './chat-references.ts';
 import { pdfIdsInMessage } from '../contracts/pdf.ts';
 import type { ChatDatabasePorts } from './chat-database.ts';
 import type { DesktopChat } from './desktop-chat-main.ts';
-import { desktopToolProfile, usesDesktopBrowser, usesScopedChatMcp } from './desktop-agent-turn-policy.ts';
+import { desktopToolProfile, usesDesktopBrowser, usesChatBridge } from './desktop-agent-turn-policy.ts';
 import { type createAgentSelectionStore } from './desktop-agent-selection.ts';
 import { activeWorkspaceFiles } from './workspace-files.ts';
 import type { ChatAgUiTurn } from './chat-ag-ui-turn.ts';
@@ -251,7 +251,7 @@ async function streamChat({ chat, input, turn, ports, signal, agentPlugins, resu
   void outcome.catch(logChatWriteError(ports, 'chat.stream'));
   const requests = turn.owner === 'app' ? ports.credentialRequests : undefined;
   await streamChatRun({ lifecycle: chat.host.lifecycle, runId, agentId, stopSignal: signal, cooperative: true,
-    allowCredentialDirective: Boolean(requests && !usesScopedChatMcp({ id: agentId, model: input.model })),
+    allowCredentialDirective: Boolean(requests && !usesChatBridge({ id: agentId, model: input.model })),
     push: (event) => turn.project(event), bufferedText: () => chat.bufferedText(runId),
     rawReplyText: () => chat.rawReplyText?.(runId) ?? '', awaitingInput: () => turn.awaitingInput,
     idleWarning: (waiting) => turn.emit({ type: EventType.CUSTOM, name: chatIdleEventName, value: waiting }),

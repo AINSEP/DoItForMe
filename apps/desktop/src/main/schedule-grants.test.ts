@@ -11,6 +11,7 @@ import type { ApprovalSubject, DesktopScheduleInput } from '@difm/contracts';
 import { bindScheduleApprovals, createDesktopSchedules } from '@difm/tasks/adapters';
 import { bindExternalConfirmation } from '@difm/extensions/adapters';
 import { bindMessageTools } from '@difm/messaging-notify/tools';
+import { meteredSubject } from './commands/service.ts';
 import { allowedBySchedule } from './schedule-approval-relay.ts';
 import { migrateAppStorage } from './app-storage-migrations.ts';
 
@@ -155,6 +156,25 @@ test('with the content setting off, changed content asks again until the person 
   assert.equal(await sends(['Tuesday']), 1);
   allow();
   assert.equal(await sends(['Tuesday']), 0);
+});
+
+test('an unquoted plugin lookup records spending and cannot be allowed, while a quote keeps its limit', async (t) => {
+  const proposal = { id: randomUUID(), command: 'plugin.callRead', description: 'Lookup',
+    payload: { plugin: 'fixture', tool: 'lookup' }, preview: { title: 'Read', detail: 'Lookup', confirmLabel: 'Read', revision: 'v1' } };
+  const unquoted = meteredSubject(proposal).approvalSubject;
+  assert.ok(unquoted);
+  assert.equal(unquoted.spends, true);
+  const quote = { quoteId: randomUUID(), currency: 'USD' as const, expiresAt: Date.now() + 60_000, maxChargeMicros: 1 };
+  const quoted = meteredSubject({ ...proposal, preview: { ...proposal.preview, quote } }).approvalSubject;
+  assert.ok(quoted);
+  assert.equal(quoted.spends, false);
+  assert.deepEqual(quoted.quote, quote);
+
+  const { run, schedules, id, allow } = await fixture(t);
+  await run('scheduled', async (approve) => { assert.equal(await approve(unquoted), false); });
+  const [request] = schedules.approvals.list(id).requests;
+  assert.equal(request?.spends, true);
+  assert.throws(() => allow(), /cannot be allowed/u);
 });
 
 test('a payment always asks and cannot be allowed', async (context) => {

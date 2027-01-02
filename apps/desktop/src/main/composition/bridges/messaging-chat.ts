@@ -1,6 +1,5 @@
 import type { ChatFailureReporter } from '@difm/contracts';
 import { redactSecrets } from '../../../contracts/redaction.ts';
-import { fastApiId } from '../../../contracts/fast-api.ts';
 import { randomUUID } from 'node:crypto';
 import { MAX_CONVERSATION_TITLE_LENGTH } from '@jini-ai/chat';
 import { abortable } from '@jini-ai/core/provider-entry';
@@ -9,7 +8,7 @@ import type { ChatDatabasePorts } from '../../chat-database.ts';
 import { streamChatRun, type Reply } from './chat-adapters.ts';
 import type { DesktopChat } from '../../desktop-chat-main.ts';
 import type { IncomingText } from '@difm/messaging-notify';
-import { backgroundToolProfile, usesScopedChatMcp } from '../../desktop-agent-turn-policy.ts';
+import { backgroundToolProfile } from '../../desktop-agent-turn-policy.ts';
 import type { createAgentSelectionStore } from '../../desktop-agent-selection.ts';
 
 type Ports = {
@@ -28,7 +27,7 @@ function bindAnswer({ conversations, selection, chat, report }: Ports) {
       const { host, isAgentInstalled } = await chat();
       deadline.throwIfAborted();
       if (!isAgentInstalled({ id: agentId })) return missingEngineNotice(agentId);
-      if (agentId !== fastApiId && !usesScopedChatMcp({ id: agentId, model })) return appToolEngineNotice;
+      if (backgroundToolProfile({ id: agentId, model }) === 'none') return appToolEngineNotice;
       const { runId } = await host.startTurn({ prompt: text, agentId }, {
         conversationId, model, reasoning, scope: { externalWritesAllowed: false, channelMessage: true, libraryChatId: conversationId, toolProfile: backgroundToolProfile({ id: agentId, model }) },
       });
