@@ -3,7 +3,7 @@ import { lazy, useMemo, type ComponentProps, type ReactNode } from 'react';
 import { Backlinks as Links, NoteEditor as Editor, TaskArtifactDraft as Draft, type NotesUi } from '@jini-ai/office/notes/react';
 import { useI18n, useT } from '@jini-ai/ui';
 import { noteDraft, type NoteLink, type NotesMutation, type NotesOperations, type OfficeCatalogPort, type OfficeCommand, type OfficeDocumentsSlot, type OfficeReply, type OfficeKind } from '@difm/contracts';
-import { loadNoteTextEditor, loadNotesPage, loadOfficePage, loadOfficeFile, type OfficeUi } from '@difm/notes-office/react';
+import { loadNoteTextEditor, loadOfficePage, loadOfficeFile, type OfficeUi } from '@difm/notes-office/react';
 import type { LibraryBridge } from '../../contracts/library.ts';
 import type { ViewsBridge } from '../../contracts/views.ts';
 import { pageEntity, pageTab } from '../shared/page-context-marks.ts';
@@ -57,13 +57,8 @@ const officeUi = (library?: LibraryBridge): OfficeUi => ({
   useOfficeDrop: (input) => useOfficeDrop({ ...input, library }),
 });
 
-const Notes = lazy(loadNotesPage);
 const List = lazy(loadOfficePage);
 const OfficeFile = lazy(loadOfficeFile);
-
-export function NotesPage({ bridge }: { bridge?: NotesOperations }) {
-  return <Notes bridge={bridge} ui={notesUi} />;
-}
 
 export function NoteEditor(props: Omit<ComponentProps<typeof Editor>, 'ui' | 'onLeave'>) {
   return <Editor {...props} ui={notesUi} onLeave={(saving, { draft }) => keepLeftBody(saving, draft.body)} />;
