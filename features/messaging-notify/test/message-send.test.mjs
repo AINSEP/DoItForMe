@@ -29,7 +29,8 @@ test('the card lists each file and the approved bytes are the ones attached', as
   const result = await run(['a']);
   assert.deepEqual(log.fileCards[0].files, ['report.pdf (PDF, 1 KB)']);
   assert.equal(log.fileCards[0].text, 'Here it is');
-  assert.equal(log.cards.length, 0);
+  assert.deepEqual(log.cards, []);
+  assert.deepEqual([log.fileCards[0].channel, log.fileCards[0].account, log.fileCards[0].recipient], ['Telegram', 'fixture_bot', '3']);
   assert.equal(Buffer.from(log.attached[0].base64, 'base64').toString(), '%PDF');
   assert.deepEqual(result.files, [{ name: 'report.pdf', status: 'sent' }]);
   assert.equal(result.note, undefined);
