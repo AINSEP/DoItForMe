@@ -31,7 +31,7 @@ function installHost(test: TestContext, window: object & { location: Location },
 async function openNotes(test: TestContext, { fail = false, note, editor = true }: { fail?: boolean; note?: Note; editor?: boolean } = {}) {
   const { window, document, root } = await openEditorDom(test);
   const calls: { id: string; input: Record<string, unknown> }[] = [];
-  const state = { closed: false, fail, note: note ?? { id, title: 'Plan', body: 'Made-up body', tags: ['old'], links: [] as [], revision: 1, updatedAt: 1 } };
+  const state = { closes: 0, fail, note: note ?? { id, title: 'Plan', body: 'Made-up body', tags: ['old'], links: [] as [], revision: 1, updatedAt: 1 } };
   const bridge = {
     notes: {
       search: async () => ({ notes: [], truncated: false }),
@@ -44,7 +44,7 @@ async function openNotes(test: TestContext, { fail = false, note, editor = true 
       return { ...state.note, ...call.input, id, revision: Number(call.input['revision'] ?? 0) + 1 };
     } },
   };
-  const close = () => { state.closed = true; };
+  const close = () => { state.closes += 1; };
   installHost(test, window, { difm: bridge, close });
   const { NoteEditor } = await import('./composition/notes-office.tsx');
   const { LostNoteSaves } = await import('./composition/notes-lost-saves.tsx');
@@ -120,7 +120,7 @@ it('holds the window until a changed note is saved, then closes it', async (test
   await screen.type(title, 'Closing plan');
   assert.equal(await screen.unload(), true);
   assert.deepEqual(screen.calls.map(({ input }) => input['title']), ['Closing plan']);
-  assert.equal(screen.state.closed, true);
+  assert.equal(screen.state.closes, 1);
   assert.equal(await screen.unload(), false);
 });
 
@@ -128,7 +128,7 @@ it('keeps the window open when the save fails, and lets a second close through',
   const screen = await openNotes(test, { fail: true });
   await screen.type(title, 'Stuck plan');
   assert.equal(await screen.unload(), true);
-  assert.equal(screen.state.closed, false);
+  assert.equal(screen.state.closes, 0);
   assert.equal(screen.document.querySelector<HTMLInputElement>(title)?.value, 'Stuck plan');
   assert.equal(await screen.unload(), false);
   screen.state.fail = false;
@@ -141,14 +141,14 @@ it('tells the desktop app a held note is saved, and leaves closing or reloading 
   await screen.type(title, 'Reloaded plan');
   assert.equal(await screen.unload(), true);
   assert.deepEqual(settled.mock.calls.map((call) => call.arguments), [[{ saved: true }]]);
-  assert.equal(screen.state.closed, false);
+  assert.equal(screen.state.closes, 0);
 });
 
 it('holds the first close while a lost draft is listed, and lets the next one through', async (test) => {
   const screen = await openNotes(test);
   await screen.loseDraft('Lost text');
   assert.equal(await screen.unload(), true);
-  assert.equal(screen.state.closed, false);
+  assert.equal(screen.state.closes, 0);
   assert.equal(await screen.unload(), false);
   await screen.loseDraft('Another lost text');
   assert.equal(await screen.unload(), true);
